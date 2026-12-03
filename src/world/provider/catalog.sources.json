@@ -1,14 +1,14 @@
 {
   "models.dev": {
     "url": "https://models.dev/api.json",
-    "fetched": "2026-11-05T05:22:57Z"
+    "fetched": "2026-12-03T05:31:41Z"
   },
   "pi-ai": {
-    "version": "1.5.0",
+    "version": "1.7.0",
     "providers": [
       "ant-ling",
       "radius"
     ],
-    "fetched": "2026-11-05T05:22:57Z"
+    "fetched": "2026-12-03T05:31:41Z"
   }
 }
