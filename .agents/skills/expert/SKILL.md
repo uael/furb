@@ -1,6 +1,6 @@
 ---
 name: expert
-description: The skills that each task of furb runs, and the rules of furb that win over them. Run it with skill("ponytail") before you design or write, and with skill("ponytail-review") before you review a design note or a diff.
+description: The skills that each task of furb runs, and the rules of furb that win over them. Run it before you design or write, and before you review a design note or a diff.
 ---
 
 # Work as an expert
@@ -10,8 +10,8 @@ means in furb.
 
 ## The skills of each task
 
-- To write: `ponytail` and `codebase-design`.
-- To review a design note or a diff: `ponytail-review` and `code-review`.
+- To write: `codebase-design`.
+- To review a design note or a diff: `code-review`.
 - For architecture and convergence: `improve-codebase-architecture` and the rules of Ousterhout,
   `a-philosophy-of-software-design`.
 - For a refactor: the rules of Fowler, `refactoring`.
@@ -20,28 +20,28 @@ means in furb.
 - To write a test: `tdd`, below the suite of `AGENTS.md` and the skills `testing` and `test-audit`.
 
 The rules below win over each of these skills, and `AGENTS.md` wins where it says more. A review reads a design note
-as the diff that it will make, and gives one report in the form of `ponytail-review`: the axes and the smells of
-`code-review` give findings in it as each other check does.
+as the diff that it will make, and gives one report: the axes and the smells of `code-review` give findings in it as
+each other check does. Each finding has a concrete case, the smallest fix that works, and a grade: **Must fix**,
+**Should fix** or **Nice to have**.
 
 ## 1. Read the mechanism of furb first
 
 A new capability extends a mechanism that furb has. It is never a new mechanism. Read the whole artifact that a design
 touches before you derive the design.
 
-This is step 2 of the ladder of `ponytail` in furb. Before you write code, find the mechanism of furb that does the
-nearest thing: the engine `src/furb/engine.py` and its contract `src/furb/engine.pyi`, the Kernel
-`src/furb/kernel.py`, the World in `src/world/`, an extension or a skill. Read it, and name it in your design note or
-your pull request. When no mechanism fits, say why.
+Before you write code, find the mechanism of furb that does the nearest thing: the engine `src/furb/engine.py` and its
+contract `src/furb/engine.pyi`, the Kernel `src/furb/kernel.py`, the World in `src/world/`, an extension or a skill.
+Read it, and name it in your design note or your pull request. When no mechanism fits, say why.
 
 ## 2. No shortcut, no deferral
 
 No hack and no workaround. Never defer the right solution because it is harder: build it now. An unfinished path
 stands only for a real blocker that you report, and its error says what is missing and why.
 
-So the rule `shortcut:` of `ponytail` does not apply. Write no `shortcut:` comment. In a review or an audit, a
-`shortcut:` or `ponytail:` comment is a finding of **Must fix**, not a decision, and the ledger of `ponytail-debt`
-stays empty. A finding on a change is fixed in that change, whatever its grade: "Fix in next pass" and "Fix if time
-permits" do not hold. The refactor that a change needs is part of that change, also in the loop of `tdd`.
+So write no comment that marks a shortcut, such as `shortcut:`. In a review or an audit, such a comment is a finding
+of **Must fix**, not a decision. A finding on a change is fixed in that change, whatever its grade: "Fix in next pass"
+and "Fix if time permits" do not hold. The refactor that a change needs is part of that change, also in the loop of
+`tdd`.
 
 ## 3. Converge
 
@@ -65,7 +65,6 @@ finding, not a judgement call.
 
 ## 5. The texts of others
 
-`ponytail` and its five skills come from [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail);
 `codebase-design`, `improve-codebase-architecture`, `code-review` and `tdd` from
 [mattpocock/skills](https://github.com/mattpocock/skills); `a-philosophy-of-software-design` and `refactoring` from
 [ciembor/agent-rules-books](https://github.com/ciembor/agent-rules-books); and `impeccable` from
@@ -75,8 +74,7 @@ files that its task reads. Do not edit these texts: to take a later tag, install
 same files. furb holds the texts alone, so these parts of them do not apply:
 
 - Their scripts, plugins, hooks, commands and configs: run none. `impeccable` takes the path "Launcher unavailable"
-  of its Setup, and a step that runs `scripts/impeccable` does not run, which the report says. The level of
-  `ponytail` is full.
+  of its Setup, and a step that runs `scripts/impeccable` does not run, which the report says.
 - The skills and the files that furb does not hold, as `grilling`, `domain-modeling`, `setup-matt-pocock-skills`,
   `HTML-REPORT.md` and the other commands of `impeccable`.
 - A `GLOSSARY.md`, an ADR or an HTML report: write none. The design note and the pull request hold what they would
@@ -91,6 +89,5 @@ commits, PRs or issues: state the rule they carry, in plain English.
 
 ## What stays
 
-A simplification keeps each capability and changes only its representation. These rules cut nothing from the list
-"Never cut" of `ponytail`: validation at trust boundaries, the handling of errors that prevents data loss, security and
-accessibility stay.
+A simplification keeps each capability and changes only its representation. These rules never cut validation at trust
+boundaries, the handling of errors that prevents data loss, security or accessibility.
