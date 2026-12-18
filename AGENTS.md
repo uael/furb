@@ -456,11 +456,12 @@ fix what your change broke, and report what was broken before.
   the crates, the workflows, the corpus and the stray files. It names each other hook of the stage `pre-commit` in `SKIP`, and it prints only what fails. So no
   commit runs a test, a type check, a format of Rust or a check that reads the whole repository: run the one or two
   tests of your change while you work, as the skill `testing` says, and the two commands below run the rest outside the
-  commit, on a period. The hook `script/hooks/commit-msg` refuses a commit whose title breaks the rules of
-  `crates/xtask/python/title.py`, which CI checks on the pull request, so that no commit is amended and pushed again. A merge commit,
+  commit, on a period. No hook refuses a commit: each prints what to address, and the commit goes on. The hook
+  `script/hooks/commit-msg` prints what in the title breaks the rules of `crates/xtask/python/title.py`, which CI
+  checks on the pull request, so that the title is fixed before the push. A merge commit,
   which `git merge` makes or `git commit` ends after a conflict, runs the hooks of a commit only on each file whose
   content differs from its version in every parent: a file that it takes whole from one parent passed the hooks of that
-  parent, and the gates check the whole tree. The hook `stray` refuses a `*.rej`, `*.orig` or `*-E` file.
+  parent, and the gates check the whole tree. The hook `stray` names a `*.rej`, `*.orig` or `*-E` file.
 - `git push` runs no hook of pre-commit and checks no commit. Its hook, `script/hooks/pre-push`, only refuses each push
   that moves or deletes `main` of a remote: `main` changes only through the merge of a pull request, `gh pr merge`,
   which runs no hook here. Run the push as its own command after the commit, so that its result stands in the tail of
