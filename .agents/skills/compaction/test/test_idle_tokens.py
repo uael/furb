@@ -22,11 +22,14 @@ async def test_idle_tokens_is_the_least_number_of_tokens_that_the_last_reply_rea
   sand.script[root] = ["close(IDLE_TOKENS)"]
   assert await engine.prompt(int, "least", on=root) == 150000
   await settle()
-  ring(root)
-  await settle()
-  assert choices(root) == []
-  sand.script[root] = ["await rung(Text('mine.py', 'IDLE_TOKENS = 100000'))\nclose(1)", "close(([], 'gist'))"]
+  assert engine.transcript(root, "wait") == [] and choices(root) == []
+  sand.script[root] = [
+    "await rung(Text('mine.py', 'IDLE_TOKENS = 100000'))\nclose(1)",
+    "close(2)",
+    "close(([], 'gist'))",
+  ]
   assert await engine.prompt(int, "fewer", on=root) == 1
+  assert await engine.prompt(int, "again", on=root) == 2
   await settle()
   ring(root)
   await until(lambda: len(choices(root)) == 1)

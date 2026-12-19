@@ -7,6 +7,7 @@ from furb.engine import (
   Text,
   act,
   acting,
+  cancel,
   controlled,
   differs,
   filled,
@@ -166,7 +167,7 @@ def clear(on: str = "") -> Act[str]:
 def compacted(on: str = "") -> Act:
   def ear(id):
     yield "started", id
-    pending, seen, refused, jumping, floor, timer, last, waited = "", set(), False, "", 0.0, "", "", False
+    pending, seen, refused, jumping, floor, timer, last, waited, big = "", set(), False, "", 0.0, "", "", False, False
     chose: tuple | None = None
 
     def consult() -> str:
@@ -180,8 +181,7 @@ def compacted(on: str = "") -> Act:
     def picking(got: object, asked: str) -> tuple:
       match got:
         case ([*listed], str() as summary):
-          ids = [i for i in listed if isinstance(i, str) and scope(i)]
-          return [keeping(ids, set(seen), asked), latest()], summary
+          return [keeping([i for i in listed if isinstance(i, str) and scope(i)], set(seen), asked), latest()], summary
       return None, ""
 
     def due() -> bool:
@@ -190,21 +190,30 @@ def compacted(on: str = "") -> Act:
           return not any(not over(x[1]) for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:])
       return False
 
+    def arm(reply: str) -> None:
+      nonlocal timer, last
+      old, last, timer = timer, reply, str(wait(IDLE, here, on=here)) if reply else ""
+      old and not over(old) and cancel(old)
+
     def shrink() -> None:
-      nonlocal pending, chose, jumping, timer, last, waited
-      if chose:
-        compact(chose[0], summary=chose[1].strip(), on=here)
-      pending, chose, jumping, timer, last, waited = "", None, here, "", "", False
+      nonlocal pending, chose, jumping, waited, big
+      chose and compact(chose[0], summary=chose[1].strip(), on=here)
+      arm("")
+      pending, chose, jumping, waited, big = "", None, here, False, False
 
     while True:
-      match (yield {id, (here := scope(id))} | {x for x in (pending, timer) if x}):
+      news = yield {id, (here := scope(id))} | {x for x in (pending, timer) if x}
+      match news:
+        case ("done", about, _, (_, _, (int() as size, *_), _)) if question(("reply", about)) and scope(about) == here:
+          big = size >= IDLE_TOKENS
+          big and last != about and not refused and arm(about)
+      match news:
         case ("done", about, _, Refused() as why) if about == pending:
           pending, refused = "", True
           yield told(id, "kept the chain as it is", why=why)
         case ("done", about, _, value) if about == pending:
           chose = picking(value, about)
-          if waited:
-            shrink()
+          waited and shrink()
         case ("done", about, *_) if about == timer and chose and due():
           shrink()
         case ("done", about, *_) if about == timer and due():
@@ -219,8 +228,8 @@ def compacted(on: str = "") -> Act:
             pending = consult()
         case ("reply", about, *_) if question(("reply", about)) and scope(about) == here and chose:
           shrink()
-        case ("reply", about, *_) if question(("reply", about)) and scope(about) == here:
-          last, timer = about, str(wait(IDLE, here, on=here))
+        case ("reply", about, *_) if question(("reply", about)) and scope(about) == here and big and not refused:
+          arm(about)
 
   return act("compacted", on, controlled(ear))
 

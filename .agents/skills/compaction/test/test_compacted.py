@@ -190,3 +190,20 @@ async def test_when_the_chain_waits_idle_seconds_it_compacts_at_once(tmp_path: P
   ring(engine.scope(root))
   await until(lambda: len(jumps("compacted1")) == 2 and all(engine.over(one[1]) for one in jumps("compacted1")))
   assert made() == ["<s:summary>\ngist</s:summary>\nreground()", "<s:summary>\ngist</s:summary>\nreground()"]
+
+
+async def test_it_waits_on_one_act_wait_at_a_time_and_on_none_while_the_last_reply_read_less_than_idle_tokens(
+  tmp_path: Path,
+) -> None:
+  """It waits on one act wait at a time, and on none while the last reply of the chain read less than IDLE_TOKENS, so a chain that reads less holds no pending act."""
+  sand, root, _ = compacting(tmp_path)
+  await engine.rung("compacted()", on=root)
+  sand.script[root] = ["close(1)", "close(2)"]
+  assert [await engine.prompt(int, "small", on=root) for _ in range(2)] == [1, 2]
+  assert engine.transcript(root, "wait") == []
+  sand.cost = (200000, 0, 0, 0, 0.0)
+  sand.script[root] = ["close(3)", "close(4)", "close(5)"]
+  assert [await engine.prompt(int, "large", on=root) for _ in range(3)] == [3, 4, 5]
+  await settle()
+  waits = [str(a[1]) for a in engine.transcript(root, "wait")]
+  assert len(waits) == 3 and [one for one in waits if not engine.over(one)] == waits[-1:]

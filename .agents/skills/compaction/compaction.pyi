@@ -68,6 +68,7 @@ def compacted(on: str = "") -> Act:
   The chain keeps the acts that the model chose, each act said on the chain after it asked, and of each path only the last read or write, and the summary of the model.
   It keeps no act that the choice made, such as a capture of the chain, unless the model chose it.
   When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply, word or jump that runs, it compacts the chain at once to what the model chose, and asks choice() first when it has not.
+  It waits on one act wait at a time, and on none while the last reply of the chain read less than IDLE_TOKENS, so a chain that reads less holds no pending act.
   When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model.
   When the choice ends refused, it keeps the chain as it is, tells why, and asks no choice again.
   After it compacts the chain, it asks choice() again only after an answer that reads more than the larger of SHARE and the share of the first answer after that compaction plus AGAIN, so a compaction that leaves the chain near SHARE is no loop.
