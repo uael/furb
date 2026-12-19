@@ -765,6 +765,38 @@ fn a_quote_that_the_model_writes_in_small_chunks_holds_until_its_close_mark_and_
   assert!(!told_of(&mut engine, &["has no close mark"]), "no finding of an open quote");
 }
 
+/// A reply that is not whole python, as prose with an apostrophe or a reply that the provider cut
+/// inside a string, raises its syntax error to its chain once the reply ends, and runs no part of
+/// it: the model reads the error and answers on its next turn, so the open quote stops no life.
+#[test]
+fn a_reply_that_ends_inside_a_quote_raises_to_its_chain_and_the_next_reply_answers() {
+  let prose = ["I'll load the ticket workflow and the adapter", " contract, and read the ticket."];
+  let cut = ["e1 = bash(\"cd /tmp/lane; S='python3", " -I setrow.py pr-items.tsv'"];
+  for (name, parts) in [("prose", prose), ("cut", cut)] {
+    let usage =
+      Usage { input_tokens: 10, output_tokens: 5, total_tokens: 15, ..Default::default() };
+    let turn = |parts: &[&str]| -> Vec<_> {
+      parts
+        .iter()
+        .map(|part| MockStreamEvent::text(*part))
+        .chain([MockStreamEvent::FinalResponse(StreamFinal::new("mock", usage))])
+        .collect()
+    };
+    let model = MockCompletionModel::from_stream_turns([turn(&parts), turn(&["close(1)"])]);
+    let (mut engine, _) = life(name, vec![scripted(&model)]);
+    let id = asked(&mut engine);
+    let got = block_on(Act::<Object>::of(&mut engine, &id)).expect("the prompt is answered");
+    assert_eq!(got.as_ref().as_int(), Some(1), "{name}: the next reply answers");
+    let raised = "SyntaxError('missing closing quote in string literal (<string>, line 1)')";
+    assert!(told_of(&mut engine, &[raised]), "{name}: the chain reads the error");
+    let root = engine.root().to_owned();
+    let facts = engine.transcript(verbs::Transcript { on: Some(root), of: None, at: None });
+    let bashes =
+      facts.expect("the root has a transcript").iter().filter(|one| one.kind() == "bash").count();
+    assert_eq!(bashes, 0, "{name}: no part of the reply runs");
+  }
+}
+
 #[test]
 fn a_quote_on_the_line_of_a_fault_is_cut_at_its_close_mark_not_its_open_mark() {
   // The quote stands where the body of the block must, so the statement that cannot be python is
