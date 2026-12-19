@@ -1654,7 +1654,7 @@ export interface Spend {
    */
   account?: string | null;
   /**
-   * What the last answer read.
+   * What the last answer that told its usage read.
    */
   read?: Read | null;
 }
@@ -1869,12 +1869,13 @@ export interface Anchor {
   at: Where;
 }
 /**
- * The context of a chain at its last answer: what that answer read, the window that the roster of
- * the standing offers its actor, none when the roster holds no such actor, and the dollars of each
- * answer on the chain.
+ * The context of a chain at its last answer: what that answer read, none while no answer read the
+ * chain that it stands as now, as after a compaction, the window that the roster of the standing
+ * offers the actor of its last answer, none when the roster holds no such actor, and the dollars of
+ * each answer on the chain.
  */
 export interface Context {
-  read: Read;
+  read?: Read | null;
   window?: number | null;
   dollars: number;
 }
@@ -1908,4 +1909,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 77;
+export const PROTOCOL = 78;

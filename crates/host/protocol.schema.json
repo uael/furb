@@ -4848,7 +4848,7 @@
               "type": "null"
             }
           ],
-          "description": "What the last answer read."
+          "description": "What the last answer that told its usage read."
         }
       },
       "required": [
@@ -5796,7 +5796,14 @@
       "type": "object",
       "properties": {
         "read": {
-          "$ref": "#/definitions/Read"
+          "anyOf": [
+            {
+              "$ref": "#/definitions/Read"
+            },
+            {
+              "type": "null"
+            }
+          ]
         },
         "window": {
           "type": [
@@ -5812,10 +5819,9 @@
         }
       },
       "required": [
-        "read",
         "dollars"
       ],
-      "description": "The context of a chain at its last answer: what that answer read, the window that the roster of\nthe standing offers its actor, none when the roster holds no such actor, and the dollars of each\nanswer on the chain."
+      "description": "The context of a chain at its last answer: what that answer read, none while no answer read the\nchain that it stands as now, as after a compaction, the window that the roster of the standing\noffers the actor of its last answer, none when the roster holds no such actor, and the dollars of\neach answer on the chain."
     },
     "Viewed": {
       "type": "object",
@@ -6657,5 +6663,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 77
+  "x-protocol": 78
 }

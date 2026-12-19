@@ -363,17 +363,25 @@ impl<'a> Reader<'a> {
     at_line(&lines, before, source).and_then(|at| lines.get(at)).map(|line| line.number)
   }
 
-  /// The context of a chain at its last answer, and none before it: of the chain that it stands
-  /// as now, since each name of a chain that jumped names the chain that it jumped to.
+  /// The context of a chain at its last answer, and none before the first answer of the chain or
+  /// of a chain that it jumped from. It is of the chain that it stands as now, since each name of
+  /// a chain that jumped names the chain that it jumped to, so it reads nothing until that chain
+  /// answers.
   fn context(self, chain: &str) -> Option<Context> {
-    let spend = self.held.act(&self.landed(chain))?.spend.as_ref()?;
-    let window = spend.actor.as_deref().and_then(|actor| self.held.window(actor));
-    Some(Context { read: spend.read?, window, dollars: spend.dollars })
+    let line = self.line(chain);
+    let spend = |chain: &String| self.held.act(chain)?.spend.as_ref();
+    let actor = line.iter().rev().find_map(|chain| spend(chain)?.actor.as_deref())?;
+    let landed = line.last().and_then(spend);
+    Some(Context {
+      read: landed.and_then(|one| one.read),
+      window: self.held.window(actor),
+      dollars: landed.map_or(0.0, |one| one.dollars),
+    })
   }
 
-  /// The chain that a chain stands as now: the chain that its last jump made, and on through each
-  /// jump of that one.
-  fn landed(self, chain: &str) -> String {
+  /// The chain and each chain that it jumped to, in order: the chain that its last jump made, and
+  /// on through each jump of that one. The last is the chain that it stands as now.
+  fn line(self, chain: &str) -> Vec<String> {
     let jumped = |on: &str| {
       let to = |act: &Act| match (&act.kind, &act.phase) {
         (Kind::Other(kind), Phase::Done(Value::String(to))) if kind == "jump" => Some(to.clone()),
@@ -381,11 +389,11 @@ impl<'a> Reader<'a> {
       };
       self.held.on_chain(on).filter_map(to).last()
     };
-    let mut at = chain.to_owned();
-    while let Some(to) = jumped(&at).filter(|to| *to != at) {
-      at = to;
+    let mut line = vec![chain.to_owned()];
+    while let Some(to) = line.last().and_then(|at| jumped(at)).filter(|to| !line.contains(to)) {
+      line.push(to);
     }
-    at
+    line
   }
 
   /// The views of the session that stand open: each prompt to the operator, not done, whose

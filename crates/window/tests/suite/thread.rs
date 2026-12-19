@@ -630,6 +630,35 @@ fn the_box_of_the_context_says_how_full_the_window_of_the_chain_is_and_a_click_s
 }
 
 #[test]
+fn the_box_of_the_context_estimates_a_chain_that_jumped_until_the_new_chain_answers() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("time.jsonl"), true);
+  peer.said(&life, &format!("read the trace of the open\n{READS}"));
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "read the trace"));
+  shows(&app, "124k of 1M");
+  // The jump leaves the 124k that the last answer read to the chain before it: the box counts the
+  // turns of the new chain from their characters, and says that no answer read them.
+  let word = "jump()".to_owned();
+  let Answer::Act(rung) = peer.ask(Verb::Run { life: life.clone(), word, on: None }) else {
+    panic!("the word made no rung")
+  };
+  let ended = peer.ask(Verb::Ended { life, act: rung });
+  assert!(matches!(ended, Answer::Acts(_)), "{ended:?}");
+  shows(&app, "No answer yet");
+  let rows = boxed(&app);
+  assert!(rows[0].starts_with("Context ▸") && rows[0].contains("≈ "), "{rows:?}");
+  let counts = rows.last().map(String::as_str).unwrap_or_default();
+  assert!(counts.starts_with("≈ ") && counts.contains(" of 1M · No answer yet"), "{rows:?}");
+  clicked(&app, "Context", LEFT, 0);
+  shows(&app, "Engine");
+}
+
+#[test]
 fn another_operator_on_the_session_shows_in_the_head_of_the_thread_and_where_he_writes() {
   let app = app();
   let mut daemon = Daemon::bound(&app);
