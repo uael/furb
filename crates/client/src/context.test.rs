@@ -6,31 +6,43 @@ use serde_json::json;
 use super::{Content, kinds};
 
 #[test]
-fn the_engine_counts_the_system_prompt_at_the_tokens_of_a_character_that_the_first_answer_read() {
-  // The first answer read the system prompt and the setup, 1000 characters for 1000 tokens, and
-  // the last answer read 500 tokens more, which the turns take, with what the model read again.
+fn the_engine_counts_the_system_prompt_at_the_tokens_of_a_character_that_the_last_answer_read() {
+  // The last answer read the system prompt and 800 characters of turns, 1100 characters for 2200
+  // tokens. The first answer read fewer tokens for each character, which counts for nothing.
   let turns = [
     json!(["user", "x".repeat(700), null, null]),
-    json!(["assistant", "", [1000, 0, 0, 0, 0.0], null]),
+    json!(["assistant", "", [500, 0, 0, 0, 0.0], null]),
     json!(["user", "y".repeat(100), null, null]),
-    json!(["assistant", "", [1500, 0, 0, 0, 0.0], null]),
+    json!(["assistant", "", [2200, 0, 0, 0, 0.0], null]),
   ];
-  assert_eq!(kinds(&turns, &"s".repeat(300)), vec![(Content::Engine, 300), (Content::Turns, 1200)]);
+  assert_eq!(kinds(&turns, &"s".repeat(300)), vec![(Content::Engine, 600), (Content::Turns, 1600)]);
+}
+
+#[test]
+fn a_turn_of_the_model_that_a_compaction_kept_gives_no_tokens_of_a_character() {
+  // A compaction kept a turn of the model with the usage of the chain before it, which read far
+  // more. The answer of this chain read 1100 tokens for 1100 characters.
+  let turns = [
+    json!(["user", "x".repeat(700), null, null]),
+    json!(["assistant", "", [140_000, 0, 0, 0, 0.0], null]),
+    json!(["user", "y".repeat(100), null, null]),
+    json!(["assistant", "", [1100, 0, 0, 0, 0.0], null]),
+  ];
+  assert_eq!(kinds(&turns, &"s".repeat(300)), vec![(Content::Engine, 300), (Content::Turns, 800)]);
 }
 
 #[test]
 fn an_answer_that_told_no_usage_gives_no_tokens_of_a_character() {
-  // A reply cut before its stream told its usage says a read of 0 tokens. The first answer that
-  // told one, 1000 tokens for 1000 characters, gives the tokens of a character.
+  // A reply cut before its stream told its usage says a read of 0 tokens. The last answer that
+  // told one read 1100 tokens for 1100 characters.
   let turns = [
     json!(["user", "x".repeat(700), null, null]),
     json!(["assistant", "", [0, 0, 0, 0, 0.0], null]),
-    json!(["assistant", "", [1000, 0, 0, 0, 0.0], null]),
     json!(["user", "y".repeat(100), null, null]),
-    json!(["assistant", "", [1500, 0, 0, 0, 0.0], null]),
+    json!(["assistant", "", [1100, 0, 0, 0, 0.0], null]),
     json!(["assistant", "", [0, 0, 0, 0, 0.0], null]),
   ];
-  assert_eq!(kinds(&turns, &"s".repeat(300)), vec![(Content::Engine, 300), (Content::Turns, 1200)]);
+  assert_eq!(kinds(&turns, &"s".repeat(300)), vec![(Content::Engine, 300), (Content::Turns, 800)]);
 }
 
 #[test]

@@ -99,47 +99,34 @@ impl Client {
   }
 }
 
-/// How many characters a token holds where the turns give no second answer to measure it: about
-/// what the tokenizers of the models read in code and in English.
-const CHARACTERS: f64 = 3.5;
-
-/// The kinds of what the last answer of turns read, which sum to the tokens that it read. The
-/// usage of an answer counts its system prompt and the turns before it, but no kind: so the
-/// characters of the system prompt and of each kind of turn before the last answer are counted,
-/// and the first answer, which read only them, gives the tokens of a character. The turns take
-/// the rest of what the last answer read, as the thinking that the model reads again with them.
-/// An answer that read 0 tokens told no usage, since each request reads its system prompt, so it
-/// counts as no answer.
+/// The kinds of what the last answer of turns read, which sum to the tokens that it read. Its
+/// usage counts the system prompt and the turns before it, but no kind: so the characters of each
+/// kind before it are counted, and that answer gives the tokens of a character of all. Only the
+/// last answer surely read this chain, since a compaction keeps turns of the model with the usage
+/// of the chain before it. An answer that read 0 tokens told no usage, since each request reads
+/// its system prompt, so it counts as no answer.
 fn kinds(turns: &[Value], system: &str) -> Vec<(Content, u64)> {
-  let answers: Vec<(usize, f64)> = turns
-    .iter()
-    .enumerate()
-    .filter(|(_, turn)| turn.get(0).and_then(Value::as_str) == Some("assistant"))
-    .filter_map(|(at, turn)| Some((at, turn.get(2)?.get(0)?.as_f64()?)))
-    .filter(|(_, read)| *read > 0.0)
-    .collect();
-  let (Some(&(first, opened)), Some(&(last, read))) = (answers.first(), answers.last()) else {
+  let Some((last, read)) = turns.iter().enumerate().rev().find_map(|(at, turn)| {
+    let read = turn.get(2)?.get(0)?.as_f64()?;
+    (turn.get(0)?.as_str()? == "assistant" && read > 0.0).then_some((at, read))
+  }) else {
     return Vec::new();
   };
   let mut characters =
     Content::ALL.map(|kind| (kind, if kind == Content::Engine { count(system) } else { 0.0 }));
-  let mut before = count(system);
-  for (at, _, kind, text) in pieces(turns.get(..last).unwrap_or_default()) {
+  for (_, _, kind, text) in pieces(turns.get(..last).unwrap_or_default()) {
     for one in characters.iter_mut().filter(|one| one.0 == kind) {
       one.1 += count(text);
     }
-    before += if at < first { count(text) } else { 0.0 };
   }
-  let rate = if before > 0.0 { opened / before } else { 1.0 / CHARACTERS };
-  let mut kinds: Vec<(Content, u64)> =
-    characters.into_iter().map(|(kind, characters)| (kind, tokens(characters * rate))).collect();
+  let rate = read / characters.iter().map(|one| one.1).sum::<f64>().max(1.0);
+  let mut kinds = characters.map(|(kind, characters)| (kind, tokens(characters * rate)));
   // The turns take what the rounding left, so the kinds sum to what the answer read.
   let others: u64 = kinds.iter().filter(|one| one.0 != Content::Turns).map(|one| one.1).sum();
   for one in kinds.iter_mut().filter(|one| one.0 == Content::Turns) {
     one.1 = tokens(read).saturating_sub(others);
   }
-  kinds.retain(|one| one.1 > 0);
-  kinds
+  kinds.into_iter().filter(|one| one.1 > 0).collect()
 }
 
 /// Each piece of turns with its kind, in their order: the place of its turn, whether the model
