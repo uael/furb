@@ -17,6 +17,7 @@ use std::{
   iter, mem,
   ops::Range,
   path::{Path, PathBuf},
+  pin::pin,
   sync::{Arc, Mutex},
   task::Poll,
   thread,
@@ -1327,18 +1328,19 @@ async fn lives(
     }
   }
   let crosses = record.is_some() && engine.crosses();
-  let mut engine = if crosses {
-    match moved(engine, again, lease, life, told, journal, &progress).await {
-      Ok(engine) => engine,
+  let (mut engine, held) = if crosses {
+    match moved(engine, again, lease, life, told, journal, &progress, received).await {
+      Ok(moved) => moved,
       Err(fault) => return End { fault: Some(fault.to_string()), asked: Vec::new(), stood: true },
     }
   } else {
-    engine
+    (engine, Vec::new())
   };
   if let Err(fault) = life.unheld(&mut engine, born || crosses) {
     return End { fault: Some(fault.to_string()), asked: Vec::new(), stood: true };
   }
-  let (fault, asked) = driven(engine, life, received, record.as_deref()).await;
+  let inbox = Inbox { held: held.into(), received };
+  let (fault, asked) = driven(engine, life, inbox, record.as_deref()).await;
   End { fault: fault.map(|one| one.to_string()), asked, stood: true }
 }
 
@@ -1346,11 +1348,12 @@ async fn lives(
 /// moved to this build once each reader heard it: the fact made of this build at the tip of its
 /// record, with the carry of the tip beside it, then the open again across that crossing, which
 /// boots on that carry and tells each chain the lines of the engine that differ, as an open of its
-/// own, whose stages each window shows. Each command waits in the
-/// inbox meanwhile, so no word runs on the texts that the life leaves.
+/// own, whose stages each window shows. Each reader reads the life that it leaves meanwhile, as
+/// [`crossing`] says, and each other message waits, so no word runs on the texts that the life
+/// leaves: the life gives back those messages, in order, with the engine on this build.
 #[expect(
   clippy::too_many_arguments,
-  reason = "a crossing takes the engine and the opening that it leaves, the lease of the record, the life, the events, the journal and the progress of the open"
+  reason = "a crossing takes the engine and the opening that it leaves, the lease of the record, the life, the events, the journal, the progress of the open and the inbox"
 )]
 async fn moved(
   engine: Engine,
@@ -1360,9 +1363,16 @@ async fn moved(
   told: &UnboundedSender<Event>,
   journal: Option<&Journal>,
   progress: &Progress,
-) -> Result<Engine, Fault> {
+  received: &mut UnboundedReceiver<Message>,
+) -> Result<(Engine, Vec<Message>), Fault> {
   life.opens.born();
   (progress.0)(Stage::Cross, 0, 0);
+  // The gather of the carry holds the thread, so each window that asked before it reads the life
+  // first.
+  let mut held = Vec::new();
+  while let Ok(message) = received.try_recv() {
+    crossing(message, life, &mut held);
+  }
   let crossed = engine.cross()?;
   if let Some(lost) = flushed(None, journal).await {
     return Err(Fault::refused(lost));
@@ -1376,10 +1386,49 @@ async fn moved(
   // The move passed each fact of the log, so the record holds each of them.
   life.let_go();
   let ears = ears(told.clone(), journal, opening.record.as_deref());
-  let (engine, _) = opening.open(ears, progress.clone(), &mut |_| false, lease).await?;
+  let mut stands = |_: &[u8]| false;
+  let mut open = pin!(opening.open(ears, progress.clone(), &mut stands, lease));
+  let (engine, _) = loop {
+    tokio::select! {
+      biased;
+      opened = &mut open => break opened?,
+      Some(message) = received.recv() => crossing(message, life, &mut held),
+    }
+  };
   let birth = iter::from_fn(|| life.heard.try_recv().ok()).collect();
   life.opened(birth, true, progress);
-  Ok(engine)
+  Ok((engine, held))
+}
+
+/// A message that a life receives while it crosses, answered from what it holds before the
+/// crossing: a read of its log and a view. Each other message waits in `held`, in order. A read
+/// takes no event that the open after the crossing tells, which the log takes once that open ends.
+fn crossing(message: Message, life: &Life, held: &mut Vec<Message>) {
+  match message {
+    Message::Read(Read::Since(from, reply)) => {
+      reply.send(life.since(from)).ok();
+    }
+    Message::Command(command, reply) if command.views() => {
+      reply.send(viewed(life, ROOT, command)).ok();
+    }
+    other => held.push(other),
+  }
+}
+
+/// The messages of a life on this build: each that waited while the life crossed, in order, then
+/// each that it receives.
+struct Inbox<'a> {
+  held: VecDeque<Message>,
+  received: &'a mut UnboundedReceiver<Message>,
+}
+
+impl Inbox<'_> {
+  async fn next(&mut self) -> Option<Message> {
+    match self.held.pop_front() {
+      Some(message) => Some(message),
+      None => self.received.recv().await,
+    }
+  }
 }
 
 /// What woke the thread of a life.
@@ -1406,7 +1455,7 @@ enum Woke {
 async fn driven(
   mut engine: Engine,
   life: &mut Life,
-  received: &mut UnboundedReceiver<Message>,
+  mut inbox: Inbox<'_>,
   record: Option<&str>,
 ) -> (Option<Fault>, Vec<Replier>) {
   let (mut gone, mut asked) = (false, Vec::new());
@@ -1424,7 +1473,7 @@ async fn driven(
       Some(event) = life.heard.recv() => Woke::Told(event),
       () = sleep_until(life.due), if life.stale => { life.carded(); Woke::Kept }
       woke = pumped(&mut engine, waits) => woke,
-      message = received.recv(), if !gone => Woke::Said(message),
+      message = inbox.next(), if !gone => Woke::Said(message),
       written = imaging.written(), if imaging.writes() => Woke::Imaged(written),
     };
     match woke {

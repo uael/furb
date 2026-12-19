@@ -258,6 +258,9 @@ async fn a_life_across_a_crossing_ends_each_act_in_flight_that_it_does_not_hold(
   crossed(kept(&at)).await;
   let life = Life::spawn(answering(&at, None)).expect("the life after the crossing");
   let mut events = Box::pin(life.events(0));
+  // A view that comes while the life moves reads the life before the move, and a command that is
+  // no view waits for the move, so each view after it reads the life on this build.
+  life.send(Command::Standing).await.expect("the standing of the life on this build");
   let folded = async |id: &str| match life.send(Command::Folded { id: id.to_owned() }).await {
     Ok(Reply::Acts(acts)) => acts.into_iter().next().expect("the act"),
     other => panic!("no act {id}: {other:?}"),
@@ -559,6 +562,32 @@ async fn a_life_on_an_earlier_engine_shows_then_moves_to_this_build_before_a_wor
   let (moved, ran) =
     (record.rfind("[[\"made\"").unwrap(), record.find("y = [x, globals()").unwrap());
   assert!(moved < ran, "no word runs before the move");
+  ended(life).await;
+}
+
+/// A window reads a life on an earlier engine while it moves to this build: a view that it asks
+/// after a word is answered first, from the life before the move, and the word waits for the move.
+#[tokio::test]
+async fn a_view_asked_while_a_life_moves_is_answered_before_a_word_that_waits_for_the_move() {
+  let at = place("image-moved-view");
+  let first = Life::spawn(kept(&at)).expect("the first life");
+  let mut events = Box::pin(first.events(0));
+  let id = made(&first, rung("x = 1")).await;
+  until(&mut events, done(&id)).await;
+  ended(first).await;
+  elsewhere(&at, "crossed = True");
+  let life = Life::spawn(kept(&at)).expect("the life on the earlier engine");
+  // A first poll puts the word in the inbox of the life before the view.
+  let mut word = Box::pin(life.send(rung("y = 2")));
+  assert!(futures::poll!(&mut word).is_pending(), "the word waits for the life");
+  let view = life.send(Command::Tracks);
+  let first = tokio::select! {
+    biased;
+    viewed = view => matches!(viewed, Ok(Reply::Tracks(_))),
+    _ = &mut word => false,
+  };
+  assert!(first, "the view is answered before the word, while the life moves");
+  drop(word);
   ended(life).await;
 }
 
