@@ -44,6 +44,7 @@ use furb_host::{
 use futures::{SinkExt, Stream, StreamExt};
 use std::{cmp::Reverse, env, fs, process};
 use tokio::{
+  process::Command as Tool,
   runtime::{Builder, Runtime},
   time,
 };
@@ -224,11 +225,18 @@ async fn attached(life: &LifeHandle, last: Seq) -> (usize, usize, usize, usize, 
   (count, bytes, of("Text"), of("Act"), acts.len())
 }
 
-/// The footprint of this process, as the footprint tool of the system reads it.
-fn footprint() -> String {
+/// The footprint of this process, as the footprint tool of the system reads it, or `?`. The tool
+/// can hang on macOS, so it has 5 seconds and ends with its future.
+async fn footprint() -> String {
   let id = process::id().to_string();
-  let read = process::Command::new("footprint").arg(id).output();
-  let text = read.map(|one| String::from_utf8_lossy(&one.stdout).into_owned()).unwrap_or_default();
+  let mut command = Tool::new("footprint");
+  command.arg(id).kill_on_drop(true);
+  let read = time::timeout(Duration::from_secs(5), command.output()).await;
+  let text = read
+    .ok()
+    .and_then(Result::ok)
+    .map(|one| String::from_utf8_lossy(&one.stdout).into_owned())
+    .unwrap_or_default();
   let line = text.lines().find(|one| one.contains("Footprint:")).unwrap_or_default();
   line.split("Footprint: ").nth(1).and_then(|one| one.split(" (").next()).unwrap_or("?").to_owned()
 }
@@ -334,7 +342,7 @@ async fn the_heap_of_a_life_grows_with_its_facts_and_no_more(
       heap >> 20,
       heap / facts,
       bytes >> 20,
-      footprint()
+      footprint().await
     );
     rows.push((facts, allocs, parts, events, acts));
     biggest = (facts, heap);
