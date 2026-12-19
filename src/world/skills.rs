@@ -18,9 +18,9 @@ use crate::{
   engine::ROOT,
   fact::Fact,
   skill::{
-    ACTS, CONFIG, DEFAULT, ENABLE, INTERFACE, MANIFEST, PROCESS, Places, SDK, Skill, WORD, copy,
-    enabled, frontmatter, imports_furb, load, manifested, manifests, rooted, shipped, turned_on,
-    word,
+    ACTS, CONFIG, DEFAULT, ENABLE, INTERFACE, MANIFEST, PROCESS, Places, SDK, SERVED as SCHEME,
+    Skill, WORD, copy, enabled, frontmatter, imports_furb, load, manifested, manifests, rooted,
+    served, shipped, turned_on, word,
   },
   value::{Fault, Text, entry},
   world::{
@@ -29,9 +29,6 @@ use crate::{
     here,
   },
 };
-
-/// The scheme of the paths that the ear serves.
-const SCHEME: &str = "skills://";
 
 /// The scheme of the values of the configs, which a word reads: `settings://` gives each key with
 /// the value that wins for it, and `settings://` and a name the value of that key, as the object of
@@ -87,11 +84,11 @@ impl Found {
   }
 
   /// The kit of a skill with code, as its manifest and the files of its folder give it, with
-  /// the copy of its word in the config directory of these places.
-  fn loaded(&self, places: &Places) -> Result<Skill, Fault> {
+  /// the file of its word that this ear serves.
+  fn loaded(&self) -> Result<Skill, Fault> {
     let read = |file: &str| filed(self, file, "").map(|got| got.content).map_err(|no| no.message());
     let mut one = manifested(&self.manifest, read).map_err(Fault::refused)?;
-    one.file = copy(&one.name, &[(&one.file, &one.word)], places);
+    one.file = served(&one.name);
     Ok(one)
   }
 
@@ -292,7 +289,7 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
       seen.found.iter().filter(|one| one.default && one.word.is_some()).collect();
     for one in &defaults {
       if !seen.runs.iter().any(|two| two.name == one.name) {
-        say(co, one.loaded(&seen.places)?.played(&one.program(&seen.places)));
+        say(co, one.loaded()?.played(&one.program(&seen.places)));
       }
     }
     let lines = defaults.iter().map(|one| one.line(true)).collect::<Vec<_>>().join("\n");
@@ -303,7 +300,7 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
   if one.word.is_none() {
     return answered(seen, name);
   }
-  let loaded = one.loaded(&seen.places)?;
+  let loaded = one.loaded()?;
   if !seen.runs.iter().any(|two| two.name == name && two.word == loaded.word) {
     say(co, loaded.played(&one.program(&seen.places)));
   }
@@ -347,7 +344,7 @@ fn written(co: &mut Co, seen: &Seen, name: &str, content: &str) -> Result<Text, 
   fs::write(&at, whole).map_err(|no| Fault::refused(format!("{no}: {}", at.display())))?;
   if seen.runs.iter().any(|two| two.name == name) {
     let program = programmed(&target, &one.manifest).map(|at| tilded(&at, &seen.places));
-    say(co, load(name, &target, &seen.places)?.played(&program.unwrap_or_default()));
+    say(co, load(name, &target)?.played(&program.unwrap_or_default()));
   }
   Ok(Text::new(format!("{SCHEME}{name}"), given))
 }

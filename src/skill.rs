@@ -417,28 +417,31 @@ pub fn projected(project: &Path) -> [PathBuf; 2] {
   [furb.join("config.json"), furb.join("config.local.json")]
 }
 
-/// The official kits, in the order a life runs them, each with the file of its word, the
-/// [`copy`] in the config directory of this process.
-pub fn official() -> Vec<Skill> {
-  officials(&Places::here())
-}
-
-/// The official kits, each with the [`copy`] of its word in the config directory of these
-/// places.
+/// The official kits, in the order a life runs them, each with the file of its word, which the
+/// ear of the skills serves.
 #[expect(
   clippy::expect_used,
   reason = "the manifests are files of the build, which `the_crate_holds_each_official_skill` reads whole"
 )]
-fn officials(places: &Places) -> Vec<Skill> {
+pub fn official() -> Vec<Skill> {
   let whole = "an official kit is whole";
   OFFICIAL
     .iter()
     .map(|(manifest, word, ..)| {
       let mut one = manifested(manifest, |_| Ok(word)).expect(whole);
-      one.file = copy(&one.name, &[(&one.file, &one.word)], places);
+      one.file = served(&one.name);
       one
     })
     .collect()
+}
+
+/// The scheme of the paths that the ear of the skills serves.
+pub(crate) const SERVED: &str = "skills://";
+
+/// The file of the word of a kit, `skills://<name>`, which the ear of the skills serves from the
+/// word that the life enabled last, so the record serves each word with no copy of it on the disk.
+pub(crate) fn served(name: &str) -> String {
+  format!("{SERVED}{name}")
 }
 
 /// The manifest of each official kit, in the order a life runs them.
@@ -489,14 +492,13 @@ fn names() -> Vec<(String, bool)> {
   named.collect()
 }
 
-/// The path of the copy of the word of a kit, `words/<name>/<digest>/<file>` in the config
-/// directory, with `~` for the home, which it writes from the word when that copy differs, or
-/// nothing when the directory takes no copy. The setup reads this copy and not the file of the
-/// source, since the source imports from `furb.engine`, and a word of a chain imports nothing of
-/// furb. The digest is the start of the sha256 of the word, so each word has a file of its own: a
-/// life of another build that shares the config directory writes its word beside this one, and
-/// never over the file that the setup of this life reads. The files after the first stand in the
-/// same folder, by their paths in it, and the digest covers each of their texts too, in order.
+/// The path of the copy of the files of the process of an official kit,
+/// `words/<name>/<digest>/<file>` in the config directory, with `~` for the home, which it writes
+/// from those files when that copy differs, or nothing when the directory takes no copy: a program
+/// runs from the disk. The digest is the start of the sha256 of the files, so each build has a
+/// folder of its own: a life of another build that shares the config directory writes its files
+/// beside these, and never over the ones that a process of this life runs. The files after the
+/// first stand in the same folder, by their paths in it, and the digest covers their texts too.
 pub(crate) fn copy(name: &str, files: &[(&str, &str)], places: &Places) -> String {
   let summed = files.iter().fold(Sha256::new(), |sum, (_, text)| sum.chain_update(text));
   let digest = lower::encode_string(&summed.finalize());
@@ -525,15 +527,15 @@ fn digest(word: &str) -> String {
 }
 
 /// The kit in a folder, under the name that its config gives it: its manifest, whose name
-/// must be that name, and the word of the file that the manifest names, with the [`copy`] of that
-/// word in the config directory of these places.
-pub fn load(name: &str, root: &Path, places: &Places) -> Result<Skill, Fault> {
+/// must be that name, and the word of the file that the manifest names, which the ear of the
+/// skills serves at [`served`].
+pub fn load(name: &str, root: &Path) -> Result<Skill, Fault> {
   let file = root.join(MANIFEST);
   let refused = |why: String| Fault::refused(format!("{why}: {}", file.display()));
   let text = fs::read_to_string(&file).map_err(|no| refused(no.to_string()))?;
   let read = |word: &str| fs::read_to_string(root.join(word)).map_err(|no| format!("{word}: {no}"));
   let mut one = manifested(&text, read).map_err(refused)?;
-  one.file = copy(&one.name, &[(&one.file, &one.word)], places);
+  one.file = served(&one.name);
   let lawful = name.starts_with(|one: char| one.is_ascii_lowercase())
     && name.chars().all(|one| one.is_ascii_lowercase() || one.is_ascii_digit() || one == '-');
   if !lawful || one.name != name {
@@ -609,7 +611,7 @@ pub(crate) fn manifested<T: AsRef<str>>(
 /// A config that still gives [`FORMER_KEY`] turns nothing on from it, and the second list says
 /// that the key is now [`KEY`].
 pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<String>), Fault> {
-  let official = officials(places);
+  let official = official();
   let (turned, moved) = turned_on(places, project)?;
   let mut out = (Vec::new(), moved);
   for (name, path) in turned {
@@ -629,15 +631,15 @@ pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<St
         continue;
       }
     };
-    loaded(&name, &root, places, &mut out);
+    loaded(&name, &root, &mut out);
   }
   Ok(out)
 }
 
 /// The kit of a folder under a name, which goes in the first list, or the line that tells why
 /// it does not play, which goes in the second.
-fn loaded(name: &str, root: &Path, places: &Places, (on, refused): &mut (Vec<Skill>, Vec<String>)) {
-  match load(name, root, places) {
+fn loaded(name: &str, root: &Path, (on, refused): &mut (Vec<Skill>, Vec<String>)) {
+  match load(name, root) {
     Ok(one) => on.push(one),
     Err(no) => refused.push(format!("The skill {name} does not play: {}", no.message())),
   }
@@ -740,7 +742,7 @@ fn turned(file: &Path, text: &str, places: &Places) -> (Vec<Skill>, Vec<String>)
   };
   for (name, form) in skills {
     if let Some(path) = form.as_str() {
-      loaded(name, &beside(file, path, places), places, &mut out);
+      loaded(name, &beside(file, path, places), &mut out);
     }
   }
   out
@@ -1132,7 +1134,7 @@ impl Told {
     let mine = folders.filter(|(name, root)| root.as_deref() == file.parent() && self.runs(name));
     let mut found = (Vec::new(), Vec::new());
     for (name, root) in mine.filter_map(|(name, root)| Some((name, root?))) {
-      loaded(&name, &root, places, &mut found);
+      loaded(&name, &root, &mut found);
     }
     tell(co, &found.1);
     Ok(Some(found.0.into_iter().filter(|one| !self.enabled.contains(one)).collect()))

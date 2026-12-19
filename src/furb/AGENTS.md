@@ -184,8 +184,8 @@ meanings. The entry of such a name here gives only its form in the engine.
   within the turn of its maker, and every other word of the chain and every prompt to a model wait until none is open.
 - setup: the turns that the engine crafts on the root of a new record at its first stand, after the bare turn `chain()`,
   from the standing alone, in `setup()` of `chain` in `engine.py`: the World gives in the standing, after the path of
-  the doctrine, each kit that the life runs as `[name, file, life word, root alone]`, the file being the copy of
-  the word in `words/<name>/<digest>/` of the config directory, under the start of its sha256. The root makes crafted
+  the doctrine, each kit that the life runs as `[name, file, life word, root alone]`, the file being
+  `skills://<name>`, which the ear of the skills serves from the word that the life enabled last. The root makes crafted
   rungs of its default actor, in this order: the turn `debug(t"{standing()[4]=}")`, the read of the doctrine, the turn
   `rung(read('<file>', HIDDEN))` of each kit of every chain that has a file, whose rung tells the code of the file
   alone in the turn after it and runs that code in the module of the kits of the root, then one turn `stand()` and

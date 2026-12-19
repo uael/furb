@@ -1746,6 +1746,21 @@ fn a_wait_that_a_life_left_open_goes_on_in_the_life_that_resumes_its_record() {
   assert_eq!(came.map(|one| one.py_repr()).map_err(|no| no.to_string()), Ok("None".to_owned()));
 }
 
+#[test]
+fn the_setup_of_a_chain_reads_the_word_of_each_kit_from_skills_and_no_copy_of_it_stands_on_the_disk()
+ {
+  let at = yard("served-words");
+  let (mut life, _) = opening(&at, true).boot::<String>([]).unwrap();
+  let reads =
+    "[t[1] for t in turns(on='chain1') if 'skills://' in t[1] and t[1].startswith('rung(read(')]";
+  let reads = life.word(reads, vec![]).unwrap().as_ref().py_repr();
+  let read = |name: &str| format!("\"rung(read('skills://{name}', HIDDEN))\"");
+  let names = ["memory", "skills", "compaction", "catchup", "naming"];
+  let each = names.iter().map(|name| read(name)).collect::<Vec<_>>().join(", ");
+  assert_eq!(reads, format!("[{each}]"));
+  assert!(!at.join("config").join("words").exists(), "no kit leaves a copy of its word");
+}
+
 /// The kind of each fact of a record.
 fn kinds(record: &[Object]) -> Vec<String> {
   let fact = |one: &Object| entry(&one.as_ref(), 0).and_then(Fact::of).unwrap().kind().to_owned();

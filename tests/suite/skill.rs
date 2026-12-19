@@ -66,12 +66,10 @@ fn places(at: &Path) -> Places {
   Places { config: at.join("user"), home: None }
 }
 
-/// A kit that a folder loaded, with no file, once its file is a copy of its word under
-/// `words/<name>` of the config directory of the test, whatever the folder.
-fn copied(one: Skill, at: &Path) -> Skill {
-  let file = PathBuf::from(&one.file);
-  assert!(file.starts_with(at.join("user").join("words").join(&one.name)), "{}", one.file);
-  assert_eq!(fs::read_to_string(&file).ok().as_deref(), Some(one.word.as_str()));
+/// A kit that a folder loaded, with no file, once its file is `skills://` and its name, which
+/// the ear of the skills serves, whatever the folder.
+fn served(one: Skill) -> Skill {
+  assert_eq!(one.file, format!("skills://{}", one.name));
   Skill { file: String::new(), ..one }
 }
 
@@ -128,11 +126,10 @@ fn the_word_of_a_file_is_the_file_less_its_imports_of_furb_and_its_runs_of_empty
 fn a_folder_loads_under_the_name_its_manifest_gives_with_the_word_of_its_file() {
   let at = place("load");
   folder(&at.join("good"), &skill("note", &[("word", "note.py"), ("life", "note()")]), "x = 1\n");
-  assert_eq!(copied(load("note", &at.join("good"), &places(&at)).unwrap(), &at), note("x = 1"));
+  assert_eq!(served(load("note", &at.join("good")).unwrap()), note("x = 1"));
   folder(&at.join("bare"), &skill("note", &[("word", "note.py")]), "x = 1\n");
-  assert_eq!(load("note", &at.join("bare"), &places(&at)).unwrap().life, "");
-  let refused =
-    |root: &str, name: &str| load(name, &at.join(root), &places(&at)).unwrap_err().message();
+  assert_eq!(load("note", &at.join("bare")).unwrap().life, "");
+  let refused = |root: &str, name: &str| load(name, &at.join(root)).unwrap_err().message();
   let manifest = |root: &str| at.join(root).join("SKILL.md").display().to_string();
   let named = "The manifest must give the name ";
   assert_eq!(
@@ -225,14 +222,14 @@ fn a_manifest_names_no_field_of_furb_but_those_that_it_knows() {
   let at = place("fields");
   folder(&at.join("good"), &skill("note", &[("word", "note.py")]), "x = 1\n");
   assert_eq!(
-    copied(load("note", &at.join("good"), &places(&at)).unwrap(), &at),
+    served(load("note", &at.join("good")).unwrap()),
     Skill { life: String::new(), ..note("x = 1") }
   );
   folder(&at.join("bad"), &skill("note", &[("word", "note.py"), ("view", "view.ts")]), "x = 1\n");
   let manifest = at.join("bad").join("SKILL.md").display().to_string();
   let fields = "furb-word, furb-life, furb-interface, furb-default, furb-plays, furb-process, furb-acts, furb-config";
   assert_eq!(
-    load("note", &at.join("bad"), &places(&at)).unwrap_err().message(),
+    load("note", &at.join("bad")).unwrap_err().message(),
     format!("The manifest gives furb-view, and the fields of furb are {fields}: {manifest}")
   );
   folder(
@@ -241,7 +238,7 @@ fn a_manifest_names_no_field_of_furb_but_those_that_it_knows() {
     "x = 1\n",
   );
   assert_eq!(
-    load("note", &at.join("unsure"), &places(&at)).unwrap_err().message(),
+    load("note", &at.join("unsure")).unwrap_err().message(),
     format!(
       "The manifest gives furb-default \"maybe\", and it is \"true\" or \"false\": {}",
       at.join("unsure").join("SKILL.md").display()
@@ -489,13 +486,13 @@ fn a_manifest_says_whether_its_skill_plays_on_every_chain_or_on_the_root_alone()
   let manifest =
     |plays: &str| skill("note", &[("word", "note.py"), ("life", "note()"), ("plays", plays)]);
   folder(&at.join("every"), &manifest("every"), "x = 1\n");
-  assert_eq!(copied(load("note", &at.join("every"), &places(&at)).unwrap(), &at), note("x = 1"));
+  assert_eq!(served(load("note", &at.join("every")).unwrap()), note("x = 1"));
   folder(&at.join("root"), &manifest("root"), "x = 1\n");
   assert_eq!(
-    copied(load("note", &at.join("root"), &places(&at)).unwrap(), &at),
+    served(load("note", &at.join("root")).unwrap()),
     Skill { root: true, ..note("x = 1") }
   );
-  let refused = |root: &str| load("note", &at.join(root), &places(&at)).unwrap_err().message();
+  let refused = |root: &str| load("note", &at.join(root)).unwrap_err().message();
   let file = |root: &str| at.join(root).join("SKILL.md").display().to_string();
   folder(&at.join("some"), &manifest("some"), "x = 1\n");
   assert_eq!(
@@ -513,7 +510,7 @@ fn a_word_that_binds_a_name_of_the_engine_at_its_top_is_refused_and_an_import_of
   folder(&at.join("bad"), &manifest, word);
   let file = at.join("bad").join("SKILL.md").display().to_string();
   assert_eq!(
-    load("note", &at.join("bad"), &places(&at)).unwrap_err().message(),
+    load("note", &at.join("bad")).unwrap_err().message(),
     format!(
       "The word note.py binds wait, filled, turns of the engine at its top, which each word of a \
        chain reads: give each a name of its own: {file}"
@@ -521,7 +518,7 @@ fn a_word_that_binds_a_name_of_the_engine_at_its_top_is_refused_and_an_import_of
   );
   let word = "import re\nfrom typing import Any\n\nhint: Any = re.escape('a')\n";
   folder(&at.join("good"), &manifest, word);
-  assert_eq!(load("note", &at.join("good"), &places(&at)).unwrap().word, word.trim_end());
+  assert_eq!(load("note", &at.join("good")).unwrap().word, word.trim_end());
 }
 
 #[test]
@@ -573,11 +570,9 @@ fn a_skill_of_the_config_of_the_user_goes_through_the_same_check_and_a_refused_w
   let (on, refused) = configured(&places, &project).unwrap();
   let mine = on.iter().find(|one| one.name == "mine").map(|one| one.word.as_str());
   assert_eq!((refused, mine), (Vec::<String>::new(), Some(noted.trim_end())));
-  let copy = on.iter().find(|one| one.name == "mine").map(|one| PathBuf::from(&one.file));
-  assert!(
-    copy.is_some_and(|file| file.starts_with(user.join("words").join("mine")) && file.is_file()),
-    "a word that passes has its copy"
-  );
+  let file = on.iter().find(|one| one.name == "mine").map(|one| one.file.as_str());
+  assert_eq!(file, Some("skills://mine"), "the ear of the skills serves a word that passes");
+  assert!(!user.join("words").exists(), "a word that passes leaves no copy either");
 }
 
 /// The notes that the ear of the kits told the root of a life.
@@ -969,7 +964,7 @@ fn a_write_of_the_life_in_the_folder_of_a_skill_that_a_config_turns_on_reloads_i
   let root = at.join(".furb").join("skills").join("note");
   folder(&root, &skill("note", &[("word", "note.py"), ("life", "note()")]), NOTE);
   config(&at.join(".furb").join("config.json"), r#"{"skills": {"note": "skills/note"}}"#);
-  let mut engine = lived(&at, vec![load("note", &root, &places(&at)).unwrap()]);
+  let mut engine = lived(&at, vec![load("note", &root).unwrap()]);
   let newer = "def note(on=\"\"):\n  return read(\"other.txt\", on=on)\n";
   let file = root.join("note.py").display().to_string();
   engine.write(&Text::new(file, newer), verbs::Write { on: Some("chain1".to_owned()) }).unwrap();
@@ -1117,18 +1112,6 @@ fn a_config_that_gives_the_former_key_turns_nothing_on_and_says_that_the_key_is_
   assert_eq!(refused, [told]);
 }
 
-#[test]
-fn a_word_that_differs_has_a_copy_of_its_own_which_no_other_word_writes_over() {
-  let at = place("copies");
-  folder(&at.join("one"), &skill("note", &[("word", "note.py")]), "x = 1\n");
-  folder(&at.join("other"), &skill("note", &[("word", "note.py")]), "x = 2\n");
-  let file = |root: &str| load("note", &at.join(root), &places(&at)).unwrap().file;
-  let (one, other) = (file("one"), file("other"));
-  let read = |path: &str| fs::read_to_string(path).unwrap();
-  assert_eq!((read(&one), read(&other)), ("x = 1".to_owned(), "x = 2".to_owned()));
-  assert_eq!(file("one"), one);
-}
-
 /// The crate on crates.io holds the manifest, the word and the interface of each official
 /// kit, which the build of the crate includes: a folder of `.agents/skills` that holds the
 /// file of its word. The other skills of that folder are no part of the crate.
@@ -1173,7 +1156,7 @@ fn a_word_of_a_skill_that_binds_a_name_of_the_engine_in_a_block_a_def_a_walrus_a
   let at = place("bound");
   let bound = |word: &str| {
     folder(&at.join("bound"), &skill("note", &[("word", "note.py")]), word);
-    load("note", &at.join("bound"), &places(&at)).err().map(|no| no.message())
+    load("note", &at.join("bound")).err().map(|no| no.message())
   };
   let binds = |name: &str| {
     Some(format!(

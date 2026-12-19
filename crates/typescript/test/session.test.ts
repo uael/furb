@@ -226,11 +226,7 @@ test("what a model writes streams into the session under its rung until its repl
     const loaded = (name: string) => [
       turn(
         "assistant",
-        expect.stringMatching(
-          new RegExp(
-            `^rung\\(read\\('.*[/\\\\]+words[/\\\\]+${name}[/\\\\]+[0-9a-f]{16}[/\\\\]+${name}\\.py', HIDDEN\\)\\)$`,
-          ),
-        ),
+        expect.stringMatching(new RegExp(`^rung\\(read\\('skills://${name}', HIDDEN\\)\\)$`)),
       ),
       turn("user", expect.stringMatching(/^(?!#)[\s\S]*\ndef \w+\(/)),
     ];

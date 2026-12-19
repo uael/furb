@@ -127,7 +127,7 @@ def extended(  # noqa: PLR0913
   config directory of the user is the folder config of the directory, and the files of the machine after the World
   of the suite, or after the World it is given. A standing that names a doctrine, which the folder holds as
   DOCTRINE.md with that text, and each kit that the life enables, as the World of a life gives them, sets up
-  the root as a new record of this build does. Before it, the life enables each
+  the root as a new record of this build does, and the ear of the skills serves the word of each. Before it, the life enables each
   official kit that also names, with its life word. The life stands on the roster of the suite, or on the roster
   that it is given. It gives the World and the root."""
   one = next(x for x in _monty.official() if x["name"] == name)
@@ -146,9 +146,10 @@ def extended(  # noqa: PLR0913
     ]
   sand = replace(sand or sown(), stands=[list(roster) or STANDS[0], str(at / "work"), STANDS[2], *taught])
   files = _monty.files(str(at / "scratch"), str(at / "config"))
-  return sand, life(
-    sand, record, **{"extensions": given}, **({name: ear(str(at / "config"))} if ear else {}), files=files
-  )[1]
+  # The setup reads the word of each kit from skills://, which the ear of the skills serves.
+  ears = {name: ear(str(at / "config"))} if ear else {}
+  served = {} if ear is _monty.skills else {"skills": _monty.skills(str(at / "config"))}
+  return sand, life(sand, record, **{"extensions": given}, **ears, **served, files=files)[1]
 
 
 def naming(

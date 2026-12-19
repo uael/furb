@@ -9,10 +9,8 @@ code in the module of the kits of its chain, which holds the names of the engine
 code defines in the module of the chain too, so the model calls each function of the kit, and a name that the
 model binds, as `picked`, never reaches the code of a kit. A project changes a default of a kit with a
 skill of its own, whose word runs in the same module. The engine crafts these turns itself from the kits that the
-World gives in the standing. The file is a copy of the word of the kit in `words/<name>/<digest>/` of the config
-directory of the user, which holds no import of furb. The digest is the start of the sha256 of the word, so a life of
-another build in the same config directory writes its own word beside this one, and never over the file that this life
-reads.
+World gives in the standing. The file is `skills://<name>`, which the ear of the skills serves from the word that the
+life enabled last, with no import of furb: the record holds each word, and no copy of it stands on the disk.
 
 A kit never goes into the system prompt. So a chain that takes one only grows at its end, and what a provider
 caches of the chain stays valid.
