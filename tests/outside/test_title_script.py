@@ -36,11 +36,11 @@ def test_a_commit_with_a_title_that_the_rules_accept_is_made(tmp_path: Path) -> 
   assert (got.returncode, got.stdout, got.stderr, made) == (0, "", "", True)
 
 
-def test_a_commit_with_a_title_over_70_characters_is_refused_and_makes_no_commit(tmp_path: Path) -> None:
+def test_a_commit_with_a_title_over_70_characters_is_made_and_the_hook_says_what_is_wrong(tmp_path: Path) -> None:
   got, made = commit(tmp_path, "fix(ci): " + "A" * 62)
-  assert got.returncode != 0
+  assert got.returncode == 0
   assert "The title is wrong" in got.stderr
-  assert not made
+  assert made
 
 
 def test_a_message_file_gives_its_first_line_that_is_no_comment_and_lets_a_merge_pass(tmp_path: Path) -> None:

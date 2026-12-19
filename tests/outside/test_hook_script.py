@@ -31,11 +31,11 @@ def test_hook_prints_nothing_when_every_hook_passes(tmp_path: Path):
   assert (got.returncode, got.stdout, got.stderr) == (0, "", "")
 
 
-def test_hook_prints_only_what_fails(tmp_path: Path):
+def test_hook_prints_only_what_fails_and_lets_the_commit_through(tmp_path: Path):
   got = run(
     tmp_path, "echo 'ruff-check...........Passed'\necho 'pytest...........Failed'\necho 'E assert 1 == 2'\nexit 1\n"
   )
-  assert got.returncode == 1
+  assert got.returncode == 0
   assert got.stdout == "pytest...........Failed\nE assert 1 == 2\n"
 
 
@@ -136,19 +136,20 @@ def test_hook_checks_no_file_that_a_merge_of_an_annotated_tag_takes_whole(tmp_pa
   assert parents(repo) == 2
 
 
-def test_hook_gates_a_merge_that_git_makes_with_no_conflict_on_each_file_that_it_merges(tmp_path: Path):
+def test_hook_checks_a_merge_that_git_makes_with_no_conflict_on_each_file_that_it_merges(tmp_path: Path):
   merged, seen, repo = merging(tmp_path, conflict=False, both=True)
-  assert merged.returncode != 0
+  assert merged.returncode == 0, merged.stderr
   assert seen.read_text().splitlines() == ["b.txt"]
-  assert parents(repo) == 1
+  assert "check...........Failed" in merged.stdout + merged.stderr
+  assert parents(repo) == 2
 
 
-def test_hook_gates_the_commit_of_a_merge_on_each_file_whose_content_differs_from_every_parent(tmp_path: Path):
+def test_hook_checks_the_commit_of_a_merge_on_each_file_whose_content_differs_from_every_parent(tmp_path: Path):
   merged, seen, repo = merging(tmp_path, conflict=True)
-  assert merged.returncode != 0
+  assert merged.returncode == 0, merged.stderr
   assert seen.read_text().splitlines() == ["a.txt"]
   assert "check...........Failed" in merged.stdout + merged.stderr
-  assert parents(repo) == 1
+  assert parents(repo) == 2
 
 
 def test_hook_runs_pre_commit_by_hand_with_the_arguments_that_it_is_given(tmp_path: Path):
@@ -169,7 +170,7 @@ def test_hook_takes_the_venv_of_the_main_checkout_in_a_worktree_that_has_none(tm
   subprocess.run(["git", "worktree", "add", "-q", "-b", "side", str(tree)], cwd=main, check=True, env=CLEAN)
   env = {**CLEAN, "TMPDIR": tmp_path.as_posix()}
   got = subprocess.run(["sh", HOOK.as_posix()], cwd=tree, env=env, capture_output=True, text=True, check=False)
-  assert got.returncode == 1, got.stderr
+  assert got.returncode == 0, got.stderr
   assert got.stdout.startswith("main venv -mpre_commit hook-impl")
 
 
