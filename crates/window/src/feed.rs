@@ -1479,12 +1479,11 @@ impl Model {
     let cut =
       |line: &&Code| line.output.as_ref().is_some_and(|one| one.more > 0 && !one.acts.is_empty());
     let last = lines.filter(cut).map(|line| line.number).next();
-    match (last, self.client.thread.as_mut()) {
-      (Some(number), Some(opened)) => opened.fold(Fold::Output(number)),
-      _ => {
-        self.client.notice =
-          Some("No command of this thread wrote more than its last lines.".to_owned());
-      }
-    }
+    let notice = match (last, self.client.thread.as_mut()) {
+      (Some(number), Some(opened)) => return opened.fold(Fold::Output(number)),
+      (None, Some(_)) => "No command of this thread wrote more than its last lines.",
+      (_, None) => "No thread is open.",
+    };
+    self.client.notice = Some(notice.to_owned());
   }
 }

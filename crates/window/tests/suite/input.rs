@@ -1318,3 +1318,11 @@ fn shift_and_enter_or_a_backslash_and_enter_break_the_line_and_send_nothing() {
   assert!(!frame.contains("the table\\"), "{frame}");
   assert!(told(&daemon, &sessions).is_empty(), "{:?}", told(&daemon, &sessions));
 }
+
+#[test]
+fn the_key_of_the_whole_of_a_command_says_why_it_does_nothing_where_no_thread_is_open() {
+  let (app, _daemon, _sessions) = started();
+  app.press("ctrl+o");
+  let frame = shows(&app, "No thread is open.");
+  assert!(!frame.contains("this thread"), "{frame}");
+}
