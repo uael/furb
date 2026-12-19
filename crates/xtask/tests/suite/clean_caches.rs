@@ -49,6 +49,8 @@ fn the_task_prunes_a_copy_of_a_wheel_that_no_entry_uses() {
   fs::write(info.join("METADATA"), "Name: furb-cli\nVersion: 0.4.2\n").unwrap();
   fs::create_dir_all(left.join("furb_cli")).unwrap();
   fs::write(left.join("furb_cli/__init__.py"), "").unwrap();
+  // uv prunes only a folder that holds the tag of a cache, as each cache that uv makes does.
+  fs::write(yard.join("uv/CACHEDIR.TAG"), "Signature: 8a477f597d28d172789f06886806bc55\n").unwrap();
   fs::create_dir_all(yard.join("scratch")).unwrap();
   let done = cleaned(&yard.join("scratch"), &yard.join("uv"));
   assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
