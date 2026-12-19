@@ -86,8 +86,9 @@ fn a_kill_is_named_as_one_of_the_guard_of_memory_only_from_a_line_of_its_log_of_
   let yard = Yard::new(format!("xtask-budget-guard-{}", process::id()));
   let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs());
   let ours = yard.join("target/debug/deps/furb-3bfcea354560c7bc").to_string_lossy().into_owned();
-  // The guard writes its line while the run runs, so the command writes the line of this run with the time at which
-  // it ends, after the probe of the speed, which a loaded machine makes last seconds.
+  // The guard writes its line while the run runs, so the command writes the line of this run
+  // with the time at which it ends, after the probe of the speed, which a loaded machine makes
+  // last seconds.
   let killed = |old: String, fresh: &str, said: &str| {
     fs::write(yard.join("watch.log"), old).unwrap_or_else(|no| panic!("the log: {no}"));
     let log = yard.join("watch.log");
