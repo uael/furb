@@ -457,8 +457,9 @@ def changes(root: str) -> list[object]:
 
 
 async def until(root: str, holds: Callable[[], Awaitable[bool]]) -> None:
-  """The life driven until a test of it holds, within ten seconds."""
-  deadline = time.monotonic() + 10
+  """The life driven until a test of it holds, within a bound that a loaded runner does not cross and that stays under
+  the timeout of a test: a server over stdio took more than ten seconds to start on Windows."""
+  deadline = time.monotonic() + 25
   while not await holds():
     assert time.monotonic() < deadline, "the life did not come to what the test waits for"
     await engine.rung("close(1)", on=root)
