@@ -374,7 +374,7 @@ def close(value: object, id: str = "") -> None:
   A close of a name of no act of the life raises Refused, which names it, and says nothing, so a caller that names a wrong act learns it.
   A close said from a word that names no act is over the prompt that made the rung of the word, and over the rung itself for a word its caller wrote, which answers no prompt.
   A close said from a word that retells reaches nothing and says nothing: it stops the word where it stands, so the rung is done with nothing and answers no prompt.
-  A close of the prompt of the running word stops that word where it stands, as a raise does, and nothing after the call runs.
+  A close of the prompt of the running word lets that word run on to its next await, which the close ends.
   """
 
 def debug(template: Template) -> None:
@@ -426,7 +426,7 @@ def rung(word: str | Text = "", retells: str = "", to: str = "", on: str = "") -
   A step that raised keeps what it bound before the raise.
   A rung may await at its top level.
   A rung answers the prompt of its chain with close, wherever in its word the close is said.
-  The Kernel gives nothing for a word that ran to its end, since a word that answers says a close and stops there.
+  The Kernel gives nothing for a word that ran to its end, a word that closed its prompt among them.
   The Kernel gives what a word raised, and a top-level return is no python, so its run is done with a SyntaxError, as the run of any word that is not python.
   The word of a rung runs to its next await and continues when the close it awaits comes.
   The word of a rung answers its prompt with close, which carries the value the prompt is done with.

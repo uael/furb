@@ -37,7 +37,7 @@ async def test_a_run_is_the_act_of_running_the_word_of_a_rung() -> None:
   runs = [a[1] for a in said(log, "run")]
   owned = [(a[0], a[1]) for a in log if a[1] in runs and a[0] in ("started", "done") and a[2] == a[1]]
   assert sorted(owned) == sorted((kind, run) for run in runs for kind in ("started", "done"))
-  assert [type(engine.peek(run)).__name__ for run in runs] == ["NoneType", "NoneType", "NoneType", "CancelledError"]
+  assert [type(engine.peek(run)).__name__ for run in runs] == ["NoneType", "NoneType", "NoneType", "NoneType"]
   assert ran(log) == [first, "k = 1", second, "close(k + 1)"] and engine.module(root)["k"] == 1
 
 

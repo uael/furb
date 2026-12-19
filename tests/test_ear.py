@@ -193,7 +193,7 @@ async def test_the_kernel_takes_a_run_as_that_run() -> None:
   ]
   assert [(a[1], a[2], a[4]) for a in said(log, "wants")] == [("wants1", "run2", "bash1")]
   assert [(a[2], type(a[3]).__name__) for a in dones(log, "wants")] == [("wants1", "Exit")]
-  assert [type(engine.peek(a[1])) for a in runs] == [type(None), CancelledError]
+  assert [type(engine.peek(a[1])) for a in runs] == [type(None), type(None)]
   out = engine.module(root)["out"]
   assert isinstance(out, Exit) and out.code == 0
 

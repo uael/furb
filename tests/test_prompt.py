@@ -262,7 +262,7 @@ async def test_a_rung_whose_word_closes_nothing_ends_its_step() -> None:
   runs = {a[1]: a[4] for a in said(log, "run") if a[4] in (first, second)}
   assert [(runs[a[1]], type(a[3]).__name__) for a in dones(log, "run") if a[1] in runs] == [
     (first, "NoneType"),
-    (second, "CancelledError"),
+    (second, "NoneType"),
   ]
   assert engine.peek(first) is None and [a[2] for a in said(log, "reply")] == [first, second]
 

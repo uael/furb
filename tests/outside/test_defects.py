@@ -102,10 +102,6 @@ async def test_the_reminder_of_a_message_owed_to_the_operator_is_said_once() -> 
   assert [a[1] for a in said(log, "rung")] == ["rung1", "rung2"]
 
 
-@pytest.mark.xfail(
-  raises=AssertionError,
-  reason="H4b of the register of defects: a close of its own prompt drops the rest of the word in silence; carrier engine:close-rules",
-)
 async def test_a_word_that_closes_its_own_prompt_runs_its_next_statement_or_tells_that_it_skipped_it() -> None:
   """A word that closes its own prompt loses no statement after the close in silence: the statement runs, or a tell
   on the rung of the word names what the close skipped."""
@@ -119,7 +115,7 @@ async def test_a_word_that_closes_its_own_prompt_runs_its_next_statement_or_tell
 
 @pytest.mark.xfail(
   raises=AssertionError,
-  reason="H5 of the register of defects (#1273): a second close of a thread is dropped untold; carrier engine:close-rules",
+  reason="H5 of the register of defects (#1273): a second close of a thread is dropped untold; the owner ruled that a close of a word on a prompt that a close reached raises Refused in that word, which waits for room under the wall of the engine",
 )
 async def test_a_message_on_a_thread_whose_word_awaits_reaches_the_value_of_the_thread_or_is_told_lost() -> None:
   """A message on a thread whose word awaits a command gets a step whose close the thread takes, or that is refused

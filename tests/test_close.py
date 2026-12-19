@@ -314,14 +314,18 @@ async def test_a_close_said_from_a_word_that_retells_reaches_nothing_and_says_no
   assert [(one[1], one[3]) for one in said(log, "close")] == [(command, 7), (act, 21)]
 
 
-async def test_a_close_of_the_prompt_of_the_running_word_stops_that_word_where_it_stands() -> None:
-  """A close of the prompt of the running word stops that word where it stands, as a raise does, and nothing after the call runs."""
-  _, _, root = born("close(21)\nk = 1")
-  assert await engine.prompt(int, "count", on=root) == 21
+async def test_a_close_of_the_prompt_of_the_running_word_lets_that_word_run_on_to_its_next_await() -> None:
+  """A close of the prompt of the running word lets that word run on to its next await, which the close ends."""
+  sand, log, root = born("close(21)\nk = 1\nm = (await bash('echo hi')).code")
+  task = engine.prompt(int, "count", on=root)
+  assert await task == 21
   await settle()
-  assert "k" not in engine.module(root)
-  await engine.rung("try:\n  close(5)\nexcept Exception:\n  after = 1", on=root)
-  assert "after" not in engine.module(root)
+  (command,) = [a[1] for a in said(log, "bash")]
+  sand.exits(command, 0)
+  await settle()
+  assert engine.module(root)["k"] == 1 and "m" not in engine.module(root)
+  (word,) = [a[1] for a in said(log, "rung") if a[2] == task]
+  assert isinstance(engine.peek(word), CancelledError)
 
 
 async def test_a_close_of_a_name_of_no_act_raises_refused_that_names_it() -> None:

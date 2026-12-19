@@ -226,12 +226,13 @@ async def test_a_rung_answers_the_prompt_of_its_chain_with_close() -> None:
 
 
 async def test_the_kernel_gives_nothing_for_a_word_that_ran_to_its_end() -> None:
-  """The Kernel gives nothing for a word that ran to its end, since a word that answers says a close and stops there."""
-  _, log, root = born()
+  """The Kernel gives nothing for a word that ran to its end, a word that closed its prompt among them."""
+  _, log, root = born("close(21)")
   await engine.rung("k = 21", on=root)
-  await engine.rung("close(k)", on=root)
+  assert await engine.prompt(int, "count", on=root) == 21
+  await settle()
   got = [a[3] for a in dones(log, "run")]
-  assert got[:2] == [None, None] and isinstance(got[2], CancelledError) and len(got) == 3
+  assert got == [None, None, None, None]
 
 
 async def test_the_kernel_gives_what_a_word_raised() -> None:
@@ -363,7 +364,7 @@ async def test_the_chain_has_the_kernel_begin_it_in_the_module_of_that_chain() -
     ("done", wants[1], wants[1]),
     ("done", run[1], run[1]),
   ]
-  assert moves[3][3] == moves[4][3] and isinstance(moves[5][3], CancelledError)
+  assert moves[3][3] == moves[4][3] and moves[5][3] is None
   out = engine.module(root)["out"]
   assert isinstance(out, Exit) and out.code == 0
 
