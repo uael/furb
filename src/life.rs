@@ -487,19 +487,21 @@ impl Opening {
     };
     let left: Vec<usize> = crossings.into_iter().filter(|at| *at > from).collect();
     new |= !left.is_empty();
-    let inspects =
-      Self { inspecting: Some(true), keeps: Some(false), record: None, ..self.clone() };
-    let waited = inspects.prepared(&Progress::default(), Taken::Parts, None)?.waited;
-    for at in left {
-      let (mut entries, made) = self.segment(record, from..at, next)?;
-      entries.splice(0..0, carry);
-      let ears = inspects.eared(waited.clone(), Some(&entries), checkpoint::stood(&entries))?;
-      let mut engine = Engine::boot(entries, ears)?;
-      if let Some(no) = engine.raised() {
-        return Err(no.clone());
+    if !left.is_empty() {
+      let inspects =
+        Self { inspecting: Some(true), keeps: Some(false), record: None, ..self.clone() };
+      let waited = inspects.prepared(&Progress::default(), Taken::Parts, None)?.waited;
+      for at in left {
+        let (mut entries, made) = self.segment(record, from..at, next)?;
+        entries.splice(0..0, carry);
+        let ears = inspects.eared(waited.clone(), Some(&entries), checkpoint::stood(&entries))?;
+        let mut engine = Engine::boot(entries, ears)?;
+        if let Some(no) = engine.raised() {
+          return Err(no.clone());
+        }
+        carry = Some(checkpoint::carried(&mut engine, &made)?);
+        from = at;
       }
-      carry = Some(checkpoint::carried(&mut engine, &made)?);
-      from = at;
     }
     let keeps = path.filter(|_| new).zip(carry.as_ref()).zip(record.digest(from, next));
     if let Some(((path, carry), entries)) = keeps {
@@ -550,7 +552,8 @@ impl Opening {
   /// under the lease that it holds, as [`Opening::crossed`] says, and then opens by its record, but
   /// for a life that is [`Taken::Open`]: it opens on those texts, by its image or by its record,
   /// and its host moves it to this build after, by [`Engine::cross`]; and for a life that is
-  /// [`Taken::After`], which runs this build and boots on the carry of its crossing. A record of a
+  /// [`Taken::After`], which runs this build and boots by its record on the carry of its crossing,
+  /// since an image that agrees with the record was made before the crossing. A record of a
   /// schema that this build does not open, as one from before the stable cut, is refused, by its
   /// image too.
   fn tip(&self, told: &Progress, taken: Taken, lease: Option<&world::Lease>) -> Result<Tip, Fault> {
@@ -558,8 +561,9 @@ impl Opening {
     // waits for the first one behind the catalog.
     let bytes = self.record.as_deref().map_or(0, size);
     (told.0)(Stage::Find, 0, bytes);
-    let image =
-      self.image(!matches!(taken, Taken::Parts)).inspect(|_| (told.0)(Stage::Find, bytes, bytes));
+    let image = self
+      .image(matches!(taken, Taken::Boot | Taken::Open))
+      .inspect(|_| (told.0)(Stage::Find, bytes, bytes));
     let last = match image {
       Some(_) => None,
       None => self.last(&mut |at| (told.0)(Stage::Find, at, bytes))?,

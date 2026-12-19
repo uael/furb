@@ -47,8 +47,9 @@ impl Life {
   /// record here, and a life whose record drifted is refused, since it would keep nothing more.
   ///
   /// A life that keeps its record and opened on the texts of another build moves to this build
-  /// before any word runs, as each host moves it: [`Engine::cross`], then [`Crossed::open`] under
-  /// the same lease, which boots on the carry of the crossing.
+  /// before any word runs, as each host moves it: [`Engine::cross`], then
+  /// [`furb::checkpoint::Crossed::open`] under the same lease, which boots on the carry of the
+  /// crossing.
   pub(crate) async fn lived(opening: Opening) -> Result<Self, CliError> {
     let record = opening.record.as_ref().filter(|_| opening.keeps()).map(PathBuf::from);
     let lease = record.as_deref().map(world::Lease::of).transpose()?;

@@ -1527,6 +1527,28 @@ fn an_ear_that_hears_with_no_work_takes_again_an_act_that_an_earlier_life_took()
 }
 
 #[test]
+fn a_life_whose_record_does_not_keep_its_crossing_does_not_cross() {
+  let at = Yard::new(format!("furb-engine-cross-full-{}", process::id()));
+  let record = at.join("record.jsonl");
+  let (fills, rooms) = mpsc::channel();
+  let filled =
+    Filled { lines: world::Lines::open(&record).unwrap(), disk: Disk { full: false, rooms } };
+  let (entries, store) = world::keeping(filled).unwrap();
+  let ears = [
+    ("provider", provider(at.to_path_buf(), VecDeque::new(), mpsc::channel().0)),
+    ("store", store),
+  ];
+  let engine = Engine::boot(entries, ears).unwrap();
+  let kept = world::kept(&record).unwrap().len();
+  fills.send(true).unwrap();
+  assert_eq!(
+    engine.cross().unwrap_err().message(),
+    "a life whose record did not keep each entry does not cross"
+  );
+  assert_eq!(world::kept(&record).unwrap().len(), kept, "the record holds no fact made");
+}
+
+#[test]
 fn the_work_of_an_act_starts_only_once_the_record_holds_the_act() {
   let at = Yard::new(format!("furb-engine-unkept-{}", process::id()));
   let record = at.join("record.jsonl");
