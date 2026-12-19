@@ -2,15 +2,21 @@
 
 use std::{env, process::ExitCode};
 
+use furb_host::protocol::PROTOCOL;
 use furb_window::{Error, run};
 
 fn main() -> ExitCode {
   // The window starts a session only from its input, so it takes no word but the one that makes
-  // it only read, and ignores none.
+  // it only read, and the one by which a new daemon asks the protocol that it speaks, and ignores
+  // none.
   let mut words = env::args().skip(1);
   let done = match (words.next(), words.next()) {
     (None, _) => run(false),
     (Some(word), None) if word == "--read" => run(true),
+    (Some(word), None) if word == "--protocol" => {
+      println!("{PROTOCOL}");
+      Ok(())
+    }
     (Some(word), _) => Err(Error::Word(word)),
   };
   match done {

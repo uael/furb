@@ -4,6 +4,7 @@ use std::{
   env, fs,
   future::Future,
   path::{Path, PathBuf},
+  process::{self, Stdio},
   sync::{
     Arc, LazyLock,
     atomic::{AtomicUsize, Ordering},
@@ -241,6 +242,17 @@ pub fn built(program: &Path) -> Option<String> {
   let meta = fs::metadata(program).ok()?;
   let written = meta.modified().ok()?.duration_since(UNIX_EPOCH).ok()?;
   Some(format!("{}-{}", meta.len(), written.as_nanos()))
+}
+
+/// The protocol that the program of a window says that it speaks, none while it says none, as a
+/// window of a build before the word `--protocol`, or one that a build writes now. It runs the
+/// program, so it waits for it.
+#[must_use]
+pub fn speaks(window: &Path) -> Option<u32> {
+  let mut asked = process::Command::new(window);
+  let said = asked.arg("--protocol").stdin(Stdio::null()).stderr(Stdio::null()).output().ok()?;
+  let said = said.status.success().then_some(said.stdout)?;
+  str::from_utf8(&said).ok()?.trim().parse().ok()
 }
 
 /// The name of the machine of the daemon, without its domain.

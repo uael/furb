@@ -432,7 +432,7 @@ fn a_window_gives_its_place_to_a_new_build_of_its_program_where_it_stood() {
   let stood = daemon.file("reload.json");
   first.advance(Duration::from_secs(2));
   assert!(!stood.exists());
-  fs::write(&program, "the new build, which is longer").unwrap();
+  fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
   first.advance(Duration::from_secs(1));
   first.advance(Duration::from_secs(1));
   assert!(stood.is_file());
@@ -472,7 +472,7 @@ fn a_long_draft_comes_back_whole_in_the_window_of_the_new_build() {
   }
   first.type_text("the last line of the draft");
   let stood = daemon.file("reload.json");
-  fs::write(&program, "the new build, which is longer").unwrap();
+  fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
   first.advance(Duration::from_secs(1));
   first.advance(Duration::from_secs(1));
   assert!(stood.is_file());
@@ -492,6 +492,34 @@ fn a_long_draft_comes_back_whole_in_the_window_of_the_new_build() {
     said.contains("the line 1 of a long draft") && said.contains("the last line of the draft")
   });
   assert!(whole, "{}", said());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_window_keeps_its_build_while_the_new_one_speaks_another_protocol_than_its_daemon() {
+  use furb_host::protocol::PROTOCOL;
+  use std::os::unix::fs::PermissionsExt;
+  let title = "remove the gate from the engine";
+  let (app, host) = (app(), app());
+  let mut daemon = Daemon::bound(&host);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  peer.rested(&sessions.join("gate.jsonl"), &message(title), None);
+  let program = daemon.file("furb-window");
+  fs::write(&program, "the build before").unwrap();
+  let watched = Options { program: Some(program.clone()), ..homed(&daemon) };
+  open(&app, vec![daemon.machine("mac")], watched);
+  // The cards show once the daemon welcomed the window, which names its protocol.
+  card(&app, title);
+  // A build of the window of the next protocol, while the daemon of this computer still speaks
+  // this one and would refuse it.
+  fs::write(&program, format!("#!/bin/sh\necho {}\n", PROTOCOL + 1)).unwrap();
+  fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+  for _ in 0..3 {
+    app.advance(Duration::from_secs(1));
+  }
+  assert!(!daemon.file("reload.json").exists());
 }
 
 #[cfg(unix)]

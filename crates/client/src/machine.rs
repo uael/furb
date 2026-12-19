@@ -2,9 +2,9 @@
 //! order of the cards of every machine in one list.
 
 use furb_wire::{
-  FollowUp, Name, Part, Standing,
+  FollowUp, Name, Part, ProtocolError, Standing,
   card::Skill,
-  protocol::{Answer, Card, Files, Frame, Listed, Model, Present, Project, Role, Verb},
+  protocol::{Answer, Card, Files, Frame, Listed, Model, PROTOCOL, Present, Project, Role, Verb},
 };
 use std::collections::HashMap;
 
@@ -45,6 +45,10 @@ pub struct Told {
   pub cards: Vec<Card>,
   #[serde(skip)]
   pub link: Link,
+  /// The protocol of the daemon of the machine, from its welcome, or from its refusal of the hello
+  /// of the client, which names it.
+  #[serde(skip)]
+  pub protocol: Option<u32>,
   /// The role of the login of the operator on the machine, from the welcome of its daemon and from
   /// each change of the access list: a login that only reads sees each session live and says
   /// nothing to it.
@@ -122,6 +126,7 @@ impl Client {
   /// the client again, so the first cause of a loss stays.
   pub fn listed(&mut self, at: usize, heard: Heard, now: u64) -> Listing {
     if let Ok(frame) = &heard {
+      self.spoke(at, frame);
       self.staled(at, frame);
       self.retracked(at, frame);
       if self.viewed(at, frame) {
@@ -180,6 +185,19 @@ impl Client {
       }
     }
     Listing::Changed
+  }
+
+  /// The protocol of the daemon of a machine that a frame names: its welcome speaks the one of the
+  /// client, and its refusal of a hello of another one names its own.
+  fn spoke(&mut self, at: usize, frame: &Frame) {
+    let spoken = match frame {
+      Frame::Reply { answer: Answer::Welcome { .. }, .. } => PROTOCOL,
+      Frame::Refused { error: ProtocolError::Protocol { ours, .. }, .. } => *ours,
+      _ => return,
+    };
+    if let Some(told) = self.machines.get_mut(at) {
+      told.protocol = Some(spoken);
+    }
   }
 
   /// The card of a thread, as its machine last told it.

@@ -8,7 +8,7 @@
 
 use crate::yard::Yard;
 
-use std::{process, time::Duration};
+use std::{fs, path::Path, process, time::Duration};
 
 use furb_host::{
   protocol::{Answer, Frame, Hello, Kind, PROTOCOL, Request, Verb},
@@ -67,4 +67,105 @@ async fn a_daemon_that_ends_before_it_listens_tells_the_window_the_last_line_tha
   let ended = timeout(PATIENCE, machine.reach()).await.expect("the daemon ends in time");
   let Err(Error::Ended { status, said }) = ended else { panic!("the daemon listened") };
   assert!(!status.success() && !said.is_empty(), "{status}: {said}");
+}
+
+/// A daemon of the protocol before this one, which refuses each hello of another protocol as each
+/// daemon does, and gives no life at its handover.
+#[cfg(unix)]
+async fn older(local: Local) {
+  use furb_host::ProtocolError;
+  let mut listener = local.listen().await.unwrap();
+  let before = PROTOCOL - 1;
+  loop {
+    let mut lines = Framed::new(listener.accept().await.unwrap(), LinesCodec::new());
+    // A dial that only looks whether the daemon listens says nothing.
+    let Some(line) = lines.next().await else { continue };
+    let line = line.unwrap();
+    let Ok(Request { verb: Verb::Hello(hello), .. }) = serde_json::from_str(&line) else {
+      panic!("no hello: {line}")
+    };
+    if hello.protocol != before {
+      let error = ProtocolError::Protocol { ours: before, theirs: hello.protocol };
+      lines.send(serde_json::to_string(&Frame::refused(Some(0), error)).unwrap()).await.unwrap();
+      continue;
+    }
+    let welcome = Frame::Reply { id: 0, answer: Answer::Done };
+    lines.send(serde_json::to_string(&welcome).unwrap()).await.unwrap();
+    let line = lines.next().await.unwrap().unwrap();
+    assert_eq!(serde_json::from_str::<Request>(&line).unwrap().verb, Verb::Handover);
+    drop(listener);
+    let handed = Frame::Reply { id: 1, answer: Answer::Handed(Vec::new()) };
+    lines.send(serde_json::to_string(&handed).unwrap()).await.unwrap();
+    return;
+  }
+}
+
+/// A program of a window at `path` that says `protocol` when a daemon asks it, written whole
+/// before it stands at its path, as a build writes it.
+#[cfg(unix)]
+fn window_of(path: &Path, protocol: u32) {
+  use std::os::unix::fs::PermissionsExt;
+  let written = path.with_extension("new");
+  fs::write(&written, format!("#!/bin/sh\necho {protocol}\n")).unwrap();
+  fs::set_permissions(&written, fs::Permissions::from_mode(0o755)).unwrap();
+  fs::rename(&written, path).unwrap();
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn an_upgrade_across_protocols_waits_until_the_window_beside_its_program_speaks_its_protocol()
+{
+  use tokio::io::{AsyncBufReadExt, BufReader};
+  let yard = Yard::new(format!("fcp{}", process::id()));
+  let local = Local::new(yard.join("furb").join("host"));
+  let program = crate::program(&yard);
+  let window = program.with_file_name("furb-window");
+  window_of(&window, PROTOCOL - 1);
+  let old = tokio::spawn(older(local.clone()));
+  let listens = async {
+    while local.dial().await.is_err() {
+      sleep(Duration::from_millis(25)).await;
+    }
+  };
+  timeout(PATIENCE, listens).await.expect("the daemon before listens in time");
+
+  let mut upgrade = Command::new(&program);
+  upgrade.args(["host", "upgrade"]).env_remove("FURB_WINDOW").kill_on_drop(true);
+  upgrade.env("XDG_CACHE_HOME", &*yard).env("FURB_CONFIG_DIR", yard.join("config"));
+  upgrade.stdout(process::Stdio::null()).stderr(process::Stdio::piped());
+  let mut new = upgrade.spawn().unwrap();
+  let mut said = BufReader::new(new.stderr.take().unwrap()).lines();
+  let waits = async {
+    while let Some(line) = said.next_line().await.unwrap() {
+      if line.contains("the handover waits until") {
+        return line;
+      }
+    }
+    panic!("the upgrade ended before it waited")
+  };
+  let line = timeout(PATIENCE, waits).await.expect("the upgrade waits for the window in time");
+  assert!(line.ends_with(&format!("speaks protocol {PROTOCOL}")), "{line}");
+  assert!(!old.is_finished(), "the daemon that runs keeps the window of its protocol");
+
+  window_of(&window, PROTOCOL);
+  timeout(PATIENCE, old).await.expect("the handover comes in time").unwrap();
+  let welcomed = async {
+    loop {
+      if let Ok(stream) = local.dial().await {
+        let mut lines = Framed::new(stream, LinesCodec::new());
+        let hello = Hello { protocol: PROTOCOL, kind: Kind::Window, name: None, role: None };
+        let request = Request { id: 0, verb: Verb::Hello(hello) };
+        lines.send(serde_json::to_string(&request).unwrap()).await.unwrap();
+        if let Some(Ok(line)) = lines.next().await
+          && let Ok(Frame::Reply { answer: Answer::Welcome { .. }, .. }) =
+            serde_json::from_str(&line)
+        {
+          return;
+        }
+      }
+      sleep(Duration::from_millis(25)).await;
+    }
+  };
+  timeout(PATIENCE, welcomed).await.expect("the new daemon welcomes a window of its protocol");
+  new.kill().await.unwrap();
 }

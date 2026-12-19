@@ -46,7 +46,9 @@ newest build. Its answer says whether a new build takes the place of the daemon.
 The daemon follows its own program: once a build replaced it, it starts that build in its place, and a window
 starts none. The handover waits only for the commands that a life ran at the ask, and for none of the life that
 asked the build; a command that starts later ends as interrupted, and its model runs it again. A program that asks
-while one waits takes its place, so one handover runs at a time and the newest build alone moves in. Each life opens again at its tip, then crosses to the engine of the new build before
+while one waits takes its place, so one handover runs at a time and the newest build alone moves in. A build that
+changes the protocol takes the place of the daemon only once the `furb-window` beside its program speaks that
+protocol, since the daemon before it keeps serving the window that runs until a build writes both. Each life opens again at its tip, then crosses to the engine of the new build before
 any word runs, as `docs/architecture.md` says: each chain reads the lines of the engine that differ. The window keeps its
 thread, its place and its draft, and a notice names the build that it runs.
 

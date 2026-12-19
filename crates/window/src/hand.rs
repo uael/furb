@@ -1025,7 +1025,8 @@ impl Window {
   /// still between two looks, the window writes where it stands and ends, and the program that ran
   /// it starts the new one.
   fn watched(&mut self, app: &App) {
-    if !self.program.as_mut().is_some_and(Watch::replaced) {
+    let protocol = self.screen.model.client.machines.first().and_then(|one| one.protocol);
+    if !self.program.as_mut().is_some_and(|watch| watch.replaced(protocol)) {
       return;
     }
     let (file, stood) = (reload::file_of(&self.kept), self.screen.model.stood());
