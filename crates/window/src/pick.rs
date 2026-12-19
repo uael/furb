@@ -11,7 +11,7 @@ use furb::view::{Part, Sent, Skill, tokens};
 use furb_host::protocol::Card;
 use opentui::{
   input::{MouseButton, MouseEvent, MouseEventKind},
-  style::{Color, Style},
+  style::{Color, Span, Style},
 };
 
 use furb_client::{Aim, Client, Control, Link, Matched, Target, Told, ranked};
@@ -1050,14 +1050,7 @@ impl Model {
       rows.extend([filter, Row::default()]);
     }
     let chosen = entries.get(picker.at);
-    // The part can cover the row of hints, so its foot says what that row would say first: a fault,
-    // else a notice, as why the machine refused a value that he wrote.
-    let foot = match (&self.fault, &self.client.notice) {
-      (Some(fault), _) => run(cut(fault, room), Style::new().fg(t.danger)),
-      (None, Some(notice)) => run(cut(notice, room), prose),
-      (None, None) => run(self.foot(picker, chosen, room), muted),
-    };
-    rows.push(Row::of(padded(vec![foot])));
+    rows.push(Row::of(padded(vec![self.foot(picker, chosen, room)])));
     rows.push(Row::default());
     if rises {
       // Its foot stands on the last row of the input, over the row of hints.
@@ -1123,7 +1116,15 @@ impl Model {
   /// close. A model is taken for what the
   /// input sends to: its session, or the new session. The key to move, which each list shares,
   /// gives way first.
-  fn foot(&self, picker: &Picker, chosen: Option<&Entry>, room: usize) -> String {
+  fn foot(&self, picker: &Picker, chosen: Option<&Entry>, room: usize) -> Span<'static> {
+    let t = &self.tokens;
+    // The part can cover the row of hints, so its foot says what that row would say first: a fault,
+    // else a notice, as why the machine refused a value that he wrote.
+    match (&self.fault, &self.client.notice) {
+      (Some(fault), _) => return run(cut(fault, room), Style::new().fg(t.danger)),
+      (None, Some(notice)) => return run(cut(notice, room), t.style(Role::Prose)),
+      (None, None) => {}
+    }
     let model = chosen.is_some_and(|one| matches!(one.choice, Choice::Actor(_)));
     let link = chosen.is_some_and(|one| matches!(one.choice, Choice::Link(_)));
     let scope = match self.client.target() {
@@ -1144,7 +1145,7 @@ impl Model {
     // The editor of a value holds one row, which no move leaves.
     let whole = format!("{moves} · {rest}");
     let one = matches!(picker.of, Pick::Value(_));
-    if !one && whole.width() <= room { whole } else { rest }
+    run(if !one && whole.width() <= room { whole } else { rest }, t.style(Role::Muted))
   }
 
   /// The rows of the entries that the part shows: a head before the first entry of each part of the
