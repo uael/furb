@@ -722,13 +722,14 @@ def told(id, what="", *notes, **words):
   return "tell", id, [headed(id, what, **words), *notes]
 
 
-def control(kind, name, id, *words):
+def control(kind, name, id, *words):  # noqa: RET503
   if not get(id):
     raise Refused("no act " + repr(id))
-  over(id) or scope(acting()) == scope(id) or (kind == "wake" and not paused(id)) or say(
-    *told(id, name + " by " + site.get(), value=(*words, None)[0])
-  )
-  return say(kind, id, *words)
+  if not (who := acting()) or tells(who):
+    over(id) or scope(who) == scope(id) or (kind == "wake" and not paused(id)) or say(
+      *told(id, name + " by " + site.get(), value=(*words, None)[0])
+    )
+    return say(kind, id, *words)
 
 
 def headed(id, what="", **words):

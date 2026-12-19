@@ -303,6 +303,7 @@ def get(about: str) -> Question:
 def pause(id: str, why: object = None) -> None:
   """A pause: while it stands, nothing it is over hears, and what is said meanwhile waits for the wake.
   A control from outside the chain of an act that is not over tells a header of its own name, so a model reads what another did to its work.
+  A pause, a wake or a cancel said from a word that retells reaches nothing and says nothing, and the word runs on, so a replay of the word makes its module again and changes no act.
   pause is given the id of a pending act or the id of a chain.
   A pause carries its cause, None when none is given, as a close carries its value, so a pause from outside the chain of its act tells that cause under the word value.
   A pause stops no reply in flight: the reply returns.

@@ -181,3 +181,26 @@ async def test_a_word_cannot_pause_its_own_rung(target: str) -> None:
   before = engine.turns(on=root)
   await relived(sand, plain(sand.record))
   assert engine.turns(on=root) == before and engine.peek(task, ...) == 2
+
+
+async def test_a_control_said_from_a_word_that_retells_reaches_nothing_and_says_nothing() -> None:
+  """A pause, a wake or a cancel said from a word that retells reaches nothing and says nothing, and the word runs on, so a replay of the word makes its module again and changes no act."""
+  sand, log, root = born(auto=False)
+  x = engine.bash("slow", on=root)
+  sand.script[root] = [
+    f"[cancel(n) for n in listening() if n.startswith('bash') and n != {x!r}]\npause({x!r})\nwake({x!r})\nk = 1\nclose(2)"
+  ]
+  asked = engine.prompt(int, "go", on=root)
+  assert await asked == 2
+  y = engine.bash("slow", on=root)
+  await settle()
+  word = next(a[1] for a in said(log, "rung") if a[2] == asked)
+  twin = await chained("twin", root, 300)
+  copy = next(a[1] for a in said(log, "rung") if a[3] == twin and a[5] == word)
+  assert [one[:2] for one in log if one[2] == word and one[0] in ("pause", "wake", "cancel")] == [
+    ("pause", x),
+    ("wake", x),
+  ]
+  assert [one[:2] for one in log if one[2] == copy and one[0] in ("pause", "wake", "cancel")] == []
+  assert (engine.peek(x, ...), engine.peek(y, ...), engine.paused(x)) == (..., ..., False)
+  assert engine.module(twin)["k"] == 1
