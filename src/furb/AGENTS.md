@@ -308,6 +308,8 @@ meanings. The entry of such a name here gives only its form in the engine.
   record is made again by running its words. A record holds the engine and the Kernel that made each segment, and a
   life of any build of the major replays each segment word by word on them, to the exact state of its tip, and goes on
   with those of its last segment.
+- A list that can hold a whole segment, as the entries that boot replays, pops at its end: a pop(0) of monty moves
+  each item, so a replay that pops at the head takes a time that grows with the square of the segment.
 - A chain is one conversation, and the transcript that a provider caches grows at one end.
 - Nothing is told twice, and nothing tells what it does not know: an act tells of itself, and a chain of the rungs it
   asks a model for, with the message of the prompt each advances, of the prompts that it refuses, and of the done of

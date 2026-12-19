@@ -853,11 +853,11 @@ def boot(record=(), **outside):
     return a
 
   def feed(entries):
-    due.extend(entries)
+    due[:0] = entries[::-1]
     dispatch()
 
   def drift(ours=None):
-    e = due[0][0]
+    e = due[-1][0]
     for x, *_ in due:
       question(x) and counted(x)
     broke.append(Drift(f"{e[1]} drifts: the life made {ours!s:.300}, the record holds {e!r:.300}"))
@@ -866,8 +866,8 @@ def boot(record=(), **outside):
 
   def play(resting=False, making=None):
     nonlocal tip
-    while due and ready(*due[0], resting=resting):
-      kind, name, by, *words = e = due[0][0]
+    while due and ready(*due[-1], resting=resting):
+      kind, name, by, *words = e = due[-1][0]
       if question(e) and (
         making == (kind, *e[2:])
         or by in busy
@@ -879,7 +879,7 @@ def boot(record=(), **outside):
       with site.set(by):
         if not question(e):
           tip = n
-          due.pop(0)
+          due.pop()
           a = say(kind, name, *words)
           again[id(a)] = a
           held.setdefault((scope(name), "journal"), []).append(a)
@@ -888,7 +888,7 @@ def boot(record=(), **outside):
               by in outside and waits(by, k) and not heard.add(by) and hear(by, alive.get(by), a)
               break
         elif name in known or get(by) or by == "journal" or (words[0] and not get(words[0])):
-          due.pop(0)
+          due.pop()
           counted(e)
           name in known or get(by) or not get(words[0]) or holds(scope(words[0]), [known.setdefault(name, e)])
         else:
@@ -923,7 +923,7 @@ def boot(record=(), **outside):
     n += 1
     queued += 1
     question(a) and counted(a)
-    if due and (at := (*due[0], n)[1]) is not None and at < n:
+    if due and (at := (*due[-1], n)[1]) is not None and at < n:
       drift(a)
     elif (
       not (due or broke)
@@ -972,12 +972,12 @@ def boot(record=(), **outside):
     if key not in born:
       play(making=(fact := (kind, by, on, *words))) and dispatch()
       if due and (
-        (same := (kind, *due[0][0][2:]) == fact) or due[0][0][:3:2] == fact[:2] or (*due[0], None)[1] is not None
+        (same := (kind, *due[-1][0][2:]) == fact) or due[-1][0][:3:2] == fact[:2] or (*due[-1], None)[1] is not None
       ):
-        if not same or due[0][1:2] not in ((n,), ()):
-          raise drift((kind, due[0][0][1], *fact[1:]))
+        if not same or due[-1][1:2] not in ((n,), ()):
+          raise drift((kind, due[-1][0][1], *fact[1:]))
         tip = n
-        born[key] = due.pop(0)[0][1]
+        born[key] = due.pop()[0][1]
         recorded = due != []
       else:
         born[key] = kind + str(top[kind] + 1)
@@ -1048,7 +1048,7 @@ def boot(record=(), **outside):
       if log:
         a, heard, k, entry = log[0]
         for m, g in ears(k):
-          if m in outside and due and ready(*due[0]) and not question(due[0][0]) and due[0][3:] in ((len(log),), ()):
+          if m in outside and due and ready(*due[-1]) and not question(due[-1][0]) and due[-1][3:] in ((len(log),), ()):
             break
           m in heard or heard.add(m) or hear(m, g, a)
         else:
