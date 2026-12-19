@@ -208,4 +208,6 @@ async def test_between_two_stands_remember_asks_once_for_each_memory_file_and_ea
   await engine.rung('read("a.txt")', on=new)
   told = [one for one in paragraphs(engine.turns(on=new)) if f"_path = {tilded(top)!r}\n" in one]
   # The word joins a folder and a name with a slash, which a path of Windows takes beside its backslashes.
-  assert [engine.get(one.split("\n")[0][1:])[4].replace("\\", "/") for one in told] == [tilded(top).replace("\\", "/")]
+  assert [str(engine.get(one.split("\n")[0][1:])[4]).replace("\\", "/") for one in told] == [
+    tilded(top).replace("\\", "/")
+  ]
