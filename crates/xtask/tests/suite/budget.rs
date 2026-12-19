@@ -86,11 +86,24 @@ fn a_kill_is_named_as_one_of_the_guard_of_memory_only_from_a_line_of_its_log_of_
   let yard = Yard::new(format!("xtask-budget-guard-{}", process::id()));
   let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs());
   let ours = yard.join("target/debug/deps/furb-3bfcea354560c7bc").to_string_lossy().into_owned();
-  let killed = |line: String, said: &str| {
-    fs::write(yard.join("watch.log"), line).unwrap_or_else(|no| panic!("the log: {no}"));
-    ran(&yard, ("cargo = 100\n", "0"), "cargo", &["sh", "-c", &format!("echo '{said}'; exit 137")])
+  // The guard writes its line while the run runs, so the command writes the line of this run with the time at which
+  // it ends, after the probe of the speed, which a loaded machine makes last seconds.
+  let killed = |old: String, fresh: &str, said: &str| {
+    fs::write(yard.join("watch.log"), old).unwrap_or_else(|no| panic!("the log: {no}"));
+    let log = yard.join("watch.log");
+    let wrote = if fresh.is_empty() {
+      String::new()
+    } else {
+      format!("echo \"$(date +%s) 4242 {fresh}\" >> '{}'; ", log.display())
+    };
+    ran(
+      &yard,
+      ("cargo = 100\n", "0"),
+      "cargo",
+      &["sh", "-c", &format!("{wrote}echo '{said}'; exit 137")],
+    )
   };
-  let (code, said) = killed(format!("{now} 4242 {ours} --test-threads 4\n"), "");
+  let (code, said) = killed(String::new(), &format!("{ours} --test-threads 4"), "");
   assert_eq!(code, Some(137));
   let named = format!(
     "the guard of memory ended a test process of cargo, by its log {}:\n  \
@@ -98,14 +111,14 @@ fn a_kill_is_named_as_one_of_the_guard_of_memory_only_from_a_line_of_its_log_of_
     yard.join("watch.log").display()
   );
   assert!(said.contains(&named), "{said}");
-  for (line, printed) in [
-    (format!("{} 4242 {ours}\n", now - 3600), ""),
-    (format!("{now} 4242 /elsewhere/target/debug/deps/x-1a\n"), ""),
-    (String::new(), "(signal: 9, SIGKILL: kill)"),
-    (format!("{now} 4242 bun test ./a.test.ts\n"), "bun test v1.3.14"),
+  for (old, fresh, printed) in [
+    (format!("{} 4242 {ours}\n", now - 3600), "", ""),
+    (String::new(), "/elsewhere/target/debug/deps/x-1a", ""),
+    (String::new(), "", "(signal: 9, SIGKILL: kill)"),
+    (String::new(), "bun test ./a.test.ts", "bun test v1.3.14"),
   ] {
-    let (code, said) = killed(line.clone(), printed);
-    assert!(code != Some(0) && !said.contains("guard of memory"), "{line}: {said}");
+    let (code, said) = killed(old.clone(), fresh, printed);
+    assert!(code != Some(0) && !said.contains("guard of memory"), "{old}{fresh}: {said}");
   }
 }
 
