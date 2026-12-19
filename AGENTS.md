@@ -258,8 +258,7 @@ Read the whole of `src/furb/engine.py` and list each incoherence: a truth with t
 part held by the wrong owner. Probe each, build its reshape, and measure its size and the suite. Keep what adds
 coherence, then read it again.
 
-Before you design or write, run `skill("ponytail")` and `skill("expert")`. Before you review a design note or a diff,
-run `skill("ponytail-review")` and `skill("expert")`.
+Before you design, write, or review a design note or a diff, run `skill("expert")`: it names the skills of each task.
 
 Words of a person in a session are private. Never quote them, translate them or attribute them in code, docs, skills,
 commits, PRs or issues: state the rule they carry, in plain English.
