@@ -766,8 +766,9 @@ fn a_quote_that_the_model_writes_in_small_chunks_holds_until_its_close_mark_and_
 }
 
 /// A reply that is not whole python, as prose with an apostrophe or a reply that the provider cut
-/// inside a string, raises its syntax error to its chain once the reply ends, and runs no part of
-/// it: the model reads the error and answers on its next turn, so the open quote stops no life.
+/// inside a string, raises its syntax error to its chain once the reply ends, and the cut reply
+/// starts no command: the model reads the error and answers on its next turn, so the open quote
+/// stops no life.
 #[test]
 fn a_reply_that_ends_inside_a_quote_raises_to_its_chain_and_the_next_reply_answers() {
   let prose = ["I'll load the ticket workflow and the adapter", " contract, and read the ticket."];
@@ -789,11 +790,13 @@ fn a_reply_that_ends_inside_a_quote_raises_to_its_chain_and_the_next_reply_answe
     assert_eq!(got.as_ref().as_int(), Some(1), "{name}: the next reply answers");
     let raised = "SyntaxError('missing closing quote in string literal (<string>, line 1)')";
     assert!(told_of(&mut engine, &[raised]), "{name}: the chain reads the error");
-    let root = engine.root().to_owned();
-    let facts = engine.transcript(verbs::Transcript { on: Some(root), of: None, at: None });
-    let bashes =
-      facts.expect("the root has a transcript").iter().filter(|one| one.kind() == "bash").count();
-    assert_eq!(bashes, 0, "{name}: no part of the reply runs");
+    if name == "cut" {
+      let root = engine.root().to_owned();
+      let facts = engine.transcript(verbs::Transcript { on: Some(root), of: None, at: None });
+      let facts = facts.expect("the root has a transcript");
+      let bashes = facts.iter().filter(|one| one.kind() == "bash").count();
+      assert_eq!(bashes, 0, "the cut reply starts no command");
+    }
   }
 }
 

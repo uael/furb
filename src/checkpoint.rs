@@ -274,8 +274,9 @@ impl Crossed {
   /// entry after the fact made of the crossing keeps nothing, and the next open replays.
   pub fn keep(self, path: &Path) -> Result<(), Fault> {
     let last = world::last(path, &mut |_| {})?;
-    let at = last.crossings.last().map(|one| one.0).filter(|at| at + 1 == last.count());
-    if let Some((entries, at)) = at.and_then(|at| last.digest(at, None)).zip(at) {
+    let count = last.count();
+    let tip = last.crossings.into_iter().last().filter(|(at, _)| at + 1 == count);
+    if let Some((at, Some(entries))) = tip {
       keep(path, at, entries, &self.0);
     }
     Ok(())
