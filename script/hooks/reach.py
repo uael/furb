@@ -30,13 +30,7 @@ WHOLE = re.compile(
   r"|pyproject\.toml$|Cargo\.(toml|lock)$|rust-toolchain\.toml$|uv\.lock$|\.furb/config\.json$)"
 )
 # The harness of each suite, as files that git holds, so that `cargo xtask paths` checks each name.
-HARNESS = {
-  "tests/conftest.py",
-  "tests/outside/conftest.py",
-  "tests/outside/doubles.py",
-  ".agents/skills/conftest.py",
-  ".furb/skills/conftest.py",
-}
+HARNESS = {"tests/conftest.py", "tests/outside/conftest.py", "tests/outside/doubles.py", ".agents/skills/conftest.py"}
 HOOK = {"script/hooks/pre-commit": "tests/outside/test_hook_script.py"}
 CONTRACT = re.compile(r"(tests/(?!outside/)|\.agents/skills/[^/]+/test/|\.furb/skills/[^/]+/test/)")
 TEST = re.compile(r"(tests|\.agents/skills/[^/]+/test|\.furb/skills(/[^/]+/test)?)/(.+/)?test_[^/]*\.py$")
