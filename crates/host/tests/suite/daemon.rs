@@ -544,19 +544,28 @@ async fn a_daemon_that_no_peer_dials_ends_once_its_start_passed() {
 }
 
 #[tokio::test]
-async fn two_windows_on_one_life_both_stay_and_hear_it() {
+async fn any_number_of_windows_on_one_life_each_stay_and_hear_it() {
   let at = place();
   let (local, _daemon) = started(&at, GRACE).await;
-  let (mut first, mut second) = (Window::dialed(&local).await, Window::dialed(&local).await);
-  let life = opened(&mut first, &at, "a.jsonl").await;
-  first.attach(&life).await;
-  second.attach(&life).await;
-  let rung = second.ran(&life, "x = 1").await;
-  first.until(done(&rung)).await;
-  let rung = first.ran(&life, "y = 2").await;
-  second.until(done(&rung)).await;
-  let Ok(Answer::Presence(operators)) = first.ask(Verb::Presence { life }).await else { panic!() };
-  assert_eq!(operators.len(), 1, "two windows of one operator are one operator");
+  let mut windows = Vec::new();
+  for _ in 0..5 {
+    windows.push(Window::dialed(&local).await);
+  }
+  let life = opened(&mut windows[0], &at, "a.jsonl").await;
+  for window in &mut windows {
+    window.attach(&life).await;
+  }
+  // Each window writes in turn, and each other window hears what it wrote.
+  for at in 0..windows.len() {
+    let rung = windows[at].ran(&life, &format!("x{at} = {at}")).await;
+    for (_, window) in windows.iter_mut().enumerate().filter(|(other, _)| *other != at) {
+      window.until(done(&rung)).await;
+    }
+  }
+  let Ok(Answer::Presence(operators)) = windows[0].ask(Verb::Presence { life }).await else {
+    panic!()
+  };
+  assert_eq!(operators.len(), 1, "the windows of one operator are one operator");
 }
 
 #[tokio::test]
