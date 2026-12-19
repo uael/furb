@@ -177,7 +177,8 @@ def read(path: str, show: Show = HEAD, on: str = "") -> Text:
   Each text and each refusal of scratch:// names its path under scratch:// and never the place of the scratch directory on the machine.
   A path of scratch:// that leaves the scratch directory, by .. or by a link, is refused, and so is a path that starts with scratch: and not scratch://, with a refusal that names scratch://.
   The World serves the config directory of the user as config://, as it serves scratch://: a read of config://AGENTS.md gives that file, a read of config:// or of a folder of it gives the name of each entry of that folder, and each text and each refusal names its path under config://.
-  A path of config:// that leaves the config directory, by .. or by a link, is refused, and so is a read of config:// when the config directory is not there, and a path that starts with config: and not config://.
+  A path of config:// that leaves the config directory by .. is refused, and so is a read of config:// when the config directory is not there, and a path that starts with config: and not config://.
+  A link in the config directory is read as the file or the folder that it names, and a write through it lands in that file.
   The World gives a file whose every line ends with CRLF with LF at the end of each line, so a text holds the same lines on every machine, and a file of other line ends as it is.
   On Windows the World reads a path in the form that the sh of Git gives it as Windows names it: /c/x is C:/x, and /tmp/x is scratch://x, since the sh names the scratch directory /tmp.
   read is given a path and a show.

@@ -107,7 +107,12 @@ impl Files {
       return scratch.served(path, content, gallery);
     }
     if let Some(path) = path.strip_prefix(CONFIG) {
-      let dir = Beneath { root: &places.config, scheme: CONFIG, place: "the config directory" };
+      let dir = Beneath {
+        root: &places.config,
+        scheme: CONFIG,
+        place: "the config directory",
+        links: true,
+      };
       return beneath(dir, path, content, gallery, || Ok(()));
     }
     if let Some(scheme) = [SCRATCH, CONFIG].into_iter().find(|one| path.starts_with(scheme_of(one)))

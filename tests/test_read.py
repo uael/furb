@@ -293,7 +293,7 @@ async def test_the_world_serves_the_config_directory_of_the_user_as_config(
 async def test_a_path_of_config_that_leaves_the_config_directory_is_refused(
   tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-  """A path of config:// that leaves the config directory, by .. or by a link, is refused, and so is a read of config:// when the config directory is not there, and a path that starts with config: and not config://."""
+  """A path of config:// that leaves the config directory by .. is refused, and so is a read of config:// when the config directory is not there, and a path that starts with config: and not config://."""
   (tmp_path / "away.md").write_text("away\n")
   config = tmp_path / "config"
   monkeypatch.setenv("FURB_CONFIG_DIR", str(config))
@@ -301,9 +301,8 @@ async def test_a_path_of_config_that_leaves_the_config_directory_is_refused(
   with pytest.raises(Refused) as missing:
     engine.read("config://", on=root)
   config.mkdir()
-  linked(tmp_path, config / "away")
   refused = []
-  for path in ("config://../away.md", "config://away/away.md", "config:/typo.md"):
+  for path in ("config://../away.md", "config:/typo.md"):
     with pytest.raises(Refused) as one:
       engine.read(path, on=root)
     refused.append(str(one.value))
@@ -311,6 +310,24 @@ async def test_a_path_of_config_that_leaves_the_config_directory_is_refused(
   assert str(missing.value) == "There is no file at config://."
   assert refused == [
     "config://../away.md is outside the config directory.",
-    "config://away/away.md is outside the config directory.",
     "config:/typo.md is no path of config://, which starts with two slashes.",
   ]
+
+
+async def test_a_link_in_the_config_directory_is_read_and_written_through(
+  tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+  """A link in the config directory is read as the file or the folder that it names, and a write through it lands in that file."""
+  shared = tmp_path / "shared"
+  shared.mkdir()
+  (shared / "AGENTS.md").write_text("shared\n")
+  config = tmp_path / "config"
+  config.mkdir()
+  linked(shared, config / "notes")
+  monkeypatch.setenv("FURB_CONFIG_DIR", str(config))
+  live, root = machine(tmp_path)
+  got = engine.read("config://notes/AGENTS.md", on=root)
+  wrote = engine.write(Text("config://notes/AGENTS.md", "mine\n"), on=root)
+  live.end()
+  assert (got, wrote) == (Text("config://notes/AGENTS.md", "shared\n"), Text("config://notes/AGENTS.md", "mine\n"))
+  assert (shared / "AGENTS.md").read_text() == "mine\n"

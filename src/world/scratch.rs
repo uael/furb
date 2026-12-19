@@ -212,7 +212,7 @@ impl Scratch {
   ) -> Result<Text, Fault> {
     let at = &self.0.at;
     beneath(
-      Beneath { root: at, scheme: SCRATCH, place: "the scratch directory" },
+      Beneath { root: at, scheme: SCRATCH, place: "the scratch directory", links: false },
       path,
       content,
       gallery,
@@ -386,13 +386,17 @@ pub(crate) struct Beneath<'a> {
   pub scheme: &'a str,
   /// The directory as a refusal names it, as `the scratch directory`.
   pub place: &'a str,
+  /// Whether a link in the directory is read as what it names, as the config directory of the
+  /// user reads each link that the user keeps there; the scratch directory, which the record
+  /// makes again, reads none.
+  pub links: bool,
 }
 
 /// What a read or a write of a path of a scheme came to: the file at that path under the directory
 /// of the scheme, with the content of the write put there first once `make` made the directory, or
 /// the entries of a folder, one on each line, each folder with `/` at its end. Each text and each
 /// refusal names the path under the scheme, and never as the machine names it, and a path that
-/// leaves the directory, by `..` or by a link, is refused.
+/// leaves the directory by `..`, or by a link where the directory reads none, is refused.
 #[expect(
   clippy::too_many_arguments,
   reason = "a read or a write takes the directory, the path, the content of a write, the gallery of the images, and how the scheme makes its directory, and each scheme gives them apart"
@@ -404,12 +408,12 @@ pub(crate) fn beneath(
   gallery: Option<&Path>,
   make: impl FnOnce() -> Result<(), Fault>,
 ) -> Result<Text, Fault> {
-  let Beneath { root, scheme, place } = dir;
+  let Beneath { root, scheme, place, links } = dir;
   let at = resolved(root, path);
   let outside = || Fault::refused(format!("{scheme}{path} is outside {place}."));
   let Ok(under) = at.strip_prefix(root) else { return Err(outside()) };
   let under = under.to_path_buf();
-  if !inside(root, &at) {
+  if !links && !inside(root, &at) {
     return Err(outside());
   }
   let name = format!("{scheme}{}", slashed(&under));
