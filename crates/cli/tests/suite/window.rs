@@ -8,7 +8,9 @@
 
 use crate::yard::Yard;
 
-use std::{fs, path::Path, process, time::Duration};
+#[cfg(unix)]
+use std::{fs, path::Path};
+use std::{process, time::Duration};
 
 use furb_host::{
   protocol::{Answer, Frame, Hello, Kind, PROTOCOL, Request, Verb},
