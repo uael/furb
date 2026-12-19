@@ -8,6 +8,13 @@ use std::time::Duration;
 
 use crate::capture::READY;
 
+/// The hint of the stop of a thread that works, as the window writes the key Esc on the system of
+/// the capture.
+const STOP: &str = if cfg!(target_os = "macos") { "⎋ stop" } else { "Esc stop" };
+
+/// The hint of the return to now on the bar of the time, as [`STOP`] writes its key.
+const NOW: &str = if cfg!(target_os = "macos") { "⎋ now" } else { "Esc now" };
+
 /// A size of the terminal of a capture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Size {
@@ -35,7 +42,7 @@ pub(crate) const CARDS: Walk = Walk {
   far: None,
   kits: &[],
   steps: &[
-    step("a", &[Act::Type("Run the bench of the replay."), Act::Key("Enter")], "⎋ stop"),
+    step("a", &[Act::Type("Run the bench of the replay."), Act::Key("Enter")], STOP),
     step(
       "b",
       &[Act::Key("C-n"), Act::Type("Read the boot of the host."), Act::Key("Enter")],
@@ -337,7 +344,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       far: None,
       kits: &[],
       steps: &[
-        step("x-first", &[Act::Type("Run the bench."), Act::Key("Enter")], "⎋ stop"),
+        step("x-first", &[Act::Type("Run the bench."), Act::Key("Enter")], STOP),
         step(
           "a",
           &[Act::Key("C-n"), Act::Type("Place the list of cards."), Act::Key("Enter")],
@@ -419,7 +426,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The bar of the time, whose track marks each message: the thread steps back moment by
         // moment, a click on the track takes it to a moment, a play steps it on, which the clocks
         // that stand still hold, and an escape goes back to now.
-        step("x-time", &[Act::Key("End"), Act::Key("C-x"), Act::Key("b")], "⎋ now"),
+        step("x-time", &[Act::Key("End"), Act::Key("C-x"), Act::Key("b")], NOW),
         // The pointer on a diamond of the track shows the message said at that moment, under the
         // head that names the thread by the same message.
         step("x-hover", &[Act::Pointer { on: "◆", button: 35 }], "     Message 1 of"),
@@ -442,7 +449,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           &[
             Act::Key("C-x"),
             Act::Key("b"),
-            Act::Until("⎋ now"),
+            Act::Until(NOW),
             Act::Key("Left"),
             Act::Type("Go on from here."),
             Act::Key("Enter"),
@@ -682,7 +689,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       far: None,
       kits: &[],
       steps: &[
-        step("a", &[Act::Type("Run the slow script."), Act::Key("Enter")], "⎋ stop"),
+        step("a", &[Act::Type("Run the slow script."), Act::Key("Enter")], STOP),
         // The last line that the command writes shows while it still runs, so the step waits
         // for the close of the thread: a message sent before it would go to the word that awaits.
         step("b", &[], "✓ Resolved"),
@@ -828,7 +835,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       far: None,
       kits: &[],
       steps: &[
-        step("a", &[Act::Type("Wait for the bench."), Act::Key("Enter")], "⎋ stop"),
+        step("a", &[Act::Type("Wait for the bench."), Act::Key("Enter")], STOP),
         step("b", &[Act::Type("Stop after the boot."), Act::Key("Enter")], "Stop after the boot."),
         // Alt and enter queue a message, which waits as a chip until the thread rests.
         step("q", &[Act::Type("Then rebase on main."), Act::Key("M-Enter")], " queued "),

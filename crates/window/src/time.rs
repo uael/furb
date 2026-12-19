@@ -368,7 +368,8 @@ impl Model {
     let thread = &self.client.thread.as_ref()?.thread;
     let time = thread.time.as_ref().filter(|one| one.engaged())?;
     let keys = if time.chains.is_some() {
-      "  type to find a chain · ⏎ open it at this moment · ⎋ close".to_owned()
+      let (open, close) = (self.key(Does::Send), self.key(Does::Close));
+      format!("  type to find a chain · {open} open it at this moment · {close} close")
     } else {
       let send = if thread.past() {
         format!(" · {} send from here", self.key(Does::Send))
