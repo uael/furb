@@ -744,8 +744,7 @@ fn beside(file: &Path, path: &str, places: &Places) -> PathBuf {
   }
 }
 
-/// The kits that a config of the project turns on by the path of their folder, which a write
-/// of that config
+/// The kits that a config turns on by the path of their folder, which a write of that config
 /// gives in the middle of a life. A config that is not of the form of a config turns on nothing.
 /// A folder whose kit does not load turns on nothing, and the second list says why.
 fn turned(file: &Path, text: &str, places: &Places) -> (Vec<Skill>, Vec<String>) {
@@ -1124,8 +1123,8 @@ impl Told {
     Some(Vec::new())
   }
 
-  /// A write that lands of a config of the project, which turns on each kit that it gives by
-  /// its path and that the life does not run, as the configs do at the tip. A write in the folder
+  /// A write that lands of a config of the user or of the project, which turns on each kit
+  /// that it gives by its path and that the life does not run, as the configs do at the tip. A write in the folder
   /// of a kit that the life runs and that a config turns on reloads it when its word
   /// changed.
   async fn written(
@@ -1136,14 +1135,21 @@ impl Told {
   ) -> Result<Option<Vec<Skill>>, Fault> {
     let Some(text) = a.word(0).and_then(Text::of) else { return Ok(None) };
     let home = places.home.as_deref();
-    let Ok(file) = files::placed(Path::new(""), &text.path, home) else { return Ok(None) };
-    let config = file.parent().is_some_and(|one| one.ends_with(FOLDER))
-      && PROJECTED.iter().any(|one| file.ends_with(one));
+    let file = match text.path.strip_prefix(files::CONFIG) {
+      Some(path) => places.config.join(path),
+      None => match files::placed(Path::new(""), &text.path, home) {
+        Ok(file) => file,
+        Err(_) => return Ok(None),
+      },
+    };
+    let config = file == places.config.join(PROJECTED[0])
+      || file.parent().is_some_and(|one| one.ends_with(FOLDER))
+        && PROJECTED.iter().any(|one| file.ends_with(one));
     if !config && !file.parent().is_some_and(|one| one.join(MANIFEST).is_file()) {
       return Ok(None);
     }
     let Some(project) = skills::project(co, home).await? else { return Ok(None) };
-    if projected(&project).contains(&file) {
+    if configs(&places.config, &project).contains(&file) {
       let (found, refused) = turned(&file, &text.content, places);
       tell(co, &refused);
       return Ok(Some(found.into_iter().filter(|one| !self.runs(&one.name)).collect()));
@@ -1159,7 +1165,7 @@ impl Told {
   }
 
   /// A change of `skills` in the configs through the host, which plays at once each kit that
-  /// it turns on and that the life does not run, as a write of a config of the project does, and
+  /// it turns on and that the life does not run, as a write of a config does, and
   /// the journal says again the enables that followed it. One that it turns off plays on until the
   /// life ends.
   async fn reconfigured(

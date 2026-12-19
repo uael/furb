@@ -335,9 +335,9 @@ A life enables each kit by a fact, `enable`, which the record keeps, so a later 
 same words. [`src/furb/AGENTS.md`](../src/furb/AGENTS.md) says what the fact means and when a life says it, and the
 ear `extensions` of [`src/skill.rs`](../src/skill.rs) says the fact and plays it.
 
-The kits that a life enables at its start are those that the configs turn on. When a write of
-`.furb/config.json` or of `.furb/config.local.json` lands in the middle of a life, the life enables each kit that the config turns on by its
-path and that it does not run yet. A change of `skills` through `/config`, `/skills` or the protocol enables at
+The kits that a life enables at its start are those that the configs turn on. When a write of one of the three configs
+lands in the middle of a life, the life enables each kit that the config turns on by its path and that it does not run
+yet. A change of `skills` through `/config`, `/skills` or the protocol enables at
 once the kit that it turns on. A kit that a config turns off runs on until the life ends.
 
 `/skills` in the window, or ⌃X X, lists each skill of the session: the kits that play first, then those that

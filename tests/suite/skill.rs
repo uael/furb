@@ -1047,6 +1047,17 @@ fn a_write_of_the_local_config_of_the_project_turns_on_each_skill_that_it_gives_
   assert_eq!(enables(&at), [NOTE.to_owned()]);
 }
 #[test]
+fn a_write_of_the_config_of_the_user_turns_on_each_skill_that_it_gives_by_its_path() {
+  let at = place("user-write");
+  fs::create_dir_all(at.join("user")).unwrap();
+  folder(&at.join("kits").join("note"), &skill("note", &[("word", "note.py")]), NOTE);
+  let mut engine = lived(&at, vec![]);
+  let text = r#"{"skills": {"note": "../kits/note"}}"#;
+  let write = verbs::Write { on: Some("chain1".to_owned()) };
+  engine.write(&Text::new("config://config.json".to_owned(), text), write).unwrap();
+  assert_eq!(enables(&at), [NOTE.to_owned()]);
+}
+#[test]
 fn a_write_of_a_config_that_gives_the_former_key_tells_the_note_at_each_write() {
   let at = place("former-write");
   folder(
