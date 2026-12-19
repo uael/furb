@@ -413,13 +413,17 @@ pub fn configs(user: &Path, project: &Path) -> [PathBuf; 3] {
 /// config of its own reads and writes the one of its main checkout, so each worktree of a clone
 /// serves the same machine.
 pub fn projected(project: &Path) -> [PathBuf; 2] {
-  let [shared, local] = PROJECTED.map(|one| project.join(one));
+  let [shared, local] = PROJECTED.map(|one| project.join(FOLDER).join(one));
   let main = (!local.exists()).then(|| checkout(project)).flatten();
-  [shared, main.map_or(local, |one| one.join(PROJECTED[1]))]
+  [shared, main.map_or(local, |one| one.join(FOLDER).join(PROJECTED[1]))]
 }
 
-/// The configs of a project, from its folder.
-const PROJECTED: [&str; 2] = [".furb/config.json", ".furb/config.local.json"];
+/// The folder of furb in a project, which holds its configs.
+const FOLDER: &str = ".furb";
+
+/// The configs of a project, in its [`FOLDER`]. Each path joins them by component, so a path
+/// that a note tells has the separator of the system alone.
+const PROJECTED: [&str; 2] = ["config.json", "config.local.json"];
 
 /// The main checkout of a worktree that git links: its `.git` is a file that names its folder
 /// in `<main>/.git/worktrees`.
@@ -1133,7 +1137,8 @@ impl Told {
     let Some(text) = a.word(0).and_then(Text::of) else { return Ok(None) };
     let home = places.home.as_deref();
     let Ok(file) = files::placed(Path::new(""), &text.path, home) else { return Ok(None) };
-    let config = PROJECTED.iter().any(|one| file.ends_with(one));
+    let config = file.parent().is_some_and(|one| one.ends_with(FOLDER))
+      && PROJECTED.iter().any(|one| file.ends_with(one));
     if !config && !file.parent().is_some_and(|one| one.join(MANIFEST).is_file()) {
       return Ok(None);
     }
