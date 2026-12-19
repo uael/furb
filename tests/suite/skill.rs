@@ -773,6 +773,25 @@ fn the_setup_of_the_root_ends_with_the_skills_of_the_root_alone_and_a_chain_with
 }
 
 #[test]
+fn a_chain_with_no_source_takes_each_skill_that_the_life_enabled_after_the_setup() {
+  let at = place("after-setup");
+  folder(
+    &at.join(".furb").join("skills").join("note"),
+    &skill("note", &[("word", "note.py")]),
+    NOTE,
+  );
+  let shared = Skill { name: "shared".to_owned(), life: String::new(), ..note("x = 1") };
+  let mut engine = set_up(&at, vec![shared]);
+  let file = projected(&at)[1].display().to_string();
+  let write = verbs::Write { on: Some("chain1".to_owned()) };
+  engine.write(&Text::new(file, r#"{"skills": {"note": "skills/note"}}"#), write).unwrap();
+  engine.chain(verbs::Chain { label: Some("two".to_owned()), ..Default::default() }).unwrap();
+  let words: Vec<String> = rungs(&mut engine, &["chain2"]).into_iter().map(|one| one.2).collect();
+  assert_eq!(words.len(), 1, "the setup holds shared, so only the later kit plays: {words:?}");
+  assert!(words[0].starts_with(NOTE), "{words:?}");
+}
+
+#[test]
 fn the_setup_plays_no_read_and_no_run_for_a_skill_whose_word_is_blank() {
   let at = place("blank");
   let kept = Skill { name: "kept".to_owned(), life: String::new(), ..note("x = 1") };

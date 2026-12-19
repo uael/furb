@@ -1013,25 +1013,30 @@ impl Told {
 
   /// A chain at its birth, which the ear hears before the call that made it returns. The chain has
   /// what its origin had, which it made again. A chain with no source in a life whose root took its
-  /// setup forks that setup, which holds each kit of every chain, so the ear plays nothing on
-  /// it. A chain that its source made is the chain that a jump of the source goes on as, with each
-  /// ear of the source, and the engine puts each act on the name of the source on it, so the entry
-  /// of the source stands for it and the ear plays nothing on it.
+  /// setup forks that setup, which holds each kit that the fact teach counts, so the ear plays on
+  /// it only each kit that the life enabled after the setup, and on a chain from a source of that
+  /// life only each kit that the source has not. A chain that its source made is the chain that a
+  /// jump of the source goes on as, with each ear of the source, and the engine puts each act on
+  /// the name of the source on it, so the entry of the source stands for it and the ear plays
+  /// nothing on it.
   async fn born(&mut self, co: &mut Co, a: &Fact) -> Result<(), Fault> {
-    let Self { enabled, chains, taught, apart, .. } = self;
     let source = a.word(2).and_then(|one| one.as_str().map(str::to_owned));
     if source.as_deref() == Some(a.by()) {
       return Ok(());
     }
-    let had = chains.iter().find(|one| Some(&one.0) == source.as_ref()).map(|one| one.1.clone());
-    if *taught {
-      let every = enabled.iter().filter(|one| !one.root).map(|one| one.name.clone());
-      chains.push((a.about().to_owned(), had.unwrap_or_else(|| every.collect())));
-      return Ok(());
-    }
-    chains.push((a.about().to_owned(), had.unwrap_or_default()));
+    let taught = self.taught;
+    let had =
+      self.chains.iter().find(|one| Some(&one.0) == source.as_ref()).map(|one| one.1.clone());
+    let had = match had {
+      None if taught => setup(co).await?,
+      had => had.unwrap_or_default(),
+    };
+    let Self { enabled, chains, apart, .. } = self;
+    chains.push((a.about().to_owned(), had));
     if let Some(born) = chains.last_mut() {
-      for one in enabled.iter() {
+      let new: Vec<&Skill> =
+        enabled.iter().filter(|one| !taught || !born.1.contains(&one.name)).collect();
+      for one in new {
         play(co, one, born, *apart).await?;
       }
     }
@@ -1270,6 +1275,16 @@ fn reborn(
     }
   }
   Some(all)
+}
+
+/// The name of each kit that the setup of the root holds: the kits of the enables that the fact
+/// teach counts, less those of the root alone.
+async fn setup(co: &mut Co) -> Result<Vec<String>, Fault> {
+  let teach = rooted(co, TEACH).await?;
+  let burst = teach.first().and_then(|one| one.word(2)).and_then(|one| one.as_int()).unwrap_or(0);
+  let enables = rooted(co, ENABLE).await?;
+  let first = enables.iter().take(usize::try_from(burst).unwrap_or(usize::MAX));
+  Ok(first.filter_map(Skill::of).filter(|one| !one.root).map(|one| one.name).collect())
 }
 
 /// The facts of a kind that the transcript of the root holds, as the root goes on: a root that
