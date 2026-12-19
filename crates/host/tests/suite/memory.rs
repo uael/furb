@@ -245,7 +245,7 @@ async fn footprint() -> String {
 #[test]
 #[ignore = "the measure of the bench, which takes minutes"]
 fn bench() {
-  apart::run(&["memory::bench_alone"]);
+  apart::run(&["memory::bench_alone"], &[]);
 }
 
 #[test]

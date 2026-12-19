@@ -1164,6 +1164,19 @@ fn a_sign_in_to_codex_that_connects_lists_its_models_in_the_launcher_before_any_
 }
 
 #[test]
+fn the_command_login_offers_the_sign_in_of_codex_while_its_models_stand_in_the_list() {
+  let (app, _daemon, _) = codex(true);
+  app.press("ctrl+x");
+  app.press("m");
+  app.type_text("chatgpt");
+  app.press("enter");
+  shows(&app, "Codex is connected");
+  app.press("ctrl+x");
+  app.press("ctrl+l");
+  shows(&app, "Sign in with ChatGPT  your ChatGPT plan, no key");
+}
+
+#[test]
 fn a_session_with_no_project_runs_in_a_folder_of_its_own_and_its_card_says_so() {
   let (app, daemon, sessions) = started();
   // The room of the name of the place on the launcher.

@@ -13,17 +13,18 @@ use std::{
 /// The variable that names the test that a child of the suite runs alone.
 const ALONE: &str = "FURB_ALONE";
 
-/// Runs the ignored tests `names`, each in a child of this binary, alone, all at once, and fails
-/// with what each child that failed wrote. The test that waits for them holds one thread of the
-/// harness.
-pub(crate) fn run(names: &[&str]) {
+/// Runs the ignored tests `names`, each in a child of this binary, alone, all at once, with the
+/// variables `vars`, and fails with what each child that failed wrote. The test that waits for
+/// them holds one thread of the harness.
+pub(crate) fn run(names: &[&str], vars: &[(&str, &str)]) {
   let program = env::current_exe().expect("the suite knows its program");
   let children: Vec<_> = names
     .iter()
     .map(|name| {
       let args = [name, "--exact", "--ignored", "--nocapture", "--test-threads", "1"];
       let mut command = Command::new(&program);
-      command.args(args).env(ALONE, name).stdout(Stdio::piped()).stderr(Stdio::piped());
+      command.args(args).env(ALONE, name).envs(vars.iter().copied());
+      command.stdout(Stdio::piped()).stderr(Stdio::piped());
       (name, command.spawn().expect("the child of the suite starts"))
     })
     .collect();
@@ -42,14 +43,17 @@ pub(crate) fn run(names: &[&str]) {
 
 #[test]
 fn each_runs_alone() {
-  run(&[
-    "memory::heap_alone",
-    "memory::window_alone",
-    #[cfg(unix)]
-    "unkept::end_alone",
-    #[cfg(unix)]
-    "unkept::backlog_alone",
-  ]);
+  run(
+    &[
+      "memory::heap_alone",
+      "memory::window_alone",
+      #[cfg(unix)]
+      "unkept::end_alone",
+      #[cfg(unix)]
+      "unkept::backlog_alone",
+    ],
+    &[],
+  );
 }
 
 /// Whether this process is the child that runs the test `name` alone: the same test that another

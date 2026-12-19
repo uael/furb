@@ -44,6 +44,9 @@ pub(crate) enum Pick {
   Projects,
   /// The models of the machine of the input, each provider once.
   Models,
+  /// The sign-in of Codex alone, which the command login opens while the machine offers models of
+  /// Codex, so the operator signs in again when `OpenAI` refuses the account that they serve.
+  SignIn,
   /// The efforts of the model of the input.
   Efforts,
   /// What he sent where the input sends, the newest first.
@@ -206,6 +209,7 @@ impl Pick {
       Self::Machines => "Machines",
       Self::Projects => "Projects",
       Self::Models => "Models",
+      Self::SignIn => "Codex",
       Self::Efforts => "Effort",
       Self::History => "History",
       Self::Session => "The session",
@@ -226,7 +230,7 @@ impl Pick {
       Self::Models => "Search a model",
       Self::Efforts => "Search an effort",
       Self::History => "Search what you sent here",
-      Self::Session | Self::Leave => "Search a choice",
+      Self::Session | Self::Leave | Self::SignIn => "Search a choice",
       Self::Settings => "Search a setting",
       Self::Value(_) => "Write the value",
       Self::Skills => "Search a skill",
@@ -242,7 +246,7 @@ impl Pick {
       Self::Sessions | Self::Machines | Self::Projects => "send there",
       Self::Models | Self::Efforts => "take it",
       Self::History => "write it",
-      Self::Session | Self::Leave | Self::Skill(_) => "do it",
+      Self::Session | Self::Leave | Self::Skill(_) | Self::SignIn => "do it",
       Self::Settings => "change it",
       Self::Value(_) => "set it",
       Self::Skills => "open it",
@@ -340,6 +344,7 @@ impl Model {
       Pick::Machines => self.machines(),
       Pick::Projects => self.projects(),
       Pick::Models => self.models(),
+      Pick::SignIn => self.sign_in_rows(),
       Pick::Efforts => self.efforts(),
       Pick::History => self.sent(),
       Pick::Session => self.session_choices(),
@@ -923,13 +928,19 @@ impl Model {
     }
   }
 
+  /// The sign-in of Codex, as the command login opens it: the models at its rows while the machine
+  /// offers no model of Codex, else its rows alone.
+  pub(crate) fn login(&mut self) {
+    let offered = self.client.machines.get(self.client.target().machine());
+    let models = offered.and_then(|told| told.models.as_ref()).into_iter().flatten();
+    let codex =
+      models.map(|one| one.name.split_once(':').map(|one| one.0)).any(|one| one == Some("codex"));
+    self.sign_in_shown(if codex { Pick::SignIn } else { Pick::Models });
+  }
+
   /// The part open again on the rows of the sign-in of Codex, which change as it goes, so no
   /// filter hides them, with its first row chosen: the page of the sign-in once the machine gives
   /// it, and never its cancel, which an enter would take.
-  /// The models, at the sign-in of Codex, as the command login opens them.
-  pub(crate) fn login(&mut self) {
-    self.sign_in_shown(Pick::Models);
-  }
 
   fn sign_in_shown(&mut self, of: Pick) {
     self.picker =

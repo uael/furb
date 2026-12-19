@@ -1064,9 +1064,10 @@ async fn signed(
 }
 
 /// The sign-in of codex of the user of the machine that a peer asked, answered once it ends: once
-/// it connects, the user config turns codex on, checked against the catalog of the folder of an
-/// opening, each life stands again, so each project offers its models, and the answer gives the
-/// models that the catalog of the opening offers now.
+/// it connects, the config that gives the key of codex, else the user config, turns codex on,
+/// checked against the catalog of the folder of an opening, each life stands again, so each
+/// project offers its models, and the answer gives the models that the catalog of the opening
+/// offers now.
 #[expect(
   clippy::too_many_arguments,
   reason = "the sign-in takes the opening whose catalog it checks, the kind of sign-in, the outbox that tells its steps, the asks of the daemon that stand each life again, and the reply"
@@ -1082,9 +1083,12 @@ async fn signed_in(
     let config = opening.config.clone().map(PathBuf::from);
     signing(config.as_deref(), &outbox, device).await?;
     let key = vec!["providers".to_owned(), "codex".to_owned()];
-    let change = Change { key, value: Some(Value::Bool(true)), layer: Some(Layer::User) };
     let layers = Layers::new(changes::homed(&opening.directory), config);
     let refused = |no: world::config::Error| ProtocolError::Refused { why: no.to_string() };
+    // A project that turned codex off turns it on again, since its layer wins over the user.
+    let given = layers.get().map_err(refused)?.into_iter().find(|one| one.key == key);
+    let layer = given.and_then(|one| one.layer).unwrap_or(Layer::User);
+    let change = Change { key, value: Some(Value::Bool(true)), layer: Some(layer) };
     layers.set(change).await.map_err(refused)?;
     if let Some(asks) = asks.upgrade() {
       asks.send(Asked::Restand).ok();
@@ -1122,13 +1126,20 @@ async fn signing(
       running => Ok(running),
     })
     .ok();
+  // A held credential that `OpenAI` refuses asks for a new sign-in, which starts at once, once.
+  let mut paged = false;
   loop {
     let state = states.borrow_and_update().clone();
     told(&state);
     match state {
       SignIn::Connected => return Ok(()),
       SignIn::Waiting { .. } | SignIn::Connecting => {
+        paged |= matches!(state, SignIn::Waiting { .. });
         states.changed().await.or(Err(ProtocolError::Stopped))?;
+      }
+      SignIn::NeedsLogin(_) if !paged => {
+        paged = true;
+        codex::begin(config, device).ok();
       }
       SignIn::Canceled => return Err(refused("the sign-in of codex was canceled")),
       SignIn::NeedsLogin(why) | SignIn::Failed(why) => return Err(refused(&why)),

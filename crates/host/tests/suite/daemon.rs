@@ -8,6 +8,7 @@
 )]
 
 use crate::{
+  apart,
   life::{self, crossed},
   yard,
 };
@@ -19,6 +20,7 @@ use std::{
   collections::VecDeque,
   env,
   fs::{self, File},
+  io::{Read, Write},
   ops::Deref,
   path::{MAIN_SEPARATOR, Path, PathBuf},
   process,
@@ -3029,6 +3031,49 @@ async fn a_sign_in_of_codex_that_the_operator_cancels_is_pushed_and_refuses_its_
   assert!(matches!(answer.await, Frame::Refused { error: ProtocolError::Refused { .. }, .. }));
 }
 
+#[test]
+fn a_sign_in_whose_held_credential_openai_refuses_opens_a_new_sign_in_at_once() {
+  // The host that stands in for `OpenAI` refuses each request, as it refuses a revoked refresh.
+  let issuer = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+  let url = format!("http://{}", issuer.local_addr().unwrap());
+  thread::spawn(move || {
+    for mut stream in issuer.incoming().flatten() {
+      let mut read = [0; 8192];
+      if stream.read(&mut read).is_ok() {
+        let refused = "HTTP/1.1 401 Unauthorized\r\ncontent-length: 0\r\nconnection: close\r\n\r\n";
+        stream.write_all(refused.as_bytes()).ok();
+      }
+    }
+  });
+  apart::run(&["daemon::refused_alone"], &[("FURB_OPENAI_URL", &url)]);
+}
+
+#[tokio::test]
+#[ignore = "a child of the suite runs it alone, with the host that stands in for OpenAI"]
+async fn refused_alone() {
+  if !apart::alone("daemon::refused_alone") {
+    return;
+  }
+  let _port = port().await;
+  let at = place();
+  let folder = at.join("config").join("auth");
+  fs::create_dir_all(&folder).unwrap();
+  let held = r#"{"access":"","refresh":"r","expires":0,"account":"acct"}"#;
+  fs::write(folder.join("codex.json"), held).unwrap();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let mut window = Window::dialed(&local).await;
+  window.life = opened(&mut window, &at, "a.jsonl").await;
+  let life = window.life.clone();
+  window.attach(&life).await;
+  drop(claimed().await);
+  signing(&mut window).await;
+  window.until(signed_in("needs-login")).await;
+  let Frame::SignIn { url, .. } = window.until(signed_in("waiting")).await else { unreachable!() };
+  let issuer = env::var("FURB_OPENAI_URL").unwrap();
+  assert!(url.is_some_and(|one| one.starts_with(&issuer)), "a new sign-in waits in the browser");
+  assert_eq!(window.ask(Verb::CancelSignIn).await, Ok(Answer::Done));
+}
+
 /// A folder of configs whose credential of codex serves and whose list of the models of its
 /// account is new, so a sign-in connects at once and no request goes out.
 fn signed_in_already(at: &Path) {
@@ -3065,6 +3110,23 @@ async fn a_sign_in_of_the_machine_turns_codex_on_for_its_user_and_each_project_o
   let user: Value = serde_json::from_str(&user).unwrap();
   assert_eq!(user["providers"]["codex"], json!(true), "the user config turns codex on");
   assert!(codex(window.ask(models).await), "the catalog offers the models of the account");
+}
+
+#[tokio::test]
+async fn a_sign_in_turns_codex_on_again_in_the_project_that_turned_it_off() {
+  let at = place();
+  signed_in_already(&at);
+  fs::create_dir_all(at.join(".furb")).unwrap();
+  let off = json!({ "providers": { "codex": false } }).to_string();
+  fs::write(at.join(".furb").join("config.json"), off).unwrap();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let mut window = Window::dialed(&local).await;
+  let sign_in = Verb::SignIn { cwd: Some(at.display().to_string()), device: false };
+  let Ok(Answer::Models(models)) = window.ask(sign_in).await else { panic!("no models") };
+  assert!(models.iter().any(|one| one.name == "codex:gpt-test"), "the project offers codex");
+  let project = fs::read_to_string(at.join(".furb").join("config.json")).unwrap();
+  let project: Value = serde_json::from_str(&project).unwrap();
+  assert_eq!(project["providers"]["codex"], json!(true), "the layer that turned it off");
 }
 
 /// The welcome of a daemon to a new window: the name of its machine, its build and its program.
