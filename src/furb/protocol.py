@@ -1874,10 +1874,10 @@ Where an anchor stands in its path.
 
 class Context(TypedDict):
   """
-  The context of a chain at its last answer: what that answer read, none while no answer read the
-  chain that it stands as now, as after a compaction, the window that the roster of the standing
-  offers the actor of its last answer, none when the roster holds no such actor, and the dollars of
-  each answer on the chain.
+  The context of a chain at its last answer: what that answer read, none while no answer read
+  the chain that it stands as now, as after a compaction, the window that the roster of the
+  standing offers the actor of its last answer, none when the roster holds no such actor, and the
+  dollars of each answer on the chain.
   """
 
   read: NotRequired[Read | None]
