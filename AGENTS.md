@@ -265,6 +265,8 @@ Words of a person in a session are private. Never quote them, translate them or 
 commits, PRs or issues: state the rule they carry, in plain English.
 
 Before you write or change a Rust file, read the skill rust.
+Before you write or change the docs that a person reads for a Rust crate, as its rustdoc, its README or a guide in
+`docs/`, read the skill rust-docs.
 
 ## Questions about a state or a delay
 

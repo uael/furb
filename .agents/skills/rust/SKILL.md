@@ -12,10 +12,13 @@ The code is indestructible, fast, memory efficient and simple. Code that you wri
 `unwrap`, `expect`, `panic!`, `unreachable!` or index that can fail, but a value that the caller handles or a type
 that makes the panic impossible. Each allocation counts: borrow, reuse and move before you clone or collect. Where
 many values live and die together and a measure shows the gain, they take an arena on the `Allocator` of the
-standard library, stable since Rust 1.100, which the pin of the toolchain holds.
+standard library, stable since Rust 1.100, which the pin of the toolchain holds. Bytes that several holders share or
+slice live in `bytes::Bytes`, not in a `Vec<u8>` that each holder copies. A faster form that reads worse needs a
+measure that shows the gain.
 
 The lints in `[workspace.lints]` of `Cargo.toml`, with `clippy.toml`, hold each
-rule that a machine can hold. The rules below that no lint holds are for you and for the review.
+rule that a machine can hold. The rules below that no lint holds are for you and for the review. The skill `rust-docs`
+holds the docs that people read.
 
 ## The debt
 
@@ -42,7 +45,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
 ## The rules
 
 1. An error is an enum of the concern that fails, which `thiserror` derives, never a `String`. `?` converts it. Its
-   text is made once, by `Display`, where a person reads it.
+   text is made once, by `Display`, where a person reads it. An operation that can fail returns `Result`: `Option` only
+   says that a value can be absent.
 
    ```rust
    // Not this:
@@ -72,7 +76,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
    enum Event { Delta { text: String }, Stop { reason: String } }
    ```
 
-3. A state is one enum, not parallel `Option`s or flags that must agree.
+3. A state is one enum, not parallel `Option`s or flags that must agree. A transition that ends a resource drops its
+   handle, so a stale job stops when its stop sender drops.
 
    ```rust
    // Not this:
@@ -89,7 +94,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
    ```
 
 5. No error is dropped. No `let _ =` of a `Result`, and no `.ok()` that hides a failure that the caller must see.
-   When an error can be ignored, say what happens to it.
+   When an error can be ignored, say what happens to it. A value from a caller that is not valid, such as an unknown
+   act, is an error too, never a silent skip.
 
    ```rust
    // Not this:
@@ -98,6 +104,13 @@ A module that does not meet the lints yet says so at its top, one line for each 
    if let Err(no) = fs::remove_file(&stale) {
      log::warn!("{} stays: {no}", stale.display());
    }
+
+   // Not this: an unknown act is skipped.
+   if let Some(act) = acts.get(&id) {
+     act.cancel();
+   }
+   // This:
+   acts.get(&id).ok_or(Error::Unknown(id))?.cancel();
    ```
 
 6. The thread of the life and the reactor never block: no `std::thread::sleep`, no `block_on`, and no loop that polls
@@ -139,7 +152,11 @@ A module that does not meet the lints yet says so at its top, one line for each 
    of the app drains. `clippy.toml` refuses `RefCell`. Two places stand apart, each for a reason that its code says:
    `Shared` of `src/binding.rs`, the one value that code of a host reaches again while the engine runs it, which
    N-API checks nowhere; and a thread-local `Cell` of a `Copy` setting that one place sets and each reader reads, as
-   the method by which the terminal of the window measures a character.
+   the method by which the terminal of the window measures a character. A cell that stays wraps one inner value, never
+   one cell on each field, and lends it to a closure that calls no foreign code and polls no future, so a lend cannot
+   re-enter. Where code of a host decides the reach, no type rules out a second one, so the lend refuses it, as
+   `Shared::lend` does. A shared pointer, `Rc` or `Arc`, to a value that no part changes hides an owner that nobody
+   chose: lend it with `&` first, and keep the pointer only where the value outlives each borrow.
 
    ```rust
    // Not this: the window shared by each callback, which a nested callback borrowed twice.
@@ -150,6 +167,7 @@ A module that does not meet the lints yet says so at its top, one line for each 
    ```
 
 10. Borrow before clone. Take `&str` and `&T`, look up with a borrowed key, and clone only to give ownership away.
+    `&` reads and `&mut` writes, so a borrow shows who changes what.
 
     ```rust
     // Not this:
@@ -158,14 +176,18 @@ A module that does not meet the lints yet says so at its top, one line for each 
     fn named(names: &HashMap<String, Id>, name: &str) -> Option<Id> { names.get(name).copied() }
     ```
 
-11. An enum before `dyn` when the set of cases is closed. A generic before `dyn` when the build chooses one type.
+11. An enum before `dyn` when the set of cases is closed. A generic before `dyn` when the build chooses one type. A
+    trait with the types that implement it when the cases grow apart, as `Ear` does. `dyn` is only for a value that
+    must be stored with no name for its type. Name the type or return `impl Trait`: a `Box` that only hides a type
+    costs an allocation and hides no complexity.
 
     ```rust
     enum Transport { Stdio(Child), Sse(Client), Streamable(Client) }
     ```
 
 12. Visibility is as small as it can be. `pub` is only for the API of the crate, which `src/lib.rs` gives.
-    `pub(crate)` or smaller is for the rest.
+    `pub(crate)` or smaller is for the rest. An item lives in the deepest scope that uses it: a struct that one function
+    uses is declared in that function.
 
     ```rust
     pub(crate) fn merged_path(paths: &[PathBuf]) -> OsString
@@ -269,7 +291,9 @@ A module that does not meet the lints yet says so at its top, one line for each 
     `Cargo.lock` holds, as `rustix::process::geteuid` for `libc::geteuid`. The lint `unsafe_code` denies the rest. A
     true site is the smallest item that holds it, with an `#[expect(unsafe_code, reason = "...")]` that says why safe
     Rust cannot do it, and a `// SAFETY:` comment just above each `unsafe`, which `undocumented_unsafe_blocks`
-    requires.
+    requires. The comment proves each precondition of the operation, one at a time, and says nothing of the purpose of
+    the code. A function is `unsafe` only when its body does something whose soundness its caller must ensure, never
+    because its result matters to safety.
 
     ```rust
     #[expect(unsafe_code, reason = "the database of the users is read only through libc")]
@@ -341,6 +365,121 @@ A module that does not meet the lints yet says so at its top, one line for each 
       #[cfg(not(unix))]
       info.is_file()
     }
+    ```
+
+25. A public module is a contract, as `src/furb/engine.pyi` is for the engine: its own file holds its whole public
+    API and nothing else, as the header of a library does, and `src/lib.rs` is the contract of the crate. The contract
+    declares each public item itself, in reading order, never by a `pub use` of an item of a submodule. The
+    implementation lives in a private module, a child of the contract, which reaches the private fields of its types. A
+    public function of the contract only calls a `pub(crate)` or `pub(super)` function of that module, so the file
+    stays a header. A body that is one field read or one constructor call stays in the contract. The contract holds all
+    its docs and all its laws, and links each item to the others, so that a reader needs no other file. A module that
+    re-exports the items of a submodule takes this shape when a change reshapes it.
+
+    ```rust
+    // src/wrap.rs, the contract.
+    //! Wrapping: splits a text into lines of one width.
+
+    mod split;
+
+    /// A text to wrap. Rule: `width > 0`.
+    pub struct Wrap<'a> { pub text: &'a str, pub width: u32 }
+
+    /// One line of a wrapped text. Fact: its columns are at most the `width` of its [`Wrap`].
+    pub struct Line { pub start: usize, pub end: usize }
+
+    /// The lines of `wrap`, in order. Rule: they cover the text with no gap.
+    /// Error: a word wider than `width`.
+    pub fn lines(wrap: &Wrap) -> Result<Vec<Line>, Error> {
+      split::of(wrap)
+    }
+
+    /// Why a text does not wrap.
+    #[derive(Debug, thiserror::Error)]
+    pub enum Error {
+      #[error("the word at byte {0} is wider than the line")]
+      TooWide(usize),
+    }
+
+    // src/wrap/split.rs, the implementation.
+    use crate::wrap::{Error, Line, Wrap};
+
+    pub(super) fn of(wrap: &Wrap) -> Result<Vec<Line>, Error> {
+      // ...
+    }
+    ```
+
+26. The doc comment of a contract states its laws, one statement on each line, and links each item that it names with
+    `[...]`. Mark the kind of a statement where that helps: rule, fact, error or open question. Keep only what the
+    signature and the names do not say, since an agent reads a contract often and each word costs. A name or a variant
+    that can mean two things gets the sentence that says which one it means.
+
+27. The type holds each invariant that it can, so that an invalid state does not compile. An invariant that stays at run
+    time is a comment and a check, and the contract says it. A rule of equality or of hashing, such as one for a float,
+    goes on a newtype that derives `PartialEq`, `Eq` and `Hash`, and each type that holds the newtype derives them too.
+    The newtype lives in the lowest crate that can own it.
+
+28. Identity is structural: key a map by the value itself, with a derived `Eq` and `Hash`. A fingerprint replaces a key
+    only at 128 bits or more, with the bound on a collision stated.
+
+    ```rust
+    // Not this: two acts with the same 64-bit hash share an entry.
+    let seen: HashMap<u64, Act> = HashMap::new();
+    // This:
+    let seen: HashMap<Name, Act> = HashMap::new();
+    ```
+
+29. Write a state machine as an async function: its state is its local variables, its states are its await points, and
+    the order of its awaits is the protocol. A host writes an ear so, with `ear`. A protocol that no function holds is a
+    type whose methods take only the messages that the protocol allows at that point, in that order. A channel that
+    carries many messages lets any message arrive at any time, so no type holds the order of the protocol: use one only
+    where neither form fits.
+
+    ```rust
+    // Not this: flags say where the exchange stands.
+    struct Handshake { greeted: bool, welcomed: bool }
+    // This: the order of the awaits is the order of the protocol.
+    async fn handshake(peer: &mut Peer) -> Result<Welcome, Error> {
+      peer.say(Greeting).await?;
+      peer.hear::<Welcome>().await
+    }
+    ```
+
+30. Write async code as free functions and `async fn`, also in a trait. A boxed future (`LocalBoxFuture`,
+    `Pin<Box<dyn Future>>`) is a last resort, for a future that is stored where no type parameter can name it. A future
+    that one thread polls needs no `Send` and no `Sync`. A life runs on one thread, since its engine is not `Send`, so
+    it takes the primitives of the crate `unsync` (`oneshot`, `spsc`, `OnceCell`), which are `!Send` and allocate less,
+    and those of tokio only where a value crosses threads. Hold a result that several tasks wait for in a channel or an
+    `unsync::OnceCell`, never in a `futures::future::Shared`.
+
+31. Each operation can stop when its future drops, and it leaves a consistent state. Name each step that cannot stop,
+    such as work that `spawn_blocking` began, which runs to its end when its future drops.
+
+32. Keep the code that changes state apart from the code that reads it. A pure function takes its inputs, gives its
+    outputs and changes nothing else, as a view of the life does: it reads the facts and makes nothing.
+
+33. Each concept has one home and the fewest entry points. A function that has one caller is inlined into that caller,
+    but the private function behind an item of a contract (rule 25) and the function that rule 7 asks for stay.
+
+34. A crate has one purpose, and it holds only what that purpose needs. A lower crate knows nothing of the crate above
+    it: `furb-host` reads the public API of `furb` alone, and `furb-wire` holds what a client links with no engine and
+    no daemon. A crate of shared code holds only what more than one crate uses.
+
+35. Before you write a utility, look for a `std` item or a crate that does it. Before you add a dependency, measure
+    what it brings, its build time, its size and its own dependencies, and read the code of a small or young crate
+    before you pin it. A dependency that stands on git stops the publish of the crate to crates.io.
+
+36. A name says what varies in its scope. A term that every item of a module shares belongs in the path, not in the
+    name. A binding of type `module::Thing` is named `module`, unless the code stands inside `module`, where it is named
+    `thing`. One concept keeps one type name across the crates, and the path tells the copies apart, never a prefix on
+    each copy. No lint holds this, since clippy sees the name or the type, never both. A name that stands keeps its
+    name: a rename that the change does not need adds noise to the review and to `git blame`.
+
+    ```rust
+    // Not this: the name says twice what the type says, and each copy of the type has its own prefix.
+    fn ask(provider_client: &provider::Client) -> wire::WireFrame
+    // This: the binding takes the name of the module, and the path tells the copies of a type apart.
+    fn ask(provider: &provider::Client) -> wire::Frame
     ```
 
 ## Where furb keeps its own rule
