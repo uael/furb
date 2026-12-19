@@ -49,7 +49,7 @@ def leaps(_: str) -> list[str]:
 
 
 async def test_fitted_watches_a_chain(tmp_path: Path) -> None:
-  """fitted() watches a chain: when its model refuses a reply of the chain with an Overflow, it compacts the chain at once to its open prompts with the summary OVERFLOWED, so the next reply reads less and the chain goes on with no pause."""
+  """fitted() watches a chain: when its model refuses a reply of the chain with an Overflow, it compacts the chain at once to its open prompts and the last load of each skill with the summary OVERFLOWED, so the next reply reads less and the chain goes on with no pause."""
   _, root = await narrowed(tmp_path, "read('big.txt')", "close(7)")
   act = engine.prompt(int, "go", on=root)
   assert await act == 7

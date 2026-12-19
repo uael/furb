@@ -29,10 +29,11 @@ from furb.engine import (
 compaction = """Compaction jumps this chain to a new chain that holds the work that it still needs, and each name of
 this chain then names the new one, so the work goes on there, and the turns of this chain stay as its model read them.
 - supersede(keep) jumps this chain to a chain that keeps what the filter keep kept, the setup, and each stand and
-  cd. compact() supersedes this chain with a filter that applies FILTERS in order, and its first word there
-  binds the summary that it is given and reads again each file whose read or write it kept, showing what changed. Its
-  prompts, its threads and its module go on there. A jump waits until no step of a word of the chain runs; a word
-  that still awaits goes on, and binds its later names on this chain, not on the new one.
+  cd. compact() supersedes this chain with a filter that applies FILTERS in order and keeps the last load of each
+  skill, and its first word there binds the summary that it is given and reads again each file whose read or write it
+  kept, showing what changed. Its prompts, its threads and its module go on there. A jump waits until no step of a
+  word of the chain runs; a word that still awaits goes on, and binds its later names on this chain, not on the new
+  one.
 - A filter drops acts. latest() keeps the last read or write of each path, quiet() drops the commands, recent(n)
   keeps the acts of the last n replies, and await chosen() asks the model of this chain which acts to keep.
   together(*filters) applies filters in order.
@@ -144,7 +145,13 @@ def compact(filters: list[Filter] | None = None, summary: str = "", on: str = ""
   while f"</s:{name}>" in summary:
     name += "_"
   quoted = f"<s:{name}>\n{summary}</s:{name}>\n" if summary else ""
-  return supersede(together(*(FILTERS if filters is None else filters)), on, f"{quoted}reground()")
+  filtered = together(*(FILTERS if filters is None else filters))
+
+  def keep(acts: list) -> list:
+    loads = {a[4]: a[1] for a in acts if a[0] == "skill" and isinstance(peek(a[1]), Text)}
+    return [*filtered(acts), *[a for a in acts if a[1] in loads.values()]]
+
+  return supersede(keep, on, f"{quoted}reground()")
 
 
 def clear(on: str = "") -> Act[str]:

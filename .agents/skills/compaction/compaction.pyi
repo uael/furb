@@ -50,6 +50,7 @@ def supersede(keep: Filter | None = None, on: str = "", word: str = "") -> Act[s
 def compact(filters: list[Filter] | None = None, summary: str = "", on: str = "") -> Act[str]:
   """compact() supersedes the chain of the caller with a filter that applies the filters in order, FILTERS when it is given none, so the chain goes on with less, and gives the jump.
   The first word of the chain that it jumps to binds the summary that compact is given as the quote summary when there is one, and regrounds the chain.
+  compact() keeps the last load of each skill that the chain loaded, whatever its filters keep, so each skill comes back whole after each compaction.
   """
 
 def clear(on: str = "") -> Act[str]:
@@ -75,7 +76,7 @@ async def condense(on: str = "") -> Act[str]:
   """
 
 def fitted(on: str = "") -> Act:
-  """fitted() watches a chain: when its model refuses a reply of the chain with an Overflow, it compacts the chain at once to its open prompts with the summary OVERFLOWED, so the next reply reads less and the chain goes on with no pause.
+  """fitted() watches a chain: when its model refuses a reply of the chain with an Overflow, it compacts the chain at once to its open prompts and the last load of each skill with the summary OVERFLOWED, so the next reply reads less and the chain goes on with no pause.
   It compacts once in a row of refusals with an Overflow, and again only after a reply of the chain that the model answered.
   It never completes.
   """

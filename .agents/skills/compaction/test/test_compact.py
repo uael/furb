@@ -4,7 +4,7 @@ from pathlib import Path
 
 from conftest import settle
 from furb import engine
-from skills.conftest import compacting
+from skills.conftest import compacting, extended, skilled
 
 
 async def test_compact_supersedes_the_chain_of_the_caller(tmp_path: Path) -> None:
@@ -38,3 +38,18 @@ async def test_the_next_word_of_that_chain_binds_the_summary_and_regrounds_the_c
     "<s:summary_>\na </s:summary> b</s:summary_>\nreground()",
   ]
   assert (engine.module(new)["summary"], engine.module(new)["summary_"]) == ("gist", "a </s:summary> b")
+
+
+async def test_compact_keeps_the_last_load_of_each_skill_that_the_chain_loaded(tmp_path: Path) -> None:
+  """compact() keeps the last load of each skill that the chain loaded, whatever its filters keep, so each skill comes back whole after each compaction."""
+  _, root = extended("compaction", tmp_path, also=("skills",))
+  for name in ("brew", "steep"):
+    skilled(tmp_path / "work" / ".furb" / "skills", name, f"name: {name}\ndescription: The {name}.")
+  await engine.rung('await skill("brew")\nawait skill("steep")', on=root)
+  await engine.rung('await skill("brew")', on=root)
+  loads = [a[1] for a in engine.transcript(root) if a[0] == "skill"]
+  await engine.rung("compact([lambda acts: []])", on=root)
+  await settle()
+  new = engine.scope(root)
+  assert new != root
+  assert [a[1] for a in engine.transcript(new) if a[0] == "skill"] == loads[1:]
