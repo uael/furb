@@ -167,15 +167,13 @@ and the word, so `uv run` builds it again after a change of either, as the `cach
 ### The window
 
 `furb-window` is the program of the package `furb-window` in `crates/window/`: the window of furb, in Rust on the Rust
-package of [OpenTUI](https://github.com/anomalyco/opentui), which grows screen by screen. Today it holds the list of
-the cards of the machine, one card for each thread, beside a home that says what waits for the operator. A card opens
-its thread at once, and opens its session when it rests: the head of the thread names each stage of the open and
-counts its seconds, while the operator reads, writes and goes elsewhere. Its input sends a message to the open
-thread, to a new thread of a session, or to a new session in the project of its folder, as the line of the launcher
-under it says. It does not yet choose a model, show the chains of a life or reach another
-machine. `cargo build -p furb-cli -p furb-window` builds furb and the window side by side, and `target/debug/furb`
-with no command starts the window. The window reaches the daemon of this machine, and starts it with the `furb`
-beside itself, else the one on PATH, when none listens. The packages of PyPI and npm do not carry the window yet.
+package of [OpenTUI](https://github.com/anomalyco/opentui). It lists the cards of each machine, one for each thread,
+beside a home that says what waits for the operator, and [`docs/architecture.md`](docs/architecture.md) says what else
+it shows. A card opens its thread at once and its session when it rests: the head of the thread names each stage of the
+open and counts its seconds, while the operator reads, writes and goes elsewhere. `cargo build -p furb-cli -p
+furb-window` builds furb and the window side by side, and `target/debug/furb` with no command starts the window. The
+window reaches the daemon of this machine, and starts it with the `furb` beside itself, else the one on PATH, when none
+listens. The packages of PyPI and npm do not carry the window yet.
 
 Alt+Down and Alt+Up, or Ctrl+X then J or K, open the next and the previous card, Alt+A or Ctrl+X then A opens the
 next thread that waits for the operator, and Ctrl+X then L shows or hides the list. Enter sends, Shift+Enter breaks
@@ -223,7 +221,7 @@ one commit write the same frame at each step. Its daemon asks a host of the capt
 
 | File | What it holds |
 | --- | --- |
-| `crates/frames/src/scenario.rs` | The 27 scenarios on which the window and the other programs are judged: each walk of the window, with the words of its model and its steps, and the gap of each scenario that the window has not. |
+| `crates/frames/src/scenario.rs` | The scenarios on which the window and the other programs are judged: each walk of the window, with the words of its model and its steps, and the gap of each scenario that the window has not. |
 | `crates/frames/src/capture.rs` | The walk of the real window in tmux, on a daemon of its own, recorded with the time of each part and a marker at each step. |
 | `crates/frames/src/openai.rs` | The host that stands in for OpenAI in a capture: the sign-in of Codex with a code, and the models of its account. |
 | `crates/frames/src/cast.rs`, `crates/frames/src/replay.rs`, `crates/frames/src/frame.rs` | A recording of asciinema, its replay into key frames, and a frame as its text and its cells. |
@@ -232,8 +230,8 @@ one commit write the same frame at each step. Its daemon asks a host of the capt
 
 ### The suite
 
-`AGENTS.md` gives the rules of the suite: one test file for each definition of the contract, and one test for each
-sentence.
+[`docs/develop.md`](docs/develop.md) gives the rules of the suite: one test file for each definition of the contract,
+and one test for each sentence.
 
 | File | What it holds |
 | --- | --- |
@@ -246,21 +244,15 @@ sentence.
 ## The gates
 
 Run the gates that your change touches before you push. A commit runs only the hooks that read its files alone and end
-at once: the checks of the files, and the format and the lint of Python. A push runs none. So no commit and no push
-runs a test or a type check: the two commands at the top of this table run them when you ask.
+at once, and a push runs none, so run the tests and the type check yourself:
 
-| Command | What it checks |
-| --- | --- |
-| `sh script/hooks/pre-commit run --all-files` | Every check that needs no build, in seconds to a minute: the format and the lint, the type check, the links, the paths, the unused names and the workflows. |
-| `sh script/hooks/pre-commit run --all-files --hook-stage manual` | Every gate, in minutes: the checks above, the suite, the gates of the crate, and the lint of TypeScript. |
-| `uv run pytest -q` | The suite on both engines, with a coverage that must be whole. |
-| `uv run pytest -q tests/test_hygiene.py` | The hygiene laws alone, after a change of the engine, a contract or a suite. |
-| `uv run ruff format src tests script .agents/skills` and `uv run ruff check src tests script .agents/skills` | The format and the lint of Python: two spaces of indentation, 120 columns. |
-| `uv run ty check --error-on-warning` | The type check. |
-| `cargo fmt --all --check`, `cargo clippy --workspace --all-targets -- -D warnings` and `cargo nextest run --workspace` | The gates of the crate and of the command line. |
-| `bun run check`, `bun run lint` and `bun run test` | The type check, the lint and the tests of the TypeScript side. |
+- `cargo xtask check`: the checks that the changed files reach.
+- `sh script/hooks/pre-commit run --all-files`: every check that needs no build, in seconds to a minute.
+- `sh script/hooks/pre-commit run --all-files --hook-stage manual`: every gate, in minutes, with the suite and the gates
+  of the crate.
 
-Each pull request runs the gates of `.github/workflows/gates.yml` on Linux, on macOS and on Windows.
+[`docs/develop.md`](docs/develop.md#commands) says each command, such as one suite alone. Each pull request runs the
+gates of `.github/workflows/gates.yml` on Linux, on macOS and on Windows.
 
 ## The prose
 
