@@ -280,7 +280,7 @@ for line in sys.stdin:
   if frame.get("frame") != "ask":
     continue
   ask = frame["ask"]
-  open(os.path.join(here, "asked"), "a").write(frame["request"]["actor"] + "\n")
+  open(os.path.join(here, "asked"), "a", newline="").write(frame["request"]["actor"] + "\n")
   say({"id": n, "verb": "wrote", "life": "", "ask": ask, "text": "close(7)", "thinking": ""})
   turn = ["assistant", "close(7)", None, None]
   say({"id": n + 1, "verb": "answered", "life": "", "ask": ask, "turn": turn})
