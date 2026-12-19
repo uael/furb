@@ -255,7 +255,9 @@ async def test_a_literal_that_the_operator_answers_is_named_with_str_as_well() -
   ]
   _, again = life(sown(), plain(sand.record))
   await settle()
-  assert [line for one in paragraphs(engine.turns(on=again)) for line in one.split("\n") if ": Act[" in line] == bindings
+  assert [
+    line for one in paragraphs(engine.turns(on=again)) for line in one.split("\n") if ": Act[" in line
+  ] == bindings
 
 
 async def test_a_rung_whose_word_closes_nothing_ends_its_step() -> None:
