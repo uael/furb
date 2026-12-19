@@ -1,8 +1,7 @@
 //! A session as it stood at a moment, drawn by the window of this build: a copy of its record in a
 //! folder of its own, a daemon of this process that opens it in a life that only inspects it, and
-//! the window, headless at a size, on the thread and at the moment of the time of that thread, as
-//! the operator holds the bar of the time. Its frame is written as text, cells and an image, as
-//! each key frame of a capture.
+//! the window, headless at a size, on the thread of that moment. Its frame is written as text,
+//! cells and an image, as each key frame of a capture.
 
 use std::{
   env, fs,
@@ -50,14 +49,13 @@ pub(crate) struct Asked {
 /// The frame of the window at the moment, written in `out` as `frame.txt`, `frame.json` and
 /// `frame.png`, and the path of its text.
 pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
-  let (record, stood, size) = placed(asked)?;
+  let (record, stood, moment, size) = placed(asked)?;
   let yard = env::temp_dir().join(format!("furb-render-{}", process::id()));
-  let copy = copied(&record, &yard.join("project/.furb/sessions"), stood.moment)?;
-  let moment = stood.moment.unwrap_or(u64::MAX);
-  CLOCK.get_or_init(|| millis_at(&record, moment).unwrap_or_else(now));
+  let copy = copied(&record, &yard.join("project/.furb/sessions"), moment)?;
+  CLOCK.get_or_init(|| millis_at(&record, moment.unwrap_or(u64::MAX)).unwrap_or_else(now));
   // The copy ends at the moment, so the thread shows its tip, which is the moment.
   let thread = stood.thread.map(|key| (0, copy.display().to_string(), key.2));
-  let stood = Stood { thread, moment: None, ..stood };
+  let stood = Stood { thread, ..stood };
   let kept = yard.join("window/cards.json");
   let window = yard.join("window");
   fs::create_dir_all(&window).map_err(|source| Error::Write { path: window, source })?;
@@ -201,9 +199,10 @@ async fn opened(local: &Local, life: String, cwd: String) -> Result<(), Error> {
   Ok(())
 }
 
-/// The record, where the window stood, and its size: those that a file of what the operator saw
-/// names, else the record, the moment and the thread that the words name.
-fn placed(asked: &Asked) -> Result<(PathBuf, Stood, Size), Error> {
+/// The record, where the window stood, the moment of the render and its size: those that a file of
+/// what the operator saw names, at the tip, else the record, the moment and the thread that the
+/// words name.
+fn placed(asked: &Asked) -> Result<(PathBuf, Stood, Option<u64>, Size), Error> {
   if let Some(file) = &asked.seen {
     let text =
       fs::read_to_string(file).map_err(|source| Error::Read { path: file.clone(), source })?;
@@ -211,7 +210,7 @@ fn placed(asked: &Asked) -> Result<(PathBuf, Stood, Size), Error> {
     let record = seen.stood.thread.as_ref().map(|key| PathBuf::from(&key.1));
     let record = record.ok_or_else(|| Error::Render("the operator saw no thread".to_owned()))?;
     let size = Size { cols: usize::from(seen.cols), rows: usize::from(seen.rows) };
-    return Ok((record, seen.stood, size));
+    return Ok((record, seen.stood, None, size));
   }
   let record =
     asked.record.clone().ok_or_else(|| Error::Render("name a record or --seen".to_owned()))?;
@@ -221,7 +220,7 @@ fn placed(asked: &Asked) -> Result<(PathBuf, Stood, Size), Error> {
   };
   let thread = asked.thread.clone().or(thread);
   let thread = thread.map(|one| (0, record.display().to_string(), one));
-  Ok((record, Stood { thread, moment, ..Stood::default() }, asked.size))
+  Ok((record, Stood { thread, ..Stood::default() }, moment, asked.size))
 }
 
 /// Each fact of a record with its place among the facts of the life and its millisecond, as each

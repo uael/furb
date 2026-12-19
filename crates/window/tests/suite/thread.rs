@@ -2,7 +2,7 @@
 #![expect(clippy::string_slice, reason = "a panic is how a test fails")]
 #![cfg(test)]
 
-use std::{fs, mem, time::Duration};
+use std::fs;
 
 use furb_host::protocol::{Answer, Draft, Frame, Role, Verb};
 use furb_window::{
@@ -685,26 +685,6 @@ fn another_operator_on_the_session_shows_in_the_head_of_the_thread_and_where_he_
 }
 
 #[test]
-fn the_chains_under_the_bar_of_the_time_stand_as_a_tree_under_the_chain_that_made_each() {
-  let message = format!("measure the open on three chains\n{DELEGATES}");
-  let (app, _daemon, _peer) = opened(&message, "README.md");
-  app.press("ctrl+x");
-  app.press("t");
-  let labels = |frame: &str| -> Vec<String> {
-    let rows = frame.lines().filter(|line| line.contains('▪'));
-    let marks = ['─', '━', '│', '◆', '‹'];
-    let left = rows.map(|line| line.chars().take(LEFT).collect::<String>());
-    left.map(|line| line.rsplit(marks).next().unwrap_or_default().trim_end().to_owned()).collect()
-  };
-  let told = app.wait_until(PATIENCE, || labels(&app.text()).len() > 1);
-  let frame = app.text();
-  assert!(told, "the chains never showed:\n{frame}");
-  let labels = labels(&frame);
-  // The chain that rests shows no more, and each agent that works stands under the root.
-  assert_eq!(labels, [" root", "   bench", "   boot"].map(str::to_owned), "{frame}");
-}
-
-#[test]
 fn a_login_that_only_reads_sees_the_session_live_and_sends_nothing() {
   let app = app();
   let mut daemon = Daemon::bound(&app);
@@ -785,35 +765,6 @@ fn a_window_that_asks_to_read_only_reads_a_session_its_login_may_write() {
 }
 
 #[test]
-fn a_prompt_of_one_chain_to_another_flows_between_their_tracks_and_a_click_opens_it() {
-  let message = format!("measure the open on three chains\n{DELEGATES}");
-  let (app, _daemon, _peer) = opened(&message, "README.md");
-  app.press("ctrl+x");
-  app.press("t");
-  // The root asks bench: a tee on its track and an arrow down to the track of bench.
-  let cell = |frame: &str, label: &str, sign: char| {
-    let left = |line: &str| line.chars().take(LEFT).collect::<String>();
-    let line = frame.lines().map(left).position(|line| line.trim_end().ends_with(label))?;
-    let column = frame.lines().nth(line)?.chars().take(LEFT).position(|one| one == sign)?;
-    Some((column, line))
-  };
-  let flowed = app.wait_until(PATIENCE, || {
-    let frame = app.text();
-    cell(&frame, " root", '┬').is_some() && cell(&frame, "bench", '▼').is_some()
-  });
-  let frame = app.text();
-  assert!(flowed, "no flow joins the root and bench:\n{frame}");
-  let (x, y) = cell(&frame, "bench", '▼').unwrap();
-  let (x, y) = (u16::try_from(x).unwrap(), u16::try_from(y).unwrap());
-  app.hover(x, y);
-  // The row of the hints cuts the message where the box of the context stands.
-  shows(&app, "root asks bench: Run the bench of the");
-  app.click(x, y);
-  // The prompt opens as an agent opens, at its own head.
-  shows(&app, "┃ Run the bench of the replay");
-}
-
-#[test]
 fn a_message_queued_while_the_chain_works_shows_as_a_chip_and_a_cross_takes_it_back() {
   let message = format!("why is the seed slow on a big record\n{THINKS}");
   let (app, _daemon, _peer) = opened(&message, "proof = await bash(");
@@ -870,46 +821,4 @@ fn a_command_that_wrote_past_its_tail_opens_whole_under_its_line_and_folds_again
   // The key folds it again.
   app.press("ctrl+o");
   shows(&app, "… 37 lines · ⌃O whole");
-}
-
-#[test]
-fn the_bar_of_the_time_stands_at_once_holds_on_a_first_click_and_zooms() {
-  let (app, ..) = question::opened(&format!("time of the bench\n{DELEGATES}"), "Count the lines");
-  // The bar stands under the status row with no click, at now.
-  let bar = |frame: &str| frame.lines().last().unwrap_or_default().to_owned();
-  let ready = app.wait_until(PATIENCE, || bar(&app.text()).contains("now"));
-  assert!(ready, "{}", app.text());
-  // The agents of the thread still add moments for a while: the bar rests once two looks a
-  // second apart show the same track.
-  let mut before = String::new();
-  let rests = app.wait_until(PATIENCE, || {
-    app.advance(Duration::from_secs(1));
-    let now = bar(&app.text());
-    mem::replace(&mut before, now.clone()) == now
-  });
-  assert!(rests, "{}", app.text());
-  // The card of the thread counts the agents at work once its machine tells the end of the third,
-  // which a loaded machine tells after the thread shows it.
-  shows(&app, "opus ↳2");
-  screen("time-out", &app);
-  // A first click on its track holds it and moves nothing in time.
-  let y = u16::try_from(app.text().lines().count() - 1).unwrap_or_default();
-  app.click(12, y);
-  assert!(bar(&app.text()).contains("now"), "{}", app.text());
-  // The next click moves the thread back, and the bar says so with the key back to now.
-  app.click(12, y);
-  let back = app.wait_until(PATIENCE, || bar(&app.text()).contains("back"));
-  assert!(back, "{}", app.text());
-  // The keys zoom its track in, and say it.
-  app.press("+");
-  let zoomed = app.wait_until(PATIENCE, || bar(&app.text()).contains("×"));
-  assert!(zoomed, "{}", app.text());
-  screen("time-in", &app);
-  // Escape goes back to now, and the track shows its whole time again.
-  app.press("escape");
-  let now = app.wait_until(PATIENCE, || {
-    let row = bar(&app.text());
-    row.contains("now") && !row.contains("×") && !row.contains("back")
-  });
-  assert!(now, "{}", app.text());
 }

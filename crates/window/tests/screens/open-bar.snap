@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · remove the gate from the engine                     All projects ▾        This computer
   Opening · reads the record                          1.0 s
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ Your message goes once the session is open
   ┃
   ┃  Message  Python    → remove the gate… ▾  opus   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   This computer · ~/furb                           ⎋ back
-  ▶  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━     reading  chains ▾

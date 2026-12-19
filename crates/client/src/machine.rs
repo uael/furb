@@ -128,7 +128,6 @@ impl Client {
     if let Ok(frame) = &heard {
       self.spoke(at, frame);
       self.staled(at, frame);
-      self.retracked(at, frame);
       if self.viewed(at, frame) {
         return Listing::Changed;
       }

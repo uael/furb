@@ -9,7 +9,7 @@ use std::{
   process,
 };
 
-use furb_client::{Key, Opened, Place, Time};
+use furb_client::{Key, Opened, Place};
 use furb_host::{built, speaks};
 use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
@@ -30,8 +30,6 @@ pub struct Stood {
   pub top: Option<(usize, isize)>,
   pub draft: String,
   pub python: bool,
-  #[serde(default)]
-  pub moment: Option<u64>,
 }
 
 /// What the operator saw when he sent a message: the size of the window and where it stood, which
@@ -105,14 +103,12 @@ impl Model {
     let agent = opened.filter(|one| one.from.is_some()).map(|one| one.thread.key.2.clone());
     let top = opened.and_then(|one| one.top).map(|one| (one.at, one.row));
     let draft = &self.client.draft;
-    let moment = opened.and_then(|one| one.thread.time.as_ref()).and_then(|time| time.at);
     Stood {
       thread: root.map(|one| one.thread.key.clone()).filter(|key| !key.2.is_empty()),
       agent,
       top,
       draft: draft.text.clone(),
       python: draft.python,
-      moment,
     }
   }
 
@@ -126,11 +122,6 @@ impl Model {
       }
       if let Some(opened) = self.client.thread.as_mut() {
         opened.top = stood.top.map(|(at, row)| Place { at, row });
-        // The thread shows each page as it stood at the moment that he held.
-        if let Some(at) = stood.moment {
-          let since = self.client.moved;
-          opened.thread.time = Some(Time { at: Some(at), stale: true, since, ..Time::default() });
-        }
       }
     }
     // The editor takes the draft back, and the draft holds it, as a recall of the history does.

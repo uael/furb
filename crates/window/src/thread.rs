@@ -49,19 +49,6 @@ pub(crate) enum Click {
   /// The feed moved to the line of the thread that binds a name, by its number, and the name.
   Line(usize, String),
   Context,
-  /// The thread taken to a moment of its time, by its place among the moments.
-  Time(usize),
-  /// The bar of the time opened from the calm bar, at a share of its track: a column and the count
-  /// of its columns.
-  Aim(usize, usize),
-  /// The play of the time of the thread started or stopped.
-  Play,
-  /// The thread of a chain under the bar of the time opened, by the row of the chain and a place
-  /// among the moments of the bar.
-  Chain {
-    row: usize,
-    at: usize,
-  },
   Link(String),
   /// A follow-up that waits on the thread taken out of its queue, by its entry.
   Unqueue(String),
@@ -570,16 +557,6 @@ impl Model {
     };
     let reverted = self.reverting().map(|one| Item::At(one.at));
     let Some(opened) = self.client.thread.as_mut().filter(open) else { return false };
-    // A change of now gives the bar of the time new moments, and reaches no moment of the past.
-    if let Some(time) = opened.thread.time.as_mut() {
-      time.stale = true;
-      if let Some(chains) = time.chains.as_mut() {
-        chains.stale = true;
-      }
-    }
-    if opened.thread.past() {
-      return false;
-    }
     let (changes, last) = (opened.thread.changes(&page), opened.thread.exchanges.keys().last());
     let before = [reverted, Some(last.map_or(Item::Head, |at| Item::At(*at)))];
     opened.thread.took(page, self.client.moved);
@@ -695,18 +672,6 @@ impl Model {
       }
       Click::Context => {
         self.context_step();
-      }
-      Click::Aim(column, span) => {
-        self.client.aim(column, span);
-      }
-      Click::Time(at) => {
-        self.client.touched(at);
-      }
-      Click::Play => {
-        self.client.play();
-      }
-      Click::Chain { row, at } => {
-        self.open_chain(row, at);
       }
       Click::Unqueue(entry) => {
         if let Some(text) = self.client.unqueue(&entry) {
@@ -830,23 +795,8 @@ impl Model {
   /// Each row of the left side: the home, or the head of the open thread, the feed in its room and
   /// the dock; then the input.
   pub(crate) fn left_rows(&mut self) -> &[Rc<Row>] {
-    // The row of hints says what the pointer is on while it stands on the bar of the time, so the
-    // rows show the place of the pointer there.
-    let bar = self.pointed().filter(|&(x, y)| self.on_bar(x, y));
-    let stamp = (self.changes, self.clock(), bar);
-    let fresh = self.laid.as_ref().map(|(at, _)| *at);
-    if fresh.is_some_and(|at| (at.0, at.1) == (stamp.0, stamp.1)) {
-      // A move of the pointer over the bar changes only what the row of hints says it is on.
-      if fresh.is_some_and(|at| at.2 != stamp.2) {
-        let (hints, below) = (self.hints(), 1 + self.time_count());
-        if let Some((at, rows)) = &mut self.laid {
-          if let Some(row) = rows.len().checked_sub(below).and_then(|one| rows.get_mut(one)) {
-            *row = Rc::new(hints);
-          }
-          at.2 = stamp.2;
-        }
-      }
-    } else {
+    let stamp = (self.changes, self.clock());
+    if self.laid.as_ref().is_none_or(|(at, _)| *at != stamp) {
       let rows = self.laying(Self::laid_rows);
       #[cfg(test)]
       {

@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · where does the list stand               Resolve     All projects ▾        This computer
   ┃
@@ -11,6 +10,7 @@ assertion_line: 34
     ◆  side = await prompt(Literal['right', 'left'], …+51     ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
     2  close(side)
     …
+
 
 
 
@@ -31,4 +31,3 @@ assertion_line: 34
   ┃  Message  Python    → where… ▾      opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ↑↓ choose · ⏎ answer                          ⌃C refuse      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

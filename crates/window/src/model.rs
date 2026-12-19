@@ -43,9 +43,8 @@ use crate::{
 /// The rows at the top of the list that never scroll.
 const PINNED: usize = 2;
 
-/// The rows of the left side, with the count of changes, the clock and the place of the pointer
-/// that they show.
-pub(crate) type Laid = ((u64, Duration, Option<(u16, u16)>), Vec<Rc<thread::Row>>);
+/// The rows of the left side, with the count of changes and the clock that they show.
+pub(crate) type Laid = ((u64, Duration), Vec<Rc<thread::Row>>);
 
 /// The foot of the list: the rows of the part of the changes and of the box of the context.
 #[derive(Debug, Clone, Copy)]
@@ -67,7 +66,7 @@ impl Foot {
 pub(crate) type Listed = ((u64, Duration, usize, (u16, u16)), Option<u16>, Option<Row>);
 
 /// The layout of a left side and what the pointer touches of it, as `thread::touched` says.
-pub(crate) type Touched = ((u64, Duration, Option<(u16, u16)>), Option<thread::Touch>);
+pub(crate) type Touched = ((u64, Duration), Option<thread::Touch>);
 
 /// What the window keeps of each layout, so the next layout reads again only what changed: the
 /// colors and the names of each text of python, the code of each block by the message of its
@@ -371,15 +370,9 @@ impl Model {
     true
   }
 
-  /// The answer to an ask that the client reads alone. The moments of the bar of the time at now
-  /// reach no part of the feed, which follows now.
+  /// The answer to an ask that the client reads alone.
   fn answered_here(&mut self, at: usize, asked: Asked, heard: Heard) {
-    let time = self.client.thread.as_ref().and_then(|one| one.thread.time.as_ref());
-    let now = matches!(asked, Asked::Moments(_)) && time.is_some_and(|one| one.at.is_none());
     self.client.answered(at, asked, heard.ok());
-    if now {
-      self.reach = Reach::Parts(Vec::new());
-    }
   }
 
   /// The answer of a daemon to a request of the input, with its id and what it asked.
@@ -635,18 +628,15 @@ impl Model {
   }
 
   /// Whether the rows of the left side change with each moment, past the cells of its loaders: a
-  /// machine is slow to answer, a life opens, the bar of the time plays or reads, or a line that
-  /// ended settles into its grey.
+  /// machine is slow to answer, a life opens, or a line that ended settles
+  /// into its grey.
   pub(crate) fn steps(&self) -> bool {
     let opens = self.client.holds.values().any(Hold::runs);
     let thread = self.client.thread.as_ref().map(|one| &one.thread);
-    // A bar that he holds shows its read; the bar that stands at rest reads with no clock.
-    let reads =
-      thread.and_then(|one| one.time.as_ref()).is_some_and(|one| one.engaged() && one.reads());
     let settles = thread.is_some_and(|one| {
       one.ended.values().any(|at| self.client.moved.saturating_sub(*at) < self.settles)
     });
-    self.slow && !self.known() || opens || self.client.plays() || reads || settles
+    self.slow && !self.known() || opens || settles
   }
 
   pub(crate) fn needs(&self, key: &Key, card: &Card) -> bool {
@@ -690,7 +680,7 @@ impl Model {
 
   /// The rows of the list that scroll, and how many of them show above its foot.
   fn room(&self, foot: Foot) -> usize {
-    usize::from(self.size.1).saturating_sub(PINNED + foot.boxed() + self.beside_bar(foot))
+    usize::from(self.size.1).saturating_sub(PINNED + foot.boxed())
   }
 
   /// The foot of the list, by the rows of the part of the changes and of the box of the context,
@@ -699,16 +689,10 @@ impl Model {
     Foot { changes: self.changes_rows().len(), context: self.context_rows().len() }
   }
 
-  /// The blank rows of the list under the box of the context, beside the bar of the time, so the
-  /// box ends on the row of the hints, as it ends on the row of the input.
-  fn beside_bar(&self, foot: Foot) -> usize {
-    if foot.boxed() == 0 { 0 } else { self.time_count() }
-  }
-
   /// The row of the list at a row of the window: a row of the box of the context at its foot.
   pub(crate) fn row(&self, y: usize) -> Option<Row> {
     let foot = self.list_foot();
-    let bottom = usize::from(self.size.1).saturating_sub(self.beside_bar(foot));
+    let bottom = usize::from(self.size.1);
     if y >= bottom {
       return Some(Row::Blank);
     }
@@ -738,7 +722,6 @@ impl Model {
       scrolled.push(Row::Blank);
       scrolled.extend((0..foot.changes).map(Row::Changes));
       scrolled.extend((0..foot.context).map(Row::Context));
-      scrolled.extend((0..self.beside_bar(foot)).map(|_| Row::Blank));
     }
     rows.into_iter().take(pinned).chain(scrolled)
   }

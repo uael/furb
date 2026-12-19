@@ -3,7 +3,6 @@
 
 use std::{
   collections::{BTreeMap, HashMap, HashSet},
-  mem,
   time::Duration,
 };
 
@@ -12,7 +11,7 @@ use furb_wire::{
   protocol::{Card, Verb},
 };
 
-use crate::{Asked, Client, Form, Key, Parts, Time, time::rewinds};
+use crate::{Asked, Client, Form, Key, Parts};
 
 /// How many exchanges a page holds.
 pub const PAGE: usize = 20;
@@ -151,13 +150,18 @@ pub struct Thread {
   pub views: Vec<Viewed>,
   /// The kinds of what an answer of the chain read, once the client parted its turns.
   pub parts: Option<Parts>,
-  /// The bar of its time, while the operator holds it.
-  pub time: Option<Time>,
-  /// Whether the next page takes the place of each exchange held, since the thread moved in time.
-  pub replaces: bool,
   /// When each line that ran while the client read it ended, by its number, on the clock of the
   /// loaders: the moment from which its number settles.
   pub ended: BTreeMap<usize, Duration>,
+}
+
+/// The label of the chain of a rewind, by which the line of its word says that it branches.
+const REWIND: &str = "rewind";
+
+/// Whether the text of a line is the word of a rewind, which branches its thread.
+fn rewinds(line: &str) -> bool {
+  let labeled = |rest: &str| rest.strip_prefix(REWIND).is_some_and(|rest| rest.starts_with('\''));
+  line.split("on=chain('").skip(1).any(labeled)
 }
 
 /// A message of the operator that the thread shows before the daemon tells it: its text, and the
@@ -194,10 +198,9 @@ impl Thread {
 
   /// The places of the exchanges that a change of the thread changes, when it changes nothing else
   /// that an exchange shows: none when it changes the agents, the thread itself as a sub thread,
-  /// the exchanges above or its fault, or when the thread moved in time.
+  /// the exchanges above or its fault.
   pub fn changes(&self, page: &Page) -> Option<Vec<usize>> {
-    let alone = !self.replaces
-      && self.fault.is_none()
+    let alone = self.fault.is_none()
       && self.agents == page.agents
       && self.sub == page.sub
       && self.above.is_some_and(|above| above <= page.above);
@@ -214,14 +217,6 @@ impl Thread {
       lines.filter(|line| mark(&line.mark)).map(|line| line.number).collect()
     };
     let ran = marked(&self.exchanges, |mark| matches!(mark, Mark::Runs { .. }));
-    if mem::take(&mut self.replaces) {
-      (self.exchanges, self.above) = (BTreeMap::new(), None);
-    }
-    if let Some(time) = self.time.as_mut() {
-      time.heard(&page.exchanges);
-      // At now the thread grows, so the bar asks its moments again, one ask at a time.
-      time.stale |= time.at.is_none() && !page.exchanges.is_empty();
-    }
     self.above = Some(self.above.map_or(page.above, |above| above.min(page.above)));
     (self.agents, self.context, self.sub, self.folder, self.views) =
       (page.agents, page.context, page.sub, page.folder, page.views);
@@ -243,19 +238,7 @@ impl Thread {
   /// The page of the thread before the exchange at a place, or the page of its end.
   pub fn page(&self, before: Option<usize>) -> Verb {
     let (life, thread) = (self.key.1.clone(), self.key.2.clone());
-    let at = self.time.as_ref().and_then(|time| time.at);
-    Verb::Thread { life, thread, before, limit: PAGE, at }
-  }
-
-  /// The thread moved in time: it asks its page again, and no page asked before counts.
-  pub fn moved(&mut self) {
-    (self.again, self.replaces) = (true, true);
-    self.asked.clear();
-  }
-
-  /// Whether the thread shows a moment of the past, where no change of now reaches it.
-  pub fn past(&self) -> bool {
-    self.time.as_ref().is_some_and(|time| time.at.is_some())
+    Verb::Thread { life, thread, before, limit: PAGE, at: None }
   }
 }
 

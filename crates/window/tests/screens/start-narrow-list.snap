@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · Debug stuck TUI…  ✗ Failed      All projects ▾       studio offline
   ┃
@@ -25,10 +24,10 @@ assertion_line: 34
 
                                               where does the time go      11h
                                               FU furb                    opus
-  ┃
-  ┃ A reply opens this thread again           Ground the…        ‖ Paused 11h
+
+  ┃                                           Ground the…        ‖ Paused 11h
+  ┃ A reply opens this thread again           FU furb                    opus
   ┃
   ┃  Message  Python      opus   + ⌃N      Context
   ┃                                        ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ~…  ◆ 1 other thread asks   ⌃P find      No answer yet
-  ▶  ◆━━━━━━━━━━●         now  chains ▾

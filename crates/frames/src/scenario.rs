@@ -12,9 +12,6 @@ use crate::capture::READY;
 /// the capture.
 const STOP: &str = if cfg!(target_os = "macos") { "⎋ stop" } else { "Esc stop" };
 
-/// The hint of the return to now on the bar of the time, as [`STOP`] writes its key.
-const NOW: &str = if cfg!(target_os = "macos") { "⎋ now" } else { "Esc now" };
-
 /// A size of the terminal of a capture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Size {
@@ -424,45 +421,6 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           &[PAGE_UP; 8],
           "close('Answer 1 of",
         ),
-        // The bar of the time, whose track marks each message: the thread steps back moment by
-        // moment, a click on the track takes it to a moment, a play steps it on, which the clocks
-        // that stand still hold, and an escape goes back to now.
-        step("x-time", &[Act::Key("End"), Act::Key("C-x"), Act::Key("b")], NOW),
-        // The pointer on a diamond of the track shows in the status row the moment and the message
-        // said then, which the head names the thread by too.
-        step("x-hover", &[Act::Pointer { on: "◆", button: 35 }], "moments back · Message 1 of"),
-        step(
-          "x-back",
-          &[Act::Key("Left"), Act::Key("Left"), Act::Key("Left"), Act::Key("Left")],
-          " 4 back",
-        ),
-        step("x-click", &[Act::Pointer { on: "◆━", button: 0 }], " 89 back"),
-        step("x-play", &[Act::Key("Space")], "❚❚"),
-        step("x-now", &[Act::Key("Escape")], "Answer 15 of the long thread."),
-        // A message from a moment goes as a rewind: a chain on the messages until then, whose
-        // agent answers under the line of the word.
-        step(
-          "x-rewind",
-          &[
-            Act::Key("C-x"),
-            Act::Key("b"),
-            Act::Key("Left"),
-            Act::Until(" 1 back"),
-            Act::Type("Go on from here."),
-            Act::Key("Enter"),
-          ],
-          "Answer of the rewind",
-        ),
-        // The rewind is the second branch of the thread, and its head goes back to the first.
-        step("x-branch", &[Act::Pointer { on: "└ 'Answer of the rewind", button: 0 }], "⑂ 2 · "),
-        // Back on the first branch, its head names how many branches the thread has.
-        step("x-fork", &[Act::Key("Escape")], "⑂ 1 of 2 · "),
-        // The chains of the life stand under the bar on its moments: none works once the rewind
-        // answered, a text finds the root in grey, and enter opens its thread.
-        step("x-chains", &[Act::Key("C-x"), Act::Key("t")], "no chain works now"),
-        step("x-find", &[Act::Type("ro")], "find ro"),
-        // The thread of the root is the one in sight, so only the list of the chains goes.
-        step("x-chain", &[Act::Key("Enter")], ""),
         // A question aside goes as his word on the thread, which a fork of its chain answers.
         step(
           "x-aside",
@@ -885,12 +843,6 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The agent that only thinks opens on its thought, whose last words stand brighter.
         step("x-thinks", &[Act::Pointer { on: "└ thinks", button: 0 }], "· agent · "),
         step("x-root", &[Act::Key("Escape")], "demo · Measure"),
-        // The chains of the life stand as a tree under the bar of the time: the agents that work,
-        // in color, under the root that made them, and the one that rests is found by a text.
-        step("x-chains", &[Act::Key("C-x"), Act::Key("t")], "type to find a chain"),
-        // Each prompt of the root to an agent flows down to its track, and the pointer on the flow
-        // says what it asks.
-        step("x-flow", &[Act::Pointer { on: "▼", button: 35 }], "root asks bench"),
       ],
     }),
   },

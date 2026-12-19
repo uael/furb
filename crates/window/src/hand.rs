@@ -53,7 +53,7 @@ use crate::{
   question::Keyed,
   reload::{self, Seen, Watch},
   review::{MARKS, NEXT, PREVIOUS},
-  thread::{Boxed, Click, Rows, Spot},
+  thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
   voice::{self, RELEASED, Record, Run, STOPPED, Said, Space, Stage, Voice},
 };
@@ -145,9 +145,6 @@ struct Window {
   voice: Voice,
   /// The program of the speech that the window was given, else the one that the build carries.
   listen: Option<PathBuf>,
-  /// Whether the last press of the pointer fell on the bar of the time, whose drag moves in time
-  /// and selects no text.
-  on_bar: bool,
   /// What each callback of the app holds of the window.
   hand: Hand,
   /// What the callbacks sent, which the window hears in the order sent.
@@ -312,7 +309,6 @@ fn windowed(app: &App, machines: &[Machine], options: Options, reloads: Sender<(
     reloads,
     voice: Voice::default(),
     listen: options.listen,
-    on_bar: false,
     hand: Hand { inputs, proxy: app.proxy() },
     inputs: heard,
   };
@@ -786,8 +782,6 @@ fn change_of(does: Does) -> Option<fn(&mut Model)> {
     Does::Transcript => |model| model.client.transcript(None),
     Does::Views => Model::reach_views,
     Does::Context => Model::context_step,
-    Does::Rewind => |model| model.client.time(),
-    Does::Chains => |model| model.client.chains(),
     Does::Aside => |model| model.client.drafted(ASIDE.trim_end()),
     Does::Cd => |model| model.client.drafted(CD),
     Does::Rename => |model| model.client.rename_draft(),
@@ -821,16 +815,6 @@ fn pointed(model: &mut Model, event: MouseEvent) -> (bool, Option<Does>) {
   let does = match (event.kind, on) {
     (MouseEventKind::Down(MouseButton::Left), true) => model.clicked(y),
     (MouseEventKind::Down(MouseButton::Left), false) => model.clicked_left(event.x, y),
-    (MouseEventKind::Drag(MouseButton::Left), false) => {
-      model.dragged_left(event.x, y);
-      None
-    }
-    (MouseEventKind::ScrollUp | MouseEventKind::ScrollDown, false)
-      if !event.modifiers.is_empty() =>
-    {
-      model.zoomed_left(event.x, y, event.kind == MouseEventKind::ScrollUp);
-      None
-    }
     (MouseEventKind::ScrollUp, true) => {
       model.scrolled(-isize::from(WHEEL));
       None
@@ -952,13 +936,8 @@ impl Window {
 
   /// A text that he selected, copied to the clipboard, with a notice that says whether the copy
   /// took. Each row of the window is as wide as its part, so a line of the selection ends in the
-  /// blanks that pad it, which no copy keeps. A drag on the bar of the time moves in time, and a
-  /// click there goes back to now: neither selects what it passes.
+  /// blanks that pad it, which no copy keeps.
   fn selected(&mut self, app: &App, text: &str) {
-    if self.on_bar {
-      app.clear_selection();
-      return;
-    }
     let text = text.lines().map(str::trim_end).collect::<Vec<_>>().join("\n");
     let notice = if app.copy_to_clipboard(&text) { COPIED_SELECTION } else { TAKES_NO_COPY };
     self.tell(app, |model| model.client.notice = Some(notice.to_owned()));
@@ -1124,7 +1103,6 @@ impl Window {
     let given = screen.tell(|model| {
       (model.client.now, model.client.moved, model.speaks) = (now, moved, speaks);
       let given = change(model);
-      model.client.played();
       // A form that comes or goes takes its question out of the feed or gives it back.
       let formed = model.questioned();
       // What the operator saw marks the card of his thread read at once, in the same layout: a
@@ -1409,39 +1387,24 @@ impl Window {
   /// whether the window took it. A key that follows the leader never reaches the editor.
   fn key(&mut self, app: &App, key: &KeyEvent) -> bool {
     if key.kind == KeyEventKind::Release {
-      self.released(app, key);
+      self.released(key);
       return false;
     }
     self.voiced(app, key).unwrap_or_else(|| self.keyed(app, key))
   }
 
-  /// A release of a key, which says that the terminal tells each one, and which plays or stops the
-  /// bar of the time for a tap of the space that waited for it. A space released ends its run, so
-  /// two quick taps never read as a hold.
-  fn released(&mut self, app: &App, key: &KeyEvent) {
+  /// A release of a key, which says that the terminal tells each one. A space released ends its
+  /// run, so two quick taps never read as a hold.
+  fn released(&mut self, key: &KeyEvent) {
     self.voice.releases = true;
-    let space = key.code == KeyCode::Char(' ');
-    if space {
+    if key.code == KeyCode::Char(' ') {
       self.voice.other();
     }
-    if let Some(tap) = self.voice.waits.take_if(|_| space) {
-      self.keyed(app, &tap);
-    }
   }
 
-  /// Whether a space plays or stops the bar of the time: the bar shows with no chains, no leader
-  /// waits for its key, and the input is empty.
-  fn plays(&self) -> bool {
-    let thread = self.screen.model.client.thread.as_ref();
-    let time = thread.and_then(|one| one.thread.time.as_ref());
-    time.is_some_and(|time| time.engaged() && time.chains.is_none())
-      && self.led.is_none()
-      && self.area.text().is_empty()
-  }
-
-  /// A key that the voice left: the leader, a list part, the completion, the review, the bar of the
-  /// time, a form, the controls of the views, then the table of the keys. Whether the window took
-  /// it; the editor of the input hears each other key.
+  /// A key that the voice left: the leader, a list part, the completion, the review, a form, the
+  /// controls of the views, then the table of the keys. Whether the window took it; the editor of
+  /// the input hears each other key.
   fn keyed(&mut self, app: &App, key: &KeyEvent) -> bool {
     let led = self.led.take();
     let led = led.is_some_and(|at| app.now().saturating_duration_since(at) <= LEADER);
@@ -1452,9 +1415,8 @@ impl Window {
     if self.screen.model.picker.is_some() && self.picking(app, key) {
       return true;
     }
-    // A key after the leader is a key of the window, which no text that finds a chain takes.
     let over = self.read_through(app, key) || self.looked(app, key);
-    if self.completing(app, key) || over || !led && self.timed(app, key) {
+    if self.completing(app, key) || over {
       return true;
     }
     let does = keys::pressed(key, led);
@@ -1607,64 +1569,6 @@ impl Window {
         self.tell(app, |model| model.client.review = None);
       }
       _ => {}
-    }
-    true
-  }
-
-  /// A key while the bar of the time of the open thread shows: escape closes it back to now, and on
-  /// an empty input the arrows step one moment back or on, and space plays or stops. Whether the
-  /// bar took the key.
-  fn timed(&mut self, app: &App, key: &KeyEvent) -> bool {
-    let shows = {
-      let model = &self.screen.model;
-      let time = model.client.thread.as_ref().and_then(|one| one.thread.time.as_ref());
-      time.is_some_and(furb_client::Time::engaged)
-    };
-    let finds = self
-      .screen
-      .model
-      .client
-      .thread
-      .as_ref()
-      .is_some_and(|one| one.thread.time.as_ref().is_some_and(|time| time.chains.is_some()));
-    if finds {
-      return self.found(app, key);
-    }
-    let empty = self.area.text().is_empty();
-    if !shows || !key.modifiers.is_empty() {
-      return false;
-    }
-    match key.code {
-      KeyCode::Escape => self.tell(app, |model| model.client.time()),
-      KeyCode::Left if empty => self.tell(app, |model| model.client.step(-1)),
-      KeyCode::Right if empty => self.tell(app, |model| model.client.step(1)),
-      KeyCode::Char(' ') if empty => self.tell(app, |model| model.client.play()),
-      KeyCode::Char('+' | '=') if empty => self.tell(app, |model| model.client.zoom(true, None)),
-      KeyCode::Char('-') if empty => self.tell(app, |model| model.client.zoom(false, None)),
-      _ => return false,
-    }
-    true
-  }
-
-  /// A key while the chains show under the bar of the time: a letter finds a chain by its label,
-  /// enter opens the first chain that shows at the moment that the thread shows, and escape hides
-  /// the chains. Whether the chains took the key.
-  fn found(&mut self, app: &App, key: &KeyEvent) -> bool {
-    let text = key.text().filter(|_| key.modifiers.is_empty() || key.modifiers == Modifiers::SHIFT);
-    match (key.code, text) {
-      (KeyCode::Escape, _) => self.tell(app, |model| model.client.chains()),
-      (KeyCode::Backspace, _) => self.tell(app, |model| {
-        model.client.find(|find| {
-          find.pop();
-        });
-      }),
-      (KeyCode::Enter, _) => self.tell(app, |model| {
-        let at = model.client.thread.as_ref().and_then(|one| one.thread.time.as_ref());
-        let at = at.map(furb_client::Time::place).unwrap_or_default();
-        model.open_chain(0, at);
-      }),
-      (_, Some(one)) => self.tell(app, |model| model.client.find(|find| find.push(one))),
-      _ => return false,
     }
     true
   }
@@ -2083,10 +1987,6 @@ impl Window {
     if let Some(by) = self.over_feed(event) {
       return self.wheeled(app, event, by);
     }
-    if matches!(event.kind, MouseEventKind::Down(_)) {
-      let bar = self.screen.model.on_bar(event.x, event.y);
-      self.on_bar = bar;
-    }
     let change = |model: &mut Model| pointed(model, event);
     let (on, does) = if event.kind == MouseEventKind::Moved {
       self.steadily(app, change)
@@ -2130,27 +2030,10 @@ impl Window {
     }
     let heard = self.voice.space(app.now());
     Some(match heard {
-      // The repeat of a space that waits for its release: a hold, which the bar never hears. A
-      // first space starts a new run, so a tap that waits from a run before it is gone.
-      Space::Taps(false) if self.voice.waits.take().is_some() => true,
       Space::Taps(first) => {
         if first {
-          self.voice.waits = None;
-          let parts = self
-            .screen
-            .model
-            .client
-            .thread
-            .as_ref()
-            .map(|one| (one.thread.time.clone(), one.form.clone()))
-            .unwrap_or_default();
-          self.voice.keep(parts);
-        }
-        // A terminal that tells each release lets the space of the bar wait for it, so a tap plays
-        // or stops the bar at its release and the press of a hold never does.
-        if self.voice.releases && self.plays() {
-          self.voice.waits = Some(*key);
-          return Some(true);
+          let form = self.screen.model.client.thread.as_ref().and_then(|one| one.form.clone());
+          self.voice.keep(form);
         }
         let parted = self.keyed(app, key);
         self.voice.tapped(parted);
@@ -2158,15 +2041,11 @@ impl Window {
       }
       Space::Holds => true,
       Space::Starts(run) => {
-        let Run { typed, parts, .. } = *run;
+        let Run { typed, form, .. } = *run;
         self.tell(app, |model| {
-          let Some(opened) = model.client.thread.as_mut() else { return };
-          let (time, form) = parts;
-          if opened.thread.time != time {
-            opened.thread.time = time;
-            opened.thread.moved();
+          if let Some(opened) = model.client.thread.as_mut() {
+            opened.form = form;
           }
-          opened.form = form;
         });
         self.recorded(app, typed);
         true
@@ -2384,12 +2263,7 @@ impl Window {
       MouseEventKind::ScrollDown => rows,
       _ => return None,
     };
-    // The wheel with a modifier zooms the bar of the time, where the pointer stands on its track.
-    let zooms = !event.modifiers.is_empty() && {
-      let row = self.screen.model.left_rows().get(usize::from(event.y));
-      matches!(row.and_then(|one| one.click(usize::from(event.x))), Some(Click::Time(_)))
-    };
-    (!zooms && !self.screen.model.on_list(event.x)).then_some(by)
+    (!self.screen.model.on_list(event.x)).then_some(by)
   }
 
   /// A step of the wheel over the feed, which waits for the end of the input that the terminal sent

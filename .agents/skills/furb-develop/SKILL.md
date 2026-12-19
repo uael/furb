@@ -69,7 +69,7 @@ the real window in a terminal at each size, run `furb-frames capture` and read t
 At each message that he sends, his window writes what he saw beside its cards, in the cache of furb:
 `~/Library/Caches/furb/window/seen-<pid>.json` on macOS, `~/.cache/furb/window/` on Linux, one file for each
 window. It holds the size of the window and where it stood: the thread, the agent of it that he read, the place of
-the feed, the draft and the moment of the time that he held. When he says that something does not work, draw it
+the feed and the draft. When he says that something does not work, draw it
 again as he saw it, on the build of this tree:
 
 ```sh

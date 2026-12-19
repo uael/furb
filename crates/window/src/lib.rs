@@ -42,7 +42,6 @@ mod running;
 mod screen;
 mod settings;
 mod thread;
-mod time;
 pub mod tokens;
 mod transcript;
 mod voice;

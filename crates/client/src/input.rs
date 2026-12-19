@@ -242,7 +242,7 @@ impl Client {
     if self.draft.python {
       return None;
     }
-    self.aside(text).or_else(|| self.went(text)).or_else(|| self.rewound(text))
+    self.aside(text).or_else(|| self.went(text))
   }
 
   /// The word that moves the chain of the open thread to a folder for a message that starts with

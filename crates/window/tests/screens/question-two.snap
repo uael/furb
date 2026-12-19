@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · what does the head say                  Resolve     All projects ▾        This computer
   ┃
@@ -20,6 +19,7 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ ◆ opus/high asks                               1 of 2
   ┃ Does the head count the questions?
@@ -31,4 +31,3 @@ assertion_line: 34
   ┃  Message  Python    → what does… ▾  opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ↑↓ choose · ⏎ answer · ⇥ next · ⇧⇥ before     ⌃C refuse      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

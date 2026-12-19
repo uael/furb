@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · agent · Run the bench of the replay        Back     All projects ▾        This computer
   ┃
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ Write to this agent
   ┃
   ┃  Message  Python    → Run the… ▾    opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   This computer · ~/furb-try                       ⎋ back      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb-try · where does the time go (the…        Resolve     All projects ▾        This computer
   ┃
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ Ask in a new thread
   ┃
   ┃  Message  Python    + furb-try… ▾   opus  high   ↩ ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ⠋ Working · ⎋ stop                              ⌃P find      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

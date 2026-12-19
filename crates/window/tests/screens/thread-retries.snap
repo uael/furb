@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · the bench stalls on a cold build        Resolve     All projects ▾        This computer
   ┃
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ Reply to this thread
   ┃
   ┃  Message  Python    → the bench… ▾  opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ⠋ Working · ⎋ stop                              ⌃P find      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

@@ -156,10 +156,6 @@ pub enum Asked {
   /// The turns of the chain of a thread, for the kinds of what its answer of a count of tokens
   /// read, or of its turns alone while no answer read it.
   Parts(Key, Option<u64>),
-  /// The moments of a thread, for the bar of its time.
-  Moments(Key),
-  /// The chains of the life of a thread, under the bar of its time.
-  Tracks(Key),
   /// The settings of a session that the operator reads.
   Settings,
   /// The skills of a session, with how each plays, that the operator reads.
@@ -185,14 +181,12 @@ pub enum Asked {
 }
 
 impl Asked {
-  /// Whether the client alone reads the answer to the ask: the moments and the chains of the bar
-  /// of the time, the follow-ups of a thread, a name of its code, and an image that it shows.
+  /// Whether the client alone reads the answer to the ask: the follow-ups of a thread, a name of
+  /// its code, and an image that it shows.
   pub fn read_here(&self) -> bool {
     matches!(
       self,
-      Self::Moments(_)
-        | Self::Tracks(_)
-        | Self::Queued(..)
+      Self::Queued(..)
         | Self::Inspect(..)
         | Self::Picture(_)
         | Self::Whole(_)
@@ -206,8 +200,6 @@ impl Client {
   /// What a machine answered to an ask whose answer the client alone reads.
   pub fn answered(&mut self, at: usize, asked: Asked, heard: Option<Frame>) {
     match asked {
-      Asked::Moments(key) => self.timed(&key, heard),
-      Asked::Tracks(key) => self.tracked(&key, heard),
       Asked::Queued(life, thread) => self.followed(at, (life, thread), heard),
       Asked::Inspect(key, name) => self.told_inspected((&key, &name), heard),
       Asked::Picture(shown) => self.pictured(&shown, heard),
@@ -234,19 +226,15 @@ impl Client {
 
   /// Each ask of a list that is due, with its machine and what it asks: a verb of a view, a
   /// control of a session, the changes of a folder, the turns of the box of the context, the
-  /// moments of the bar of the time of the open thread, the sign-in of Codex, the name that the
-  /// pointer is on, and,
+  /// sign-in of Codex, the name that the pointer is on, and,
   /// while the client lists everything that the operator can go to, the files and the skills of
   /// the target of the input.
   pub fn asks_due(&mut self, listing: bool) -> Vec<(usize, Verb, Asked)> {
-    self.bar_due();
     let mut due = self.views_due();
     due.extend(self.controls_due());
     due.extend(self.changes_due());
     due.extend(self.parts_due());
     due.extend(self.transcript_due());
-    due.extend(self.moments_due());
-    due.extend(self.tracks_due());
     due.extend(self.settings_due());
     due.extend(self.sign_in_due());
     due.extend(self.inspect_due());

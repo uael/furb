@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · measure the open on three chains        Resolve     All projects ▾        This computer
   ┃
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ Reply to this thread
   ┃
   ┃  Message  Python    → measure… ▾    opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   ◐ Working · ⎋ stop                          ⌃X ↓ agents      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

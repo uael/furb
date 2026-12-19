@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● furb · ground the branch, message by…      ✓ Resolved      All projects ▾        This computer
   ┃
@@ -24,6 +23,7 @@ assertion_line: 34
   ┃
   ┃ and the step 3
   ┃
+
   ↓ Jump to latest  ↘
   ┃
   ┃ A reply opens this thread again
@@ -31,4 +31,3 @@ assertion_line: 34
   ┃  Message  Python    → ground… ▾     opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   This computer · ~/furb                          ⌃P find      No answer yet
-  ▶  ◆━━━◆━━◆━━◆━━◆━━◆━━◆━━◆━━━◆━━●           now  chains ▾

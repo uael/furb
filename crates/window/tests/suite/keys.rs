@@ -163,10 +163,3 @@ fn ctrl_backslash_shows_or_hides_the_list_as_the_leader_and_l_do() {
   let (app, _daemon) = opened();
   twin(&app, b"\x1c", "", &["ctrl+x", "l", "ctrl+x", "l"]);
 }
-
-#[test]
-fn ctrl_b_shows_the_chains_of_the_life_as_the_leader_and_t_do() {
-  let (app, _daemon) = threaded();
-  // The chains come from the machine after the bar shows.
-  twin(&app, b"\x02", "no chain works now", &["ctrl+x", "t", "ctrl+x", "t"]);
-}

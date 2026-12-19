@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
     furb · remove the gate from the engine                     All projects ▾        This computer
   Refused: Another process owns
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ and the replay
   ┃
   ┃  Message  Python    → remove the gate… ▾  opus   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   This computer · ~/furb                           ⎋ back
-  ▶  ━━━━━━━━━━━━━━━━━━━━━━━━━ nothing before now  chains ▾

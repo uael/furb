@@ -15,8 +15,8 @@ use opentui::{
 };
 
 use crate::{
-  cards::{app, options, row, shows},
-  daemon::{ANSWERS, Daemon},
+  cards::{app, options, shows},
+  daemon::Daemon,
   input::typed,
 };
 
@@ -84,30 +84,6 @@ fn a_held_space_writes_his_voice_at_the_caret_live_and_a_tap_stays_a_space() {
 }
 
 #[test]
-fn a_held_space_records_over_the_bar_of_the_time_which_a_tap_plays() {
-  let (app, mut daemon) = listened();
-  let sessions = daemon.project("furb");
-  let mut peer = daemon.peer();
-  let life = peer.opened(&sessions.join("time.jsonl"), true);
-  peer.said(&life, &format!("how long does an open take {ANSWERS}"));
-  app.click(80, row(&app, "how long does an"));
-  shows(&app, "The open takes");
-  app.press("ctrl+x");
-  app.press("b");
-  shows(&app, "Space play");
-  // The track of the bar, which stands at now and does not play.
-  let bar = shows(&app, "▶  ◆");
-  // The hold leaves the bar as it stood, though its taps played it and paused it, and records.
-  hold(&app);
-  typed(&app, "read the engine");
-  app.advance(Duration::from_millis(400));
-  typed(&app, "read the engine.");
-  // The bar of the time, the last row of the window.
-  let same = |frame: &str| frame.lines().last().map(str::to_owned);
-  assert_eq!(same(&app.text()), same(&bar));
-}
-
-#[test]
 fn a_speech_that_ends_before_a_hold_says_nothing_and_the_hold_says_why() {
   // The window starts the program with its first frame, before he asks for his voice, as on a
   // machine whose speech cannot run.
@@ -122,56 +98,6 @@ fn a_speech_that_ends_before_a_hold_says_nothing_and_the_hold_says_why() {
 fn space(app: &TestApp, kind: KeyEventKind) {
   let code = KeyCode::Char(' ');
   app.key(KeyEvent { code, modifiers: Modifiers::NONE, kind, base_layout: None, keypad: false });
-}
-
-#[test]
-fn where_the_terminal_tells_each_release_a_hold_never_plays_the_bar_and_a_tap_plays_it_at_once() {
-  let (app, mut daemon) = listened();
-  let sessions = daemon.project("furb");
-  let mut peer = daemon.peer();
-  let life = peer.opened(&sessions.join("time.jsonl"), true);
-  peer.said(&life, &format!("how long does an open take {ANSWERS}"));
-  app.click(80, row(&app, "how long does an"));
-  shows(&app, "The open takes");
-  app.press("ctrl+x");
-  app.press("b");
-  space(&app, KeyEventKind::Release);
-  shows(&app, "▶  ◆");
-  // The bar steps back to the first moment, so a play has moments to show.
-  for _ in 0..5 {
-    app.press("left");
-  }
-  let bar = app.text();
-  // The bar of the time, the last row of the window.
-  let same = |frame: &str| frame.lines().last().map(str::to_owned);
-  // A tap plays the bar at its release, and a second tap stops it.
-  space(&app, KeyEventKind::Press);
-  space(&app, KeyEventKind::Release);
-  app.advance(Duration::from_millis(40));
-  assert_ne!(same(&app.text()), same(&bar));
-  space(&app, KeyEventKind::Press);
-  space(&app, KeyEventKind::Release);
-  let bar = app.text();
-  app.advance(Duration::from_secs(1));
-  assert_eq!(same(&app.text()), same(&bar));
-  // The bar again at now, where the input records.
-  app.press("escape");
-  app.press("ctrl+x");
-  app.press("b");
-  let bar = shows(&app, "▶  ◆");
-  // The press of a hold, its pause, its repeats and its release leave the bar as it stood.
-  space(&app, KeyEventKind::Press);
-  app.advance(Duration::from_millis(250));
-  assert_eq!(same(&app.text()), same(&bar));
-  space(&app, KeyEventKind::Repeat);
-  app.advance(Duration::from_millis(30));
-  space(&app, KeyEventKind::Repeat);
-  typed(&app, "read the engine");
-  assert_eq!(same(&app.text()), same(&bar));
-  app.advance(Duration::from_millis(400));
-  space(&app, KeyEventKind::Release);
-  typed(&app, "read the engine.");
-  assert_eq!(same(&app.text()), same(&bar));
 }
 
 #[test]

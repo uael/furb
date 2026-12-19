@@ -1,6 +1,5 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   ● No project · plan the week (the model…       ✓ Resolved      All projects ▾        This computer
   ┃
@@ -25,10 +24,10 @@ assertion_line: 34
 
 
 
+
   ┃
   ┃ A reply opens this thread again
   ┃
   ┃  Message  Python    → plan the… ▾     opus  high   + ⌃N      Context
   ┃                                                              ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   This computer · ~/data/sessions/plan-the-week     ⌃P find      No answer yet
-  ▶  ◆━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●         now  chains ▾

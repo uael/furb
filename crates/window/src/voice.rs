@@ -13,9 +13,8 @@ use std::{
   time::{Duration, Instant},
 };
 
-use furb_client::{Form, Time};
+use furb_client::Form;
 use futures::SinkExt;
-use opentui::input::KeyEvent;
 use serde::Deserialize;
 use tokio::{
   process::{Child, ChildStdout, Command},
@@ -52,8 +51,6 @@ pub(crate) struct Voice {
   /// Whether the terminal told the release of a key, which a terminal tells only with the keys of
   /// Kitty that tell each kind of event.
   pub(crate) releases: bool,
-  /// The press of a space that waits for its release to play or stop the bar of the time.
-  pub(crate) waits: Option<KeyEvent>,
   pub(crate) listener: Option<Listener>,
   pub(crate) record: Option<Record>,
 }
@@ -75,22 +72,21 @@ pub(crate) struct Record {
 }
 
 /// The spaces of a run, which come one after the other: when the last came, how many the input
-/// typed, and the parts that a tap changes as they stood before the run: the bar of the time, which
-/// a tap plays, and the form of a question, which a tap ticks.
+/// typed, and the form of a question as it stood before the run, which a tap ticks.
 #[derive(Clone)]
 pub(crate) struct Run {
   last: Instant,
   pub(crate) typed: usize,
-  pub(crate) parts: (Option<Time>, Option<Form>),
+  pub(crate) form: Option<Form>,
 }
 
 /// What a space does.
 pub(crate) enum Space {
   /// It is a tap: the input or a part takes it, as a key of his typing. The first tap of a run
-  /// keeps the parts as they stood.
+  /// keeps the form as it stood.
   Taps(bool),
   /// It starts a record, once the taps of the run are undone: the spaces that the input typed
-  /// leave it, and the parts stand again as before the run.
+  /// leave it, and the form stands again as before the run.
   Starts(Box<Run>),
   /// It is a repeat of the bar during the record.
   Holds,
@@ -150,7 +146,7 @@ impl Voice {
         Space::Taps(false)
       }
       _ => {
-        self.run = Some(Run { last: now, typed: 0, parts: (None, None) });
+        self.run = Some(Run { last: now, typed: 0, form: None });
         Space::Taps(true)
       }
     }
@@ -163,10 +159,10 @@ impl Voice {
     }
   }
 
-  /// The parts that a tap changes, as they stand before the first tap of a run.
-  pub(crate) fn keep(&mut self, parts: (Option<Time>, Option<Form>)) {
+  /// The form of a question that a tap ticks, as it stands before the first tap of a run.
+  pub(crate) fn keep(&mut self, form: Option<Form>) {
     if let Some(run) = &mut self.run {
-      run.parts = parts;
+      run.form = form;
     }
   }
 

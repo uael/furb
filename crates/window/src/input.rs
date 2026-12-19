@@ -543,7 +543,7 @@ impl Model {
     } else {
       usize::from(self.question_waits()) + self.grown() + 4
     };
-    boxed + 1 + self.time_count()
+    boxed + 1
   }
 
   /// The box of the text of the input: over its bands, or over the row of a form where the
@@ -615,15 +615,12 @@ impl Model {
   }
 
   /// The rows of the input: the form of a question of the open thread, or its box under the row
-  /// that says that a question waits; then the row of hints, and the bar of the time of the open
-  /// thread. The box is the box of a message of the
+  /// that says that a question waits; then the row of hints. The box is the box of a message of the
   /// feed, with a bar in the color of its target: a blank row, a band for each row of its text,
   /// which the editor covers, a blank row, the row of its controls, and a blank row.
   pub(crate) fn input(&self) -> Vec<Row> {
     let mut rows = self.input_box();
     rows.push(self.hints());
-    // The bar of the time stands under the status row, always: calm at now, or the bar he holds.
-    rows.extend(self.time_rows());
     rows
   }
 
@@ -654,8 +651,8 @@ impl Model {
     }
   }
 
-  /// The keys of what stands over the input, in the order that they hear a key: the completion, the
-  /// bar of the time while he holds it, or a form; else where a walk through what he sent stands,
+  /// The keys of what stands over the input, in the order that they hear a key: the completion or a
+  /// form; else where a walk through what he sent stands,
   /// in the form of the place in a list, or how many lines of a text longer than its box show.
   fn over_input(&self) -> Option<Line> {
     let muted = self.tokens.style(Role::Muted);
@@ -669,7 +666,6 @@ impl Model {
     self
       .listening_hints()
       .or_else(|| self.completion_hints())
-      .or_else(|| self.time_hints())
       .or_else(|| self.form_hints())
       .or_else(walked)
       .or_else(long)
@@ -1065,10 +1061,7 @@ impl Model {
     let armed = self.armed_says(wide.saturating_sub(2 + width(&key) + 2));
     // While his voice records, the record takes the row, over any notice.
     let notice = notice.filter(|_| self.listening.is_none());
-    // The moment under the pointer on the bar of the time, or the one he walks to, takes the place
-    // of a notice while he is on the bar.
-    let moment = self.time_said().map(|one| (one, t.text));
-    let says = armed.map(|one| (one, t.attention)).or(moment).or(notice);
+    let says = armed.map(|one| (one, t.attention)).or(notice);
     let fault = self.fault.as_ref().filter(|one| Some(one.as_str()) != shown);
     // The keys of the input go first, then the line of a file that the next message is about.
     let keyed = self.over_input().or_else(|| self.anchored()).or_else(|| self.folded());
