@@ -241,9 +241,10 @@ fn a_process_that_ends_before_its_life_refuses_the_act_that_it_held_with_why() {
 
 /// A kit whose process speaks through the client `furb.skill`, from a module whose header names
 /// what it needs, so uv runs it in an environment of its own that holds no furb: it closes each
-/// act `note_add` with the text `added` and the first word of the act.
+/// act `note_add` with the text `added` and the first word of the act. It asks for the Python of
+/// the client, 3.14 or later, whose annotations name classes that come after them.
 const CLIENT: &str = r#"# /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.14"
 # ///
 import asyncio
 from furb.skill import Skill
