@@ -122,6 +122,8 @@ COST = (80000, 0, 0, 0, 1.5)
 WORD = "t = read('a.txt')\nx = bash('echo hi')\nk = len(t.lines)\nawait x\nclose(k)"
 """A word of a rung that reads a file, starts a command and gives back how many lines the file holds, once the
 command is done."""
+RAISED = "[v for k, v in globals().items() if k.endswith('_raised')][-1]"
+"""An expression of a word that gives what the last rung that raised raised, which its paragraph binds as rungN_raised."""
 
 
 TWO = Text("/w/n.txt", "one\ntwo\n")

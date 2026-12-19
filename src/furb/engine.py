@@ -13,7 +13,6 @@ LARGEST = 524288
 ROOT = "chain1"
 site = ContextVar("site", default=OPERATOR)
 hearer = ContextVar("hearer", default="")
-raised = None
 actor = ""
 accepts = None
 type Show = tuple | str | list | Callable[[list[str]], list[int]]
@@ -238,10 +237,8 @@ def rung(word="", retells="", to="", on="") -> Act:
               value = None
             elif tells(id):
               yield told(id, "cancelled")
-          elif isinstance(value, BaseException):
-            module()["raised"] = value
-            if tells(id):
-              yield told(id, "raised", raised=value)
+          elif isinstance(value, BaseException) and tells(id):
+            yield told(id, "raised", raised=value)
           yield "done", id, value
 
   return act("rung", on, controlled(ear), text, retells, to if word or to else module(on).get("actor", ""))

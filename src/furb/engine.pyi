@@ -411,7 +411,7 @@ def rung(word: str | Text = "", retells: str = "", to: str = "", on: str = "") -
   The open of a rung with a word tells that word alone, the code that the rung runs, and the chain binds no paragraph that holds it, so no word that ran runs again.
   A rung with no word tells nothing where it is made, since the chain tells it as the last line of the turn it asks for it with.
   A rung with no word and no actor takes the default actor of its chain when it is made, and writes it into its actor word, so its reply and its ledger read the one actor.
-  A rung whose reply is refused ends with that refusal, binds it under raised and tells that it raised, as a rung whose word raised does, so the model reads why at its next ask.
+  A rung whose reply is refused ends with that refusal and tells that it raised, as a rung whose word raised does, so the model reads why at its next ask.
   A rung with a word and an actor is a turn of that actor that its caller wrote: it answers its own reply to that actor with the turn ("assistant", word, None, None) before it says its word ready, so the turns show the word as the turn of that actor, the rung runs it as its step, and no World asks a model for it.
   Such a rung tells no header of its word, since its turn shows the word.
   A rung with a word waits to run it while the first rung with a word and an actor that is open on its chain is neither itself nor one of its makers, so the turns of the words that their callers wrote stand in the order that their rungs were made, each after what the one before it told, a word that no such rung makes runs after them, and such a rung that one of them makes takes its turn within the turn of its maker.
@@ -533,8 +533,6 @@ def chain(label: str = "", source: str = "", filter: Filter | list[str] | None =
   A chain that the word of a rung opens is a scope of its own: its words are on itself, though the chain fact itself stands on the chain of the rung that opened it; and when that rung is retold, the word makes the same chain, since a rung that retells another shares the acts it makes, so a word that opens a chain opens it once.
   The engine asks the reply of each rung whatever its actor, and the World refuses the reply to an actor outside the roster, so that refusal is the one done of that reply.
   The chain holds the control it says itself, which tells nothing, since a control from inside a chain tells nothing to it.
-  The engine binds the exception of every raise but a CancelledError in the globals of the chain, under the name raised.
-  The engine binds the exception again at each raise but a CancelledError.
   A chain: its module, which is the engine itself, named for the chain, since everything the file defines is the model's to call and nothing of it is bound to one chain, and what the operator would add to it, it makes a rung of, which binds it, stands in the program and is said again in a later life, a fact said from a run being on the chain of that run, and a word that wants a chain of its own giving the name of its own as the source.
   A chain is chainN whether boot or chain opened it, and the root is chain1.
   A chain is an act of Never, so the chain never completes.
@@ -592,7 +590,7 @@ def chain(label: str = "", source: str = "", filter: Filter | list[str] | None =
   A chain with a source retells no rung of its origin that is not over at its birth, so the word of that rung goes on in its origin alone, and no copy of it waits for it or runs it a second time.
   What a rung of a chain with a source binds lands on that chain and not on its origin.
   The origin holds the chain fact of a chain that a rung of it made, and nothing of that chain's own.
-  Two names of the module are the chain's to bind: the actor it stands on, and what the last rung that raised raised, so that the word of a rung reads what the word before it came to.
+  One name of the module is the chain's to bind: the actor it stands on.
   It holds the transcript of its origin first and tells its own open after it, and the rungs it runs again tell nothing, since every word of those stands in what it inherited.
   It hears no control that ends it, since nothing that happens to a chain ends it, and a control over a chain is over the acts on it, which end themselves.
   Every done it holds answers a question it holds, since it holds every question made on it, the ones it made itself among them.
@@ -1208,6 +1206,3 @@ accepts: Callable[[str, Exit], bool] | None
 """accepts is the policy of the codes of the commands of a chain that give no ok: a function of the command and its Exit that says whether a word that awaits the command accepts it, and None in the module of the engine, where the default policy of bash rules.
 A word binds accepts like any name, so the policy rules each later command with no ok on its chain, and the last binding wins.
 """
-raised: BaseException | None
-"""raised is the exception object that the last rung raised, rebound at each raise but a CancelledError.
-raised is None at the birth of the module of a chain, so a word reads it before any rung raised."""

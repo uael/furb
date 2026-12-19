@@ -201,7 +201,7 @@ async def test_chains_holds_each_plain_value_of_a_chain_whatever_its_size_and_se
     log, _ = life(sown(), entries)
     await settle()
     here = engine.module(rest)
-    assert (here["big"], here["ran"], here["small"], here["raised"]) == (big, ran, 1, None)
+    assert (here["big"], here["ran"], here["small"]) == (big, ran, 1)
     assert all(len(str(x).encode()) < LARGEST // 8 for x in log if x[0] == "tell")
     assert not [x for x in log if x[0] == "tell" and " raised" in x[3][0].split("\n")[0]]
 

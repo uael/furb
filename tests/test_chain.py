@@ -14,6 +14,7 @@ from conftest import (
   DOOR,
   HELD,
   HELD_FILES,
+  RAISED,
   STANDS,
   Py,
   Sand,
@@ -230,7 +231,7 @@ async def test_a_chain_that_the_word_of_a_rung_opens_is_a_scope_of_its_own() -> 
 async def test_a_step_whose_word_never_ran_is_a_barren_step_that_raised() -> None:
   """A step whose word never ran, as a step whose reply was refused, is a barren step that raised, and a thread is due once for each fact, so a thread that asks the default actor of its chain while no roster offers it, as a value that a word bound to actor, gets at most three refused replies for each new fact and never a loop of rungs, and a later binding of actor and a new fact ask again; a prompt that names its actor closes with the first such refusal, since each later rung of it asks the same actor."""
   for bound in (["m", "low"], "ghost", None):
-    _, log, root = born(f"actor = {bound!r}", "close(str(raised))")
+    _, log, root = born(f"actor = {bound!r}", f"close(str({RAISED}))")
     one = engine.prompt(str, "count", on=root)
     for _ in range(4):
       await settle()
@@ -281,30 +282,6 @@ async def test_the_chain_holds_the_control_it_says_itself() -> None:
   assert [(a[1], a[2]) for a in said(held, "close")] == [(ghost, root), (one, last)]
   assert [a for a in said(held, "tell") if a[3][0].split("\n")[0].split(" ")[1:2] == ["closed"]] == []
   assert [p for p in paragraphs(engine.turns(on=root)) if p.split("\n")[0].split(" ")[1:2] == ["closed"]] == []
-
-
-async def test_the_engine_binds_the_exception_of_every_raise_but_a_cancellederror() -> None:
-  """The engine binds the exception of every raise but a CancelledError in the globals of the chain, under the name raised."""
-  _, _, root = born("raise ValueError('boom')", "close(1)", "close(None)")
-  assert await engine.prompt(int, "try", on=root) == 1
-  assert isinstance(engine.module(root)["raised"], ValueError)
-  assert str(engine.module(root)["raised"]) == "boom"
-  with pytest.raises(KeyboardInterrupt):
-    await engine.rung("raise KeyboardInterrupt('stop')", on=root)
-  assert isinstance(engine.module(root)["raised"], KeyboardInterrupt)
-  with pytest.raises(CancelledError):
-    await engine.rung("w = wait(5, __name__)\ncancel(w)\nawait w", on=root)
-  assert isinstance(engine.module(root)["raised"], KeyboardInterrupt)
-
-
-async def test_the_engine_binds_the_exception_again_at_each_raise() -> None:
-  """The engine binds the exception again at each raise but a CancelledError."""
-  _, _, root = born("raise ValueError('one')", "raise KeyError('two')", "close(1)", "close(None)")
-  assert await engine.prompt(int, "try", on=root) == 1
-  assert isinstance(engine.module(root)["raised"], KeyError)
-  with pytest.raises(CancelledError):
-    await engine.rung("w = wait(5, __name__)\ncancel(w)\nawait w", on=root)
-  assert isinstance(engine.module(root)["raised"], KeyError)
 
 
 async def test_a_chain_its_module_which_is_the_engine_itself_named_for_the_chain() -> None:
@@ -1082,10 +1059,10 @@ async def test_the_origin_holds_the_chain_fact_of_a_chain_that_a_rung_of_it_made
   assert [a for a in held if on(a) == side] == []
 
 
-async def test_two_names_of_the_module_are_the_chains_to_bind() -> None:
-  """Two names of the module are the chain's to bind: the actor it stands on, and what the last rung that raised raised, so that the word of a rung reads what the word before it came to."""
-  _, _, root = born("raise ValueError('boom')", "close([actor, str(raised)])", "close(None)")
-  assert await engine.prompt(list, "try", on=root) == ["m/low", "boom"]
+async def test_one_name_of_the_module_is_the_chains_to_bind() -> None:
+  """One name of the module is the chain's to bind: the actor it stands on."""
+  _, _, root = born("close(actor)")
+  assert await engine.prompt(str, "try", on=root) == "m/low"
 
 
 async def test_it_holds_the_transcript_of_its_origin_first_and_tells_its_own_open_after_it() -> None:

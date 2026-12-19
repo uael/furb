@@ -25,7 +25,7 @@ import furb
 import furb.checkpoint
 import furb_monty.checkpoint
 import furb_monty.engine
-from conftest import OPERATOR, STANDS, Dead, Py, Sand, journaled, life, settle, swapped, tilded
+from conftest import OPERATOR, RAISED, STANDS, Dead, Py, Sand, journaled, life, settle, swapped, tilded
 from furb import engine
 from furb.engine import TIMEOUT, Refused
 from furb_monty import _monty
@@ -78,7 +78,7 @@ async def test_a_word_that_asks_the_operating_system_raises_where_it_asks_and_it
   prompt asks its model again."""
   sand = Sand(stands=STANDS)
   root = engine.boot(journaled(), world=sand.hears())
-  sand.script[root] = ["open('a.txt')", "close(str(raised))"]
+  sand.script[root] = ["open('a.txt')", f"close(str({RAISED}))"]
   said = await engine.prompt(str, "open it", on=root)
   assert said == "open asks the operating system, and a life asks nothing of it"
 
@@ -88,7 +88,7 @@ async def test_a_word_that_awaits_in_a_function_that_is_not_async_raises_where_i
   model again."""
   sand = Sand(stands=STANDS)
   root = engine.boot(journaled(), world=sand.hears())
-  sand.script[root] = ["f = lambda: await wait(0, __name__)\nf()", "close(str(raised))"]
+  sand.script[root] = ["f = lambda: await wait(0, __name__)\nf()", f"close(str({RAISED}))"]
   said = await engine.prompt(str, "await it", on=root)
   assert said == "'await' outside async function (<string>, line 1)"
 
@@ -247,7 +247,6 @@ async def test_a_life_runs_a_word_after_more_names_and_functions_than_a_u16_coun
     await engine.rung(word, on=root)
   word = "class Fresh:\n  fresh_attr = 1\ndef never_seen():\n  return Fresh()\nclose(never_seen().fresh_attr)"
   assert await engine.rung(word, on=root) == 1
-  assert engine.module(root)["raised"] is None
 
 
 async def test_boot_refuses_a_kernel_of_this_interpreter() -> None:
