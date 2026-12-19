@@ -9,15 +9,14 @@ use opentui::{
   widget::DiffColors,
 };
 
-/// The background when the terminal says none, or says a light one: the window has no light set
-/// of colors yet, so it draws its own dark background there. It is the darkest grey of the scale
-/// of `OpenCode` v2.
+/// The fallback for color mixing when the terminal says none, and the painted background on a
+/// light terminal, since the window has no light set of colors yet.
 const BASE: Color = Color::hex(0x0a_0a0a);
 
 /// The color that each surface is mixed toward, and how many parts of 100 of it each step of the
-/// scale takes: a panel, a raised band, a lifted thing and a border.
+/// scale takes: a raised band, a lifted thing and a border.
 const WHITE: Color = Color::hex(0xff_ffff);
-const STEPS: [u16; 4] = [3, 7, 13, 26];
+const STEPS: [u16; 3] = [7, 13, 26];
 
 /// The column where the head of a screen starts.
 pub const HEAD: u16 = 1;
@@ -72,7 +71,7 @@ pub(crate) const OVER: u16 = 3;
 pub struct Tokens {
   /// The background, which is the one of the terminal when the terminal says it.
   pub base: Color,
-  /// The list beside the thread.
+  /// The list beside the thread, on the same terminal background as the feed.
   pub panel: Color,
   /// A message of the operator, the input, a block of code, a thing under the pointer.
   pub raised: Color,
@@ -134,12 +133,16 @@ pub struct Badge {
 impl Tokens {
   /// The tokens on the background of a terminal. A surface is that background mixed toward white
   /// by the steps of the scale, so the window shows no band of another black. The background
-  /// stays the default color of the terminal, so a terminal that draws its own background, as an
-  /// image, keeps it.
+  /// stays the terminal default even without a color report, so its image or transparency stays.
+  /// A reported light background takes an opaque dark base until a light palette is available.
   pub fn on(terminal: Option<Color>) -> Self {
     let dark = terminal.filter(|told| ThemeMode::from_background(*told) == ThemeMode::Dark);
-    let base = dark.map_or(BASE, |told| Color::default_with(told.r, told.g, told.b));
-    let [panel, raised, lifted, border] = STEPS.map(|share| mixed(base, WHITE, share));
+    let base = match (terminal, dark) {
+      (_, Some(told)) => Color::default_with(told.r, told.g, told.b),
+      (None, _) => Color::default_with(BASE.r, BASE.g, BASE.b),
+      _ => BASE,
+    };
+    let [raised, lifted, border] = STEPS.map(|share| mixed(base, WHITE, share));
     let (orange, text) = (Color::hex(0xfa_b283), Color::hex(READS));
     let hues = [0xa3_83e2, 0xe8_89a8, 0xd6_b860].map(Color::hex);
     let projects = [0xa9_c4d9, 0x7f_9dd0, 0xc0_8a6e]
@@ -147,7 +150,7 @@ impl Tokens {
     let (added, danger) = (Color::hex(0x56_b6c2), Color::hex(0xef_6c6c));
     Self {
       base,
-      panel,
+      panel: base,
       raised,
       lifted,
       border,

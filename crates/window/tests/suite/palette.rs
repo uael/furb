@@ -40,12 +40,20 @@ fn each_color_of_a_text_keeps_a_contrast_of_4_5_to_1_on_each_surface() {
 fn a_surface_is_the_background_of_the_terminal_mixed_toward_white_by_a_step_of_the_scale() {
   let tokens = Tokens::on(Some(Color::rgb(0, 0, 0)));
   assert_eq!(tokens.base, Color::default_with(0, 0, 0));
-  // 3, 7, 13 and 26 parts of 100 of white.
-  let steps = [tokens.panel, tokens.raised, tokens.lifted, tokens.border];
-  assert_eq!(steps, [7, 17, 33, 66].map(|grey| Color::rgb(grey, grey, grey)));
+  assert_eq!(tokens.panel, Color::default_with(0, 0, 0));
+  // 7, 13 and 26 parts of 100 of white.
+  let steps = [tokens.raised, tokens.lifted, tokens.border];
+  assert_eq!(steps, [17, 33, 66].map(|grey| Color::rgb(grey, grey, grey)));
 }
 
 #[test]
 fn a_light_terminal_takes_the_dark_background_of_the_window() {
-  assert_eq!(Tokens::on(Some(Color::rgb(250, 250, 250))), Tokens::on(None));
+  let tokens = Tokens::on(Some(Color::rgb(250, 250, 250)));
+  assert_eq!([tokens.base, tokens.panel], [Color::rgb(10, 10, 10); 2]);
+}
+
+#[test]
+fn an_unreported_terminal_background_stays_transparent() {
+  let tokens = Tokens::on(None);
+  assert_eq!([tokens.base, tokens.panel], [Color::default_with(10, 10, 10); 2]);
 }
