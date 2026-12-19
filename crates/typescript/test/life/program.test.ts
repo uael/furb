@@ -186,7 +186,7 @@ test("a line that does not fail says nothing of an act that failed while its wor
   expect(hints([missing], 'read("a.md")')).toEqual(["There is no file at a.md"]);
 });
 
-test("an act of a verb of an extension stands on the line that calls that verb, and not on the line that defines it", () => {
+test("an act of a verb of a kit stands on the line that calls that verb, and not on the line that defines it", () => {
   const prompt = act("prompt1", "prompt", "chain1", "operator", 1, undefined, {
     words: ["str", "Go", "opus"],
   });

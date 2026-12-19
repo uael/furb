@@ -8,7 +8,7 @@ import type { State } from "./states.js";
  * - `rung`: a rung of a ladder, or a word that its caller wrote, with the first line of its word, the acts that it
  *   made, and what refused or ended it.
  * - `act`: an act on the chain that no rung of the chain made, such as a command of the operator.
- * - `ear`: the rungs in a row that an ear of the outside made on the chain, as the words of the extensions, with the
+ * - `ear`: the rungs in a row that an ear of the outside made on the chain, as the words of the kits, with the
  *   acts that they made.
  * - `tail`: the last lines that a command that runs printed, or that a model writes while it answers.
  * - `value`: what a prompt closed with.
@@ -150,7 +150,7 @@ function step(act: Act, depth: number, { chain, made, word, streams }: Reading) 
 }
 
 /** The line of the rungs in a row that one maker wrote on the chain with no word of its own, as the words of the
- * extensions and the setup of a chain. */
+ * kits and the setup of a chain. */
 function earLine(rungs: Act[], { made }: Reading): Line {
   const states = rungs.map((rung) => rung.state);
   return {

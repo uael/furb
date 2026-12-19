@@ -30,7 +30,7 @@ fn threads() -> Vec<String> {
     .collect()
 }
 
-/// A life with no model and no extension, on a directory of this test.
+/// A life with no model and no kit, on a directory of this test.
 fn opening(at: &Path) -> Opening {
   Opening {
     claude: Some(at.join("no-claude").display().to_string()),

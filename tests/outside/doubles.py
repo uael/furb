@@ -97,7 +97,7 @@ def booted(said: World, record: Sequence[tuple] = (), **ears: World) -> str:
 
 
 def life(live: Live, record: Path | None = None) -> str:
-  """A life on the World under test and on the ears of the crate, its provider among them, which enables no extension,
+  """A life on the World under test and on the ears of the crate, its provider among them, which enables no kit,
   so it is driven by the words a model would write."""
   return booted(live.hears(), live.opened(record, skills=False), **live.ears)
 

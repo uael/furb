@@ -53,7 +53,7 @@ body:
         - The Python package
         - The TypeScript package
         - The Rust crate
-        - The engine or an extension
+        - The engine or a kit
         - I do not know
   - type: input
     id: system

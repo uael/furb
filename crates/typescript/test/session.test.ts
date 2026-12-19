@@ -221,7 +221,7 @@ test("what a model writes streams into the session under its rung until its repl
     /** A turn of the request, of a role, which holds one text. */
     const turn = (role: string, text: unknown) =>
       expect.objectContaining({ role, content: [{ type: "text", text }] });
-    /** The word of an official extension, rung(read('<file>', HIDDEN)), and the turn of the rung that it made, which holds
+    /** The word of an official kit, rung(read('<file>', HIDDEN)), and the turn of the rung that it made, which holds
      * the code of the file alone, which that rung ran. */
     const loaded = (name: string) => [
       turn(
@@ -1075,11 +1075,11 @@ function tilded(path: string): string {
 }
 
 test("a session enables the skills of the configs, and a later session on its record runs them whatever it says", async () => {
-  const cwd = await mkdtemp(join(tmpdir(), "furb-extensions-"));
+  const cwd = await mkdtemp(join(tmpdir(), "furb-kits-"));
   const record = join(cwd, "life.jsonl");
   const config = join(cwd, "config");
   await writeFile(join(cwd, "CLAUDE.md"), "Use two spaces.\n");
-  /** The names of the extensions that the life of a session runs, which the root says it enabled. */
+  /** The names of the kits that the life of a session runs, which the root says it enabled. */
   const running = (session: Session) =>
     enabled(session.engine?.transcript({ on: ROOT }) ?? []).map(({ name }) => name);
   const first = new Session({ cwd, record, config });

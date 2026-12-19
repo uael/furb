@@ -35,6 +35,6 @@ body:
         - The Python package
         - The TypeScript package
         - The Rust crate
-        - The engine or an extension
+        - The engine or a kit
         - The documents
         - I do not know

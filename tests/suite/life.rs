@@ -88,7 +88,7 @@ fn a_life_that_enables_its_skills_at_an_open_opens_again_by_its_record_and_plays
   drop(enabling);
   let copied = Some(copy.display().to_string());
   let (mut again, _) = Opening { record: copied, ..opening(&at, true) }.boot::<String>([]).unwrap();
-  assert_eq!(read(&mut again), lived, "the replay holds the state of the life and its extensions");
+  assert_eq!(read(&mut again), lived, "the replay holds the state of the life and its kits");
 }
 
 #[test]
@@ -961,7 +961,7 @@ fn a_replay_of_work_shows_each_file_of_a_skill_as_the_rung_of_its_read_then_its_
   assert_eq!(
     enables.as_ref().as_int(),
     Some(5),
-    "each official extension that plays by default runs on the life of work"
+    "each official kit that plays by default runs on the life of work"
   );
   let unseeded = engine.word(UNSEEDED, vec![]).unwrap();
   assert_eq!(unseeded.as_ref().items().unwrap().len(), 0, "{}", unseeded.as_ref().py_repr());

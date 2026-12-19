@@ -361,7 +361,7 @@ impl Model {
 /// [`crate::world::files::tilded`] writes it, then the kits that the engine seeds the root
 /// with, each as `[name, file, life word, root alone]`, then the absolute home of the user, which
 /// a path under the home hides as `~`. A standing with no doctrine, or of a
-/// provider that advertises no extensions, gives none, and the engine seeds no root then. Each
+/// provider that advertises no kits, gives none, and the engine seeds no root then. Each
 /// model of the roster gives its class, and a model of the list of automatic work its place in that
 /// list, which the configs of the user, in the config directory, and of the project give, as
 /// [`configured`] reads them.

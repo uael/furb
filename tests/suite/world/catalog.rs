@@ -39,7 +39,7 @@ pub(super) fn configured(name: &str, providers: &Value) -> Yard {
   at
 }
 
-/// The opening of a life of the child in its yard, which enables no extension, since an extension
+/// The opening of a life of the child in its yard, which enables no kit, since a kit
 /// as naming asks a model of its own.
 pub(super) fn opened(at: &Path) -> Opening {
   Opening { skills: Some(false), ..opened::opening(at, false) }

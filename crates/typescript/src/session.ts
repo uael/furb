@@ -59,7 +59,7 @@ export interface SessionOptions {
   /** Ears of the host's own, which come before the ears of the session in the order the engine offers a question,
    * so each takes a question in their place, or wraps it. */
   ears?: Array<[string, Ear | NativeEar]>;
-  /** Whether the life enables at its start the extensions that the configs of the user and of the directory turn
+  /** Whether the life enables at its start the kits that the configs of the user and of the directory turn
    * on; true when unsaid. A life runs what its record enables either way. */
   skills?: boolean;
   /** The config directory of the user, in place of the one of this process. */
@@ -74,7 +74,7 @@ interface Saved {
 }
 
 /** One session: an engine, and the ears it hears by. The World is ears: the provider of models, and the files, the
- * commands, time, the store of the record and the extensions, which the crate opens every life on, and the console,
+ * commands, time, the store of the record and the kits, which the crate opens every life on, and the console,
  * which this package writes. The activity keeps every act for the host, and the changes keep every write. A fault
  * event tells what the life refused when the console said what an act came to, and that the life stopped, as an error
  * named Stopped, when a fault cut a run of its sandbox. */
@@ -148,7 +148,7 @@ export class Session extends EventEmitter {
   }
 
   /** The engine, opened on the record, on the ears of the host, then on the ears of the session, and then on the
-   * ears of the crate, the provider among them. An inspection keeps nothing, enables no extension, asks no model,
+   * ears of the crate, the provider among them. An inspection keeps nothing, enables no kit, asks no model,
    * and hears no ear that does work. */
   open(): Engine {
     if (this.engine) throw new Error("This session already owns an engine.");
@@ -365,7 +365,7 @@ export class Session extends EventEmitter {
   }
 
   /** The work of a chain cancelled: each prompt, rung, command and wait on it that is not done, with everything each
-   * made. A cancel of the chain itself would end every act on it, and an act that an extension started, such as the
+   * made. A cancel of the chain itself would end every act on it, and an act that a kit started, such as the
    * watcher of the memory, is no work of the chain and runs on. */
   interrupt(chain: string): void {
     for (const act of this.activity.acts.values())

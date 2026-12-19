@@ -329,7 +329,7 @@ impl Layers {
   }
 }
 
-/// The default of each key that the file of keys of the extension `name` gives, which holds when
+/// The default of each key that the file of keys of the kit `name` gives, which holds when
 /// no config gives the key.
 pub fn defaults(name: &str, text: &str) -> Result<Map<String, Value>, Error> {
   let keys: Keys =

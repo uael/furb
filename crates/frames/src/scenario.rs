@@ -996,13 +996,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("a", &[Act::Key("C-x"), Act::Key("?")], "Search a key"),
         step("c", &[Act::Key("Escape"), Act::Key("C-p")], "Search a thread"),
         // The wheel takes the choice to the last key, where a tall window shows each key already.
-        step("d", &[WHEEL_DOWN; 40], "▌The extensions, on or off"),
+        step("d", &[WHEEL_DOWN; 40], "▌The skills, on or off"),
         step("e", &[Act::Pointer { on: "The model of the input", button: 0 }], "Search a model"),
       ],
     }),
   },
   Scenario {
-    name: "23-extensions",
+    name: "23-kits",
     has: Has::Walk(Walk {
       sessions: &[],
       words: &[],

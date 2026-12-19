@@ -619,7 +619,7 @@ async def test_a_chain_with_no_source_whose_standing_names_a_doctrine_tells_its_
   bare = await chained("bare")
   assert heads(engine.turns(on=bare)) == ["chain()", "#rung1 debugged", "#read1", "#stand2", "#cd1", f"#{bare}"]
   # A root that a checkpoint carried holds no stand in its setup, so a chain with no source born of it plays its own
-  # stand and its own setup, which binds the extensions of every chain and no extension of the root alone.
+  # stand and its own setup, which binds the kits of every chain and no kit of the root alone.
   files, stands = TAUGHT_FILES, [*TAUGHT[:4], [*TAUGHT[4], LATE]]
   born(stands=stands, files=files)
   await settle()

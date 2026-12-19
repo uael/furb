@@ -124,7 +124,7 @@ fn the_keys_of_furb_come_first_with_their_defaults_and_each_object_with_its_name
 
 #[test]
 fn a_skill_adds_the_keys_of_its_schema_under_its_name() {
-  let (at, layers) = place("extension");
+  let (at, layers) = place("kit");
   let keys = json!({"properties": {
     "folder": {"type": "string", "default": "notes", "description": "Where notes go."},
     "mode": {"type": "string", "enum": ["a", "b"]},

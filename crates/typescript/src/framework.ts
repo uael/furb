@@ -16,7 +16,7 @@ export interface LifeOptions {
   directory?: string;
   /** The claude command line to run, in place of the one that `FURB_CLAUDE_BIN` names or this machine holds. */
   claude?: string;
-  /** Whether the life enables the extensions that the configs turn on; true when unsaid. */
+  /** Whether the life enables the kits that the configs turn on; true when unsaid. */
   skills?: boolean;
 }
 

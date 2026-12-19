@@ -216,7 +216,7 @@ const OFFICIAL: [(&str, &str, &str, Option<&str>); 9] = [
 /// The word by which a door puts a ceiling on a chain: it loads the official kit `grant`,
 /// which the engine does not hold, then makes the grant, in dollars, in a share of the window, or
 /// both. The kit defines `grant` in a rung that it plays after this word, so the word makes
-/// the grant in a rung of its own, which runs after that one. A life that runs no extension
+/// the grant in a rung of its own, which runs after that one. A life that runs no kit
 /// `skills` cannot load it, so the word raises there.
 pub fn granted(usd: Option<f64>, share: Option<f64>) -> String {
   let python = |one: Option<f64>| one.map_or_else(|| "None".to_owned(), |one| format!("{one:?}"));
@@ -430,7 +430,7 @@ pub fn official() -> Vec<Skill> {
   reason = "the manifests are files of the build, which `the_crate_holds_each_official_skill` reads whole"
 )]
 fn officials(places: &Places) -> Vec<Skill> {
-  let whole = "an official extension is whole";
+  let whole = "an official kit is whole";
   OFFICIAL
     .iter()
     .map(|(manifest, word, ..)| {
@@ -446,7 +446,7 @@ pub(crate) fn manifests() -> impl Iterator<Item = &'static str> {
   OFFICIAL.iter().map(|one| one.0)
 }
 
-/// Each file that the crate carries of the official extension of a name, by its name in the folder
+/// Each file that the crate carries of the official kit of a name, by its name in the folder
 /// of that kit: its manifest, its word, its interface, its keys and the program of its
 /// process.
 pub(crate) fn shipped(name: &str) -> Option<Vec<(String, &'static str)>> {
@@ -988,7 +988,7 @@ impl Offered {
 }
 
 impl Told {
-  /// Whether the life runs the extension of a name.
+  /// Whether the life runs the kit of a name.
   fn runs(&self, name: &str) -> bool {
     self.enabled.iter().any(|one| one.name == name)
   }

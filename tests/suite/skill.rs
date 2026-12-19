@@ -27,7 +27,7 @@ use furb::{
 
 /// A directory of its own for one test, and empty.
 fn place(name: &str) -> Yard {
-  Yard::new(format!("furb-extension-{name}-{}", process::id()))
+  Yard::new(format!("furb-kit-{name}-{}", process::id()))
 }
 
 /// A folder of a kit: its manifest and the file of its word.
@@ -201,7 +201,7 @@ fn a_config_that_is_not_of_the_form_is_refused_with_its_path() {
   };
   let refused = |text: &str| read(text).unwrap_err().message();
   let shown = file.display();
-  assert_eq!(read(r#"{"theme": "dark"}"#).unwrap().0.len(), 5, "a config may name no extension");
+  assert_eq!(read(r#"{"theme": "dark"}"#).unwrap().0.len(), 5, "a config may name no kit");
   assert_eq!(refused("[]"), format!("A config is a map, whose skills is a map: {shown}"));
   assert_eq!(
     refused(r#"{"skills": []}"#),
@@ -422,7 +422,7 @@ fn a_chain_takes_each_skill_at_its_birth_and_a_later_life_plays_the_same_rungs_a
   assert_eq!(
     rungs(&mut engine, &["chain1", "chain2", "chain3"]),
     expected,
-    "a later life plays the same rungs again, and a new extension after them"
+    "a later life plays the same rungs again, and a new kit after them"
   );
 }
 
@@ -455,7 +455,7 @@ fn a_chain_that_a_jump_makes_takes_no_skill_again_and_a_new_skill_plays_on_it_on
   assert_eq!(
     played(&mut engine),
     [("rung1".to_owned(), full), ("rung4".to_owned(), "o = 1".to_owned())],
-    "a later life plays a new extension once, on the chain that the root went on as"
+    "a later life plays a new kit once, on the chain that the root went on as"
   );
 }
 
@@ -982,7 +982,7 @@ fn a_write_of_the_life_in_the_folder_of_a_skill_that_a_config_turns_on_reloads_i
   engine
     .write(&Text::new(other, "X = 1\n"), verbs::Write { on: Some("chain1".to_owned()) })
     .unwrap();
-  assert_eq!(enables(&at).len(), 2, "a write outside the folder of an extension reloads nothing");
+  assert_eq!(enables(&at).len(), 2, "a write outside the folder of a kit reloads nothing");
 }
 
 #[test]

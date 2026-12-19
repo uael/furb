@@ -43,7 +43,7 @@ const followed = new Set(["bash", "read", "write", "prompt", "chain", "wait", "r
 /** How many lines that a command prints its line shows while it runs. */
 export const OUTPUT_LINES = 5;
 
-/** The pattern of the calls of the verbs that make an act and of the verbs of extensions that it is given, made once
+/** The pattern of the calls of the verbs that make an act and of the verbs of kits that it is given, made once
  * for each set of those verbs. */
 const patterns = new Map<string, RegExp>();
 function callsOf(extra: string): RegExp {

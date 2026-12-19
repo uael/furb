@@ -288,7 +288,7 @@ fn a_life_is_opened_on_the_record_it_is_given_and_resumed_from_it() {
     "turns reads a record it is given"
   );
   let elsewhere = yard.at.join("elsewhere");
-  fs::create_dir_all(&elsewhere).expect("another directory, whose configs turn the extensions on");
+  fs::create_dir_all(&elsewhere).expect("another directory, whose configs turn the kits on");
   let mut turns = yard.furb(&["turns", "--record"]);
   turns.arg(yard.record()).arg("--cwd").arg(&elsewhere);
   let said = printed(turns, "");
@@ -296,7 +296,7 @@ fn a_life_is_opened_on_the_record_it_is_given_and_resumed_from_it() {
     said.contains("#rung5 debugged\nrung5_debug = 'k=3'"),
     "the turns of a record run every word again: {said}"
   );
-  assert!(!said.contains("remember()"), "an inspection enables no extension: {said}");
+  assert!(!said.contains("remember()"), "an inspection enables no kit: {said}");
   assert_eq!(fs::read(yard.record()).expect("the record"), before, "an inspection keeps nothing");
 }
 
@@ -493,7 +493,7 @@ fn a_life_runs_the_skills_that_its_record_enables_and_those_that_the_configs_tur
   fs::write(&skill, "---\nname: brew\ndescription: Make tea.\n---\n").expect("a skill");
   fs::write(yard.at.join("CLAUDE.md"), "Use two spaces.\n").expect("a memory file");
   let every = "catchup: catchup()\nmemory: await recall()\nskills: await listed()\ncompaction: compacted(); fitted()\n";
-  assert_eq!(printed(yard.furb(&["skills"]), ""), every, "the official extensions are on");
+  assert_eq!(printed(yard.furb(&["skills"]), ""), every, "the official kits are on");
   let path = printed(yard.kept(&["run", "close((await skill('brew')).path)"]), "");
   // The World writes a path under the home of the user with ~ in place of the home.
   let home = env::home_dir().filter(|home| home.parent().is_some());
@@ -641,7 +641,7 @@ fn a_prompt_the_record_already_holds_is_taken_up_and_never_asked_again() {
   // The root reads its setup first, which holds nothing of its stand, then stands (446827a9a).
   assert!(
     said.starts_with("[user] chain()\n[assistant] debug(t\"{standing()[4]=}\")\n[user] #rung"),
-    "the turn of the extensions of the root comes first: {said}"
+    "the turn of the kits of the root comes first: {said}"
   );
   let order = [
     "\n[assistant] read('",
