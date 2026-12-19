@@ -13,7 +13,7 @@ Give the audit a record and its sha256, as the person who made the record gives 
 
 1. Hashes the record, and stops when the hash is not the one that you gave. So you read the record that its maker
    gave, to the last byte.
-2. Opens a life that only inspects a copy of the record. That life keeps nothing, enables no new extension, and asks
+2. Opens a life that only inspects a copy of the record. That life keeps nothing, enables no new kit, and asks
    no model. The files, the commands, time and the web are silent in it, so it runs no command, touches no file, and
    reaches no network.
 3. Lets furb make the life again from the record, from its first entry. The engine runs each word of the record again,

@@ -17,7 +17,7 @@ PY = Path(engine.__file__)
 PYI = PY.with_suffix(".pyi")
 TESTS = PYI.parents[2] / "tests"
 SKILLS = TESTS.parent / ".agents" / "skills"
-# The contract of the engine, the contract of its checkpointer and the contract of each extension, official or of the
+# The contract of the engine, the contract of its checkpointer and the contract of each kit, official or of the
 # project, each with the folder of its suite.
 PROJECT = TESTS.parent / ".furb" / "skills"
 CONTRACTS = {
@@ -258,7 +258,7 @@ def of_furb(statement: ast.stmt) -> bool:
 
 
 def test_the_word_of_a_skill_is_its_file_less_its_imports_of_furb() -> None:
-  """The word that a chain runs is the program of the file of the extension, which ruff and ty read."""
+  """The word that a chain runs is the program of the file of the kit, which ruff and ty read."""
   for one in _monty.official():
     name, word = one["name"], one["word"]
     body = ast.parse((SKILLS / name / f"{name}.py").read_text(encoding="utf-8")).body

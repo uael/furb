@@ -6,7 +6,7 @@
 //! message through the daemon, as a window says it, and opens no life; with `--hold`, it first
 //! opens the life in the daemon, pinned by the name of a task, so the life runs on with no window
 //! until `end` ends it. Every life runs on the
-//! engine of the crate, on the ears of the World that the crate writes, the extensions among
+//! engine of the crate, on the ears of the World that the crate writes, the kits among
 //! them, and on the provider of the model of its default actor and of the models that `--roster`
 //! names, or of every model that the catalog of the crate offers when `--roster` names none.
 

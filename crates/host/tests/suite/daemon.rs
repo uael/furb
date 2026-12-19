@@ -1243,7 +1243,7 @@ async fn a_window_of_a_life_born_again_hears_each_fact_of_the_life_once() {
   later.ran(&life, "y = 1").await;
   let facts_of = |window: &Window| -> Vec<Value> {
     let facts = window.pushed.iter().filter_map(|frame| match event_of(frame) {
-      // The extensions teach when they load, which a birth may do after the rung that the test
+      // The kits teach when they load, which a birth may do after the rung that the test
       // runs, so the test counts none of their facts.
       Some(Event::Fact(fact)) if fact[0] != "keep" && fact[2] != "extensions" => Some(fact.clone()),
       _ => None,

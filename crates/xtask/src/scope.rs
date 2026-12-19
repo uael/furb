@@ -32,7 +32,7 @@ enum Kind {
   /// of main, 19 of 125 commits touched them, and 6 of them touched no other path that runs the
   /// jobs on macOS and on Windows.
   Logic,
-  /// The extensions of the project and the config that enables them, which the suite of python
+  /// The kits of the project and the config that enables them, which the suite of python
   /// reads on Linux alone: its suite in .furb/skills checks each word as a chain plays it.
   Project,
   /// A path that only the suite of python reads.

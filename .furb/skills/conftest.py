@@ -1,4 +1,4 @@
-"""The conftest of the suites of the extensions of the project: no test sees a variable of git that a commit sets, and a
+"""The conftest of the suites of the kits of the project: no test sees a variable of git that a commit sets, and a
 test runs on the engine that engine_of names, pulling is a Bench that plays pr in a folder with the template, title.py
 and the config of release-please of the repository, and laning is a Lane that plays the kit of the lane in a git tree."""
 

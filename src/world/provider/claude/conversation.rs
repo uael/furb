@@ -793,7 +793,7 @@ fn pinned(command: &mut process::Command) {
 
 /// The blocks of a message with the block before the turn `stand()` in a conversation marked for
 /// the cache: the turns before the stand hold no directory, roster or actor, so every chain of
-/// every record on the same engine, doctrine and extensions shares them, and the first turn of each
+/// every record on the same engine, doctrine and kits shares them, and the first turn of each
 /// later chain and each later record reads them. The mark lives as long as the marks of the command
 /// line, as [`lasting`] says, and a conversation marks one block at most, as the command line marks
 /// three of the four that a request takes: its own prompt, the system prompt and the end of the

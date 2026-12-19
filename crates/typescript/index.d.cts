@@ -26,9 +26,9 @@ export declare class Engine {
    */
   static boot(record: unknown[], ears: Array<[string, Generator<unknown, unknown, unknown> | NativeEar]>): Engine
   /**
-   * A life opened as every host of the crate opens one: on its record, on these ears of the host, each a generator
-   * of JavaScript or an ear of the crate, and then on the ears of the crate and of the extensions. A life whose
-   * record drifted is refused.
+   * A life opened as every host of the crate opens one: on its record, on these ears of the host,
+   * each a generator of JavaScript or an ear of the crate, and then on the ears of the crate and
+   * of the kits. A life whose record drifted is refused.
    */
   static open(ears: Array<[string, Generator<unknown, unknown, unknown> | NativeEar]>, opening: Opening): Engine
   /** The record the life opened on, which the journal said again whole before boot returned. */
@@ -266,7 +266,7 @@ export interface CodexAuthInfo {
 }
 
 /**
- * The config directory of the user for this process, where the configs and the extensions of the
+ * The config directory of the user for this process, where the configs and the kits of the
  * user stand.
  */
 export declare function configDirectory(): string
@@ -443,22 +443,22 @@ export declare function official(): Array<Skill>
 export declare function onConsoleEnd(callback: (event: "break" | "close" | "logoff" | "shutdown") => void): void
 
 /**
- * The record a life opens on, and the ears of the crate that it hears after the ears of the host, as every host
- * of the crate opens a life: the provider, the extensions, each official extension, the files, the commands, time,
- * and the store of the record when the life keeps.
+ * The record a life opens on, and the ears of the crate that it hears after the ears of the host,
+ * as every host of the crate opens a life: the provider, the kits, each official kit, the files,
+ * the commands, time, and the store of the record when the life keeps.
  */
 export declare function opened(opening?: Opening | undefined | null): [unknown[], Array<[string, NativeEar]>]
 
 /**
- * What a life is opened on, which every host gives the same: the directory it stands on, the record it opens on and
- * whether it keeps what it says there, whether it does work or only inspects its record, whether it enables the
- * extensions that the configs turn on, the config directory of the user, and what its provider offers. Each part
- * that is unsaid takes the default it names.
+ * What a life is opened on, which every host gives the same: the directory it stands on, the
+ * record it opens on and whether it keeps what it says there, whether it does work or only
+ * inspects its record, whether it enables the kits that the configs turn on, the config directory
+ * of the user, and what its provider offers. Each part that is unsaid takes the default it names.
  */
 export interface Opening {
   /**
    * The directory the life stands on, which each chain stands in until it goes elsewhere, and whose config turns
-   * extensions on.
+   * kits on.
    */
   directory: string
   /** The record the life opens on; none when unsaid. */
@@ -471,19 +471,19 @@ export interface Opening {
   keeps?: boolean
   /**
    * Whether the life only inspects its record; false when unsaid. Such a life keeps nothing,
-   * enables no new extension, asks no model and says no new stand, so its standing is the one its
+   * enables no new kit, asks no model and says no new stand, so its standing is the one its
    * record holds, and the ears that do work, the files, the commands and time, are silent under
    * their names, so it runs no command and touches no file.
    */
   inspecting?: boolean
   /**
-   * Whether the life enables at its tip the extensions that the configs turn on; true when unsaid. A life runs what
-   * its record enables either way.
+   * Whether the life enables at its tip the kits that the configs turn on; true when unsaid. A
+   * life runs what its record enables either way.
    */
   skills?: boolean
   /**
-   * The config directory of the user, which the configs and the official extensions read; the one of this process
-   * when unsaid.
+   * The config directory of the user, which the configs and the official kits read; the one of
+   * this process when unsaid.
    */
   config?: string
   /**
@@ -589,7 +589,7 @@ export declare function restated(acts: Array<import("./dist/protocol.js").Act>):
  * record, and else those that the record kept, with the chains, the rungs, the runs and the dones
  * that they name. A line of the file that does not start with `[`, and a line `["keep", "", n]`,
  * holds no fact. The name of the session is the one that the operator said last on the root,
- * which wins, else the one that the extension naming gave, and `said` is the one that the
+ * which wins, else the one that the kit naming gave, and `said` is the one that the
  * operator said alone; an empty name takes the default name again.
  */
 export declare function retold(path: string): { made: string | null; engine: string; logged: boolean; file: string; name: string | null; said: string | null }
@@ -635,9 +635,9 @@ export declare function shell(): string
  * writes a path for a
  * model, which each chain reads as a turn of its setup, and which is empty when no file stands for
  * the word. An
- * extension that plays on the root alone plays on no other chain but one whose source had it,
+ * kit that plays on the root alone plays on no other chain but one whose source had it,
  * since that chain makes
- * the rung of its source again; any other extension plays on every chain.
+ * the rung of its source again; any other kit plays on every chain.
  */
 export interface Skill {
   name: string
@@ -647,7 +647,10 @@ export interface Skill {
   file: string
 }
 
-/** The ear of the skills extension, which finds skills in the folders of a chain and in the config directory. */
+/**
+ * The ear of the skills kit, which finds skills in the folders of a chain and in the config
+ * directory.
+ */
 export declare function skills(config: string): NativeEar
 
 /**

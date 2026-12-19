@@ -1,6 +1,6 @@
 //! The name of a session, folded from the acts of its root: the value of the last `rename_session`
 //! that is done, which the operator said and which may be empty to take the default name again,
-//! else the value of the last `name_session` that is done with a name, which the extension naming
+//! else the value of the last `name_session` that is done with a name, which the kit naming
 //! gave.
 
 use std::collections::HashMap;
@@ -17,11 +17,11 @@ const ROOT: &str = "chain1";
 
 /// The kind of the act by which the operator names a session.
 const RENAME: &str = "rename_session";
-/// The kind of the act by which the extension naming names a session.
+/// The kind of the act by which the kit naming names a session.
 pub const NAME: &str = "name_session";
 
 /// The name that a session has, from the acts of its root as they come: the name that the operator
-/// said and the name that the extension naming gave, each the last of its kind by the place that
+/// said and the name that the kit naming gave, each the last of its kind by the place that
 /// its act began.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Named {
@@ -35,7 +35,7 @@ pub struct Named {
 }
 
 impl Named {
-  /// The name of the session: the one that the operator said, else the one that the extension gave,
+  /// The name of the session: the one that the operator said, else the one that the kit gave,
   /// and nothing when the root holds neither. An empty name says that the operator took the default
   /// name again.
   pub fn name(&self) -> Option<&str> {
@@ -47,7 +47,7 @@ impl Named {
     self.said.as_ref().map(|one| one.1.as_str())
   }
 
-  /// The name that the extension naming gave last.
+  /// The name that the kit naming gave last.
   pub fn given(&self) -> Option<&str> {
     self.given.as_ref().map(|one| one.1.as_str())
   }

@@ -5,8 +5,8 @@
 //! the catalog cannot read stays on no disk: the writer puts its file back as it was.
 //!
 //! A schema names the keys, as the settings of VS Code do: furb names the keys that it reads, and
-//! each extension that the configs turn on adds the keys of the file that its manifest names under
-//! `furb-config`, each under the name of the extension. The writer refuses a value that the
+//! each kit that the configs turn on adds the keys of the file that its manifest names under
+//! `furb-config`, each under the name of the kit. The writer refuses a value that the
 //! property of its key does not take, and keeps each key that no schema names as it is.
 
 use std::{
@@ -36,13 +36,13 @@ use crate::{
 
 const LAYERS: [Layer; 3] = [Layer::User, Layer::Project, Layer::Local];
 
-/// The keys of the file that the manifest of an extension names under `furb-config`.
+/// The keys of the file that the manifest of a kit names under `furb-config`.
 #[derive(Deserialize)]
 struct Keys {
   properties: IndexMap<String, Property>,
 }
 
-/// A key that a schema names, with its property and the extension that names it.
+/// A key that a schema names, with its property and the kit that names it.
 struct Named {
   key: Vec<String>,
   property: Property,
@@ -107,7 +107,7 @@ fn own() -> Vec<Named> {
        translate to write in English.",
     ),
     one(PROVIDERS, Kind::Object, json!({}), "The providers of models, each by its name."),
-    // A person turns an extension on or off for this machine, in the local config of the project,
+    // A person turns a kit on or off for this machine, in the local config of the project,
     // which git does not keep.
     local(one(
       skill::KEY,
@@ -120,7 +120,7 @@ fn own() -> Vec<Named> {
 
 /// The kind of the fact that a life says at each change of a key of its configs through the
 /// protocol: the key, and the value that wins for it after the change. A change of `skills` that
-/// turns an extension on plays it at once, as a write of a config of the project does.
+/// turns a kit on plays it at once, as a write of a config of the project does.
 pub const CONFIGURED: &str = "configured";
 
 /// A key of a layer set to a value, or taken out when the value is none. A change that names no
@@ -186,7 +186,7 @@ impl Layers {
     Self { claude: bin, ..self }
   }
 
-  /// The places of the extensions that these configs turn on: the config directory of their user,
+  /// The places of the kits that these configs turn on: the config directory of their user,
   /// and the home of this process.
   pub fn places(&self) -> Places {
     Places::under(self.user.clone())
@@ -252,10 +252,10 @@ impl Layers {
     Ok(won)
   }
 
-  /// Each key that a schema names: the keys of furb, then the keys that each extension that the
+  /// Each key that a schema names: the keys of furb, then the keys that each kit that the
   /// configs turn on adds under its name, in the order a life runs them. A file of keys that is no
-  /// schema names no key, so the configs stay readable and a config can turn its extension off,
-  /// and the read of `settings://` and the name of that extension says why. An extension that
+  /// schema names no key, so the configs stay readable and a config can turn its kit off,
+  /// and the read of `settings://` and the name of that kit says why. A kit that
   /// takes the name of a key of furb plays not, as [`skill::load`] says, and names no key.
   fn schema(&self) -> Result<Vec<Named>, Error> {
     let places = self.places();
@@ -275,7 +275,7 @@ impl Layers {
   }
 
   /// The value of each key of the configs as one object, as a word reads it: each key of furb,
-  /// and each extension by its name with the object of its keys, each with the value that wins
+  /// and each kit by its name with the object of its keys, each with the value that wins
   /// for it, or the default of its property when no layer gives it.
   pub fn values(&self) -> Result<Map<String, Value>, Error> {
     let mut out = Map::new();

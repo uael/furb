@@ -30,8 +30,8 @@ record, ears = _monty.opened(directory=".", record="life.jsonl", actor="anthropi
 root = engine.boot(record, world=world, **dict(ears))
 ```
 
-The ears of the crate are the provider of the models, the extensions, the ear of each official extension, the files, the
-commands, time, and the store and the log when the life keeps its record. The extensions enable at the start what the
+The ears of the crate are the provider of the models, the kits, the ear of each official kit, the files, the
+commands, time, and the store and the log when the life keeps its record. The kits enable at the start what the
 configs of the user and of the directory turn on, unless `skills=False`. Each ear is a `NativeEar`, which
 `furb_monty.engine.boot` takes beside the generators of this interpreter, and which the engine of this interpreter,
 `furb.python`, steps as a generator of its own.
@@ -61,14 +61,14 @@ deletes the record.
 - `models(claude)` gives the models that the catalog of this machine offers, `model(name)` one model by its name, and
   `levels()` the levels of effort.
 - `files(scratch, config)`, `bash(scratch)`, `time()`, `played(given)` and `skills(config)`
-  give the ears one by one, as the suite of each extension boots them. `store(path)` gives the record that a path
+  give the ears one by one, as the suite of each kit boots them. `store(path)` gives the record that a path
   holds and the ear of its store, and `official()` gives the official skills, which `played` takes. The files
   and the commands share the scratch directory that the host names, which a word reads as `scratch://` and a command
   as `$TMPDIR`.
 - `answered(shape, line)` reads a line of the operator as a value of one of the `shapes()`, by the rules that every
   console of the crate reads a line by.
 - `_monty.SYSTEM` is the system prompt of every model: the engine, minified with its program kept as it is.
-- `setup()` says what a first run checks of each place of the models, `enabled(root)` the extensions that a record
+- `setup()` says what a first run checks of each place of the models, `enabled(root)` the kits that a record
   enabled, and `kept(path)` the entries of a record.
   `furb_monty/_monty.pyi` gives each other name, with its types.
 

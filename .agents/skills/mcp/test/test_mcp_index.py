@@ -1,4 +1,4 @@
-"""mcp_index, the index of the servers, which the life word of the extension starts."""
+"""mcp_index, the index of the servers, which the life word of the kit starts."""
 
 from pathlib import Path
 
@@ -98,7 +98,7 @@ async def test_a_cancel_over_it_ends_it_and_a_pause_over_it_holds_it_until_the_w
 async def test_the_life_word_starts_the_index_and_returns_so_no_ask_waits_on_a_world_that_answers_late(
   tmp_path: Path,
 ) -> None:
-  """The life word of the extension is mcp_index(), which starts the index and returns, so no ask of a chain waits on a World that answers late, and what the index tells reaches the chain as a fact after the setup."""
+  """The life word of the kit is mcp_index(), which starts the index and returns, so no ask of a chain waits on a World that answers late, and what the index tells reaches the chain as a fact after the setup."""
   heard: list[tuple] = []
 
   def late(_: str):

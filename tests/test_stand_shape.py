@@ -73,7 +73,7 @@ async def test_a_change_of_the_world_between_two_lives_enters_the_transcript_of_
 
 
 async def test_the_world_answers_a_stand_with_the_roster_the_directory_and_the_actor() -> None:
-  """The World answers a stand with the roster, the directory, the actor, the path of the doctrine and the extensions."""
+  """The World answers a stand with the roster, the directory, the actor, the path of the doctrine and the kits."""
   doctrine = "/w/.furb/DOCTRINE.md"
   sand, log, _ = born(stands=[*STANDS, doctrine, []], files={doctrine: "Look first.\n"})
   asked = said(log, "stand")[0]

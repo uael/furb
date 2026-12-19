@@ -30,7 +30,7 @@ touches before you derive the design.
 
 This is step 2 of the ladder of `ponytail` in furb. Before you write code, find the mechanism of furb that does the
 nearest thing: the engine `src/furb/engine.py` and its contract `src/furb/engine.pyi`, the Kernel
-`src/furb/kernel.py`, the World in `src/world/`, an extension or a skill. Read it, and name it in your design note or
+`src/furb/kernel.py`, the World in `src/world/`, a kit or a skill. Read it, and name it in your design note or
 your pull request. When no mechanism fits, say why.
 
 ## 2. No shortcut, no deferral

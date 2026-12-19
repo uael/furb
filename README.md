@@ -74,7 +74,7 @@ provider that [models.dev](https://models.dev) lists, or a model on your own mac
 
 **Make it yours.** A skill or a script becomes Python that furb runs: a kit. A kit can run a process of its own, in
 Python or TypeScript, and add its own parts to the window, live, while you work.
-[Extensions](https://github.com/uael/furb/blob/main/docs/skills.md) says how they work.
+[Kits](https://github.com/uael/furb/blob/main/docs/skills.md) says how they work.
 
 **Many things at once.** Each thread of each session of the machine stands in one list, with what works now and what
 waits for you first. You can pause, cancel or steer any work while it runs, and a chain that waits for you does not
@@ -165,7 +165,7 @@ same program in TypeScript and in Rust, and four more.
 | Choose a model, or use a local one | [Models](https://github.com/uael/furb/blob/main/docs/models.md) |
 | Use furb from a program | [The examples](https://github.com/uael/furb/blob/main/docs/examples/README.md), [Python](https://github.com/uael/furb/blob/main/crates/python/README.md), [TypeScript](https://github.com/uael/furb/blob/main/crates/typescript/README.md) |
 | Use the command line | [The command line](https://github.com/uael/furb/blob/main/crates/cli/README.md), and [its protocol](https://github.com/uael/furb/blob/main/docs/protocol.md) |
-| Extend furb | [Extensions](https://github.com/uael/furb/blob/main/docs/skills.md) |
+| Extend furb | [Kits](https://github.com/uael/furb/blob/main/docs/skills.md) |
 | See what may come | [Ideas for later](https://github.com/uael/furb/blob/main/docs/ideas.md) |
 | Check a record that someone gave you | [The audit](https://github.com/uael/furb/blob/main/docs/audit.md) |
 | Know what a release keeps | [The promise](https://github.com/uael/furb/blob/main/docs/promise.md): within a major, each life opens and resumes with no drift, from 1.0.0 |

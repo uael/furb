@@ -135,7 +135,7 @@ async def test_a_later_life_tells_what_the_record_holds(tmp_path: Path) -> None:
 async def test_at_a_stand_the_catch_up_of_the_chain_tells_what_changed_in_each_memory_file_of_the_chain(
   tmp_path: Path,
 ) -> None:
-  """At a stand the catch-up that the extension catchup makes before remember tells what changed in each memory file that a read on the chain gave, the reads of memory among them, so remember tells at a stand only a memory file that is new to the chain, since memory leaves out the content that the catch-up read."""
+  """At a stand the catch-up that the kit catchup makes before remember tells what changed in each memory file that a read on the chain gave, the reads of memory among them, so remember tells at a stand only a memory file that is new to the chain, since memory leaves out the content that the catch-up read."""
   top = noted(tmp_path / "work", "one\ntwo\n")
   _, root = extended("memory", tmp_path, lives=True, also=("catchup",))
   assert recalled(root, tmp_path) == [memorized(top, "one\ntwo\n")]

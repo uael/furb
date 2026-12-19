@@ -279,7 +279,7 @@ const INPUT: &[Bound] = &[
     &[&led('.')],
   ),
   bound(Does::Settings, "the settings of the session", Some("config"), &[&led(',')]),
-  bound(Does::Skills, "the extensions, on or off", Some("extensions"), &[&led('x')]),
+  bound(Does::Skills, "the skills, on or off", Some("skills"), &[&led('x')]),
   bound(
     Does::Take,
     "take the grey rest of what you sent",

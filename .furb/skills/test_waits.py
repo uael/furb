@@ -1,4 +1,4 @@
-"""Each word of the extensions of the project names an act in each wait, since the engine refuses a wait of no act."""
+"""Each word of the kits of the project names an act in each wait, since the engine refuses a wait of no act."""
 
 import ast
 from pathlib import Path

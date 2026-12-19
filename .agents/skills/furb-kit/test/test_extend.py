@@ -1,4 +1,4 @@
-"""extend, a word kept as an extension of the project."""
+"""extend, a word kept as a kit of the project."""
 
 import json
 from collections.abc import Generator
@@ -12,7 +12,7 @@ from skills.conftest import extended, tilded
 
 @dataclass
 class Disk(Sand):
-  """A World of the suite that leaves each write to the files of the machine, so the ear of the extensions reads
+  """A World of the suite that leaves each write to the files of the machine, so the ear of the kits reads
   what a write put on the disk."""
 
   def hear(self, a: tuple) -> Generator[tuple | None, tuple]:
@@ -29,7 +29,7 @@ G = "def g() -> int:\n  return 2"
 
 
 async def test_extend_writes_the_words_of_the_rungs_it_names(tmp_path: Path) -> None:
-  """extend writes the words of the rungs it names, in order, as the program of the chain holds them, with a blank line between two, after the word that the file holds, as the word of the extension of that name in .furb/skills/<name>, with its manifest SKILL.md, whose metadata names that word under furb-word and which keeps each other line that it holds, and gives the word as it landed."""
+  """extend writes the words of the rungs it names, in order, as the program of the chain holds them, with a blank line between two, after the word that the file holds, as the word of the kit of that name in .furb/skills/<name>, with its manifest SKILL.md, whose metadata names that word under furb-word and which keeps each other line that it holds, and gives the word as it landed."""
   _, root = extended("furb-kit", tmp_path, lives=True, sand=Disk())
   f, g = engine.rung(F, on=root), engine.rung(G, on=root)
   await g
@@ -50,7 +50,7 @@ async def test_extend_writes_the_words_of_the_rungs_it_names(tmp_path: Path) -> 
 
 
 async def test_extend_turns_the_skill_on_in_the_config_of_the_project(tmp_path: Path) -> None:
-  """extend turns the extension on in .furb/config.json with the path of its folder from the folder of that config, and keeps every other entry of the config."""
+  """extend turns the kit on in .furb/config.json with the path of its folder from the folder of that config, and keeps every other entry of the config."""
   (tmp_path / "work" / ".furb").mkdir(parents=True)
   (config := tmp_path / "work" / ".furb" / "config.json").write_text(
     '{"skills": {"memory": false}, "x": 1}', encoding="utf-8", newline=""
@@ -62,7 +62,7 @@ async def test_extend_turns_the_skill_on_in_the_config_of_the_project(tmp_path: 
 
 
 async def test_a_write_of_the_config_of_the_project_enables_what_it_turns_on(tmp_path: Path) -> None:
-  """When a write of the config of the project lands, the World enables each extension that it turns on by its path and that the life does not run, so it plays as a rung on every chain there is and on each chain at its birth, and the record keeps the fact for every later life."""
+  """When a write of the config of the project lands, the World enables each kit that it turns on by its path and that the life does not run, so it plays as a rung on every chain there is and on each chain at its birth, and the record keeps the fact for every later life."""
   sand, root = extended("furb-kit", tmp_path, lives=True, sand=Disk())
   there = engine.chain("there")
   await settle()
@@ -80,7 +80,7 @@ async def test_a_write_of_the_config_of_the_project_enables_what_it_turns_on(tmp
 
 
 async def test_a_write_again_of_a_skill_that_the_life_runs_reloads_its_definitions(tmp_path: Path) -> None:
-  """When extend writes again the word of an extension that the life runs, the World enables it again with the new word, and each chain plays the definitions of that word alone, so a function and a name in capitals take their new value and every other name keeps its value."""
+  """When extend writes again the word of a kit that the life runs, the World enables it again with the new word, and each chain plays the definitions of that word alone, so a function and a name in capitals take their new value and every other name keeps its value."""
   sand, root = extended("furb-kit", tmp_path, lives=True, sand=Disk())
   there = engine.chain("there")
   await settle()
@@ -101,7 +101,7 @@ async def test_a_write_again_of_a_skill_that_the_life_runs_reloads_its_definitio
 
 
 async def test_extend_with_session_keeps_the_kit_in_the_record_alone(tmp_path: Path) -> None:
-  """extend with session keeps the kit in the record alone: it writes no file, says the fact enable of the root with the word, so each chain plays it as an extension, and gives the word at session://<name>/<name>.py."""
+  """extend with session keeps the kit in the record alone: it writes no file, says the fact enable of the root with the word, so each chain plays it as a kit, and gives the word at session://<name>/<name>.py."""
   _, root = extended("furb-kit", tmp_path, lives=True, sand=Disk())
   f = engine.rung(F, on=root)
   await f

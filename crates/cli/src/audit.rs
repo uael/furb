@@ -81,7 +81,7 @@ fn checked(
   told["entries"] = json!(facts.len());
   told["acts"] =
     json!(facts.iter().filter(|fact| question(&word(fact, 0), &word(fact, 1))).count());
-  // The life keeps nothing, enables no new extension and offers no model, and the World is silent
+  // The life keeps nothing, enables no new kit and offers no model, and the World is silent
   // in it, so it runs no command, touches no file and reaches no network. It opens by the record,
   // so each engine of the record replays the segment that it made, and makes each act of it again.
   let opening = Opening {

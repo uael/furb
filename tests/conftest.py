@@ -36,7 +36,7 @@ from furb_monty import _monty
 
 CONFIG = Path(tempfile.mkdtemp(prefix="furb-config-"))
 """CONFIG is the config directory of the user that every test reads, empty, which `FURB_CONFIG_DIR` names for this
-process and each process that it starts: a provider, an extension or a memory file in the config directory of the
+process and each process that it starts: a provider, a kit or a memory file in the config directory of the
 machine changes no test. A test that needs a config of the user writes it in a directory of its own."""
 os.environ["FURB_CONFIG_DIR"] = str(CONFIG)
 # A life on a fake claude writes the turns that its command line resumes in the config dir of claude, which is the one
@@ -66,7 +66,7 @@ HERE = Path(__file__).resolve().parent
 SKILLS = HERE.parent / ".agents" / "skills"
 """SKILLS is the folder of the skills, whose conftest holds the helpers that only their suites need."""
 SUITES = (HERE, HERE / "checkpoint", *sorted(SKILLS.glob("*/test")))
-"""SUITES are the suite of the engine, the suite of its checkpointer and the suite of each extension, each test of which
+"""SUITES are the suite of the engine, the suite of its checkpointer and the suite of each kit, each test of which
 runs on both engines."""
 BOUND = (*(f"{suite}{os.sep}" for suite in SUITES), str(SKILLS / "conftest.py"))
 """BOUND are the files whose modules bind the names of the engine under test: the suites, and the conftest of the
@@ -146,7 +146,7 @@ DOOR = (
   "act('note', '', note)\n"
   "close(1)\n"
 )
-"""A word of a rung that opens an act of an extension, which takes it and answers a read of a door of its own."""
+"""A word of a rung that opens an act of a kit, which takes it and answers a read of a door of its own."""
 
 NUMS = (
   "def kept(id):\n"
@@ -325,7 +325,7 @@ class Sand:
     return "~" + path[len(self.home) :] if path == self.home or path.startswith(self.home + "/") else path
 
   def standing(self) -> list | Refused:
-    """What the World answers a stand with: what the chains stand on, each path but those of the extensions as it gives
+    """What the World answers a stand with: what the chains stand on, each path but those of the kits as it gives
     a path, or the refusal."""
     s = self.stands
     return s if isinstance(s, Refused) else [s[0], *map(self.shown, s[1:2]), *s[2:3], *map(self.shown, s[3:4]), *s[4:]]
@@ -587,7 +587,7 @@ async def chained(label: str, source: str = "", n: int = 80) -> str:
 
 
 HELD = [["held", "/w/held.py", "held()", False]]
-"""The extensions of a standing whose one life word makes an act that lives until a control ends it."""
+"""The kits of a standing whose one life word makes an act that lives until a control ends it."""
 
 
 HELD_FILES = {
@@ -613,7 +613,7 @@ def born(*script: str, **world: object) -> tuple[Sand, list[tuple], str]:
 
 
 def granting(*script: str, **world: object) -> tuple[Sand, list[tuple], str]:
-  """A life on the World of the suite that runs the extension grant, whose models answer the root with the words of
+  """A life on the World of the suite that runs the kit grant, whose models answer the root with the words of
   the script: the World, what was said in the life, and the root."""
   sand = sown(**world)
   kit = next(one for one in _monty.official() if one["name"] == "grant")
@@ -624,7 +624,7 @@ def granting(*script: str, **world: object) -> tuple[Sand, list[tuple], str]:
 
 
 def grant(usd: float | None = None, share: float | None = None, on: str = "") -> Act[None]:
-  """A grant that the operator makes on a chain, through the verb that the extension grant defines in its module."""
+  """A grant that the operator makes on a chain, through the verb that the kit grant defines in its module."""
   return engine.Act(engine.module(on)["grant"](usd=usd, share=share, on=on))
 
 

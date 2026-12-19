@@ -1,4 +1,4 @@
-"""The extension: the host API of the crate, the same as the package of TypeScript gives, reached from python.
+"""The kit: the host API of the crate, the same as the package of TypeScript gives, reached from python.
 
 Every value that crosses is what monty carries, made python: none, a truth, a number, a text, a list, a tuple, a
 map, an instance of a class of the engine as the instance it is, an exception as the one object it is for the
@@ -12,9 +12,9 @@ from contextvars import ContextVar
 from typing import NotRequired, TypedDict, Unpack, final
 
 class Skill(TypedDict):
-  """An extension: its name, its word, its life word, which is empty when it has none, and whether it plays on the root
-  alone. An extension that plays on the root alone plays on no other chain but one whose source had it, since that
-  chain makes the rung of its source again; any other extension plays on every chain."""
+  """A kit: its name, its word, its life word, which is empty when it has none, and whether it plays on the root
+  alone. A kit that plays on the root alone plays on no other chain but one whose source had it, since that
+  chain makes the rung of its source again; any other kit plays on every chain."""
 
   name: str
   word: str
@@ -293,21 +293,21 @@ def decode_record(line: str) -> object:
 
 def opened(**opening: Unpack[Opening]) -> tuple[list[list[list[object]]], list[tuple[str, NativeEar]]]:
   """The record a life opens on, and the ears of the crate that it hears after the ears of the host, as every host of
-  the crate opens a life: the provider, the skills, each official extension, the files, the commands, time, and
+  the crate opens a life: the provider, the skills, each official kit, the files, the commands, time, and
   the store of the record when the life keeps."""
 
 def official() -> list[Skill]:
-  """The official extensions, in the order a life runs them."""
+  """The official kits, in the order a life runs them."""
 
 def enabled(root: Iterable[Iterable[object]]) -> list[Skill]:
-  """The extensions that a life runs, in the order it enabled them, as the facts of its root say them."""
+  """The kits that a life runs, in the order it enabled them, as the facts of its root say them."""
 
 def played(given: list[Skill]) -> NativeEar:
-  """The ear of the extensions, given each extension that the life runs: it enables each at the tip of the life,
+  """The ear of the kits, given each kit that the life runs: it enables each at the tip of the life,
   unless the record enables it, and plays each as a rung on each chain."""
 
 def skills(config: str) -> NativeEar:
-  """The ear of the skills extension, which finds skills in the folders of a chain and in the config directory."""
+  """The ear of the skills kit, which finds skills in the folders of a chain and in the config directory."""
 
 def config_directory() -> str:
   """The config directory of the user for this process."""

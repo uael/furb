@@ -112,7 +112,7 @@ pub(crate) struct Walk {
   /// A second machine on the tailnet, by its name, which the window finds through the stand-in of
   /// Tailscale: a daemon of its own, with the project `lab` and one session there.
   pub(crate) far: Option<&'static str>,
-  /// The official extensions that the config of the walk turns on beside those that play by
+  /// The official kits that the config of the walk turns on beside those that play by
   /// default.
   pub(crate) kits: &'static [&'static str],
   pub(crate) steps: &'static [Step],
@@ -1012,10 +1012,10 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       kits: &[],
       steps: &[
         step("x-thread", &[Act::Type("Which skills play here?"), Act::Key("Enter")], "reply 1"),
-        // Each skill of the session, the extensions that play first, each with how it plays and
+        // Each skill of the session, the kits that play first, each with how it plays and
         // where it comes from.
         step("a", &[Act::Key("C-x"), Act::Key("x")], "on by default"),
-        // Enter turns an extension on, and it plays at once.
+        // Enter turns a kit on, and it plays at once.
         step("b", &[Act::Type("web"), Act::Key("Enter")], "on  furb"),
         // A second enter turns it off for the next session, and it plays on until this one ends.
         step("c", &[Act::Key("Enter")], "off at the next session"),

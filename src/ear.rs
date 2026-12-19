@@ -35,7 +35,7 @@
 //! Each verb that an ear of the crate calls of its own accord keeps the law: the provider calls the views
 //! `unquoted` and `paused`, and `pause`, which makes no act; the store calls `prompt` to
 //! the operator, and takes no prompt; and the commands, the time and the web call none.
-//! The extensions and memory do no work, so they call each verb while they hear, where the life
+//! The kits and memory do no work, so they call each verb while they hear, where the life
 //! answers it in their place.
 
 use std::{

@@ -56,7 +56,7 @@ An ear that yields a set of names waits for the facts that name one of them: by 
 An ear that yields nothing, or an empty set, waits for every fact.
 Every ear hears every pause, wake, cancel and close, whatever it waits for, so a control reaches each act that it is over.
 The World, the ears of the outside that serve the machine, one or many, hears every fact that it waits for, every act that no ear before it took, and every chain at its birth: it answers a stand, a clock, a chance, a cd, a read and a write of a path nobody of the engine serves, resolved against the working directory of the chain, or against the scratch directory for a path of scratch://; it takes a command, asks it whether it is merged, answers a read and a write of its doors and feeds it what a write of its stdin gives, and ends it at its timeout and at a cancel; it takes a wait and a prompt to the operator, which it shows; and it takes a reply, which it answers with the turn of the model.
-The World performs any fact that an extension defines and that the World knows.
+The World performs any fact that a kit defines and that the World knows.
 The opening of a life gives the World the scratch directory of its record, which every chain of that record shares, or, for a life that keeps no record, a scratch directory of its own, which goes when that life ends.
 A later life on a record finds its scratch directory again, and when the directory is missing, as on another machine, the opening makes again in it each file that a write of the record made, in the order of the last write of each, with the text that the journal kept, and no file that a command made; the opening of a new record starts with an empty directory.
 The facts that the World says of its own are for the acts that complete later.
@@ -80,7 +80,7 @@ A filter is no word of a chain: the chain keeps as a word the ids of the acts th
 
 def say(kind: str, about: str, *words: object) -> Fact:
   """The way to say a fact from what is no ear: a word through its verbs, the operator, and the work an ear began, which speaks from its own loop; the fact is said to the living, whole as the bus made it, and given back.
-  Every verb of the file, and every verb of an extension, speaks through the two entries of the bus: say for a fact and act for a question.
+  Every verb of the file, and every verb of a kit, speaks through the two entries of the bus: say for a fact and act for a question.
   A fact reaches the World, the Kernel and the journal only through the bus.
   A rebound verb reaches the World only through the bus.
   Who says it is whoever is speaking, which the site holds, and nothing names another.
@@ -238,7 +238,7 @@ def turns(on: str = "") -> list[Turn]:
 def module(on: str = "") -> dict:
   """module gives the globals of a chain: the dict that the last module of its transcript carries, in which every rung of the chain runs.
   A chain that holds no module gives an empty dict.
-  The module of a rung of a text, and of a rung that retells one, is the module of the extensions of its chain, a dict that the module of the chain holds under __extensions__ and makes at its first use as a copy of the names of the engine, so what a word of the chain binds never reaches it.
+  The module of a rung of a text, and of a rung that retells one, is the module of the kits of its chain, a dict that the module of the chain holds under __kits__ and makes at its first use as a copy of the names of the engine, so what a word of the chain binds never reaches it.
   """
 
 def program(on: str = "") -> dict[str, str]:
@@ -253,7 +253,7 @@ def stand(on: str = "") -> Act[Standing]:
   """stand asks the World what the chains stand on and gives the act, whose answer is the standing, which boot does on the root at the tip of every life.
   The World may answer a stand later, as when it reads its settings again, and no chain waits for that answer.
   Only a stand on the root changes the standing, since the standing has one home.
-  A stand from inside an act that the World answers at once tells its answer under its own name, with the roster and the actor of the standing, as stand2_roster and stand2_actor, and no directory, which a cd tells, and no path of the doctrine and no extensions, which the root reads in turns of its own.
+  A stand from inside an act that the World answers at once tells its answer under its own name, with the roster and the actor of the standing, as stand2_roster and stand2_actor, and no directory, which a cd tells, and no path of the doctrine and no kits, which the root reads in turns of its own.
   A stand from outside an act tells nothing, so the stand that boot makes tells nothing.
   A stand that names no chain is on the chain of the act that makes it, as every verb, so the operator names the root, as boot does.
   A stand appends to each chain and changes no turn before it, whether it gives another roster, another directory or another actor, so the model of a chain reads its last request again as the start of its next one.
@@ -454,8 +454,8 @@ def rung(word: str | Text = "", retells: str = "", to: str = "", on: str = "") -
   A rung with no word holds the word of its model when the reply for it is done, and it is done with the refusal a reply came to.
   A rung with a word that it does not retell says its word ready only while the one that made it is not paused, so a paused prompt runs no word that a write of its door gives until the wake.
   A rung that retells says its word ready only once the rung that it retells is over, so no word runs twice at once, and the copy of a word that ran on through a replay finds each act of that word done and binds what it bound in the new module.
-  A rung of a text holds the text as its word and runs its content in the module of the extensions of its chain, so the functions that an extension defines read the names of the engine there, whatever a word of the chain binds, and a rung that retells it runs there too.
-  The Kernel binds in the module of the chain each name but a name of the engine that a step of a word of a text binds in the module of the extensions, so the chain calls what an extension defines, and a name that the step leaves as it was stays as the chain binds it.
+  A rung of a text holds the text as its word and runs its content in the module of the kits of its chain, so the functions that a kit defines read the names of the engine there, whatever a word of the chain binds, and a rung that retells it runs there too.
+  The Kernel binds in the module of the chain each name but a name of the engine that a step of a word of a text binds in the module of the kits, so the chain calls what a kit defines, and a name that the step leaves as it was stays as the chain binds it.
   """
 
 @overload
@@ -552,15 +552,15 @@ def chain(label: str = "", source: str = "", filter: Filter | list[str] | None =
   A prompt that a step of another chain made reads nothing of that chain.
   The word of a rung rebinds the default actor like any name, and so does an answer of a stand that changes the actor of the standing, and the last binding in record order wins.
   The transcript of the root begins with the open of the root, when its standing names no doctrine, since no setup comes then.
-  When its first standing names a doctrine, the root tells the bare paragraph chain() at once, then crafts its setup on itself, each turn a rung with a word and its default actor, and tells its open once no rung with a word and an actor is open on it: the turn debug(t"{standing()[4]=}") when the standing gives the extensions, which shows the extensions that the words after it load, the read of the doctrine, the word rung(read('<file>', HIDDEN)) of each extension that plays on every chain and has a file, whose rung tells the code of that file alone in the turn after it, the turn of its stand, stand() with a cd to the directory of the standing, each life word of those extensions, then the fact setup, then the turns of the files and of the life words of the extensions of the root alone, then the open; so the turns before the stand are the same text in each directory and for each roster and actor, and the turns up to the fact setup are the same text in each chain of the record.
-  A life word of an extension reads the directory of the standing as the directory of the chain, since the stand and the cd of the root come before the life word of each extension, so the memory of a folder loads in the folder where the chain works.
+  When its first standing names a doctrine, the root tells the bare paragraph chain() at once, then crafts its setup on itself, each turn a rung with a word and its default actor, and tells its open once no rung with a word and an actor is open on it: the turn debug(t"{standing()[4]=}") when the standing gives the kits, which shows the kits that the words after it load, the read of the doctrine, the word rung(read('<file>', HIDDEN)) of each kit that plays on every chain and has a file, whose rung tells the code of that file alone in the turn after it, the turn of its stand, stand() with a cd to the directory of the standing, each life word of those kits, then the fact setup, then the turns of the files and of the life words of the kits of the root alone, then the open; so the turns before the stand are the same text in each directory and for each roster and actor, and the turns up to the fact setup are the same text in each chain of the record.
+  A life word of a kit reads the directory of the standing as the directory of the chain, since the stand and the cd of the root come before the life word of each kit, so the memory of a folder loads in the folder where the chain works.
   The chain runs no paragraph chain() as python, since that paragraph tells no call.
   A chain with no source holds first the setup of the root, each fact from the paragraph chain() of the root to its fact setup that is about the root or an act under it, so every such chain holds the turns of the setup that every chain shares with the same names, and its own open comes after them.
   A root that holds no fact setup after its paragraph chain() or no stand before its fact setup, as a root that a checkpoint carried, gives no setup to such a chain, so the chain holds no open rung of the root and its own rungs run.
-  A chain with no source whose standing names a doctrine plays no stand of its own while it stands on the standing that the stand of the setup that it holds gave: the rung of stand() and a cd to the directory of the standing, which the root plays on itself in its setup with that word and its default actor, stands in the setup that the chain holds and runs again, so the chain stands where the root stood; when the setup that it holds plays no stand, as the setup of a root whose compaction kept none or that a checkpoint carried, it plays on itself at its birth the setup that its standing gives but the fact setup and the extensions of the root alone, as the root does; and it tells its open once no rung with a word and an actor is open on it.
+  A chain with no source whose standing names a doctrine plays no stand of its own while it stands on the standing that the stand of the setup that it holds gave: the rung of stand() and a cd to the directory of the standing, which the root plays on itself in its setup with that word and its default actor, stands in the setup that the chain holds and runs again, so the chain stands where the root stood; when the setup that it holds plays no stand, as the setup of a root whose compaction kept none or that a checkpoint carried, it plays on itself at its birth the setup that its standing gives but the fact setup and the kits of the root alone, as the root does; and it tells its open once no rung with a word and an actor is open on it.
   A chain that holds a setup with a stand, and whose last stand gave another standing than the one that it is born on, plays on itself the rung of stand() before its open, with a cd to the directory of the standing when that directory changed and no cd of a rung with no actor moved the chain, as each chain does at a later stand, so a chain born after a stand that moved the life stands where the life stands.
   A chain that holds a fact carried tells no open of its own and plays no stand at its birth, since the turns that the fact carried holds hold them.
-  A chain with no source runs again each word of the setup that it holds, as a chain with a source runs the rungs of its origin, so the words of the extensions bind their names in its module and the setup tells nothing again.
+  A chain with no source runs again each word of the setup that it holds, as a chain with a source runs the rungs of its origin, so the words of the kits bind their names in its module and the setup tells nothing again.
   A chain with a source holds whole the setup that its origin holds, whatever its filter, and its filter applies only to what came after that setup.
   The transcript then holds the prompt of the operator, and the replies of the model, each with its turn.
   The engine reads its own names through the globals of the chain.
@@ -827,7 +827,7 @@ What a prompt names is one of these names and one effort of that range.
 An actor takes an effort of its own, and any actor takes the effort that is not named.
 """
 type Standing = list[list[Actor] | str | list[list[str | bool]]]
-"""What a chain stands on: the actors the World offers, the directory the chain starts in, the actor a prompt goes to when it names none, and the path of the doctrine, which the root reads in the turn of its setup after its stand, then the extensions that the root crafts the rest of its setup from, each as [name, file, life word, root alone], then the absolute home of the user, which a path under the home hides as ~, and a World that gives no doctrine leaves the doctrine, the extensions and the home unsaid, and a World that gives no extensions leaves the home unsaid.
+"""What a chain stands on: the actors the World offers, the directory the chain starts in, the actor a prompt goes to when it names none, and the path of the doctrine, which the root reads in the turn of its setup after its stand, then the kits that the root crafts the rest of its setup from, each as [name, file, life word, root alone], then the absolute home of the user, which a path under the home hides as ~, and a World that gives no doctrine leaves the doctrine, the kits and the home unsaid, and a World that gives no kits leaves the home unsaid.
 The roster, the directory and the actor that a model reads are in the transcript of its chain.
 A standing holds no source: the engine is one file the model imports, and a record replays only on an engine that makes each of its acts again, and else drifts.
 """
@@ -912,7 +912,7 @@ The chain asks one model at a time, which it reads from its transcript, the rung
 type Ready = tuple[Literal["ready"], str, str, str]
 """A ready says the word a rung holds.
 The word of a rung enters the program of the chain at its ready, and runs in the globals of the chain.
-The word of a rung that extends the engine is part of the program, so the extension returns in a later life.
+The word of a rung that extends the engine is part of the program, so the kit returns in a later life.
 The old words stay in the program and in the turns after a rung rebinds a name.
 """
 type Run = tuple[Literal["run"], str, str, str, str, str, str]
@@ -966,7 +966,7 @@ type Chance = tuple[Literal["chance"], str, str, str]
 type Stand = tuple[Literal["stand"], str, str, str]
 """A stand is the question of what the chains stand on, which boot asks the World on the root at the tip of every life, and whose answer binds the actor of every chain from its place on.
 A change of the World between two lives enters the transcript of a chain.
-The World answers a stand with the roster, the directory, the actor, the path of the doctrine and the extensions.
+The World answers a stand with the roster, the directory, the actor, the path of the doctrine and the kits.
 A model asked on any chain of a later life finds the new roster in the transcript of its chain, in the stand that its chain plays there.
 The World answers it with a done at once, so the life stands on that answer before boot returns.
 The journal keeps each stand and its answer, so a later life says them again at their places and replays every chain on what it stood on there.

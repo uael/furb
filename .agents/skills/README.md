@@ -1,10 +1,10 @@
-# The official extensions
+# The official kits
 
-Each folder here is an extension that comes with furb and that each life runs, unless a config turns it off.
-[Extensions](../docs/skills.md) says what an extension is, how a life runs one, how to turn one off, and how to
+Each folder here is a kit that comes with furb and that each life runs, unless a config turns it off.
+[Kits](../docs/skills.md) says what a kit is, how a life runs one, how to turn one off, and how to
 write your own.
 
-| Extension | What it gives a chain |
+| Kit | What it gives a chain |
 | --- | --- |
 | [`catchup`](catchup) | What changed in the files that the chain read or wrote, told at each stand. |
 | [`memory`](memory) | The `AGENTS.md` or `CLAUDE.md` files of the project that apply to the files that the chain reads. |
@@ -19,10 +19,10 @@ write your own.
 Each folder holds these parts:
 
 - `SKILL.md`, the manifest: a skill, whose metadata names the word and the interface, and the life word and whether it
-  plays by default when the extension has them.
+  plays by default when the kit has them.
 - `<name>.py`, the word: the Python that each chain runs.
-- `<name>.pyi`, the contract: the laws of the extension, one sentence on each line.
+- `<name>.pyi`, the contract: the laws of the kit, one sentence on each line.
 -  `test/`, the suite, with one test for each sentence of the contract. `uv run pytest -q .agents/skills/<name> --no-cov`
   runs it.
 
-The parts of an extension that reach the disk or the network are ears of the crate, in `src/world/`.
+The parts of a kit that reach the disk or the network are ears of the crate, in `src/world/`.

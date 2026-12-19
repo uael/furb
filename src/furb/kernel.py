@@ -663,14 +663,14 @@ class Running:
 
   def module(self, rung: str, chain: str) -> dict[str, object]:
     """The globals that the word of a rung runs in, which module of the engine gives for that rung: the module of the
-    extensions of its chain for a rung of a text and for a rung that retells one, and the module of its chain for any
+    kits of its chain for a rung of a text and for a rung that retells one, and the module of its chain for any
     other, as for a told rung, which is no act."""
     module = verb(self.names, "module")(rung if verb(self.names, "get")(rung) else chain)
     assert isinstance(module, dict)
     return module
 
   def before(self, rung: str) -> dict[str, object] | None:
-    """What the module of the extensions held before a step of the word of a rung of a text, which bound reads, and
+    """What the module of the kits held before a step of the word of a rung of a text, which bound reads, and
     nothing for any other rung, whose word binds in the module of its chain itself."""
     made = verb(self.names, "get")(rung)
     if not isinstance(made, tuple):
@@ -680,9 +680,9 @@ class Running:
 
   def bound(self, rung: str, before: dict[str, object] | None) -> None:
     """Each name but a name of the engine that a step of the word of a rung of a text bound in the module of the
-    extensions of its chain, bound in the module of its chain too, as an import of each name of a module binds them.
-    So the chain calls what an extension defines, a name of the engine stays as a word of the chain binds it, which
-    never reaches the module of the extensions, and a name that the step left as it was, as a name of state that a
+    kits of its chain, bound in the module of its chain too, as an import of each name of a module binds them.
+    So the chain calls what a kit defines, a name of the engine stays as a word of the chain binds it, which
+    never reaches the module of the kits, and a name that the step left as it was, as a name of state that a
     reload keeps through globals().setdefault, stays as the chain binds it."""
     if before is None:
       return

@@ -811,7 +811,7 @@ fn a_record_that_a_kill_tore_in_a_write_or_at_a_crossing_opens_as_the_entries_wr
     .collect();
   let picked = starts[usize::try_from(draw(&mut points)).unwrap() % starts.len()];
   // The cut between the stand of the first word of the root and its done, which the teach of the
-  // extensions before that stand orders, is cut each time.
+  // kits before that stand orders, is cut each time.
   let stood = text.find("[[\"done\",\"stand2\"").unwrap();
   let made = format!("[[\"made\",\"chain1\",\"store\",\"{}\"", world::engine());
   let cuts = [("line", picked), ("stand2", stood), ("crossing", text.rfind(&made).unwrap())];

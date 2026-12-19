@@ -1,4 +1,4 @@
-"""naming, the doctrine of the extension."""
+"""naming, the doctrine of the kit."""
 
 from pathlib import Path
 
@@ -8,7 +8,7 @@ from skills.conftest import naming
 
 
 async def test_naming_is_the_doctrine_of_the_skill(tmp_path: Path) -> None:
-  """naming is the doctrine of the extension, a quote that says what it does."""
+  """naming is the doctrine of the kit, a quote that says what it does."""
   sand, root = naming(tmp_path, STANDS[0])
   sand.script[root] = ["close(naming)"]
   doctrine = await engine.prompt(str, "doctrine", on=root)

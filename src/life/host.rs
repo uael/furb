@@ -121,7 +121,7 @@ impl Open {
     self
   }
 
-  /// Whether the life enables the extensions that the configs turn on; true when unsaid.
+  /// Whether the life enables the kits that the configs turn on; true when unsaid.
   #[must_use]
   pub fn skills(mut self, enables: bool) -> Self {
     self.0.skills = Some(enables);

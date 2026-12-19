@@ -26,12 +26,12 @@ GRANT = "#grant1\ngrant1_usd = 1.0\ngrant1: Act[None] = Act('grant1')"
 
 
 WORD = next(one["word"] for one in _monty.official() if one["name"] == "grant")
-"""The word of the extension grant, which its rung runs on each chain at its birth."""
+"""The word of the kit grant, which its rung runs on each chain at its birth."""
 
 
 def crossed(log: list[tuple], root: str, act: str, message: str) -> list[str]:
-  """What a fresh root that runs the extension runs up to the advance whose answer crossed a grant of one dollar:
-  the paragraph of its open, as the told rung of the rung of the extension, the word of the extension, then the
+  """What a fresh root that runs the kit runs up to the advance whose answer crossed a grant of one dollar:
+  the paragraph of its open, as the told rung of the rung of the kit, the word of the kit, then the
   paragraphs of the open of the grant and of the prompt, and of the line that says what the answer is for, joined by
   blank lines."""
   (step,) = [a[1] for a in said(log, "rung") if a[2] == act]

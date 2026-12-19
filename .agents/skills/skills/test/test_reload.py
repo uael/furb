@@ -27,7 +27,7 @@ class Moved(Sand):
 
 
 def moved(tmp_path: Path) -> str:
-  """The root of a life that runs the extension skills on the World Moved."""
+  """The root of a life that runs the kit skills on the World Moved."""
   return extended("skills", tmp_path, _monty.skills, sand=Moved())[1]
 
 

@@ -1752,7 +1752,7 @@ fn kinds(record: &[Object]) -> Vec<String> {
   record.iter().map(fact).collect()
 }
 
-/// The words that the ear of the extensions plays on a new chain.
+/// The words that the ear of the kits plays on a new chain.
 const PLAYED: &str =
   "[x[4].split(chr(10))[0] for x in transcript(chain('two'), 'rung') if x[2] == 'extensions']";
 
@@ -1894,7 +1894,7 @@ const UNSHOWN: &str = "[(c, x[1], x[4]) for c in [f'chain{n}' for n in range(1, 
                        for x in transcript(c, 'run') if x[3] == c \
                        and not any(x[5] in unquoted(t[1]) for t in turns(on=c))]";
 
-/// Each extension whose file the root does not show as the turn `rung(read('<file>', HIDDEN))` and
+/// Each kit whose file the root does not show as the turn `rung(read('<file>', HIDDEN))` and
 /// then the turn of its code alone, or whose definitions the module of the root lacks.
 const UNSEEDED: &str = "[e[3] for e in transcript('chain1', 'enable') if e[4].strip() and (not any(t[:2] == \
                         ('assistant', f'rung(read({e[7]!r}, HIDDEN))') and turns(on='chain1')[n + 1][:2] == \
@@ -1984,7 +1984,7 @@ fn a_life_that_opens_on_a_record_that_a_stop_cut_asks_the_reply_again_and_ends_t
 }
 
 /// A life born on a carry holds the teach and the enables of its root in the turns that the carry
-/// holds, which no journal says again, so the ear of the extensions teaches nothing again at its
+/// holds, which no journal says again, so the ear of the kits teaches nothing again at its
 /// first stand, and enables nothing again.
 #[test]
 fn a_life_born_on_a_carry_teaches_and_enables_nothing_again() {

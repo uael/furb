@@ -90,7 +90,7 @@ pub type Search = Arc<dyn Fn(&str) -> Option<Searches> + Send + Sync>;
 
 /// The provider: the directory the life stands on, the models it offers, the default actor, the
 /// most tokens of thought of a model in one turn, the directory of the images that a turn names,
-/// whom it tells what a model writes, and the extensions that it gives in the standing. A clone
+/// whom it tells what a model writes, and the kits that it gives in the standing. A clone
 /// shares the models.
 #[derive(Clone)]
 pub struct Provider {
@@ -213,7 +213,7 @@ impl Mode {
   }
 }
 
-/// An extension as the standing gives it: its name, the file of its word, its life word, and
+/// A kit as the standing gives it: its name, the file of its word, its life word, and
 /// whether it plays on the root alone.
 pub type Advertised = (String, String, String, bool);
 
@@ -335,7 +335,7 @@ impl Provider {
     self
   }
 
-  /// The extensions that the standing gives, from which the engine seeds the root of a new record.
+  /// The kits that the standing gives, from which the engine seeds the root of a new record.
   #[must_use]
   pub fn advertises(mut self, skills: Vec<Advertised>) -> Self {
     self.skills = Some(skills);
@@ -394,7 +394,7 @@ impl Provider {
   /// provider gave. It is done with the turn of the model, or with a refusal; a recoverable refusal
   /// gives the model another turn with its cause, and never pauses the chain. A prompt too long for
   /// the context of the model is no recoverable refusal, so a second one in a row pauses the chain.
-  /// Its refusal is an `Overflow`, so the extension compaction cuts the chain before its next
+  /// Its refusal is an `Overflow`, so the kit compaction cuts the chain before its next
   /// reply.
   /// A turn whose word lost the marks of a fence or of a tool call around it, or the line of three
   /// backticks at its end, tells its chain so once, before its done. A done of a reply that the ear

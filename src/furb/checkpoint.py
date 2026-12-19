@@ -111,12 +111,12 @@ def birth(names):
 def bind(module, about, values, definitions, names, extended=None):
   # The module of a chain at the tip, made again as data: each value from its text, each definition, then each value
   # that a definition bound again, while a value whose object the module still holds stays that object, which a
-  # definition took. A value or a definition that raises loses only itself. The module of the extensions of the chain
+  # definition took. A value or a definition that raises loses only itself. The module of the kits of the chain
   # is made first, as the engine makes it, and each name of it but a name of the engine is bound in the module of the
   # chain, as a rung of a text binds it, so a value or a definition of the chain itself wins over it.
   held = {}
   if extended:
-    held = module.setdefault("__extensions__", {**names})
+    held = module.setdefault("__kits__", {**names})
     bind(held, about, extended["values"], extended["definitions"], names)
     module.update({k: v for k, v in held.items() if k not in names})
     definitions = [d for d in definitions if d not in extended["definitions"]]
@@ -201,8 +201,8 @@ def gathered(names, define, floor):
           gone.append(key)
     return got, gone
 
-  # The word of each extension that the life enabled, as its definitions: an engine before the module of the
-  # extensions ran it in the module of the chain, and a later life moves it to the module of the extensions.
+  # The word of each kit that the life enabled, as its definitions: an engine before the module of the
+  # kits ran it in the module of the chain, and a later life moves it to the module of the kits.
   enabled = [x[4] for c in {root, scope(root)} for x in transcript(c, "enable") if isinstance(x[4:5] and x[4], str)]
   kits = {d for d in map(define, enabled) if d}
 
@@ -217,12 +217,13 @@ def gathered(names, define, floor):
       *[d for x in last for d in (x[9]["definitions"] if x[9:] else [d for d in x[5] if d in kits])],
       *filter(None, map(define, played)),
     ]
-    held = module(c).get("__extensions__")
+    # An engine before the word kit held the module of the kits under __extensions__.
+    held = module(c).get("__kits__", module(c).get("__extensions__"))
     if isinstance(held, dict):
       mine, missing = kept(held)
       shared = [k for k, v in module(c).items() if k in values[c] and held.get(k, held) is v]
     else:
-      # An engine before the module of the extensions held what the word of an extension assigns in the module of
+      # An engine before the module of the kits held what the word of a kit assigns in the module of
       # the chain.
       assigned = {k for w in [*played, *enabled] for k in re.findall(r"(?m)^([A-Za-z_]\w*)\s*(?::[^=\n]+)?=(?!=)", w)}
       mine = {k: v for k, v in values[c].items() if k in assigned}
@@ -314,8 +315,8 @@ def gathered(names, define, floor):
             for r in lineage(x)
             if question(("rung", r))
             for w in words
-            # The ear of the extensions runs the word of an extension and its life word in one rung on a chain that
-            # lacks the extension.
+            # The ear of the kits runs the word of a kit and its life word in one rung on a chain that
+            # lacks the kit.
             if w and ((ran := str(getattr(get(r)[4], "content", get(r)[4]))) == w or ran.endswith("\n\n" + w))
           )
         ],

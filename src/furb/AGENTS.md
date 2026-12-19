@@ -34,7 +34,7 @@ meanings. The entry of such a name here gives only its form in the engine.
   of its own.
 - tip: the point of a later life where the journal has said the record again whole, at which boot stands the life
   again, and after which the life goes on past it.
-- catch-up: what the official extension catchup does for each chain at each stand, which `.agents/skills/catchup/catchup.pyi`
+- catch-up: what the official kit catchup does for each chain at each stand, which `.agents/skills/catchup/catchup.pyi`
   says.
 - default actor: the actor a prompt goes to when the prompt leaves the actor unsaid, bound as `actor` in the chain.
 - World: the ears of the outside that serve the machine, one or many, which reach the disk, the machine, the actors,
@@ -93,12 +93,12 @@ meanings. The entry of such a name here gives only its form in the engine.
   new list of them at each call, and the view of a kind or of a speaker gives the facts on the chain of that kind
   or that it said, which boot keeps as they are said.
 - module: the fact that carries the globals of a chain, which the chain says at its birth and at each replay.
-- module of the extensions: the dict that the module of a chain holds under `__extensions__`, which `module` of the
+- module of the kits: the dict that the module of a chain holds under `__kits__`, which `module` of the
   engine makes at its first use as a copy of the names of the engine, and in which the Kernel runs the word of a rung of
-  a text, as the ear of the extensions and the setup make one for each word of an extension. A name of the engine that
-  a word of the chain binds, as `picked`, never reaches it, so no binding of a model breaks an ear of an extension. The
+  a text, as the ear of the kits and the setup make one for each word of a kit. A name of the engine that
+  a word of the chain binds, as `picked`, never reaches it, so no binding of a model breaks an ear of a kit. The
   Kernel binds in the module of the chain each other name that a step binds there, and the checkpointer carries it as
-  the extensions of the chain.
+  the kits of the chain.
 - prefix: the fact that carries what a chain with a source holds of the reading of its origin, which the chain says at
   its birth, before its open; the transcript of the chain holds those facts where the prefix stands.
 - cut: the fact that names what the model of a chain reads from it on: the facts that it keeps, then each fact said on
@@ -184,27 +184,27 @@ meanings. The entry of such a name here gives only its form in the engine.
   within the turn of its maker, and every other word of the chain and every prompt to a model wait until none is open.
 - setup: the turns that the engine crafts on the root of a new record at its first stand, after the bare turn `chain()`,
   from the standing alone, in `setup()` of `chain` in `engine.py`: the World gives in the standing, after the path of
-  the doctrine, each extension that the life runs as `[name, file, life word, root alone]`, the file being the copy of
+  the doctrine, each kit that the life runs as `[name, file, life word, root alone]`, the file being the copy of
   the word in `words/<name>/<digest>/` of the config directory, under the start of its sha256. The root makes crafted
   rungs of its default actor, in this order: the turn `debug(t"{standing()[4]=}")`, the read of the doctrine, the turn
-  `rung(read('<file>', HIDDEN))` of each extension of every chain that has a file, whose rung tells the code of the file
-  alone in the turn after it and runs that code in the module of the extensions of the root, then one turn `stand()` and
-  `cd('<the directory of the standing>')`, then the life word of each of those extensions, then the fact setup,
+  `rung(read('<file>', HIDDEN))` of each kit of every chain that has a file, whose rung tells the code of the file
+  alone in the turn after it and runs that code in the module of the kits of the root, then one turn `stand()` and
+  `cd('<the directory of the standing>')`, then the life word of each of those kits, then the fact setup,
   `("setup", "chain1", "chain1")`, which the root says once those rungs ran, then the files and the life words of the
-  extensions of the root alone, then its open, just before its first prompt. The order is measured: the turns before the
+  kits of the root alone, then its open, just before its first prompt. The order is measured: the turns before the
   stand are the same text in each directory and for each roster and actor, so a provider can cache them across records,
   and the life words, as the memory of a folder, run after the cd that names their folder. No ear makes a rung of the
   setup, so the transcript shows each word that ran, and the record holds only the standing that the World gave. Each
   chain with no source holds the facts of the root from `chain()` to the fact setup that are about the root or an act
   under it as its prefix, with the same names, and runs its words again, so every chain shares one prefix, which the
   provider ends with a block that it marks for the cache; a chain born on another standing than the one of that stand
-  plays its own turn `stand()` before its open. The ear of the extensions reads the bare paragraph `chain()` of the root
-  at the first stand to know that the engine seeds it, and says the fact teach, `("teach", "chain1", "extensions",
-  actor, doctrine, count)`, before the count of enables, so it plays the extensions on no chain. A standing that names
+  plays its own turn `stand()` before its open. The ear of the kits reads the bare paragraph `chain()` of the root
+  at the first stand to know that the engine seeds it, and says the fact teach, `("teach", "chain1", "kits",
+  actor, doctrine, count)`, before the count of enables, so it plays the kits on no chain. A standing that names
   no doctrine, as that of the World of the suite, seeds no setup: the root tells its open at its first stand, the
-  extensions play as rungs of the ear, and its chains run no cd, so the World resolves their paths against the directory
+  kits play as rungs of the ear, and its chains run no cd, so the World resolves their paths against the directory
   of the standing. A later life replays the setup from the standing that the record holds. A life that goes on from a
-  carry holds the fact teach and the enables in the turns of its root, where the ear of the extensions reads them, so it
+  carry holds the fact teach and the enables in the turns of its root, where the ear of the kits reads them, so it
   teaches and enables nothing again. An enable that the journal says again plays no rung: the record holds each rung
   that it played, which the life plays again at its place.
 - template: a python template string, each interpolation of which carries an expression and its value.
@@ -212,7 +212,7 @@ meanings. The entry of such a name here gives only its form in the engine.
 - control: a pause, a wake, a cancel or a close; a close is a cancel with a value, and a cancel a close with
   CancelledError.
 - paused: the state of an act while a pause over it stands with no wake after it.
-- grant: the act of the official extension grant, which the engine does not hold, that puts a ceiling on a chain:
+- grant: the act of the official kit grant, which the engine does not hold, that puts a ceiling on a chain:
   dollars, a share of the window, or both.
 - ledger: what the grant holds: the dollars of the answers since it was made and the share the last one filled.
 - journal: the name under which boot says the record again and keeps each entry: `play` says each entry at its
@@ -233,22 +233,22 @@ meanings. The entry of such a name here gives only its form in the engine.
   wait, a prompt to the operator or a reply, which the life holds with no fact until a wake that the life says; the
   opening of a life that does work, in `src/life.rs`, says that wake at the tip for each act that no pause holds and no
   crash loop parked, so a resume goes on from the state of the tip.
-- extension: python that extends the engine from a rung of a text, which runs in the module of the extensions of its
+- kit: python that extends the engine from a rung of a text, which runs in the module of the kits of its
   chain: its word, which defines its names, and, for one that a host gives a life, its life word, which starts its work;
   an official one may have an ear of the World that answers the questions that its word defines.
-- enable: the fact by which the World turns an extension on in a life, with its name, its word, its life word and, for
-  an extension that plays on the root alone, root, which the record keeps, and, for a skill that a chain plays, the
+- enable: the fact by which the World turns a kit on in a life, with its name, its word, its life word and, for
+  a kit that plays on the root alone, root, which the record keeps, and, for a skill that a chain plays, the
   program of the process of the folder that it played the skill from, by which the life starts that process and no
   other of the same name; the World says it at the tip, and when a
-  write of the config of the project lands that turns on an extension by its path, and it plays the extension as a rung
+  write of the config of the project lands that turns on a kit by its path, and it plays the kit as a rung
   on every chain there is where it plays when it hears the fact, and after it on each chain at its birth where it plays,
-  before the call that made the chain returns. An extension plays on every chain, or on the root alone and on each chain
-  whose source had it. The World says it again for an extension that the life runs when its word changed: at a stand,
-  for the word that the host gives, and when a write of the life lands in the folder of an extension that a config turns
-  on. That fact reloads the extension: each chain that has the extension plays the definitions of the new word, its
+  before the call that made the chain returns. A kit plays on every chain, or on the root alone and on each chain
+  whose source had it. The World says it again for a kit that the life runs when its word changed: at a stand,
+  for the word that the host gives, and when a write of the life lands in the folder of a kit that a config turns
+  on. That fact reloads the kit: each chain that has the kit plays the definitions of the new word, its
   imports, functions, classes, types and names in capitals, and each name of state that it assigns, as
   `name = globals().setdefault("name", value)`, so a new name takes its value, each name that the chain holds keeps its
-  value, and the life word does not run again. An extension whose word is blank plays no word: no turn of its file in
+  value, and the life word does not run again. A kit whose word is blank plays no word: no turn of its file in
   a setup, and no rung on a chain.
 - made: the fact by which the store names in the record the build that made it, the digest of the engine and of the
   Kernel, the schema of the record, the release, and the texts of the engine and of the Kernel, which the store says
@@ -270,9 +270,9 @@ meanings. The entry of such a name here gives only its form in the engine.
   reads as its system prompt an engine that the next life does not run, under that engine, minified; a crossing adds
   each chain there and ends the turns of each with one tell, `#chainN crossed`, which binds the lines of the minified
   engine that differ as `chainN_diff`, so a chain only grows.
-- life word: the python of an extension that its rung runs after its word, and that the World plays alone on a chain
-  whose origin had the extension, since that chain made the rung of its origin again. In a setup, the life word of
-  each extension runs as a turn of the default actor, after the turn of the stand.
+- life word: the python of a kit that its rung runs after its word, and that the World plays alone on a chain
+  whose origin had the kit, since that chain made the rung of its origin again. In a setup, the life word of
+  each kit runs as a turn of the default actor, after the turn of the stand.
 
 ## Laws no test holds
 
@@ -287,7 +287,7 @@ meanings. The entry of such a name here gives only its form in the engine.
 - What the engine does to the word of a rung it does to itself.
 - The prompt is the one prose channel of the engine: every exchange of prose between the operator, the models and a
   chain is a prompt.
-- A model extends the engine from a step: an extension writes verbs and ears, shows and filters as callables, and
+- A model extends the engine from a step: a kit writes verbs and ears, shows and filters as callables, and
   rebinds names, and it tells notes of its own, from a door or from a rebound verb.
 - The engine has no registry, no plugin surface, no permission and no REPL: the record shows who made each act.
 - Within a chain, a rung binds, passes and returns any python value, plain or not.
@@ -315,7 +315,7 @@ meanings. The entry of such a name here gives only its form in the engine.
 - Nothing is told twice, and nothing tells what it does not know: an act tells of itself, and a chain of the rungs it
   asks a model for, with the message of the prompt each advances, of the prompts that it refuses, and of the done of
   an act that one of its rungs made on another chain, or of the pause of the chain of such a prompt.
-- A recoverable error is one a model can correct on another turn: a cut turn, transient provider failure, or refusal of its word. The provider gives the next turn the cause, and never pauses the chain for these errors. It retries transient failures within its backoff first. A failed setting, missing model, unsupported input, a prompt too long for the context of the model or a fault of the host is not recoverable; do not retry it as a model error. A prompt too long is not, since the next turn holds the same turns and more: a chain that asked again at once looped, with 386 refused replies in 11 minutes, so the second such refusal in a row pauses the chain with its why. The refusal is an `Overflow`, a `Refused` of its own kind, so `fitted()`, in the life word of the extension compaction, compacts the chain to its open prompts before the next reply, and only a second refusal in a row pauses it.
+- A recoverable error is one a model can correct on another turn: a cut turn, transient provider failure, or refusal of its word. The provider gives the next turn the cause, and never pauses the chain for these errors. It retries transient failures within its backoff first. A failed setting, missing model, unsupported input, a prompt too long for the context of the model or a fault of the host is not recoverable; do not retry it as a model error. A prompt too long is not, since the next turn holds the same turns and more: a chain that asked again at once looped, with 386 refused replies in 11 minutes, so the second such refusal in a row pauses the chain with its why. The refusal is an `Overflow`, a `Refused` of its own kind, so `fitted()`, in the life word of the kit compaction, compacts the chain to its open prompts before the next reply, and only a second refusal in a row pauses it.
 - A drift is a hard error.
 - A change that makes room under the wall and rewrites the code of a fix names that fix, and shows that the test
   of the fix fails on the old form of its cause, since a test that does not hold the failure lets a later change undo
@@ -323,13 +323,13 @@ meanings. The entry of such a name here gives only its form in the engine.
 - The engine owns the order of every run, and nothing of a model runs on the loop of the outside.
 - A chain with a source reads the transcript of its origin as it stands, where the record is what a later life should
   make it from.
-- An extension enters a life as rungs that the World plays, and never enters the module of the engine or the system
+- A kit enters a life as rungs that the World plays, and never enters the module of the engine or the system
   prompt, so a chain that takes one grows at its end.
-- A life runs every extension that its record enables, whatever the configs say then, since a record is made again by
-  running its words; the World enables at the tip each extension that the host gives it and the record does not hold
-  as the host gives it, so a new word of an extension that the life runs reloads it there.
+- A life runs every kit that its record enables, whatever the configs say then, since a record is made again by
+  running its words; the World enables at the tip each kit that the host gives it and the record does not hold
+  as the host gives it, so a new word of a kit that the life runs reloads it there.
 - An ear that makes acts makes each one while it hears the fact that causes it, from what it heard alone and never
   from the disk, so a later life makes it again at the same place; what the disk holds reaches a chain through a
   question that the World answers and that the journal answers again.
-- The word of an extension only defines, holds no comment, and binds no name of the engine, and it holds no sentence but
+- The word of a kit only defines, holds no comment, and binds no name of the engine, and it holds no sentence but
   one doctrine of its own, a quote that holds no law, as furb holds its own in DOCTRINE.md; its contract holds its laws.

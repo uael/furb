@@ -24,7 +24,7 @@ const LARGEST: u64 = 20 * 1024 * 1024;
 /// The scheme of the uri of an image.
 pub const SCHEME: &str = "furb-image://";
 
-/// The types of an image, each by its media type, its extension, and the first bytes of its file.
+/// The types of an image, each by its media type, its kit, and the first bytes of its file.
 const KINDS: [(&str, &str, &[u8]); 4] = [
   ("image/png", "png", b"\x89PNG\r\n\x1a\n"),
   ("image/jpeg", "jpg", b"\xff\xd8\xff"),
@@ -189,7 +189,7 @@ fn placed(message: &str) -> Vec<(usize, Named)> {
   found
 }
 
-/// The digest and the extension a uri names, when it is the uri of an image.
+/// The digest and the kit a uri names, when it is the uri of an image.
 fn parts(uri: &str) -> Option<(&str, &str)> {
   let (digest, suffix) = uri.strip_prefix(SCHEME)?.split_once('.')?;
   let hex =

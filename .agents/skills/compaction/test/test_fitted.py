@@ -31,7 +31,7 @@ class Narrow(Sand):
 
 
 async def narrowed(tmp_path: Path, *script: str) -> tuple[Narrow, str]:
-  """A life that runs the extension compaction on the Narrow World, whose folder work holds big.txt, and whose root
+  """A life that runs the kit compaction on the Narrow World, whose folder work holds big.txt, and whose root
   fitted watches and whose model answers the script: the World and the root."""
   sand, root = extended("compaction", tmp_path, sand=Narrow())
   assert isinstance(sand, Narrow)

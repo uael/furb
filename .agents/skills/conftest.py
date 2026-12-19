@@ -1,5 +1,5 @@
-"""The conftest of the suites of the extensions: the hooks and the fixtures of the harness of the engine, which reach
-the suite of each extension only through a conftest above it, and the helpers that only those suites need."""
+"""The conftest of the suites of the kits: the hooks and the fixtures of the harness of the engine, which reach
+the suite of each kit only through a conftest above it, and the helpers that only those suites need."""
 
 import ast
 import asyncio
@@ -46,7 +46,7 @@ USE = (
 
 
 def official_lines(on: Sequence[str]) -> list[str]:
-  """The line of the list of the skills of each official extension, as its manifest gives it, with on for each one in
+  """The line of the list of the skills of each official kit, as its manifest gives it, with on for each one in
   on."""
   made, official = [], {one["name"] for one in _monty.official()}
   for manifest in sorted(Path(__file__).parent.glob("*/SKILL.md")):
@@ -63,7 +63,7 @@ def official_lines(on: Sequence[str]) -> list[str]:
 
 def index(*lines: str, on: Sequence[str] = ("skills",)) -> list[str]:
   """The lines of the list of the skills of a chain that finds the skills of these lines in its folders: the first
-  line, then these lines and the line of each official extension, with on for each one in on, in the order of the names,
+  line, then these lines and the line of each official kit, with on for each one in on, in the order of the names,
   and a line that comes earlier wins for a name."""
   kept: dict[str, str] = {}
   for line in [*lines, *official_lines(on)]:
@@ -123,12 +123,12 @@ def extended(  # noqa: PLR0913
   roster: Sequence[Sequence[object]] = (),
 ) -> tuple[Sand, str]:
   """A life on a record, whose chains stand in the folder work of a directory, which enables at its tip the official
-  extension of that name, with its life word when it lives: it hears the ear of the extension when it has one, whose
+  kit of that name, with its life word when it lives: it hears the ear of the kit when it has one, whose
   config directory of the user is the folder config of the directory, and the files of the machine after the World
   of the suite, or after the World it is given. A standing that names a doctrine, which the folder holds as
-  DOCTRINE.md with that text, and each extension that the life enables, as the World of a life gives them, sets up
+  DOCTRINE.md with that text, and each kit that the life enables, as the World of a life gives them, sets up
   the root as a new record of this build does. Before it, the life enables each
-  official extension that also names, with its life word. The life stands on the roster of the suite, or on the roster
+  official kit that also names, with its life word. The life stands on the roster of the suite, or on the roster
   that it is given. It gives the World and the root."""
   one = next(x for x in _monty.official() if x["name"] == name)
   (at / "work").mkdir(exist_ok=True)
@@ -154,7 +154,7 @@ def extended(  # noqa: PLR0913
 def naming(
   at: Path, roster: Sequence[Sequence[object]] = (), record: Sequence[tuple] = (), *, lives: bool = True
 ) -> tuple[Sand, str]:
-  """A life of a new record that runs the extension naming with its life word, or with none when lives is false, and no compaction, on a
+  """A life of a new record that runs the kit naming with its life word, or with none when lives is false, and no compaction, on a
   roster whose model h has the first place in the list of automatic work, or on the roster that it is given, and on
   the record that it is given, with the ear of the skills, which answers the read of its keys: the World and the
   root."""
@@ -163,11 +163,11 @@ def naming(
 
 
 CATCHUP = next(x for x in _monty.official() if x["name"] == "catchup")
-"""CATCHUP is the official extension catchup, with its life word."""
+"""CATCHUP is the official kit catchup, with its life word."""
 
 
 def number(skill: Mapping[str, object], name: str) -> int:
-  """The number that the word of an extension binds to a name in capitals, as each chain binds it."""
+  """The number that the word of a kit binds to a name in capitals, as each chain binds it."""
   word = skill["word"]
   assert isinstance(word, str)
   got = next(
@@ -180,15 +180,15 @@ def number(skill: Mapping[str, object], name: str) -> int:
 
 
 async def catching(sand: Sand, record: Sequence[tuple] = ()) -> tuple[list[tuple], str]:
-  """A life on a World of the suite and a record, which runs the extension catchup with its life word, once the loop
-  gave it room to play the extension on the root: what was said in the life, and the root."""
+  """A life on a World of the suite and a record, which runs the kit catchup with its life word, once the loop
+  gave it room to play the kit on the root: what was said in the life, and the root."""
   log, root = life(sand, record, **{"extensions": _monty.played([CATCHUP])})
   await settle(300)
   return log, root
 
 
 async def caught_up(**world: object) -> tuple[Sand, list[tuple], str]:
-  """A life on the World of the suite, which a test changes by keyword, that runs the extension catchup: the World,
+  """A life on the World of the suite, which a test changes by keyword, that runs the kit catchup: the World,
   what was said in the life, and the root."""
   sand = sown(**world)
   log, root = await catching(sand)
@@ -258,7 +258,7 @@ class Refusing(Sand):
 
 
 def compacting(at: Path) -> tuple[Sand, str, str]:
-  """A life that runs the extension compaction, whose folder work holds a.txt: the World, the root and the folder."""
+  """A life that runs the kit compaction, whose folder work holds a.txt: the World, the root and the folder."""
   sand, root = extended("compaction", at)
   work = str(at / "work")
   sand.files[f"{work}/a.txt"] = "one\ntwo\n"
@@ -279,7 +279,7 @@ def surfed(answers: dict[str, Text], heard: list[tuple]) -> World:
 
 
 def webbed(at: Path, answers: dict[str, Text]) -> tuple[str, list[tuple]]:
-  """A life that runs the extension web, on the web of the suite with these answers: the root, and what the web
+  """A life that runs the kit web, on the web of the suite with these answers: the root, and what the web
   heard."""
   heard: list[tuple] = []
   return extended("web", at, lambda _: surfed(answers, heard))[1], heard
@@ -305,7 +305,7 @@ def served(answers: dict[str, object], heard: list[tuple]) -> World:
 def mcped(
   at: Path, answers: dict[str, object], *, lives: bool = False, record: Sequence[tuple] = ()
 ) -> tuple[Sand, str, list[tuple]]:
-  """A life that runs the extension mcp, with its life word when it lives, on the MCP of the suite with these answers:
+  """A life that runs the kit mcp, with its life word when it lives, on the MCP of the suite with these answers:
   the World, the root and what the MCP heard."""
   heard: list[tuple] = []
   sand, root = extended("mcp", at, lambda _: served(answers, heard), lives=lives, record=record)
@@ -354,7 +354,7 @@ def tooled(name: str, description: str = "", schema: dict | None = None, **words
 
 
 def bindings(name: str) -> str:
-  """The binding of a server of that name that has one tool, ping, as the extension binds a class."""
+  """The binding of a server of that name that has one tool, ping, as the kit binds a class."""
   return f'class {name}:\n  async def ping() -> McpResult:\n    return await mcp_call("{name}", "ping", {{}})\n'
 
 
@@ -443,7 +443,7 @@ class Shell(Sand):
 
 
 class Bench:
-  """A life whose root stands in the folder of a test and plays the words of files of extensions, on a World whose gh
+  """A life whose root stands in the folder of a test and plays the words of files of kits, on a World whose gh
   answers each call from a table of patterns: the first that matches the call gives its output and its code."""
 
   def __init__(self, tmp: Path, files: list[Path], roster: list, actor: str) -> None:

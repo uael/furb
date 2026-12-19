@@ -70,7 +70,7 @@ const LIFE: &str = "FURB_LIFE";
 /// The variable of the environment that names the Python that runs a module of a kit.
 const PYTHON: &str = "FURB_PYTHON";
 
-/// The extensions of a module that bun runs, where a module of Python runs on [`python`] and any
+/// The kits of a module that bun runs, where a module of Python runs on [`python`] and any
 /// other program runs as it stands.
 const SCRIPTS: [&str; 6] = ["ts", "tsx", "mts", "js", "mjs", "cjs"];
 

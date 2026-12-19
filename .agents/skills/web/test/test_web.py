@@ -1,4 +1,4 @@
-"""web, the doctrine of the extension."""
+"""web, the doctrine of the kit."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ from skills.conftest import webbed
 
 
 async def test_web_is_the_doctrine_of_the_skill(tmp_path: Path) -> None:
-  """web is the doctrine of the extension, a quote that says what web_search and web_fetch do, and that each gives an act of Text to await."""
+  """web is the doctrine of the kit, a quote that says what web_search and web_fetch do, and that each gives an act of Text to await."""
   root, _ = webbed(tmp_path, {})
   doctrine = await engine.rung("close(web)", on=root)
   assert isinstance(doctrine, str)

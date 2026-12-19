@@ -86,7 +86,7 @@ def turns(on="") -> list[tuple]:
 
 def module(on="") -> dict:
   m, a = (transcript(on, "module") or [[{}] * 4])[-1][3], get(on) or [""] * 6
-  return m.setdefault("__extensions__", {**globals()}) if isinstance((get(a[5]) or a)[4], Text) else m
+  return m.setdefault("__kits__", {**globals()}) if isinstance((get(a[5]) or a)[4], Text) else m
 
 
 def program(on="") -> dict[str, str]:

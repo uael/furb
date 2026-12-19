@@ -93,7 +93,7 @@ export class Chain {
 
   /** A ceiling on this chain, in dollars or in a share of the window, which pauses the chain when it reaches it. */
   grant(options: { usd?: number; share?: number }): void {
-    // The extension defines grant in a rung that it plays after this word, so the grant runs in a later rung.
+    // The kit defines grant in a rung that it plays after this word, so the grant runs in a later rung.
     const python = (one?: number) => (one === undefined ? "None" : String(one));
     const word = `await skill('grant')\nrung('grant(usd=${python(options.usd)}, share=${python(options.share)})')`;
     if (!this.life.again("rung", this.id, [word, "", ""])) this.engine.rung({ word, on: this.id });

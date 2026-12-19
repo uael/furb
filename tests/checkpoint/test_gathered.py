@@ -59,7 +59,7 @@ async def test_taken_gives_the_highest_number_of_each_kind_that_an_act_of_a_chai
 async def test_chains_holds_each_chain_of_the_life_a_chain_at_rest_among_them_each_with_its_parent_its_label_its_source_whether_it_is_paused_its_turns_but_the_facts_made_what_define_gives_of_each_word_that_ran_on_it_as_one_string_for_each_word_that_defines_a_name_in_order_the_text_that_binds_each_plain_value_of_its_module_again_the_names_of_the_other_values_and_the_acts_that_it_cut_each_word_that_ran_on_it_among_them() -> (
   None
 ):
-  """chains holds each chain of the life, a chain at rest among them, each with its parent, its label, its source, whether it is paused, its turns but the facts made, what define gives of each word of the definitions of its last fact carried, then of each word that ran on it, as one string for each word that defines a name, in order, the text that binds each plain value of its module again, the names of the other values, the acts that it cut, each word that ran on it among them, and each life word of the standing whose rung, alone or after the word of its extension, stands in the lineage of an act whose ear still hears on it at the tip, an open act or a done act with a lasting ear, as lives."""
+  """chains holds each chain of the life, a chain at rest among them, each with its parent, its label, its source, whether it is paused, its turns but the facts made, what define gives of each word of the definitions of its last fact carried, then of each word that ran on it, as one string for each word that defines a name, in order, the text that binds each plain value of its module again, the names of the other values, the acts that it cut, each word that ran on it among them, and each life word of the standing whose rung, alone or after the word of its kit, stands in the lineage of an act whose ear still hears on it at the tip, an open act or a done act with a lasting ear, as lives."""
   root, _ = await gather()
   # A verb with no words makes an act that makes an open prompt, as name_session makes the prompt of its chain.
   await engine.rung("with site.set(act('named', ROOT, None)):\n  named = prompt(str, 'Name?', to=OPERATOR)", on=root)
@@ -92,8 +92,8 @@ async def test_chains_holds_each_chain_of_the_life_a_chain_at_rest_among_them_ea
   assert now[: len(was) - 1] == was[:-1] and now[len(was) - 1].startswith(was[-1]), (was, now)
   again = checkpoint.gathered(vars(engine), lambda word: word, {})
   assert [x["definitions"] for x in again["chains"]] == [x["definitions"] for x in data["chains"]]
-  # The act of the setup ends, and a rung runs the life word after a word of its extension, as the ear of the
-  # extensions plays both on a chain that lacks the extension.
+  # The act of the setup ends, and a rung runs the life word after a word of its kit, as the ear of the
+  # kits plays both on a chain that lacks the kit.
   born(stands=[*STANDS, "/w/DOCTRINE.md", HELD], files=HELD_FILES)
   await settle()
   [setup] = [a[1] for a in engine.transcript("chain1") if a[0] == "held"]
@@ -253,7 +253,7 @@ async def test_the_definitions_of_a_chain_take_no_text_that_the_chain_heard() ->
 
 
 async def test_the_definitions_of_a_chain_take_the_word_of_each_skill_that_its_ear_played_on_it() -> None:
-  """The definitions of a chain take the word of each extension that the ear of the extensions played on it, so a life word that a later life plays on that chain finds its names bound, since that life plays no extension again on a chain that had it."""
+  """The definitions of a chain take the word of each kit that the ear of the kits played on it, so a life word that a later life plays on that chain finds its names bound, since that life plays no kit again on a chain that had it."""
   _, root = life(sown(), (), **{"extensions": engine.idle("extensions")})
   token = engine.site.set("extensions")
   try:
@@ -357,7 +357,7 @@ async def test_jumped_holds_each_chain_that_jumped_with_its_maker_its_parent_its
 
 
 async def test_chains_holds_the_definitions_and_the_values_of_the_module_of_the_skills_of_each_chain() -> None:
-  """chains holds, as extensions, for each chain whose module holds the module of its extensions or that ran the word of an extension that the life enabled, the definitions of each word of a rung of a text and of each such word, the text that binds each plain value of that module again, and shared, the names that the module of the chain binds to the same object, while the definitions of the chain still hold each such word, so a build of an earlier minor reads the data as it did."""
+  """chains holds, as kits, for each chain whose module holds the module of its kits or that ran the word of a kit that the life enabled, the definitions of each word of a rung of a text and of each such word, the text that binds each plain value of that module again, and shared, the names that the module of the chain binds to the same object, while the definitions of the chain still hold each such word, so a build of an earlier minor reads the data as it did."""
   _, _, root = born()
   word = "def first(lines):\n  return picked(span(1, 1), lines)\nheld = []\nmine = 2"
   await engine.rung(Text("kit.py", word), on=root)
@@ -376,7 +376,7 @@ async def test_chains_holds_the_definitions_and_the_values_of_the_module_of_the_
 async def test_an_engine_before_the_module_of_the_skills_held_in_the_module_of_the_chain_what_the_word_of_a_skill_assigns() -> (
   None
 ):
-  """An engine before the module of the extensions held in the module of the chain what the word of an extension assigns, so the extensions of a chain of such an engine take those values from the module of the chain, as names that it shares."""
+  """An engine before the module of the kits held in the module of the chain what the word of a kit assigns, so the kits of a chain of such an engine take those values from the module of the chain, as names that it shares."""
   word = "def first(lines):\n  return picked(span(1, 1), lines)\nheld = []"
   _, root = life(sown(), (), **{"extensions": engine.idle("extensions")})
   token = engine.site.set("extensions")
@@ -391,5 +391,5 @@ async def test_an_engine_before_the_module_of_the_skills_held_in_the_module_of_t
   assert one["extensions"] == {"definitions": [definitions(word)], "values": {"held": "[]"}, "shared": ["held"]}
   _, again = life(sown(), checkpoint.seed(vars(engine), data))
   await settle()
-  await engine.rung('picked = "x"\ngot = first(["a"])\nsame = held is __extensions__["held"]', on=again)
+  await engine.rung('picked = "x"\ngot = first(["a"])\nsame = held is __kits__["held"]', on=again)
   assert (engine.module(again)["got"], engine.module(again)["same"]) == ([1], True)

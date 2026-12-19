@@ -757,7 +757,7 @@ impl PyEngine {
   }
 
   /// A life opened as every host of the crate opens one: on its record, on these ears of the host, and then on the
-  /// ears of the crate and of the extensions. A life whose record drifted is refused.
+  /// ears of the crate and of the kits. A life whose record drifted is refused.
   #[staticmethod]
   #[pyo3(signature = (ears, **opening))]
   fn open(

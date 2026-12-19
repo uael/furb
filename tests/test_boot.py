@@ -865,7 +865,7 @@ def speaker(*, first: bool) -> Generator[tuple | None, tuple]:
 
 
 def player() -> Generator[tuple | None, tuple]:
-  """An ear of the outside that plays a rung for each note that it hears, as the extensions play their words, and
+  """An ear of the outside that plays a rung for each note that it hears, as the kits play their words, and
   none for a note that the journal says again, since the record holds the rungs."""
   words = {"a": "await rung('c = 3')", "b": "d = 4"}
   a = yield

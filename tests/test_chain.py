@@ -503,12 +503,12 @@ async def test_the_transcript_of_the_root_begins_with_the_open_of_the_root() -> 
 
 
 TAUGHT: list = [*STANDS, "/w/DOCTRINE.md", [["one", "/w/one.py", "z = x + 1", False]]]
-"""A standing that names a doctrine and an extension that plays on every chain, whose file defines x and whose life
+"""A standing that names a doctrine and a kit that plays on every chain, whose file defines x and whose life
 word defines z, as the World of a new record gives it."""
 
 
 LATE: list = ["late", "/w/late.py", "w = y + 1", True]
-"""An extension of the root alone, whose file defines y and whose life word defines w."""
+"""A kit of the root alone, whose file defines y and whose life word defines w."""
 
 
 TAUGHT_FILES = {
@@ -517,7 +517,7 @@ TAUGHT_FILES = {
   "/w/one.py": "x = 41\n",
   "/w/late.py": "y = 1\n",
 }
-"""The files of a World that gives TAUGHT: a.txt, the doctrine and the file of each extension."""
+"""The files of a World that gives TAUGHT: a.txt, the doctrine and the file of each kit."""
 
 
 STOOD = "stand()\ncd('/w')"
@@ -525,7 +525,7 @@ STOOD = "stand()\ncd('/w')"
 
 
 async def taught(*skills: list) -> tuple[Sand, list[tuple], str]:
-  """A life whose standing names a doctrine and the extensions of TAUGHT, then those that it is given, so the root
+  """A life whose standing names a doctrine and the kits of TAUGHT, then those that it is given, so the root
   crafts its setup from them: the World, what was said and the root."""
   sand = sown(stands=[*TAUGHT[:4], [*TAUGHT[4], *skills]], files=TAUGHT_FILES)
   log, root = life(sand)
@@ -534,7 +534,7 @@ async def taught(*skills: list) -> tuple[Sand, list[tuple], str]:
 
 
 async def test_when_its_first_standing_names_a_doctrine_the_root_tells_the_bare_paragraph_chain() -> None:
-  """When its first standing names a doctrine, the root tells the bare paragraph chain() at once, then crafts its setup on itself, each turn a rung with a word and its default actor, and tells its open once no rung with a word and an actor is open on it: the turn debug(t"{standing()[4]=}") when the standing gives the extensions, which shows the extensions that the words after it load, the read of the doctrine, the word rung(read('<file>', HIDDEN)) of each extension that plays on every chain and has a file, whose rung tells the code of that file alone in the turn after it, the turn of its stand, stand() with a cd to the directory of the standing, each life word of those extensions, then the fact setup, then the turns of the files and of the life words of the extensions of the root alone, then the open; so the turns before the stand are the same text in each directory and for each roster and actor, and the turns up to the fact setup are the same text in each chain of the record."""
+  """When its first standing names a doctrine, the root tells the bare paragraph chain() at once, then crafts its setup on itself, each turn a rung with a word and its default actor, and tells its open once no rung with a word and an actor is open on it: the turn debug(t"{standing()[4]=}") when the standing gives the kits, which shows the kits that the words after it load, the read of the doctrine, the word rung(read('<file>', HIDDEN)) of each kit that plays on every chain and has a file, whose rung tells the code of that file alone in the turn after it, the turn of its stand, stand() with a cd to the directory of the standing, each life word of those kits, then the fact setup, then the turns of the files and of the life words of the kits of the root alone, then the open; so the turns before the stand are the same text in each directory and for each roster and actor, and the turns up to the fact setup are the same text in each chain of the record."""
   _, _, root = born(stands=TAUGHT, files=TAUGHT_FILES)
   held = engine.transcript(root)
   first = next(n for n, a in enumerate(held) if a[0] == "rung")
@@ -571,7 +571,7 @@ async def test_when_its_first_standing_names_a_doctrine_the_root_tells_the_bare_
 
 
 async def test_a_life_word_of_a_skill_reads_the_directory_of_the_standing() -> None:
-  """A life word of an extension reads the directory of the standing as the directory of the chain, since the stand and the cd of the root come before the life word of each extension, so the memory of a folder loads in the folder where the chain works."""
+  """A life word of a kit reads the directory of the standing as the directory of the chain, since the stand and the cd of the root come before the life word of each kit, so the memory of a folder loads in the folder where the chain works."""
   word = ["recall", "/w/recall.py", "here = cwd()", False]
   _, _, root = born(stands=[*STANDS, "/w/DOCTRINE.md", [word]], files={**TAUGHT_FILES, "/w/recall.py": "x = 1\n"})
   await settle()
@@ -608,7 +608,7 @@ async def test_a_chain_with_no_source_holds_first_the_setup_of_the_root() -> Non
 
 
 async def test_a_chain_with_no_source_whose_standing_names_a_doctrine_tells_its_open_as_the_root_does() -> None:
-  """A chain with no source whose standing names a doctrine plays no stand of its own while it stands on the standing that the stand of the setup that it holds gave: the rung of stand() and a cd to the directory of the standing, which the root plays on itself in its setup with that word and its default actor, stands in the setup that the chain holds and runs again, so the chain stands where the root stood; when the setup that it holds plays no stand, as the setup of a root whose compaction kept none or that a checkpoint carried, it plays on itself at its birth the setup that its standing gives but the fact setup and the extensions of the root alone, as the root does; and it tells its open once no rung with a word and an actor is open on it."""
+  """A chain with no source whose standing names a doctrine plays no stand of its own while it stands on the standing that the stand of the setup that it holds gave: the rung of stand() and a cd to the directory of the standing, which the root plays on itself in its setup with that word and its default actor, stands in the setup that the chain holds and runs again, so the chain stands where the root stood; when the setup that it holds plays no stand, as the setup of a root whose compaction kept none or that a checkpoint carried, it plays on itself at its birth the setup that its standing gives but the fact setup and the kits of the root alone, as the root does; and it tells its open once no rung with a word and an actor is open on it."""
   _, log, _ = await taught()
   two = await chained("two")
   turns = engine.turns(on=two)
@@ -670,7 +670,7 @@ async def test_a_chain_that_holds_a_fact_carried_tells_no_open_of_its_own() -> N
 
 
 async def test_a_chain_with_no_source_runs_again_each_word_of_the_setup_that_it_holds() -> None:
-  """A chain with no source runs again each word of the setup that it holds, as a chain with a source runs the rungs of its origin, so the words of the extensions bind their names in its module and the setup tells nothing again."""
+  """A chain with no source runs again each word of the setup that it holds, as a chain with a source runs the rungs of its origin, so the words of the kits bind their names in its module and the setup tells nothing again."""
   _, log, _ = await taught()
   two = await chained("two")
   assert engine.module(two)["x"] == 41
@@ -1897,7 +1897,7 @@ async def looped(*words: str) -> tuple[int, int, bool]:
 
 @dataclass
 class Fetching(Sand):
-  """A World that starts an act of its own kind and does not end it, as the World of an extension starts a fetch."""
+  """A World that starts an act of its own kind and does not end it, as the World of a kit starts a fetch."""
 
   def hear(self, a: tuple) -> World:
     match a:

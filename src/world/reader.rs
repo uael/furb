@@ -77,13 +77,13 @@ pub struct Retold {
   /// the facts of the file tell it, or as the word of his rung tells it when the record keeps no
   /// done of the act; an empty name takes the default name again.
   pub said: Option<String>,
-  /// The name that the extension naming gave last for the session, with `name_session` on the root.
+  /// The name that the kit naming gave last for the session, with `name_session` on the root.
   pub given: Option<String>,
 }
 
 impl Retold {
   /// The name of the session: the one that the operator said, which wins, else the one that the
-  /// extension gave.
+  /// kit gave.
   pub fn name(&self) -> Option<&str> {
     self.said.as_deref().or(self.given.as_deref())
   }

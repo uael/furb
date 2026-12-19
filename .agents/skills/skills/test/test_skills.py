@@ -43,7 +43,7 @@ async def test_skills_reads_the_path_skills_on_its_chain(tmp_path: Path) -> None
 
 
 async def test_the_world_answers_skills_with_the_skills_of_the_folders_of_the_chain(tmp_path: Path) -> None:
-  """The World answers skills:// with the skills of the folders .furb/skills, .agents/skills and .claude/skills of the working directory of the chain and of each folder above it, nearest first, then of the folder skills of the config directory of the user, then of the folders of the extensions of the project in .furb/skills and of each folder that a config turns on, then of the official extensions."""
+  """The World answers skills:// with the skills of the folders .furb/skills, .agents/skills and .claude/skills of the working directory of the chain and of each folder above it, nearest first, then of the folder skills of the config directory of the user, then of the folders of the kits of the project in .furb/skills and of each folder that a config turns on, then of the official kits."""
   skilled(tmp_path / "work" / ".furb" / "skills", "a", "description: One.")
   skilled(tmp_path / "work" / ".agents" / "skills", "b", "description: Two.")
   skilled(tmp_path / "work" / ".claude" / "skills", "c", "description: Three.")
@@ -90,7 +90,7 @@ async def test_a_name_that_an_earlier_folder_holds_wins(tmp_path: Path) -> None:
 
 
 async def test_a_chain_that_finds_no_skill_in_a_folder_reads_a_list_of_the_official_skills(tmp_path: Path) -> None:
-  """A chain that finds no skill in a folder reads a list of the official extensions."""
+  """A chain that finds no skill in a folder reads a list of the official kits."""
   assert await lines(tmp_path) == index()
 
 

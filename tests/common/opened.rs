@@ -49,7 +49,7 @@ pub(crate) fn opening(at: &Path, keeps: bool) -> Opening {
   }
 }
 
-/// The names of the extensions that a life runs.
+/// The names of the kits that a life runs.
 pub(crate) fn names(engine: &mut Engine) -> Vec<String> {
   let root = engine
     .transcript(verbs::Transcript { on: Some("chain1".to_owned()), of: None, at: None })
@@ -179,7 +179,7 @@ pub(crate) const WORK: [&str; 2] = [
 
 /// The record of the life of `WORK` in a directory of its own: a first life works, and a second
 /// life on the record takes one prompt more, so the record holds two openings. Each official
-/// extension runs on it.
+/// kit runs on it.
 pub(crate) fn worked(name: &str) -> Yard {
   let at = yard(name);
   let mut first = scripted(&at, &WORK).boot::<String>([]).unwrap().0;

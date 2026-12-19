@@ -1,6 +1,6 @@
-//! What an extension is and where a host finds it: the word of a file, a folder loaded under its
+//! What a kit is and where a host finds it: the word of a file, a folder loaded under its
 //! name, and the
-//! configs of the user and of the project. Then the ear of the extensions, in lives of the real
+//! configs of the user and of the project. Then the ear of the kits, in lives of the real
 //! engine on the
 //! record that the store keeps.
 
@@ -30,7 +30,7 @@ fn place(name: &str) -> Yard {
   Yard::new(format!("furb-extension-{name}-{}", process::id()))
 }
 
-/// A folder of an extension: its manifest and the file of its word.
+/// A folder of a kit: its manifest and the file of its word.
 fn folder(root: &Path, manifest: &str, word: &str) {
   fs::create_dir_all(root).unwrap();
   fs::write(root.join("SKILL.md"), manifest).unwrap();
@@ -53,7 +53,7 @@ fn note(word: &str) -> Skill {
   }
 }
 
-/// The manifest of an extension: a `SKILL.md` file with its name, a description, and each field of
+/// The manifest of a kit: a `SKILL.md` file with its name, a description, and each field of
 /// furb that it is given under `metadata`, with the prefix `furb-`.
 fn skill(name: &str, fields: &[(&str, &str)]) -> String {
   let mut text = format!("---\nname: {name}\ndescription: A note.\nmetadata:\n");
@@ -66,7 +66,7 @@ fn places(at: &Path) -> Places {
   Places { config: at.join("user"), home: None }
 }
 
-/// An extension that a folder loaded, with no file, once its file is a copy of its word under
+/// A kit that a folder loaded, with no file, once its file is a copy of its word under
 /// `words/<name>` of the config directory of the test, whatever the folder.
 fn copied(one: Skill, at: &Path) -> Skill {
   let file = PathBuf::from(&one.file);
@@ -249,7 +249,7 @@ fn a_manifest_names_no_field_of_furb_but_those_that_it_knows() {
   );
 }
 
-/// The word of the extension of the tests, which reads a file of the directory of the chain.
+/// The word of the kit of the tests, which reads a file of the directory of the chain.
 const NOTE: &str = "def note(on=\"\"):\n  return read(\"note.txt\", on=on)";
 
 /// The ear that answers a stand with the standing of the tests: the operator alone, in their
@@ -269,7 +269,7 @@ fn standing(at: PathBuf) -> Box<dyn Ear> {
 }
 
 /// A life in a directory of the tests, on the record that the store keeps there, given these
-/// extensions.
+/// kits.
 fn lived(at: &Path, given: Vec<Skill>) -> Engine {
   let (record, store) = world::store(at.join("record.jsonl")).unwrap();
   let ears = [
@@ -283,7 +283,7 @@ fn lived(at: &Path, given: Vec<Skill>) -> Engine {
   engine
 }
 
-/// The word of a rung: the content of the text that the ear of the extensions gives it, or the
+/// The word of a rung: the content of the text that the ear of the kits gives it, or the
 /// word that a rung of another maker holds.
 fn worded(one: &Fact) -> String {
   let word = one.word(1);
@@ -291,7 +291,7 @@ fn worded(one: &Fact) -> String {
   text.or_else(|| word.and_then(|one| one.as_str().map(str::to_owned))).unwrap_or_default()
 }
 
-/// Each rung that the ear of the extensions made on these chains, and not on an origin of one: its
+/// Each rung that the ear of the kits made on these chains, and not on an origin of one: its
 /// name, its chain
 /// and its word.
 fn rungs(engine: &mut Engine, chains: &[&str]) -> Vec<(String, String, String)> {
@@ -580,7 +580,7 @@ fn a_skill_of_the_config_of_the_user_goes_through_the_same_check_and_a_refused_w
   );
 }
 
-/// The notes that the ear of the extensions told the root of a life.
+/// The notes that the ear of the kits told the root of a life.
 fn notes(engine: &mut Engine) -> Vec<String> {
   let on = verbs::Transcript { on: Some("chain1".to_owned()), of: None, at: None };
   let facts = engine.transcript(on).unwrap();
@@ -666,9 +666,9 @@ fn a_skill_of_the_root_alone_plays_on_the_root_and_on_a_chain_whose_source_had_i
   assert_eq!(enabled(&root), [rooted(newer)]);
 }
 
-/// A life in a directory of the tests whose standing names a doctrine, so the ear of the extensions
+/// A life in a directory of the tests whose standing names a doctrine, so the ear of the kits
 /// sets up its root,
-/// given these extensions, each with the file of its word in that directory.
+/// given these kits, each with the file of its word in that directory.
 fn set_up(at: &Path, given: Vec<Skill>) -> Engine {
   set_up_in(at, given, at)
 }
@@ -686,7 +686,7 @@ fn set_up_in(at: &Path, given: Vec<Skill>, directory: &Path) -> Engine {
       Skill { file: file.display().to_string(), ..one }
     })
     .collect();
-  // The standing gives each extension, as the provider of a life does, so the engine seeds the
+  // The standing gives each kit, as the provider of a life does, so the engine seeds the
   // root from it.
   let advertised: Vec<(String, String, String, bool)> = given
     .iter()
@@ -860,7 +860,7 @@ fn a_later_life_on_a_new_standing_plays_a_stand_on_each_chain_and_a_cd_where_the
   );
 }
 
-/// The chain and the word of each rung that the ear of the extensions made on these chains, in
+/// The chain and the word of each rung that the ear of the kits made on these chains, in
 /// order.
 fn words(engine: &mut Engine, chains: &[&str]) -> Vec<(String, String)> {
   rungs(engine, chains).into_iter().map(|(_, chain, word)| (chain, word)).collect()
@@ -1130,7 +1130,7 @@ fn a_word_that_differs_has_a_copy_of_its_own_which_no_other_word_writes_over() {
 }
 
 /// The crate on crates.io holds the manifest, the word and the interface of each official
-/// extension, which the build of the crate includes: a folder of `.agents/skills` that holds the
+/// kit, which the build of the crate includes: a folder of `.agents/skills` that holds the
 /// file of its word. The other skills of that folder are no part of the crate.
 #[test]
 fn the_crate_holds_each_official_skill() {

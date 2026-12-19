@@ -36,10 +36,10 @@ PING = "def ping(id):\n  while True:\n    yield\n\nclose(await act('ping', '', p
 
 
 class Knows(Sand):
-  """A World that knows one act an extension defines, and takes it when it is put to it."""
+  """A World that knows one act a kit defines, and takes it when it is put to it."""
 
   def hear(self, a: tuple) -> World:
-    """The World of the suite, which also does the act of an extension that it takes."""
+    """The World of the suite, which also does the act of a kit that it takes."""
     match a:
       case ("ping", about, *_):
         self.calls.append(a)
@@ -106,7 +106,7 @@ async def test_the_world_hears_every_fact(tmp_path: Path) -> None:
 
 
 async def test_the_world_performs_any_fact_that_a_skill_defines_and_that_the_world_knows() -> None:
-  """The World performs any fact that an extension defines and that the World knows."""
+  """The World performs any fact that a kit defines and that the World knows."""
   sand = Knows()
   _, root = life(sand)
   sand.script[root] = [PING]

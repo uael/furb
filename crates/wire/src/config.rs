@@ -34,7 +34,7 @@ pub struct Setting {
   /// The property that a schema gives the key, or none when no schema names it.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub property: Option<Property>,
-  /// The extension whose schema names the key, or none for a key of furb or of no schema.
+  /// The kit whose schema names the key, or none for a key of furb or of no schema.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub skill: Option<String>,
 }

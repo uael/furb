@@ -1,4 +1,4 @@
-"""compaction, the doctrine of the extension."""
+"""compaction, the doctrine of the kit."""
 
 from pathlib import Path
 
@@ -7,7 +7,7 @@ from skills.conftest import compacting
 
 
 async def test_compaction_is_the_doctrine_of_the_skill(tmp_path: Path) -> None:
-  """compaction is the doctrine of the extension, a quote that says what each part does and how a project changes the defaults."""
+  """compaction is the doctrine of the kit, a quote that says what each part does and how a project changes the defaults."""
   sand, root, _ = compacting(tmp_path)
   sand.script[root] = ["close(compaction)"]
   doctrine = await engine.prompt(str, "doctrine", on=root)

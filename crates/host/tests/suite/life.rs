@@ -528,7 +528,7 @@ async fn each_act_is_told_with_its_meaning_and_each_chain_with_the_state_of_its_
 #[tokio::test]
 async fn the_verbs_of_the_operator_act_on_the_life_as_a_word_of_his_would() {
   let at = place("operator");
-  // A grant loads the official extension that defines it, so this life runs the skills.
+  // A grant loads the official kit that defines it, so this life runs the skills.
   let life = Life::spawn(Opening { skills: Some(true), ..scripted(&at, &[]) }).unwrap();
   let mut events = Box::pin(life.events(0));
   let text = |path: &str| path.to_owned();

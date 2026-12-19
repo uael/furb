@@ -12,7 +12,7 @@
 //! models of rig for their turns, which the [`Catalog`] knows, the claude command line among them.
 //! The host names the models it offers, and gives the rest, its console, which reads what the
 //! operator answers by the rules of [`answered`]. Beside the ears, [`config`] is the one writer of
-//! the configs that the provider and the extensions read, for each host and each window.
+//! the configs that the provider and the kits read, for each host and each window.
 //! [`spawn`] starts the child of a host in a group that ends with it.
 //!
 //! Each is an ear like any other, so an ear that comes before one of them in the order of boot

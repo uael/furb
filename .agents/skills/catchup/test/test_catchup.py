@@ -10,7 +10,7 @@ BUDGET = number(CATCHUP, "BUDGET")
 
 
 async def test_the_life_word_of_the_skill_is_catchup() -> None:
-  """The life word of the extension is catchup(), and the extension plays on the root alone, so one act catches each chain up, and catchup() on another chain makes no act."""
+  """The life word of the kit is catchup(), and the kit plays on the root alone, so one act catches each chain up, and catchup() on another chain makes no act."""
   assert CATCHUP["life"] == "catchup()" and CATCHUP["root"]
   sand, log, root = await caught_up()
   two = await chained("two")
@@ -214,7 +214,7 @@ async def test_it_catches_each_chain_up_at_each_stand_from_outside_an_act() -> N
 
 
 async def test_a_word_of_the_root_that_binds_a_name_of_the_engine_that_the_catch_up_reads_changes_no_catch_up() -> None:
-  """A word of the root that binds a name of the engine that the catch-up reads, as picked or peek, changes no catch-up, since the word of the extension runs in the module of the extensions of the root."""
+  """A word of the root that binds a name of the engine that the catch-up reads, as picked or peek, changes no catch-up, since the word of the kit runs in the module of the kits of the root."""
   sand, _, root = await caught_up()
   engine.read("a.txt", on=root)
   await engine.rung('picked = "x"\npeek = "y"', on=root)

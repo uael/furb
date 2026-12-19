@@ -246,10 +246,10 @@ test("what a model writes streams into the session under its rung until its repl
         actor: "claude-cli:sonnet/high",
         chain: engine.root,
         // The setup of the root as turns of the default actor whose words furb writes: the bare paragraph chain(), the
-        // debug of the extensions of the standing, whose user turn holds them, the read of the doctrine, the word and
-        // the code of each official extension that plays on each chain, then the stand and the cd, whose user turn
+        // debug of the kits of the standing, whose user turn holds them, the read of the doctrine, the word and
+        // the code of each official kit that plays on each chain, then the stand and the cd, whose user turn
         // holds what they tell, then each life word in a turn of its own, the user turn after the word that reads
-        // holding what it read, then the extensions that play on the root alone, then the open of the root and the
+        // holding what it read, then the kits that play on the root alone, then the open of the root and the
         // prompt.
         messages: [
           turn("user", "chain()"),
@@ -279,7 +279,7 @@ test("what a model writes streams into the session under its rung until its repl
             ),
           ),
           turn("assistant", "compacted(); fitted()"),
-          // The extensions that play on the root alone come after the others, each with its word, then their life words.
+          // The kits that play on the root alone come after the others, each with its word, then their life words.
           ...["catchup", "naming"].flatMap(loaded),
           turn("assistant", "catchup()"),
           turn("assistant", "name_session()"),
@@ -1087,7 +1087,7 @@ test("a session enables the skills of the configs, and a later session on its re
     first.open();
     expect(running(first)).toEqual(["catchup", "memory", "skills", "compaction", "naming"]);
     // The life words of the setup read each memory file, after the reads of the doctrine and of the files of the
-    // extensions, and the user turn after them shows what each read gave.
+    // kits, and the user turn after them shows what each read gave.
     const found = (first.engine?.transcript({ on: ROOT }) ?? []).find(
       (fact) =>
         fact[0] === "read" &&
@@ -1095,8 +1095,8 @@ test("a session enables the skills of the configs, and a later session on its re
     );
     const read = found?.[1];
     expect(read).toMatch(/^read\d+$/);
-    // The stand and the cd come after the words of the extensions, a turn of their own just before the life words,
-    // and the extensions that play on the root alone, catchup and naming, come after the others with their life words.
+    // The stand and the cd come after the words of the kits, a turn of their own just before the life words,
+    // and the kits that play on the root alone, catchup and naming, come after the others with their life words.
     const turns = (first.engine?.turns({ on: "chain1" }) ?? []).map((turn) => String(turn[1]));
     expect(
       turns.filter((turn) => /^(catchup\(\)|await recall\(\)|await listed\(\)|compacted\()/.test(turn)),

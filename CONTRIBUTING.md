@@ -96,7 +96,7 @@ contract needs a request of the owner.
 | `src/world/reader.rs` | The reader of a record with no life, which `retold` gives, so a record of any engine opens to read. |
 | `src/world/operator.rs` | The rules by which every console reads what the operator answers. |
 | `src/world/provider.rs`, `src/world/provider/` | The provider of models, which [The provider](#the-provider) gives file by file. |
-| `src/life.rs` | The opening of a life, which every host shares: the record, the ears of the crate, and the extensions. |
+| `src/life.rs` | The opening of a life, which every host shares: the record, the ears of the crate, and the kits. |
 | `src/view.rs`, `src/view/` | The meaning of a life, folded from its facts, which every window shows the same way: the state of each act and chain, the desk, the threads, the spend, and the acts at a moment. The host tells each act with it, and `crates/host/tests/suite/view.rs` proves it. |
 | `crates/wire/` | The crate `furb-wire`: the plain shapes of the meaning of a life, an act with its state, the words in which a person reads a time, a size and a count, and the protocol of the daemon with its events. A client links it with no engine and no daemon; `furb::view` and `furb-host` give each of its names again. |
 | `crates/client/` | The crate `furb-client`: the client of furb with no drawing, which each window maps: what each machine told, from each frame of its daemon, the order of the cards of all of them, each life that the client holds with how far its open stands, the thread that the operator reads, page by page, the input with its target, the history of what he sent and the completion of the word at its caret, and the queue of what it sends with each verb that is due. |
@@ -142,11 +142,11 @@ no network.
 | `src/furb/life.py`, `crates/typescript/src/framework.ts`, `src/life/host.rs` | A life as a program holds it, with the same names in each door. Change the three together. |
 | `docs/examples/` | Five examples for each door, which a test of that door runs. Change an example with its door. |
 
-### The extensions
+### The kits
 
-An official extension is a word, a contract and a suite in `.agents/skills/<name>/`, and an ear of the World in
+An official kit is a word, a contract and a suite in `.agents/skills/<name>/`, and an ear of the World in
 `src/world/<name>.rs`, which answers the questions of its word from the disk. [The guide of the
-extensions](docs/skills.md) says which hygiene laws hold it and how a life runs it. The crate carries the manifest
+kits](docs/skills.md) says which hygiene laws hold it and how a life runs it. The crate carries the manifest
 and the word, so `uv run` builds it again after a change of either, as the `cache-keys` of
 `crates/python/pyproject.toml` and `crates/cli/pyproject.toml` say.
 
@@ -240,7 +240,7 @@ sentence.
 | `tests/test_<name>.py` | The tests of one definition of the contract, one test for each sentence. |
 | `tests/test_hygiene.py` | The hygiene laws. |
 | `tests/outside/` | The tests of the World, the Kernel, the door, and the switch, which stand outside the hygiene laws. |
-| `.agents/skills/conftest.py` | The hooks of the harness for the suite of each extension, and the helpers that only those suites need. |
+| `.agents/skills/conftest.py` | The hooks of the harness for the suite of each kit, and the helpers that only those suites need. |
 
 ## The gates
 
@@ -284,4 +284,4 @@ Write all prose in Simplified Technical English, with no em dash and no en dash,
 - [`src/furb/AGENTS.md`](src/furb/AGENTS.md): the technical names of the engine.
 - [The window](#the-window): what the window does today, and its keys.
 - [`crates/typescript/README.md`](crates/typescript/README.md): the TypeScript API.
-- [`docs/skills.md`](docs/skills.md): how an extension works.
+- [`docs/skills.md`](docs/skills.md): how a kit works.

@@ -1,4 +1,4 @@
-"""The built-in skills of furb stand in .agents/skills, as skills that Claude Code reads too, with no folder of extensions."""
+"""The built-in skills of furb stand in .agents/skills, as skills that Claude Code reads too, with no folder of kits."""
 
 import io
 import re
@@ -28,7 +28,7 @@ def fields(manifest: Path) -> tuple[list[str], list[str]]:
 
 def test_each_built_in_skill_stands_in_the_skills_of_the_repository_and_no_former_folder_is_left() -> None:
   """Each skill that furb carries stands in .agents/skills with its manifest, its word and its interface, and the
-  repository holds no folder extensions, at its top or in .furb."""
+  repository holds no folder kits, at its top or in .furb."""
   for one in _monty.official():
     folder = HOME / one["name"]
     _, under = fields(folder / "SKILL.md")

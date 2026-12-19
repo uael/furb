@@ -36,7 +36,7 @@ async def test_the_word_of_a_rung_enters_the_program_of_the_chain_at_its_ready()
 
 
 async def test_the_word_of_a_rung_that_extends_the_engine_is_part_of_the_program() -> None:
-  """The word of a rung that extends the engine is part of the program, so the extension returns in a later life."""
+  """The word of a rung that extends the engine is part of the program, so the kit returns in a later life."""
   sand, _, root = born(DOOR, "close(None)")
   assert await engine.prompt(int, "a door", on=root) == 1
   await settle()

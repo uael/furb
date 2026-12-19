@@ -1,4 +1,4 @@
-"""Each word of the extensions of the project binds no name of the engine or of an official extension, and reads a name of another word only after the word that defines it."""
+"""Each word of the kits of the project binds no name of the engine or of an official kit, and reads a name of another word only after the word that defines it."""
 
 import ast
 import inspect
@@ -22,7 +22,7 @@ ENGINE = {**vars(furb.python), **dict.fromkeys(BOOTED)}
 
 
 def word(name: str) -> str:
-  """The word of an extension of the project: its file less the imports of furb, as the crate plays it."""
+  """The word of a kit of the project: its file less the imports of furb, as the crate plays it."""
   folder = PROJECT / CONFIG["skills"][name]
   manifest = (folder / "SKILL.md").read_text(encoding="utf-8")
   file = re.search(r"^  furb-word: (\S+)$", manifest, re.M)
@@ -76,7 +76,7 @@ def bound(word: str) -> set[str]:
 
 @pytest.mark.parametrize("name", NAMES)
 def test_word_binds_no_name_of_an_official_skill(name: str) -> None:
-  """A word of the project that binds a name of an official extension changes that extension on its chains, as a BUDGET of text broke the catch-up of the root."""
+  """A word of the project that binds a name of an official kit changes that kit on its chains, as a BUDGET of text broke the catch-up of the root."""
   official = set().union(*(bound(one["word"]) for one in _monty.official()))
   assert bound(word(name)) & official == set()
 
@@ -118,7 +118,7 @@ ALLOWED = (".agents/skills/conftest.py", ".furb/skills/conftest.py")
 
 
 def test_no_test_folder_of_a_skill_holds_a_conftest_that_shadows_the_conftest_of_the_suite() -> None:
-  """A conftest.py in a test folder of an extension shadows the conftest module that .agents/skills/conftest.py imports by name."""
+  """A conftest.py in a test folder of a kit shadows the conftest module that .agents/skills/conftest.py imports by name."""
   root = PROJECT.parent
   found = sorted(
     one.relative_to(root).as_posix()

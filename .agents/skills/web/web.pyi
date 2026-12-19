@@ -1,7 +1,7 @@
 from furb.engine import HEAD, Act, Show
 
 web: str
-"""web is the doctrine of the extension, a quote that says what web_search and web_fetch do, and that each gives an act of Text to await."""
+"""web is the doctrine of the kit, a quote that says what web_search and web_fetch do, and that each gives an act of Text to await."""
 
 def text_act(kind: str, on: str, show: Show, word: str, *words: str) -> Act:
   """text_act(kind, on, show, word, *words) is the act of Text that web_search and web_fetch share: it puts the words to the World, its open tells the first of them under the word, unless the word that made the act holds it, and binds the act to Act[Text], and its done tells under the word text the lines of the text that its show picks."""

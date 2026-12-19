@@ -340,9 +340,9 @@ impl JsEngine {
     Self::held(env, engine, Vec::new())
   }
 
-  /// A life opened as every host of the crate opens one: on its record, on these ears of the host, each a generator
-  /// of JavaScript or an ear of the crate, and then on the ears of the crate and of the extensions. A life whose
-  /// record drifted is refused.
+  /// A life opened as every host of the crate opens one: on its record, on these ears of the host,
+  /// each a generator of JavaScript or an ear of the crate, and then on the ears of the crate and
+  /// of the kits. A life whose record drifted is refused.
   #[napi(
     factory,
     ts_args_type = "ears: Array<[string, Generator<unknown, unknown, unknown> | NativeEar]>, opening: Opening"

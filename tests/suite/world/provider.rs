@@ -2357,7 +2357,7 @@ fn a_ceiling_on_a_chain_pauses_it_at_a_reply_that_a_named_account_served() {
   use furb::skill;
   let (mut engine, _yard) = on_claude("ceiling");
   let root = engine.root().to_owned();
-  // The engine holds no grant: the rung plays the word of the official extension, then makes one.
+  // The engine holds no grant: the rung plays the word of the official kit, then makes one.
   let kit =
     skill::official().into_iter().find(|one| one.name == "grant").expect("the extension grant");
   let word = Some(format!("{}\ngrant(usd=0.005)", kit.word));

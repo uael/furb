@@ -1,6 +1,6 @@
 //! The ear of the skills, which answers a read of `skills://` with one finder for each skill, with
-//! code or with none: the folders of skills on the disk, the extensions of the project and of the
-//! configs, and the official extensions that the crate carries. It answers the act `skill`, which
+//! code or with none: the folders of skills on the disk, the kits of the project and of the
+//! configs, and the official kits that the crate carries. It answers the act `skill`, which
 //! loads a skill on a chain, and a write of `skills://` and a name, which writes the word of a
 //! skill, and a read of `settings://`, which gives the keys of a skill in the configs, so its word
 //! reads them. [`kit`] gives the World part of a kit, which the ear of the kits runs.
@@ -46,7 +46,7 @@ const USE: &str = "skill(name) loads a skill: a skill with code plays its word a
                    read(\"settings://<name>\") gives the keys of a skill in the configs, as JSON.";
 
 /// Where the files of a skill stand: a folder on the disk, the files that the crate carries of an
-/// official extension.
+/// official kit.
 enum Place {
   Folder(PathBuf),
   Shipped(Vec<(String, &'static str)>),
@@ -86,7 +86,7 @@ impl Found {
     format!("{}{marked}: {}", self.name, self.description)
   }
 
-  /// The extension of a skill with code, as its manifest and the files of its folder give it, with
+  /// The kit of a skill with code, as its manifest and the files of its folder give it, with
   /// the copy of its word in the config directory of these places.
   fn loaded(&self, places: &Places) -> Result<Skill, Fault> {
     let read = |file: &str| filed(self, file, "").map(|got| got.content).map_err(|no| no.message());
@@ -104,7 +104,7 @@ impl Found {
 }
 
 /// What the ear holds to answer one act: the chain that asked, the skills that it finds, the
-/// extensions that the life runs, and the places of the user and of the project.
+/// kits that the life runs, and the places of the user and of the project.
 struct Seen {
   chain: String,
   found: Vec<Found>,
@@ -139,8 +139,8 @@ impl Seen {
 /// [`configs`] says. It finds the skills in `.furb/skills`, `.agents/skills` and
 /// `.claude/skills` of the working directory of the chain and of each folder above it, nearest
 /// first, then in `skills` of the config directory of the user, then in the folders of the
-/// extensions of the project in `.furb/skills` and of each folder that a config turns on, then
-/// in the official extensions.
+/// kits of the project in `.furb/skills` and of each folder that a config turns on, then
+/// in the official kits.
 pub fn skills(places: Places) -> Box<dyn Ear> {
   hearing(&["read", "write", "skill"], move |mut co| async move {
     loop {
@@ -472,7 +472,7 @@ fn tilded(path: &Path, places: &Places) -> String {
 }
 
 /// The skills of a chain that stands in `here`, in the order of their names: each folder that holds
-/// a SKILL.md file in the folders of skills, then the extensions of the project and of the configs,
+/// a SKILL.md file in the folders of skills, then the kits of the project and of the configs,
 /// then the official ones. A name that an earlier
 /// place holds wins.
 fn found(here: &Path, project: &Path, places: &Places) -> Vec<Found> {

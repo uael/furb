@@ -39,7 +39,7 @@ fn won(layers: &Layers) -> Vec<(String, Value, Option<Layer>)> {
   settings.map(|one| (one.key.join("."), one.value, one.layer)).collect()
 }
 
-/// An extension in a folder of the project, which the project config turns on, and whose manifest
+/// A kit in a folder of the project, which the project config turns on, and whose manifest
 /// names the file of its keys.
 fn keyed(at: &path::Path, name: &str, keys: &Value) {
   let root = at.join("project/.furb").join(name);
@@ -112,7 +112,7 @@ fn the_keys_of_furb_come_first_with_their_defaults_and_each_object_with_its_name
       ("providers".to_owned(), json!({"b": false}), None),
       ("providers.b".to_owned(), json!(false), Some(Layer::Project)),
       ("skills".to_owned(), json!({}), None),
-      // The keys of each official extension that plays come after those of furb.
+      // The keys of each official kit that plays come after those of furb.
       ("naming.actor".to_owned(), json!(""), None),
       ("other".to_owned(), json!(1), Some(Layer::Project)),
     ]

@@ -103,7 +103,7 @@ class Chain:
 
   def grant(self, *, usd: float | None = None, share: float | None = None) -> None:
     """A ceiling on this chain, in dollars or in a share of the window, which pauses the chain when it reaches it."""
-    # The extension defines grant in a rung that it plays after this word, so the grant runs in a later rung.
+    # The kit defines grant in a rung that it plays after this word, so the grant runs in a later rung.
     word = f"await skill('grant')\nrung('grant(usd={usd!r}, share={share!r})')"
     self.life.again("rung", self.id, (word, "", "")) or engine.rung(word, on=self.id)
 

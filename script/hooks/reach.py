@@ -2,8 +2,8 @@
 
 The hook of pytest and the hook of the Rust tests call it with the files that a run by hand names, at the stage manual: no
 commit and no push runs them. A file of the engine, of its Kernel, of the crate that the suite builds, of a manifest or
-of the harness reaches every test, so the whole suite runs. A test file reaches itself, a file of an extension reaches
-the tests of that extension, and a script reaches the test of its own beside the tests of the other scripts. A file of a
+of the harness reaches every test, so the whole suite runs. A test file reaches itself, a file of a kit reaches
+the tests of that kit, and a script reaches the test of its own beside the tests of the other scripts. A file of a
 crate reaches the tests of that crate, and a manifest of cargo reaches the workspace. A run with --all-files gives every
 file, so it reaches the whole set.
 

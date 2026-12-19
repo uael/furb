@@ -1,12 +1,13 @@
-//! The opening of a life, which every host shares: the directory it stands on, the record it opens on and keeps, the
-//! ears of the World that the crate writes, the provider of its models among them, and the extensions it runs. A
-//! host adds its own ears, such as the console of its operator, which come first in the order of boot, so each takes
-//! a question in the place of an ear of the crate, or wraps it.
+//! The opening of a life, which every host shares: the directory it stands on, the record it opens
+//! on and keeps, the ears of the World that the crate writes, the provider of its models among
+//! them, and the kits it runs. A host adds its own ears, such as the console of its operator, which
+//! come first in the order of boot, so each takes a question in the place of an ear of the crate,
+//! or wraps it.
 //!
-//! Every life hears the ear of the extensions and the ear of each official extension, whatever it enables, since a
-//! record is made again by running its words: a life whose host turns the
-//! extensions off enables nothing new, and runs what its record enables all the same. The ears are named as every host names them, so the record of one
-//! host opens in another.
+//! Every life hears the ear of the kits and the ear of each official kit, whatever it enables,
+//! since a record is made again by running its words: a life whose host turns the kits off enables
+//! nothing new, and runs what its record enables all the same. The ears are named as every host
+//! names them, so the record of one host opens in another.
 
 use std::{
   fs,
@@ -56,13 +57,13 @@ struct Prepared {
   lease: Option<world::Lease>,
 }
 
-/// The extensions that the configs turn on and the provider of the models, which a life waits for
+/// The kits that the configs turn on and the provider of the models, which a life waits for
 /// before it boots and builds its ears of.
 #[derive(Clone)]
 struct Waited {
   places: Places,
   played: Vec<skill::Skill>,
-  /// The line that tells why each extension that the configs turn on does not play.
+  /// The line that tells why each kit that the configs turn on does not play.
   refused: Vec<String>,
   provider: world::Provider,
 }
@@ -147,16 +148,16 @@ impl Default for Progress {
   }
 }
 
-/// What a life is opened on, which every host gives the same: the directory it stands on, the record it opens on and
-/// whether it keeps what it says there, whether it does work or only inspects its record, whether it enables the
-/// extensions that the configs turn on, the config directory of the user, and what its provider offers. Each part
-/// that is unsaid takes the default it names.
+/// What a life is opened on, which every host gives the same: the directory it stands on, the
+/// record it opens on and whether it keeps what it says there, whether it does work or only
+/// inspects its record, whether it enables the kits that the configs turn on, the config directory
+/// of the user, and what its provider offers. Each part that is unsaid takes the default it names.
 #[derive(Default, Clone)]
 #[cfg_attr(feature = "typescript", napi_derive::napi(object, object_to_js = false))]
 #[cfg_attr(feature = "python", derive(pyo3::FromPyObject), pyo3(from_item_all))]
 pub struct Opening {
   /// The directory the life stands on, which each chain stands in until it goes elsewhere, and whose config turns
-  /// extensions on.
+  /// kits on.
   pub directory: String,
   /// The record the life opens on; none when unsaid.
   #[cfg_attr(feature = "python", pyo3(default))]
@@ -167,17 +168,17 @@ pub struct Opening {
   #[cfg_attr(feature = "python", pyo3(default))]
   pub keeps: Option<bool>,
   /// Whether the life only inspects its record; false when unsaid. Such a life keeps nothing,
-  /// enables no new extension, asks no model and says no new stand, so its standing is the one its
+  /// enables no new kit, asks no model and says no new stand, so its standing is the one its
   /// record holds, and the ears that do work, the files, the commands and time, are silent under
   /// their names, so it runs no command and touches no file.
   #[cfg_attr(feature = "python", pyo3(default))]
   pub inspecting: Option<bool>,
-  /// Whether the life enables at its tip the extensions that the configs turn on; true when unsaid. A life runs what
-  /// its record enables either way.
+  /// Whether the life enables at its tip the kits that the configs turn on; true when unsaid. A
+  /// life runs what its record enables either way.
   #[cfg_attr(feature = "python", pyo3(default))]
   pub skills: Option<bool>,
-  /// The config directory of the user, which the configs and the official extensions read; the one of this process
-  /// when unsaid.
+  /// The config directory of the user, which the configs and the official kits read; the one of
+  /// this process when unsaid.
   #[cfg_attr(feature = "python", pyo3(default))]
   pub config: Option<String>,
   /// The home folder of the user, against which the World resolves each path that starts with `~`,
@@ -259,7 +260,7 @@ impl Opening {
   }
 
   /// The record the life opens on, and the ears of the crate, in the order of boot: the provider,
-  /// the extensions, each official extension, the files, the commands and time, and the store and
+  /// the kits, each official kit, the files, the commands and time, and the store and
   /// the log of the life when the life keeps. The ear of the kits does work, so a life that
   /// inspects hears it silent.
   ///
@@ -374,7 +375,7 @@ impl Opening {
     Ok(ears.into_iter().map(|(name, ear)| (name.to_owned(), ear)).collect())
   }
 
-  /// What the life waits for before it boots: the extensions that the configs turn on, and the
+  /// What the life waits for before it boots: the kits that the configs turn on, and the
   /// provider of the models, whose catalog asks the servers and the command lines of the models. A
   /// host with a runtime waits for it on a blocking thread.
   fn prepared(
@@ -416,7 +417,8 @@ impl Opening {
     } else {
       (Vec::new(), Vec::new())
     };
-    // The standing gives each extension whose word or life word plays, with the file of a word that is not blank.
+    // The standing gives each kit whose word or life word plays, with the file of a word that is
+    // not blank.
     let advertised = played
       .iter()
       .filter(|one| !(one.word.trim().is_empty() && one.life.is_empty()))

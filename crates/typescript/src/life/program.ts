@@ -60,7 +60,7 @@ function callsOf(extra: string): RegExp {
  * line that a loop runs again, the last line that calls it, or else the last line. */
 export function placed(text: string, made: readonly Act[]): Act[][] {
   const lines = text.split("\n");
-  // A verb of an extension, as todo, stands on a line that calls it by its name, and a def of that name calls nothing.
+  // A verb of a kit, as todo, stands on a line that calls it by its name, and a def of that name calls nothing.
   const extra = [...new Set(made.map((act) => act.kind))].filter(
     (kind) => !followed.has(kind) && /^\w+$/.test(kind),
   );

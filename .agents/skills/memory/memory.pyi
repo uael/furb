@@ -16,7 +16,7 @@ def memory(path: str = ".", on: str = "") -> list[Text]:
 
 async def recall(on: str = "") -> Act:
   """The memory of a chain, read where its word runs: recall starts remember on its chain and gives it, so the turn after the word that runs it shows each memory file of the working directory of the chain as its read tells it, and the chain keeps its memory from there.
-  The life word of the extension is await recall(), so the setup of the root reads its memory in the turn of the life words of the extensions, and each chain with no source holds those reads in its setup.
+  The life word of the kit is await recall(), so the setup of the root reads its memory in the turn of the life words of the kits, and each chain with no source holds those reads in its setup.
   """
 
 def remember(on: str = "") -> Act:
@@ -29,6 +29,6 @@ def remember(on: str = "") -> Act:
   A memory file enters a chain once, and again only when it changed, by the lines that changed, since memory leaves out what the chain holds.
   It tells the memory that changed at each stand from outside an act, as the stand that boot makes at the tip of a life, and at no stand that a word makes, as the one that each new chain plays on itself.
   A later life tells what the record holds, since the journal answers each read that the record holds, and a memory file that changed since enters the chain at the stand at the tip of that life.
-  At a stand the catch-up that the extension catchup makes before remember tells what changed in each memory file that a read on the chain gave, the reads of memory among them, so remember tells at a stand only a memory file that is new to the chain, since memory leaves out the content that the catch-up read.
+  At a stand the catch-up that the kit catchup makes before remember tells what changed in each memory file that a read on the chain gave, the reads of memory among them, so remember tells at a stand only a memory file that is new to the chain, since memory leaves out the content that the catch-up read.
   Between two stands from outside an act, remember asks the World at most once for each memory file and each folder on the chain, whether the World gave it or refused it, asks again for a folder after a write or a cd of a word on the chain, and asks again for a memory file that it gave and that the chain does not hold, as after a jump that dropped its read, so each paragraph follows its own read on the chain, so a word that reads many files under one working directory reads its memory once, and a memory file that appears or changes outside a word enters the chain at the next stand.
   """

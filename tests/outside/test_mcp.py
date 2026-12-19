@@ -192,7 +192,7 @@ PICTURE = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
 """PICTURE is the image that the tool picture of the server of the tests gives, in base64."""
 
 OFF = ("catchup", "memory", "skills", "compaction", "naming")
-"""OFF are the extensions that a life of the tests turns off, so that the kit mcp alone plays."""
+"""OFF are the kits that a life of the tests turns off, so that the kit mcp alone plays."""
 
 
 @pytest.fixture(autouse=True)

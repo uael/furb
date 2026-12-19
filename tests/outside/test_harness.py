@@ -11,7 +11,7 @@ ROOT = Path(__file__).parents[2]
 
 
 def test_a_test_of_a_skill_sees_no_skill_of_a_folder_above_the_temporary_folder(tmp_path: Path) -> None:
-  """A test of an extension sees only the skills that it gives, when the temporary folder of the system lies under a
+  """A test of a kit sees only the skills that it gives, when the temporary folder of the system lies under a
   home that holds a skill."""
   skills = tmp_path / "home" / ".claude" / "skills" / "stray"
   skills.mkdir(parents=True)

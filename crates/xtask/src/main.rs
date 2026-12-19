@@ -160,7 +160,7 @@ enum Task {
   /// the verifier of the task.
   ///
   /// The one law of the rig is that no rule of it reaches the model. The system prompt is the
-  /// engine, and the life runs the extensions that the configs turn on, with compaction on in the
+  /// engine, and the life runs the kits that the configs turn on, with compaction on in the
   /// checkout, so the chain compacts before it fills its window. The message is the instruction of
   /// the task as the task wrote it, and one line that asks the model to close with a float from 0
   /// to 1 for how sure it is that the work is done. Under 0.9, the operator says that the level is

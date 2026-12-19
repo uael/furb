@@ -166,7 +166,7 @@ OPENTUI_GRAPHICS=false bun run src/index.ts
 }
 ```
 
-> **Note**: OpenTUI uses `NodeNext` module resolution. All internal imports use `.js` extensions. If you use `bundler` resolution, imports still work but `NodeNext` is recommended for compatibility.
+> **Note**: OpenTUI uses `NodeNext` module resolution. All internal imports use `.js` kits. If you use `bundler` resolution, imports still work but `NodeNext` is recommended for compatibility.
 
 ## Building Native Code
 

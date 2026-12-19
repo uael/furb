@@ -39,7 +39,7 @@ async def test_the_way_to_say_a_fact_from_what_is_no_ear() -> None:
 
 
 async def test_every_verb_of_the_file_speaks_through_the_two_entries_of_the_bus() -> None:
-  """Every verb of the file, and every verb of an extension, speaks through the two entries of the bus: say for a fact and act for a question."""
+  """Every verb of the file, and every verb of a kit, speaks through the two entries of the bus: say for a fact and act for a question."""
   _, log, root = born(DOOR, "close(None)")
   assert await engine.prompt(int, "a door", on=root) == 1
   await settle()

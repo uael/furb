@@ -19,13 +19,13 @@ API of its own:
   through rig and streams what it writes. The doc comments of `src/world.rs` and of each module say what each does, the
   tables of [`CONTRIBUTING.md`](CONTRIBUTING.md#the-world-and-the-life) list its files, and `docs/models.md` tells a
   user how furb finds a model and how to choose one.
-- `src/skill.rs` says what an extension is and where a host finds the ones that a life runs. Its ear `extensions`
+- `src/skill.rs` says what a kit is and where a host finds the ones that a life runs. Its ear `extensions`
   enables each by a fact that the record keeps, plays its word as a rung on each chain where its manifest says, every
-  chain or the root alone, and plays the setup of the root on a new record. `.agents/skills/` holds the official extensions, `catchup`, `memory`, `skills`,
+  chain or the root alone, and plays the setup of the root on a new record. `.agents/skills/` holds the official kits, `catchup`, `memory`, `skills`,
   `compaction`, `naming`, `furb-kit`, `web`, `mcp` and `grant`, each a word, a contract and a suite, and `src/world/` holds the ear of
-  the World of the one that has one, `skills.rs`. `docs/skills.md` says how an extension works.
+  the World of the one that has one, `skills.rs`. `docs/skills.md` says how a kit works.
 - `src/life.rs` opens a life as every host opens one, from one `Opening`: the record, the ears of the crate after the
-  ears of the host, the default actor, the roster that the host names or every model of the catalog, and the extensions.
+  ears of the host, the default actor, the roster that the host names or every model of the catalog, and the kits.
   A host adds only its own ears, as the console of its operator. A life opens at the exact state of its tip, from its
   image or by its record, on the engine and the Kernel that the image or the last segment of its record holds, as
   `src/image.rs` and `src/checkpoint.rs` say. An image holds those of the build that wrote it, and a build of the same
@@ -100,7 +100,7 @@ API of its own:
   `src/furb/record.py` holds what stands, in the record that boot is given, for a value that no later life makes again
   as it was, and they load it the same way. No gate reads a word before it runs.
 - `src/binding.rs` holds the host API that both doors give, each function once: the ears of the crate, the store, the
-  opening of a life, the catalog, the extensions and the images. A door holds only how a value of its
+  opening of a life, the catalog, the kits and the images. A door holds only how a value of its
   language crosses, its `Engine` and its `Act`, and the loop that drives them. The `Engine` of each door has the same
   methods, one for each verb of the contract, which the build makes from the contract.
 - `src/binding/py.rs`, behind the `python` feature, is the door to python. `crates/python` is the package `furb-monty`,
@@ -178,9 +178,9 @@ API of its own:
   program on recordings and frames that they write, in `crates/frames/tests/suite`.
 
 The suite runs on both engines, but for the tests that `MONTY_SKIPS` in `tests/conftest.py` names: these boot on a
-Kernel of this interpreter, and the engine of monty holds its own. The suite of each extension,
+Kernel of this interpreter, and the engine of monty holds its own. The suite of each kit,
 `.agents/skills/<name>/test/`, runs on both engines too, and its conftest, `.agents/skills/conftest.py`, hands it the
-hooks of the harness and the helpers that only the suites of the extensions need. `tests/outside/test_monty.py` proves
+hooks of the harness and the helpers that only the suites of the kits need. `tests/outside/test_monty.py` proves
 what the door carries that no sentence of the contract says.
 
 The TypeScript side is a bun workspace at the root, whose packages are the door below and the examples of
@@ -299,8 +299,8 @@ The suite drives the engine through its public API alone, end to end, from the m
   better counts the work that the code does, which no load changes. A bound in seconds fails on a machine under load.
   A test of a process that a timeout ends gives it a limit that a loaded machine cannot cross.
 - A helper that only one file needs lives in that file. A helper that several files need lives in
-  `tests/conftest.py`, and one that only the suites of the extensions need lives in `.agents/skills/conftest.py`.
-  A test folder of an extension takes no `conftest.py`: it shadows the module `conftest` that `.agents/skills/conftest.py`
+  `tests/conftest.py`, and one that only the suites of the kits need lives in `.agents/skills/conftest.py`.
+  A test folder of a kit takes no `conftest.py`: it shadows the module `conftest` that `.agents/skills/conftest.py`
   imports by name, and breaks the main suite. `test_words.py` fails on it. Put its fixtures in
   `.furb/skills/conftest.py`.
 - `tests/outside/` holds the tests of the World, the Kernel, the door, the switch of the package that
@@ -309,8 +309,8 @@ The suite drives the engine through its public API alone, end to end, from the m
 ## The hygiene laws
 
 `tests/test_hygiene.py` holds each contract and its suite to these laws, and it must stay green. The contracts are
-`engine.pyi`, whose suite is `tests/`, the contract of each official extension, `.agents/skills/<name>/<name>.pyi`, and
-the contract of each extension of the project, `.furb/skills/<name>/<name>.pyi`, each with the folder `test`
+`engine.pyi`, whose suite is `tests/`, the contract of each official kit, `.agents/skills/<name>/<name>.pyi`, and
+the contract of each kit of the project, `.furb/skills/<name>/<name>.pyi`, each with the folder `test`
 beside it as its suite.
 
 1. Every sentence of a definition has exactly one test, in the file of that definition, whose docstring is that
@@ -327,8 +327,8 @@ beside it as its suite.
 7. No name in `engine.py` is bound again beneath a scope that already binds it: a parameter, a local, a loop
    target or an import never takes the spelling of a name of an enclosing function or of the module. Every word
    keeps one meaning.
-8. The word of an official extension parses to the program of its file less the imports of furb.
-9. The word of an official extension binds no name of the engine, and, read after the engine as one module, binds
+8. The word of an official kit parses to the program of its file less the imports of furb.
+9. The word of an official kit binds no name of the engine, and, read after the engine as one module, binds
    no name again beneath a scope that already binds it.
 
 ## Commands
@@ -346,7 +346,7 @@ it as `cargo xtask test rust`.
 Run every command from the root of the repository. Before it runs a command, `uv run` syncs the environment. The
 sync builds a package of the workspace again when the environment does not hold it, as in a new checkout, or when a
 file that its build reads changed, which the `cache-keys` of its `pyproject.toml` name: the crate, the engine and the
-python that the crate carries, and the extensions. So a change of `src/furb/engine.py` reaches the suite at the next
+python that the crate carries, and the kits. So a change of `src/furb/engine.py` reaches the suite at the next
 `uv run`, after a build of a few seconds, and a short command can take minutes. To run with no sync, which builds
 nothing, use `uv run --no-sync`, or run the tools in `.venv/bin`.
 Run a test file of python as `cargo xtask test python -- <file> -p no:cacheprovider --no-cov`: it syncs the `.venv` of
@@ -430,7 +430,7 @@ fix what your change broke, and report what was broken before.
   lints it for what breaks a word, which is a name that nothing binds, a bug of the family B and an error of the family
   PLE, and for no style. A word imports each name of the engine that it uses from `furb.engine`, which the crate leaves
   out of the word. A name of a word before it in `.furb/config.json` is in `builtins` of `[tool.ruff]`, which
-  `.furb/skills/test_words.py` holds to a definition. Run the tests of an extension of the project alone with
+  `.furb/skills/test_words.py` holds to a definition. Run the tests of a kit of the project alone with
   `cargo xtask test python -- <folder> -p no:cacheprovider --no-cov`, since the coverage of 100 applies to the whole
   suite only.
 - `cargo xtask comment-width [--base <ref>] [files]`: fail on a comment line of a `.rs` file that the change adds

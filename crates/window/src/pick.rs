@@ -108,7 +108,7 @@ pub(crate) enum Choice {
   /// A skill, by its place among the skills of the session: one with code turns on or off, and the
   /// draft adds the mention of one with none.
   Skill(usize),
-  /// An extension, by its place among the skills, turned on or off in its view.
+  /// A kit, by its place among the skills, turned on or off in its view.
   Turn(usize),
   /// The sign-in of Codex on the machine that the input sends to, in the browser of this computer
   /// or from any device with a code.
@@ -193,7 +193,7 @@ impl Pick {
   }
 
   /// Whether each entry of the list is a thing that says what it does, as a setting or an
-  /// extension, so what it says stands whole under its name, as a page of settings shows it.
+  /// kit, so what it says stands whole under its name, as a page of settings shows it.
   fn describes(self) -> bool {
     matches!(self, Self::Settings | Self::Value(_) | Self::Skills)
   }
@@ -211,8 +211,8 @@ impl Pick {
       Self::Session => "The session",
       Self::Leave => "Leave the window",
       Self::Settings | Self::Value(_) => "Settings",
-      Self::Skills => "Extensions",
-      Self::Skill(_) => "Extension",
+      Self::Skills => "Skills",
+      Self::Skill(_) => "Skill",
     }
   }
 
@@ -229,7 +229,7 @@ impl Pick {
       Self::Session | Self::Leave => "Search a choice",
       Self::Settings => "Search a setting",
       Self::Value(_) => "Write the value",
-      Self::Skills => "Search a skill or an extension",
+      Self::Skills => "Search a skill",
       Self::Skill(_) => "Search what to do",
     }
   }
@@ -883,7 +883,7 @@ impl Model {
     None
   }
 
-  /// A skill taken from the extensions: the view of an extension opens, and the mention of a skill
+  /// A skill taken from the kits: the view of a kit opens, and the mention of a skill
   /// with no code goes to the draft.
   fn took_skill(&mut self, place: usize) {
     match self.client.skill_at(place) {
@@ -896,7 +896,7 @@ impl Model {
     }
   }
 
-  /// The view of an extension open, on its first action.
+  /// The view of a kit open, on its first action.
   fn opened_skill(&mut self, place: usize) {
     let of = Pick::Skill(place);
     self.picker =
@@ -904,7 +904,7 @@ impl Model {
     self.chose(0);
   }
 
-  /// The list part closed, or, from the view of an extension, back to the extensions on its row.
+  /// The list part closed, or, from the view of a kit, back to the kits on its row.
   pub(crate) fn closed_part(&mut self) {
     let Some(Pick::Skill(place)) = self.picker.as_ref().map(|one| one.of) else {
       self.picker = None;

@@ -57,7 +57,7 @@ async def test_name_session_is_the_name_of_the_session(tmp_path: Path) -> None:
 
 
 async def test_the_life_word_of_the_skill_is_name_session(tmp_path: Path) -> None:
-  """The life word of the extension is name_session(), and the extension plays on the root alone, so a life names its session once."""
+  """The life word of the kit is name_session(), and the kit plays on the root alone, so a life names its session once."""
   assert NAMING["life"] == "name_session()" and NAMING["root"]
   sand, root = naming(tmp_path)
   two = engine.chain("two")
@@ -149,7 +149,7 @@ async def test_a_prompt_made_before_the_act_counts_as_the_first(tmp_path: Path) 
 
 
 async def test_before_that_actor_it_asks_the_actor_that_the_key_actor_of_the_configs_names(tmp_path: Path) -> None:
-  """Before that actor, it asks the actor that the key actor of the configs of the extension names, when that key names one, as read("settings://naming") gives it."""
+  """Before that actor, it asks the actor that the key actor of the configs of the kit names, when that key names one, as read("settings://naming") gives it."""
   roster = [*STANDS[0], ["h", ["low"], 200000, "cheap", 0], ["k", ["low"], 200000, "dear"]]
   (tmp_path / "config").mkdir()
   (tmp_path / "config" / "config.json").write_text('{"naming": {"actor": "k"}}', encoding="utf-8")

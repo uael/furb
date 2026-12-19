@@ -9,7 +9,7 @@
 //! ```
 //!
 //! `FURB_PROBE_CONFIG` names the config directory, `FURB_PROBE_SKILLS` set to anything runs
-//! the extensions that it turns on, and `FURB_PROBE_WHOLE` set to anything opens the record from
+//! the kits that it turns on, and `FURB_PROBE_WHOLE` set to anything opens the record from
 //! its first entry, born again at each checkpoint, in the place of its last checkpoint alone.
 
 use std::{fs, path::Path};

@@ -1,14 +1,15 @@
 //! The core of an AI harness: the engine in a sandbox, behind an async API, on ears of your own.
 //!
-//! The engine is one python file, `src/furb/engine.py`, which this crate runs inside monty, a python interpreter
-//! written in rust for untrusted code. [`Engine`] is one life of it: its methods are the verbs of the contract, made
-//! from the contract when the crate is built, and an act is awaited as an [`Act`]. [`Ear`] is what the engine hears
-//! by, a coroutine that [`ear::ear`] makes, and [`world`] holds the ears the crate writes: files, commands, time,
-//! the store of the record, and the provider of models. [`extension`] says what an extension is and plays the ones a
-//! life runs as rungs, and [`life::Opening`] opens a life on the record and on the ears of the crate, to which a host
-//! adds its own. The Kernel is the crate's. [`wire`] carries a value as JSON, as the record keeps
-//! it, and [`binding`] gives the host API to python and to TypeScript. [`view`] folds the facts of
-//! a life into the meaning that every window shows.
+//! The engine is one python file, `src/furb/engine.py`, which this crate runs inside monty, a
+//! python interpreter written in rust for untrusted code. [`Engine`] is one life of it: its methods
+//! are the verbs of the contract, made from the contract when the crate is built, and an act is
+//! awaited as an [`Act`]. [`Ear`] is what the engine hears by, a coroutine that [`ear::ear`] makes,
+//! and [`world`] holds the ears the crate writes: files, commands, time, the store of the record,
+//! and the provider of models. [`skill`] says what a kit is and plays the ones a life runs as
+//! rungs, and [`life::Opening`] opens a life on the record and on the ears of the crate, to which a
+//! host adds its own. The Kernel is the crate's. [`wire`] carries a value as JSON, as the record
+//! keeps it, and [`binding`] gives the host API to python and to TypeScript. [`view`] folds the
+//! facts of a life into the meaning that every window shows.
 
 // The tests beside the engine share a harness with the suite, which names the crate furb.
 #[cfg(test)]

@@ -80,7 +80,7 @@ async def test_only_a_stand_on_the_root_changes_the_standing() -> None:
 
 
 async def test_a_stand_from_inside_an_act_tells_its_answer_under_its_own_name() -> None:
-  """A stand from inside an act that the World answers at once tells its answer under its own name, with the roster and the actor of the standing, as stand2_roster and stand2_actor, and no directory, which a cd tells, and no path of the doctrine and no extensions, which the root reads in turns of its own."""
+  """A stand from inside an act that the World answers at once tells its answer under its own name, with the roster and the actor of the standing, as stand2_roster and stand2_actor, and no directory, which a cd tells, and no path of the doctrine and no kits, which the root reads in turns of its own."""
   taught = [*STANDS, "/w/DOCTRINE.md", [["one", "/w/one.py", "", False]]]
   _, log, root = born(stands=taught, files={"/w/DOCTRINE.md": "Read first.\n", "/w/one.py": "x = 41\n"})
   two = await chained("two")

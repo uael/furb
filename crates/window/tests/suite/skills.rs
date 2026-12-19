@@ -1,5 +1,5 @@
-//! The skills and extensions of a session as a list part, on a real daemon: how each plays, and
-//! the view of an extension that enter opens, which turns it on or off in place.
+//! The skills and kits of a session as a list part, on a real daemon: how each plays, and
+//! the view of a kit that enter opens, which turns it on or off in place.
 #![expect(clippy::string_slice, reason = "a panic is how a test fails")]
 #![cfg(test)]
 
@@ -55,16 +55,16 @@ fn the_skills_of_a_session_say_how_each_plays_and_the_view_of_one_turns_it_on_at
   }
   app.type_text("web");
   plays(&app, "web", "off  furb");
-  // Enter opens the view of the extension: what it is, how it plays, and what he does to it.
+  // Enter opens the view of the kit: what it is, how it plays, and what he does to it.
   app.press("enter");
   let view = shows(&app, "Turn it on");
   assert!(view.contains("plays not in this session") && view.contains("From      furb"), "{view}");
-  assert!(view.contains("Reload the extensions of this session"), "{view}");
+  assert!(view.contains("Reload the skills of this session"), "{view}");
   // Its first action turns it on at once, and the view says so in place.
   app.press("enter");
   let view = shows(&app, "Turn it off");
   assert!(view.contains("plays in this session"), "{view}");
-  // Escape goes back to the extensions, on its row.
+  // Escape goes back to the kits, on its row.
   app.press("escape");
   plays(&app, "web", " on  furb");
   // Turned off, it plays on until the session ends.

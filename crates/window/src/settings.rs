@@ -1,7 +1,7 @@
 //! The settings of the session of the input, as a list part: each key with what it does, the
 //! value that wins for it and the layer that gives it. Enter flips a boolean or takes the next of
-//! the values of a key that takes some values only. Its skills and extensions, as a list part too:
-//! enter opens the view of an extension, where he turns it on or off and reloads it, and adds the
+//! the values of a key that takes some values only. Its skills and kits, as a list part too:
+//! enter opens the view of a kit, where he turns it on or off and reloads it, and adds the
 //! mention of a skill with no code to the draft.
 
 use std::borrow::Cow;
@@ -55,13 +55,13 @@ impl Model {
     read.iter().enumerate().filter(|(_, one)| !over(one)).map(row).collect()
   }
 
-  /// The rows of the skills, once their machine gave them: the extensions that play first, then
+  /// The rows of the skills, once their machine gave them: the kits that play first, then
   /// those that play on need, then the skills with no code, each with what it is for, how it plays
   /// and where it comes from.
   pub(crate) fn played(&self) -> Vec<Entry> {
     let Some(settings) = self.client.settings.as_ref() else { return Vec::new() };
     let Some(read) = settings.played.as_ref() else {
-      return vec![Entry { left: "Reading the extensions…".to_owned(), ..Entry::default() }];
+      return vec![Entry { left: "Reading the skills…".to_owned(), ..Entry::default() }];
     };
     // Where each comes from: furb, or the folder that holds its folder of skills, as `~/.claude`,
     // since the row names the skill already. It takes the room of the widest up to `FROM`, so how
@@ -80,7 +80,7 @@ impl Model {
         (true, false, true) => ("On need", "off · on at the next session"),
         (true, false, false) => ("On need", "off"),
       };
-      // An extension that plays reads bright, and one that changes at the next session takes the
+      // A kit that plays reads bright, and one that changes at the next session takes the
       // accent, as the model in use does in Models, so the eye finds what plays and what changes.
       let tone = match (one.plays, one.on) {
         _ if one.turned_by.is_null() => None,
@@ -162,9 +162,9 @@ const fn layer(one: &Setting) -> &'static str {
 }
 
 impl Model {
-  /// The rows of the view of one extension, by its place among the skills: what it is for, where
+  /// The rows of the view of one kit, by its place among the skills: what it is for, where
   /// it comes from, how it plays now and the change that waits for the next session, then what he
-  /// does to it in place: turn it on or off, reload the extensions of the session, or mention it in
+  /// does to it in place: turn it on or off, reload the kits of the session, or mention it in
   /// the message.
   pub(crate) fn skill(&self, place: usize) -> Vec<Entry> {
     let Some(one) = self.client.skill_at(place) else { return Vec::new() };
@@ -188,11 +188,11 @@ impl Model {
       let turn = if one.on { "Turn it off" } else { "Turn it on" };
       rows.push(act(turn, Choice::Turn(place)));
     }
-    rows.push(act("Reload the extensions of this session", Choice::Key(Does::Reload)));
+    rows.push(act("Reload the skills of this session", Choice::Key(Does::Reload)));
     rows.push(act("Mention it in the message", Choice::Added(format!("/{}", one.name))));
     rows
   }
 }
 
-/// The columns of the rows of what an extension is for in its view.
+/// The columns of the rows of what a kit is for in its view.
 const ABOUT: usize = 72;

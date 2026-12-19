@@ -69,7 +69,7 @@ async def test_the_world_answers_a_skill_with_code_with_its_prose_and_its_interf
 
 
 async def test_the_first_play_of_a_word_says_the_fact_enable(tmp_path: Path) -> None:
-  """The first time that the life plays a word of a skill with code, the World says the fact enable with its name, its word, its life word and the digest of its word, so the skill plays as an extension that a config turns on."""
+  """The first time that the life plays a word of a skill with code, the World says the fact enable with its name, its word, its life word and the digest of its word, so the skill plays as a kit that a config turns on."""
   noted(tmp_path)
   _, root = extended("skills", tmp_path, _monty.skills)
   await engine.rung('await skill("note")', on=root)

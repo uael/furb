@@ -488,7 +488,7 @@ pub fn logged(path: String) -> Result<Option<Value>, Fault> {
 /// record, and else those that the record kept, with the chains, the rungs, the runs and the dones
 /// that they name. A line of the file that does not start with `[`, and a line `["keep", "", n]`,
 /// holds no fact. The name of the session is the one that the operator said last on the root,
-/// which wins, else the one that the extension naming gave, and `said` is the one that the
+/// which wins, else the one that the kit naming gave, and `said` is the one that the
 /// operator said alone; an empty name takes the default name again.
 #[cfg_attr(feature = "python", pyfunction)]
 #[cfg_attr(
@@ -518,9 +518,9 @@ pub fn decode_record(line: String) -> Result<Record, Fault> {
   wire::parsed(&line).map(Record)
 }
 
-/// The record a life opens on, and the ears of the crate that it hears after the ears of the host, as every host
-/// of the crate opens a life: the provider, the extensions, each official extension, the files, the commands, time,
-/// and the store of the record when the life keeps.
+/// The record a life opens on, and the ears of the crate that it hears after the ears of the host,
+/// as every host of the crate opens a life: the provider, the kits, each official kit, the files,
+/// the commands, time, and the store of the record when the life keeps.
 #[cfg_attr(feature = "python", pyfunction, pyo3(signature = (**opening)))]
 #[cfg_attr(
   feature = "typescript",
@@ -559,14 +559,15 @@ pub fn played(given: Vec<Skill>) -> NativeEar {
   NativeEar::of(skill::played(given, skill::Places::here()))
 }
 
-/// The ear of the skills extension, which finds skills in the folders of a chain and in the config directory.
+/// The ear of the skills kit, which finds skills in the folders of a chain and in the config
+/// directory.
 #[cfg_attr(feature = "python", pyfunction)]
 #[cfg_attr(feature = "typescript", napi)]
 pub fn skills(config: String) -> NativeEar {
   NativeEar::of(world::skills::skills(skill::Places::under(config.into())))
 }
 
-/// The config directory of the user for this process, where the configs and the extensions of the
+/// The config directory of the user for this process, where the configs and the kits of the
 /// user stand.
 #[cfg_attr(feature = "python", pyfunction)]
 #[cfg_attr(feature = "typescript", napi)]

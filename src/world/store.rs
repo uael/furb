@@ -553,8 +553,8 @@ fn held(record: &[Object]) -> Option<[Option<String>; 4]> {
   })
 }
 
-/// Whether the engine of a segment of a record runs the word of an extension in the module of the
-/// extensions of its chain: one whose last fact made names the minor 2 of the schema or a later
+/// Whether the engine of a segment of a record runs the word of a kit in the module of the
+/// kits of its chain: one whose last fact made names the minor 2 of the schema or a later
 /// one, or this build's own on a record that names no engine.
 pub fn apart(record: &[Object]) -> bool {
   let made =

@@ -701,7 +701,7 @@ async def test_a_word_that_is_neither_a_str_nor_a_text_is_refused_where_the_rung
 
 
 async def test_a_rung_of_a_text_holds_the_text_as_its_word_and_runs_its_content_in_the_module_of_the_skills() -> None:
-  """A rung of a text holds the text as its word and runs its content in the module of the extensions of its chain, so the functions that an extension defines read the names of the engine there, whatever a word of the chain binds, and a rung that retells it runs there too."""
+  """A rung of a text holds the text as its word and runs its content in the module of the kits of its chain, so the functions that a kit defines read the names of the engine there, whatever a word of the chain binds, and a rung that retells it runs there too."""
   _, log, root = born()
   kit = await engine.rung(Text("kit.py", "def first(lines):\n  return picked(span(1, 1), lines)"), on=root)
   (made,) = [a for a in said(log, "rung") if a[1] == "rung1"]
@@ -715,7 +715,7 @@ async def test_a_rung_of_a_text_holds_the_text_as_its_word_and_runs_its_content_
 
 
 async def test_the_kernel_binds_in_the_module_of_the_chain_each_name_that_a_word_of_a_text_binds() -> None:
-  """The Kernel binds in the module of the chain each name but a name of the engine that a step of a word of a text binds in the module of the extensions, so the chain calls what an extension defines, and a name that the step leaves as it was stays as the chain binds it."""
+  """The Kernel binds in the module of the chain each name but a name of the engine that a step of a word of a text binds in the module of the kits, so the chain calls what a kit defines, and a name that the step leaves as it was stays as the chain binds it."""
   _, _, root = born()
   await engine.rung('picked = "x"', on=root)
   kit = engine.rung(Text("kit.py", "def k():\n  return 1\nspan = 2\nraise ValueError('no')\nj = 3"), on=root)

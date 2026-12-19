@@ -1,30 +1,30 @@
-//! The extensions: what an extension is, and where a host finds the ones that a life runs.
+//! The kits: what a kit is, and where a host finds the ones that a life runs.
 //!
-//! An extension stands in a folder that holds a manifest, `SKILL.md`, the file of a skill, so
+//! A kit stands in a folder that holds a manifest, `SKILL.md`, the file of a skill, so
 //! Claude Code reads the folder as an ordinary skill. Its frontmatter gives the name and the
 //! description, and the fields of furb under `metadata`, where the open format of skills puts the
 //! fields of a client: the file of its word, its life word, the file of its interface, whether it
 //! plays by default, where it plays, and the program of its process, which the daemon starts when a
 //! life plays it. The file of the word is a python module that imports what it uses from
 //! `furb.engine`, so an editor reads it. The word is that file less those imports. The official
-//! extensions are the crate's own, which it carries in the same form.
+//! kits are the crate's own, which it carries in the same form.
 //!
-//! A host finds the extensions in the configs that [`configs`] gives, in its order, each
+//! A host finds the kits in the configs that [`configs`] gives, in its order, each
 //! `{"skills": {name:
 //! true, false, or a path}}`: `config.json` in the config directory of the user,
 //! `.furb/config.json` in the directory
 //! of the life, then `.furb/config.local.json` beside it, which git ignores. A later config wins
 //! for a name.
 //!
-//! An extension enters a life as rungs, and never enters the module of the engine or the system
+//! A kit enters a life as rungs, and never enters the module of the engine or the system
 //! prompt, so a chain
 //! that takes one grows at its end, and what a provider caches of it stands. The ear [`extensions`]
 //! enables each
-//! extension by a fact that the record keeps, and plays the word and the life word as a rung on
+//! kit by a fact that the record keeps, and plays the word and the life word as a rung on
 //! each chain where the
-//! extension plays, and the definitions alone of a new word of an extension that the life runs,
+//! kit plays, and the definitions alone of a new word of a kit that the life runs,
 //! which reloads it. Each such rung is given the word as a text, so it runs in the module of the
-//! extensions of its chain, which no word of a model writes.
+//! kits of its chain, which no word of a model writes.
 
 use base16ct::lower;
 use std::{
@@ -75,7 +75,7 @@ fn former(file: &Path, read: &Value) -> Option<String> {
     .map(|_| format!("The key {FORMER_KEY} of {at} is now {KEY}, so it turns nothing on"))
 }
 
-/// The kind of the fact that enables an extension in a life, which [`extensions`] says and reads.
+/// The kind of the fact that enables a kit in a life, which [`extensions`] says and reads.
 pub const ENABLE: &str = "enable";
 
 /// The place of the program of a process among the words of a fact enable, which come after the
@@ -103,7 +103,7 @@ const JUMPED: &str = "jumped";
 /// alone.
 const TEACH: &str = "teach";
 
-/// The manifest of an extension, which is the file of a skill.
+/// The manifest of a kit, which is the file of a skill.
 pub const MANIFEST: &str = "SKILL.md";
 
 /// The field of the manifest that names the file of the word. Each field of furb stands in the map
@@ -114,29 +114,29 @@ pub(crate) const WORD: &str = "furb-word";
 /// The field of the manifest that gives the life word.
 const LIFE: &str = "furb-life";
 
-/// The field of the manifest that names the file of the interface of the extension, its contract.
+/// The field of the manifest that names the file of the interface of the kit, its contract.
 pub(crate) const INTERFACE: &str = "furb-interface";
 
-/// The field of the manifest that says whether the extension plays by default, `"true"` or
+/// The field of the manifest that says whether the kit plays by default, `"true"` or
 /// `"false"`.
 pub(crate) const DEFAULT: &str = "furb-default";
 
-/// The field of the manifest that says where the extension plays.
+/// The field of the manifest that says where the kit plays.
 const PLAYS: &str = "furb-plays";
 
-/// The field of the manifest that names the file of the process of the extension, its World part,
+/// The field of the manifest that names the file of the process of the kit, its World part,
 /// which the life starts at the first act that it answers: a module of Python, which a Python runs,
 /// a module of TypeScript or JavaScript, which bun runs, or a program.
 pub(crate) const PROCESS: &str = "furb-process";
 
-/// The field of the manifest that names the kinds of the acts that the process of the extension
+/// The field of the manifest that names the kinds of the acts that the process of the kit
 /// answers, separated by spaces, as `mcp_call mcp_read`.
 pub(crate) const ACTS: &str = "furb-acts";
 
-/// The field of the manifest that names the file of the keys that the extension adds to the
+/// The field of the manifest that names the file of the keys that the kit adds to the
 /// configs, a JSON object whose `properties` give each key by its name, as the `configuration` of
-/// an extension of VS Code gives its settings. The configs hold each key under the name of the
-/// extension, as `{"notes": {"folder": "notes"}}`, which `world::config` reads.
+/// a kit of VS Code gives its settings. The configs hold each key under the name of the
+/// kit, as `{"notes": {"folder": "notes"}}`, which `world::config` reads.
 pub(crate) const CONFIG: &str = "furb-config";
 
 /// Each field of furb that a manifest can give.
@@ -145,16 +145,16 @@ const FIELDS: [&str; 8] = [WORD, LIFE, INTERFACE, DEFAULT, PLAYS, PROCESS, ACTS,
 /// The marks that open a block of lines as the value of a key of a frontmatter.
 const BLOCKS: [&str; 6] = ["|", "|-", "|+", ">", ">-", ">+"];
 
-/// What the manifest gives under `plays` for an extension that plays on every chain, which is the
+/// What the manifest gives under `plays` for a kit that plays on every chain, which is the
 /// default.
 const EVERY: &str = "every";
 
-/// What the manifest gives under `plays` for an extension that plays on the root alone, and what
+/// What the manifest gives under `plays` for a kit that plays on the root alone, and what
 /// the fact enable
 /// carries after the life word for it.
 const ROOTED: &str = "root";
 
-/// The official extensions, each as its manifest, the file of its word, the file of its interface
+/// The official kits, each as its manifest, the file of its word, the file of its interface
 /// and the file of its keys when its manifest names one, in the order a life runs them.
 const OFFICIAL: [(&str, &str, &str, Option<&str>); 9] = [
   (
@@ -213,9 +213,9 @@ const OFFICIAL: [(&str, &str, &str, Option<&str>); 9] = [
   ),
 ];
 
-/// The word by which a door puts a ceiling on a chain: it loads the official extension `grant`,
+/// The word by which a door puts a ceiling on a chain: it loads the official kit `grant`,
 /// which the engine does not hold, then makes the grant, in dollars, in a share of the window, or
-/// both. The extension defines `grant` in a rung that it plays after this word, so the word makes
+/// both. The kit defines `grant` in a rung that it plays after this word, so the word makes
 /// the grant in a rung of its own, which runs after that one. A life that runs no extension
 /// `skills` cannot load it, so the word raises there.
 pub fn granted(usd: Option<f64>, share: Option<f64>) -> String {
@@ -301,9 +301,9 @@ pub(crate) fn imports_furb(line: &str) -> bool {
 /// writes a path for a
 /// model, which each chain reads as a turn of its setup, and which is empty when no file stands for
 /// the word. An
-/// extension that plays on the root alone plays on no other chain but one whose source had it,
+/// kit that plays on the root alone plays on no other chain but one whose source had it,
 /// since that chain makes
-/// the rung of its source again; any other extension plays on every chain.
+/// the rung of its source again; any other kit plays on every chain.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "typescript", napi_derive::napi(object))]
 #[cfg_attr(feature = "python", derive(pyo3::FromPyObject, pyo3::IntoPyObject), pyo3(from_item_all))]
@@ -316,7 +316,7 @@ pub struct Skill {
 }
 
 impl Skill {
-  /// The extension that a fact which enables one carries.
+  /// The kit that a fact which enables one carries.
   fn of(a: &Fact) -> Option<Self> {
     let text = |at| a.word(at).and_then(|one| one.as_str().map(str::to_owned));
     let root = text(3).as_deref() == Some(ROOTED);
@@ -324,9 +324,9 @@ impl Skill {
     Some(Self { name: text(0)?, word: text(1)?, life: text(2)?, root, file })
   }
 
-  /// A word of the extension as a rung takes it, and none for a blank word, since a rung with no
+  /// A word of the kit as a rung takes it, and none for a blank word, since a rung with no
   /// word asks a model: the text of its file, the file of its word or its name when no file stands
-  /// for it, which the rung runs in the module of the extensions of its chain, or the word alone
+  /// for it, which the rung runs in the module of the kits of its chain, or the word alone
   /// for an engine that runs it in the module of the chain.
   fn word(&self, word: &str, apart: bool) -> Option<Object> {
     let path = if self.file.is_empty() { &self.name } else { &self.file };
@@ -335,22 +335,22 @@ impl Skill {
       .then(|| if apart { Text::new(path.as_str(), word).object() } else { Object::string(word) })
   }
 
-  /// The saying that enables the extension, about the root: its name, its word, its life word,
+  /// The saying that enables the kit, about the root: its name, its word, its life word,
   /// whether it plays on the root alone, the file of its word, and the sha256 of its word in hex.
   /// An enable of a build before the file holds no file, and one before the digest holds none.
   pub(crate) fn enable(&self) -> Fact {
     self.said(None)
   }
 
-  /// The saying that enables the extension of a skill, as [`Skill::enable`] says it, with the
+  /// The saying that enables the kit of a skill, as [`Skill::enable`] says it, with the
   /// program of the process of the folder that the life played it from last, empty when that
   /// folder names none. An enable of a build before the program holds no program, and one that
-  /// the ear of the extensions says for a config holds none either.
+  /// the ear of the kits says for a config holds none either.
   pub(crate) fn played(&self, program: &str) -> Fact {
     self.said(Some(program))
   }
 
-  /// The saying that enables the extension, with the program of its process when it gives one.
+  /// The saying that enables the kit, with the program of its process when it gives one.
   fn said(&self, program: Option<&str>) -> Fact {
     let rooted = if self.root { ROOTED } else { "" };
     let digest = digest(&self.word);
@@ -366,7 +366,7 @@ impl Skill {
   }
 }
 
-/// Where the extensions of a user stand: the config directory, and the home that a `~` of a config
+/// Where the kits of a user stand: the config directory, and the home that a `~` of a config
 /// names.
 #[derive(Clone, Debug)]
 pub struct Places {
@@ -411,19 +411,19 @@ pub fn configs(user: &Path, project: &Path) -> [PathBuf; 3] {
 /// then
 /// `.furb/config.local.json`, which git ignores, so a project keeps there what serves this machine
 /// alone, as its local
-/// models and its local extensions.
+/// models and its local kits.
 pub fn projected(project: &Path) -> [PathBuf; 2] {
   let furb = project.join(".furb");
   [furb.join("config.json"), furb.join("config.local.json")]
 }
 
-/// The official extensions, in the order a life runs them, each with the file of its word, the
+/// The official kits, in the order a life runs them, each with the file of its word, the
 /// [`copy`] in the config directory of this process.
 pub fn official() -> Vec<Skill> {
   officials(&Places::here())
 }
 
-/// The official extensions, each with the [`copy`] of its word in the config directory of these
+/// The official kits, each with the [`copy`] of its word in the config directory of these
 /// places.
 #[expect(
   clippy::expect_used,
@@ -441,13 +441,13 @@ fn officials(places: &Places) -> Vec<Skill> {
     .collect()
 }
 
-/// The manifest of each official extension, in the order a life runs them.
+/// The manifest of each official kit, in the order a life runs them.
 pub(crate) fn manifests() -> impl Iterator<Item = &'static str> {
   OFFICIAL.iter().map(|one| one.0)
 }
 
 /// Each file that the crate carries of the official extension of a name, by its name in the folder
-/// of that extension: its manifest, its word, its interface, its keys and the program of its
+/// of that kit: its manifest, its word, its interface, its keys and the program of its
 /// process.
 pub(crate) fn shipped(name: &str) -> Option<Vec<(String, &'static str)>> {
   OFFICIAL.iter().find_map(|(manifest, word, interface, keys)| {
@@ -464,22 +464,22 @@ pub(crate) fn shipped(name: &str) -> Option<Vec<(String, &'static str)>> {
   })
 }
 
-/// The program of the process of each official extension that has one, by the name of the
-/// extension.
+/// The program of the process of each official kit that has one, by the name of the
+/// kit.
 const PROCESSES: [(&str, &str); 2] = [
   ("web", include_str!("../.agents/skills/web/process.py")),
   ("mcp", include_str!("../.agents/skills/mcp/process.py")),
 ];
 
 /// The client of the protocol of a kit in Python, which the crate writes beside the copy of the
-/// process of an official extension in Python, so that process imports the `furb.skill` of the
+/// process of an official kit in Python, so that process imports the `furb.skill` of the
 /// build that hosts it, whatever environment runs it.
 pub(crate) const SDK: [(&str, &str); 2] = [
   ("furb/skill.py", include_str!("furb/skill.py")),
   ("furb/protocol.py", include_str!("furb/protocol.py")),
 ];
 
-/// The name of each official extension, in the order a life runs them, and whether it plays by
+/// The name of each official kit, in the order a life runs them, and whether it plays by
 /// default.
 fn names() -> Vec<(String, bool)> {
   let named = OFFICIAL.iter().map(|one| frontmatter(one.0)).filter_map(|front| {
@@ -489,7 +489,7 @@ fn names() -> Vec<(String, bool)> {
   named.collect()
 }
 
-/// The path of the copy of the word of an extension, `words/<name>/<digest>/<file>` in the config
+/// The path of the copy of the word of a kit, `words/<name>/<digest>/<file>` in the config
 /// directory, with `~` for the home, which it writes from the word when that copy differs, or
 /// nothing when the directory takes no copy. The setup reads this copy and not the file of the
 /// source, since the source imports from `furb.engine`, and a word of a chain imports nothing of
@@ -524,7 +524,7 @@ fn digest(word: &str) -> String {
   lower::encode_string(&Sha256::digest(word.as_bytes()))
 }
 
-/// The extension in a folder, under the name that its config gives it: its manifest, whose name
+/// The kit in a folder, under the name that its config gives it: its manifest, whose name
 /// must be that name, and the word of the file that the manifest names, with the [`copy`] of that
 /// word in the config directory of these places.
 pub fn load(name: &str, root: &Path, places: &Places) -> Result<Skill, Fault> {
@@ -544,7 +544,7 @@ pub fn load(name: &str, root: &Path, places: &Places) -> Result<Skill, Fault> {
   Ok(one)
 }
 
-/// An extension from the text of its manifest, with the text of its word as `read` gives it for the
+/// A kit from the text of its manifest, with the text of its word as `read` gives it for the
 /// file named.
 /// A word that binds a name of the engine at its top is refused, since each word of a chain then
 /// reads its value in place of the one of the engine.
@@ -598,14 +598,14 @@ pub(crate) fn manifested<T: AsRef<str>>(
   Ok(Skill { name: name.to_owned(), word, life, root, file: file.to_owned() })
 }
 
-/// The extensions that the configs of the user and of the project turn on, in the order a life runs
+/// The kits that the configs of the user and of the project turn on, in the order a life runs
 /// them: each
 /// official one unless a config turns it off, then each other one in the order a config first names
 /// it. A config
-/// gives the folder of an extension that is not official by its path, which resolves against the
+/// gives the folder of a kit that is not official by its path, which resolves against the
 /// folder of the
 /// config, `~` being the home, and `true` keeps the path that an earlier config gave.
-/// An extension that does not load does not play, and the second list says why, one line for each.
+/// A kit that does not load does not play, and the second list says why, one line for each.
 /// A config that still gives [`FORMER_KEY`] turns nothing on from it, and the second list says
 /// that the key is now [`KEY`].
 pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<String>), Fault> {
@@ -613,7 +613,7 @@ pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<St
   let (turned, moved) = turned_on(places, project)?;
   let mut out = (Vec::new(), moved);
   for (name, path) in turned {
-    // A copy of an official extension in the folder of the skills of the project prevails over the
+    // A copy of an official kit in the folder of the skills of the project prevails over the
     // one that furb carries, for its word and for the file that a chain reads. A skill of that name
     // with no word is a skill of the project alone, and the official one plays.
     let copied = project.join(".furb").join("skills").join(&name);
@@ -634,7 +634,7 @@ pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<St
   Ok(out)
 }
 
-/// The extension of a folder under a name, which goes in the first list, or the line that tells why
+/// The kit of a folder under a name, which goes in the first list, or the line that tells why
 /// it does not play, which goes in the second.
 fn loaded(name: &str, root: &Path, places: &Places, (on, refused): &mut (Vec<Skill>, Vec<String>)) {
   match load(name, root, places) {
@@ -643,9 +643,9 @@ fn loaded(name: &str, root: &Path, places: &Places, (on, refused): &mut (Vec<Ski
   }
 }
 
-/// The name of each extension that the configs turn on, in the order a life runs them, with the
+/// The name of each kit that the configs turn on, in the order a life runs them, with the
 /// path of its folder,
-/// which an official extension has not. The second list tells each config that still gives
+/// which an official kit has not. The second list tells each config that still gives
 /// [`FORMER_KEY`].
 pub(crate) fn turned_on(places: &Places, project: &Path) -> Result<Turned, Fault> {
   let official = names();
@@ -685,16 +685,16 @@ pub(crate) fn turned_on(places: &Places, project: &Path) -> Result<Turned, Fault
       }
     }
   }
-  // The official extensions stand first, and each other one that is on has the path of its folder.
+  // The official kits stand first, and each other one that is on has the path of its folder.
   let on = named.into_iter().filter(|one| one.2).map(|(name, path, _)| (name, path)).collect();
   Ok((on, moved))
 }
 
-/// The name and the text of the file of the keys of each extension that the configs turn on and
-/// whose manifest names one, in the order a life runs them. An official extension gives the file
-/// that the crate carries, a folder whose manifest cannot be read gives none, since its extension
+/// The name and the text of the file of the keys of each kit that the configs turn on and
+/// whose manifest names one, in the order a life runs them. An official kit gives the file
+/// that the crate carries, a folder whose manifest cannot be read gives none, since its kit
 /// does not play, and a file of keys that cannot be read gives none, so the configs stay readable
-/// and writable, and a config can turn that extension off.
+/// and writable, and a config can turn that kit off.
 pub(crate) fn contributed(places: &Places, project: &Path) -> Result<Vec<(String, String)>, Fault> {
   let mut out = Vec::new();
   for (name, root) in turned_on(places, project)?.0 {
@@ -725,10 +725,10 @@ fn beside(file: &Path, path: &str, places: &Places) -> PathBuf {
   }
 }
 
-/// The extensions that a config of the project turns on by the path of their folder, which a write
+/// The kits that a config of the project turns on by the path of their folder, which a write
 /// of that config
 /// gives in the middle of a life. A config that is not of the form of a config turns on nothing.
-/// A folder whose extension does not load turns on nothing, and the second list says why.
+/// A folder whose kit does not load turns on nothing, and the second list says why.
 fn turned(file: &Path, text: &str, places: &Places) -> (Vec<Skill>, Vec<String>) {
   let mut out = (Vec::new(), Vec::new());
   let Ok(read) = serde_json::from_str::<Value>(text) else {
@@ -850,7 +850,7 @@ fn shaped(word: &str, state: bool) -> String {
   kept.join("\n\n")
 }
 
-/// The extensions that a life runs, in the order it first enabled them, each with the word and the
+/// The kits that a life runs, in the order it first enabled them, each with the word and the
 /// life word that
 /// it last enabled, as the transcript of its root holds them.
 pub fn enabled(root: &[Fact]) -> Vec<Skill> {
@@ -887,19 +887,19 @@ pub fn enabled_by(a: &Fact) -> Option<Enabled> {
   Some(Enabled { name: text(0)?, program: text(PROGRAM), view })
 }
 
-/// The ear of the extensions, which says and hears the fact enable. `src/furb/AGENTS.md` says what
+/// The ear of the kits, which says and hears the fact enable. `src/furb/AGENTS.md` says what
 /// the fact means and
 /// when a life says it, under the names enable and life word and in its laws.
 ///
 /// The fact is `("enable", "chain1", "extensions", name, word, life)`, with `"root"` after the life
 /// word for an
-/// extension that plays on the root alone, then the file, the digest, the program and, for a kit
+/// kit that plays on the root alone, then the file, the digest, the program and, for a kit
 /// of a session, the value of the root that holds the tree of its view.
-/// No contract holds it, so this is the one home of its shape. The ear says it for each extension
+/// No contract holds it, so this is the one home of its shape. The ear says it for each kit
 /// it is given that the life does not run as it is given, at each
-/// stand that this life answers, the first of which is at the tip, and for an extension of a folder
+/// stand that this life answers, the first of which is at the tip, and for a kit of a folder
 /// that a config
-/// turns on, when a write of the life in that folder lands. The fact of an extension that the life
+/// turns on, when a write of the life in that folder lands. The fact of a kit that the life
 /// runs already
 /// reloads it: each chain plays the definitions of its new word and each name of state that it
 /// lacks, so each name of
@@ -910,15 +910,15 @@ pub fn played(given: Vec<Skill>, places: Places) -> Box<dyn Ear> {
   telling(given, Vec::new(), places, true)
 }
 
-/// What the ear of the extensions keeps of the facts that it heard, which the image of a life
+/// What the ear of the kits keeps of the facts that it heard, which the image of a life
 /// holds: the lines that it tells the root at the first stand that the life answers, what the life
-/// enabled, in order, each chain in the order of its birth with the extensions that it has, the
+/// enabled, in order, each chain in the order of its birth with the kits that it has, the
 /// setup of the root, which is the actor and the doctrine that the fact teach names with the
 /// enables still to hear before it plays, and whether the root took it.
 #[derive(Default, Serialize, Deserialize)]
 struct Told {
   refused: Vec<String>,
-  /// Whether the engine runs the word of an extension in the module of the extensions of its
+  /// Whether the engine runs the word of a kit in the module of the kits of its
   /// chain, as [`world::apart`] says, so a rung takes the word as a text.
   #[serde(default)]
   apart: bool,
@@ -929,7 +929,7 @@ struct Told {
 }
 
 /// The ear of [`extensions`], which tells the root once, at the first stand that this life answers,
-/// why each extension of `refused` does not play.
+/// why each kit of `refused` does not play.
 pub(crate) fn telling(
   given: Vec<Skill>,
   refused: Vec<String>,
@@ -952,7 +952,7 @@ pub(crate) fn telling(
   })
 }
 
-/// What the host gives the ear of the extensions: the extensions that it turns on, and the places
+/// What the host gives the ear of the kits: the kits that it turns on, and the places
 /// of the life.
 struct Offered {
   given: Vec<Skill>,
@@ -960,7 +960,7 @@ struct Offered {
 }
 
 impl Offered {
-  /// One fact that the ear heard: what it changes of what the ear keeps, and each extension that it
+  /// One fact that the ear heard: what it changes of what the ear keeps, and each kit that it
   /// plays.
   async fn step(&self, co: &mut Co, held: &mut Told, a: &Fact) -> Result<(), Fault> {
     let Self { given, places } = self;
@@ -995,7 +995,7 @@ impl Told {
 
   /// A chain at its birth, which the ear hears before the call that made it returns. The chain has
   /// what its origin had, which it made again. A chain with no source in a life whose root took its
-  /// setup forks that setup, which holds each extension of every chain, so the ear plays nothing on
+  /// setup forks that setup, which holds each kit of every chain, so the ear plays nothing on
   /// it. A chain that its source made is the chain that a jump of the source goes on as, with each
   /// ear of the source, and the engine puts each act on the name of the source on it, so the entry
   /// of the source stands for it and the ear plays nothing on it.
@@ -1032,7 +1032,7 @@ impl Told {
   /// The first stand that this life answers, which sets up the root of a new record when the
   /// standing names a doctrine: the ear says the fact teach, with the count of the enables that
   /// follow it, then each enable, and it plays the setup once it heard them, as the journal of a
-  /// later life says them again. Else it gives each extension of the host that the life does not
+  /// later life says them again. Else it gives each kit of the host that the life does not
   /// run.
   async fn stood(
     &mut self,
@@ -1105,9 +1105,9 @@ impl Told {
     Some(Vec::new())
   }
 
-  /// A write that lands of a config of the project, which turns on each extension that it gives by
+  /// A write that lands of a config of the project, which turns on each kit that it gives by
   /// its path and that the life does not run, as the configs do at the tip. A write in the folder
-  /// of an extension that the life runs and that a config turns on reloads it when its word
+  /// of a kit that the life runs and that a config turns on reloads it when its word
   /// changed.
   async fn written(
     &self,
@@ -1138,7 +1138,7 @@ impl Told {
     Ok(Some(found.0.into_iter().filter(|one| !self.enabled.contains(one)).collect()))
   }
 
-  /// A change of `skills` in the configs through the host, which plays at once each extension that
+  /// A change of `skills` in the configs through the host, which plays at once each kit that
   /// it turns on and that the life does not run, as a write of a config of the project does, and
   /// the journal says again the enables that followed it. One that it turns off plays on until the
   /// life ends.
@@ -1164,7 +1164,7 @@ impl Told {
     Ok(Some(found.into_iter().filter(|one| !self.runs(&one.name) && named(one)).collect()))
   }
 
-  /// The extensions that a fact turned on, played on each chain that has them. The root of a new
+  /// The kits that a fact turned on, played on each chain that has them. The root of a new
   /// record takes its setup from the engine, which crafts it from the standing, once the fact teach
   /// and each enable after it were heard: each chain then has what the setup of the root gives it.
   /// Each enable is said before any rung plays. An enable that the journal says again plays
@@ -1218,9 +1218,9 @@ fn tell(co: &mut Co, refused: &[String]) {
   }
 }
 
-/// The extensions that a root taught before, at its first teach, with the extensions that each
+/// The kits that a root taught before, at its first teach, with the kits that each
 /// chain has, or none when the root holds no teach. The teach and each enable after it give each
-/// chain every extension but those of the root alone, and the root has too each extension of the
+/// chain every kit but those of the root alone, and the root has too each kit of the
 /// root alone that a later enable gave.
 fn reborn(
   teach: &[Fact],
@@ -1268,9 +1268,9 @@ async fn told(co: &mut Co, note: &str) -> Result<bool, Fault> {
   }))
 }
 
-/// One extension played on a chain as a rung: its word then its life word, or its life word alone
+/// One kit played on a chain as a rung: its word then its life word, or its life word alone
 /// on a chain that
-/// has the extension already, and nothing on a chain other than the root that lacks an extension of
+/// has the kit already, and nothing on a chain other than the root that lacks a kit of
 /// the root alone.
 /// The bytes of a text that a part of its parse stands on.
 fn range(part: impl Ranged) -> Range<usize> {
@@ -1287,8 +1287,8 @@ async fn play(
   ring(co, &chain.0, word).await
 }
 
-/// The word that plays one extension on a chain, which then has it: the text of its file with its
-/// life word, which runs in the module of the extensions of the chain, or its life word alone on a
+/// The word that plays one kit on a chain, which then has it: the text of its file with its
+/// life word, which runs in the module of the kits of the chain, or its life word alone on a
 /// chain that has it, or none.
 fn worded(one: &Skill, (chain, had): &mut (String, Vec<String>), apart: bool) -> Option<Object> {
   if had.contains(&one.name) {

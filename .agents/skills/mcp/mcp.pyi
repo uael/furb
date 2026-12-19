@@ -1,9 +1,9 @@
 from furb.engine import HEAD, Act, Show
 
 BIND: int
-"""BIND is the most characters that the binding of a server may hold for mcp_index to bind its class at once, and it is 3000 unless the word of an extension rebinds it, since a word of the chain never reaches the module of the extensions."""
+"""BIND is the most characters that the binding of a server may hold for mcp_index to bind its class at once, and it is 3000 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
 mcp: str
-"""mcp is the doctrine of the extension, a quote that says what the index tells and what each of mcp_tools, mcp_tool, mcp_use, mcp_call, mcp_read, mcp_prompt, mcp_servers and mcp_control does."""
+"""mcp is the doctrine of the kit, a quote that says what the index tells and what each of mcp_tools, mcp_tool, mcp_use, mcp_call, mcp_read, mcp_prompt, mcp_servers and mcp_control does."""
 
 type McpResult = dict
 """McpResult is what a tool, a resource and a prompt give: a dict whose key text holds the text of its blocks joined, and whose other keys hold the answer of the World, the content, the structured result or the messages."""
@@ -105,5 +105,5 @@ def mcp_index(on: str = "") -> Act:
   It tells the lines of the servers, as mcp_line gives them, once, and after a change only the lines that changed, with name is gone for a server that left; it tells nothing when the list is empty or the World refuses it.
   It runs at once, as a rung of the chain, the binding of each connected server whose binding holds at most BIND characters, and the line of that server names its class; the line of a larger connected server names mcp_use.
   A cancel over it ends it, and a pause over it holds it until the wake.
-  The life word of the extension is mcp_index(), which starts the index and returns, so no ask of a chain waits on a World that answers late, and what the index tells reaches the chain as a fact after the setup.
+  The life word of the kit is mcp_index(), which starts the index and returns, so no ask of a chain waits on a World that answers late, and what the index tells reaches the chain as a fact after the setup.
   """

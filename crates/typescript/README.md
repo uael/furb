@@ -44,10 +44,10 @@ package.
 
 A `Session` opens an engine on the ears of the World that the crate writes and on the console of the operator, which
 this package writes. `Engine.open(ears, opening)` opens it as every host of the crate opens a life: on the record, on
-the ears of the host, and then on the ears of the crate, which are the provider of the models, the extensions, the ear
-of each official extension, the files, the commands, time, and the store of the record. Its `record` getter gives the
-record it opened on. The extensions enable at the start of the life what the configs of the user and of the directory
-turn on, which [Extensions](https://github.com/uael/furb/blob/main/docs/skills.md) says: `SessionOptions.skills`
+the ears of the host, and then on the ears of the crate, which are the provider of the models, the kits, the ear
+of each official kit, the files, the commands, time, and the store of the record. Its `record` getter gives the
+record it opened on. The kits enable at the start of the life what the configs of the user and of the directory
+turn on, which [Kits](https://github.com/uael/furb/blob/main/docs/skills.md) says: `SessionOptions.skills`
 is false to enable nothing new, and `config` names the config directory of the user. A life runs what its record enables
 either way. The package also gives the ears of the files, the commands, time and the store one by one, as
 `files(scratch)`, `bash(scratch)`, `time()` and `store(path)`, for a host that boots an engine by hand. The
@@ -214,14 +214,14 @@ and the done of each act that the operator closed or cancelled.
 ## Read a record
 
 `inspectRecord(path)` reads pending work through the same native replay without taking a record lock, writing files,
-enabling an extension, or starting a model or command. `SessionOptions.readOnly` opens a session that replays a record
+enabling a kit, or starting a model or command. `SessionOptions.readOnly` opens a session that replays a record
 to inspect it, with no work of the outside.
 
 ## Follow and interrupt work
 
 `session.activity` holds the state of every act a person follows, and `session.isPaused(id)` reads it.
 `session.interrupt(chain)` cancels the work of a chain, each prompt, rung, command and wait on it that is not done, and
-not what an extension started on it.
+not what a kit started on it.
 
 ## Images
 
