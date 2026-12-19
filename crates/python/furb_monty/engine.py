@@ -280,9 +280,11 @@ def eared(name: str, args: tuple) -> tuple:
 
   A generator is heard under the name drive gives it. A function that makes an ear is given the name of that ear,
   which is how an act brings its ear to life, so the ear it makes is heard under that name. Either way the work of
-  the ear speaks by its name.
+  the ear speaks by its name. The entries of feed cross as a list, as those of boot do, since no iterator crosses.
   """
   match name, args:
+    case ("feed", (entries,)):
+      return (list(entries),)
     case ("drive" | "lives", (Generator() as g, *rest)):
       return (living().crossed(str(rest[0]) if name == "drive" else None, g), *rest)
     case ("act", (kind, on, making, *rest)) if ours(making):

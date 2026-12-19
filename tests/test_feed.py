@@ -20,7 +20,7 @@ async def test_feed_gives_the_journal_the_entries_that_follow_the_tip_of_a_life_
   stood, _, again = born(WORD)
   at = len(stood.record)
   assert again == root and plain(stood.record) == plain(record[:at]) and at < len(record)
-  engine.feed(given(record[at:]))
+  engine.feed(iter(given(record[at:])))
   await settle()
   assert lived_on(again) == first
   assert (engine.turns(on=again), engine.peek("prompt1"), engine.module(again)["k"]) == whole

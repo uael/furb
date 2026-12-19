@@ -535,7 +535,8 @@ def life(
   ended = {fact[1] for (fact, *_) in record if fact[0] == "done"}
   left = {fact[1] for (fact, *_) in record if fact[0] == "started" and fact[1] not in ended}
   world.cut = {fact[1]: tuple(fact) for (fact, *_) in record if fact[0] == "bash" and fact[1] in left}
-  return log, engine.boot(journaled(record), **kernel(), probe=watched(log), world=world.hears(), **ears)
+  # boot takes any iterable of entries, so each life of the suite boots on an iterator.
+  return log, engine.boot(iter(journaled(record)), **kernel(), probe=watched(log), world=world.hears(), **ears)
 
 
 def machine(directory: Path, record: Path | None = None) -> tuple[Live, str]:

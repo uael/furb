@@ -853,7 +853,7 @@ def boot(record=(), **outside):
     return a
 
   def feed(entries):
-    due[:0] = entries[::-1]
+    due[:0] = [*entries][::-1]
     dispatch()
 
   def drift(ours=None):
