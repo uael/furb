@@ -746,7 +746,7 @@ Test the interface through the eyes of 5 distinct user archetypes. Each persona 
 - Missing or invisible focus indicators
 - Meaning conveyed by color alone (red = error, green = success)
 - Unlabeled form fields or buttons
-- Time-limited actions without extension option
+- Time-limited actions without kit option
 - Custom components that break screen reader flow
 
 ---

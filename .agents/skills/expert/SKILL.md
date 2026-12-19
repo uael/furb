@@ -1,6 +1,6 @@
 ---
 name: expert
-description: The skills that each task of furb runs, and the rules of furb that win over them. Run it before you design or write, and before you review a design note or a diff.
+description: Use before you design, write or review furb code or a design note.
 ---
 
 # Work as an expert
@@ -17,7 +17,7 @@ means in furb.
 - For a refactor: the rules of Fowler, `refactoring`.
 - For the front end: the commands `critique`, `distill`, `audit` and `polish` of `impeccable`, with `opentui` and
   `frontend-design`.
-- To write a test: `tdd`, below the suite of `AGENTS.md` and the skills `testing` and `test-audit`.
+- To write a test: `tdd`, below the suite of `docs/develop.md` and the skills `testing` and `test-audit`.
 
 The rules below win over each of these skills, and `AGENTS.md` wins where it says more. A review reads a design note
 as the diff that it will make, and gives one report: the axes and the smells of `code-review` give findings in it as
@@ -30,7 +30,7 @@ A new capability extends a mechanism that furb has. It is never a new mechanism.
 touches before you derive the design.
 
 Before you write code, find the mechanism of furb that does the nearest thing: the engine `src/furb/engine.py` and its
-contract `src/furb/engine.pyi`, the Kernel `src/furb/kernel.py`, the World in `src/world/`, an extension or a skill.
+contract `src/furb/engine.pyi`, the Kernel `src/furb/kernel.py`, the World in `src/world/`, a kit or a skill.
 Read it, and name it in your design note or your pull request. When no mechanism fits, say why.
 
 ## 2. No shortcut, no deferral

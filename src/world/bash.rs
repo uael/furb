@@ -8,7 +8,7 @@ mod shell;
 use std::{
   collections::{HashMap, HashSet},
   future,
-  path::PathBuf,
+  path::{Path, PathBuf},
   pin::pin,
   process::{Command, Stdio},
   time::Duration,
@@ -20,16 +20,14 @@ use futures::{
   future::FusedFuture,
   stream,
 };
+use std::io;
 use tokio::{
   io::AsyncWriteExt,
   process::ChildStdin,
-  task::JoinHandle,
   time::{Instant, sleep, sleep_until},
 };
 use unsync::spsc;
 
-#[cfg(test)]
-pub(super) use self::kept::whole;
 pub use self::shell::{program, shell};
 use self::{
   kept::{HEAD, Kept, Stream, TAIL, Unread, read},
@@ -43,11 +41,11 @@ use super::{
 use crate::{
   ear::{Co, Ear, Next, hearing, say},
   fact::{Fact, named},
-  value::{Exit, Fault, Given, Object, Text},
+  value::{Exit, Fault, Given, Object, Text, items},
 };
 
-/// The ear of commands: it takes a command, says what it writes, answers a write of a door of it,
-/// feeds it what a write of its stdin gives, and says it done with its exit.
+/// The ear of commands: it takes a command, says what it writes, answers a read and a write of a
+/// door of it, feeds it what a write of its stdin gives, and says it done with its exit.
 ///
 /// A command that an earlier life started and did not end was cut by the end of that life: the ear
 /// runs it no more, and when a wake puts it to the ear, the ear takes it and closes it with a
@@ -55,18 +53,22 @@ use crate::{
 /// wants, and its doors keep what it wrote before. It takes no write.
 ///
 /// A stream keeps at most `HEAD` bytes at its start and `TAIL` bytes at its end: the ear reads the
-/// pipe to its end, says the first bytes as they come and then a line that says the rest is cut,
-/// and its exit gives the first bytes, a line that counts the bytes cut, and the last bytes.
+/// pipe to its end, says the first bytes as they come, each tenth of a second of them as one fact,
+/// and then a line that says the rest is cut, and its exit gives the first bytes, a line that
+/// counts the bytes cut, and the last bytes.
 ///
-/// A command runs with the PATH of the login shell of the user, read once, ahead of the PATH of the
-/// process, so it finds the programs that the profile of the user adds. A command runs with
+/// A command runs with the PATH of the login shell of the user, ahead of the PATH of the process,
+/// so it finds the programs that the profile of the user adds. The process reads it once, from the
+/// first of these ears that it makes, and a command that starts before that read ends waits for
+/// it. A command runs with
 /// `TMPDIR` set to the scratch directory of the life, and `TMP` and `TEMP` too on Windows, which
 /// the ear makes first, so a command finds there the files of `scratch://`. A command ends with
 /// every process it started, which its group holds. A command that a control ended first, which the
 /// engine says done, is ended so and says nothing more.
-pub fn bash(scratch: Scratch) -> Box<dyn Ear> {
-  let mut commands = Commands { scratch, running: HashMap::new(), closed: HashSet::new() };
-  hearing(&["bash", "write"], move |mut co: Co<Said>| async move {
+pub fn bash(scratch: Scratch, home: Option<PathBuf>) -> Box<dyn Ear> {
+  shell::read_login();
+  let mut commands = Commands { scratch, home, running: HashMap::new(), closed: HashSet::new() };
+  hearing(&["bash", "read", "write"], move |mut co: Co<Said>| async move {
     loop {
       match co.next().await {
         Next::Heard(a) => commands.heard(&mut co, &a).await?,
@@ -77,10 +79,11 @@ pub fn bash(scratch: Scratch) -> Box<dyn Ear> {
   })
 }
 
-/// What the ear of the commands holds: the scratch directory of the life, each command that runs
-/// in this life, and the commands whose stdin a write closed.
+/// What the ear of the commands holds: the scratch directory of the life, the home of its user,
+/// each command that runs in this life, and the commands whose stdin a write closed.
 struct Commands {
   scratch: Scratch,
+  home: Option<PathBuf>,
   running: HashMap<String, Running>,
   closed: HashSet<String>,
 }
@@ -106,6 +109,7 @@ impl Commands {
     let about = a.about().to_owned();
     match a.kind() {
       "bash" if a.question() => self.started(co, a, about).await,
+      "read" if a.question() => shown(co, a, &about).await,
       "write" if a.question() => self.wrote(co, a, &about).await,
       "done" => {
         self.running.remove(&about);
@@ -119,7 +123,7 @@ impl Commands {
   /// A command that starts: its stdin kept, and its streams worked until its act is done.
   async fn started(&mut self, co: &mut Co<Said>, a: &Fact, about: String) -> Result<(), Fault> {
     say(co, Fact::says("started", &about, []));
-    match begun(co, a, &self.scratch).await {
+    match begun(co, a, &self.scratch, self.home.as_deref()).await {
       Ok(mut begun) => {
         let (stdin, fed_in) = spsc::unbounded();
         let mut one = Running { stdin };
@@ -172,6 +176,37 @@ impl Commands {
   }
 }
 
+/// A read of the door of the stdout or the stderr of a command: that stream of its exit once the
+/// command exited, and otherwise the text of the out facts of that stream, so the doors of a
+/// command that a crash cut give what it wrote before the crash. The ear of the files refuses a
+/// read of its stdin.
+async fn shown(co: &mut Co<Said>, a: &Fact, about: &str) -> Result<(), Fault> {
+  let Some(at) = door(a).filter(|at| !at.stdin) else { return Ok(()) };
+  let name = Object::string(&at.command);
+  if co.call("get", vec![name.clone()], vec![]).await?.as_ref().is_none() {
+    return Ok(());
+  }
+  let stream = at.text.path.rsplit('/').next().unwrap_or_default();
+  let content = match Exit::of(co.call("peek", vec![name.clone()], vec![]).await?.as_ref()) {
+    Some(exit) if stream == "stdout" => exit.stdout.content,
+    Some(exit) => exit.stderr.content,
+    None => {
+      let outs = co.call("transcript", vec![name, Object::string("out")], vec![]).await?;
+      items(outs.as_ref())
+        .into_iter()
+        .flatten()
+        .filter_map(Fact::of)
+        .filter(|one| {
+          one.about() == at.command && one.word(1).and_then(|w| w.as_str()) == Some(stream)
+        })
+        .filter_map(|one| one.word(0).and_then(|w| w.as_str()).map(str::to_owned))
+        .collect()
+    }
+  };
+  say(co, Fact::says("done", about, [Text::new(at.text.path.as_str(), content).object()]));
+  Ok(())
+}
+
 /// The line of a command, as its act gives it.
 fn command_line(a: &Fact) -> String {
   a.word(1).and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default()
@@ -183,17 +218,22 @@ async fn closing(co: &mut Co<Said>, about: &str, fault: Fault) -> Result<(), Fau
   Ok(())
 }
 
-/// A write of a door of a command: the text, the command, and whether the door is its stdin.
+/// A read or a write of a door of a command: the text of a write, or the path of a read with no
+/// content, the command, and whether the door is its stdin.
 pub(super) struct Door {
   text: Text,
   pub(super) command: String,
-  stdin: bool,
+  pub(super) stdin: bool,
 }
 
-/// The write of a door of a command, when the act is one: the stdin takes a write, the stdout and
-/// the stderr do not.
+/// The door of a command that a read or a write names, when it names one: its stdin, its stdout or
+/// its stderr.
 pub(super) fn door(a: &Fact) -> Option<Door> {
-  let text = a.word(1).and_then(Text::of)?;
+  let word = a.word(1)?;
+  let text = match word.as_str() {
+    Some(path) => Text::new(path, ""),
+    None => Text::of(word)?,
+  };
   let (command, stream) = text.path.split_once('/')?;
   let (command, stdin, out) =
     (command.to_owned(), stream == "stdin", matches!(stream, "stdout" | "stderr"));
@@ -237,9 +277,21 @@ struct Begun {
   given: Option<String>,
 }
 
+/// The environment that makes a request for an editor or a terminal fail at once. No one answers
+/// a command at a terminal, so `git commit` with no message, or a prompt for a password, would
+/// wait for ever: with these set, git fails on the editor `false` and on a prompt, and a program
+/// that reads `VISUAL` or `EDITOR` runs `false`.
+const UNASKING: [(&str, &str); 4] =
+  [("GIT_EDITOR", "false"), ("VISUAL", "false"), ("EDITOR", "false"), ("GIT_TERMINAL_PROMPT", "0")];
+
 /// A command begun: its shell made ready in the directory of its chain, with the scratch directory
 /// as its `TMPDIR`.
-async fn begun(co: &mut Co<Said>, a: &Fact, scratch: &Scratch) -> Result<Begun, Fault> {
+async fn begun(
+  co: &mut Co<Said>,
+  a: &Fact,
+  scratch: &Scratch,
+  home: Option<&Path>,
+) -> Result<Begun, Fault> {
   let about = a.about().to_owned();
   let on = a.on().to_owned();
   let line = command_line(a);
@@ -254,7 +306,7 @@ async fn begun(co: &mut Co<Said>, a: &Fact, scratch: &Scratch) -> Result<Begun, 
   let timeout = a.word(3).and_then(|one| one.seconds());
   // A timeout past what the machine counts runs to the end of the command, as no timeout does.
   let timeout = timeout.and_then(|seconds| Duration::try_from_secs_f64(seconds).ok());
-  let dir = here(co, &on).await?;
+  let dir = here(co, &on, home).await?;
   let asked = vec![Object::string("merged"), Object::string(on), Object::string(about.clone())];
   let merged = co.call("ask", asked, vec![]).await?.as_ref().as_bool().unwrap_or_default();
   let mut command = Command::new(shell());
@@ -267,6 +319,9 @@ async fn begun(co: &mut Co<Said>, a: &Fact, scratch: &Scratch) -> Result<Begun, 
     .stderr(Stdio::piped());
   let tmp = scratch.made()?;
   command.env("TMPDIR", tmp);
+  for (name, value) in UNASKING {
+    command.env(name, value);
+  }
   if cfg!(windows) {
     command.env("TMP", tmp).env("TEMP", tmp);
   }
@@ -297,8 +352,8 @@ fn command(begun: Begun, fed: spsc::Receiver<Option<String>>) -> impl futures::S
 /// What ended the wait on a command before its exit.
 enum Cut {
   Unread(Unread),
-  Unslain(std::io::Error),
-  Unwaited(std::io::Error),
+  Unslain(io::Error),
+  Unwaited(io::Error),
 }
 
 /// How a command exited: the code of its shell, and whether its timeout ended it.
@@ -318,8 +373,12 @@ enum Phase {
 /// The wait on a command through its three phases. A fault of a stream or a signal that cannot
 /// reach the group ends it with that fault, and the timeout of the command ends its processes at
 /// any time.
+#[expect(
+  clippy::too_many_arguments,
+  reason = "the watch selects over the four futures of one command, its shell, its streams, its timeout and its stdin, and ends its group"
+)]
 async fn watch(
-  shell: JoinHandle<std::io::Result<Option<i32>>>,
+  shell: impl Future<Output = io::Result<Option<i32>>>,
   streams: impl Future<Output = Result<(), Unread>>,
   expired: impl Future<Output = ()>,
   feeding: impl Future<Output = ()>,
@@ -333,7 +392,7 @@ async fn watch(
     tokio::select! {
       biased;
       got = &mut shell, if matches!(phase, Phase::Running) => {
-        let status = got.map_err(std::io::Error::other).and_then(|waited| waited).map_err(Cut::Unwaited)?;
+        let status = got.map_err(Cut::Unwaited)?;
         phase = Phase::Draining { status, until: Instant::now() + DRAIN };
       }
       read = &mut streams => read.map_err(Cut::Unread)?,

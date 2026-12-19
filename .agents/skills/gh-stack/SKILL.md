@@ -12,7 +12,7 @@ name: gh-stack
 ---
 # gh-stack
 
-`gh stack` is a [GitHub CLI](https://cli.github.com/) extension for stacked branches and pull
+`gh stack` is a [GitHub CLI](https://cli.github.com/) kit for stacked branches and pull
 requests. A stack is an ordered chain of branches rooted on a trunk, where each branch has one PR
 based on the branch below it, so a reviewer sees only that layer's diff.
 
@@ -32,7 +32,7 @@ layers, read `references/stack-design.md`.
 Requires Git 2.36+ and an authenticated GitHub CLI.
 
 ```bash
-gh extension install github/gh-stack
+gh kit install github/gh-stack
 git config rerere.enabled true         # remember conflict resolutions
 git config remote.pushDefault origin   # required if the repo has more than one remote
 ```
