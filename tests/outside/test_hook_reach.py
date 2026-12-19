@@ -158,3 +158,6 @@ def test_a_file_of_each_crate_with_tests_reaches_its_hook_and_its_crate() -> Non
     assert files.search(f"{member}/src/lib.rs"), member
     assert reach.crates([f"{member}/src/lib.rs"]) == [name], member
   assert reach.command("cargo", ["crates/xtask/src/main.rs"]) == ["cargo", "nextest", "run", "-p", "xtask"]
+  assert reach.command("cargo", ["crates/client/src/context.rs"]) == ["cargo", "nextest", "run", "-p", "furb-client"]
+  typed = ["cargo", "nextest", "run", "-p", "furb-window", "--features", "furb/typescript"]
+  assert reach.command("cargo", ["crates/window/src/context.rs"]) == typed
