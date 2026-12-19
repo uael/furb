@@ -326,7 +326,9 @@ async def test_a_close_that_a_word_says_goes_past_the_rung_of_that_word() -> Non
   assert (engine.module(root)["k"], engine.module(root)["m"]) == (1, 0)
   (word,) = [a[1] for a in said(log, "rung") if a[2] == task]
   (reply,) = [a[1] for a in said(log, "reply") if a[2] == word]
-  assert engine.peek(word) is None and engine.peek(reply)[1] == "close(21)\nk = 1\nm = (await bash('echo hi')).code"
+  wrote = engine.peek(reply)
+  assert engine.peek(word) is None and isinstance(wrote, tuple)
+  assert wrote[1] == "close(21)\nk = 1\nm = (await bash('echo hi')).code"
 
 
 async def test_a_close_of_a_name_of_no_act_raises_refused_that_names_it() -> None:
