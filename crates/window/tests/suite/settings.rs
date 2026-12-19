@@ -40,6 +40,32 @@ fn the_settings_show_one_group_of_keys_and_the_arrows_and_a_click_show_each_othe
   shows(&app, "max_thinking_tokens");
 }
 
+#[test]
+fn a_value_that_the_machine_refuses_says_why_in_the_foot_of_the_settings_that_cover_the_hints() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("settings.jsonl"), true);
+  peer.said(&life, "which settings hold here");
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "which settings h"));
+  shows(&app, "which settings hold here");
+  // A small window, where the part of the settings covers the row of hints.
+  app.resize(80, 24);
+  app.press("ctrl+x");
+  app.press(",");
+  shows(&app, "max_thinking_tokens");
+  app.type_text("thinking");
+  app.press("enter");
+  app.type_text("x");
+  shows(&app, "not an integer");
+  app.press("enter");
+  let frame = shows(&app, "takes an integer, and \"32768x\" is not");
+  assert!(frame.contains("Search a setting"), "{frame}");
+}
+
 /// The column where the part of the settings starts in a frame: that of its title.
 fn left(frame: &str) -> Option<usize> {
   frame.lines().find_map(|one| one.find("Settings"))

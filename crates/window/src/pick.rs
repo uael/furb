@@ -20,7 +20,7 @@ use furb_host::protocol::Model as Offered;
 use crate::{
   input::named,
   keys::{self, Bound, Does},
-  line::{Line, balanced, capital, run, spread, wrapped},
+  line::{Line, balanced, capital, cut, run, spread, wrapped},
   list::{NO_PROJECT, project},
   model::{Key, Model},
   thread::{Click, Row, hued, width},
@@ -1050,7 +1050,14 @@ impl Model {
       rows.extend([filter, Row::default()]);
     }
     let chosen = entries.get(picker.at);
-    rows.push(Row::of(padded(vec![run(self.foot(picker, chosen, room), muted)])));
+    // The part can cover the row of hints, so its foot says what that row would say first: a fault,
+    // else a notice, as why the machine refused a value that he wrote.
+    let foot = match (&self.fault, &self.client.notice) {
+      (Some(fault), _) => run(cut(fault, room), Style::new().fg(t.danger)),
+      (None, Some(notice)) => run(cut(notice, room), prose),
+      (None, None) => run(self.foot(picker, chosen, room), muted),
+    };
+    rows.push(Row::of(padded(vec![foot])));
     rows.push(Row::default());
     if rises {
       // Its foot stands on the last row of the input, over the row of hints.
