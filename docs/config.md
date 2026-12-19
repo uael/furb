@@ -1,7 +1,8 @@
 # Config
 
 furb reads `config.json` in the config directory of the user (`~/.config/furb` by default), then `.furb/config.json`
-and `.furb/config.local.json` of the project, which git ignores. A later config wins for each key that it gives.
+and `.furb/config.local.json` of the project, which git ignores. A later config wins for each key that it gives. A
+worktree with no `.furb/config.local.json` of its own reads and writes the one of its main checkout.
 [`models.md`](models.md) says the keys of the models and the providers, and [`skills.md`](skills.md) the key
 `skills`. The verb `config` of the daemon, as `docs/protocol.md` says, reads each key with its value and the layer
 that gives it, and changes it.

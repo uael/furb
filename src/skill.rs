@@ -408,13 +408,26 @@ pub fn configs(user: &Path, project: &Path) -> [PathBuf; 3] {
 }
 
 /// The configs of a project, in the order of [`configs`]: `.furb/config.json`, which git keeps,
-/// then
-/// `.furb/config.local.json`, which git ignores, so a project keeps there what serves this machine
-/// alone, as its local
-/// models and its local kits.
+/// then `.furb/config.local.json`, which git ignores, so a project keeps there what serves this
+/// machine alone, as its local models, its accounts and its local kits. A worktree with no local
+/// config of its own reads and writes the one of its main checkout, so each worktree of a clone
+/// serves the same machine.
 pub fn projected(project: &Path) -> [PathBuf; 2] {
-  let furb = project.join(".furb");
-  [furb.join("config.json"), furb.join("config.local.json")]
+  let [shared, local] = PROJECTED.map(|one| project.join(one));
+  let main = (!local.exists()).then(|| checkout(project)).flatten();
+  [shared, main.map_or(local, |one| one.join(PROJECTED[1]))]
+}
+
+/// The configs of a project, from its folder.
+const PROJECTED: [&str; 2] = [".furb/config.json", ".furb/config.local.json"];
+
+/// The main checkout of a worktree that git links: its `.git` is a file that names its folder
+/// in `<main>/.git/worktrees`.
+fn checkout(project: &Path) -> Option<PathBuf> {
+  let mark = fs::read_to_string(project.join(".git")).ok()?;
+  let marks = project.join(mark.strip_prefix("gitdir:")?.trim());
+  let git = marks.parent().filter(|one| one.ends_with("worktrees"))?.parent()?;
+  git.ends_with(".git").then(|| git.parent().map(Path::to_path_buf)).flatten()
 }
 
 /// The official kits, in the order a life runs them, each with the file of its word, which the
@@ -1120,7 +1133,7 @@ impl Told {
     let Some(text) = a.word(0).and_then(Text::of) else { return Ok(None) };
     let home = places.home.as_deref();
     let Ok(file) = files::placed(Path::new(""), &text.path, home) else { return Ok(None) };
-    let config = projected(Path::new("")).iter().any(|one| file.ends_with(one));
+    let config = PROJECTED.iter().any(|one| file.ends_with(one));
     if !config && !file.parent().is_some_and(|one| one.join(MANIFEST).is_file()) {
       return Ok(None);
     }

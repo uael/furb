@@ -1010,6 +1010,28 @@ fn the_local_config_of_a_project_comes_after_its_config_and_wins_for_a_name() {
 }
 
 #[test]
+fn a_worktree_with_no_local_config_reads_the_one_of_its_main_checkout_and_its_own_wins() {
+  let at = place("worktree");
+  let places = Places { config: at.join("user"), home: None };
+  let (main, tree) = (at.join("main"), at.join("tree"));
+  let marks = main.join(".git/worktrees/tree");
+  fs::create_dir_all(&marks).unwrap();
+  fs::create_dir_all(&tree).unwrap();
+  fs::write(tree.join(".git"), format!("gitdir: {}\n", marks.display())).unwrap();
+  config(&main.join(".furb/config.local.json"), r#"{"skills": {"web": true}}"#);
+  let names = || configured(&places, &tree).unwrap().0.into_iter().map(|one| one.name).collect();
+  let turned: Vec<String> = names();
+  assert_eq!(turned, ["catchup", "memory", "skills", "compaction", "naming", "web"]);
+  assert_eq!(
+    projected(&tree),
+    [tree.join(".furb/config.json"), main.join(".furb/config.local.json")]
+  );
+  config(&tree.join(".furb/config.local.json"), r#"{"skills": {"web": false}}"#);
+  let turned: Vec<String> = names();
+  assert_eq!(turned, ["catchup", "memory", "skills", "compaction", "naming"], "its own wins");
+}
+
+#[test]
 fn a_write_of_the_local_config_of_the_project_turns_on_each_skill_that_it_gives_by_its_path() {
   let at = place("local-write");
   fs::write(at.join("note.txt"), "noted\n").unwrap();
