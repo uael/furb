@@ -155,6 +155,17 @@ impl Watch {
   pub(super) fn note(&self) -> Option<String> {
     self.bare.note()
   }
+
+  /// Whether the word ended where its model wrote the head of the tell of an act, so no more of the
+  /// reply counts.
+  pub(super) fn forged(&self) -> bool {
+    self.bare.forged
+  }
+
+  /// The word as far as the text took it.
+  pub(super) fn word(&self) -> &str {
+    &self.text
+  }
 }
 
 /// The marks that a model writes around its word out of the habit of a fence or of a tool call,
@@ -165,15 +176,18 @@ impl Watch {
 /// of a tool call at the start of a line and its close at the end of one, outside a quote. A line that is the close
 /// of a tag of a tool call alone goes too after the word that it ends, when that word is python, so the line stands in
 /// no string. A word that no such mark opens keeps each line. A first line of the word that starts with a lone `=`, as
-/// the binding of a model that left out its name, binds `_`.
+/// the binding of a model that left out its name, binds `_`. A line at the left edge, outside a
+/// quote and a string, that is the head of the tell of an act, as `#bash12` or `#rung3 debugged`,
+/// ends the word with each line after it: furb alone writes a tell, and a model that writes one
+/// goes on with the turn of furb, as outputs that no act gave.
 #[derive(Default)]
 pub(super) struct Bare {
-  /// Whether a line of the word that is no mark stood.
-  started: bool,
   /// Whether a mark went.
   dropped: bool,
   /// Whether the first line of the word bound `_` in place of no name.
   named: bool,
+  /// Whether the head of the tell of an act ended the word.
+  forged: bool,
 }
 
 /// The names of the tags of a tool call.
@@ -188,22 +202,33 @@ const WRAPPED: &str = "wrapped its word in a fence, in the markup of a tool call
 const NAMED: &str = "started its word with =, a binding with no name, and the provider bound it to _: write the \
   name before =, as in got = 1";
 
+/// What the chain is told after the rung of a turn whose word ended where its model wrote the head
+/// of the tell of an act.
+const FORGED: &str = "wrote the head of the tell of an act, which furb alone writes, so the provider ended its \
+  reply before that line: a word ends at its last line of code, and the next turn tells what each act gave";
+
 impl Bare {
   /// A line of the text as the word holds it, or none when it is a mark that goes. `before` is the word before it.
   pub(super) fn line(&mut self, line: &str, before: &str) -> Option<String> {
+    self.forged |=
+      head(line) && !open(before) && complete(before) != ReplContinuationMode::IncompleteImplicit;
+    if self.forged {
+      return None;
+    }
+    let started = !before.trim_start().is_empty();
     let mut line = line.to_owned();
     let trimmed = line.trim();
     if !open(before)
       && trimmed.starts_with("</")
       && tag(trimmed).is_some_and(str::is_empty)
-      && self.started
+      && started
       && parse_module(&unquoted(before)).is_ok()
     {
       self.dropped = true;
       return None;
     }
-    if (!self.started || self.dropped) && !open(before) {
-      if fence(trimmed) || (!self.started && broke(trimmed)) {
+    if (!started || self.dropped) && !open(before) {
+      if fence(trimmed) || (!started && broke(trimmed)) {
         self.dropped = true;
         return None;
       }
@@ -227,25 +252,35 @@ impl Bare {
         }
       }
     }
-    if !self.started
+    if !started
       && let Some(rest) = line.trim_start().strip_prefix('=')
       && !rest.starts_with('=')
     {
       self.named = true;
       line = format!("_ ={rest}");
     }
-    self.started |= !line.trim().is_empty();
     Some(line)
   }
 
   /// What the chain is told of what the word lost or gained, if it lost or gained anything.
   pub(super) fn note(&self) -> Option<String> {
-    let said: Vec<&str> = [self.dropped.then_some(WRAPPED), self.named.then_some(NAMED)]
-      .into_iter()
-      .flatten()
-      .collect();
+    let said: Vec<&str> =
+      [self.dropped.then_some(WRAPPED), self.named.then_some(NAMED), self.forged.then_some(FORGED)]
+        .into_iter()
+        .flatten()
+        .collect();
     (!said.is_empty()).then(|| said.join(", and "))
   }
+}
+
+/// Whether a line is the head of the tell of an act, as `#bash12` or `#rung3 debugged`: the name of
+/// an act, its kind then its number, after `#` at the left edge, alone or before a space.
+fn head(line: &str) -> bool {
+  let Some(name) = line.strip_prefix('#').and_then(|rest| rest.trim_end().split(' ').next()) else {
+    return false;
+  };
+  let number = name.trim_start_matches(|one: char| one.is_ascii_lowercase() || one == '_');
+  number.len() < name.len() && !number.is_empty() && number.bytes().all(|one| one.is_ascii_digit())
 }
 
 /// Whether a line, trimmed, is a break of HTML alone, as `<br>`, `<br/>` or `<br />`.

@@ -329,7 +329,14 @@ impl Hearer {
     }
     let rung = reply.rung.clone();
     let Some(watch) = reply.call.watch.as_mut() else { return };
-    let Some(end) = watch.wrote(&text).filter(|_| !text.is_empty()) else { return };
+    let end = watch.wrote(&text).filter(|_| !text.is_empty());
+    if watch.forged() {
+      // The model writes the turn of furb now, so the reply ends with the word before it, whose
+      // statements that did not run yet run with the turn, and the call of the model ends.
+      let Ok(turn) = cut(watch.word(), Bill::usage(reply.call.bill.as_ref())) else { return };
+      return self.replies.end(co, &id, Ending { turn, note: None }).await;
+    }
+    let Some(end) = end else { return };
     // The statements before the last line at the left edge, as python: each quote in them bound
     // as a string.
     let read = watch.upto(end).to_owned();

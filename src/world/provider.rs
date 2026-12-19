@@ -397,8 +397,10 @@ impl Provider {
   /// Its refusal is an `Overflow`, so the kit compaction cuts the chain before its next
   /// reply.
   /// A turn whose word lost the marks of a fence or of a tool call around it, or the line of three
-  /// backticks at its end, tells its chain so once, before its done. A done of a reply that the ear
-  /// did not say ends the call of its model.
+  /// backticks at its end, tells its chain so once, before its done. A word ends before the first
+  /// line at the left edge, outside a quote and a string, that is the head of the tell of an act,
+  /// as `#bash12`, and its reply ends as that line ends, before its model writes more. A done of a
+  /// reply that the ear did not say ends the call of its model.
   ///
   /// The ear says each part of a word that the model finished as a writing of its rung, unless a
   /// pause holds the rung. A reply whose part ran is done with the word that ran when the Kernel

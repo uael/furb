@@ -820,6 +820,27 @@ fn a_quote_on_the_line_of_a_fault_is_cut_at_its_close_mark_not_its_open_mark() {
 }
 
 #[test]
+fn a_reply_ends_where_its_model_writes_the_head_of_the_tell_of_an_act() {
+  // A model that goes on past its word writes the turn of furb, as the tell of a debug with its
+  // value, which no act gave: the reply ends before that line, so no line after it runs.
+  let parts = ["x = 1\n", "#rung9 debugged\n", "x = 2\n", "y = 3\n"];
+  let usage = Usage { input_tokens: 10, output_tokens: 5, total_tokens: 15, ..Default::default() };
+  let turn = |parts: &[&str]| -> Vec<_> {
+    parts
+      .iter()
+      .map(|part| MockStreamEvent::text(*part))
+      .chain([MockStreamEvent::FinalResponse(StreamFinal::new("mock", usage))])
+      .collect()
+  };
+  let model = MockCompletionModel::from_stream_turns([turn(&parts), turn(&["close(x)"])]);
+  let (mut engine, _) = life("forged", vec![scripted(&model)]);
+  let id = asked(&mut engine);
+  let got = block_on(Act::<Object>::of(&mut engine, &id)).expect("the prompt is answered");
+  assert_eq!(got.as_ref().as_int(), Some(1), "the line after the tell does not run");
+  assert!(told_of(&mut engine, &["wrote the head of the tell of an act"]), "the chain reads why");
+}
+
+#[test]
 fn what_a_function_of_the_host_tells_is_no_word_that_ends_its_reply() {
   let host: Hosted = Arc::new(|_, told| {
     async move {
