@@ -50,8 +50,8 @@ with the folder `test` beside it.
    `crates/xtask/python/tokens.py`, and `DOCTRINE.md` at most 1000. `o200k_base` is local and the same on each
    machine, while the tokenizer of Claude is not public; Claude reads about 1.5 tokens for each of the engine.
 6. The system prompt parses to the same program as `engine.py` on disk.
-7. No name in `engine.py` is bound again beneath a scope that already binds it: a parameter, a local, a loop target
-   or an import never takes the spelling of a name of an enclosing function or of the module.
+7. No name in `engine.py` is bound again beneath a scope that already binds it: a parameter, a local, a loop target or
+   an import never takes the spelling of a name of an enclosing function or of the module. Every word keeps one meaning.
 8. The word of an official kit parses to the program of its file less the imports of furb.
 9. The word of an official kit binds no name of the engine and, read after the engine as one module, binds no name
    again beneath a scope that already binds it.
@@ -115,15 +115,15 @@ report what was broken before.
   no change, each commit stands on `--into` or a remote, and, unless `--own` closes the caller's tree, no process
   stands in it and git did nothing there for two hours. The checkout at the root can lag `origin/main`: work in a
   worktree.
-- `cargo xtask memwatch [--once]`: the one guard of memory, beside the work, which never waits on memory. While
-  memory is tight (macOS pressure warn or critical, Linux under 20% available), it ends the largest test process
-  (cargo test binary, pytest, bun test) only when the work can be the cause: that process holds `FURB_WATCH_MIN` KB
-  (4 GB), or the work holds `FURB_WATCH_LANE` KB (8 GB). The work is each test process and each process of the user
-  whose command names a tree of the clone, less a daemon of furb. It prints the pid, size and command that it ends,
-  says when the work is not the cause, and ends no other process. The desk of the conductor starts it.
-- `uv run pytest -q`: the suite on both engines, with whole coverage of `furb` and `furb_monty`.
-  `uv run pytest -q tests/test_hygiene.py`: the hygiene laws. `addopts` holds `-n auto`, so run one process with
-  `-n0`, not `-p no:xdist`.
+- `cargo xtask memwatch [--once]`: the one guard of memory, beside the work, which never waits on memory. While memory
+  is tight (macOS pressure warn or critical, Linux under 20% available), it ends the largest test process (cargo test
+  binary, pytest, bun test) only when the work can be the cause: that process holds `FURB_WATCH_MIN` KB (4 GB), or the
+  work holds `FURB_WATCH_LANE` KB (8 GB). The work is each test process and each process of the user whose command names
+  a tree of the clone, less a daemon of furb. It prints the pid, size and command that it ends, says when the work is
+  not the cause, and ends no other process. The desk of the conductor starts it, and `--once` looks one time.
+- `uv run pytest -q`: the suite on both engines, with the coverage of `furb` and `furb_monty`, which must be whole. `uv
+  run pytest -q tests/test_hygiene.py`: the hygiene laws. `addopts` holds `-n auto`, so run one process with `-n0`, not
+  `-p no:xdist`.
 - `cargo xtask tokens [--doctrine|--engine|--stdin]`: the cost of the minified engine and of `DOCTRINE.md` against
   their walls, from the code of law 5, in seconds and with no build: it counts the newest minified engine of the
   installed `furb_monty` or a `system.py` in `target`, else names `cargo check`. `--stdin` checks a draft of the
@@ -165,50 +165,53 @@ report what was broken before.
   old system pre-commit that cannot read the config. The type check syncs, so after a change of the crate or engine
   it builds the wheels again. The links hook reads git alone, for a README or a manifest; `paths` runs on any files.
 - `sh script/hooks/pre-commit run --all-files --hook-stage manual`: every gate of the machine, in minutes: the above
-  plus `pytest`, `clippy`, `cargo-test` and `biome`, which the gates run as jobs of their own. `--files <files>`
-  runs some files, and `pytest` and `cargo-test` then run the tests that `script/hooks/reach.py` says they reach.
-  Each unix run of nextest and the TypeScript tests take the cache `/tmp/furb-cache-<first 8 hex of the sha256 of the
-  root>` (`.config/nextest.toml`), so no test writes the machine's cache; `cargo-test` fails when a run leaves a
-  scratch directory there, and runs only when a file that the crate or its tests read is among the files.
+  plus `pytest`, `clippy`, `cargo-test` and `biome`, which the gates run as jobs of their own. `--files <files>` runs
+  some files, and `pytest` and `cargo-test` then run the tests that `script/hooks/reach.py` says they reach. Each unix
+  run of nextest and the TypeScript tests take the cache `/tmp/furb-cache-<first 8 hex of the sha256 of the root>`
+  (`.config/nextest.toml`), so no test writes the machine's cache; `cargo-test` fails when a run leaves a scratch
+  directory there, since a test ends each life that makes one before the test ends, and runs only when a file that the
+  crate or its tests read is among the files.
 - `cargo xtask smoke [--to <actor>]`: one real life through `furb prompt` on the default actor or on `--to`, as
   `local:qwen3` on `FURB_LOCAL_URL`, then a second life that its record answers; one answer, under a grant of a
   dollar.
 - `cargo xtask play [--to <actor>]`: one real life that uses every part of the runtime, a word that holds it to what
   it did, and a second life with one more prompt; a few dollars at most.
 - `cargo xtask compaction <record> <chain> [--dry]`: the bench of compaction on a copy of a record: the share of the
-  window that the chain read before and after the cut, with one answer after it unless `--dry`.
+  window that the chain read before and after the cut. It asks the model of the chain for its choice, also with `--dry`,
+  which skips only the answer after the cut.
 - `cargo xtask deepswe`: the DeepSWE rig (`--help`, and the module doc `crates/xtask/src/deepswe.rs`). `run --kills
   <n>` kills the life at random points and opens it again; `baseline <task>` puts the task to the claude command
   line; `turns <task>` inspects the record of a run with no model.
 - `furb audit <record> <sha256> [--report <path>]`: check the sha256 of a record, replay it with no model and no
   network, and check that each act, word and answer hashes as recorded (`docs/audit.md`).
 - `cargo xtask opens <furb> <out.tsv> [before.tsv] [--list FILE] [--bound SECONDS]`: open a copy of each record of
-  `tests/corpus` and `tests/replay`, or of `--list`, with `furb turns` of that build, one at a time, a line each;
-  given an earlier table, fail when a record that opened then no longer opens.
+  `tests/corpus` and `tests/replay`, or of `--list`, with `furb turns` of that build, with no model and no network, one
+  at a time, a line each; given an earlier table, fail when a record that opened then no longer opens.
 - `cargo xtask inert <record>`: fail when a replay of a copy puts an act to the World that the record answers, or an
   ear says it started one. The corpus test proves the same on each record of `tests/corpus`.
 - `cargo xtask bench-loop make|furb|furb-own|furb-batch|claude|score <dir>`: the bench of a loop (its help): support
-  tickets with known labels from a seed, triaged on one local server by a furb word with one prompt per ticket, a
-  furb life that writes its own words, a word with one prompt per batch, and the claude command line, each scored on
-  the server totals and the share of right labels.
+  tickets with known labels from a seed, triaged on one local server by a furb word with one prompt per ticket, a furb
+  life that writes its own words, a word with one prompt per batch, and the claude command line, each scored on the
+  server totals and the share of right labels. It asks a model and spends what the server serves.
 - `cargo xtask catalog`: make `src/world/provider/catalog.json` again from models.dev and pi-ai. A life updates its
   cached copy once a day, and the newer of cache and snapshot holds per provider. `furb catalog [--update]` shows the
   sources and updates at once; a failed source leaves the last valid copy.
 - `cargo xtask clean-caches [--scratch DIR] [--uv DIR]`: remove each scratch directory that holds only its mark file
   and that no life holds, and, by `uv cache prune`, each unused wheel and editable build of uv.
 - `cargo xtask watch --tree DIR --table FILE --inbox FILE [--branch B] [--every MIN] [--owners FILE] [--pid FILE]`:
-  check a branch's head whole each time it moves, at most once per interval, in a detached worktree: the commit hooks
-  on the files changed since the last checked head, each suite, `cargo xtask pack` (which fails on a file that a
-  published crate's build reads and its pack leaves out), clippy and biome, then `cargo xtask targets`, one part at a
-  time while the load is under the core count, at the lowest priority. A green writes a line in the table, a red an
-  inbox entry with each failure, its owner and the commits since the last green. It blocks nothing and wakes on the
-  write of the ref.
+  check a branch's head whole each time it moves, at most once per interval, in a detached worktree: the commit hooks on
+  the files changed since the last checked head, each suite, `cargo xtask pack` (which fails on a file that a published
+  crate's build reads and its pack leaves out), clippy and biome, then `cargo xtask targets`, one part at a time while
+  the load is under the core count, at the lowest priority. A green writes a line in the table, a red an inbox entry
+  with each failure, its owner and the commits since the last green, or since the head checked before when none was
+  green. It blocks nothing and wakes on the write of the ref.
 - `cargo xtask links [--fix]`: fail on a relative link in a README that a package carries, which PyPI, npm and
   crates.io cannot read; `--fix` makes it absolute at `main`. The hooks run it.
 - `cargo xtask contract [--base TAG] [--since REF] [--title TITLE] [--wording]`: compare `src/furb/engine.pyi` and each
-  official kit's interface with the last tag, and name each break, changed sentence and minor. It fails on a break or
-  a changed sentence unless the title holds `!` or `--wording` says the PR has the label wording; a change already at
-  `--since` fails nothing. `.github/workflows/contract.yml` runs `crates/xtask/python/contract.py` on each PR.
+  official kit's interface with the last tag, and name each break, changed sentence and minor. It fails on a break
+  unless the title holds `!`, and on a changed sentence unless the title holds `!` or `--wording` says the PR has the
+  label wording; a change already at `--since` fails nothing. `.github/workflows/contract.yml` runs
+  `crates/xtask/python/contract.py` on each PR.
 - `cargo xtask paths`: fail on a path that a file of `script/`, `crates/xtask/src/`, `crates/xtask/python/` or
   `.github/workflows/` names and that is neither in git nor made by a build, with its file and line. The hooks run it.
 - `cargo xtask unused [--tests]`: fail on an exported TypeScript name or public crate item that only tests name. A name
@@ -220,15 +223,15 @@ report what was broken before.
   types runs `bun run build` before its commit, since CI fails when `crates/typescript/index.d.cts` differs from the
   build and no hook runs bun.
 - `bun run check`, `bun run lint` and `bun run test`: the TypeScript type check, lint and tests.
-  `crates/typescript/script/test.ts` deals the tests into processes of one test at a time with a 30 s limit, as many
-  at once as cores or `FURB_TEST_JOBS`; a word after `bun run test` filters files by path or `typescript/<file>`, and
-  a filter that matches nothing fails. A plain `bun test <file>` keeps `claude` on PATH and fails where a test names a
-  model. `FURB_TEST_OUTPUT=1` shows all output. The tests read the built package, so a stale build fails them; the
-  runner warns, and `bun run build` fixes it. They read the configs of `.furb/tests` and the root's cache folder, not
-  the machine's; since the native part reads the environment the process started with, each test that writes a
-  config takes its own config directory, and the preload fails a test that changes the machine's config directory.
-  As root, the test of an unreadable folder fails. A bun script in `$TMPDIR` cannot import `furb`: write a quick
-  check in the worktree.
+  `crates/typescript/script/test.ts` deals the tests into processes of one test at a time with a 30 s limit, as many at
+  once as cores, or as `FURB_TEST_JOBS` when it names fewer; a word after `bun run test` filters files by path or
+  `typescript/<file>`, and a filter that matches nothing fails. A plain `bun test <file>` keeps `claude` on PATH and
+  fails where a test names a model. `FURB_TEST_OUTPUT=1` shows all output. The tests read the built package, so a stale
+  build fails them; the runner warns, and `bun run build` fixes it. They read the configs of `.furb/tests` and the
+  root's cache folder, not the machine's; since the native part reads the environment the process started with, each
+  test that writes a config takes its own config directory, and the preload fails a test that changes the machine's
+  config directory. As root, the test of an unreadable folder fails. A bun script in `$TMPDIR` cannot import `furb`:
+  write a quick check in the worktree.
 - `cargo test -p furb-host --test suite memory::bench -- --ignored`: the memory bench: a scripted life grows to the
   sizes of `LARGE` in `crates/host/tests/suite/memory.rs`, printing its heap, footprint and what an attaching window
   reads, and fails when the log keeps each part of each reply or each state of each act, or over

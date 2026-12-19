@@ -27,16 +27,17 @@ per line, in Simplified Technical English.
 
 The owner says what a word means, and a name that does not serve its meaning changes.
 
-- A fact is inert: information that each ear hears in the order of the log. A fact has no answer: the answer
-  belongs to the question.
+- A fact is inert: information that each ear that waits for it hears in the order of the log. A fact has no answer:
+  the answer belongs to the question.
 - A question is an act: it takes a name, goes to the ears in turn until one owns it, and its answer holds under
-  that name. The owner of an act says done now, or started now and done later. The life refuses an act that no ear
-  owns. A query is an act that no ear started.
+  that name. An act is awaited for its answer. A started or a done claims it: its owner says done now, or started
+  now and done later. The life refuses an act that no ear owns. A query is an act that no ear started.
 - A view reads the life and makes and keeps nothing: get, peek, transcript and what derives from them.
 - No hidden control flow and no magic: a model can rebuild the whole flow from the code that ran. Each change of the
-  module of a chain comes from a word that its transcript shows as a turn. Only the Kernel, the checkpointer and the
-  World stand outside `engine.py`, and the setup of a chain lives in `engine.py` alone. furb hosts itself with its own
-  verbs. The test `each_run_of_a_chain_of_the_replays_has_a_turn_that_shows_its_word` holds the first part.
+  module of a chain comes from a word that its transcript shows as a turn, and nothing runs outside the transcript. Only
+  the Kernel, the checkpointer and the World stand outside `engine.py`, and the setup of a chain, with each turn that
+  furb crafts for it, lives in `engine.py` alone. furb hosts itself with its own verbs. The test
+  `each_run_of_a_chain_of_the_replays_has_a_turn_that_shows_its_word` holds the first part.
 - The record is the one truth of a life. A cache derives from it, and a reader drops a cache that does not agree:
   each later life writes the log again from the record. Each segment of a record replays on the texts that it holds,
   so a chain stays a function of its record.
@@ -48,12 +49,12 @@ not a green gate. When two shapes pass every gate, take the one that serves the 
 whole engine and list each incoherence, such as a truth with two homes, a word with two meanings or a part held by the
 wrong owner. Probe each, build its reshape, measure its size and the suite, keep what adds coherence, and read again.
 
-A question about a state or a delay, such as why something is not built yet, points at a defect of your own work. Fix
-the state, find the cause, make a durable fix in a pull request, verify, and only then answer with the fix and its
-proof.
+A question about a state or a delay, such as why something is not built yet, most often points at a defect of your own
+work. Fix the state, find the cause, make a durable fix in a pull request, verify, and only then answer with the fix and
+its proof.
 
-Words of a person in a session are private: never quote, translate or attribute them in the repository. State the
-rule that they carry.
+Words of a person in a session are private: never quote, translate or attribute them in code, docs, skills, commits,
+pull requests or issues. State the rule that they carry.
 
 ## Work
 
@@ -75,11 +76,14 @@ no en dash. This holds for chat, commits, pull requests, reviews, comments and d
 ## Pull requests
 
 `.github/pull_request_template.md` holds every rule of a pull request: its scope, its title and its body. Read it
-whole and apply it strictly. `crates/xtask/python/title.py` checks each title.
+whole and apply it strictly. `crates/xtask/python/title.py`, which `cargo xtask title` runs, checks each title, with
+the types of the `changelog-sections` of `release-please-config.json`.
 
 ## Comments
 
 A comment says what the code cannot say: a reader would assume otherwise, and one sentence spares a debugging
-session. Each public type of furb gets documentation: a type of the contract and a type of a door, in `src/lib.rs`,
-`crates/python` or `crates/typescript`. Write for the reader a year out: state what is true, never what changed.
-Fill each line to column 120, and keep one sentence per line in a docstring of a contract.
+session. Documentation links each item to the others and states its invariants. Each public type of furb gets it: a
+type of the contract and a type of a door, in `src/lib.rs`, `crates/python` or `crates/typescript`. A comment older
+than your change is not yours to remove, and `TODO` and `FIXME` go only with the change that completes their work.
+Write for the reader a year out: state what is true, never what changed. Fill each line to column 120, and keep one
+sentence per line in a docstring of a contract.

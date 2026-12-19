@@ -130,15 +130,19 @@ own:
 - `crates/window/` is `furb-window`, the window of furb on the Rust package of OpenTUI. It maps `crates/client`
   (`furb-client`), the client with no drawing that decides what each window shows, and speaks to the daemon of each
   machine, here, on the tailnet or by TLS, on the protocol and transport of `furb-host`. Its parts draw only when the
-  value they show changes. The verb `cards` gives each card with its state, part and order, which the window keeps in
-  a file for its next first frame. `cargo run -p furb-window` starts it, and so does `furb` with no command; the PyPI
-  and npm packages do not carry it yet. `crates/window/Cargo.toml` pins OpenTUI at one commit, and
-  `crates/window/build.rs` builds its native library with Zig into `target/opentui` once per commit, so the first
-  cargo command over the workspace in a tree needs `zig` 0.17.1 on PATH and about two minutes more; a tree of
-  `cargo xtask tree new` holds the library already, and `uv sync` and `bun run build` need no Zig. Its tests drive a
-  headless app on a real daemon; `crates/window/tests/screens` holds each frame capture as an insta snapshot, which
-  `INSTA_UPDATE=always cargo test -p furb-window` draws again, and `FURB_CELLS=<folder>` writes the cells of each
-  capture there as JSON with their colors. [`CONTRIBUTING.md`](../CONTRIBUTING.md#the-window) lists its files.
+  value they show changes. It draws the cards of each machine, the thread as Python, the bar of its time, the chains,
+  the context, the review of the changes, the models with their efforts and the views of the kits. Its input sends a
+  message to the open thread, to a new thread of a session or to a new session, as the launcher line under it says. Its
+  title counts what waits for the operator, and the desktop tells him while the terminal has no focus. The verb `cards`
+  gives each card with its state, part and order, which the window keeps in a file for its next first frame. `cargo run
+  -p furb-window` starts it, and so does `furb` with no command; the PyPI and npm packages do not carry it yet.
+  `crates/window/Cargo.toml` pins OpenTUI at one commit, and `crates/window/build.rs` builds its native library with Zig
+  into `target/opentui` once per commit, so the first cargo command over the workspace in a tree needs `zig` 0.17.1 on
+  PATH and about two minutes more; a tree whose `target/opentui` holds the library, as a copy of a built tree by `cargo
+  xtask tree new`, runs no Zig, and `uv sync` and `bun run build` need no Zig. Its tests drive a headless app on a real
+  daemon; `crates/window/tests/screens` holds each frame capture as an insta snapshot, which `INSTA_UPDATE=always cargo
+  test -p furb-window` draws again, and `FURB_CELLS=<folder>` writes the cells of each capture there as JSON with their
+  colors. [`CONTRIBUTING.md`](../CONTRIBUTING.md#the-window) lists its files.
 - `crates/frames/` is `furb-frames`: the frames of the window, in the one format that a model reads for any terminal
   program. `furb-frames capture` runs the real `furb-window` in tmux at 120x40, 80x24 and 200x60, on a daemon whose
   claude command line answers each turn from the words of the walk, with no model or network, through each scenario

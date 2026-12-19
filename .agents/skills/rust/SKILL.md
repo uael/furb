@@ -6,11 +6,11 @@ description: Use before you write, change or review furb Rust.
 # The Rust of furb
 
 Write Rust as an expert does: small, typed, one owner for each thing, no layer, trait or type that the code does not
-need. The code is indestructible, fast, memory efficient and simple; where speed and readability conflict,
-readability wins. Code that you write or change does not panic: no `unwrap`, `expect`, `panic!`, `unreachable!` or
+need. The code is indestructible, fast, memory efficient and simple; where speed and readability conflict, readability
+and simplicity win. Code that you write or change does not panic: no `unwrap`, `expect`, `panic!`, `unreachable!` or
 index that can fail, but a value that the caller handles or a type that makes the panic impossible. Each allocation
-counts: borrow, reuse and move before you clone or collect. Values that live and die together take an arena on the
-std `Allocator` (stable since Rust 1.100, which the toolchain pins) where a measure shows the gain. Bytes that several
+counts: borrow, reuse and move before you clone or collect. Values that live and die together take an arena on the std
+`Allocator` (stable since Rust 1.100, which the toolchain pins) where a measure shows the gain. Bytes that several
 holders share or slice live in `bytes::Bytes`, not a `Vec<u8>` that each copies.
 
 `[workspace.lints]` of `Cargo.toml` and `clippy.toml` hold each rule that a machine can hold. The rules below are
@@ -42,8 +42,8 @@ An example names real items of furb where one fits; one that shows a shape furb 
 `// Invented:`.
 
 1. An error is an enum of the concern that fails, derived by `thiserror`, never a `String`; `?` converts it and
-   `Display` makes its text once. An operation that can fail returns `Result`; `Option` only says a value can be
-   absent.
+   `Display` makes its text once, where a person reads it. An operation that can fail returns `Result`; `Option` only
+   says a value can be absent.
 
    ```rust
    #[derive(Debug, thiserror::Error)]
@@ -85,6 +85,7 @@ An example names real items of furb where one fits; one that shows a shape furb 
 
    ```rust
    if let Err(no) = fs::remove_file(&stale) { log::warn!("{} stays: {no}", stale.display()); }
+   // Invented:
    acts.get(&id).ok_or(Error::Unknown(id))?.cancel(); // not if let Some(act) = acts.get(&id) { act.cancel(); }
    ```
 
@@ -190,17 +191,17 @@ An example names real items of furb where one fits; one that shows a shape furb 
 
 20. A test compares the whole value with `assert_eq!` where it is the same at each run: a struct, an enum, a list, a
     whole message, as `assert_eq!(fault.to_string(), "/tmp/yard/catalog.json cannot be read")`. `contains` is for
-    membership, and for a text with parts that change, as a path or a time. A test that runs on several systems calls
-    a helper for an API of one system, as a symlink or a signal, and a helper that two suites share stands in
-    `tests/common`, since each file of `tests/` is a crate.
+    membership in a collection, and for a text that a process makes with parts that change, as a path or a time. A test
+    that runs on several systems calls a helper for an API of one system, as a symlink or a signal, and a helper that
+    two suites share stands in `tests/common`, since each file of `tests/` is a crate.
 
-21. A shape that furb writes and reads back, as a record, a dump or a cache, keeps its names: they are the contract
-    with each file that an earlier life wrote. A later field takes `#[serde(default)]`, a renamed field or variant
-    `#[serde(alias = "old")]`, and no such shape takes `#[serde(deny_unknown_fields)]`, since a field of a newer
-    build must not fail an older one. A persisted tuple never changes its length: a shape that can grow is a struct.
-    A change of what a stored value means, with the same names, bumps the version of the shape, and a test loads a
-    file of the version before. A config that a person writes may deny an unknown field, so a typo fails where the
-    person reads it.
+21. A shape that furb writes and reads back, as a record, a dump or a cache, keeps its names: they are the contract with
+    each file that an earlier life wrote. A later field takes `#[serde(default)]`, a renamed field or variant
+    `#[serde(alias = "old")]`, and no such shape takes `#[serde(deny_unknown_fields)]`, since a field of a newer build
+    must not fail an older one. A tuple and a tuple variant are positional, so a persisted one never changes its length:
+    a shape that can grow is a struct. A change of what a stored value means, with the same names, bumps the version of
+    the shape, and a test loads a file of the version before. A config that a person writes may deny an unknown field,
+    so a typo fails where the person reads it.
 
     ```rust
     #[derive(Serialize, Deserialize)]
@@ -309,9 +310,10 @@ An example names real items of furb where one fits; one that shows a shape furb 
 
 34. A name says what varies in its scope: a term that every item of a module shares belongs in the path. A binding of
     type `module::Thing` is named `module`, or `thing` inside `module`. One concept keeps one type name across the
-    crates, and the path tells the copies apart, never a prefix on each, as `fn told(protocol: &protocol::Frame) ->
-    act::Act`, not `fn told(protocol_frame: &protocol::ProtocolFrame) -> act::WireAct`. No lint holds this. A name that
-    stands keeps its name: a rename that the change does not need adds noise to the review and to `git blame`.
+    crates, and the path tells the copies apart, never a prefix on each, as the invented `fn told(protocol:
+    &protocol::Frame) -> act::Act`, not `fn told(protocol_frame: &protocol::ProtocolFrame) -> act::WireAct`. No lint
+    holds this. A name that stands keeps its name: a rename that the change does not need adds noise to the review and
+    to `git blame`.
 
 ## Where furb keeps its own rule
 
