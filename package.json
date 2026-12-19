@@ -14,10 +14,10 @@
     "lint": "biome check crates/typescript docs/examples package.json tsconfig.json biome.json --error-on-warnings"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.4.6",
-    "@napi-rs/cli": "^3.10.5",
+    "@biomejs/biome": "2.6.11",
+    "@napi-rs/cli": "^3.12.0",
     "@types/bun": "latest",
     "json-schema-to-typescript": "16.0.0",
-    "typescript": "~5.9.3"
+    "typescript": "~7.1.2"
   }
 }
