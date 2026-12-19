@@ -44,8 +44,10 @@ pub fn shell() -> &'static Path {
   })
 }
 
-/// How long the login shell of the user may take to say its PATH, which a slow profile needs.
-const LOGIN_LIMIT: Duration = Duration::from_secs(5);
+/// How long the login shell of the user may take to say its PATH, which a slow profile needs. The
+/// read starts with the World, so a machine under load takes part of it before the shell runs:
+/// past it, the first command runs on the PATH of the process.
+const LOGIN_LIMIT: Duration = Duration::from_secs(15);
 
 /// Starts the read of the PATH of the login shell as a World makes its commands, so its first
 /// command waits for less of it. The process reads it once: a later life of the process, as each
