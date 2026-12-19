@@ -230,9 +230,13 @@ fn agreed(record: &Path, file: File) -> io::Result<Option<Image>> {
   let mut key = Vec::new();
   let start = read.read_until(b'\n', &mut key)? as u64;
   let Ok(key) = serde_json::from_slice::<Key>(&key) else { return Ok(None) };
+  // The key is checked first: the digest reads each byte of a body as large as the life.
+  if !key.stands(record) {
+    return Ok(None);
+  }
   let mut summed = Summed::new(io::sink());
   let end = start + io::copy(&mut read, &mut summed)?;
-  if key.parts.body != lower::encode_string(&summed.digest.finalize()) || !key.stands(record) {
+  if key.parts.body != lower::encode_string(&summed.digest.finalize()) {
     return Ok(None);
   }
   let size = |bytes: usize| u64::try_from(bytes).unwrap_or(u64::MAX);
