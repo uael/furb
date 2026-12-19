@@ -154,8 +154,8 @@ pub enum Asked {
   /// What the operator did to a session that runs: its pause, its kill or its pin.
   Running,
   /// The turns of the chain of a thread, for the kinds of what its answer of a count of tokens
-  /// read.
-  Parts(Key, u64),
+  /// read, or of its turns alone while no answer read it.
+  Parts(Key, Option<u64>),
   /// The moments of a thread, for the bar of its time.
   Moments(Key),
   /// The chains of the life of a thread, under the bar of its time.

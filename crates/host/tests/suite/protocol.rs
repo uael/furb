@@ -538,6 +538,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "bd8bfc97b59275d6b38a8ed022408208f6a6a9c26a37c852c9d56f3ac719ab29",
   "bf8da88a23a0f43494ea24928315317d2846492357662815ebb660f4e8dbd294",
   "20195e3f6575657a0f9101a562ceff1c2f7ad6621d2e9c5af878107a729db425",
+  "384b1d4cc9874a51d9bcd62ce6ae54557f94c9e7bef3179b374e0d336b3b8286",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,

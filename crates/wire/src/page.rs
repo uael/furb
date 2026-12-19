@@ -72,12 +72,13 @@ impl Viewed {
   }
 }
 
-/// The context of a chain at its last answer: what that answer read, the window that the roster of
-/// the standing offers its actor, none when the roster holds no such actor, and the dollars of each
-/// answer on the chain.
+/// The context of a chain at its last answer: what that answer read, none while no answer read
+/// the chain that it stands as now, as after a compaction, the window that the roster of the
+/// standing offers the actor of its last answer, none when the roster holds no such actor, and the
+/// dollars of each answer on the chain.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Context {
-  pub read: Read,
+  pub read: Option<Read>,
   pub window: Option<u64>,
   pub dollars: f64,
 }
@@ -92,17 +93,16 @@ pub enum Portion {
 }
 
 impl Context {
-  /// The whole that a share of the context counts from: the window, or what the answer read when
+  /// The whole that a share of the context counts from: the window, or what the chain reads when
   /// no window is known.
-  pub fn whole(&self) -> u64 {
-    self.window.unwrap_or(self.read.tokens).max(1)
+  pub fn whole(&self, read: u64) -> u64 {
+    self.window.unwrap_or(read).max(1)
   }
 
-  /// The parts of what the last answer read, in the order of a bar, each with its tokens: what came
-  /// from the cache, what it wrote to the cache, what was new, then the room that it left in the
-  /// window when the window is known.
-  pub fn portions(&self) -> Vec<(Portion, u64)> {
-    let read = &self.read;
+  /// The parts of what an answer read, in the order of a bar, each with its tokens: what came from
+  /// the cache, what it wrote to the cache, what was new, then the room that it left in the window
+  /// when the window is known.
+  pub fn portions(&self, read: &Read) -> Vec<(Portion, u64)> {
     let new = read.tokens.saturating_sub(read.cached + read.written);
     let mut all =
       vec![(Portion::Cached, read.cached), (Portion::Written, read.written), (Portion::New, new)];
