@@ -63,7 +63,7 @@ def dump(*names: str, on: str = "") -> str:
       return value - value == 0
     if value is None or type(value) in (bool, int, str):
       return True
-    if type(value) in (list, tuple, set):
+    if isinstance(value, (list, tuple, set)) and type(value) in (list, tuple, set):
       return all(plain(x) for x in value)
     return type(value) is dict and all(plain(k) and plain(v) for k, v in value.items())
 
