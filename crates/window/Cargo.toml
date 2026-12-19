@@ -32,7 +32,7 @@ furb-host = { path = "../host" }
 # The terminal: the widgets, the event loop and the headless app of the tests. One commit, since the crates are not
 # published, and the native library is the one that build.rs makes from the same commit. Its tasks run on tokio, and
 # tree-sitter colors the code of its widgets.
-opentui = { git = "https://github.com/anomalyco/opentui", rev = "4d578d86fea1ea2626eadf7229fa9e8ccc207f72", features = ["tokio", "tree-sitter"] }
+opentui = { git = "https://github.com/anomalyco/opentui", rev = "56d37916b2f37f72271c2b557e18b9221ef5dabd", features = ["tokio", "tree-sitter"] }
 # The connection to the daemon, on the runtime of the tasks of the app, and the process of the daemon that it starts.
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "process", "fs", "net"] }
 # The frames of the protocol, one line of JSON each.
@@ -42,9 +42,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 # The hour of a card that the window did not confirm, in the zone of the machine.
-jiff = "0.2"
+jiff = "1.1"
 # The characters of a text as the renderer splits it, each of which the renderer measures.
-unicode-segmentation = "1.13"
+unicode-segmentation = "1.14"
 # The grammar of python, which colors the code of a thread on each whole statement and the diff of a review.
 tree-sitter-python = "0.25"
 # The prose of a model, which is markdown.
@@ -61,7 +61,7 @@ furb = { path = "../..", features = ["typescript"] }
 
 [target.'cfg(windows)'.dependencies]
 # The flags of a process that outlives the console of the window.
-windows-sys = { version = "0.61", features = ["Win32_System_Threading"] }
+windows-sys = { version = "0.101", features = ["Win32_System_Threading"] }
 
 [build-dependencies]
 # The answer of `cargo metadata`, which says where cargo keeps the commit of OpenTUI.
@@ -71,6 +71,6 @@ thiserror = "2"
 [dev-dependencies]
 # The captures of the screens, each a snapshot in tests/screens. Its colors would take a feature of windows-sys
 # that the crate furb does not, and so build furb and each crate under it a second time for the tests on Windows.
-insta = { version = "1.48", default-features = false }
+insta = { version = "1.49", default-features = false }
 # The list of the projects of the daemon of a test.
 serde_json = "1"

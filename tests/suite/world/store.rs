@@ -2,6 +2,7 @@
 //! passes the same laws: the macro `conformance` holds them, on the function that opens the store
 //! and on the name of its record.
 
+use base16ct::lower;
 use std::{
   env, fs,
   path::Path,
@@ -555,7 +556,7 @@ fn digest(texts: &[&str]) -> String {
     hash.update(one.as_bytes());
     hash.update([0]);
   }
-  format!("{:x}", hash.finalize())
+  lower::encode_string(&hash.finalize())
 }
 
 #[test]

@@ -35,7 +35,7 @@ use rig_core::{
 };
 use serde_json::{Value, json};
 
-use jiff::{Zoned, civil};
+use jiff::{ZonedDateTime, civil};
 
 use super::{
   Hosted, Model, Provider, Retries,
@@ -534,7 +534,7 @@ fn a_call_that_a_failed_sign_in_refuses_waits_for_a_stand_and_the_chain_is_told_
 }
 
 /// A moment in Paris.
-fn paris(month: i8, day: i8, hour: i8, minute: i8) -> Zoned {
+fn paris(month: i8, day: i8, hour: i8, minute: i8) -> ZonedDateTime {
   civil::date(2026, month, day)
     .at(hour, minute, 0, 0)
     .in_tz("Europe/Paris")

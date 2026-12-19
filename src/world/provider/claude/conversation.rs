@@ -1,6 +1,7 @@
 //! One conversation of the claude command line: what it is fixed at, where it stands, the turns
 //! that furb writes for its first process to resume, and each turn, which writes to its process
 //! only what the command line has not heard and settles what that turn came to.
+use base16ct::lower;
 use std::{
   env,
   path::PathBuf,
@@ -53,7 +54,8 @@ fn home() -> Result<PathBuf, CompletionError> {
 /// file, and a new file lands whole by a rename.
 fn prompt_file(system: &str) -> Result<PathBuf, CompletionError> {
   let folder = env::temp_dir().join("furb-claude");
-  let file = folder.join(format!("{:x}.md", Sha256::digest(system.as_bytes())));
+  let file =
+    folder.join(format!("{}.md", lower::encode_string(&Sha256::digest(system.as_bytes()))));
   if !file.is_file() {
     disk::write(&file, system.as_bytes(), Access::Shared).map_err(|no| failed(no.to_string()))?;
   }

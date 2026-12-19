@@ -14,15 +14,15 @@ workspace = true
 
 [dependencies]
 # The bytes of an image that the input sends to its session, in a frame of text.
-base64 = "0.22"
+base64 = "0.23"
 # The emojis that a colon finds by their short codes.
 emojis = "0.9"
 # The protocol of the daemon and the shapes of the meaning of a life.
 furb-wire = { path = "../wire", version = "0.4.2" }
 # The second of the name of the record of a new session.
-jiff = "0.2"
+jiff = "1.1"
 # The size in pixels of an image that a thread shows, from the head of its bytes.
-imagesize = "0.13"
+imagesize = "0.15"
 # The match of what the operator types against the rows of a list.
 nucleo-matcher = "0.3"
 serde = { version = "1", features = ["derive"] }

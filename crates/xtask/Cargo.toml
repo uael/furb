@@ -21,8 +21,8 @@ workspace = true
 
 [dependencies]
 clap = { version = "4.6", features = ["derive", "env", "string"] }
-fancy-regex = "0.20"
-notify = "8"
+fancy-regex = "0.21"
+notify = "9"
 # The task deepswe: the manifests of the registry of an image and the files of a task, the tar of
 # each layer of an image, gzipped or not, and the toml of a task.
 serde = { version = "1", features = ["derive"] }
@@ -46,7 +46,7 @@ furb-hack = { version = "0.1", path = "../hack" }
 
 # The task budget: the CPU time of the waited children of a run.
 [target.'cfg(unix)'.dependencies]
-nix = { version = "0.31", default-features = false, features = ["resource"] }
+nix = { version = "0.32", default-features = false, features = ["resource"] }
 
 # The lowest priority of each task, which each program that it starts inherits, and for the task
 # tree, the copy on write of a whole folder in one call, clonefile of macOS.

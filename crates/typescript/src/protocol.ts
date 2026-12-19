@@ -13,44 +13,45 @@ export type Request1 =
       verb: "hello";
     })
   | {
-      config?: string | null;
       verb: "list";
-    }
-  | {
       config?: string | null;
+    }
+  | {
       verb: "projects";
+      config?: string | null;
     }
   | {
-      cwd: string;
       verb: "files";
+      cwd: string;
     }
   | {
+      verb: "changes";
       cwd: string;
       path?: string | null;
-      verb: "changes";
     }
   | {
+      verb: "models";
       cwd?: string | null;
       config?: string | null;
       claude?: string | null;
-      verb: "models";
     }
   | {
       verb: "cards";
     }
   | {
-      life: string;
       verb: "history";
+      life: string;
     }
   | {
-      life: string;
       verb: "skills";
-    }
-  | {
       life: string;
-      verb: "plays";
     }
   | {
+      verb: "plays";
+      life: string;
+    }
+  | {
+      verb: "open";
       life: string;
       cwd?: string | null;
       actor?: string | null;
@@ -60,237 +61,237 @@ export type Request1 =
       claude?: string | null;
       answers?: boolean;
       attach?: number | null;
-      verb: "open";
     }
   | {
+      verb: "attach";
       life: string;
       from: number;
-      verb: "attach";
     }
   | {
-      life: string;
       verb: "detach";
+      life: string;
     }
   | {
-      life: string;
-      holder: string;
       verb: "pin";
-    }
-  | {
       life: string;
       holder: string;
-      verb: "unpin";
     }
   | {
+      verb: "unpin";
+      life: string;
+      holder: string;
+    }
+  | {
+      verb: "end";
       life: string;
       cancel?: boolean;
-      verb: "end";
     }
   | {
-      life: string;
       verb: "delete";
-    }
-  | {
       life: string;
-      verb: "presence";
     }
   | {
+      verb: "presence";
+      life: string;
+    }
+  | {
+      verb: "writes";
       life: string;
       draft?: Draft | null;
-      verb: "writes";
     }
   | {
-      life: string;
-      act: string;
       verb: "get";
-    }
-  | {
       life: string;
       act: string;
+    }
+  | {
       verb: "peek";
-    }
-  | {
       life: string;
       act: string;
-      verb: "ended";
     }
   | {
+      verb: "ended";
+      life: string;
+      act: string;
+    }
+  | {
+      verb: "transcript";
       life: string;
       on?: string | null;
       of?: string | null;
-      verb: "transcript";
     }
   | {
-      life: string;
-      on?: string | null;
       verb: "turns";
-    }
-  | {
       life: string;
       on?: string | null;
+    }
+  | {
       verb: "program";
-    }
-  | {
       life: string;
-      verb: "standing";
+      on?: string | null;
     }
   | {
+      verb: "standing";
+      life: string;
+    }
+  | {
+      verb: "filled";
       life: string;
       act: string;
-      verb: "filled";
     }
   | {
+      verb: "cwd";
       life: string;
       on?: string | null;
-      verb: "cwd";
     }
   | {
+      verb: "inspect";
       life: string;
       name: string;
       on?: string | null;
-      verb: "inspect";
     }
   | {
-      life: string;
       verb: "pending";
+      life: string;
     }
   | {
+      verb: "prompt";
       life: string;
       shape: string;
       message: string;
       to?: string | null;
       on?: string | null;
-      verb: "prompt";
     }
   | {
+      verb: "answer";
       life: string;
       act: string;
       line: string;
-      verb: "answer";
     }
   | {
-      life: string;
-      act: string;
-      why?: string | null;
       verb: "pause";
-    }
-  | {
-      life: string;
-      act: string;
-      verb: "wake";
-    }
-  | {
       life: string;
       act: string;
       why?: string | null;
-      verb: "cancel";
     }
   | {
+      verb: "wake";
+      life: string;
+      act: string;
+    }
+  | {
+      verb: "cancel";
+      life: string;
+      act: string;
+      why?: string | null;
+    }
+  | {
+      verb: "run";
       life: string;
       word: string;
       on?: string | null;
-      verb: "run";
     }
   | {
+      verb: "close";
       life: string;
       act: string;
       value: string;
-      verb: "close";
     }
   | {
+      verb: "fact";
       life: string;
       kind: string;
       about: string;
       words: string[];
-      verb: "fact";
     }
   | {
+      verb: "names";
       life: string;
       on?: string | null;
-      verb: "names";
     }
   | {
+      verb: "roster";
       life: string;
       roster: string[];
-      verb: "roster";
     }
   | {
+      verb: "config";
       life: string;
       config: Config;
-      verb: "config";
     }
   | {
+      verb: "picture";
       life: string;
       source: string;
-      verb: "picture";
     }
   | {
+      verb: "image";
       life: string;
       name: string;
       data: string;
-      verb: "image";
     }
   | {
+      verb: "sign_in";
       cwd?: string | null;
       device?: boolean;
-      verb: "sign_in";
     }
   | {
       verb: "cancel_sign_in";
     }
   | {
+      verb: "seen";
       life: string;
       about: string;
-      verb: "seen";
     }
   | {
+      verb: "resolve";
       life: string;
       thread: string;
-      verb: "resolve";
     }
   | {
+      verb: "revert";
       life: string;
       writes: string[];
       on?: string | null;
-      verb: "revert";
     }
   | {
+      verb: "queue";
       life: string;
       entry: string;
       shape: string;
       message: string;
       on?: string | null;
-      verb: "queue";
     }
   | {
+      verb: "unqueue";
       life: string;
       entry: string;
-      verb: "unqueue";
     }
   | {
+      verb: "queued";
       life: string;
       on?: string | null;
-      verb: "queued";
     }
   | {
+      verb: "desk";
       life: string;
       notices?: string[];
-      verb: "desk";
     }
   | {
+      verb: "threads";
       life: string;
       on?: string | null;
       at?: number | null;
       read?: number | null;
-      verb: "threads";
     }
   | {
+      verb: "rail";
       life: string;
       hidden?: string[];
       at?: number | null;
-      verb: "rail";
     }
   | {
+      verb: "ladder";
       life: string;
       on?: string | null;
       at?: number | null;
@@ -298,80 +299,79 @@ export type Request1 =
       owed?: string[];
       taken?: string[] | null;
       shown?: Shown | null;
-      verb: "ladder";
     }
   | {
+      verb: "as_of";
       life: string;
       at: number;
-      verb: "as_of";
     }
   | {
+      verb: "thread";
       life: string;
       thread: string;
       before?: number | null;
       limit: number;
       at?: number | null;
-      verb: "thread";
     }
   | {
+      verb: "moments";
       life: string;
       /**
        * The chain whose acts give the moments, or the thread whose page shows the acts that give
        * them; none gives those of the whole life.
        */
       on?: string | null;
-      verb: "moments";
     }
   | {
-      life: string;
       verb: "tracks";
+      life: string;
     }
   | {
+      verb: "answered";
       life: string;
       ask: number;
       turn?: unknown;
       why?: string | null;
-      verb: "answered";
     }
   | {
+      verb: "wrote";
       life: string;
       ask: number;
       text: string;
       thinking: string;
-      verb: "wrote";
     }
   | {
       verb: "handover";
     }
   | {
+      verb: "view.mount";
       viewer: string;
       life: string;
       slot: Slot;
       skill: string;
-      verb: "view.mount";
     }
   | {
+      verb: "view.tree";
       viewer: string;
       slot: Slot;
       version: number;
       tree: Node;
-      verb: "view.tree";
     }
   | {
+      verb: "view.event";
       viewer: string;
       node: string;
       kind: Gesture;
       value?: string | null;
-      verb: "view.event";
     }
   | {
+      verb: "view.effect";
       viewer: string;
       effect: Effect;
-      verb: "view.effect";
     }
   | {
-      viewer: string;
       verb: "view.dispose";
+      viewer: string;
     };
 /**
  * What a peer is: a window of an operator, the process of a skill, or the daemon of a new build,
@@ -390,10 +390,10 @@ export type Config =
       action: "get";
     }
   | {
+      action: "set";
       key: string[];
       value?: unknown;
       layer?: Layer | null;
-      action: "set";
     };
 /**
  * A layer of the configs, from the one that wins least to the one that wins most.
@@ -406,23 +406,23 @@ export type Layer = "user" | "project" | "local";
  */
 export type Slot =
   | {
-      on: string;
       slot: "dock";
+      on: string;
     }
   | {
       slot: "sidebar";
     }
   | {
-      act: string;
       slot: "row";
+      act: string;
     }
   | {
-      act: string;
       slot: "detail";
+      act: string;
     }
   | {
-      act: string;
       slot: "mark";
+      act: string;
     }
   | {
       slot: "footer";
@@ -441,26 +441,27 @@ export type Node = {
 } & Node1;
 export type Node1 =
   | {
+      node: "box";
       axis: Axis;
       gap: number;
       border: boolean;
       children: Node[];
-      node: "box";
     }
   | {
-      runs: Run[];
       node: "text";
+      runs: Run[];
     }
   | {
-      items: Node[];
       node: "list";
+      items: Node[];
     }
   | {
+      node: "table";
       header: string[];
       rows: Node[][];
-      node: "table";
     }
   | {
+      node: "input";
       value: string;
       hint?: string | null;
       /**
@@ -468,29 +469,28 @@ export type Node1 =
        * gesture.
        */
       inert?: boolean;
-      node: "input";
     }
   | {
+      node: "button";
       label: string;
       inert?: boolean;
-      node: "button";
     }
   | {
-      done?: number | null;
       node: "progress";
+      done?: number | null;
     }
   | {
+      node: "code";
       text: string;
       language?: string | null;
-      node: "code";
     }
   | {
-      text: string;
       node: "diff";
+      text: string;
     }
   | {
-      text: string;
       node: "markdown";
+      text: string;
     };
 /**
  * The way a box lays out its children.
@@ -509,125 +509,125 @@ export type Gesture = "press" | "change" | "submit";
  */
 export type Effect =
   | {
-      url: string;
       effect: "open";
+      url: string;
     }
   | {
-      text: string;
       effect: "draft";
+      text: string;
     }
   | {
-      text: string;
       effect: "notice";
+      text: string;
     };
 /**
  * What the daemon says to a peer.
  */
 export type Frame =
   | {
+      frame: "reply";
       id: number;
       answer: Answer;
-      frame: "reply";
     }
   | {
+      frame: "refused";
       id?: number | null;
       error: ProtocolError;
       why: string;
-      frame: "refused";
     }
   | {
+      frame: "event";
       life: string;
       seq: number;
       event: Event;
-      frame: "event";
     }
   | {
+      frame: "presence";
       life: string;
       operators: Present[];
-      frame: "presence";
     }
   | {
-      role: Role;
       frame: "granted";
+      role: Role;
     }
   | {
+      frame: "cards";
       life: string;
       changed: Card[];
       gone: string[];
-      frame: "cards";
     }
   | {
+      frame: "indexing";
       life: string;
       done: number;
       of: number;
-      frame: "indexing";
     }
   | {
+      frame: "thread";
       life: string;
       thread: string;
       page: Page;
-      frame: "thread";
     }
   | {
+      frame: "opening";
       life: string;
       stage: Stage;
       done: number;
       of: number;
-      frame: "opening";
     }
   | {
+      frame: "stalled";
       life: string;
       acts: Open[];
       notice: string;
-      frame: "stalled";
     }
   | {
+      frame: "sign_in";
       state: string;
       url?: string | null;
       code?: string | null;
       message?: string | null;
-      frame: "sign_in";
     }
   | {
+      frame: "ask";
       life: string;
       ask: number;
       request: unknown;
-      frame: "ask";
     }
   | {
+      frame: "served";
       life: string;
       skills: string[];
-      frame: "served";
     }
   | {
+      frame: "view.mount";
       viewer: string;
       life: string;
       slot: Slot;
       skill: string;
-      frame: "view.mount";
     }
   | {
+      frame: "view.tree";
       viewer: string;
       slot: Slot;
       version: number;
       tree: Node;
-      frame: "view.tree";
     }
   | {
+      frame: "view.event";
       viewer: string;
       node: string;
       kind: Gesture;
       value?: string | null;
-      frame: "view.event";
     }
   | {
+      frame: "view.effect";
       viewer: string;
       effect: Effect;
-      frame: "view.effect";
     }
   | {
-      viewer: string;
       frame: "view.dispose";
+      viewer: string;
     };
 /**
  * What a verb comes to.
@@ -757,16 +757,16 @@ export type Change = ("added" | "modified" | "deleted" | "renamed") | "untracked
  */
 export type Standing =
   | {
-      of?: string | null;
       is: "asks";
+      of?: string | null;
     }
   | {
       is: "failed";
     }
   | {
+      is: "paused";
       by: string;
       of?: string;
-      is: "paused";
     }
   | {
       is: "thinks";
@@ -793,16 +793,7 @@ export type Standing =
  * the order of the roll-up. Only a window says unread, since only it knows what its operator saw.
  */
 export type State =
-  | "asks"
-  | "unread"
-  | "failed"
-  | "paused"
-  | "thinks"
-  | "runs"
-  | "delegates"
-  | "done"
-  | "cancelled"
-  | "idle";
+  "asks" | "unread" | "failed" | "paused" | "thinks" | "runs" | "delegates" | "done" | "cancelled" | "idle";
 /**
  * Who made the prompt of a thread: the operator, a rung of a word, or an ear.
  */
@@ -833,23 +824,23 @@ export type Aside =
  */
 export type Rung =
   | {
+      type: "step";
       id: string;
       depth: number;
-      type: "step";
     }
   | {
+      type: "ear";
       rungs: string[];
       depth: number;
-      type: "ear";
     }
   | {
+      type: "more";
       head: string;
       depth: number;
       count: number;
       of: string;
       key: string;
       heads: string[];
-      type: "more";
     };
 /**
  * Who made an act, as a window names it: the operator, a member who answers as him by his login,
@@ -860,13 +851,13 @@ export type Maker =
       role: "operator";
     }
   | {
-      operator: string;
       role: "member";
+      operator: string;
     }
   | {
+      role: "model";
       model: string;
       effort?: string | null;
-      role: "model";
     }
   | {
       role: "skill";
@@ -924,9 +915,9 @@ export type Mark =
       is: "waits";
     }
   | {
+      is: "runs";
       work: Work;
       began?: number | null;
-      is: "runs";
     }
   | {
       is: "asks";
@@ -935,12 +926,12 @@ export type Mark =
       is: "retries";
     })
   | {
-      why: string;
       is: "failed";
+      why: string;
     }
   | {
-      at?: number | null;
       is: "stopped";
+      at?: number | null;
     };
 /**
  * What a line that runs waits for: its model that writes it, a command or a wait, or an agent.
@@ -1001,10 +992,10 @@ export type Reply =
  */
 export type Where =
   | {
+      kind: "line";
       line: number;
       before: boolean;
       quote: string;
-      kind: "line";
     }
   | {
       kind: "folder";
@@ -1022,23 +1013,23 @@ export type Viewed = {
 } & Viewed1;
 export type Viewed1 =
   | {
-      on: string;
       slot: "dock";
+      on: string;
     }
   | {
       slot: "sidebar";
     }
   | {
-      act: string;
       slot: "row";
+      act: string;
     }
   | {
-      act: string;
       slot: "detail";
+      act: string;
     }
   | {
-      act: string;
       slot: "mark";
+      act: string;
     }
   | {
       slot: "footer";
@@ -1054,9 +1045,9 @@ export type Viewed1 =
  */
 export type ProtocolError =
   | {
+      error: "protocol";
       ours: number;
       theirs: number;
-      error: "protocol";
     }
   | {
       error: "first";
@@ -1065,84 +1056,84 @@ export type ProtocolError =
       error: "again";
     }
   | {
+      error: "role";
       needs: Role;
       has: Role;
-      error: "role";
     }
   | {
-      why: string;
       error: "unread";
-    }
-  | {
-      bound: number;
-      error: "large";
-    }
-  | {
       why: string;
+    }
+  | {
+      error: "large";
+      bound: number;
+    }
+  | {
       error: "refused";
+      why: string;
     }
   | {
       error: "stopped";
     }
   | {
-      life: string;
       error: "closed";
+      life: string;
     }
   | {
-      life: string;
       error: "relative";
+      life: string;
     }
   | {
-      life: string;
       error: "unattached";
-    }
-  | {
       life: string;
-      error: "shown";
     }
   | {
+      error: "shown";
+      life: string;
+    }
+  | {
+      error: "unpinned";
       life: string;
       holder: string;
-      error: "unpinned";
     }
   | {
-      life: string;
-      ask: number;
       error: "unasked";
-    }
-  | {
       life: string;
       ask: number;
+    }
+  | {
       error: "foreign";
+      life: string;
+      ask: number;
     }
   | {
-      life: string;
       error: "answerless";
-    }
-  | {
       life: string;
-      error: "answering";
     }
   | {
+      error: "answering";
+      life: string;
+    }
+  | {
+      error: "speaker";
       needs: Kind;
       has: Kind;
-      error: "speaker";
     }
   | {
       error: "nameless";
     }
   | {
+      error: "no_skill";
       life: string;
       skill: string;
-      error: "no_skill";
     }
   | {
-      viewer: string;
       error: "unmounted";
+      viewer: string;
     }
   | {
-      viewer: string;
       error: "mounted";
+      viewer: string;
     };
 /**
  * What a life tells its clients, in the order of its log.

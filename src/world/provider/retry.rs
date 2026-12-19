@@ -2,7 +2,7 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use jiff::{Zoned, civil, fmt::strtime, tz::TimeZone};
+use jiff::{ZonedDateTime, civil, fmt::strtime, tz::TimeZone};
 use rig_core::{completion::CompletionError, http_client};
 
 use super::claude;
@@ -238,7 +238,7 @@ pub(super) const LIMIT_SLACK: Duration = Duration::from_secs(1);
 /// (Europe/Paris)`, with a day before the time, as `resets Oct 28, 3pm`, when it ends in a later
 /// day, a time with no zone being in the zone of the machine. A time with no day is the next one
 /// after now.
-pub(super) fn resets(said: &str, now: &Zoned) -> Option<Zoned> {
+pub(super) fn resets(said: &str, now: &ZonedDateTime) -> Option<ZonedDateTime> {
   let rest = said.split_once("resets")?.1.trim();
   let (head, zone) = match rest.split_once('(') {
     Some((head, zone)) => (head, TimeZone::get(zone.split_once(')')?.0.trim()).ok()?),
@@ -254,7 +254,7 @@ pub(super) fn resets(said: &str, now: &Zoned) -> Option<Zoned> {
     .find_map(|format| strtime::parse(format, time).ok())?
     .to_time()
     .ok()?;
-  let at = |date: civil::Date| date.to_datetime(time).to_zoned(zone.clone()).ok();
+  let at = |date: civil::Date| date.to_datetime(time).to_zoned_datetime(zone.clone()).ok();
   match day {
     [] => {
       let today = at(now.date())?;

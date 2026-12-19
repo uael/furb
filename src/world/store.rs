@@ -6,6 +6,7 @@ mod lines;
 pub(super) mod schema;
 mod sqlite;
 
+use base16ct::lower;
 use std::{
   collections::{HashSet, VecDeque},
   ffi::OsStr,
@@ -189,7 +190,7 @@ pub(crate) struct Hashed {
 impl Hashed {
   pub(crate) fn take(&mut self, entry: &Object) {
     self.hash.update(if self.entries == 0 { "[" } else { "," });
-    self.failed |= serde_json::to_writer(&mut self.hash, entry).is_err();
+    self.failed |= serde_json::to_writer(Digesting(&mut self.hash), entry).is_err();
     self.entries += 1;
   }
 
@@ -201,7 +202,21 @@ impl Hashed {
   pub(crate) fn digest(self) -> Option<String> {
     let Self { mut hash, entries, failed } = self;
     hash.update(if entries == 0 { "[]" } else { "]" });
-    (!failed).then(|| format!("{:x}", hash.finalize()))
+    (!failed).then(|| lower::encode_string(&hash.finalize()))
+  }
+}
+
+/// A writer that hashes each byte that it takes.
+struct Digesting<'a>(&'a mut Sha256);
+
+impl io::Write for Digesting<'_> {
+  fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+    self.0.update(bytes);
+    Ok(bytes.len())
+  }
+
+  fn flush(&mut self) -> io::Result<()> {
+    Ok(())
   }
 }
 
@@ -302,7 +317,7 @@ impl Tip {
     let mut last = Vec::new();
     file.seek(SeekFrom::Start(bytes.saturating_sub(TAIL)))?;
     file.take(bytes.min(TAIL)).read_to_end(&mut last)?;
-    Ok(Self { bytes, tail: format!("{:x}", Sha256::digest(&last)) })
+    Ok(Self { bytes, tail: lower::encode_string(&Sha256::digest(&last)) })
   }
 }
 
@@ -485,7 +500,7 @@ fn digest(texts: &[&str]) -> String {
     hash.update(one.as_bytes());
     hash.update([0]);
   }
-  format!("{:x}", hash.finalize())
+  lower::encode_string(&hash.finalize())
 }
 
 /// The engine that a record names, and nothing when it names none, as a new record.

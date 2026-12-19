@@ -24,6 +24,7 @@
 //! A question that the reader says names its maker, as the engine names it, and each other fact
 //! that it says is said by [`READER`].
 
+use base16ct::lower;
 use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -458,7 +459,7 @@ fn kept(entry: &Object) -> Option<Fact> {
 
 /// The sha256 of an entry of a record, in the plain form that the record keeps.
 fn digest(entry: &Object) -> String {
-  format!("{:x}", Sha256::digest(wire::record(entry.as_ref()).to_string()))
+  lower::encode_string(&Sha256::digest(wire::record(entry.as_ref()).to_string()))
 }
 
 /// A fact that the reader says: its kind, what it is about, and its words.

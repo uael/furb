@@ -4,6 +4,7 @@
 //! midway leaves. The suite of the stores proves the rest.
 #![expect(clippy::string_slice, reason = "a panic is how a test fails")]
 
+use base16ct::lower;
 use std::{fs, io::Write};
 
 use sha2::{Digest, Sha256};
@@ -58,7 +59,7 @@ fn a_read_for_a_life_holds_as_values_only_the_entries_from_the_last_crossing_wit
     after.len()
   );
   let all = kept(&at).unwrap();
-  let digest = format!("{:x}", Sha256::digest(serde_json::to_vec(&all[..=9]).unwrap()));
+  let digest = lower::encode_string(&Sha256::digest(serde_json::to_vec(&all[..=9]).unwrap()));
   assert_eq!(read.crossings, [(9, Some(digest))], "a carry kept before keeps its key");
 }
 

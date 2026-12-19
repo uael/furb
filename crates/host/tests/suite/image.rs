@@ -8,6 +8,7 @@
 )]
 #![expect(clippy::expect_used, reason = "a helper of a test fails the test where it fails")]
 
+use base16ct::lower;
 use std::{
   fs, future,
   path::Path,
@@ -428,7 +429,7 @@ async fn a_life_whose_image_holds_the_part_of_a_host_of_another_version_opens_by
     assert!(image[host..].starts_with(named), "the part of the host names its version first");
     let version = host + named.len();
     image[version] = if image[version] == b'0' { b'9' } else { b'0' };
-    key["body"] = json!(format!("{:x}", Sha256::digest(&image[end + 1..])));
+    key["body"] = json!(lower::encode_string(&Sha256::digest(&image[end + 1..])));
     let line = serde_json::to_vec(&key).expect("the key");
     image[..line.len()].copy_from_slice(&line);
     image[line.len()..end].fill(b' ');
@@ -522,7 +523,7 @@ fn elsewhere(at: &Path, line: &str) {
         hash.update(text.as_bytes());
         hash.update([0]);
       }
-      entry[0][3] = Value::from(format!("{:x}", hash.finalize()));
+      entry[0][3] = Value::from(lower::encode_string(&hash.finalize()));
     }
     lines.push(entry.to_string());
   }

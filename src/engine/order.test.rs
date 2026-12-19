@@ -2,6 +2,7 @@
 //! corpus hold and the text of this build: no door gives the text that the sandbox of a segment
 //! runs, so only a test of the module sees which text it rewrites.
 
+use base16ct::lower;
 use std::{fs, path::Path};
 
 use sha2::{Digest, Sha256};
@@ -38,7 +39,7 @@ fn held(at: usize) -> Vec<String> {
 }
 
 fn digest(text: &str) -> String {
-  format!("{:x}", Sha256::digest(text.as_bytes()))
+  lower::encode_string(&Sha256::digest(text.as_bytes()))
 }
 
 #[test]

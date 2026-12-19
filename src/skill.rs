@@ -26,6 +26,7 @@
 //! which reloads it. Each such rung is given the word as a text, so it runs in the module of the
 //! extensions of its chain, which no word of a model writes.
 
+use base16ct::lower;
 use std::{
   env, fs,
   io::ErrorKind,
@@ -498,7 +499,7 @@ fn names() -> Vec<(String, bool)> {
 /// same folder, by their paths in it, and the digest covers each of their texts too, in order.
 pub(crate) fn copy(name: &str, files: &[(&str, &str)], places: &Places) -> String {
   let summed = files.iter().fold(Sha256::new(), |sum, (_, text)| sum.chain_update(text));
-  let digest = format!("{:x}", summed.finalize());
+  let digest = lower::encode_string(&summed.finalize());
   let held = digest.get(..COPY_DIGEST).unwrap_or(&digest);
   let folder = places.config.join("words").join(name).join(held);
   let written = |(file, text): &(&str, &str)| {
@@ -520,7 +521,7 @@ const COPY_DIGEST: usize = 16;
 
 /// The sha256 of a word in hex.
 fn digest(word: &str) -> String {
-  format!("{:x}", Sha256::digest(word.as_bytes()))
+  lower::encode_string(&Sha256::digest(word.as_bytes()))
 }
 
 /// The extension in a folder, under the name that its config gives it: its manifest, whose name

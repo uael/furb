@@ -951,7 +951,8 @@ fn reset(no: &CompletionError) -> SystemTime {
   let said = no.to_string();
   let until = said.strip_prefix("RequestError: Claude AI usage limit reached until ");
   let at = until.and_then(|one| one.parse::<jiff::Timestamp>().ok());
-  at.map_or_else(|| panic!("a limit with a reset: {no}"), SystemTime::from)
+  let at = at.and_then(|one| SystemTime::try_from(one).ok());
+  at.unwrap_or_else(|| panic!("a limit with a reset: {no}"))
 }
 
 /// What a failed turn says of the account it switched from and to, which it must have switched.

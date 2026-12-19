@@ -34,6 +34,7 @@
 //! crash costs its tail alone. A fact that names an engine after the image is a birth of its own,
 //! which no life of the image went on to: the image agrees no more.
 
+use base16ct::lower;
 use std::{
   fmt::Display,
   fs::{self, File},
@@ -93,7 +94,7 @@ impl Key {
   fn of(record: &Path, bytes: Option<u64>, parts: Parts) -> io::Result<Self> {
     Ok(Self {
       version: VERSION,
-      record: format!("{:x}", Sha256::digest(crate::RECORD)),
+      record: lower::encode_string(&Sha256::digest(crate::RECORD)),
       engine: world::engine(),
       dump: monty::DUMP_VERSION,
       tip: Tip::of(record, bytes)?,
@@ -231,7 +232,7 @@ fn agreed(record: &Path, file: File) -> io::Result<Option<Image>> {
   let Ok(key) = serde_json::from_slice::<Key>(&key) else { return Ok(None) };
   let mut summed = Summed::new(io::sink());
   let end = start + io::copy(&mut read, &mut summed)?;
-  if key.parts.body != format!("{:x}", summed.digest.finalize()) || !key.stands(record) {
+  if key.parts.body != lower::encode_string(&summed.digest.finalize()) || !key.stands(record) {
     return Ok(None);
   }
   let size = |bytes: usize| u64::try_from(bytes).unwrap_or(u64::MAX);
@@ -270,8 +271,11 @@ pub fn take(engine: &mut Engine, record: &Path) -> Result<Option<Taken>, Fault> 
     return Ok(None);
   }
   let Some((half, session)) = engine.image()? else { return Ok(None) };
-  let widest =
-    Parts { body: format!("{:x}", Sha256::digest([])), session: usize::MAX, half: usize::MAX };
+  let widest = Parts {
+    body: lower::encode_string(&Sha256::digest([])),
+    session: usize::MAX,
+    half: usize::MAX,
+  };
   let key = Key::of(record, None, widest).map_err(|no| unkept(&no))?;
   Ok(Some(Taken { key, half, session, path: path(record) }))
 }
@@ -305,7 +309,7 @@ impl Taken {
       let half = body.get_ref().bytes - session.len();
       serde_json::to_writer(&mut body, host)?;
       let summed = body.into_inner().map_err(IntoInnerError::into_error)?;
-      let body = format!("{:x}", summed.digest.finalize());
+      let body = lower::encode_string(&summed.digest.finalize());
       key.parts = Parts { body, session: session.len(), half };
       file.seek(SeekFrom::Start(0))?;
       file.write_all(&serde_json::to_vec(&key)?)

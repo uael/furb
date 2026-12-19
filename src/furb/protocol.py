@@ -14,8 +14,8 @@ class Request2(TypedDict):
   """
 
   id: int
-  config: NotRequired[str | None]
   verb: Literal["list"]
+  config: NotRequired[str | None]
 
 
 class Request3(TypedDict):
@@ -25,8 +25,8 @@ class Request3(TypedDict):
   """
 
   id: int
-  config: NotRequired[str | None]
   verb: Literal["projects"]
+  config: NotRequired[str | None]
 
 
 class Request4(TypedDict):
@@ -38,8 +38,8 @@ class Request4(TypedDict):
   """
 
   id: int
-  cwd: str
   verb: Literal["files"]
+  cwd: str
 
 
 class Request5(TypedDict):
@@ -51,9 +51,9 @@ class Request5(TypedDict):
   """
 
   id: int
+  verb: Literal["changes"]
   cwd: str
   path: NotRequired[str | None]
-  verb: Literal["changes"]
 
 
 class Request6(TypedDict):
@@ -64,10 +64,10 @@ class Request6(TypedDict):
   """
 
   id: int
+  verb: Literal["models"]
   cwd: NotRequired[str | None]
   config: NotRequired[str | None]
   claude: NotRequired[str | None]
-  verb: Literal["models"]
 
 
 class Request7(TypedDict):
@@ -90,8 +90,8 @@ class Request8(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["history"]
+  life: str
 
 
 class Request9(TypedDict):
@@ -103,8 +103,8 @@ class Request9(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["skills"]
+  life: str
 
 
 class Request10(TypedDict):
@@ -115,8 +115,8 @@ class Request10(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["plays"]
+  life: str
 
 
 class Request11(TypedDict):
@@ -132,6 +132,7 @@ class Request11(TypedDict):
   """
 
   id: int
+  verb: Literal["open"]
   life: str
   cwd: NotRequired[str | None]
   actor: NotRequired[str | None]
@@ -141,10 +142,9 @@ class Request11(TypedDict):
   claude: NotRequired[str | None]
   answers: NotRequired[bool]
   attach: NotRequired[int | None]
-  verb: Literal["open"]
 
 
-Request12 = TypedDict("Request12", {"id": int, "life": str, "from": int, "verb": Literal["attach"]})
+Request12 = TypedDict("Request12", {"id": int, "verb": Literal["attach"], "life": str, "from": int})
 
 
 class Request13(TypedDict):
@@ -154,8 +154,8 @@ class Request13(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["detach"]
+  life: str
 
 
 class Request14(TypedDict):
@@ -165,9 +165,9 @@ class Request14(TypedDict):
   """
 
   id: int
+  verb: Literal["pin"]
   life: str
   holder: str
-  verb: Literal["pin"]
 
 
 class Request15(TypedDict):
@@ -177,9 +177,9 @@ class Request15(TypedDict):
   """
 
   id: int
+  verb: Literal["unpin"]
   life: str
   holder: str
-  verb: Literal["unpin"]
 
 
 class Request16(TypedDict):
@@ -193,9 +193,9 @@ class Request16(TypedDict):
   """
 
   id: int
+  verb: Literal["end"]
   life: str
   cancel: NotRequired[bool]
-  verb: Literal["end"]
 
 
 class Request17(TypedDict):
@@ -209,8 +209,8 @@ class Request17(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["delete"]
+  life: str
 
 
 class Request18(TypedDict):
@@ -219,8 +219,8 @@ class Request18(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["presence"]
+  life: str
 
 
 class Request20(TypedDict):
@@ -230,9 +230,9 @@ class Request20(TypedDict):
   """
 
   id: int
+  verb: Literal["get"]
   life: str
   act: str
-  verb: Literal["get"]
 
 
 class Request21(TypedDict):
@@ -242,9 +242,9 @@ class Request21(TypedDict):
   """
 
   id: int
+  verb: Literal["peek"]
   life: str
   act: str
-  verb: Literal["peek"]
 
 
 class Request22(TypedDict):
@@ -255,9 +255,9 @@ class Request22(TypedDict):
   """
 
   id: int
+  verb: Literal["ended"]
   life: str
   act: str
-  verb: Literal["ended"]
 
 
 class Request23(TypedDict):
@@ -267,10 +267,10 @@ class Request23(TypedDict):
   """
 
   id: int
+  verb: Literal["transcript"]
   life: str
   on: NotRequired[str | None]
   of: NotRequired[str | None]
-  verb: Literal["transcript"]
 
 
 class Request24(TypedDict):
@@ -280,9 +280,9 @@ class Request24(TypedDict):
   """
 
   id: int
+  verb: Literal["turns"]
   life: str
   on: NotRequired[str | None]
-  verb: Literal["turns"]
 
 
 class Request25(TypedDict):
@@ -292,9 +292,9 @@ class Request25(TypedDict):
   """
 
   id: int
+  verb: Literal["program"]
   life: str
   on: NotRequired[str | None]
-  verb: Literal["program"]
 
 
 class Request26(TypedDict):
@@ -304,8 +304,8 @@ class Request26(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["standing"]
+  life: str
 
 
 class Request27(TypedDict):
@@ -315,9 +315,9 @@ class Request27(TypedDict):
   """
 
   id: int
+  verb: Literal["filled"]
   life: str
   act: str
-  verb: Literal["filled"]
 
 
 class Request28(TypedDict):
@@ -327,9 +327,9 @@ class Request28(TypedDict):
   """
 
   id: int
+  verb: Literal["cwd"]
   life: str
   on: NotRequired[str | None]
-  verb: Literal["cwd"]
 
 
 class Request29(TypedDict):
@@ -339,10 +339,10 @@ class Request29(TypedDict):
   """
 
   id: int
+  verb: Literal["inspect"]
   life: str
   name: str
   on: NotRequired[str | None]
-  verb: Literal["inspect"]
 
 
 class Request30(TypedDict):
@@ -351,8 +351,8 @@ class Request30(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["pending"]
+  life: str
 
 
 class Request31(TypedDict):
@@ -362,12 +362,12 @@ class Request31(TypedDict):
   """
 
   id: int
+  verb: Literal["prompt"]
   life: str
   shape: str
   message: str
   to: NotRequired[str | None]
   on: NotRequired[str | None]
-  verb: Literal["prompt"]
 
 
 class Request32(TypedDict):
@@ -376,10 +376,10 @@ class Request32(TypedDict):
   """
 
   id: int
+  verb: Literal["answer"]
   life: str
   act: str
   line: str
-  verb: Literal["answer"]
 
 
 class Request33(TypedDict):
@@ -388,10 +388,10 @@ class Request33(TypedDict):
   """
 
   id: int
+  verb: Literal["pause"]
   life: str
   act: str
   why: NotRequired[str | None]
-  verb: Literal["pause"]
 
 
 class Request34(TypedDict):
@@ -401,9 +401,9 @@ class Request34(TypedDict):
   """
 
   id: int
+  verb: Literal["wake"]
   life: str
   act: str
-  verb: Literal["wake"]
 
 
 class Request35(TypedDict):
@@ -412,10 +412,10 @@ class Request35(TypedDict):
   """
 
   id: int
+  verb: Literal["cancel"]
   life: str
   act: str
   why: NotRequired[str | None]
-  verb: Literal["cancel"]
 
 
 class Request36(TypedDict):
@@ -425,10 +425,10 @@ class Request36(TypedDict):
   """
 
   id: int
+  verb: Literal["run"]
   life: str
   word: str
   on: NotRequired[str | None]
-  verb: Literal["run"]
 
 
 class Request37(TypedDict):
@@ -438,10 +438,10 @@ class Request37(TypedDict):
   """
 
   id: int
+  verb: Literal["close"]
   life: str
   act: str
   value: str
-  verb: Literal["close"]
 
 
 class Request38(TypedDict):
@@ -452,11 +452,11 @@ class Request38(TypedDict):
   """
 
   id: int
+  verb: Literal["fact"]
   life: str
   kind: str
   about: str
   words: list[str]
-  verb: Literal["fact"]
 
 
 class Request39(TypedDict):
@@ -465,9 +465,9 @@ class Request39(TypedDict):
   """
 
   id: int
+  verb: Literal["names"]
   life: str
   on: NotRequired[str | None]
-  verb: Literal["names"]
 
 
 class Request40(TypedDict):
@@ -478,9 +478,9 @@ class Request40(TypedDict):
   """
 
   id: int
+  verb: Literal["roster"]
   life: str
   roster: list[str]
-  verb: Literal["roster"]
 
 
 class Request42(TypedDict):
@@ -491,9 +491,9 @@ class Request42(TypedDict):
   """
 
   id: int
+  verb: Literal["picture"]
   life: str
   source: str
-  verb: Literal["picture"]
 
 
 class Request43(TypedDict):
@@ -504,10 +504,10 @@ class Request43(TypedDict):
   """
 
   id: int
+  verb: Literal["image"]
   life: str
   name: str
   data: str
-  verb: Literal["image"]
 
 
 class Request44(TypedDict):
@@ -522,9 +522,9 @@ class Request44(TypedDict):
   """
 
   id: int
+  verb: Literal["sign_in"]
   cwd: NotRequired[str | None]
   device: NotRequired[bool]
-  verb: Literal["sign_in"]
 
 
 class Request45(TypedDict):
@@ -544,9 +544,9 @@ class Request46(TypedDict):
   """
 
   id: int
+  verb: Literal["seen"]
   life: str
   about: str
-  verb: Literal["seen"]
 
 
 class Request47(TypedDict):
@@ -557,9 +557,9 @@ class Request47(TypedDict):
   """
 
   id: int
+  verb: Literal["resolve"]
   life: str
   thread: str
-  verb: Literal["resolve"]
 
 
 class Request48(TypedDict):
@@ -572,10 +572,10 @@ class Request48(TypedDict):
   """
 
   id: int
+  verb: Literal["revert"]
   life: str
   writes: list[str]
   on: NotRequired[str | None]
-  verb: Literal["revert"]
 
 
 class Request49(TypedDict):
@@ -587,12 +587,12 @@ class Request49(TypedDict):
   """
 
   id: int
+  verb: Literal["queue"]
   life: str
   entry: str
   shape: str
   message: str
   on: NotRequired[str | None]
-  verb: Literal["queue"]
 
 
 class Request50(TypedDict):
@@ -601,9 +601,9 @@ class Request50(TypedDict):
   """
 
   id: int
+  verb: Literal["unqueue"]
   life: str
   entry: str
-  verb: Literal["unqueue"]
 
 
 class Request51(TypedDict):
@@ -612,9 +612,9 @@ class Request51(TypedDict):
   """
 
   id: int
+  verb: Literal["queued"]
   life: str
   on: NotRequired[str | None]
-  verb: Literal["queued"]
 
 
 class Request52(TypedDict):
@@ -623,9 +623,9 @@ class Request52(TypedDict):
   """
 
   id: int
+  verb: Literal["desk"]
   life: str
   notices: NotRequired[list[str]]
-  verb: Literal["desk"]
 
 
 class Request53(TypedDict):
@@ -636,11 +636,11 @@ class Request53(TypedDict):
   """
 
   id: int
+  verb: Literal["threads"]
   life: str
   on: NotRequired[str | None]
   at: NotRequired[int | None]
   read: NotRequired[int | None]
-  verb: Literal["threads"]
 
 
 class Request54(TypedDict):
@@ -650,10 +650,10 @@ class Request54(TypedDict):
   """
 
   id: int
+  verb: Literal["rail"]
   life: str
   hidden: NotRequired[list[str]]
   at: NotRequired[int | None]
-  verb: Literal["rail"]
 
 
 class Request56(TypedDict):
@@ -662,9 +662,9 @@ class Request56(TypedDict):
   """
 
   id: int
+  verb: Literal["as_of"]
   life: str
   at: int
-  verb: Literal["as_of"]
 
 
 class Request57(TypedDict):
@@ -677,12 +677,12 @@ class Request57(TypedDict):
   """
 
   id: int
+  verb: Literal["thread"]
   life: str
   thread: str
   before: NotRequired[int | None]
   limit: int
   at: NotRequired[int | None]
-  verb: Literal["thread"]
 
 
 class Request58(TypedDict):
@@ -691,13 +691,13 @@ class Request58(TypedDict):
   """
 
   id: int
+  verb: Literal["moments"]
   life: str
   on: NotRequired[str | None]
   """
     The chain whose acts give the moments, or the thread whose page shows the acts that give
     them; none gives those of the whole life.
     """
-  verb: Literal["moments"]
 
 
 class Request59(TypedDict):
@@ -706,8 +706,8 @@ class Request59(TypedDict):
   """
 
   id: int
-  life: str
   verb: Literal["tracks"]
+  life: str
 
 
 class Request60(TypedDict):
@@ -717,11 +717,11 @@ class Request60(TypedDict):
   """
 
   id: int
+  verb: Literal["answered"]
   life: str
   ask: int
   turn: NotRequired[object]
   why: NotRequired[str | None]
-  verb: Literal["answered"]
 
 
 class Request61(TypedDict):
@@ -730,11 +730,11 @@ class Request61(TypedDict):
   """
 
   id: int
+  verb: Literal["wrote"]
   life: str
   ask: int
   text: str
   thinking: str
-  verb: Literal["wrote"]
 
 
 class Request62(TypedDict):
@@ -754,8 +754,8 @@ class Request67(TypedDict):
   """
 
   id: int
-  viewer: str
   verb: Literal["view.dispose"]
+  viewer: str
 
 
 type Kind = Literal["window", "skill", "daemon"]
@@ -824,8 +824,8 @@ class Slot1(TypedDict):
   an overlay follow the life.
   """
 
-  on: str
   slot: Literal["dock"]
+  on: str
 
 
 class Slot2(TypedDict):
@@ -841,8 +841,8 @@ class Slot3(TypedDict):
   The row of one act, of a kind that the skill draws.
   """
 
-  act: str
   slot: Literal["row"]
+  act: str
 
 
 class Slot4(TypedDict):
@@ -850,8 +850,8 @@ class Slot4(TypedDict):
   The detail of one act, of a kind that the skill draws.
   """
 
-  act: str
   slot: Literal["detail"]
+  act: str
 
 
 class Slot5(TypedDict):
@@ -859,8 +859,8 @@ class Slot5(TypedDict):
   A mark in the feed, after one act, of a kind that the skill marks.
   """
 
-  act: str
   slot: Literal["mark"]
+  act: str
 
 
 class Slot6(TypedDict):
@@ -907,6 +907,7 @@ class Node5(TypedDict):
   """
 
   id: str
+  node: Literal["input"]
   value: str
   hint: NotRequired[str | None]
   inert: NotRequired[bool]
@@ -914,7 +915,6 @@ class Node5(TypedDict):
     A node that acts is inert in the window of a peer that only reads: it draws and takes no
     gesture.
     """
-  node: Literal["input"]
 
 
 class Node6(TypedDict):
@@ -923,9 +923,9 @@ class Node6(TypedDict):
   """
 
   id: str
+  node: Literal["button"]
   label: str
   inert: NotRequired[bool]
-  node: Literal["button"]
 
 
 class Node7(TypedDict):
@@ -934,8 +934,8 @@ class Node7(TypedDict):
   """
 
   id: str
-  done: NotRequired[float | None]
   node: Literal["progress"]
+  done: NotRequired[float | None]
 
 
 class Node8(TypedDict):
@@ -944,9 +944,9 @@ class Node8(TypedDict):
   """
 
   id: str
+  node: Literal["code"]
   text: str
   language: NotRequired[str | None]
-  node: Literal["code"]
 
 
 class Node9(TypedDict):
@@ -955,8 +955,8 @@ class Node9(TypedDict):
   """
 
   id: str
-  text: str
   node: Literal["diff"]
+  text: str
 
 
 class Node10(TypedDict):
@@ -965,8 +965,8 @@ class Node10(TypedDict):
   """
 
   id: str
-  text: str
   node: Literal["markdown"]
+  text: str
 
 
 type Axis = Literal["row", "column"]
@@ -992,8 +992,8 @@ class Effect1(TypedDict):
   What a skill asks of a window.
   """
 
-  url: str
   effect: Literal["open"]
+  url: str
 
 
 class Effect2(TypedDict):
@@ -1001,8 +1001,8 @@ class Effect2(TypedDict):
   What a skill asks of a window.
   """
 
-  text: str
   effect: Literal["draft"]
+  text: str
 
 
 class Effect3(TypedDict):
@@ -1010,8 +1010,8 @@ class Effect3(TypedDict):
   What a skill asks of a window.
   """
 
-  text: str
   effect: Literal["notice"]
+  text: str
 
 
 type Effect = Effect1 | Effect2 | Effect3
@@ -1026,8 +1026,8 @@ class Frame5(TypedDict):
   window shows what its login may do for its whole life, not only at its welcome.
   """
 
-  role: Role
   frame: Literal["granted"]
+  role: Role
 
 
 class Frame7(TypedDict):
@@ -1038,10 +1038,10 @@ class Frame7(TypedDict):
   `cards` of the record.
   """
 
+  frame: Literal["indexing"]
   life: str
   done: int
   of: int
-  frame: Literal["indexing"]
 
 
 class Frame11(TypedDict):
@@ -1052,11 +1052,11 @@ class Frame11(TypedDict):
   him or failed.
   """
 
+  frame: Literal["sign_in"]
   state: str
   url: NotRequired[str | None]
   code: NotRequired[str | None]
   message: NotRequired[str | None]
-  frame: Literal["sign_in"]
 
 
 class Frame12(TypedDict):
@@ -1065,10 +1065,10 @@ class Frame12(TypedDict):
   actor, the chain, the messages and the settings.
   """
 
+  frame: Literal["ask"]
   life: str
   ask: int
   request: object
-  frame: Literal["ask"]
 
 
 class Frame13(TypedDict):
@@ -1077,9 +1077,9 @@ class Frame13(TypedDict):
   each window of the life when it attaches, and after each attach and each end of a skill.
   """
 
+  frame: Literal["served"]
   life: str
   skills: list[str]
-  frame: Literal["served"]
 
 
 class Frame14(TypedDict):
@@ -1087,11 +1087,11 @@ class Frame14(TypedDict):
   A view that a window mounts in a slot of a life, which the process of a skill serves.
   """
 
+  frame: Literal["view.mount"]
   viewer: str
   life: str
   slot: Slot
   skill: str
-  frame: Literal["view.mount"]
 
 
 class Frame16(TypedDict):
@@ -1099,11 +1099,11 @@ class Frame16(TypedDict):
   What a person did to a node of a view, with the value of an input.
   """
 
+  frame: Literal["view.event"]
   viewer: str
   node: str
   kind: Gesture
   value: NotRequired[str | None]
-  frame: Literal["view.event"]
 
 
 class Frame17(TypedDict):
@@ -1111,9 +1111,9 @@ class Frame17(TypedDict):
   What a skill asks of the one window of a view.
   """
 
+  frame: Literal["view.effect"]
   viewer: str
   effect: Effect
-  frame: Literal["view.effect"]
 
 
 class Frame18(TypedDict):
@@ -1121,8 +1121,8 @@ class Frame18(TypedDict):
   The end of a view in its window.
   """
 
-  viewer: str
   frame: Literal["view.dispose"]
+  viewer: str
 
 
 class Answer1(TypedDict):
@@ -1308,13 +1308,13 @@ class Pull(TypedDict):
   passing: int
 
 
-Standing1 = TypedDict("Standing1", {"of": NotRequired[str | None], "is": Literal["asks"]})
+Standing1 = TypedDict("Standing1", {"is": Literal["asks"], "of": NotRequired[str | None]})
 
 
 Standing2 = TypedDict("Standing2", {"is": Literal["failed"]})
 
 
-Standing3 = TypedDict("Standing3", {"by": str, "of": NotRequired[str], "is": Literal["paused"]})
+Standing3 = TypedDict("Standing3", {"is": Literal["paused"], "by": str, "of": NotRequired[str]})
 
 
 Standing4 = TypedDict("Standing4", {"is": Literal["thinks"]})
@@ -1492,9 +1492,9 @@ class Rung1(TypedDict):
   A step, with the steps under it after it, each one level deeper.
   """
 
+  type: Literal["step"]
   id: str
   depth: int
-  type: Literal["step"]
 
 
 class Rung2(TypedDict):
@@ -1503,9 +1503,9 @@ class Rung2(TypedDict):
   the skills and the setup of a chain.
   """
 
+  type: Literal["ear"]
   rungs: list[str]
   depth: int
-  type: Literal["ear"]
 
 
 class Rung3(TypedDict):
@@ -1515,13 +1515,13 @@ class Rung3(TypedDict):
   that the steps stand under, or the chain at the top.
   """
 
+  type: Literal["more"]
   head: str
   depth: int
   count: int
   of: str
   key: str
   heads: list[str]
-  type: Literal["more"]
 
 
 type Rung = Rung1 | Rung2 | Rung3
@@ -1545,8 +1545,8 @@ class Maker2(TypedDict):
   a model with its effort when its actor names one, a skill, or the engine itself.
   """
 
-  operator: str
   role: Literal["member"]
+  operator: str
 
 
 class Maker3(TypedDict):
@@ -1555,9 +1555,9 @@ class Maker3(TypedDict):
   a model with its effort when its actor names one, a skill, or the engine itself.
   """
 
+  role: Literal["model"]
   model: str
   effort: NotRequired[str | None]
-  role: Literal["model"]
 
 
 class Maker4(TypedDict):
@@ -1706,10 +1706,10 @@ Mark2 = TypedDict("Mark2", {"is": Literal["waits"]})
 Mark4 = TypedDict("Mark4", {"is": Literal["asks"]})
 
 
-Mark6 = TypedDict("Mark6", {"why": str, "is": Literal["failed"]})
+Mark6 = TypedDict("Mark6", {"is": Literal["failed"], "why": str})
 
 
-Mark7 = TypedDict("Mark7", {"at": NotRequired[int | None], "is": Literal["stopped"]})
+Mark7 = TypedDict("Mark7", {"is": Literal["stopped"], "at": NotRequired[int | None]})
 
 
 type Work = Literal["writes", "command", "agent"]
@@ -1852,10 +1852,10 @@ class Where1(TypedDict):
   it for a line that the change removed, and its text then, one line of the quote for each line.
   """
 
+  kind: Literal["line"]
   line: int
   before: bool
   quote: str
-  kind: Literal["line"]
 
 
 class Where2(TypedDict):
@@ -1889,9 +1889,9 @@ class ProtocolError1(TypedDict):
   The hello names another protocol, and the daemon closes the peer.
   """
 
+  error: Literal["protocol"]
   ours: int
   theirs: int
-  error: Literal["protocol"]
 
 
 class ProtocolError2(TypedDict):
@@ -1915,9 +1915,9 @@ class ProtocolError4(TypedDict):
   Why the daemon refuses a frame of a peer. It crosses the protocol as data, beside its text.
   """
 
+  error: Literal["role"]
   needs: Role
   has: Role
-  error: Literal["role"]
 
 
 class ProtocolError5(TypedDict):
@@ -1925,8 +1925,8 @@ class ProtocolError5(TypedDict):
   A frame that is no frame of the protocol, with what the reader found.
   """
 
-  why: str
   error: Literal["unread"]
+  why: str
 
 
 class ProtocolError6(TypedDict):
@@ -1934,8 +1934,8 @@ class ProtocolError6(TypedDict):
   A frame past the bound, and the daemon closes the peer.
   """
 
-  bound: int
   error: Literal["large"]
+  bound: int
 
 
 class ProtocolError7(TypedDict):
@@ -1943,8 +1943,8 @@ class ProtocolError7(TypedDict):
   The daemon or the life refused the verb, with why.
   """
 
-  why: str
   error: Literal["refused"]
+  why: str
 
 
 class ProtocolError8(TypedDict):
@@ -1960,8 +1960,8 @@ class ProtocolError9(TypedDict):
   Why the daemon refuses a frame of a peer. It crosses the protocol as data, beside its text.
   """
 
-  life: str
   error: Literal["closed"]
+  life: str
 
 
 class ProtocolError10(TypedDict):
@@ -1969,8 +1969,8 @@ class ProtocolError10(TypedDict):
   A life is named by the absolute path of its record, the same for each peer.
   """
 
-  life: str
   error: Literal["relative"]
+  life: str
 
 
 class ProtocolError11(TypedDict):
@@ -1978,8 +1978,8 @@ class ProtocolError11(TypedDict):
   Why the daemon refuses a frame of a peer. It crosses the protocol as data, beside its text.
   """
 
-  life: str
   error: Literal["unattached"]
+  life: str
 
 
 class ProtocolError12(TypedDict):
@@ -1987,8 +1987,8 @@ class ProtocolError12(TypedDict):
   A peer may not end a life that the window of another peer shows.
   """
 
-  life: str
   error: Literal["shown"]
+  life: str
 
 
 class ProtocolError13(TypedDict):
@@ -1996,9 +1996,9 @@ class ProtocolError13(TypedDict):
   Why the daemon refuses a frame of a peer. It crosses the protocol as data, beside its text.
   """
 
+  error: Literal["unpinned"]
   life: str
   holder: str
-  error: Literal["unpinned"]
 
 
 class ProtocolError14(TypedDict):
@@ -2006,9 +2006,9 @@ class ProtocolError14(TypedDict):
   A turn or a write for a request of a model that the life does not wait for.
   """
 
+  error: Literal["unasked"]
   life: str
   ask: int
-  error: Literal["unasked"]
 
 
 class ProtocolError15(TypedDict):
@@ -2017,9 +2017,9 @@ class ProtocolError15(TypedDict):
   opened the life with `answers` speaks for its requests.
   """
 
+  error: Literal["foreign"]
   life: str
   ask: int
-  error: Literal["foreign"]
 
 
 class ProtocolError16(TypedDict):
@@ -2027,8 +2027,8 @@ class ProtocolError16(TypedDict):
   A turn for a life whose models no peer answers.
   """
 
-  life: str
   error: Literal["answerless"]
+  life: str
 
 
 class ProtocolError17(TypedDict):
@@ -2036,8 +2036,8 @@ class ProtocolError17(TypedDict):
   An open with `answers` of a life whose models a peer that lives answers already.
   """
 
-  life: str
   error: Literal["answering"]
+  life: str
 
 
 class ProtocolError18(TypedDict):
@@ -2045,9 +2045,9 @@ class ProtocolError18(TypedDict):
   A frame of a view that only a window says, or only a skill, and the peer is of another kind.
   """
 
+  error: Literal["speaker"]
   needs: Kind
   has: Kind
-  error: Literal["speaker"]
 
 
 class ProtocolError19(TypedDict):
@@ -2063,9 +2063,9 @@ class ProtocolError20(TypedDict):
   Why the daemon refuses a frame of a peer. It crosses the protocol as data, beside its text.
   """
 
+  error: Literal["no_skill"]
   life: str
   skill: str
-  error: Literal["no_skill"]
 
 
 class ProtocolError21(TypedDict):
@@ -2074,8 +2074,8 @@ class ProtocolError21(TypedDict):
   peer.
   """
 
-  viewer: str
   error: Literal["unmounted"]
+  viewer: str
 
 
 class ProtocolError22(TypedDict):
@@ -2083,8 +2083,8 @@ class ProtocolError22(TypedDict):
   A viewer names one view of the daemon.
   """
 
-  viewer: str
   error: Literal["mounted"]
+  viewer: str
 
 
 type ProtocolError = (
@@ -2250,9 +2250,9 @@ class Request19(TypedDict):
   """
 
   id: int
+  verb: Literal["writes"]
   life: str
   draft: NotRequired[Draft | None]
-  verb: Literal["writes"]
 
 
 class Request55(TypedDict):
@@ -2263,6 +2263,7 @@ class Request55(TypedDict):
   """
 
   id: int
+  verb: Literal["ladder"]
   life: str
   on: NotRequired[str | None]
   at: NotRequired[int | None]
@@ -2270,7 +2271,6 @@ class Request55(TypedDict):
   owed: NotRequired[list[str]]
   taken: NotRequired[list[str] | None]
   shown: NotRequired[Shown | None]
-  verb: Literal["ladder"]
 
 
 class Request63(TypedDict):
@@ -2279,11 +2279,11 @@ class Request63(TypedDict):
   """
 
   id: int
+  verb: Literal["view.mount"]
   viewer: str
   life: str
   slot: Slot
   skill: str
-  verb: Literal["view.mount"]
 
 
 class Request65(TypedDict):
@@ -2292,11 +2292,11 @@ class Request65(TypedDict):
   """
 
   id: int
+  verb: Literal["view.event"]
   viewer: str
   node: str
   kind: Gesture
   value: NotRequired[str | None]
-  verb: Literal["view.event"]
 
 
 class Request66(TypedDict):
@@ -2305,9 +2305,9 @@ class Request66(TypedDict):
   """
 
   id: int
+  verb: Literal["view.effect"]
   viewer: str
   effect: Effect
-  verb: Literal["view.effect"]
 
 
 class Config2(TypedDict):
@@ -2317,10 +2317,10 @@ class Config2(TypedDict):
   refuses puts its config back as it was, and the life does not stand.
   """
 
+  action: Literal["set"]
   key: list[str]
   value: NotRequired[object]
   layer: NotRequired[Layer | None]
-  action: Literal["set"]
 
 
 type Config = Config1 | Config2
@@ -2344,10 +2344,10 @@ class Frame2(TypedDict):
   text that a person reads.
   """
 
+  frame: Literal["refused"]
   id: NotRequired[int | None]
   error: ProtocolError
   why: str
-  frame: Literal["refused"]
 
 
 class Frame4(TypedDict):
@@ -2356,9 +2356,9 @@ class Frame4(TypedDict):
   attach, detach and draft.
   """
 
+  frame: Literal["presence"]
   life: str
   operators: list[Present]
-  frame: Literal["presence"]
 
 
 class Frame9(TypedDict):
@@ -2372,11 +2372,11 @@ class Frame9(TypedDict):
   tells. It is no event of the log and no fact of the record.
   """
 
+  frame: Literal["opening"]
   life: str
   stage: Stage
   done: int
   of: int
-  frame: Literal["opening"]
 
 
 class Frame10(TypedDict):
@@ -2386,10 +2386,10 @@ class Frame10(TypedDict):
   the notice that a window shows as it stands.
   """
 
+  frame: Literal["stalled"]
   life: str
   acts: list[Open]
   notice: str
-  frame: Literal["stalled"]
 
 
 class Data(TypedDict):
@@ -2653,7 +2653,7 @@ class ChainTrack(TypedDict):
   threads: list[Began]
 
 
-Mark3 = TypedDict("Mark3", {"work": Work, "began": NotRequired[int | None], "is": Literal["runs"]})
+Mark3 = TypedDict("Mark3", {"is": Literal["runs"], "work": Work, "began": NotRequired[int | None]})
 
 
 Mark5 = TypedDict("Mark5", {"attempt": int, "most": int, "wait": int, "at": int, "why": str, "is": Literal["retries"]})
@@ -2711,9 +2711,9 @@ class Request41(TypedDict):
   """
 
   id: int
+  verb: Literal["config"]
   life: str
   config: Config
-  verb: Literal["config"]
 
 
 class Node2(TypedDict):
@@ -2722,8 +2722,8 @@ class Node2(TypedDict):
   """
 
   id: str
-  runs: list[Run]
   node: Literal["text"]
+  runs: list[Run]
 
 
 class Frame6(TypedDict):
@@ -2732,10 +2732,10 @@ class Frame6(TypedDict):
   is new or that changed, and the prompt of each card that the record holds no more.
   """
 
+  frame: Literal["cards"]
   life: str
   changed: list[Card]
   gone: list[str]
-  frame: Literal["cards"]
 
 
 class Answer8(TypedDict):
@@ -2962,10 +2962,10 @@ class Frame3(TypedDict):
   One event of a life that the peer attached, under its place in the log of the life.
   """
 
+  frame: Literal["event"]
   life: str
   seq: int
   event: Event
-  frame: Literal["event"]
 
 
 class Answer7(TypedDict):
@@ -3088,11 +3088,11 @@ class Request64(TypedDict):
   """
 
   id: int
+  verb: Literal["view.tree"]
   viewer: str
   slot: Slot
   version: int
   tree: Node
-  verb: Literal["view.tree"]
 
 
 type Request = (
@@ -3176,11 +3176,11 @@ class Node1(TypedDict):
   """
 
   id: str
+  node: Literal["box"]
   axis: Axis
   gap: int
   border: bool
   children: list[Node]
-  node: Literal["box"]
 
 
 class Node3(TypedDict):
@@ -3189,8 +3189,8 @@ class Node3(TypedDict):
   """
 
   id: str
-  items: list[Node]
   node: Literal["list"]
+  items: list[Node]
 
 
 class Node4(TypedDict):
@@ -3199,9 +3199,9 @@ class Node4(TypedDict):
   """
 
   id: str
+  node: Literal["table"]
   header: list[str]
   rows: list[list[Node]]
-  node: Literal["table"]
 
 
 type Node = Node1 | Node2 | Node3 | Node4 | Node5 | Node6 | Node7 | Node8 | Node9 | Node10
@@ -3215,9 +3215,9 @@ class Frame1(TypedDict):
   The answer to the request of an id.
   """
 
+  frame: Literal["reply"]
   id: int
   answer: Answer
-  frame: Literal["reply"]
 
 
 class Frame8(TypedDict):
@@ -3227,10 +3227,10 @@ class Frame8(TypedDict):
   thread.
   """
 
+  frame: Literal["thread"]
   life: str
   thread: str
   page: Page
-  frame: Literal["thread"]
 
 
 class Frame15(TypedDict):
@@ -3238,11 +3238,11 @@ class Frame15(TypedDict):
   The tree of a view, which takes the place of each tree of a lower version.
   """
 
+  frame: Literal["view.tree"]
   viewer: str
   slot: Slot
   version: int
   tree: Node
-  frame: Literal["view.tree"]
 
 
 type Frame = (
@@ -3344,8 +3344,8 @@ class Viewed1(TypedDict):
 
   prompt: str
   tree: Node
-  on: str
   slot: Literal["dock"]
+  on: str
 
 
 class Viewed2(TypedDict):
@@ -3365,8 +3365,8 @@ class Viewed3(TypedDict):
 
   prompt: str
   tree: Node
-  act: str
   slot: Literal["row"]
+  act: str
 
 
 class Viewed4(TypedDict):
@@ -3376,8 +3376,8 @@ class Viewed4(TypedDict):
 
   prompt: str
   tree: Node
-  act: str
   slot: Literal["detail"]
+  act: str
 
 
 class Viewed5(TypedDict):
@@ -3387,8 +3387,8 @@ class Viewed5(TypedDict):
 
   prompt: str
   tree: Node
-  act: str
   slot: Literal["mark"]
+  act: str
 
 
 class Viewed6(TypedDict):

@@ -18,6 +18,7 @@
 //! texts that this file lists: a live life of that text does the same as before, since nothing
 //! waits in its record.
 
+use base16ct::lower;
 use sha2::{Digest, Sha256};
 
 use super::OPENING;
@@ -129,7 +130,7 @@ const TEXTS: [(&str, usize); 17] = [
 /// The text of an engine that the sandbox runs for a segment of a record: the text that the record
 /// holds, with the dispatch of [`FORMS`] when [`TEXTS`] lists it, and as it is else.
 pub(super) fn ordered(source: String) -> Result<String, Fault> {
-  let digest = format!("{:x}", Sha256::digest(source.as_bytes()));
+  let digest = lower::encode_string(&Sha256::digest(source.as_bytes()));
   let Some((_, form)) = TEXTS.iter().find(|(one, _)| *one == digest) else { return Ok(source) };
   let (old, new) = FORMS.get(*form).ok_or_else(|| Fault::refused(format!("no form {form}")))?;
   if !source.contains(old) {
@@ -154,7 +155,7 @@ const CARRIER: &str = include_str!("carrier.py");
 /// The text of the checkpointer that the sandbox runs for a segment or for the carry of its tip:
 /// [`CARRIER`] in place of one that [`CARRIERS`] lists, and the text that the record holds else.
 pub(super) fn carrier(checkpointer: &str) -> &str {
-  let digest = format!("{:x}", Sha256::digest(checkpointer.as_bytes()));
+  let digest = lower::encode_string(&Sha256::digest(checkpointer.as_bytes()));
   if CARRIERS.contains(&digest.as_str()) { CARRIER } else { checkpointer }
 }
 
@@ -176,7 +177,7 @@ pub(crate) fn replays() -> String {
     part(&form.to_string());
   }
   CARRIERS.into_iter().chain([CARRIER]).for_each(&mut part);
-  format!("{:x}", hash.finalize())
+  lower::encode_string(&hash.finalize())
 }
 
 #[cfg(test)]

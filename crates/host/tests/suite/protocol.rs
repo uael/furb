@@ -9,6 +9,7 @@
 )]
 
 use crate::yard;
+use base16ct::lower;
 
 use std::collections::BTreeSet;
 use yard::Yard;
@@ -536,7 +537,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "6ca077c5eea911301022f9604b4df3ab91457917332aea215ef51468e6d0e778",
   "bd8bfc97b59275d6b38a8ed022408208f6a6a9c26a37c852c9d56f3ac719ab29",
   "bf8da88a23a0f43494ea24928315317d2846492357662815ebb660f4e8dbd294",
-  "36797221c9fa87972c807a8a082a57626831f387eb1baed26c27b170950e16a1",
+  "20195e3f6575657a0f9101a562ceff1c2f7ad6621d2e9c5af878107a729db425",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,
@@ -546,9 +547,13 @@ fn shape(schema: &mut Value) {
     Value::Object(map) => {
       map.remove("description");
       map.remove("title");
+      // The order of the keys means nothing, and a build of the schema may write them in
+      // another order.
+      map.sort_keys();
       for (key, one) in map.iter_mut() {
         match (key.as_str(), one.as_object_mut()) {
           ("properties" | "definitions" | "$defs", Some(named)) => {
+            named.sort_keys();
             named.values_mut().for_each(shape);
           }
           _ => shape(one),
@@ -566,7 +571,7 @@ fn each_change_of_the_schema_raises_the_protocol() {
   let mut made = schema();
   made.as_object_mut().unwrap().remove("x-protocol");
   shape(&mut made);
-  let digest = format!("{:x}", Sha256::digest(made.to_string()));
+  let digest = lower::encode_string(&Sha256::digest(made.to_string()));
   assert_eq!(
     SCHEMAS.last().copied(),
     Some(digest.as_str()),

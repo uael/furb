@@ -3,6 +3,7 @@
 //! The provider hands a model each image that the message of a prompt of a user turn names, and each image that a read
 //! of a user turn gives, as an image of rig, and reads it once while its file stays the same.
 
+use base16ct::lower;
 use std::{
   collections::{HashMap, HashSet},
   fs, io, mem,
@@ -15,7 +16,6 @@ use rig_core::message::{ImageMediaType, MimeType, UserContent};
 use sha2::{Digest, Sha256};
 
 use crate::fact;
-use crate::value;
 use crate::world::disk::{self, Access};
 
 /// The most bytes an image holds: 20 MiB.
@@ -199,7 +199,7 @@ fn parts(uri: &str) -> Option<(&str, &str)> {
 
 /// The digest of bytes, as lowercase hex.
 fn digest(bytes: &[u8]) -> String {
-  value::hex(&Sha256::digest(bytes))
+  lower::encode_string(&Sha256::digest(bytes))
 }
 
 /// The images of one life: the directory they stand in, and the content of each that a turn named, by its file,

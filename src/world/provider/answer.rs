@@ -1,11 +1,12 @@
 //! The call of a model for a reply, and the turn that its answer gives.
+use base16ct::lower;
 use std::{
   collections::HashSet,
   time::{Duration, SystemTime},
 };
 
 use futures::{Stream, StreamExt, stream};
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rig_core::{
   completion::{CompletionError, CompletionRequest, CompletionResponse, FinishReason},
   message::{AssistantContent, Message, Reasoning},
@@ -24,7 +25,6 @@ use super::{
   thinking::merged,
   watch,
 };
-use crate::value;
 use crate::{
   value::{Object, ObjectRef, entry, items},
   wire,
@@ -298,11 +298,11 @@ impl Waits {
   /// the first wait of a usage limit and of a failed sign in; or the failure, which ends the call.
   fn retry(&mut self, no: CompletionError) -> Result<(Retry, bool), CompletionError> {
     let most = self.backoff.most;
-    let now = Zoned::now();
-    if let Some(Limit { until }) = limited(&no, SystemTime::from(now.timestamp())) {
+    let now = ZonedDateTime::now();
+    if let Some(Limit { until }) = limited(&no, SystemTime::now()) {
       let reset = until
         .and_then(|at| Timestamp::try_from(at).ok())
-        .map(|at| at.to_zoned(now.time_zone().clone()));
+        .map(|at| at.to_zoned_datetime(now.time_zone().clone()));
       let wait = reset.as_ref().map_or(LIMIT_POLL, |at| {
         let seconds = at.timestamp().as_second() - now.timestamp().as_second();
         Duration::from_secs(u64::try_from(seconds).unwrap_or(0)) + LIMIT_SLACK
@@ -604,7 +604,7 @@ pub(super) fn uuid_from(
   })?;
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  let digits = value::hex(&bytes);
+  let digits = lower::encode_string(&bytes);
   let part = |from: usize, to: usize| digits.get(from..to).unwrap_or_default();
   Ok(format!("{}-{}-{}-{}-{}", part(0, 8), part(8, 12), part(12, 16), part(16, 20), part(20, 32)))
 }

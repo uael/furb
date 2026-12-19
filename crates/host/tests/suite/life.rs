@@ -10,6 +10,7 @@
 )]
 
 use crate::yard;
+use base16ct::lower;
 
 use std::{
   collections::BTreeMap,
@@ -1055,7 +1056,7 @@ pub(crate) async fn crossed(opening: Opening) {
     hash.update(one.as_bytes());
     hash.update([0]);
   }
-  fact[3] = json!(format!("{:x}", hash.finalize()));
+  fact[3] = json!(lower::encode_string(&hash.finalize()));
   fact[7] = json!(engine);
   let written = fs::write(&record, format!("{}{entry}{}", &text[..at], &text[end..]));
   assert!(written.is_ok(), "the record takes the fact made of another engine");

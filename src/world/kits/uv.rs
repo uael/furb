@@ -8,6 +8,7 @@
 //! that the server of the release gives. A fetch or a check that fails refuses, and says how to
 //! install uv by hand.
 
+use base16ct::lower;
 use std::{
   env, fs, io,
   path::{Path, PathBuf},
@@ -157,7 +158,7 @@ async fn fetched(url: &str) -> Result<Vec<u8>, Error> {
 
 /// The archive of a pin, or why it is not the one that furb pins.
 fn checked(pin: &Pin, url: String, archive: &[u8]) -> Result<(), Error> {
-  let found = format!("{:x}", Sha256::digest(archive));
+  let found = lower::encode_string(&Sha256::digest(archive));
   if found == pin.sha256 { Ok(()) } else { Err(Error::Checked { url, found }) }
 }
 

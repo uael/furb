@@ -669,7 +669,7 @@ impl Model {
   /// The hour and the minute of a second, in the zone of the window.
   pub(crate) fn hour(&self, second: u64) -> String {
     let at = Timestamp::from_second(i64::try_from(second).unwrap_or_default()).unwrap_or_default();
-    at.to_zoned(self.zone.clone()).strftime("%H:%M").to_string()
+    at.to_zoned_datetime(self.zone.clone()).strftime("%H:%M").to_string()
   }
 
   /// The second of the clock of the machine.

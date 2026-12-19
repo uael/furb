@@ -511,7 +511,6 @@ impl Ticket {
     self,
     stream: TcpStream,
   ) -> Result<(Messages<TcpStream>, Who), TransportError> {
-    #[expect(clippy::result_large_err, reason = "the refusal is the type that tungstenite asks")]
     let checked = |asked: &HandshakeRequest, answer: HandshakeResponse| {
       let query = asked.uri().query().unwrap_or_default();
       let token = form_urlencoded::parse(query.as_bytes()).find(|(key, _)| key == "token");

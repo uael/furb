@@ -18,7 +18,7 @@ use std::{
   time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use jiff::Zoned;
+use jiff::ZonedDateTime;
 use rig_core::{
   completion::{CompletionError, CompletionModel, CompletionRequest, CompletionResponse},
   message::Message,
@@ -158,7 +158,7 @@ fn limited(said: &str) -> Option<SystemTime> {
   {
     return Some(UNIX_EPOCH + Duration::from_secs(second));
   }
-  let at = super::resets(said, &Zoned::now())?;
+  let at = super::resets(said, &ZonedDateTime::now())?;
   u64::try_from(at.timestamp().as_second())
     .ok()
     .map(|second| UNIX_EPOCH + Duration::from_secs(second))

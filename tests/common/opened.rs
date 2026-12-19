@@ -5,6 +5,7 @@
 #![expect(clippy::string_slice, reason = "a panic is how a test fails")]
 #![allow(dead_code, reason = "each side takes the part of the harness that it needs")]
 
+use base16ct::lower;
 use std::{
   collections::{HashSet, VecDeque},
   env, fs,
@@ -118,7 +119,7 @@ pub(crate) fn named(held: &[&str; 3]) -> (String, String) {
     hash.update(one.as_bytes());
     hash.update([0]);
   }
-  let named = format!("{:x}", hash.finalize());
+  let named = lower::encode_string(&hash.finalize());
   (made_with(&named, held), named)
 }
 

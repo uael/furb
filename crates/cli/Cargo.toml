@@ -16,7 +16,8 @@ workspace = true
 
 [dependencies]
 # The audit of a record: the sha256 of its bytes, of each answer and of each word.
-sha2 = "0.10"
+sha2 = "0.11"
+base16ct = { version = "1", features = ["alloc"] }
 # The engine, the ears of the World and the provider of models, at the version of this program.
 furb = { path = "../..", version = "0.4.2" }
 # The daemon of the machine, which `furb host` serves.
@@ -31,7 +32,7 @@ unsync = "0.2"
 # The errors of the command line, each with the words that the operator reads.
 thiserror = "2"
 # The events of the files of the system, by which the daemon reads `host.json` again when it changes.
-notify = "8"
+notify = "9"
 # The protocol: one command or one event per line, as JSON, whose value is read before anything rounds it.
 serde_json = { version = "1", features = ["raw_value"] }
 # The lines of the protocol on the socket of the daemon, to which `furb prompt` says a message of a life it holds.
@@ -57,4 +58,4 @@ furb = { path = "../..", version = "0.4.2", features = ["typescript"] }
 
 [target.'cfg(windows)'.dependencies]
 # The console of Windows, whose Ctrl+C and Ctrl+Break the window handles while furb waits for it.
-windows-sys = { version = "0.61", features = ["Win32_System_Console"] }
+windows-sys = { version = "0.101", features = ["Win32_System_Console"] }

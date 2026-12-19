@@ -28,7 +28,7 @@ use rig_core::{
 };
 use serde_json::{Value, json};
 
-use jiff::{SignedDuration, Zoned};
+use jiff::{SignedDuration, ZonedDateTime};
 
 use furb::skill::Places;
 use furb::world::{
@@ -1726,13 +1726,13 @@ fn a_429_is_a_usage_limit_only_when_its_body_says_so_and_a_number_past_the_range
   assert_eq!(why(plain), "rate limited");
   let limit = r#"{"error": {"type": "usage_limit_reached"}}"#;
   // The end of the limit is twenty seconds after the 429, which a minute of the clock may part.
-  let after = |zoned: Zoned| {
+  let after = |zoned: ZonedDateTime| {
     let at = zoned.checked_add(SignedDuration::from_secs(20)).expect("a later moment");
     at.strftime("usage limit until %Y-%m-%d %H:%M (%Q)").to_string()
   };
-  let before = after(Zoned::now());
+  let before = after(ZonedDateTime::now());
   let got = why(too_many(limit, &[("retry-after", "20")]));
-  assert!([before, after(Zoned::now())].contains(&got), "{got}");
+  assert!([before, after(ZonedDateTime::now())].contains(&got), "{got}");
   assert_eq!(why(too_many(limit, &[])), "usage limit");
   let huge = json!({"error": {"type": "usage_limit_reached", "resets_at": u64::MAX}});
   assert_eq!(why(too_many(&huge.to_string(), &[])), "usage limit");

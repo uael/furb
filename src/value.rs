@@ -96,15 +96,6 @@ pub fn repr(text: &str) -> String {
   out
 }
 
-/// Bytes as the lowercase digits of base sixteen.
-pub(crate) fn hex(bytes: &[u8]) -> String {
-  bytes
-    .iter()
-    .flat_map(|one| [one >> 4, one & 15])
-    .filter_map(|digit| char::from_digit(u32::from(digit), 16))
-    .collect()
-}
-
 /// A text of the engine: the content at a path.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Text {

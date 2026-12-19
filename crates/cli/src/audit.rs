@@ -3,6 +3,7 @@
 
 use std::{env, fs, path::Path, process};
 
+use base16ct::lower;
 use furb::{Engine, Object, ObjectRef, engine::OPERATOR, life::Opening, value::entry, wire, world};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -159,9 +160,7 @@ fn hashed(value: &Value) -> String {
 }
 
 fn hex(bytes: &[u8]) -> String {
-  let digits: Vec<String> =
-    Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect();
-  digits.concat()
+  lower::encode_string(&Sha256::digest(bytes))
 }
 
 /// Whether a name is the name of an act of its kind: the kind, then its number.

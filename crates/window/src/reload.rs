@@ -58,7 +58,7 @@ pub(crate) fn file_of(kept: &Path) -> PathBuf {
 /// the build that a window runs after it gave its place.
 pub(crate) fn built_at(program: &Path) -> Option<String> {
   let written = fs::metadata(program).ok()?.modified().ok()?;
-  let at = Timestamp::try_from(written).ok()?.to_zoned(TimeZone::system());
+  let at = Timestamp::try_from(written).ok()?.to_zoned_datetime(TimeZone::system());
   Some(at.strftime("%H:%M").to_string())
 }
 

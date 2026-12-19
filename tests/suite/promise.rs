@@ -11,6 +11,7 @@
 )]
 
 use crate::yard;
+use base16ct::lower;
 
 use std::{
   fs,
@@ -187,7 +188,7 @@ fn crossed(record: &Path) {
       hash.update(one.as_bytes());
       hash.update([0]);
     }
-    fact[3] = serde_json::Value::String(format!("{:x}", hash.finalize()));
+    fact[3] = serde_json::Value::String(lower::encode_string(&hash.finalize()));
     fact[7] = serde_json::Value::String(engine);
     theirs.push_str(&entry.to_string());
     theirs.push_str(&line[line.trim_end_matches('\n').len()..]);

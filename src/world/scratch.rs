@@ -1,5 +1,6 @@
 //! The scratch directory of a life: a folder of the machine for the notes and the scratch files of its words, which a
 //! word names as `scratch://` and a command as `$TMPDIR`, so no text that the World answers names its place.
+use base16ct::lower;
 use std::{
   collections::HashMap,
   fs, io,
@@ -20,7 +21,7 @@ use super::{
 };
 use crate::{
   fact::named,
-  value::{Fault, Object, Text, entry, hex},
+  value::{Fault, Object, Text, entry},
 };
 use std::env;
 use std::process;
@@ -107,11 +108,11 @@ impl Scratch {
       _ => path,
     };
     let digest = Sha256::digest(path.to_string_lossy().as_bytes());
-    Ok(
-      cache().map(|cache| {
-        Self::kept(cache.join("scratch").join(hex(digest.get(..8).unwrap_or(&digest))))
-      }),
-    )
+    Ok(cache().map(|cache| {
+      Self::kept(
+        cache.join("scratch").join(lower::encode_string(digest.get(..8).unwrap_or(&digest))),
+      )
+    }))
   }
 
   /// A scratch directory of its own, in the temporary directory of the machine under a short name, which goes when
@@ -123,7 +124,7 @@ impl Scratch {
         SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.subsec_nanos());
       drawn = (process::id() ^ now).to_le_bytes();
     }
-    let at = env::temp_dir().join(format!("furb-{}", hex(&drawn)));
+    let at = env::temp_dir().join(format!("furb-{}", lower::encode_string(&drawn)));
     Self(Arc::new(Held { at, owned: true, lock: OnceLock::new() }))
   }
 

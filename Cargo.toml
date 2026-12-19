@@ -175,9 +175,9 @@ stacker = "0.1"
 # does not optimize the crate.
 memchr = "2"
 # The store of a record as a database of SQLite, built from its source, so no machine needs a library of its own.
-rusqlite = { version = "0.40", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 # The chance of the World, drawn by the system.
-getrandom = "0.3"
+getrandom = "0.4"
 # The one interface of the models of the provider, which the claude command line answers too, and the clients of the
 # providers of the network, over its TLS. The model that answers from a script, which the tests of the provider ask,
 # is a feature of the build too: a feature that only the tests add builds rig and this crate a second time for them.
@@ -196,11 +196,13 @@ schemars = "1"
 # The escapes of a terminal that a command writes, which a page drops from what it shows of it.
 anstream = { version = "1", default-features = false }
 # The digest that names an image of a turn, and the form a request carries it in.
-sha2 = "0.10"
+sha2 = "0.11"
+# The digits of a digest, which names a file, an image and a record.
+base16ct = { version = "1", features = ["alloc"] }
 # The lines of the engine that differ at a crossing, which each chain of the life is told. The tests of the window
 # take it with its feature inline, which the build takes too, so the tests build this crate again for no feature.
-similar = { version = "2", features = ["inline"] }
-base64 = "0.22"
+similar = { version = "3", features = ["inline"] }
+base64 = "0.23"
 # The reactor that wakes an ear when what it waits for is ready: a pipe of a command, a timer, a socket of a model,
 # and the listener on 127.0.0.1 that takes back the code of a login to a server of MCP.
 # Its macros select between what an ear hears and what its work comes to.
@@ -213,16 +215,16 @@ once_cell = "1"
 # The channels between an ear and its work, which stay on the thread of the life.
 unsync = "0.2"
 # The zones in which the usage limit of the claude command line names the moment it ends.
-jiff = "0.2"
+jiff = "1.1"
 # A page of the web, which the extension web reads, as Markdown.
 pyo3 = { version = "0.29.2", features = ["generate-import-lib", "indexmap", "multiple-pymethods"], optional = true }
 napi = { version = "3", default-features = false, features = ["napi6", "serde-json", "dyn-symbols", "object_indexmap"], optional = true }
 napi-derive = { version = "3", optional = true }
 # The parser of python, which finds each name of the engine that the word of a skill binds, and where a statement of a
 # word ends while its model writes it.
-ruff_python_parser = "0.0.9"
-ruff_python_ast = "0.0.9"
-ruff_text_size = "0.0.9"
+ruff_python_parser = "0.0.10"
+ruff_python_ast = "0.0.10"
+ruff_text_size = "0.0.10"
 # The union of the features of each dependency over the workspace, which `cargo hakari` writes, so each set of
 # packages that a command selects builds this crate once.
 furb-hack = { version = "0.1", path = "crates/hack" }
@@ -234,7 +236,7 @@ rustix = { version = "1", features = ["fs", "process"] }
 [target.'cfg(windows)'.dependencies]
 # The console of Windows, whose end a host hears through a door, and the share of a part file that
 # a write holds.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Storage_FileSystem",
   "Win32_System_Console",
@@ -245,9 +247,9 @@ win32job = "2"
 [build-dependencies]
 # The contract is read at the build, and every verb of it becomes a method of the engine and of each door. The
 # engine is read too, and written again in layout alone, which is the system prompt.
-ruff_python_parser = "0.0.9"
-ruff_python_ast = "0.0.9"
-ruff_text_size = "0.0.9"
+ruff_python_parser = "0.0.10"
+ruff_python_ast = "0.0.10"
+ruff_text_size = "0.0.10"
 
 # A build for development keeps no debug information: a panic names its file and line by itself, and a backtrace names
 # each function. On macOS the line tables of a program stay in its object files, beside it in target/*/deps, and cargo
