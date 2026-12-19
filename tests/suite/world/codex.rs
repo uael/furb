@@ -270,7 +270,7 @@ fn a_sign_in_from_a_device_shows_its_code_asks_its_end_until_the_person_entered_
       ("POST /api/accounts/deviceauth/token HTTP/1.1", asked),
       ("POST /api/accounts/deviceauth/token HTTP/1.1", asked),
       ("POST /oauth/token HTTP/1.1", exchanged.as_str()),
-      ("GET /backend-api/codex/models?client_version=0.163.0 HTTP/1.1", ""),
+      ("GET /backend-api/codex/models?client_version=0.179.0 HTTP/1.1", ""),
     ]
   );
 }

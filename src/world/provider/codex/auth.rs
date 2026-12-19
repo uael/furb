@@ -48,7 +48,7 @@ const DEVICE: &str = "/codex/device";
 const DEVICE_REDIRECT: &str = "/deviceauth/callback";
 /// How long a code of a sign-in from a device holds.
 const DEVICE_WAIT: Duration = Duration::from_mins(15);
-const CLIENT_VERSION: &str = "0.163.0";
+const CLIENT_VERSION: &str = "0.179.0";
 const AGAIN: &str = "Sign in to Codex again from Providers.";
 
 /// The state of a sign-in. It shows as the word that the World shows.
