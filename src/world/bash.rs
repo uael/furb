@@ -41,11 +41,11 @@ use super::{
 use crate::{
   ear::{Co, Ear, Next, hearing, say},
   fact::{Fact, named},
-  value::{Exit, Fault, Given, Object, Text},
+  value::{Exit, Fault, Given, Object, Text, items},
 };
 
-/// The ear of commands: it takes a command, says what it writes, answers a write of a door of it,
-/// feeds it what a write of its stdin gives, and says it done with its exit.
+/// The ear of commands: it takes a command, says what it writes, answers a read and a write of a
+/// door of it, feeds it what a write of its stdin gives, and says it done with its exit.
 ///
 /// A command that an earlier life started and did not end was cut by the end of that life: the ear
 /// runs it no more, and when a wake puts it to the ear, the ear takes it and closes it with a
@@ -68,7 +68,7 @@ use crate::{
 pub fn bash(scratch: Scratch, home: Option<PathBuf>) -> Box<dyn Ear> {
   shell::read_login();
   let mut commands = Commands { scratch, home, running: HashMap::new(), closed: HashSet::new() };
-  hearing(&["bash", "write"], move |mut co: Co<Said>| async move {
+  hearing(&["bash", "read", "write"], move |mut co: Co<Said>| async move {
     loop {
       match co.next().await {
         Next::Heard(a) => commands.heard(&mut co, &a).await?,
@@ -109,6 +109,7 @@ impl Commands {
     let about = a.about().to_owned();
     match a.kind() {
       "bash" if a.question() => self.started(co, a, about).await,
+      "read" if a.question() => shown(co, a, &about).await,
       "write" if a.question() => self.wrote(co, a, &about).await,
       "done" => {
         self.running.remove(&about);
@@ -175,6 +176,37 @@ impl Commands {
   }
 }
 
+/// A read of the door of the stdout or the stderr of a command: that stream of its exit once the
+/// command exited, and otherwise the text of the out facts of that stream, so the doors of a
+/// command that a crash cut give what it wrote before the crash. The ear of the files refuses a
+/// read of its stdin.
+async fn shown(co: &mut Co<Said>, a: &Fact, about: &str) -> Result<(), Fault> {
+  let Some(at) = door(a).filter(|at| !at.stdin) else { return Ok(()) };
+  let name = Object::string(&at.command);
+  if co.call("get", vec![name.clone()], vec![]).await?.as_ref().is_none() {
+    return Ok(());
+  }
+  let stream = at.text.path.rsplit('/').next().unwrap_or_default();
+  let content = match Exit::of(co.call("peek", vec![name.clone()], vec![]).await?.as_ref()) {
+    Some(exit) if stream == "stdout" => exit.stdout.content,
+    Some(exit) => exit.stderr.content,
+    None => {
+      let outs = co.call("transcript", vec![name, Object::string("out")], vec![]).await?;
+      items(outs.as_ref())
+        .into_iter()
+        .flatten()
+        .filter_map(Fact::of)
+        .filter(|one| {
+          one.about() == at.command && one.word(1).and_then(|w| w.as_str()) == Some(stream)
+        })
+        .filter_map(|one| one.word(0).and_then(|w| w.as_str()).map(str::to_owned))
+        .collect()
+    }
+  };
+  say(co, Fact::says("done", about, [Text::new(at.text.path.as_str(), content).object()]));
+  Ok(())
+}
+
 /// The line of a command, as its act gives it.
 fn command_line(a: &Fact) -> String {
   a.word(1).and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default()
@@ -186,17 +218,22 @@ async fn closing(co: &mut Co<Said>, about: &str, fault: Fault) -> Result<(), Fau
   Ok(())
 }
 
-/// A write of a door of a command: the text, the command, and whether the door is its stdin.
+/// A read or a write of a door of a command: the text of a write, or the path of a read with no
+/// content, the command, and whether the door is its stdin.
 pub(super) struct Door {
   text: Text,
   pub(super) command: String,
-  stdin: bool,
+  pub(super) stdin: bool,
 }
 
-/// The write of a door of a command, when the act is one: the stdin takes a write, the stdout and
-/// the stderr do not.
+/// The door of a command that a read or a write names, when it names one: its stdin, its stdout or
+/// its stderr.
 pub(super) fn door(a: &Fact) -> Option<Door> {
-  let text = a.word(1).and_then(Text::of)?;
+  let word = a.word(1)?;
+  let text = match word.as_str() {
+    Some(path) => Text::new(path, ""),
+    None => Text::of(word)?,
+  };
   let (command, stream) = text.path.split_once('/')?;
   let (command, stdin, out) =
     (command.to_owned(), stream == "stdin", matches!(stream, "stdout" | "stderr"));

@@ -476,16 +476,6 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             under(by, path) and ladder.pop(by, None)
             yield from replay(path, content.rstrip("\n"))
             yield "done", about, text
-          case ("read", about, *_, path) if (door := re.fullmatch(r"(bash\d+)/(stdout|stderr)", path)) and get(door[1]):
-            yield (
-              "done",
-              about,
-              getattr(
-                peek(door[1]),
-                door[2],
-                Text(path, "".join(x[3] for x in transcript(door[1], "out") if x[1::3] == door.groups())),
-              ),
-            )
           case ("done", *_) if plan and r[0] == "rung":
             yield from staged()
           case ("rung", rid, by, _, "", *_):

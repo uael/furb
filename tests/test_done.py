@@ -27,10 +27,10 @@ async def test_a_result_enters_the_transcript_whether_or_not_anyone_awaits_it() 
   assert [isinstance(one[3], Exit) for one in ends] == [True]
 
 
-async def test_an_act_that_is_over_says_nothing_and_the_chain_answers_a_read_of_the_doors_of_a_command_that_is_over() -> (
+async def test_an_act_that_is_over_says_nothing_and_the_world_answers_a_read_of_the_doors_of_a_command_that_is_over() -> (
   None
 ):
-  """An act that is over says nothing, and the chain answers a read of the doors of a command that is over."""
+  """An act that is over says nothing, and the World answers a read of the doors of a command that is over."""
   _, log, root = born()
   step = engine.rung("k = 1", on=root)
   await step
@@ -42,7 +42,7 @@ async def test_an_act_that_is_over_says_nothing_and_the_chain_answers_a_read_of_
   await settle()
   assert [one for one in log[mark:] if one[2] in (step, command)] == []
   assert engine.read(f"{command}/stdout", on=root).content == "ran echo hi\n"
-  assert said(log, "done")[-1][2] == root
+  assert said(log, "done")[-1][2] == WORLD
 
 
 async def test_a_done_that_an_act_said_itself_is_the_result_of_the_act() -> None:
@@ -62,10 +62,11 @@ async def test_a_done_that_an_ear_says_while_the_act_is_put_to_it_is_the_answer_
   word = next(one for one in sand.calls if one[0] == "read")
   ends = [one for one in said(log, "done") if one[1] == word[1]]
   assert [(one[2], one[3]) for one in ends] == [(WORLD, got)]
-  command = engine.bash("echo hi", on=root)
-  await command
-  door = engine.read(f"{command}/stdout", on=root)
-  assert [one[2] for one in said(log, "done") if one[1] == "read2"] == [root] and door.content == "ran echo hi\n"
+  sand.script[root] = ["k = 1\nclose(k)"]
+  asked = engine.prompt(int, "count", on=root)
+  await asked
+  door = engine.read(asked, on=root)
+  assert [one[2] for one in said(log, "done") if one[1] == "read2"] == [root] and door.content == "k = 1\nclose(k)"
 
 
 async def test_a_kind_that_ends_when_it_is_told_to() -> None:

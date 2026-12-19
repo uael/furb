@@ -2,6 +2,7 @@
 
 from conftest import (
   DOOR,
+  WORD,
   WORLD,
   Dead,
   born,
@@ -112,9 +113,8 @@ async def test_the_bus_makes_every_fact_whole_from_what_it_is_given() -> None:
 async def test_every_generator_the_acts_first_then_those_of_the_engine_then_those_from_the_outside() -> None:
   """Every generator, the acts first, then those of the engine, then those the life was given from the outside, since the engine settles what it knows before the outside reads it or acts on it, and it asks the outside for nothing it can answer itself."""
   sand, log, root = await lived()
-  _, command, *_ = said(log, "bash")[0]
   before = len(said(sand.calls, "read"))
-  assert engine.read(f"{command}/stdout", on=root).content == "ran echo hi\n"
+  assert engine.read(said(log, "prompt")[0][1], on=root).content == WORD
   assert len(said(sand.calls, "read")) == before
   assert engine.read("a.txt", on=root).content == "one\ntwo\n"
   assert len(said(sand.calls, "read")) == before + 1

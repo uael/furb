@@ -55,7 +55,7 @@ type Ear = Generator[Saying | set[str] | None, Fact]
 An ear that yields a set of names waits for the facts that name one of them: by the kind of the fact, the act that it is about, or the kind, the maker or the chain of that act, or the chain of the maker of that act.
 An ear that yields nothing, or an empty set, waits for every fact.
 Every ear hears every pause, wake, cancel and close, whatever it waits for, so a control reaches each act that it is over.
-The World, the ears of the outside that serve the machine, one or many, hears every fact that it waits for, every act that no ear before it took, and every chain at its birth: it answers a stand, a clock, a chance, a cd, a read and a write of a path nobody of the engine serves, resolved against the working directory of the chain, or against the scratch directory for a path of scratch://; it takes a command, asks it whether it is merged, answers a write of its doors and feeds it what a write of its stdin gives, and ends it at its timeout and at a cancel; it takes a wait and a prompt to the operator, which it shows; and it takes a reply, which it answers with the turn of the model.
+The World, the ears of the outside that serve the machine, one or many, hears every fact that it waits for, every act that no ear before it took, and every chain at its birth: it answers a stand, a clock, a chance, a cd, a read and a write of a path nobody of the engine serves, resolved against the working directory of the chain, or against the scratch directory for a path of scratch://; it takes a command, asks it whether it is merged, answers a read and a write of its doors and feeds it what a write of its stdin gives, and ends it at its timeout and at a cancel; it takes a wait and a prompt to the operator, which it shows; and it takes a reply, which it answers with the turn of the model.
 The World performs any fact that an extension defines and that the World knows.
 The opening of a life gives the World the scratch directory of its record, which every chain of that record shares, or, for a life that keeps no record, a scratch directory of its own, which goes when that life ends.
 A later life on a record finds its scratch directory again, and when the directory is missing, as on another machine, the opening makes again in it each file that a write of the record made, in the order of the last write of each, with the text that the journal kept, and no file that a command made; the opening of a new record starts with an empty directory.
@@ -169,7 +169,7 @@ def take(*ids: str, inside: bool = True) -> Filter:
 def read(path: str, show: Show = HEAD, on: str = "") -> Text:
   """A read: whoever serves the path answers it with the text of it, which the read tells by the lines its show picks.
   A read that the World refuses raises Refused in the caller.
-  The World refuses a read of a path whose first part is the name of an act, since that path is a door that no ear of the engine served and never a file, and the refusal names the chain of that act.
+  The World refuses a read of a path whose first part is the name of an act, and that is no door of the stdout or the stderr of a command, since that path is a door that no ear of the engine served and never a file, and the refusal names the chain of that act.
   The engine judges no scheme, so a path of an unknown scheme goes to the World too.
   The World serves the scratch directory as scratch://: a read of scratch://plan.md gives that file, and a read of scratch:// or of a folder of it gives the name of each entry of that folder, one on each line, each folder with / at its end, as ls does.
   Each text and each refusal of scratch:// names its path under scratch:// and never the place of the scratch directory on the machine.
@@ -690,8 +690,7 @@ def bash(
   A wake on a chain with a source starts no inherited command again, since only the owner starts an act.
   The World takes it once: a later life never runs it again, and at a wake the World closes a command that the record shows started and not ended with a refusal that says the command was interrupted, so the model sees that outcome and runs the command again if it wants.
   With a hidden show it tells its header and its binding alone, and not its command and not its close.
-  The chain that a read of a door of the command is on answers that read, while the command runs and after it, and the World answers a write of a door of it, so the ear of the command lives only until it hears the done of the command, and a cancel ends the command as it ends every other act.
-  A read of a door of a command that an ear makes while the chain of that read speaks finds no ear of the engine that answers it, as a read of the door of a prompt finds none, since an ear that speaks hears nothing until it is done.
+  The World answers a read and a write of a door of the command, while the command runs and after it, so the ear of the command lives only until it hears the done of the command, and a cancel ends the command as it ends every other act.
   It runs until it ends, until its timeout or until a cancel: the World is the one that ends it, at the timeout it reads off the act as at a cancel, since the World is the one running it, and the engine says nothing to make it.
   A pause stops no command: it runs on, the World says it done when it ends, and its ear tells its exit at the wake.
   Its close tells what its stdout shows, and what its stderr shows when that stream has a show of its own that is no hidden one, so a merged command tells no stderr.
@@ -843,7 +842,7 @@ The record is a sequence of entries about acts.
 type Done = tuple[Literal["done"], str, str, object]
 """What an act came to: a done settles the act it names.
 A result enters the transcript whether or not anyone awaits it.
-An act that is over says nothing, and the chain answers a read of the doors of a command that is over.
+An act that is over says nothing, and the World answers a read of the doors of a command that is over.
 A done that an act said itself is the result of the act.
 A done that an ear says while the act is put to it is the answer to the act, which takes it now.
 A kind that ends when it is told to: it starts its ear, and then a done that names it is what it came to; a cancel over it ends it with a CancelledError, and a close of it with the value that close carries.

@@ -25,8 +25,9 @@ use crate::{
 
 /// The ear of the files: it answers a cd with the directory that the path names, a read with the
 /// text at the path, or with one line for each entry of a folder, in order of name, with a slash
-/// after a folder and no walk below it, and a write with the text as it stands after, but a write
-/// of a door of a command, which the ear of the commands answers, each resolved against the working
+/// after a folder and no walk below it, and a write with the text as it stands after, but a read of
+/// the stdout or the stderr of a command and a write of a door of it, which the ear of the commands
+/// answers, each resolved against the working
 /// directory of the chain, or with the refusal. The path of a cd, a read or a write that is `~` or
 /// starts with `~/`, or with `~\\` on Windows, resolves against the home of the user of the places,
 /// one of `scratch://` against the scratch directory of the life, and one of `config://` against
@@ -45,9 +46,10 @@ pub fn files(scratch: Scratch, places: Places, gallery: Option<PathBuf>) -> Box<
       if !a.question() || !matches!(a.kind(), "cd" | "read" | "write") {
         continue;
       }
-      // A write of a door of a command of the life is the ear of the commands' to answer, wherever that ear stands.
-      if a.kind() == "write"
-        && let Some(at) = door(&a)
+      // A read of the stdout or the stderr of a command of the life, and a write of a door of
+      // it, are the ear of the commands' to answer, wherever that ear stands.
+      if a.kind() != "cd"
+        && let Some(at) = door(&a).filter(|at| a.kind() == "write" || !at.stdin)
         && !co.call("get", vec![Object::string(&at.command)], vec![]).await?.as_ref().is_none()
       {
         continue;

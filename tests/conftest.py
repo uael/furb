@@ -364,6 +364,11 @@ class Sand:
       case ("cd", qid, _, on, path):
         full = self.placed(on, path)
         yield "done", qid, Refused(f"No directory at {self.shown(full)}.") if full in self.gone else self.shown(full)
+      case ("read", qid, _, _, path) if (door := re.fullmatch(r"(bash\d+)/(stdout|stderr)", path)) and engine.get(
+        door[1]
+      ) is not None:
+        outs = [str(x[3]) for x in engine.transcript(door[1], "out") if x[1::3] == door.groups()]
+        yield "done", qid, getattr(engine.peek(door[1]), door[2], Text(path, "".join(outs)))
       case ("read", qid, _, on, path) if (full := self.placed(on, path)) in self.files:
         yield "done", qid, Text(self.shown(full), self.files[full])
       case ("write", qid, _, _, Text(path=path, content=content) as took) if (

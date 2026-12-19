@@ -148,9 +148,8 @@ async def test_the_root_has_no_parent() -> None:
 async def test_a_question_goes_to_the_living_acts_of_the_engine_before_it_goes_to_the_world() -> None:
   """A question goes to the living acts of the engine before it goes to the World, since the engine settles what it knows before the outside reads it, and asks the outside for nothing that the engine can answer itself."""
   sand, log, root = await lived()
-  command = said(log, "bash")[0][1]
   before = len([a for a in sand.calls if a[0] == "read"])
-  assert engine.read(f"{command}/stdout", on=root).content == "ran echo hi\n"
+  assert engine.read(said(log, "prompt")[0][1], on=root).content == WORD
   assert len([a for a in sand.calls if a[0] == "read"]) == before
   dead = Dead()
   _, over = await relived(dead, list(sand.record))
@@ -351,9 +350,7 @@ async def test_in_a_later_life_the_ladder_of_every_chain_runs_again() -> None:
 async def test_the_engine_serves_the_doors_of_the_file_itself_and_asks_the_world_for_nothing() -> None:
   """The engine serves the doors of the file itself, and asks the World for nothing."""
   sand, log, root = await lived()
-  command = said(log, "bash")[0][1]
   before = len(sand.calls)
-  assert engine.read(f"{command}/stdout", on=root).content == "ran echo hi\n"
   assert engine.read(said(log, "prompt")[0][1], on=root).content == WORD
   assert len(sand.calls) == before
 
@@ -376,7 +373,7 @@ async def test_a_later_life_reads_the_same_text_from_a_door() -> None:
   await settle()
   was = engine.read(f"{one}/stdout", on=over)
   assert was == Text(f"{one}/stdout", "first\n") and isinstance(engine.peek(one), Refused)
-  _, again = await relived(Dead(), list(second.record))
+  _, again = await relived(Sand(auto=False), list(second.record))
   assert engine.read(f"{one}/stdout", on=again) == was
 
 
