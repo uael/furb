@@ -276,15 +276,13 @@ meanings. The entry of such a name here gives only its form in the engine.
 
 ## Laws no test holds
 
-- A model does everything with the python that the model writes.
-- The engine hosts itself.
+- A model does everything with the python that it writes, and knows from the source alone what the engine does with it.
+- The engine hosts itself: what it does to the word of a rung it does to itself.
 - The system prompt a model reads is the engine, minified with its program kept as it is, and nothing else.
 - The engine phrases everything that a model reads, as python, and the World renders nothing.
 - Everything that the file defines is public, and what is in engine.py is the API, the same for the model and for the
   operator.
 - The defaults of every verb are public names in the file.
-- A model knows from the source alone what the engine does with what the model writes.
-- What the engine does to the word of a rung it does to itself.
 - The prompt is the one prose channel of the engine: every exchange of prose between the operator, the models and a
   chain is a prompt.
 - A model extends the engine from a step: a kit writes verbs and ears, shows and filters as callables, and
@@ -304,7 +302,6 @@ meanings. The entry of such a name here gives only its form in the engine.
   type, as on="", carries no annotation; nothing else in engine.py has a type annotation but what ty and a dataclass
   need.
 - engine.py has no private names, and a name one thing alone uses lives inside it.
-- Each technical name has one meaning.
 - ty check passes on engine.py.
 - There is one root per record, and one process at a time owns a record.
 - A chain is a function of the record, and a later boot must offer the same interpreter and the same outside, since a
@@ -315,7 +312,13 @@ meanings. The entry of such a name here gives only its form in the engine.
 - Nothing is told twice, and nothing tells what it does not know: an act tells of itself, and a chain of the rungs it
   asks a model for, with the message of the prompt each advances, of the prompts that it refuses, and of the done of
   an act that one of its rungs made on another chain, or of the pause of the chain of such a prompt.
-- A recoverable error is one a model can correct on another turn: a cut turn, transient provider failure, or refusal of its word. The provider gives the next turn the cause, and never pauses the chain for these errors. It retries transient failures within its backoff first. A failed setting, missing model, unsupported input, a prompt too long for the context of the model or a fault of the host is not recoverable; do not retry it as a model error. A prompt too long is not, since the next turn holds the same turns and more: a chain that asked again at once looped, with 386 refused replies in 11 minutes, so the second such refusal in a row pauses the chain with its why. The refusal is an `Overflow`, a `Refused` of its own kind, so `fitted()`, in the life word of the kit compaction, compacts the chain to its open prompts before the next reply, and only a second refusal in a row pauses it.
+- A recoverable error is one that a model can correct on another turn: a cut turn, a transient failure of the provider
+  or a refusal of its word. The provider gives the next turn the cause and never pauses the chain for it, and it
+  retries a transient failure within its backoff first. A failed setting, a missing model, an unsupported input or a
+  fault of the host is not recoverable; never retry it as an error of the model. A prompt too long for the context of
+  the model is not recoverable either, since the next turn holds the same turns and more. Its refusal is an
+  `Overflow`, a `Refused` of its own kind, so `fitted()`, in the life word of the kit compaction, compacts the chain
+  to its open prompts before the next reply, and only a second such refusal in a row pauses the chain with its why.
 - A drift is a hard error.
 - A change that makes room under the wall and rewrites the code of a fix names that fix, and shows that the test
   of the fix fails on the old form of its cause, since a test that does not hold the failure lets a later change undo
