@@ -1,6 +1,6 @@
 ---
 name: rust
-description: The bar of the Rust of furb. The rules that each Rust file meets, each with a sample, and the lints that hold them. Read it before you write or change a Rust file.
+description: The bar of the Rust of furb. The rules that each Rust file meets, each with a sample, and the lints that hold them. Read it before you write, change or review a Rust file.
 ---
 
 # The Rust of furb
@@ -8,13 +8,13 @@ description: The bar of the Rust of furb. The rules that each Rust file meets, e
 Rust here is written as an expert writes it: small, typed, and with one owner for each thing. Simple code is short
 code. Do not add a layer, a trait or a type that the code does not need.
 
-The code is indestructible, fast, memory efficient and simple. Code that you write or change does not panic: no
+The code is indestructible, fast, memory efficient and simple. When speed and readability conflict, readability and simplicity come first. Code that
+you write or change does not panic: no
 `unwrap`, `expect`, `panic!`, `unreachable!` or index that can fail, but a value that the caller handles or a type
 that makes the panic impossible. Each allocation counts: borrow, reuse and move before you clone or collect. Where
 many values live and die together and a measure shows the gain, they take an arena on the `Allocator` of the
 standard library, stable since Rust 1.100, which the pin of the toolchain holds. Bytes that several holders share or
-slice live in `bytes::Bytes`, not in a `Vec<u8>` that each holder copies. A faster form that reads worse needs a
-measure that shows the gain.
+slice live in `bytes::Bytes`, not in a `Vec<u8>` that each holder copies.
 
 The lints in `[workspace.lints]` of `Cargo.toml`, with `clippy.toml`, hold each
 rule that a machine can hold. The rules below that no lint holds are for you and for the review. The skill `rust-docs`
@@ -34,15 +34,18 @@ A module that does not meet the lints yet says so at its top, one line for each 
 - A true exception is an `#[expect(<lint>, reason = "<why>")]` on the item, never an `allow`. An exception that holds
   only for a cfg is a `cfg_attr`, as `#[cfg_attr(not(test), expect(dead_code, reason = "only the tests call it"))]`.
 - The gates run clippy on more than one set of features and systems: the hooks on the workspace, and the jobs of the
-  crate on macOS, Windows and Linux with the bindings of TypeScript. Run both. Code
-  under `cfg(windows)` builds only on the runner of Windows.
+  crate on macOS, Windows and Linux with the bindings of TypeScript. Run both, then `cargo xtask targets`, which lints
+  the code of Linux and of Windows on this machine, all but the addon of N-API on Windows.
 
   ```sh
   cargo clippy --workspace --all-targets -- -D warnings
-  cargo clippy --all-targets --features typescript -- -D warnings
+  cargo clippy --workspace --all-targets --features furb/typescript -- -D warnings
   ```
 
 ## The rules
+
+An example names real items of furb where one fits. An example that shows a shape which furb does not hold starts with
+the comment `// Invented:`.
 
 1. An error is an enum of the concern that fails, which `thiserror` derives, never a `String`. `?` converts it. Its
    text is made once, by `Display`, where a person reads it. An operation that can fail returns `Result`: `Option` only
@@ -66,6 +69,7 @@ A module that does not meet the lints yet says so at its top, one line for each 
    `Value` that the code matches by its `"type"`.
 
    ```rust
+   // Invented:
    // Not this:
    Err(format!("usage limit reached|{until}"))
    // This:
@@ -105,7 +109,7 @@ A module that does not meet the lints yet says so at its top, one line for each 
      log::warn!("{} stays: {no}", stale.display());
    }
 
-   // Not this: an unknown act is skipped.
+   // Invented: an unknown act is skipped.
    if let Some(act) = acts.get(&id) {
      act.cancel();
    }
@@ -156,7 +160,9 @@ A module that does not meet the lints yet says so at its top, one line for each 
    one cell on each field, and lends it to a closure that calls no foreign code and polls no future, so a lend cannot
    re-enter. Where code of a host decides the reach, no type rules out a second one, so the lend refuses it, as
    `Shared::lend` does. A shared pointer, `Rc` or `Arc`, to a value that no part changes hides an owner that nobody
-   chose: lend it with `&` first, and keep the pointer only where the value outlives each borrow.
+   chose: lend it with `&` first, and keep the pointer only where the value outlives each borrow. When a borrow rule
+   needs a check, a cell that the compiler checks, as `qcell` or `ghost-cell`, comes before one that checks at run
+   time.
 
    ```rust
    // Not this: the window shared by each callback, which a nested callback borrowed twice.
@@ -176,7 +182,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
     fn named(names: &HashMap<String, Id>, name: &str) -> Option<Id> { names.get(name).copied() }
     ```
 
-11. An enum before `dyn` when the set of cases is closed. A generic before `dyn` when the build chooses one type. A
+11. An enum before `dyn` when the set of cases is closed. A generic or an associated type before `dyn` when the build
+    chooses one type. A
     trait with the types that implement it when the cases grow apart, as `Ear` does. `dyn` is only for a value that
     must be stored with no name for its type. Name the type or return `impl Trait`: a `Box` that only hides a type
     costs an allocation and hides no complexity.
@@ -190,7 +197,7 @@ A module that does not meet the lints yet says so at its top, one line for each 
     uses is declared in that function.
 
     ```rust
-    pub(crate) fn merged_path(paths: &[PathBuf]) -> OsString
+    pub(crate) async fn listen(folder: &Path) -> Result<Listener, TransportError>
     ```
 
 13. A comment says what the code cannot say, as the section Comments of `AGENTS.md` says. The laws of an ear stand on
@@ -298,8 +305,15 @@ A module that does not meet the lints yet says so at its top, one line for each 
     ```rust
     #[expect(unsafe_code, reason = "the database of the users is read only through libc")]
     fn named(uid: u32) -> Result<String, TransportError> {
-      // SAFETY: each pointer is valid for the call, which writes at most the length of buffer.
-      let code = unsafe { libc::getpwuid_r(uid, entry, buffer, size, &raw mut found) };
+      let mut entry = MaybeUninit::<libc::passwd>::uninit();
+      let mut buffer = vec![0 as libc::c_char; 4096];
+      let mut found = ptr::null_mut();
+      // SAFETY: `entry` and `found` are locals of this frame, so they are valid for writes for the whole call.
+      // `buffer` points to `buffer.len()` bytes that the `Vec` owns until the end of this function, and the call
+      // writes at most `buffer.len()` bytes there.
+      let code = unsafe {
+        libc::getpwuid_r(uid, entry.as_mut_ptr(), buffer.as_mut_ptr(), buffer.len(), &raw mut found)
+      };
       // ...
     }
     ```
@@ -309,14 +323,16 @@ A module that does not meet the lints yet says so at its top, one line for each 
     works on, or to a file of its concern, not to the bottom of the file that it came from.
 
     ```rust
-    pub(crate) fn listen(folder: &Path) -> Result<Listener, TransportError> {
+    pub(crate) async fn listen(folder: &Path) -> Result<Listener, TransportError> {
       guarded(folder)?;
-      bound(&folder.join(SOCKET))
+      let socket = folder.join(SOCKET);
+      bounded(&socket)?;
+      // ...
     }
 
-    fn guarded(folder: &Path) -> Result<(), TransportError> { /* ... */ }
+    pub(crate) fn guarded(folder: &Path) -> Result<(), TransportError> { /* ... */ }
 
-    fn bound(socket: &Path) -> Result<Listener, TransportError> { /* ... */ }
+    fn bounded(socket: &Path) -> Result<(), TransportError> { /* ... */ }
     ```
 
 22. A test compares the whole value with `assert_eq!` where the value is the same at each run: a struct, an enum, a
@@ -382,8 +398,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
 
     mod split;
 
-    /// A text to wrap. Rule: `width > 0`.
-    pub struct Wrap<'a> { pub text: &'a str, pub width: u32 }
+    /// A text to wrap.
+    pub struct Wrap<'a> { pub text: &'a str, pub width: NonZeroU32 }
 
     /// One line of a wrapped text. Fact: its columns are at most the `width` of its [`Wrap`].
     pub struct Line { pub start: usize, pub end: usize }
@@ -416,7 +432,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
 
 27. The type holds each invariant that it can, so that an invalid state does not compile. An invariant that stays at run
     time is a comment and a check, and the contract says it. A rule of equality or of hashing, such as one for a float,
-    goes on a newtype that derives `PartialEq`, `Eq` and `Hash`, and each type that holds the newtype derives them too.
+    goes on a newtype that implements `PartialEq`, `Eq` and `Hash` by that rule, so each type that holds the newtype
+    derives them.
     The newtype lives in the lowest crate that can own it.
 
 28. Identity is structural: key a map by the value itself, with a derived `Eq` and `Hash`. A fingerprint replaces a key
@@ -447,7 +464,9 @@ A module that does not meet the lints yet says so at its top, one line for each 
 
 30. Write async code as free functions and `async fn`, also in a trait. A boxed future (`LocalBoxFuture`,
     `Pin<Box<dyn Future>>`) is a last resort, for a future that is stored where no type parameter can name it. A future
-    that one thread polls needs no `Send` and no `Sync`. A life runs on one thread, since its engine is not `Send`, so
+    that one thread polls needs no `Send` and no `Sync`. A new API is async functions, not an enum of events with a
+    function that updates a state by each event: an enum of events is data that crosses a protocol, as a `Frame` of
+    the daemon, or the input that a callback of the window sends to its one handler. A life runs on one thread, since its engine is not `Send`, so
     it takes the primitives of the crate `unsync` (`oneshot`, `spsc`, `OnceCell`), which are `!Send` and allocate less,
     and those of tokio only where a value crosses threads. Hold a result that several tasks wait for in a channel or an
     `unsync::OnceCell`, never in a `futures::future::Shared`.
@@ -463,7 +482,8 @@ A module that does not meet the lints yet says so at its top, one line for each 
 
 34. A crate has one purpose, and it holds only what that purpose needs. A lower crate knows nothing of the crate above
     it: `furb-host` reads the public API of `furb` alone, and `furb-wire` holds what a client links with no engine and
-    no daemon. A crate of shared code holds only what more than one crate uses.
+    no daemon. A crate of shared code holds only what more than one crate uses. A program, as `furb-cli` and
+    `furb-window`, keeps only the code that wires the crates below it to its shell.
 
 35. Before you write a utility, look for a `std` item or a crate that does it. Before you add a dependency, measure
     what it brings, its build time, its size and its own dependencies, and read the code of a small or young crate
@@ -477,9 +497,10 @@ A module that does not meet the lints yet says so at its top, one line for each 
 
     ```rust
     // Not this: the name says twice what the type says, and each copy of the type has its own prefix.
-    fn ask(provider_client: &provider::Client) -> wire::WireFrame
+    // Invented:
+    fn told(protocol_frame: &protocol::ProtocolFrame) -> act::WireAct
     // This: the binding takes the name of the module, and the path tells the copies of a type apart.
-    fn ask(provider: &provider::Client) -> wire::Frame
+    fn told(protocol: &protocol::Frame) -> act::Act
     ```
 
 ## Where furb keeps its own rule
@@ -489,8 +510,8 @@ in three places:
 
 - A docstring is not on each struct, enum and function. The section Comments of `AGENTS.md` rules: a comment says
   only what the code cannot say, and a public type always gets one (rule 13).
-- The tests of a module stand beside it as `<module>.test.rs`, as `AGENTS.md` says, not only in `tests/`, so a test
-  reaches the private items that it checks.
+- The tests of a package stand in its `tests/suite` and reach it through its public API, as a host does. A test that
+  no door reaches stands beside its module as `<module>.test.rs`, and the doc of that module says why.
 - An `allow` is never written, with one true exception: `#![allow(dead_code, reason = ...)]` at
   `tests/common/yard.rs:5`. Each suite of `tests/` takes the part of the yard that it needs, so an `expect` there
   fails in the suite that uses each part.

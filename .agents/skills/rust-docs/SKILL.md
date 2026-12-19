@@ -78,8 +78,9 @@ the documentation of `core` and `std` as the example to follow. Read a few of th
 
 ## Mechanics
 
-- A line of a doc comment is at most 100 columns, as `cargo xtask comment-width` holds, and a line of a Markdown file at
-  most 120. A link definition, a table row, a quoted compiler message and a command may go past.
+- A line of a doc comment is at most 100 columns, with no exception, as `cargo xtask comment-width` holds. A line of a
+  Markdown file is at most 120 columns, but a link definition, a table row, a quoted compiler message and a command
+  may go past.
 - Every link resolves. Before you push, run `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps -p <crate>` and the doc
   tests of the crate.
 - The docs hold no arbitrary identifier, such as a rule number, a review label or a ticket id. Name a thing by what it
