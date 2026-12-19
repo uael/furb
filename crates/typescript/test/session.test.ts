@@ -221,6 +221,19 @@ test("what a model writes streams into the session under its rung until its repl
     /** A turn of the request, of a role, which holds one text. */
     const turn = (role: string, text: unknown) =>
       expect.objectContaining({ role, content: [{ type: "text", text }] });
+    /** The word of an official extension, rung(read('<file>', HIDDEN)), and the turn of the rung that it made, which holds
+     * the code of the file alone, which that rung ran. */
+    const loaded = (name: string) => [
+      turn(
+        "assistant",
+        expect.stringMatching(
+          new RegExp(
+            `^rung\\(read\\('.*[/\\\\]+words[/\\\\]+${name}[/\\\\]+[0-9a-f]{16}[/\\\\]+${name}\\.py', HIDDEN\\)\\)$`,
+          ),
+        ),
+      ),
+      turn("user", expect.stringMatching(/^(?!#)[\s\S]*\ndef \w+\(/)),
+    ];
     await until(session, () => session.streams.get(answering())?.text === "close(3)");
     expect(answering()).toMatch(/^rung\d+$/);
     expect(session.streams.get(answering())).toEqual({
@@ -233,11 +246,11 @@ test("what a model writes streams into the session under its rung until its repl
         actor: "claude-cli:sonnet/high",
         chain: engine.root,
         // The setup of the root as turns of the default actor whose words furb writes: the bare paragraph chain(), the
-        // debug of the extensions of the standing, whose user turn holds them, the read of the doctrine, for each
-        // official extension the word rung(read('<file>', HIDDEN)) and the turn of the rung that it made, which
-        // holds the code alone, then the stand and the cd, whose user turn holds what they tell, then each life word in
-        // a turn of its own, the user turn after the word that reads holding what it read, then the open of the root
-        // and the prompt.
+        // debug of the extensions of the standing, whose user turn holds them, the read of the doctrine, the word and
+        // the code of each official extension that plays on each chain, then the stand and the cd, whose user turn
+        // holds what they tell, then each life word in a turn of its own, the user turn after the word that reads
+        // holding what it read, then the extensions that play on the root alone, then the open of the root and the
+        // prompt.
         messages: [
           turn("user", "chain()"),
           turn("assistant", 'debug(t"{standing()[4]=}")'),
@@ -248,18 +261,7 @@ test("what a model writes streams into the session under its rung until its repl
           // A path of Windows stands with its separators doubled, as python shows a backslash.
           turn("assistant", expect.stringMatching(/^read\('.*[/\\]DOCTRINE\.md'\)$/)),
           turn("user", expect.stringMatching(/^#read1\nread1_path = '.*[/\\]DOCTRINE\.md'\n/)),
-          ...["catchup", "memory", "skills", "compaction"].flatMap((name) => [
-            turn(
-              "assistant",
-              expect.stringMatching(
-                new RegExp(
-                  `^rung\\(read\\('.*[/\\\\]+words[/\\\\]+${name}[/\\\\]+[0-9a-f]{16}[/\\\\]+${name}\\.py', HIDDEN\\)\\.content\\)$`,
-                ),
-              ),
-            ),
-            // The turn of the rung that the word made holds the code of the file alone, which that rung ran.
-            turn("user", expect.stringMatching(/^(?!#)[\s\S]*\ndef \w+\(/)),
-          ]),
+          ...["memory", "skills", "compaction"].flatMap(loaded),
           // The stand and the cd come after the words, a turn of their own, whose user turn holds what they tell.
           turn("assistant", expect.stringMatching(/^stand\(\)\ncd\('.*'\)$/)),
           turn(
@@ -268,7 +270,6 @@ test("what a model writes streams into the session under its rung until its repl
               /^#stand2\nstand2_roster = \[.*\]\nstand2_actor = 'claude-cli:sonnet\/high'\n\n#cd1\ncd1_path = '.*'$/,
             ),
           ),
-          turn("assistant", "catchup()"),
           turn("assistant", "await recall()"),
           turn("assistant", "await listed()"),
           turn(
@@ -278,14 +279,9 @@ test("what a model writes streams into the session under its rung until its repl
             ),
           ),
           turn("assistant", "compacted(); fitted()"),
-          // An extension that plays on the root alone comes after the others, with its life word.
-          turn(
-            "assistant",
-            expect.stringMatching(
-              /^rung\(read\('.*[/\\]+words[/\\]+naming[/\\]+[0-9a-f]{16}[/\\]+naming\.py', HIDDEN\)\.content\)$/,
-            ),
-          ),
-          turn("user", expect.stringMatching(/^(?!#)[\s\S]*\ndef \w+\(/)),
+          // The extensions that play on the root alone come after the others, each with its word, then their life words.
+          ...["catchup", "naming"].flatMap(loaded),
+          turn("assistant", "catchup()"),
           turn("assistant", "name_session()"),
           // The open of the root goes as a block of its own after the setup, which ends the block before it.
           expect.objectContaining({
@@ -1100,12 +1096,12 @@ test("a session enables the skills of the configs, and a later session on its re
     const read = found?.[1];
     expect(read).toMatch(/^read\d+$/);
     // The stand and the cd come after the words of the extensions, a turn of their own just before the life words,
-    // and the extension naming, which plays on the root alone, comes after the others with its life word.
+    // and the extensions that play on the root alone, catchup and naming, come after the others with their life words.
     const turns = (first.engine?.turns({ on: "chain1" }) ?? []).map((turn) => String(turn[1]));
     expect(
       turns.filter((turn) => /^(catchup\(\)|await recall\(\)|await listed\(\)|compacted\()/.test(turn)),
-    ).toEqual(["catchup()", "await recall()", "await listed()", "compacted(); fitted()"]);
-    expect(turns[turns.indexOf("catchup()") - 2]).toMatch(/^stand\(\)\ncd\('.*'\)$/);
+    ).toEqual(["await recall()", "await listed()", "compacted(); fitted()", "catchup()"]);
+    expect(turns[turns.indexOf("await recall()") - 2]).toMatch(/^stand\(\)\ncd\('.*'\)$/);
     expect(turns.at(-2)).toBe("name_session()");
     // The turn writes the path with the separators of the platform, and the transcript keeps its last one as `/`.
     expect(turns.find((turn) => turn.startsWith(`#${read}\n`))?.replaceAll("\\\\", "/")).toContain(
