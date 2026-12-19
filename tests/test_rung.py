@@ -734,3 +734,7 @@ async def test_the_kernel_binds_in_the_module_of_the_chain_each_name_that_a_word
   await engine.rung("state = 'mine'", on=root)
   await engine.rung(state, on=root)
   assert engine.module(root)["state"] == "mine"
+  new = await engine.jump(on=root)
+  await engine.rung(Text("kit.py", "def k():\n  return 2"), on=root)
+  await engine.rung("got = k()", on=root)
+  assert (engine.scope(root), engine.module(new)["got"]) == (new, 2)

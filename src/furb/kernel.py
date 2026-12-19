@@ -589,7 +589,7 @@ class Running:
     code, ok = getattr(value, "code"), next(iter(asked[7:]), None)  # noqa: B009
     try:
       if ok is None:
-        held = verb(self.names, "module")(str(asked[3]))
+        held = verb(self.names, "module")(verb(self.names, "scope")(made))
         assert isinstance(held, dict)
         ok = (held.get("accepts") or accepted)(str((*asked[4:], "")[0]), value)
       elif ok is not True:
@@ -676,7 +676,7 @@ class Running:
     if not isinstance(made, tuple):
       return None
     module = self.module(rung, str(made[3]))
-    return None if module is verb(self.names, "module")(str(made[3])) else dict(module)
+    return None if module is verb(self.names, "module")(verb(self.names, "scope")(rung)) else dict(module)
 
   def bound(self, rung: str, before: dict[str, object] | None) -> None:
     """Each name but a name of the engine that a step of the word of a rung of a text bound in the module of the
@@ -688,7 +688,7 @@ class Running:
       return
     made = verb(self.names, "get")(rung)
     assert isinstance(made, tuple)
-    chain = verb(self.names, "module")(str(made[3]))
+    chain = verb(self.names, "module")(verb(self.names, "scope")(rung))
     assert isinstance(chain, dict)
     module = self.module(rung, str(made[3]))
     chain.update({k: v for k, v in module.items() if k not in self.names and before.get(k, before) is not v})
