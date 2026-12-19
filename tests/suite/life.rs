@@ -1703,26 +1703,10 @@ fn a_life_opens_on_the_image_of_another_engine_and_then_moves_to_this_build() {
 /// earlier engine cannot replay, as one whose order drifts, keeps its life.
 #[test]
 fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_nothing_before() {
-  let at = yard("image-carries");
-  let (made, _) = elsewhere("crossed = True");
-  let (record, _) = made_elsewhere(&at, &made);
-  let reactor = runtime::Builder::new_current_thread().enable_all().build().unwrap();
+  let (at, reactor, shown) = shown_from_image("image-carries");
   let fresh = || Opening { skills: Some(false), ..opening(&at, true) };
   let open =
     || reactor.block_on(fresh().open::<String>([], Progress::default(), &mut |_| true, None));
-  let mut first = open().unwrap().0;
-  // A long word after the first one, so the tip that the image names holds none of the first one.
-  closed(&mut first, &format!("y = '{}'\nclose(y)", "z".repeat(5000)));
-  assert!(image::keep(&mut first, &record, &()).unwrap(), "the life writes its image");
-  drop(first);
-  // A replay of the segment makes the run of the first word again, which the record now holds with
-  // another word, so it drifts there.
-  let text = fs::read_to_string(&record).unwrap();
-  let run =
-    text.lines().find(|line| line.starts_with("[[\"run\"") && line.contains("x = 1")).unwrap();
-  fs::write(&record, text.replace(run, &run.replace("x = 1", "x = 2"))).unwrap();
-  let shown = open().unwrap().0;
-  assert!(shown.crosses() && image::agrees(&record), "the life opens on its image");
   let crossed = shown.cross().unwrap();
   let moved = crossed.open::<String>(fresh(), [], Progress::default(), None);
   let mut moved = reactor.block_on(moved).expect("the open boots on the carry of the crossing");
@@ -1733,6 +1717,45 @@ fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_no
   // before it.
   let mut later = open().expect("the open boots on the kept carry and replays nothing before it");
   assert_eq!(closed(&mut later.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
+}
+
+/// A host that ends after a crossing keeps its carry and opens no life, so the next open boots on
+/// that carry and replays nothing before it.
+#[test]
+fn a_crossing_that_keeps_its_carry_and_ends_lets_the_next_open_replay_nothing_before_it() {
+  let (at, reactor, shown) = shown_from_image("image-crossed-kept");
+  shown.cross().unwrap().keep(&at.join("record.jsonl")).unwrap();
+  let opening = Opening { skills: Some(false), ..opening(&at, true) };
+  let mut moved = reactor
+    .block_on(opening.open::<String>([], Progress::default(), &mut |_| true, None))
+    .expect("the open boots on the kept carry");
+  assert!(!moved.0.crosses(), "the life runs this build");
+  assert_eq!(closed(&mut moved.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
+}
+
+/// A life of an earlier build opened on its image, with the reactor that opened it, whose first
+/// segment drifts on a replay: the run of its first word holds another word in the record now.
+fn shown_from_image(name: &str) -> (Yard, runtime::Runtime, Engine) {
+  let at = yard(name);
+  let (made, _) = elsewhere("crossed = True");
+  let (record, _) = made_elsewhere(&at, &made);
+  let reactor = runtime::Builder::new_current_thread().enable_all().build().unwrap();
+  let open = || {
+    let opening = Opening { skills: Some(false), ..opening(&at, true) };
+    reactor.block_on(opening.open::<String>([], Progress::default(), &mut |_| true, None))
+  };
+  let mut first = open().unwrap().0;
+  // A long word after the first one, so the tip that the image names holds none of the first one.
+  closed(&mut first, &format!("y = '{}'\nclose(y)", "z".repeat(5000)));
+  assert!(image::keep(&mut first, &record, &()).unwrap(), "the life writes its image");
+  drop(first);
+  let text = fs::read_to_string(&record).unwrap();
+  let run =
+    text.lines().find(|line| line.starts_with("[[\"run\"") && line.contains("x = 1")).unwrap();
+  fs::write(&record, text.replace(run, &run.replace("x = 1", "x = 2"))).unwrap();
+  let shown = open().unwrap().0;
+  assert!(shown.crosses() && image::agrees(&record), "the life opens on its image");
+  (at, reactor, shown)
 }
 
 /// A wait that a life left open takes its time again in the life that resumes its record: the ear

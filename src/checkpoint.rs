@@ -267,6 +267,19 @@ impl Crossed {
     let host = host.into_iter().map(|(name, ear)| (name.into(), ear)).collect();
     opening.after(self.0, host, told, lease).await
   }
+
+  /// Keeps the carry beside the record at a path, as [`keep`] does for the carry of a replay, and
+  /// opens no life, for a host that ends after the crossing: the next open boots on it. It reads
+  /// the record again, where [`Crossed::open`] reads it once for both. A record that holds another
+  /// entry after the fact made of the crossing keeps nothing, and the next open replays.
+  pub fn keep(self, path: &Path) -> Result<(), Fault> {
+    let last = world::last(path, &mut |_| {})?;
+    let at = last.crossings.last().map(|one| one.0).filter(|at| at + 1 == last.count());
+    if let Some((entries, at)) = at.and_then(|at| last.digest(at, None)).zip(at) {
+      keep(path, at, entries, &self.0);
+    }
+    Ok(())
+  }
 }
 
 /// The meaning of what [`Kept`] holds, which a change of meaning raises.
