@@ -22,8 +22,8 @@ plays, so a later life runs it again. Extend furb in the smallest of three ways 
   project needs, and ask the operator first.
 
 `enabled()` gives the kits that the life runs. `bound_by()` gives each name that a word of the chain bound, with the
-rung of that word. `dump(*names)` gives the words that define the functions and the classes that it names, which a word
-of another life runs to define them again. Their contract is `furb-kit.pyi`.
+rung of that word. `dump(*names)` gives python that defines each name, which a word of another life runs to define it
+again: a function or a class by its definition alone, and a plain value by its repr. Their contract is `furb-kit.pyi`.
 
 ## A kit of the session with a view
 

@@ -58,21 +58,44 @@ def extend(name: str, *rungs: str, session: bool = False, view: str = "") -> Tex
 
 
 def dump(*names: str, on: str = "") -> str:
-  def defines(word: str, of: str) -> bool:
-    heads = (["def", of], ["class", of])
-    return any(
-      x.removeprefix("async ").split("(")[0].split(":")[0].split("[")[0].split(" ") in heads for x in word.splitlines()
-    )
+  def plain(value: object) -> bool:
+    if type(value) is float:
+      return value - value == 0
+    if value is None or type(value) in (bool, int, str):
+      return True
+    if type(value) in (list, tuple, set):
+      return all(plain(x) for x in value)
+    return type(value) is dict and all(plain(k) and plain(v) for k, v in value.items())
+
+  def definition(word: str, of: str) -> str:
+    lines, start = word.splitlines(), -1
+    for i, line in enumerate(lines):
+      if line.removeprefix("async ").split("(")[0].split(":")[0].split("[")[0].split(" ") in (
+        ["def", of],
+        ["class", of],
+      ):
+        start = i
+    if start < 0:
+      return ""
+    first, end = start, start + 1
+    while first and lines[first - 1].startswith("@"):
+      first -= 1
+    while end < len(lines) and (not lines[end][:1].strip() or lines[end][:1] in ")]}"):
+      end += 1
+    return "\n".join(lines[first:end]).rstrip()
 
   here, out = module(on), {}
   for name in names:
     held = here.get(name)
-    text = (
-      callable(held)
-      and getattr(held, "__name__", name) == name
-      and next((w for w in reversed(program(on).values()) if defines(w, name)), "")
-    )
+    if name not in here:
+      text = ""
+    elif callable(held) and getattr(held, "__name__", name) == name:
+      for one in reversed(program(on).values()):
+        if text := definition(one, name):
+          break
+    else:
+      text = plain(held) and f"{name} = {held!r}"
     if not text:
       raise Refused("no dump of " + name)
     out[text] = name
-  return "\n".join(out)
+  return "\n\n".join(out)
