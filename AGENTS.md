@@ -147,13 +147,14 @@ API of its own:
   the client of the process of a skill in Python, which it makes through `cargo xtask protocol`.
 
 - `crates/window/` is `furb-window`, the fourth package of the workspace of the crate: the window of furb, in Rust on
-  the Rust package of OpenTUI, which grows screen by screen. Today it holds the client of the daemon on
-  the protocol and the transport of `furb-host`, the rule by which a part of a screen draws only when the value that
-  it shows changes, the tokens of the design, and the list of the cards of each machine beside the home, which shows
-  what waits for the operator: the verb `cards` of the daemon gives each card, with its state, its part and its
-  order, and the window draws them and keeps them in a file for its next first frame. Its input sends a message to
-  the open thread, to a new thread of a session, or to a new session in the project of its folder, as the line of
-  the launcher under it says. It does not yet choose a model, show the chains or reach another machine.
+  the Rust package of OpenTUI. It maps `crates/client`, the crate `furb-client`, the client with no drawing that
+  decides what each window shows, and speaks to the daemon of each machine on the protocol and the transport of
+  `furb-host`, on this computer, on the tailnet or by TLS. It draws the cards of each machine, which the verb `cards`
+  of the daemon gives and which it keeps in a file for its next first frame, the thread as Python, the bar of its
+  time, the chains, the context, the review of the changes, the models and their efforts, and the views of the kits.
+  Its input sends a message to the open thread, to a new thread of a session, or to a new session, as the line of
+  the launcher under it says. Its title counts what waits for the operator, and the desktop tells him of it while
+  the terminal has no focus.
   `cargo run -p furb-window` starts it, and so does `furb` with no command. The packages of PyPI and npm do not carry
   it yet.
   `crates/window/Cargo.toml` pins OpenTUI at one commit, and `crates/window/build.rs` makes its native library with Zig
