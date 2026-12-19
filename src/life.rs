@@ -886,8 +886,10 @@ impl Opening {
       }
     }
     // Each later life that works stands the root once after the state that it opens at, as a boot
-    // does. A life that inspects keeps no fact, so it stands at the tip of the record as it is.
-    if self.works() {
+    // does. A life that inspects keeps no fact, so it stands at the tip of the record as it is. A
+    // life that its host moves to this build at once stands there instead: the carry cuts each act
+    // in flight, and the root stands after the crossing.
+    if self.works() && !(self.keeps() && engine.crosses()) {
       engine.verb("stand", &[Object::string(ROOT)], vec![])?;
       engine.flight()?;
     }
