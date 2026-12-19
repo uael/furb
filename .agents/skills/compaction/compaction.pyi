@@ -6,6 +6,10 @@ SHARE: float
 """SHARE is the share of the window of its actor that an answer reads past, after which compacted asks choice what to keep of its chain, and it is 0.6 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
 AGAIN: float
 """AGAIN is the share of the window that an answer reads past the first answer after a compaction of compacted before compacted asks choice again, and it is 0.15 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
+IDLE: int
+"""IDLE is the seconds that a chain waits after a reply before compacted compacts it at once, and it is 270 unless the word of a kit rebinds it, so the compaction comes before the cache of the provider ends."""
+IDLE_TOKENS: int
+"""IDLE_TOKENS is the least number of tokens that the last reply of a chain read for compacted to compact the chain when it waits, and it is 150000 unless the word of a kit rebinds it, since below it the next reply writes the cache again for less than a compaction costs."""
 OVERFLOWED: str
 """OVERFLOWED is the summary that fitted gives compact, which says why the chain lost its acts."""
 BRIEF: str
@@ -34,7 +38,7 @@ async def chosen(on: str = "") -> Filter:
   """chosen() asks choice() and gives a take of the ids that it comes to."""
 
 def reground(on: str = "") -> None:
-  """reground() reads again each file of each read or write whose tell the chain holds, once each, in the order of the first read or write, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now.
+  """reground() reads again each file of each read whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote.
   reground() shows a file whole again when no tell that the chain holds of its read shows its whole text, as after a reground that showed only what changed, so a chain compacted twice in a row still sees the text of each file that it kept.
   reground() reads whether the chain holds the whole text of a file in the tells that it holds, never in the text of a word, so a summary with an apostrophe leaves each kept file as whole as a plain one.
   A word that calls reground(on=...) and then another statement still keeps the whole text of each held file.
@@ -62,6 +66,8 @@ def clear(on: str = "") -> Act[str]:
 def compacted(on: str = "") -> Act:
   """compacted() wraps a chain: after an answer that reads more than SHARE of the window of its actor, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still.
   The chain keeps the acts that the model chose, each act said on the chain after it asked, and of each path only the last read or write, and the summary of the model.
+  It keeps no act that the choice made, such as a capture of the chain, unless the model chose it.
+  When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply, word or jump that runs, it compacts the chain at once to what the model chose, and asks choice() first when it has not.
   When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model.
   When the choice ends refused, it keeps the chain as it is, tells why, and asks no choice again.
   After it compacts the chain, it asks choice() again only after an answer that reads more than the larger of SHARE and the share of the first answer after that compaction plus AGAIN, so a compaction that leaves the chain near SHARE is no loop.
@@ -72,6 +78,7 @@ def compacted(on: str = "") -> Act:
 async def condense(on: str = "") -> Act[str]:
   """condense() asks choice() of the chain of the caller, and at once compacts that chain to the acts that the model chose, each act said on the chain after it asked, of each path only the last read or write, and the summary of the model, and gives the jump.
   When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model.
+  It keeps no act that the choice made, unless the model chose it.
   It reads no builtin from the module of the chain when it asks choice(), as a word may bind it to a str.
   """
 

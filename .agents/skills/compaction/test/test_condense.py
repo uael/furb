@@ -48,3 +48,14 @@ async def test_it_chooses_in_a_chain_whose_module_binds_list(tmp_path: Path) -> 
   await engine.prompt(str, "go", on=root)
   await settle()
   assert engine.module(engine.scope(root))["summary"] == "gist"
+
+
+async def test_it_keeps_no_act_that_the_choice_made(tmp_path: Path) -> None:
+  """It keeps no act that the choice made, unless the model chose it."""
+  sand, root, _ = compacting(tmp_path)
+  sand.script[root] = ["close(await condense())", "write(Text('e.txt', 'e'))\nclose(([], 'gist'))"]
+  new = str(engine.peek(await engine.prompt(str, "go", on=root)))
+  await settle()
+  (wrote,) = [str(a[1]) for a in engine.transcript(root) if a[0] == "write"]
+  assert engine.module(new)["summary"] == "gist"
+  assert [a for a in engine.transcript(new) if a[1] == wrote] == []

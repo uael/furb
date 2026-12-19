@@ -3,10 +3,10 @@
 from collections.abc import Callable
 from pathlib import Path
 
-from conftest import until
+from conftest import settle, until
 from furb import engine
 from furb.engine import Act, Text
-from skills.conftest import FULL, compacting
+from skills.conftest import FULL, compacting, ring
 
 GIST = "close(([], 'gist'))"
 """GIST is the word of a model that chooses no act and sums the rest up as gist."""
@@ -161,3 +161,32 @@ async def test_when_the_choice_ends_refused_it_keeps_the_chain_as_it_is(tmp_path
   assert engine.peek(act) == 3
   assert made() == []
   assert len(choices(root)) == 1
+
+
+async def test_it_keeps_no_act_that_the_choice_made(tmp_path: Path) -> None:
+  """It keeps no act that the choice made, such as a capture of the chain, unless the model chose it."""
+  root, act = await wrapped(tmp_path, chooser="write(Text('e.txt', 'e'))\nclose(([], 'gist'))")
+  (wrote,) = [str(a[1]) for a in engine.transcript(root) if a[0] == "write"]
+  assert engine.peek(act) == 3 and made() == ["<s:summary>\ngist</s:summary>\nreground()"]
+  assert [a for a in engine.transcript(engine.scope(root)) if a[1] == wrote] == []
+
+
+async def test_when_the_chain_waits_idle_seconds_it_compacts_at_once(tmp_path: Path) -> None:
+  """When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply, word or jump that runs, it compacts the chain at once to what the model chose, and asks choice() first when it has not."""
+  sand, root, _ = compacting(tmp_path)
+  await engine.rung("compacted()", on=root)
+  sand.cost = FULL
+  sand.script[root] = ["close(1)", GIST]
+  assert await engine.prompt(int, "go", on=root) == 1
+  await settle()
+  assert (jumps("compacted1"), len(choices(root))) == ([], 1)
+  ring(root)
+  await until(lambda: compacted_on(root))
+  sand.cost = (200000, 0, 0, 0, 0.0)
+  sand.script[root] = ["close(2)", GIST]
+  assert await engine.prompt(int, "more", on=root) == 2
+  await settle()
+  assert len(jumps("compacted1")) == 1 and choices(engine.scope(root)) == []
+  ring(engine.scope(root))
+  await until(lambda: len(jumps("compacted1")) == 2 and all(engine.over(one[1]) for one in jumps("compacted1")))
+  assert made() == ["<s:summary>\ngist</s:summary>\nreground()", "<s:summary>\ngist</s:summary>\nreground()"]

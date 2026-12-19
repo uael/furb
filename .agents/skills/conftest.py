@@ -266,6 +266,11 @@ def compacting(at: Path) -> tuple[Sand, str, str]:
   return sand, root, work
 
 
+def ring(chain: str) -> None:
+  """Ends the last wait on a chain, as its timer does once the seconds of the wait pass."""
+  conftest.engine.say("done", str(conftest.engine.transcript(chain, "wait")[-1][1]), None)
+
+
 def surfed(answers: dict[str, Text], heard: list[tuple]) -> World:
   """The web of the suite, in memory: an ear that takes each search and each fetch, keeps it in heard, says it
   started, and says it done from its own loop with the answer of its query or its address, or with a refusal when it

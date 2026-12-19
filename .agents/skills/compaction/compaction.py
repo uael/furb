@@ -24,14 +24,15 @@ from furb.engine import (
   told,
   transcript,
   under,
+  wait,
 )
 
 compaction = """Compaction jumps this chain to a new chain that holds the work that it still needs, and each name of
 this chain then names the new one, so the work goes on there, and the turns of this chain stay as its model read them.
 - supersede(keep) jumps this chain to a chain that keeps what the filter keep kept, the setup, and each stand and
   cd. compact() supersedes this chain with a filter that applies FILTERS in order and keeps the last load of each
-  skill, and its first word there binds the summary that it is given and reads again each file whose read or write it
-  kept, showing what changed. Its prompts, its threads and its module go on there. A jump waits until no step of a
+  skill, and its first word there binds the summary that it is given and reads again each file whose read it kept,
+  showing what changed. Its prompts, its threads and its module go on there. A jump waits until no step of a
   word of the chain runs; a word that still awaits goes on, and binds its later names on this chain, not on the new
   one.
 - A filter drops acts. latest() keeps the last read or write of each path, quiet() drops the commands, recent(n)
@@ -45,22 +46,26 @@ this chain then names the new one, so the work goes on there, and the turns of t
   prompts and its threads go on there.
 - compacted() wraps a chain: after an answer that reads more than SHARE of the window, it asks choice(), and at the
   next reply once that came, it compacts the chain to what the model chose. It asks again only once an answer reads
-  AGAIN more of the window than the first answer after that compaction. It stops and pauses nothing.
+  AGAIN more of the window than the first answer after that compaction. When the chain waits IDLE seconds after a
+  reply that read IDLE_TOKENS or more, it compacts it at once, before the cache of the provider ends. It stops and
+  pauses nothing.
 - fitted() watches a chain: when its model refuses a reply because the prompt passes its window, it compacts the
   chain at once to its open prompts, so the next reply reads less and the chain goes on with no pause.
 - The life word wraps each chain with compacted() and fitted(), so a chain compacts with a summary of the model
   before it passes its window, and the compaction of fitted() is the last resort.
-- A project changes the defaults in a skill of its own, whose word rebinds SHARE, AGAIN, FILTERS or BRIEF."""
+- A project changes the defaults in a skill of its own, whose word rebinds SHARE, AGAIN, IDLE, IDLE_TOKENS, FILTERS or BRIEF."""
 SHARE = 0.6
 AGAIN = 0.15
+IDLE = 270
+IDLE_TOKENS = 150_000
 OVERFLOWED = """The model refused the last reply of this chain, since its prompt passed the window of the model,
 so compaction kept of the chain its open prompts: read again what the work still needs."""
 BRIEF = """The chain grows past its window, and it goes on with what the work still needs.
 Choose what it keeps: each act that holds a decision or a ruling of the operator, a brief, a finding that the work
 still needs, and the last state of each command that matters. A step keeps all that it made, and an act keeps the
 step that made it. The chain keeps its module, its prompts and its steps, so keep no act for a value that the module
-holds. It reads again each file whose read or write you keep and shows what changed since, so keep the last read or
-write of each file that the work still needs, and no other.
+holds. It reads again each file whose read you keep and shows what changed since, and a write that you keep stays as
+it was told, so keep the last read of each file that the work still needs, and no other.
 Close this prompt with one call, close((ids, summary)): the ids to keep, as list[str], as ["read3", "bash7"], and a
 summary, in a few short lines, of what the acts that you drop hold and the work still needs to know. Do no other work
 in this word."""
@@ -118,7 +123,7 @@ def reground(on: str = "") -> None:
   held: dict[str, tuple[Text, bool]] = {}
   for a in transcript(here):
     if (
-      a[0] in ("read", "write")
+      a[0] == "read"
       and a[1] in voiced
       and isinstance(t := peek(a[1]), Text)
       and "://" not in t.path
@@ -161,22 +166,49 @@ def clear(on: str = "") -> Act[str]:
 def compacted(on: str = "") -> Act:
   def ear(id):
     yield "started", id
-    pending, seen, refused, jumping, floor = "", set(), False, "", 0.0
+    pending, seen, refused, jumping, floor, timer, last, waited = "", set(), False, "", 0.0, "", "", False
     chose: tuple | None = None
 
-    def keeping(ids: list[str], after: set) -> Filter:
-      return lambda acts: take(*ids, *[a[1] for a in acts if a[1] not in after])(acts)
+    def consult() -> str:
+      nonlocal seen
+      seen = {fact[1] for fact in transcript(here) if question(fact)}
+      return str(choice(on=here))
+
+    def keeping(ids: list[str], after: set, asked: str) -> Filter:
+      return lambda acts: take(*ids, *[a[1] for a in acts if a[1] not in after and not under(a[1], asked)])(acts)
+
+    def picking(got: object, asked: str) -> tuple:
+      match got:
+        case ([*listed], str() as summary):
+          ids = [i for i in listed if isinstance(i, str) and scope(i)]
+          return [keeping(ids, set(seen), asked), latest()], summary
+      return None, ""
+
+    def due() -> bool:
+      match peek(last):
+        case (_, _, (int() as tokens, *_), _) if tokens >= IDLE_TOKENS and not refused:
+          return not any(not over(x[1]) for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:])
+      return False
+
+    def shrink() -> None:
+      nonlocal pending, chose, jumping, timer, last, waited
+      if chose:
+        compact(chose[0], summary=chose[1].strip(), on=here)
+      pending, chose, jumping, timer, last, waited = "", None, here, "", "", False
 
     while True:
-      match (yield {id, (here := scope(id))} | ({pending} if pending else set())):
+      match (yield {id, (here := scope(id))} | {x for x in (pending, timer) if x}):
         case ("done", about, _, Refused() as why) if about == pending:
           pending, refused = "", True
           yield told(id, "kept the chain as it is", why=why)
         case ("done", about, _, value) if about == pending:
-          chose = (None, "")
-          match value:
-            case ([*listed], str() as summary):
-              chose = ([keeping([i for i in listed if isinstance(i, str) and scope(i)], set(seen)), latest()], summary)
+          chose = picking(value, about)
+          if waited:
+            shrink()
+        case ("done", about, *_) if about == timer and chose and due():
+          shrink()
+        case ("done", about, *_) if about == timer and due():
+          waited, pending = True, pending or consult()
         case ("done", about, *_) if (
           question(("reply", about)) and scope(about) == here and not (pending or chose or refused)
         ):
@@ -184,11 +216,11 @@ def compacted(on: str = "") -> Act:
           if jumping and get(about)[3] != jumping:
             jumping, floor = "", share + AGAIN
           if not jumping and share > max(SHARE, floor):
-            seen = {fact[1] for fact in transcript(here) if question(fact)}
-            pending = str(choice(on=here))
-        case ("reply", about, *_) if chose and question(("reply", about)) and scope(about) == here:
-          compact(chose[0], summary=chose[1].strip(), on=here)
-          pending, chose, jumping = "", None, here
+            pending = consult()
+        case ("reply", about, *_) if question(("reply", about)) and scope(about) == here and chose:
+          shrink()
+        case ("reply", about, *_) if question(("reply", about)) and scope(about) == here:
+          last, timer = about, str(wait(IDLE, here, on=here))
 
   return act("compacted", on, controlled(ear))
 
@@ -212,12 +244,13 @@ def fitted(on: str = "") -> Act:
 async def condense(on: str = "") -> Act[str]:
   here = on or scope(acting())
   before = {fact[1] for fact in transcript(here) if question(fact)}
-  match await choice(here):
+  asked = choice(here)
+  match await asked:
     case ([*listed], str() as summary):
       ids = [i for i in listed if isinstance(i, str) and scope(i)]
 
       def chose(acts: list) -> list:
-        return take(*ids, *[a[1] for a in acts if a[1] not in before])(acts)
+        return take(*ids, *[a[1] for a in acts if a[1] not in before and not under(a[1], asked)])(acts)
 
       return compact([chose, latest()], summary.strip(), here)
   return compact(on=here)
