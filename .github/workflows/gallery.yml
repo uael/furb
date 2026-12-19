@@ -1,0 +1,135 @@
+name: gallery
+
+# The images of the README, docs/window.gif, docs/window.png and docs/window-cards.png, drawn again from the head of
+# w/converge. A change that a screen shows leaves them old until something draws them, so this workflow draws them on a
+# runner of CI, as `furb-frames hero` does on a machine, and keeps one pull request open on one fixed branch with the
+# files of the newest head. Each run builds that branch again from the head that it draws, so it conflicts with nothing.
+on:
+  workflow_dispatch:
+  # Every three hours: a draw at each push made a pull request after nearly every push, and its runs took the runners.
+  # The owner merges the open one early when he wants it, or runs this workflow by hand.
+  schedule:
+    - cron: "17 */3 * * *"
+
+# The branch of the gallery has one writer, so a schedule and a dispatch wait for each other.
+env:
+  BRANCH: w/gallery-converge
+  BASE: w/converge
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # The head of w/converge to draw, and whether to draw it: a dispatch draws it, and the schedule draws it only when it
+  # changed since the last draw, whose head is the parent of the tip of the branch of the gallery.
+  head:
+    name: the head to draw
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      draw: ${{ steps.look.outputs.draw }}
+      sha: ${{ steps.look.outputs.sha }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BASE" --jq .sha)
+          last=$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq '.parents[0].sha' 2>/dev/null || true)
+          draw=false
+          if [ "$EVENT" = workflow_dispatch ] || [ "$sha" != "$last" ]; then
+            draw=true
+          fi
+          echo "$BASE at $sha, last draw of $last: draw $draw"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "draw=$draw" >> "$GITHUB_OUTPUT"
+
+  draw:
+    name: the draw
+    needs: head
+    if: needs.head.outputs.draw == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # This job pushes the branch of the gallery and edits its pull request as github-actions[bot], with GITHUB_TOKEN,
+    # whose push and pull request start no workflow: a draw runs no gate.
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.head.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          python: none
+      # The window builds the native library of OpenTUI with the Zig that its pin asks, and the walk runs in tmux.
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.1
+          use-cache: false
+      - run: sudo apt-get install -y tmux
+      - run: cargo build -p furb-cli -p furb-window -p furb-frames
+      - run: target/debug/furb-frames hero --out docs
+      # The images stay for a week, to read them without a checkout.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gallery
+          path: |
+            docs/window.gif
+            docs/window.png
+            docs/window-cards.png
+          retention-days: 7
+      - name: push the draw and update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          head=$(git rev-parse HEAD)
+          short=$(git rev-parse --short HEAD)
+          title="chore(window): Show the gallery of w/converge at $short"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git add -- docs/window.gif docs/window.png docs/window-cards.png
+          changed=$(git diff --cached --name-only | wc -l | tr -d ' ')
+          # A draw that changes no file still moves the branch to the head, so the branch shows each head it drew.
+          git switch -q -C "$BRANCH"
+          git commit -q --allow-empty -m "$title" -m "The draw of $head in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID."
+          git push -q --force "$remote" "$BRANCH"
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          cat > "$RUNNER_TEMP/body.md" <<EOF
+          🤖
+
+          ## Why
+
+          The README shows the window in three images. This branch draws them again from the newest head of $BASE, so the owner sees the screens of each build before they reach the README.
+
+          ## Outcome
+
+          - This branch shows the images of the README at $head: docs/window.gif, docs/window.png and docs/window-cards.png.
+          - Against the images that this head holds, $changed files changed.
+          - A runner of CI drew them with furb-frames hero, in $run.
+          - Each new head of $BASE, at most once in three hours, draws them again on this branch and in this body.
+
+          ---
+
+          - [x] I am accountable for this diff, whoever or whatever wrote it.
+          - [x] It is one change. No part belongs in another PR. No part could be its own PR.
+          - [x] Its comments obey AGENTS.md: none.
+          - [x] Its prose obeys AGENTS.md: Simplified Technical English, for a general non-technical audience.
+          - [x] Every flaw I know of is fixed in this diff or named in \`## Outcome\`.
+          - [x] I checked each statement above. I did not assume it.
+          EOF
+          number=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$number" ]; then
+            gh pr create --base "$BASE" --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr edit "$number" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
