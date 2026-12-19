@@ -84,6 +84,7 @@ fn palette(tokens: &Tokens) -> Vec<Rgb> {
     tokens.lifted,
     tokens.border,
     tokens.text,
+    tokens.prose,
     tokens.hover,
     tokens.muted,
     tokens.accent,

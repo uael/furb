@@ -328,8 +328,9 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       far: None,
       kits: &[],
       steps: &[
-        step("a", &[Act::Key("C-o")], "6 sessions"),
-        step("b", &[Act::Type("seed")], "▌DE Measure the seed"),
+        // Go to finds a thread of any session by its words, and opens it where it stands.
+        step("a", &[Act::Key("C-p")], "Search a thread"),
+        step("b", &[Act::Type("seed")], "▌seed"),
         step("c", &[Act::Key("Enter")], "reply 1"),
       ],
     }),
@@ -427,19 +428,15 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // moment, a click on the track takes it to a moment, a play steps it on, which the clocks
         // that stand still hold, and an escape goes back to now.
         step("x-time", &[Act::Key("End"), Act::Key("C-x"), Act::Key("b")], NOW),
-        // The pointer on a diamond of the track shows the message said at that moment, under the
-        // head that names the thread by the same message.
-        step("x-hover", &[Act::Pointer { on: "◆", button: 35 }], "     Message 1 of"),
+        // The pointer on a diamond of the track shows in the status row the moment and the message
+        // said then, which the head names the thread by too.
+        step("x-hover", &[Act::Pointer { on: "◆", button: 35 }], "moments back · Message 1 of"),
         step(
           "x-back",
           &[Act::Key("Left"), Act::Key("Left"), Act::Key("Left"), Act::Key("Left")],
-          " 4 moments back",
+          " 4 back",
         ),
-        step(
-          "x-click",
-          &[Act::Pointer { on: "━", button: 0 }],
-          "close('Answer 1 of the long thread.')",
-        ),
+        step("x-click", &[Act::Pointer { on: "◆━", button: 0 }], " 89 back"),
         step("x-play", &[Act::Key("Space")], "❚❚"),
         step("x-now", &[Act::Key("Escape")], "Answer 15 of the long thread."),
         // A message from a moment goes as a rewind: a chain on the messages until then, whose
@@ -449,8 +446,8 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           &[
             Act::Key("C-x"),
             Act::Key("b"),
-            Act::Until(NOW),
             Act::Key("Left"),
+            Act::Until(" 1 back"),
             Act::Type("Go on from here."),
             Act::Key("Enter"),
           ],
@@ -730,7 +727,8 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("x-diff", &[Act::Pointer { on: "models.py  +2", button: 0 }], "+     self.count = 0"),
         // A revert writes back what the life knew before the answer, as a word of his.
         step("x-revert", &[Act::Pointer { on: "↶ Revert", button: 0 }], "models.py  +1 −2"),
-        // A click on a line of the diff makes the next message about that line. The feed shows
+        // A click on the number of a line of the diff makes the next message about that line, and a
+        // click on its code only reads it. The feed shows
         // the same line in the code of the word, so the walk waits for the head of the review
         // first: else, while a loaded window draws the review late, it waits on the feed.
         step(
@@ -740,14 +738,15 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
             Act::Key("g"),
             Act::Until("main · src/inventory/report.py"),
             Act::Until("return sum(one.count"),
-            Act::Pointer { on: "return sum(one.count", button: 0 },
+            Act::Pointer { on: "2 +   return sum(one.count", button: 0 },
           ],
-          "Say what to do with report.py, line 2",
+          "Comment on report.py:2",
         ),
-        // The message is a sub thread of its own, which opens, and its model answers in it.
+        // The message is a sub thread of its own: an escape leaves the review for it, and its model
+        // answers in it.
         step(
           "x-anchored",
-          &[Act::Type("Say what it sums."), Act::Key("Enter")],
+          &[Act::Type("Say what it sums."), Act::Key("Enter"), Act::Key("Escape")],
           "It sums the count of each item.",
         ),
         step("x-reply", &[Act::Type("Keep it open."), Act::Key("Enter")], "count = 2"),
@@ -759,7 +758,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         ),
         // The thread that it is on names it under its messages.
         step("x-back", &[Act::Key("Escape")], "1 sub thread resolved"),
-        // The review marks its line, and a click on that line opens it again.
+        // The review marks the number of its line, and a click on that number opens it again.
         step(
           "x-mark",
           &[Act::Key("C-x"), Act::Key("g"), Act::Until("main · src/inventory/report.py")],
@@ -767,7 +766,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         ),
         step(
           "x-open",
-          &[Act::Pointer { on: "return sum(one.count", button: 0 }],
+          &[Act::Pointer { on: "2 +   return sum(one.count", button: 0 }],
           "◆ report.py:2 ·",
         ),
       ],
@@ -909,8 +908,9 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The share is the head of the box beside the list, or the ring of the launcher while the
         // list hides: either opens each part of the box.
         step("x-top", &[Act::Pointer { on: "3%", button: 0 }], "Engine"),
-        // A click on the bar shows the cache, and the key of the context steps the box to fold.
-        step("e", &[Act::Pointer { on: "━━━━", button: 0 }], "From the cache"),
+        // A click on the tab of the cache shows it, and the key of the context steps the box to
+        // fold.
+        step("e", &[Act::Pointer { on: "Cache", button: 0 }], "From the cache"),
         step("f", &[Act::Key("C-x"), Act::Key("c")], "Context ▸"),
       ],
     }),
@@ -1003,7 +1003,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("a", &[Act::Key("C-x"), Act::Key("?")], "Search a key"),
         step("c", &[Act::Key("Escape"), Act::Key("C-p")], "Search a thread"),
         // The wheel takes the choice to the last key, where a tall window shows each key already.
-        step("d", &[WHEEL_DOWN; 40], "▌The skills, on or off"),
+        step("d", &[WHEEL_DOWN; 50], "45 / 45"),
         step("e", &[Act::Pointer { on: "The model of the input", button: 0 }], "Search a model"),
       ],
     }),
@@ -1022,10 +1022,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // Each skill of the session, the kits that play first, each with how it plays and
         // where it comes from.
         step("a", &[Act::Key("C-x"), Act::Key("x")], "on by default"),
-        // Enter turns a kit on, and it plays at once.
-        step("b", &[Act::Type("web"), Act::Key("Enter")], "on  furb"),
-        // A second enter turns it off for the next session, and it plays on until this one ends.
-        step("c", &[Act::Key("Enter")], "off at the next session"),
+        // Enter opens the view of a kit, whose first action turns it on, and it plays at once.
+        step("b", &[Act::Type("web"), Act::Key("Enter")], "Turn it on"),
+        step("c", &[Act::Key("Enter")], "Turn it off"),
+        step("d", &[Act::Key("Escape")], " on  furb"),
+        // Turned off, it plays on until this session ends.
+        step("e", &[Act::Key("Enter"), Act::Key("Enter")], "Next      off at the next session"),
       ],
     }),
   },
