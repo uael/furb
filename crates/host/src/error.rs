@@ -6,6 +6,7 @@ use std::{io, net::SocketAddr, path::PathBuf};
 use furb::world::config;
 use hyper::http;
 use thiserror::Error;
+use tokio_rustls::rustls::{self, pki_types::pem, server::VerifierBuilderError};
 use tokio_tungstenite::tungstenite;
 use tokio_util::codec::LinesCodecError;
 
@@ -119,6 +120,23 @@ pub enum TransportError {
   Tokenless,
   #[error("the WebSocket of a peer did not open")]
   Upgrade(#[source] Box<tungstenite::Error>),
+  #[error("{} cannot be read", path.display())]
+  Keys { path: PathBuf, source: io::Error },
+  #[error("{} holds no PEM that TLS reads", path.display())]
+  Pem { path: PathBuf, source: pem::Error },
+  #[error("TLS takes no setting of these keys: {0}")]
+  Tls(#[from] rustls::Error),
+  #[error("the authorities of the operators verify no peer: {0}")]
+  Authorities(#[from] VerifierBuilderError),
+  #[error("{place} is no place of a server, as host:port")]
+  Named { place: String },
+  /// A peer of TLS that did not prove itself by a certificate that an authority of the daemon
+  /// signed, or whose TLS broke.
+  #[error("a peer of TLS did not prove itself")]
+  Handshake(#[source] io::Error),
+  /// The certificate of a peer of TLS names no DNS name, which would name its operator.
+  #[error("the certificate of a peer of TLS names no operator")]
+  Nameless,
   #[error(transparent)]
   Access(#[from] AccessError),
 }

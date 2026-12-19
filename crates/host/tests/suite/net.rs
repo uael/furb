@@ -1,7 +1,7 @@
 //! The proofs of the transports of the network: TCP and WebSocket on loopback, the identity that
-//! a fake of the local API of Tailscale gives, the access list, the daemon on the tailnet, and the
-//! door of the windows. Each runs on each system: the fake of Tailscale serves on a port of
-//! loopback, as the app of Tailscale for macOS does.
+//! a fake of the local API of Tailscale gives, TLS and the identity that a certificate gives, the
+//! access list, the daemon on the tailnet, and the door of the windows. Each runs on each system:
+//! the fake of Tailscale serves on a port of loopback, as the app of Tailscale for macOS does.
 #![expect(clippy::string_slice, reason = "a panic is how a test fails")]
 #![cfg(test)]
 #![expect(
@@ -30,10 +30,10 @@ use yard::Yard;
 use furb::life::{Log, Opening};
 use furb_host::{
   AccessError, Host, Outbox, ProtocolError, STALL, STARTING, Settings, Tailnet, TransportError,
-  access::{Access, Config, Ports},
+  access::{Access, Config, Ports, Roles},
   protocol::{Answer, Frame, Hello, Kind, PROTOCOL, Peer, Request, Role, Verb},
   run, serve,
-  transport::{Dialer, Identity, Local, Tailscale, Tcp, WebSocket, upgraded},
+  transport::{Certified, Dialer, Identity, Keys, Local, Tailscale, Tcp, Tls, WebSocket, upgraded},
 };
 use serde_json::json;
 use tokio::net::TcpStream;
@@ -127,7 +127,7 @@ async fn door(identity: Tailscale, websocket: bool) -> SocketAddr {
   tokio::spawn(async move {
     let (stream, _) = listener.accept().await.unwrap();
     let who = identity.identify(&stream).await.unwrap();
-    let granted = identity.follow(&who);
+    let granted = identity.roles().follow(&who);
     if websocket {
       serve(&Echo, upgraded(stream).await.unwrap(), who, granted).await
     } else {
@@ -140,7 +140,8 @@ async fn door(identity: Tailscale, websocket: bool) -> SocketAddr {
 #[tokio::test]
 async fn a_peer_of_tcp_is_the_profile_that_tailscale_gives_for_its_address() {
   let (api, mut heard) = tailscale("alice@github").await;
-  let addr = door(Tailscale::new(api, access("alice@github", Role::Write)), false).await;
+  let addr =
+    door(Tailscale::new(api, Roles::new(access("alice@github", Role::Write))), false).await;
   let stream = Tcp::new(addr).dial().await.unwrap();
   let from = stream.local_addr().unwrap();
   let mut client = Client { lines: BufReader::new(stream) };
@@ -156,7 +157,7 @@ async fn a_peer_of_tcp_is_the_profile_that_tailscale_gives_for_its_address() {
 #[tokio::test]
 async fn a_peer_of_websocket_says_each_frame_as_a_message() {
   let (api, _) = tailscale("alice@github").await;
-  let addr = door(Tailscale::new(api, access("alice@github", Role::Write)), true).await;
+  let addr = door(Tailscale::new(api, Roles::new(access("alice@github", Role::Write))), true).await;
   let mut client = Client { lines: BufReader::new(WebSocket::new(addr).dial().await.unwrap()) };
   assert_eq!(client.hello().await.map(peer), Some(welcomed("alice@github", Role::Write)));
   let verb = Verb::Pin { life: "/a.jsonl".to_owned(), holder: "job".to_owned() };
@@ -167,7 +168,7 @@ async fn a_peer_of_websocket_says_each_frame_as_a_message() {
 #[tokio::test]
 async fn a_profile_with_no_entry_is_refused() {
   let (api, _) = tailscale("mallory@github").await;
-  let identity = Tailscale::new(api, access("alice@github", Role::Write));
+  let identity = Tailscale::new(api, Roles::new(access("alice@github", Role::Write)));
   let listener = Tcp::new(loopback()).listen().await.unwrap();
   let dialed = Tcp::new(listener.local_addr().unwrap()).dial().await.unwrap();
   let (stream, _) = listener.accept().await.unwrap();
@@ -185,12 +186,83 @@ async fn a_profile_with_no_entry_is_refused() {
 #[tokio::test]
 async fn a_reader_of_the_tailnet_is_refused_each_write() {
   let (api, _) = tailscale("bob@github").await;
-  let addr = door(Tailscale::new(api, access("bob@github", Role::Read)), false).await;
+  let addr = door(Tailscale::new(api, Roles::new(access("bob@github", Role::Read))), false).await;
   let mut client = Client { lines: BufReader::new(Tcp::new(addr).dial().await.unwrap()) };
   assert_eq!(client.hello().await.map(peer), Some(welcomed("bob@github", Role::Read)));
   let verb = Verb::Run { life: "/a.jsonl".to_owned(), word: "1".to_owned(), on: None };
   let error = ProtocolError::Role { needs: Role::Write, has: Role::Read };
   assert_eq!(client.ask(1, verb).await, Some(Frame::refused(Some(1), error)));
+}
+
+/// The PEM files of one end of the tests of TLS, whose certificate `tests/tls` holds, where it
+/// trusts the authority `trusted`: `authority` signs the daemon, alice and bob, and `stranger`
+/// signs eve, whose certificate names alice too.
+fn keys(name: &str, trusted: &str) -> Keys {
+  let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/tls");
+  Keys {
+    certificate: folder.join(format!("{name}.pem")),
+    key: folder.join(format!("{name}.key")),
+    authority: folder.join(format!("{trusted}.pem")),
+  }
+}
+
+/// The transport of TLS to the daemon at `addr`, under the name localhost, with the keys of
+/// `name` and the authority that it trusts.
+fn tls(addr: SocketAddr, name: &str, trusted: &str) -> Tls {
+  Tls::new(&format!("localhost:{}", addr.port()), &keys(name, trusted)).unwrap()
+}
+
+/// A door of TLS on loopback that serves one peer once its certificate proved it, and what that
+/// came to.
+async fn landing(access: Access) -> (SocketAddr, JoinHandle<Result<(), TransportError>>) {
+  let identity = Certified::new(loopback(), &keys("daemon", "authority"), Roles::new(access));
+  let identity = identity.unwrap();
+  let listener = identity.listen().await.unwrap();
+  let addr = listener.local_addr().unwrap();
+  let served = tokio::spawn(async move {
+    let (stream, _) = listener.accept().await.unwrap();
+    let stream = identity.accept(stream).await?;
+    let who = identity.identify(&stream).await?;
+    let granted = identity.roles().follow(&who);
+    serve(&Echo, stream, who, granted).await
+  });
+  (addr, served)
+}
+
+#[tokio::test]
+async fn a_peer_of_tls_is_the_operator_that_the_name_of_its_certificate_gives() {
+  let (addr, _) = landing(access("alice", Role::Write)).await;
+  let tls = tls(addr, "alice", "authority");
+  let mut client = Client { lines: BufReader::new(tls.dial().await.unwrap()) };
+  assert_eq!(client.hello().await.map(peer), Some(welcomed("alice", Role::Write)));
+  let answer = Answer::Value(serde_json::to_value(Verb::List { config: None }).unwrap());
+  assert_eq!(
+    client.ask(1, Verb::List { config: None }).await,
+    Some(Frame::Reply { id: 1, answer })
+  );
+}
+
+#[tokio::test]
+async fn tls_refuses_an_unsigned_peer_an_unlisted_name_and_an_unsigned_daemon() {
+  let (addr, served) = landing(access("alice", Role::Write)).await;
+  let eve = tls(addr, "eve", "authority").dial().await;
+  let refused = served.await.unwrap();
+  assert!(matches!(refused, Err(TransportError::Handshake(_))), "{refused:?}");
+  drop(eve);
+  let (addr, served) = landing(access("alice", Role::Write)).await;
+  let bob = tls(addr, "bob", "authority").dial().await;
+  let refused = served.await.unwrap();
+  assert!(
+    matches!(
+      &refused,
+      Err(TransportError::Access(AccessError::Unlisted { operator })) if operator == "bob"
+    ),
+    "{refused:?}"
+  );
+  drop(bob);
+  let (addr, _) = landing(access("alice", Role::Write)).await;
+  let wary = tls(addr, "alice", "stranger").dial().await;
+  assert!(matches!(wary, Err(TransportError::Dial { .. })), "{:?}", wary.err());
 }
 
 #[tokio::test]
@@ -229,6 +301,17 @@ fn host_json_gives_the_ports_of_the_tailnet_and_the_role_of_each_profile() {
   assert_eq!(config.tailnet, Some(Ports { tcp: Some(7860), websocket: Some(7861) }));
   assert_eq!(config.roles.role("bob@github").unwrap(), Role::Read);
   assert!(matches!(config.roles.role("carol@github"), Err(AccessError::Unlisted { .. })));
+  let written = json!({
+    "cloud": {
+      "listen": "0.0.0.0:7862", "certificate": "d.pem", "key": "d.key", "operators": "o.pem",
+    },
+  });
+  fs::write(&path, written.to_string()).unwrap();
+  let cloud = Config::load(&path).unwrap().cloud.unwrap();
+  assert_eq!(
+    (cloud.listen, cloud.certificate, cloud.key, cloud.operators),
+    ("0.0.0.0:7862".parse().unwrap(), "d.pem".into(), "d.key".into(), "o.pem".into())
+  );
 }
 
 /// A daemon on the tailnet under an identity, with its ports, which a folder holds while the
@@ -249,6 +332,7 @@ async fn tailed(identity: Tailscale) -> (Ports, Yard) {
     first: STARTING,
     stall: STALL,
     tailnet: Some(Tailnet { identity, ports }),
+    cloud: None,
     door: Some(held.join("door/window.json")),
     data: None,
   };
@@ -292,7 +376,8 @@ async fn dialed(ports: Ports) -> Client<TcpStream> {
 #[tokio::test]
 async fn the_daemon_serves_the_tailnet_by_tcp_and_by_websocket() {
   let (api, _) = tailscale("alice@github").await;
-  let (ports, _held) = tailed(Tailscale::new(api, access("alice@github", Role::Read))).await;
+  let (ports, _held) =
+    tailed(Tailscale::new(api, Roles::new(access("alice@github", Role::Read)))).await;
   let mut tcp = dialed(ports).await;
   let ws = WebSocket::new(at(ports.websocket)).dial().await.unwrap();
   let mut ws = Client { lines: BufReader::new(ws) };
@@ -311,7 +396,8 @@ async fn the_daemon_serves_the_tailnet_by_tcp_and_by_websocket() {
 #[tokio::test]
 async fn one_person_is_one_operator_from_the_machine_of_the_daemon_and_from_another_machine() {
   let (api, mut heard) = tailscale("alice@github").await;
-  let (ports, held) = tailed(Tailscale::new(api, access("alice@github", Role::Write))).await;
+  let (ports, held) =
+    tailed(Tailscale::new(api, Roles::new(access("alice@github", Role::Write)))).await;
   let alice = Some(welcomed("alice@github", Role::Write));
   assert_eq!(dialed(ports).await.hello().await.map(peer), alice, "from another machine");
   let here = Local::new(held.join("host")).dial().await.unwrap();
@@ -335,7 +421,7 @@ fn written() -> Verb {
 #[tokio::test]
 async fn a_peer_of_the_tailnet_holds_the_new_role_of_its_profile_at_once() {
   let (api, _) = tailscale("alice@github").await;
-  let identity = Tailscale::new(api, access("alice@github", Role::Write));
+  let identity = Tailscale::new(api, Roles::new(access("alice@github", Role::Write)));
   let (ports, _held) = tailed(identity.clone()).await;
   let mut client = dialed(ports).await;
   assert_eq!(client.hello().await.map(peer), Some(welcomed("alice@github", Role::Write)));
@@ -345,7 +431,7 @@ async fn a_peer_of_the_tailnet_holds_the_new_role_of_its_profile_at_once() {
     Some(Frame::refused(Some(1), closed)),
     "a writer reaches the life"
   );
-  identity.replace(access("alice@github", Role::Read));
+  identity.roles().replace(access("alice@github", Role::Read));
   // The peer hears its new role, which holds from its next verb.
   let told = time::timeout(Duration::from_secs(10), client.heard()).await;
   assert_eq!(told.expect("the peer was not told"), Some(Frame::Granted { role: Role::Read }));
@@ -356,11 +442,11 @@ async fn a_peer_of_the_tailnet_holds_the_new_role_of_its_profile_at_once() {
 #[tokio::test]
 async fn a_peer_of_the_tailnet_whose_profile_the_list_drops_is_refused_and_closed_at_once() {
   let (api, _) = tailscale("alice@github").await;
-  let identity = Tailscale::new(api, access("alice@github", Role::Write));
+  let identity = Tailscale::new(api, Roles::new(access("alice@github", Role::Write)));
   let (ports, _held) = tailed(identity.clone()).await;
   let mut client = dialed(ports).await;
   assert_eq!(client.hello().await.map(peer), Some(welcomed("alice@github", Role::Write)));
-  identity.replace(access("bob@github", Role::Write));
+  identity.roles().replace(access("bob@github", Role::Write));
   let wait = Duration::from_secs(10);
   let why = "the access list no longer names alice@github".to_owned();
   let told = time::timeout(wait, client.heard()).await.expect("the peer was not told");
@@ -399,6 +485,7 @@ async fn daemon(yard: &Yard, file: &Path) -> JoinHandle<()> {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: Some(file.to_owned()),
     data: None,
   };

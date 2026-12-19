@@ -1,11 +1,11 @@
 //! `furb host`: the daemon of this machine, which holds each life by its record, at one place in
 //! the cache of furb, as `furb-host` serves it. The file `host.json` of the config folder of furb
-//! turns on the daemon on the tailnet, gives each operator of the network its role, and gives the
-//! bound of a stall. The daemon reads the file again at each change of it, and each peer of the
-//! tailnet that is connected follows the list at once: an operator that the file drops is refused
-//! and loses its connection, an operator whose role changes holds the new role from its next verb,
-//! and an operator that the file adds is let in at its next connection. A file that does not parse
-//! keeps the list before.
+//! turns on the daemon on the tailnet and its door of TLS, gives each operator of the network its
+//! role, and gives the bound of a stall. The daemon reads the file again at each change of it, and
+//! each peer of the network that is connected follows the list at once: an operator that the file
+//! drops is refused and loses its connection, an operator whose role changes holds the new role
+//! from its next verb, and an operator that the file adds is let in at its next connection. A file
+//! that does not parse keeps the list before.
 
 use std::{
   path::{self, Path, PathBuf},
@@ -21,10 +21,10 @@ use tokio_util::codec::{Framed, LinesCodec};
 use furb::{life::Opening, skill::Places, view::Phase, world};
 use furb_host::{
   DaemonError, ProtocolError, STALL, STARTING, Settings, Tailnet, TransportError,
-  access::Config,
+  access::{Cloud, Config, Ports, Roles},
   protocol::{Answer, BOUND, Frame, Hello, Kind, PROTOCOL, Request, Verb},
   run,
-  transport::{Dialer, Local, LocalApi, Tailscale},
+  transport::{Certified, Dialer, Keys, Local, LocalApi, Tailscale},
   upgrade,
 };
 
@@ -42,17 +42,20 @@ pub(crate) async fn serve(
   let folder = folder()?;
   let door = Some(folder.join(DOOR));
   let path = Places::here().config.join("host.json");
-  let config = Config::load(&path)?;
-  let stall = config.stall.map_or(STALL, Duration::from_secs);
-  let tailnet = tailnet(&path, config)?;
-  let _followed = tailnet.as_ref().and_then(|one| {
+  let Config { tailnet, cloud, roles, stall } = Config::load(&path)?;
+  let stall = stall.map_or(STALL, Duration::from_secs);
+  let roles = Roles::new(roles);
+  let cloud = certified(&path, cloud, &roles)?;
+  let tailnet = self::tailnet(&path, tailnet, &roles)?;
+  let _followed = (tailnet.is_some() || cloud.is_some()).then(|| {
     let said = |why: &str| eprintln!("furb host: {why}");
-    followed(&path, one.identity.clone(), said)
+    followed(&path, roles, said)
       .inspect_err(|no| eprintln!("furb host: no watch of {}: {no}", path.display()))
       .ok()
   });
   let opening = Opening::default();
-  let settings = Settings { opening, grace, first: STARTING, stall, tailnet, door, data: None };
+  let settings =
+    Settings { opening, grace, first: STARTING, stall, tailnet, cloud, door, data: None };
   let local = Local::new(&folder);
   if upgrading {
     return Ok(upgrade(&local, settings, from).await?);
@@ -219,20 +222,37 @@ async fn asked(
 const DOOR: &str = "window.json";
 
 /// The daemon on the tailnet, when the settings of `host.json` at a path turn it on.
-fn tailnet(path: &Path, config: Config) -> Result<Option<Tailnet>, CliError> {
-  let Config { tailnet, roles, .. } = config;
-  let Some(ports) = tailnet else { return Ok(None) };
+fn tailnet(path: &Path, ports: Option<Ports>, roles: &Roles) -> Result<Option<Tailnet>, CliError> {
+  let Some(ports) = ports else { return Ok(None) };
   let Some(api) = LocalApi::find() else { return Err(CliError::NoTailscale(path.to_path_buf())) };
-  Ok(Some(Tailnet { identity: Tailscale::new(api, roles), ports }))
+  Ok(Some(Tailnet { identity: Tailscale::new(api, roles.clone()), ports }))
+}
+
+/// The door of the daemon on any network by TLS, when the settings of `host.json` at a path turn
+/// it on. A relative path of a file of its keys stands in the folder of that file.
+fn certified(
+  path: &Path,
+  cloud: Option<Cloud>,
+  roles: &Roles,
+) -> Result<Option<Certified>, CliError> {
+  let Some(Cloud { listen, certificate, key, operators }) = cloud else { return Ok(None) };
+  let folder = path.parent().unwrap_or(Path::new(""));
+  let keys = Keys {
+    certificate: folder.join(certificate),
+    key: folder.join(key),
+    authority: folder.join(operators),
+  };
+  Ok(Some(Certified::new(listen, &keys, roles.clone()).map_err(DaemonError::from)?))
 }
 
 /// The watch of `host.json` at a path, which gives the access list of each change of the file to
-/// the identity of the tailnet, and says why it keeps the list before when the file does not
+/// the identities of the network, and says why it keeps the list before when the file does not
 /// parse. It watches the folder, since an editor writes the file anew in its place. The ports of
-/// the tailnet and the bound of a stall take a change only at the next start of the daemon.
+/// the tailnet, the door of TLS and the bound of a stall take a change only at the next start of
+/// the daemon.
 fn followed(
   path: &Path,
-  identity: Tailscale,
+  roles: Roles,
   said: impl Fn(&str) + Send + 'static,
 ) -> notify::Result<RecommendedWatcher> {
   let file = path.to_path_buf();
@@ -243,7 +263,7 @@ fn followed(
       return;
     }
     match Config::load(&file) {
-      Ok(config) => identity.replace(config.roles),
+      Ok(config) => roles.replace(config.roles),
       Err(no) => said(&format!("keeps the access list before the change of the file: {no}")),
     }
   })?;

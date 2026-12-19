@@ -6,7 +6,7 @@
 use std::{
   collections::HashMap,
   fmt::Display,
-  fs, io, mem,
+  fs, io,
   net::{IpAddr, Ipv4Addr, SocketAddr},
   path::{Path, PathBuf},
   pin::Pin,
@@ -37,7 +37,6 @@ use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient};
 use tokio::{
   io::{AsyncRead, AsyncWrite, ReadBuf},
   net::{TcpListener, TcpStream},
-  sync::watch,
   task::spawn_blocking,
 };
 use tokio_tungstenite::{
@@ -53,10 +52,9 @@ use tokio_tungstenite::{
 
 use super::{Dialer, Identity, Who};
 use crate::{
-  access::Access,
+  access::Roles,
   error::{AccessError, TransportError},
   protocol::{BOUND, Role},
-  serve::Granted,
 };
 
 /// The transport of TCP at an address on loopback or on the tailnet. A listener of WebSocket is a
@@ -239,7 +237,7 @@ pub enum LocalApi {
 #[derive(Debug, Clone)]
 pub struct Tailscale {
   api: LocalApi,
-  access: Arc<watch::Sender<Access>>,
+  roles: Roles,
 }
 
 #[derive(Deserialize)]
@@ -385,47 +383,13 @@ async fn fetched<S: AsyncRead + AsyncWrite + Unpin + Send + 'static>(
 }
 
 impl Tailscale {
-  pub fn new(api: LocalApi, access: Access) -> Self {
-    Self { api, access: Arc::new(watch::channel(access).0) }
+  pub fn new(api: LocalApi, roles: Roles) -> Self {
+    Self { api, roles }
   }
 
-  /// The access list in the place of the one that this identity holds, which each clone of it
-  /// follows, and which those that [`Tailscale::changes`] gave hear.
-  /// The lives hear nothing when the list is the same.
-  pub fn replace(&self, access: Access) {
-    self.access.send_if_modified(|held| {
-      let changed = *held != access;
-      *held = access;
-      changed
-    });
-  }
-
-  /// Each operator that the access list names now.
-  pub fn operators(&self) -> Vec<String> {
-    self.access.borrow().operators()
-  }
-
-  /// The access list as it changes.
-  pub fn changes(&self) -> watch::Receiver<Access> {
-    self.access.subscribe()
-  }
-
-  /// The role that the access list gives a peer, as it changes: the role of its operator stands
-  /// until the list says otherwise, and none once the list drops the operator.
-  pub fn follow(&self, who: &Who) -> Granted {
-    let (told, granted) = watch::channel(Some(who.role));
-    let (mut access, operator) = (self.changes(), who.operator.clone());
-    tokio::spawn(async move {
-      loop {
-        let role = access.borrow_and_update().role(&operator).ok();
-        told.send_if_modified(|held| mem::replace(held, role) != role);
-        tokio::select! {
-          () = told.closed() => return,
-          Ok(()) = access.changed() => {}
-        }
-      }
-    });
-    granted
+  /// The access list that gives each operator of the tailnet its role.
+  pub fn roles(&self) -> &Roles {
+    &self.roles
   }
 
   /// The addresses of this machine on the tailnet.
@@ -448,7 +412,7 @@ impl Identity for Tailscale {
   /// unless the access list gives it a role.
   async fn identify(&self, stream: &TcpStream) -> Result<Who, TransportError> {
     let operator = self.login(stream.peer_addr().map_err(TransportError::Accept)?).await?;
-    let role = self.access.borrow().role(&operator)?;
+    let role = self.roles.role(&operator)?;
     Ok(Who { operator, role })
   }
 }

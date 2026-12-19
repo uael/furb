@@ -2,7 +2,8 @@
 //! who a peer is. On the machine, the transport is a Unix socket in a folder of mode 0700, or a
 //! named pipe that only the user reaches on Windows, and the identity of a peer is the login of the
 //! user. On the network, it is TCP or WebSocket on loopback or on the tailnet, and the identity
-//! of a peer is the login that Tailscale gives, as `net` says.
+//! of a peer is the login that Tailscale gives, as `net` says, or TLS on any network, where the
+//! identity of a peer is the name of its certificate, as `tls` says.
 
 use std::{
   future::{self, Future},
@@ -14,6 +15,7 @@ use tokio::io::{AsyncRead, AsyncWrite};
 use crate::{error::TransportError, protocol::Role};
 
 mod net;
+mod tls;
 #[cfg(unix)]
 mod unix;
 #[cfg(unix)]
@@ -25,6 +27,7 @@ use windows as local;
 
 pub(crate) use net::{Door, Ticket};
 pub use net::{LocalApi, Messages, Tailscale, Tcp, WebSocket, upgraded};
+pub use tls::{Certified, Keys, Tls};
 
 /// Who a peer is, as its transport proved it: its operator, the login that the transport proved,
 /// and the role that it holds.

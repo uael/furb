@@ -72,6 +72,36 @@ folder of furb (`~/.config/furb` by default), turns it on. WireGuard encrypts ea
   MagicDNS, and the window dials it again as it dials the daemon of its own machine, but starts nothing there. A
   daemon that listens by TCP at another port is not found.
 
+### TLS
+
+A machine of a cloud, or of any network that Tailscale does not reach, serves its daemon by TLS when `host.json`
+holds `cloud`. The daemon and each peer prove who they are by a certificate, so TLS both encrypts the frames and
+names the operator.
+
+```json
+{
+  "cloud": {"listen": "0.0.0.0:7862", "certificate": "daemon.pem", "key": "daemon.key", "operators": "authority.pem"},
+  "roles": {"alice": "write", "bob": "read"}
+}
+```
+
+- `listen` gives the address and the port of the door. `certificate` and `key` are the PEM files of the daemon, and
+  `operators` the PEM file of each authority that signs the certificate of a peer. A relative path stands in the
+  folder of `host.json`.
+- The daemon lets in only a peer whose certificate an authority of `operators` signed. The operator of the peer is the
+  first DNS name of its certificate, so the authority that signs it says who the operator is.
+- One `roles` serves the tailnet and TLS: it gives each operator its role, the daemon closes the peer of an operator
+  that it does not name, and a change of the file takes effect at once on each peer, as on the tailnet. A change of
+  `cloud` takes effect at the next start or upgrade.
+- A window reaches each machine that `machines.json`, in the config folder of furb, names. Each entry gives where the
+  daemon listens, as `host:port`, the PEM files of the certificate and the key of the operator, and the authority that
+  signed the certificate of the daemon, which must name that host. A relative path stands in the folder of the file.
+
+  ```json
+  {"studio": {"address": "studio.example.com:7862", "certificate": "alice.pem", "key": "alice.key",
+              "authority": "authority.pem"}}
+  ```
+
 ## Framing
 
 - Each frame is one JSON object and a line feed, in each direction. A blank line is no frame. On WebSocket, each

@@ -23,10 +23,10 @@ use furb::{
 };
 use furb_host::{
   GRACE, STALL, STARTING, Settings, Tailnet, TransportError,
-  access::{Access, Ports},
+  access::{Access, Ports, Roles},
   protocol::{Answer, Card, Frame, Hello, Kind, PROTOCOL, Request, Role, Verb},
   run,
-  transport::{Accepted, Dialer, Identity, Listener, Local, Tailscale, Who},
+  transport::{Accepted, Certified, Dialer, Identity, Keys, Listener, Local, Tailscale, Tls, Who},
   upgrade,
 };
 use furb_window::{Machine, Reach};
@@ -199,7 +199,8 @@ impl Daemon {
       let (api, _) = tailnet(&login, &[&name]).await;
       let access: Access = [(login, Role::Write)].into_iter().collect();
       let ports = Ports { tcp: Some(0), websocket: None };
-      let tailnet = Some(Tailnet { identity: Tailscale::new(api.clone(), access), ports });
+      let tailnet =
+        Some(Tailnet { identity: Tailscale::new(api.clone(), Roles::new(access)), ports });
       let settings = Settings { opening, tailnet, ..settings };
       tokio::spawn(async move { run(&local, listener, settings).await });
       loop {
@@ -212,6 +213,42 @@ impl Daemon {
         }
       }
     })
+  }
+
+  /// The daemon served by TLS too, on loopback, under the certificate of the tests of TLS, where
+  /// alice may write. The machine of the daemon under a name, as a window reaches it by TLS with
+  /// the certificate of alice.
+  pub(crate) fn certified(&mut self, name: &str) -> Machine {
+    let listener = self.listener.take().expect("a daemon is served once");
+    let (tell, mut reported) = mpsc::unbounded_channel();
+    let log = Log(Arc::new(move |line: &str| drop(tell.send(line.to_owned()))));
+    let home = dunce::canonicalize(&self.yard).ok().map(|one| one.display().to_string());
+    let settings = self.settings();
+    let opening = Opening { log: Some(log), home, ..settings.opening };
+    let tests = Path::new(env!("CARGO_MANIFEST_DIR")).join("../host/tests/tls");
+    let keys = |name: &str| Keys {
+      certificate: tests.join(format!("{name}.pem")),
+      key: tests.join(format!("{name}.key")),
+      authority: tests.join("authority.pem"),
+    };
+    let access: Access = [("alice".to_owned(), Role::Write)].into_iter().collect();
+    let at = "127.0.0.1:0".parse().expect("an address");
+    let cloud = Certified::new(at, &keys("daemon"), Roles::new(access)).expect("the keys");
+    let settings = Settings { opening, cloud: Some(cloud), ..settings };
+    let local = self.local.clone();
+    let port = self.runtime.block_on(async move {
+      tokio::spawn(async move { run(&local, listener, settings).await });
+      loop {
+        let line = timeout(PATIENCE, reported.recv()).await.ok().flatten();
+        let line = line.expect("the daemon listens by TLS");
+        if let Some(at) = line.strip_prefix("furb host: listens at ") {
+          let at = at.split_once(" by ").map_or(at, |one| one.0);
+          break at.parse::<SocketAddr>().expect("an address").port();
+        }
+      }
+    });
+    let tls = Tls::new(&format!("localhost:{port}"), &keys("alice")).expect("the keys of alice");
+    Machine { name: name.to_owned(), reach: Reach::Tls(tls), reads: false }
   }
 
   /// A daemon of a new build in the place of the daemon that runs, on the runtime of another app,
@@ -257,6 +294,7 @@ impl Daemon {
       first: STARTING,
       stall: STALL,
       tailnet: None,
+      cloud: None,
       door: None,
       data: Some(self.yard.join("data")),
     }

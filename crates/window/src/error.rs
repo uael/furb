@@ -39,4 +39,8 @@ pub enum Error {
     program.display()
   )]
   Reload { program: PathBuf, source: io::Error },
+  #[error("{} cannot be read: {source}", path.display())]
+  Listed { path: PathBuf, source: io::Error },
+  #[error("{} names no machines that the window reads: {source}", path.display())]
+  Unlisted { path: PathBuf, source: serde_json::Error },
 }

@@ -21,7 +21,9 @@
 //!
 //! When the operator turns it on, the daemon also listens on the address of the machine on the
 //! tailnet, by TCP and by WebSocket, and lets in each peer whose operator the access list names,
-//! with the role that it gives (#983, D6). A web view reaches no socket of the machine, so the
+//! with the role that it gives (#983, D6). It can also listen on any network by TLS, where a
+//! certificate that an authority of the daemon signed names each operator. A web view reaches no
+//! socket of the machine, so the
 //! daemon also opens a door of the windows, a WebSocket on loopback, which lets in the user alone:
 //! the peer that gives the token that the daemon wrote in a file of its folder.
 //!
@@ -71,7 +73,7 @@ use tokio::{
 use tokio_util::codec::{Framed, LinesCodec};
 
 use crate::{
-  access::{Access, Ports},
+  access::{Access, Ports, Roles},
   answers::Answerer,
   cards::{self, Session, Told},
   changes,
@@ -93,7 +95,8 @@ use crate::{
   stall::{Quiet, Stall},
   stops::Stops,
   transport::{
-    Accepted, Dialer, Door, Identity, Listener, Local, Tailscale, Tcp, Ticket, Who, own, upgraded,
+    Accepted, Certified, Dialer, Door, Identity, Listener, Local, Tailscale, Tcp, Ticket, Who, own,
+    upgraded,
   },
   trash,
   views::{Skill, Views},
@@ -129,12 +132,23 @@ pub struct Settings {
   pub stall: Duration,
   /// The daemon on the tailnet, when the operator turns it on in `host.json`.
   pub tailnet: Option<Tailnet>,
+  /// The door of the daemon on any network by TLS, when the operator turns it on in
+  /// `host.json`. Its roles are those of the tailnet when both stand.
+  pub cloud: Option<Certified>,
   /// The file where the daemon writes the address and the token of its door of the windows, the
   /// WebSocket on loopback that a web view dials, when it opens one.
   pub door: Option<PathBuf>,
   /// The data folder of furb, whose `sessions` holds each session with no project: that of the
   /// user of the machine when none is given.
   pub data: Option<PathBuf>,
+}
+
+impl Settings {
+  /// The access list of the network, which gives each operator of the tailnet and of TLS its role.
+  fn roles(&self) -> Option<&Roles> {
+    let tailnet = self.tailnet.as_ref().map(|one| one.identity.roles());
+    tailnet.or_else(|| self.cloud.as_ref().map(Certified::roles))
+  }
 }
 
 /// The daemon on the tailnet: who each peer is, and the ports where it listens on the address of
@@ -241,16 +255,13 @@ where
   // The program as it stands now, before a build replaces it while the daemon runs.
   LazyLock::force(&PROGRAM);
   let log = settings.opening.log.clone();
-  let doors = match &settings.tailnet {
-    Some(tailnet) => Doors::listen(tailnet, log.as_ref()).await,
-    None => None,
-  };
-  let user = User::of(doors.as_ref())?;
+  let network = Network::listen(&settings, log.as_ref()).await;
+  let user = User::of(network.tailnet.as_ref())?;
   let door = match &settings.door {
     Some(file) => Some(Door::open(file, &user.name).await?),
     None => None,
   };
-  let (grace, lasting) = (settings.grace, doors.is_some());
+  let (grace, lasting) = (settings.grace, network.tailnet.is_some() || network.cloud.is_some());
   let mut quiet = (!lasting && handed.is_empty()).then(|| Instant::now() + settings.first);
   let (daemon, mut leave, mut empty) = Daemon::spawn(settings, handed, user.name.to_string());
   let mut peers = JoinSet::new();
@@ -266,9 +277,9 @@ where
         }
         Err(no) => report(log.as_ref(), &no),
       },
-      arrived = Doors::arrival(doors.as_ref()) => match arrived {
-        Ok((identity, arrival)) => {
-          peers.spawn(remote(daemon.clone(), identity, arrival));
+      arrived = network.arrival() => match arrived {
+        Ok(arrival) => {
+          peers.spawn(remote(daemon.clone(), arrival));
         }
         Err(no) => report(log.as_ref(), &no),
       },
@@ -289,11 +300,11 @@ where
     }
     // The daemon of this machine ends once it holds no peer and no life for its grace, so no
     // daemon outlives the windows that started it; until its first peer the deadline of its start
-    // holds. A daemon on the tailnet serves its doors.
+    // holds. A daemon on the network serves its doors.
     let idle = !lasting && peers.is_empty() && *empty.borrow();
     quiet = if idle { quiet.or_else(|| Some(Instant::now() + grace)) } else { None };
   };
-  drop((listener, doors, door));
+  drop((listener, network, door));
   // A pipe of Windows keeps its name until the runtime hears the cancel of the connect that the
   // listener left pending, so the daemon turns the runtime once: its end frees its place.
   task::yield_now().await;
@@ -357,23 +368,26 @@ async fn peer<I: Identity<Stream = Accepted>>(
   serve(&daemon, stream, who, granted).await
 }
 
-/// One peer of the tailnet, identified by Tailscale, upgraded when it came by WebSocket, then
-/// served until it leaves.
-async fn remote(
-  daemon: Daemon,
-  identity: Tailscale,
-  arrival: Arrival,
-) -> Result<(), TransportError> {
+/// One peer of the network, identified by Tailscale or by its certificate, upgraded when it came
+/// by WebSocket, then served until it leaves, with the role that the access list gives it as it
+/// changes.
+async fn remote(daemon: Daemon, arrival: Arrival) -> Result<(), TransportError> {
   match arrival {
-    Arrival::Tcp(stream) => {
+    Arrival::Tcp(identity, stream) => {
       let who = identity.identify(&stream).await?;
-      let granted = identity.follow(&who);
+      let granted = identity.roles().follow(&who);
       serve(&daemon, stream, who, granted).await
     }
-    Arrival::WebSocket(stream) => {
+    Arrival::WebSocket(identity, stream) => {
       let who = identity.identify(&stream).await?;
-      let granted = identity.follow(&who);
+      let granted = identity.roles().follow(&who);
       serve(&daemon, upgraded(stream).await?, who, granted).await
+    }
+    Arrival::Tls(identity, stream) => {
+      let stream = identity.accept(stream).await?;
+      let who = identity.identify(&stream).await?;
+      let granted = identity.roles().follow(&who);
+      serve(&daemon, stream, who, granted).await
     }
   }
 }
@@ -404,10 +418,58 @@ struct Doors {
   websocket: Option<TcpListener>,
 }
 
-/// A stream of a peer of the tailnet, by the transport that it came by.
+/// The doors of the daemon on the network: on the tailnet, and by TLS, each where the operator
+/// turns it on and the daemon could listen.
+struct Network {
+  tailnet: Option<Doors>,
+  cloud: Option<(Certified, TcpListener)>,
+}
+
+/// A stream of a peer of the network, with the identity of the door that it came by.
 enum Arrival {
-  Tcp(TcpStream),
-  WebSocket(TcpStream),
+  Tcp(Tailscale, TcpStream),
+  WebSocket(Tailscale, TcpStream),
+  Tls(Certified, TcpStream),
+}
+
+impl Network {
+  /// The doors listening where the settings turn them on. A daemon that cannot listen at one
+  /// reports why, and serves without it.
+  async fn listen(settings: &Settings, log: Option<&Log>) -> Self {
+    let tailnet = match &settings.tailnet {
+      Some(tailnet) => Doors::listen(tailnet, log).await,
+      None => None,
+    };
+    let cloud = match &settings.cloud {
+      Some(cloud) => match cloud.listen().await {
+        Ok(listener) => {
+          if let Ok(at) = listener.local_addr() {
+            report(log, &format_args!("listens at {at} by TLS"));
+          }
+          Some((cloud.clone(), listener))
+        }
+        Err(no) => {
+          report(log, &format_args!("no door of TLS: {no}"));
+          None
+        }
+      },
+      None => None,
+    };
+    Self { tailnet, cloud }
+  }
+
+  /// The next peer of the network, or never with no door.
+  async fn arrival(&self) -> Result<Arrival, TransportError> {
+    let cloud = async {
+      let Some((identity, listener)) = &self.cloud else { return future::pending().await };
+      let stream = listener.accept().await.map_err(TransportError::Accept)?.0;
+      Ok(Arrival::Tls(identity.clone(), stream))
+    };
+    tokio::select! {
+      arrival = Doors::arrival(self.tailnet.as_ref()) => arrival,
+      arrival = cloud => arrival,
+    }
+  }
 }
 
 impl Doors {
@@ -436,13 +498,13 @@ impl Doors {
   }
 
   /// The next peer of the tailnet, with the identity that says who it is, or never with no door.
-  async fn arrival(doors: Option<&Self>) -> Result<(Tailscale, Arrival), TransportError> {
+  async fn arrival(doors: Option<&Self>) -> Result<Arrival, TransportError> {
     let Some(doors) = doors else { return future::pending().await };
-    let arrival = tokio::select! {
-      stream = accepted(doors.tcp.as_ref()) => Arrival::Tcp(stream?),
-      stream = accepted(doors.websocket.as_ref()) => Arrival::WebSocket(stream?),
-    };
-    Ok((doors.identity.clone(), arrival))
+    let identity = doors.identity.clone();
+    Ok(tokio::select! {
+      stream = accepted(doors.tcp.as_ref()) => Arrival::Tcp(identity, stream?),
+      stream = accepted(doors.websocket.as_ref()) => Arrival::WebSocket(identity, stream?),
+    })
   }
 }
 
@@ -538,7 +600,7 @@ impl Daemon {
     let (asks, heard) = mpsc::unbounded_channel();
     let (leave, leaving) = oneshot::channel();
     let (empty, emptied) = watch::channel(handed.is_empty());
-    let changes = settings.tailnet.as_ref().map(|one| one.identity.changes());
+    let changes = settings.roles().map(Roles::changes);
     // The welcome tells the home from which the World of each life tells its paths.
     let home = settings.opening.home.clone().map(PathBuf::from).or_else(home_folder);
     let (index, records) = mpsc::unbounded_channel();
@@ -1310,7 +1372,7 @@ impl Lives {
   /// user of the daemon, then each operator of the access list of the tailnet, each once.
   fn operators(&self) -> Vec<String> {
     let mut all = vec![self.user.clone()];
-    let listed = self.settings.tailnet.iter().flat_map(|one| one.identity.operators());
+    let listed = self.settings.roles().into_iter().flat_map(Roles::operators);
     for operator in listed {
       if !all.contains(&operator) {
         all.push(operator);

@@ -41,7 +41,7 @@ use furb::{
 use furb_host::{
   DaemonError, Door, Event, GRACE, ProtocolError, STALL, STARTING, Settings, Tailnet,
   TransportError,
-  access::{Access, Ports},
+  access::{Access, Ports, Roles},
   protocol::{
     Answer, Axis, Card, Config, Dispose, Draft, Effect, Frame, Gesture, Hello, Kind, Listed, Mount,
     Node, PROTOCOL, Present, Project, Request, Role, Shape, Slot, Tree, Verb, ViewEffect,
@@ -179,8 +179,16 @@ async fn started_with(
   let listener = local.listen().await.unwrap();
   // The data folder of the test, so no session with no project of the machine stands in its list.
   let data = Some(at.join("data"));
-  let settings =
-    Settings { opening, grace, first: STARTING, stall: STALL, tailnet: None, door: None, data };
+  let settings = Settings {
+    opening,
+    grace,
+    first: STARTING,
+    stall: STALL,
+    tailnet: None,
+    cloud: None,
+    door: None,
+    data,
+  };
   let served = local.clone();
   (local, tokio::spawn(async move { run(&served, listener, settings).await }))
 }
@@ -252,6 +260,7 @@ async fn the_seen_of_each_operator_is_said_under_his_profile_and_a_reopen_keeps_
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -295,6 +304,7 @@ async fn started_as(at: &Path, roles: &[Role]) -> Local {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -518,8 +528,16 @@ async fn a_daemon_that_no_peer_dials_ends_once_its_start_passed() {
   let local = Local::new(at.join("sock"));
   let listener = local.listen().await.unwrap();
   let (opening, grace, first) = (opening(&at), GRACE, SHORT);
-  let settings =
-    Settings { opening, grace, first, stall: STALL, tailnet: None, door: None, data: None };
+  let settings = Settings {
+    opening,
+    grace,
+    first,
+    stall: STALL,
+    tailnet: None,
+    cloud: None,
+    door: None,
+    data: None,
+  };
   let ended = timeout(PATIENCE, run(&local, listener, settings)).await;
   assert!(matches!(ended, Ok(Ok(()))), "the daemon ends with no peer: {ended:?}");
   assert!(local.dial().await.is_err(), "no daemon listens after its start");
@@ -1476,6 +1494,7 @@ async fn a_handover_keeps_each_life_its_pins_and_each_window() {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1522,6 +1541,7 @@ async fn a_handover_waits_for_each_command_in_flight_and_serves_each_window_mean
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1564,6 +1584,7 @@ async fn a_handover_waits_only_for_the_commands_in_flight_at_its_ask() {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1641,6 +1662,7 @@ async fn a_handover_that_a_life_asked_waits_for_no_command_of_that_life() {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1674,6 +1696,7 @@ async fn a_handover_goes_on_without_a_life_whose_thread_stands_still() {
     first: STARTING,
     stall: PAST,
     tailnet: None,
+    cloud: None,
     door: None,
     data: Some(at.join("data")),
   };
@@ -1719,6 +1742,7 @@ async fn a_program_that_asks_the_handover_while_one_waits_takes_its_place_and_th
       first: STARTING,
       stall: STALL,
       tailnet: None,
+      cloud: None,
       door: None,
       data: None,
     };
@@ -1803,6 +1827,7 @@ async fn asked_once_across_a_handover(by_record: bool) {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1861,6 +1886,7 @@ async fn a_handover_waits_for_each_life_to_end_and_the_life_goes_on() {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1881,6 +1907,7 @@ async fn a_handover_waits_for_each_life_to_end_and_the_life_goes_on() {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -1967,6 +1994,7 @@ where
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -2285,7 +2313,7 @@ async fn the_roster_names_the_access_list_and_a_change_of_it_tells_each_life_to_
     operators.iter().map(|one| ((*one).to_owned(), Role::Write)).collect()
   };
   let api = LocalApi::Port { port: 1, token: "none".to_owned() };
-  let identity = Tailscale::new(api, list(&["ann", "bob"]));
+  let identity = Tailscale::new(api, Roles::new(list(&["ann", "bob"])));
   let tailnet = Some(Tailnet { identity: identity.clone(), ports: Ports::default() });
   let local = Local::new(at.join("sock"));
   let listener = local.listen().await.unwrap();
@@ -2295,6 +2323,7 @@ async fn the_roster_names_the_access_list_and_a_change_of_it_tells_each_life_to_
     first: STARTING,
     stall: STALL,
     tailnet,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -2312,7 +2341,7 @@ async fn the_roster_names_the_access_list_and_a_change_of_it_tells_each_life_to_
   let before = json!([operator, "ann", "bob"]);
   assert_eq!(members(&mut window, &life, &before).await, before, "the list gives the members");
   let stood = stands(&mut window, &life).await;
-  identity.replace(list(&["ann", "bob", "cat"]));
+  identity.roles().replace(list(&["ann", "bob", "cat"]));
   for _ in 0..100 {
     if stands(&mut window, &life).await > stood {
       break;
@@ -2541,6 +2570,7 @@ async fn watched(at: &Path, opening: Opening, stall: Duration) -> Local {
     first: STARTING,
     stall,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -2885,6 +2915,7 @@ async fn served(at: &Path) -> Local {
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: None,
   };
@@ -3098,6 +3129,7 @@ async fn an_upgrade_takes_the_place_of_a_daemon_of_an_older_protocol_in_its_prot
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: Some(at.join("data")),
   };

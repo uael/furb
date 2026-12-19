@@ -297,3 +297,35 @@ fn a_session_starts_on_a_machine_of_the_tailnet_that_the_window_finds_and_the_la
   shows(&app, "✓ Resolved");
   screen("cards-tailnet", &app);
 }
+
+#[test]
+fn a_session_starts_on_a_machine_that_the_window_reaches_by_tls() {
+  let app = app();
+  let mut here = Daemon::bound(&app);
+  here.project("furb");
+  here.served();
+  // The second machine stands on another network, where the window reaches it by TLS and its
+  // daemon names the operator by the certificate of the window.
+  let mut far = Daemon::bound(&app);
+  let lab = far.project("lab");
+  let studio = far.certified("studio");
+  far.peer().rested(&lab.join("first.jsonl"), &format!("set up the lab\n{ANSWERS}"), None);
+  open(&app, vec![here.machine("mac"), studio], options(&here.file("cards.json")));
+  shows(&app, "set up the lab");
+  app.press("ctrl+x");
+  app.press("h");
+  shows(&app, "Search a machine");
+  app.type_text("studio");
+  let row = |line: &str| line.contains("▌studio") && line.trim_end().ends_with(" lab");
+  let offered = app.wait_until(PATIENCE, || app.text().lines().any(row));
+  assert!(offered, "{}", app.text());
+  app.press("enter");
+  shows(&app, "studio ▾   LA lab ▾");
+  app.paste(&format!("plan the week {ANSWERS}"));
+  app.press("enter");
+  shows(&app, "Two stages hold most");
+  // The session runs on that machine, in its project.
+  let records = fs::read_dir(&lab).unwrap().flatten();
+  let records = records.filter(|one| one.path().extension().is_some_and(|ext| ext == "jsonl"));
+  assert_eq!(records.count(), 2, "{}", app.text());
+}

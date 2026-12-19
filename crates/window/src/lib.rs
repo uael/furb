@@ -54,7 +54,7 @@ use std::{
   time::{SystemTime, UNIX_EPOCH},
 };
 
-use furb::world;
+use furb::{skill::Places, world};
 use jiff::tz::TimeZone;
 use opentui::{
   App, AppOptions,
@@ -179,7 +179,8 @@ fn still() -> Option<u64> {
 /// for each move of the pointer, so what takes a click rises under it, and, where it speaks the
 /// keys of Kitty, for the release of each key, so a tap of the space bar tells itself from a hold.
 pub fn run(reads: bool) -> Result<(), Error> {
-  let machines = vec![Machine { reads, ..Machine::here()? }];
+  let mut machines = vec![Machine { reads, ..Machine::here()? }];
+  machines.extend(machine::listed(&Places::here().config.join(machine::LISTED), reads)?);
   let options = Options::here()?;
   let terminal =
     TerminalOptions { mouse: MouseTracking::Motion, ..HostOptions::default().terminal };

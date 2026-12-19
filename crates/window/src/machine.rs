@@ -1,8 +1,10 @@
 //! A machine: one daemon of furb, which the window reaches on the local transport, and starts when
-//! none listens, or on the tailnet by TCP, where the window finds it through the local API of
-//! Tailscale.
+//! none listens, on the tailnet by TCP, where the window finds it through the local API of
+//! Tailscale, or by TLS on any network, where `machines.json` of the config folder of furb names
+//! it.
 
 use std::{
+  collections::BTreeMap,
   env,
   ffi::OsStr,
   fs::{self, DirBuilder, File},
@@ -16,9 +18,10 @@ use std::{
 use furb::world;
 use furb_host::{
   STARTING, TransportError,
-  transport::{Dialer, Local, LocalApi, Tcp},
+  transport::{Dialer, Keys, Local, LocalApi, Tcp, Tls},
 };
 use futures::future;
+use serde::Deserialize;
 use tokio::{
   io::{AsyncRead, AsyncWrite},
   process::{Child, Command},
@@ -59,6 +62,44 @@ pub enum Reach {
   /// The daemon of another machine on the tailnet, by TCP at its address there and the port of
   /// furb. The window starts nothing there.
   Tailnet(SocketAddr),
+  /// The daemon of another machine on any network, by TLS. The window starts nothing there.
+  Tls(Tls),
+}
+
+/// The file of the config folder of furb that names each machine that the window reaches by TLS.
+pub(crate) const LISTED: &str = "machines.json";
+
+/// A machine that `machines.json` names: where its daemon listens, as `host:port`, and the PEM
+/// files of the keys of the window there. A relative path stands in the folder of the file.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Listed {
+  address: String,
+  certificate: PathBuf,
+  key: PathBuf,
+  authority: PathBuf,
+}
+
+/// Each machine that the file at `path` names, in the order of their names, which the window
+/// reaches by TLS, and where it only reads when `reads` says so. No file names none.
+pub(crate) fn listed(path: &Path, reads: bool) -> Result<Vec<Machine>, Error> {
+  let text = match fs::read_to_string(path) {
+    Err(no) if no.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+    Err(source) => return Err(Error::Listed { path: path.to_owned(), source }),
+    Ok(text) => text,
+  };
+  let named: BTreeMap<String, Listed> = serde_json::from_str(&text)
+    .map_err(|source| Error::Unlisted { path: path.to_owned(), source })?;
+  let folder = path.parent().unwrap_or(Path::new(""));
+  let machine = |(name, one): (String, Listed)| {
+    let keys = Keys {
+      certificate: folder.join(one.certificate),
+      key: folder.join(one.key),
+      authority: folder.join(one.authority),
+    };
+    Ok(Machine { name, reach: Reach::Tls(Tls::new(&one.address, &keys)?), reads })
+  };
+  named.into_iter().map(machine).collect()
 }
 
 /// Where the window finds the other machines of the tailnet: the local API of Tailscale, which
@@ -146,6 +187,7 @@ impl Machine {
     let (folder, served) = match &mut self.reach {
       Reach::Here { folder, served } => (folder, served),
       Reach::Tailnet(addr) => return Ok(Box::new(Tcp::new(*addr).dial().await?)),
+      Reach::Tls(tls) => return Ok(Box::new(tls.dial().await?)),
     };
     let local = Local::new(&*folder);
     match local.dial().await {

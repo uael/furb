@@ -140,6 +140,7 @@ fn served(app: &TestApp, yard: &Path, record: &Path, wait: Duration) -> Result<M
     first: STARTING,
     stall: STALL,
     tailnet: None,
+    cloud: None,
     door: None,
     data: Some(yard.join("data")),
   };
