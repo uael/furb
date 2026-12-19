@@ -91,7 +91,7 @@ use crate::{
   },
   reads::{Read, Readers},
   records,
-  serve::{Host, Outbox, PROGRAM, built, fixed, home_folder, serve},
+  serve::{Host, Outbox, PROGRAM, built, fixed, home_folder, serve, speaks},
   stall::{Quiet, Stall},
   stops::Stops,
   transport::{
@@ -172,7 +172,8 @@ where
 /// image of each life, stops to listen and gives its lives and their pins, which this one
 /// opens again. When no daemon answers, this one starts as [`run`] does. A daemon of another
 /// protocol refuses the hello and names its own, so this one dials it again and says its hello in
-/// that protocol: the hello and the handover keep their form across the versions. A daemon that a
+/// that protocol: the hello and the handover keep their form across the versions, once the
+/// window beside its program speaks the protocol of this one, as [`windowed`] says. A daemon that a
 /// later program asks the handover of while it waits says that it stops, and this one ends, so
 /// the program that asks last takes its place, and one daemon starts. `from` names the record of
 /// the life that asked this build, whose commands the handover does not wait for.
@@ -186,6 +187,10 @@ pub async fn upgrade(
     Ok(stream) => {
       let answered = match handover(stream, PROTOCOL, from.clone()).await {
         Err(DaemonError::Refused(ProtocolError::Protocol { ours, .. })) if ours != PROTOCOL => {
+          if !windowed(log.as_ref()).await {
+            report(log.as_ref(), &"a later program takes the place of the daemon");
+            return Ok(());
+          }
           handover(local.dial().await?, ours, from).await
         }
         other => other,
@@ -209,6 +214,34 @@ pub async fn upgrade(
   // when this daemon listens.
   drop(asker);
   served(local, listener, settings, handed).await
+}
+
+/// Whether the window beside the program of this daemon speaks its protocol, as a build of furb
+/// writes both programs, or stands nowhere. A build can write this program before the window, and
+/// a window of the protocol before stays with the daemon that runs, which serves it, while this
+/// daemon would refuse it, so the handover across protocols waits until a build writes that window
+/// too. False once a later build replaced this program, which asks the handover again.
+async fn windowed(log: Option<&Log>) -> bool {
+  let Ok(program) = env::current_exe() else { return true };
+  let born = built(&program);
+  let window = program.with_file_name(format!("furb-window{}", env::consts::EXE_SUFFIX));
+  let mut told = false;
+  loop {
+    let asked = window.clone();
+    if !window.is_file()
+      || matches!(spawn_blocking(move || speaks(&asked)).await, Ok(Some(PROTOCOL)))
+    {
+      return true;
+    }
+    if built(&program) != born {
+      return false;
+    }
+    if !mem::replace(&mut told, true) {
+      let window = window.display();
+      report(log, &format_args!("the handover waits until {window} speaks protocol {PROTOCOL}"));
+    }
+    time::sleep(FOLLOW).await;
+  }
 }
 
 /// The stream of the peer that asks the handover.

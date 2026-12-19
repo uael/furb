@@ -10,7 +10,7 @@ use std::{
 };
 
 use furb_client::{Key, Opened, Place, Time};
-use furb_host::built;
+use furb_host::{built, speaks};
 use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
 
@@ -62,27 +62,38 @@ pub(crate) fn built_at(program: &Path) -> Option<String> {
   Some(at.strftime("%H:%M").to_string())
 }
 
-/// The watch of the program of a window: its path, its build when the window opened, and its
-/// build at the last look, as [`built`] gives them.
+/// The watch of the program of a window: its path, its build when the window opened, its build at
+/// the last look, as [`built`] gives them, and the protocol that a build said that it speaks.
 pub(crate) struct Watch {
   program: PathBuf,
   born: Option<String>,
   seen: Option<String>,
+  said: Option<(Option<String>, Option<u32>)>,
 }
 
 impl Watch {
   pub(crate) fn new(program: PathBuf) -> Self {
     let born = built(&program);
-    Self { program, seen: born.clone(), born }
+    Self { program, seen: born.clone(), born, said: None }
   }
 
   /// Whether a build replaced the program and it held still since the last look, so the build
-  /// wrote it whole.
-  pub(crate) fn replaced(&mut self) -> bool {
+  /// wrote it whole, and it speaks `protocol` when one is given: the protocol of the daemon of this
+  /// computer, which refuses a window of another one. A window of a later protocol stays on its
+  /// build until the daemon follows its own, so no build leaves the window away from its daemon.
+  pub(crate) fn replaced(&mut self, protocol: Option<u32>) -> bool {
     let now = built(&self.program);
     let still = now.is_some() && now != self.born && now == self.seen;
     self.seen = now;
-    still
+    still && protocol.is_none_or(|protocol| self.speaks(protocol))
+  }
+
+  /// Whether the build that the watch saw last speaks a protocol, which it asks once a build.
+  fn speaks(&mut self, protocol: u32) -> bool {
+    if self.said.as_ref().is_none_or(|(build, _)| *build != self.seen) {
+      self.said = Some((self.seen.clone(), speaks(&self.program)));
+    }
+    self.said.as_ref().is_some_and(|(_, said)| *said == Some(protocol))
   }
 }
 
