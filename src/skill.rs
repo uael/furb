@@ -1124,9 +1124,9 @@ impl Told {
   }
 
   /// A write that lands of a config of the user or of the project, which turns on each kit
-  /// that it gives by its path and that the life does not run, as the configs do at the tip. A write in the folder
-  /// of a kit that the life runs and that a config turns on reloads it when its word
-  /// changed.
+  /// that it gives by its path and that the life does not run, as the configs do at the tip. A
+  /// write in the folder of a kit that the life runs and that a config turns on reloads it when
+  /// its word changed.
   async fn written(
     &self,
     co: &mut Co,
