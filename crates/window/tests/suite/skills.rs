@@ -12,11 +12,16 @@ use crate::{
 };
 
 /// The row of the list that names a skill, from its name: its name, then what it is for. The
-/// filter above the rows may hold the name too.
+/// filter above the rows may hold the name too, and the name of another skill can end with it.
 fn line(frame: &str, name: &str) -> String {
   let head = format!("{name}  ");
-  let at = frame.lines().rev().find_map(|line| line.find(&head).map(|at| &line[at..]));
-  at.unwrap_or_default().to_owned()
+  let named = |line: &str| {
+    let mut found = line.match_indices(&head).map(|(at, _)| at);
+    let at =
+      found.find(|at| !line[..*at].ends_with(|one: char| one.is_alphanumeric() || one == '-'))?;
+    Some(line[at..].to_owned())
+  };
+  frame.lines().rev().find_map(named).unwrap_or_default()
 }
 
 /// The frame once the row of a skill says how it plays, from its name and what follows it.
