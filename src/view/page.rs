@@ -364,9 +364,9 @@ impl<'a> Reader<'a> {
   }
 
   /// The context of a chain at its last answer, and none before the first answer of the chain or
-  /// of a chain that it jumped from. It is of the chain that it stands as now, since each name of
-  /// a chain that jumped names the chain that it jumped to, so it reads nothing until that chain
-  /// answers.
+  /// of a chain that it jumped from. What it read is of the chain that it stands as now, since
+  /// each name of a chain that jumped names the chain that it jumped to, so it reads nothing until
+  /// that chain answers; its dollars are of each chain of the line, so a compaction keeps them.
   fn context(self, chain: &str) -> Option<Context> {
     let line = self.line(chain);
     let spend = |chain: &String| self.held.act(chain)?.spend.as_ref();
@@ -375,7 +375,7 @@ impl<'a> Reader<'a> {
     Some(Context {
       read: landed.and_then(|one| one.read),
       window: self.held.window(actor),
-      dollars: landed.map_or(0.0, |one| one.dollars),
+      dollars: line.iter().filter_map(spend).map(|one| one.dollars).sum(),
     })
   }
 

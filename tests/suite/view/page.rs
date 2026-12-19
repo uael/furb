@@ -864,7 +864,7 @@ fn a_page_gives_the_context_of_its_chain_at_its_last_answer_with_the_window_of_i
 }
 
 #[test]
-fn a_page_gives_the_context_of_the_chain_that_its_chain_jumped_to() {
+fn a_page_gives_the_read_of_the_chain_that_its_chain_jumped_to_and_the_dollars_of_both() {
   let roster = json!([["claude-cli:opus", ["low", "high"], 200_000], ["operator", ["uael"], 0]]);
   let mut facts = vec![
     json!(["stand", "stand1", "operator", "chain1"]),
@@ -884,13 +884,13 @@ fn a_page_gives_the_context_of_the_chain_that_its_chain_jumped_to() {
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
   let read = Some(Read { tokens: 96_000, cached: 90_000, written: 1_000 });
-  assert_eq!(page.context, Some(Context { read, window: Some(200_000), dollars: 0.25 }));
+  assert_eq!(page.context, Some(Context { read, window: Some(200_000), dollars: 0.75 }));
 }
 
 #[test]
 fn a_page_reads_nothing_of_a_chain_that_jumped_until_the_new_chain_answers() {
   // A compaction jumped the chain after its answer: what that answer read is no count of the new
-  // chain, whose window stays that of the actor of the last answer.
+  // chain, whose window stays that of the actor of the last answer, and what it cost stays.
   let roster = json!([["claude-cli:opus", ["low", "high"], 200_000], ["operator", ["uael"], 0]]);
   let mut facts = vec![
     json!(["stand", "stand1", "operator", "chain1"]),
@@ -907,7 +907,7 @@ fn a_page_reads_nothing_of_a_chain_that_jumped_until_the_new_chain_answers() {
   let mut streams = Streamed::default();
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
-  assert_eq!(page.context, Some(Context { read: None, window: Some(200_000), dollars: 0.0 }));
+  assert_eq!(page.context, Some(Context { read: None, window: Some(200_000), dollars: 0.5 }));
 }
 
 #[test]
