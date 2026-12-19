@@ -459,14 +459,14 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
               not waited
               and (
                 word in written
-                or (acted <= {"started", "ready", "done", "reply", "tell", "ran"} and seen.get(p) == module())
+                or (acted <= {"started", "ready", "done", "reply", "tell", "ran", "wait"} and seen.get(p) == module())
               )
             )
           )
           written.append(word)
           if broke and "ready" not in acted and get(p)[6]:
             close(a[3], p)
-          elif not barren[p] // 3 and (broke or waited or "tell" in acted or p not in held.values()):
+          elif not barren[p] // 3 and (broke or waited or "tell" in acted or not (barren[p] or p in held.values())):
             due.add(p)
         match a:
           case ("jump", leap, _, _, list(out), str()):
@@ -514,7 +514,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           running.discard(rid) if a[0] == "started" else running.add(rid)
           if a[0] == "wants" and not over(r[4]):
             awaited[r[4]] = rid
-            did[rid].add("wants")
+            get(r[4])[0] == "wait" or did[rid].add("wants")
         elif a[0] == "done":
           running.discard(a[1])
           for fold in (awaited, did):

@@ -1521,7 +1521,7 @@ async def test_at_the_advance_of_the_next_rung_the_chain_runs_that_text() -> Non
   runs = said(log, "run")
   assert [a[4] for a in runs] == [f"{first}_told", first, f"{second}_told", second]
   assert not runs[2][5].startswith(runs[0][5])
-  _, log, root = born("pass", "pass", "pass", "close(1)")
+  _, log, root = born("pass", "close(1)")
   one = engine.prompt(int, "count", on=root)
   for _ in range(8):
     await settle()
@@ -1701,12 +1701,14 @@ async def test_a_statement_that_the_model_of_a_rung_writes_runs_after_the_told_r
 
 
 async def test_a_step_is_barren_when_it_raises_makes_nothing_or_repeats_a_word() -> None:
-  """A step is barren when it raises, when it made no act, closed no prompt, changed no name of the module of its chain and no act that it awaited ended, as a step that only passes or debugs, and when it repeats a word that its thread wrote since the last fact that made the thread due and no act that it awaited ended."""
-  for word in ("raise ValueError('x')", "1/0", "The answer.", "close('a')", "pass", "debug(t'{1}')"):
+  """A step is barren when it raises, when it made no act but waits, closed no prompt, changed no name of the module of its chain and no act but a wait that it awaited ended, as a step that only passes, debugs or waits, and when it repeats a word that its thread wrote since the last fact that made the thread due and no act that it awaited ended."""
+  for word in ("raise ValueError('x')", "1/0", "The answer.", "close('a')", "debug(t'{1}')"):
     assert await looped(word) == (3, 3, False), word
-  for word in ("prompt(None, 'working', to=OPERATOR)", "x = read('a.txt')", "x = clock()"):
-    assert await looped(word) == (4, 4, False), word
-  assert await looped("x = 1") == (4, 3, False)
+  assert await looped("pass") == (1, 1, False)
+  for word in ("prompt(None, 'working', to=OPERATOR)", "x = clock()"):
+    assert await looped(word) == (2, 2, False), word
+  assert await looped("x = read('a.txt')") == (4, 4, False)
+  assert await looped("x = 1") == (2, 1, False)
   steps = (
     "s1 = 'a'\ndebug(t'{s1}')",
     "s2 = s1 + 'b'\ndebug(t'{s2}')",
@@ -1719,26 +1721,31 @@ async def test_a_step_is_barren_when_it_raises_makes_nothing_or_repeats_a_word()
   for _ in range(8):
     await settle()
   assert (engine.peek(one), said(log, "pause")) == (4, [])
-  _, log, root = born("b = bash('ls')\nawait b", "await b", "await b\n1", "await b\n2", "await b\n3")
+  _, log, root = born("b = bash('ls')", "await wait(60, b)")
   one = engine.prompt(int, "count", on=root)
   for _ in range(12):
     await settle()
-  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (4, False, [])
+  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (2, False, [])
+  _, log, root = born("b = bash('ls')\nawait b", "await b")
+  one = engine.prompt(int, "count", on=root)
+  for _ in range(12):
+    await settle()
+  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (2, False, [])
 
 
 async def test_the_third_barren_step_in_a_row_rests_the_thread_until_a_fact_makes_it_due() -> None:
-  """The third barren step in a row rests the thread with no pause until a fact makes it due, as a message of a person does; so a loop of one word, two words in turn that each only debug and a loop of passes while a grant tells its ledger end at the third step, and two words in turn that each read a file end at the fifth, while a loop whose each step awaits an act that ends has no bound here: the time of each act bounds it, and a grant bounds its spend."""
-  assert await looped("('a', 1)") == (3, 3, False)
+  """The third barren step in a row rests the thread with no pause until a fact makes it due, as a message of a person does, and a barren step that raised nothing and told nothing rests it at once; so a loop of passes, a loop of one word that tells nothing and a loop of waits end at their first barren step, two words in turn that each only debug end at the third step, and two words in turn that each read a file end at the fifth, while a loop whose each step awaits an act that ends, but a wait, has no bound here: the time of each act bounds it, and a grant bounds its spend."""
+  assert await looped("('a', 1)") == (1, 1, False)
   assert await looped("debug(t'a')", "debug(t'b')") == (3, 3, False)
   assert await looped("x = read('a.txt')", "y = read('a.txt')") == (5, 5, False)
   assert await looped("await bash('ls')") == (13, 0, False)
-  sand, log, root = granting("g = grant(usd=1000)\nx = bash('slow')", *["pass"] * 6, auto=False)
+  sand, log, root = granting("g = grant(usd=1000)\nx = bash('slow')", "pass", auto=False)
   one = engine.prompt(int, "count", on=root)
   await settle()
   sand.exits(said(log, "bash")[0][1], 0)
   for _ in range(8):
     await settle()
-  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (4, False, [])
+  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (2, False, [])
   _, log, root = granting("await wait(600, __name__)", "pass", "pass", auto=False)
   one = engine.prompt(int, "count", on=root)
   await settle()
@@ -1941,15 +1948,15 @@ async def test_a_thread_is_due_when_it_is_made_at_a_wake_that_covers_it_and_at_a
   for _ in range(6):
     await settle()
   assert (len(said(log, "reply")), engine.paused(one)) == (2, False)
-  _, log, root = born(*["pass"] * 6, auto=False)
+  _, log, root = born("pass", "pass", auto=False)
   one = engine.prompt(int, "count", on=root)
   for _ in range(6):
     await settle()
-  assert (len(said(log, "reply")), engine.paused(one)) == (3, False)
+  assert (len(said(log, "reply")), engine.paused(one)) == (1, False)
   engine.wake(one)
   for _ in range(6):
     await settle()
-  assert (len(said(log, "reply")), engine.paused(one)) == (6, False)
+  assert (len(said(log, "reply")), engine.paused(one)) == (2, False)
 
 
 async def test_an_open_act_of_a_thread_is_an_act_that_the_outside_started_or_a_prompt_or_a_rung() -> None:
@@ -1967,13 +1974,13 @@ async def test_an_open_act_of_a_thread_is_an_act_that_the_outside_started_or_a_p
     for _ in range(6):
       await settle()
     assert (word, len(said(log, "reply")), engine.peek(one, ...)) == (word, 1, ...)
-  _, log, root = granting("g = grant(usd=1000)\nc = chain('side')", "pass", "pass", "pass", "close(1)", auto=False)
+  _, log, root = granting("g = grant(usd=1000)\nc = chain('side')", "pass", auto=False)
   one = engine.prompt(int, "count", on=root)
   for _ in range(8):
     await settle()
   ceiling = said(log, "grant")[0][1]
   assert (len(said(log, "reply")), engine.paused(one), engine.over(ceiling), said(log, "pause")) == (
-    4,
+    2,
     False,
     False,
     [],
@@ -2145,7 +2152,7 @@ async def asked_again_after_it_awaited() -> None:
 
 
 async def test_when_a_step_ends_its_thread_is_due_again_at_once_or_rests_on_its_open_acts() -> None:
-  """When a step ends and its thread is open, the thread is due again at once when a paragraph was told for it since the advance of the step, as what a read, a write, a cd or a debug of the step shows and the end of an act of the thread that the step did not await and that ended while the step was not over, also one that a part of its word made while its model wrote, when an act that the step awaited ended, when the step raised, and when it leaves no act of the thread open; in each other case the thread rests on its open acts until a fact makes it due, so a step that reads a file while a command of its thread runs is asked again at once, and a pass there rests."""
+  """When a step ends and its thread is open, the thread is due again at once when a paragraph was told for it since the advance of the step, as what a read, a write, a cd or a debug of the step shows and the end of an act of the thread that the step did not await and that ended while the step was not over, also one that a part of its word made while its model wrote, when an act that the step awaited ended, when the step raised, and when it is not barren and leaves no act of the thread open; in each other case the thread rests until a fact makes it due, so a step that reads a file while a command of its thread runs is asked again at once, and a pass rests, since nothing new came for its thread."""
   for shows in ("read('a.txt')", "write(Text('b.txt', 'b'))", "cd('.')", "debug(t'{1}')", "raise ValueError('x')"):
     _, log, root = born(f"x = bash('slow')\n{shows}", "pass", "pass", auto=False)
     one = engine.prompt(int, "count", on=root)
@@ -2300,12 +2307,12 @@ async def test_the_chain_holds_the_state_of_the_rule_of_the_thread_as_a_fold_who
     return read[0]
 
   assert await work(2) == await work(12)
-  sand, log, root = born("pass", "pass", "pass", "close(1)", auto=False)
+  sand, log, root = born("pass", auto=False)
   one = engine.prompt(int, "count", on=root)
   for _ in range(6):
     await settle()
   asked = [(a[1], a[2]) for a in said(log, "reply")]
-  assert (len(asked), engine.paused(one)) == (3, False)
+  assert (len(asked), engine.paused(one)) == (1, False)
   record = plain(sand.record)
   fork = await chained("fork", root)
   assert [a for a in said(log, "reply") if a[3] == fork] == []
@@ -2315,12 +2322,12 @@ async def test_the_chain_holds_the_state_of_the_rule_of_the_thread_as_a_fold_who
   assert ([(a[1], a[2]) for a in said(again, "reply")], engine.paused(one)) == (asked, False)
   engine.prompt(None, "go on", on=one)
   assert await one == 1
-  assert len(said(again, "reply")) == 4
+  assert len(said(again, "reply")) == 2
 
 
 async def test_an_act_of_a_step_is_each_question_that_it_made_and_each_control_that_it_said() -> None:
   """An act of a step is each question that the step made but its reply and each control that it said, on its chain or on another, as a message to a worker on another chain, whether its model still wrote the word or the word ran, and an act that was over before the await is no end."""
-  assert await looped("x = clock()") == (4, 4, False)
+  assert await looped("x = clock()") == (2, 2, False)
   sand, log, root = born(auto=False)
   side = engine.chain("w", on=root)
   await settle()
@@ -2335,20 +2342,19 @@ async def test_an_act_of_a_step_is_each_question_that_it_made_and_each_control_t
   assert (engine.paused(lead), said(log, "pause"), engine.peek(lead, ...)) == (False, [], 1)
   sand, log, root = born(auto=False)
   one = engine.prompt(int, "count", on=root)
-  for n in range(3):
-    await settle()
-    step, reply = said(log, "rung")[-1][1], said(log, "reply")[-1][1]
-    wrote(step, f"{n}\n", 0)
-    await settle()
-    world_says("done", reply, ("assistant", f"{n}", (0, 0, 0, 0, 0.0), None))
+  await settle()
+  step, reply = said(log, "rung")[-1][1], said(log, "reply")[-1][1]
+  wrote(step, "0\n", 0)
+  await settle()
+  world_says("done", reply, ("assistant", "0", (0, 0, 0, 0, 0.0), None))
   for _ in range(4):
     await settle()
-  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (3, False, [])
-  _, log, root = born("b = bash('ls')\nawait b", "await b", "await b\n1", "await b\n2", "await b\n3")
+  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (1, False, [])
+  _, log, root = born("b = bash('ls')\nawait b", "await b")
   one = engine.prompt(int, "count", on=root)
   for _ in range(12):
     await settle()
-  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (4, False, [])
+  assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (2, False, [])
 
 
 async def test_the_ear_of_a_chain_that_raises_refuses_the_act_it_heard_and_hears_on() -> None:

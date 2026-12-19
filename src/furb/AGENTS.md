@@ -135,7 +135,8 @@ meanings. The entry of such a name here gives only its form in the engine.
   on it, the end of an act of it that no word awaits, or the answer of a question on it; the chain makes one rung of
   a due thread, and asks it one reply.
 - barren: a step that raises, that makes nothing and changes no name of its module, or that repeats a word of its
-  thread; the third in a row rests its thread until a fact makes it due.
+  thread; the third in a row rests its thread until a fact makes it due, and one
+  that raises nothing and tells nothing rests it at once.
 - thread: a prompt and the prompts on it, in order, each of which names the one before it as its on; a prompt of
   None on a thread that is open is a notice of it, and any other prompt on it is a question, as a message of a
   person that waits for its answer: its own rung answers it in steps, the thread goes on after the answer, and no
