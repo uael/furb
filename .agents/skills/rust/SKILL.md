@@ -1,6 +1,6 @@
 ---
 name: rust
-description: The bar of the Rust of furb. The rules that each Rust file meets, each with a sample, and the lints that hold them. Read it before you write, change or review a Rust file.
+description: "Use before you write, change or review furb Rust."
 ---
 
 # The Rust of furb

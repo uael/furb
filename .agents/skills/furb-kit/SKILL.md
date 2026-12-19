@@ -1,6 +1,6 @@
 ---
 name: furb-kit
-description: How to make and use a kit of furb, a skill with code, and extend(), which writes a kit of the project or of the session. Use it when a word should outlive its chain, as a helper, a list with a view, or a door to a tool.
+description: "Use when you make or use a kit, or a word must outlive its chain, such as a helper, view or tool door."
 metadata:
   furb-word: furb-kit.py
   furb-interface: furb-kit.pyi

@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Choose the proportional checks for a change of furb, read a failure, and send a proof that needs a real model or another system to the place that owns it.
+description: "Use to choose the checks of a furb change, read a failure, or route a proof that needs a real model or system."
 license: Adapted from the skill openclaw-testing of openclaw at 9a75b9b, under the terms in LICENSE.txt
 ---
 

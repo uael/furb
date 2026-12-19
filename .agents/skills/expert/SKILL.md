@@ -1,6 +1,6 @@
 ---
 name: expert
-description: The skills that each task of furb runs, and the rules of furb that win over them. Run it before you design or write, and before you review a design note or a diff.
+description: "Use before you design, write or review furb code or a design note."
 ---
 
 # Work as an expert

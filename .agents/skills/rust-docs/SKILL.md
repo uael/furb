@@ -1,6 +1,6 @@
 ---
 name: rust-docs
-description: How to write the docs that people read for a Rust crate, such as its rustdoc, its README and its guides. Read it before you write or review such a text.
+description: "Use before you write or review the docs of a Rust crate, such as rustdoc, README or guides."
 ---
 
 # Docs that people read

@@ -1,6 +1,6 @@
 ---
 name: furb
-description: What furb is and how to drive it from its command line, with a short introduction to kits. Use it when a chain works with furb itself; furb-kit says how to make a kit, and furb-develop how to work on the code of furb.
+description: "Use when a chain works with furb itself, its command line or kits."
 ---
 
 # furb

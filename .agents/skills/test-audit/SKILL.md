@@ -1,6 +1,6 @@
 ---
 name: test-audit
-description: "Use whenever you write, change, review, or sweep tests of furb. The gate for a new test, and the audit of tests that restate the source, repeat a stronger proof, tie a behavior to its implementation, or keep a seam alive that only a test uses."
+description: "Use when you write, review or sweep furb tests: gate a new test, audit tests that repeat a proof, tie to the source or keep a test-only seam."
 license: Adapted from the skill test-audit of openclaw at 9a75b9b, under the terms in LICENSE.txt
 ---
 
