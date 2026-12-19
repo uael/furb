@@ -6,6 +6,7 @@
 //! thread that the operator reads and the input, with its target and its history, so each client
 //! maps the same state.
 
+mod attention;
 mod changes;
 mod complete;
 mod context;
@@ -41,6 +42,7 @@ use furb_wire::{
   protocol::{Card, Verb},
 };
 
+pub use attention::{Attention, LONG, Notice};
 pub use changes::{Review, Seen};
 pub use complete::{Completed, Completes, Completion, Kind, Offer, mentioned};
 pub use context::{Content, Parts, Split};
@@ -151,6 +153,11 @@ pub struct Client {
   /// When each card last began to call its operator, on the clock of the loaders: a question or a
   /// failure for him, or an end that he did not read. A client draws a pulse on the card there.
   pub called: HashMap<Key, Duration>,
+  /// Whether the terminal of the client lost the focus, so what needs the operator goes to the
+  /// desktop.
+  pub away: bool,
+  /// What [`Client::attention`] told last.
+  attended: attention::Attended,
   pub outgoing: VecDeque<Outgoing>,
   /// The actor that the operator chose last, for its target.
   pub chosen: Option<Chosen>,

@@ -129,6 +129,8 @@ struct Window {
   wheel: Option<(isize, (u16, u16))>,
   /// What asks each machine a verb, in the order of the machines.
   askers: Vec<Asker>,
+  /// The title of the terminal, which counts what needs the operator.
+  title: String,
   /// The box of the diff of the review of the changes, which the keys of a page scroll.
   scroll: ScrollBox,
   /// The diff of the review, whose changes the keys of a change scroll to.
@@ -161,8 +163,8 @@ enum Input {
   Mouse(MouseEvent),
   /// A text that he selected with the pointer, which the window copies.
   Selected(String),
-  /// The terminal took the focus again.
-  Focused,
+  /// The terminal took the focus, or lost it.
+  Focus(bool),
   Resized(u16, u16),
   /// The new text of the editor.
   Edited(String),
@@ -302,6 +304,7 @@ fn windowed(app: &App, machines: &[Machine], options: Options, reloads: Sender<(
     moves: None,
     wheel: None,
     askers: Vec::new(),
+    title: String::new(),
     scroll,
     diff,
     pages,
@@ -861,7 +864,15 @@ impl Window {
       }
       Input::Mouse(event) => self.mouse(app, event),
       Input::Selected(text) => self.selected(app, &text),
-      Input::Focused => self.tell(app, |model| model.client.focused()),
+      Input::Focus(focused) => {
+        self.tell(app, |model| {
+          model.client.away = !focused;
+          if focused {
+            model.client.focused();
+          }
+        });
+        self.attend(app);
+      }
       Input::Resized(width, height) => self.tell(app, |model| model.resized((width, height))),
       Input::Edited(text) => self.edited(app, text),
       Input::Moved => {
@@ -980,11 +991,7 @@ impl Window {
       hand.send(cx.app(), Input::Selected(text.to_owned()));
     });
     let hand = self.hand.clone();
-    app.on_terminal_focus(move |cx, focused| {
-      if focused {
-        hand.send(cx.app(), Input::Focused);
-      }
-    });
+    app.on_terminal_focus(move |cx, focused| hand.send(cx.app(), Input::Focus(focused)));
     let hand = self.hand.clone();
     app.on_resize(move |cx, width, height| hand.send(cx.app(), Input::Resized(width, height)));
     let hand = self.hand.clone();
@@ -1172,6 +1179,27 @@ impl Window {
     if changed {
       self.rest(app);
       self.keep(app);
+      self.attend(app);
+    }
+  }
+
+  /// The title of the terminal counts the cards that need the operator, and each card that comes
+  /// to need him while the terminal has no focus goes to the desktop as a notice.
+  fn attend(&mut self, app: &App) {
+    let attention = self.screen.model.client.attention();
+    let title = match attention.count {
+      0 => "furb".to_owned(),
+      count => format!("({count}) furb"),
+    };
+    if title != self.title {
+      app.set_title(&title);
+      self.title = title;
+    }
+    for notice in attention.notices {
+      // A terminal that cannot show a notice shows none of the others either.
+      if !app.notify(&notice.title, Some(&format!("furb · {}", notice.why))) {
+        break;
+      }
     }
   }
 
