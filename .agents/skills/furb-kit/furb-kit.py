@@ -1,6 +1,4 @@
-import json
-
-from furb.engine import HIDDEN, ROOT, Refused, Text, module, program, read, say, transcript, write
+from furb.engine import HIDDEN, ROOT, Refused, Text, json, module, program, read, say, transcript, write
 
 
 def enabled() -> list[str]:

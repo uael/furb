@@ -419,6 +419,8 @@ async def test_every_name_that_the_file_defines_is_in_the_globals_of_a_chain() -
   """Every name that the file defines is in the globals of a chain."""
   _, _, root = born()
   assert defined(Path(furb.python.__file__).read_text(encoding="utf-8")) <= set(engine.module(root))
+  word = "async def count():\n  return json.loads('42')\nclose(await asyncio.gather(count()))"
+  assert await engine.rung(word, on=root) == [42]
 
 
 async def test_a_chain_holds_whole_every_act_made_on_the_chain() -> None:

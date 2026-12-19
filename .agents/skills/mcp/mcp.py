@@ -1,5 +1,3 @@
-import json
-
 from furb.engine import (
   HEAD,
   Act,
@@ -10,6 +8,7 @@ from furb.engine import (
   answer,
   controlled,
   covers,
+  json,
   module,
   opened,
   over,

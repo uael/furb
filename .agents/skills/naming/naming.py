@@ -1,5 +1,3 @@
-import json
-
 from furb.engine import (
   HIDDEN,
   OPERATOR,
@@ -9,6 +7,7 @@ from furb.engine import (
   cancel,
   chain,
   controlled,
+  json,
   operated,
   over,
   peek,
