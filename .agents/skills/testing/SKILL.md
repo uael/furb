@@ -11,12 +11,12 @@ Run more, or run again, only for a new change, a failure, or a risk that stays o
 mirrors a change of the implementation that can be undone at low cost; use the `test-audit` skill when you write or
 review a test.
 
-`AGENTS.md` gives every command, and says what each one runs. Read it first. `.github/workflows/gates.yml` says what
+`docs/develop.md` gives every command, and says what each one runs. Read it first. `.github/workflows/gates.yml` says what
 CI runs, and on which systems.
 
 ## Select the proof
 
-Each gate runs locally. `uv run` builds the crate again after a change of it, as `AGENTS.md` says under Commands.
+Each gate runs locally. `uv run` builds the crate again after a change of it, as `docs/develop.md` says under Commands.
 
 | Change | Start with |
 | --- | --- |

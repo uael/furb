@@ -13,7 +13,7 @@ tests.
 
 ## The suites of furb
 
-`AGENTS.md` gives the laws of each suite. Read it first, and read `src/furb/AGENTS.md` for the laws of the engine.
+`docs/develop.md` gives the laws of each suite. Read it first, and read `src/furb/AGENTS.md` for the laws of the engine.
 
 - The contract suite, `tests/`, holds one test for each sentence of `src/furb/engine.pyi`, and the suite of each
   kit, `.agents/skills/<name>/test/`, does the same for its contract. `tests/test_hygiene.py` holds each suite to
@@ -139,7 +139,7 @@ turn a candidate you are not sure of into a cleanup to raise a count.
 
 ## Validation
 
-The commands are in `AGENTS.md`, and the `testing` skill says which one proves which change.
+The commands are in `docs/develop.md`, and the `testing` skill says which one proves which change.
 
 1. Run the tests of the owner and of its siblings: `uv run pytest -q <path> --no-cov`, `cargo test <filter>`, or
    `bun run test <filter>`.

@@ -17,7 +17,7 @@ means in furb.
 - For a refactor: the rules of Fowler, `refactoring`.
 - For the front end: the commands `critique`, `distill`, `audit` and `polish` of `impeccable`, with `opentui` and
   `frontend-design`.
-- To write a test: `tdd`, below the suite of `AGENTS.md` and the skills `testing` and `test-audit`.
+- To write a test: `tdd`, below the suite of `docs/develop.md` and the skills `testing` and `test-audit`.
 
 The rules below win over each of these skills, and `AGENTS.md` wins where it says more. A review reads a design note
 as the diff that it will make, and gives one report: the axes and the smells of `code-review` give findings in it as

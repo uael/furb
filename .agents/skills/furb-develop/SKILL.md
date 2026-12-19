@@ -6,7 +6,7 @@ description: "A part of the skill furb. Work on furb from a session of furb: bui
 # Work on furb from furb
 
 A chain that changes furb works in a worktree of the clone, never in the checkout that the window of the owner
-runs. The `AGENTS.md` of the tree says each command and each gate, and the skill `rust` holds before a change of a
+runs. `docs/develop.md` of the tree says each command and each gate, and the skill `rust` holds before a change of a
 Rust file.
 
 ## Build
@@ -47,7 +47,7 @@ The daemon follows its own program: once a build replaced it, it starts that bui
 starts none. The handover waits only for the commands that a life ran at the ask, and for none of the life that
 asked the build; a command that starts later ends as interrupted, and its model runs it again. A program that asks
 while one waits takes its place, so one handover runs at a time and the newest build alone moves in. Each life opens again at its tip, then crosses to the engine of the new build before
-any word runs, as `AGENTS.md` says: each chain reads the lines of the engine that differ. The window keeps its
+any word runs, as `docs/architecture.md` says: each chain reads the lines of the engine that differ. The window keeps its
 thread, its place and its draft, and a notice names the build that it runs.
 
 ## Check the window

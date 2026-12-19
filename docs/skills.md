@@ -298,7 +298,7 @@ prompt on the chain with no `to` goes to the new actor. The note that a model
 limit tells a chain names the same two calls.
 
 An official kit also has a contract, `<name>.pyi`, whose laws its suite in `test/` holds, as [the hygiene
-laws](../AGENTS.md#the-hygiene-laws) say, and an ear of the World in `src/world/<name>.rs` when it reads the disk or
+laws](develop.md#the-hygiene-laws) say, and an ear of the World in `src/world/<name>.rs` when it reads the disk or
 the network, as `skills` and `compaction` do. The search and the fetch of `web` are questions of the World, which the provider and the process of the kit answer, and the client of `mcp` is the process of its kit.
 
 Turn on only the kits that you trust. A word runs in the sandbox of monty with the engine of the crate, and with

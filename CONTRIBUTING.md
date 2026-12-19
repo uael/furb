@@ -4,9 +4,10 @@ Thank you for your interest in furb. This guide is for each person who wants to 
 defect, to add a feature, or to make a document clearer. It tells you what to install, how to set up a clone, how a
 word runs, where each part lives, which gates to run, and how a pull request lands.
 
-[`AGENTS.md`](AGENTS.md) holds the full rules of the repository: the map of its parts, the contract, the meanings of
-the words, the suite, the hygiene laws, every command, and the rules of prose. This guide gives you the start. When
-the two do not agree, `AGENTS.md` is right, and this guide must change.
+[`AGENTS.md`](AGENTS.md) holds the rules of the repository: the contract, the meanings of the words and the rules of
+prose. [`docs/architecture.md`](docs/architecture.md) is the map of its parts, and [`docs/develop.md`](docs/develop.md)
+holds the suite, the hygiene laws and every command. This guide gives you the start. When it and those files do not
+agree, they are right, and this guide must change.
 
 To report a defect or to ask for a feature, open an issue with its form. A small fix needs no issue first. For a
 large change, open an issue first, so we can agree on its shape before you do the work.
@@ -39,7 +40,7 @@ The first `uv sync` builds the crate, and it takes some minutes. After that, `uv
 touches.
 
 To work on a second branch beside this clone, make its worktree with `cargo xtask tree new <path> <branch>`, which
-[`AGENTS.md`](AGENTS.md#commands) says. It takes an existing branch too, and its first build is warm.
+[`docs/develop.md`](docs/develop.md#commands) says. It takes an existing branch too, and its first build is warm.
 
 ## How a word runs
 
@@ -275,12 +276,14 @@ Write all prose in Simplified Technical English, with no em dash and no en dash,
 4. When the checks are green and the review agrees, the pull request merges as one squash commit on `main`, with its
    title as the message.
 5. release-please keeps a pull request of the next release open on `main`, and writes [`CHANGELOG.md`](CHANGELOG.md)
-   from the titles. [`AGENTS.md`](AGENTS.md#commands) says how a release raises the version and where it publishes each
+   from the titles. [`docs/develop.md`](docs/develop.md#commands) says how a release raises the version and where it publishes each
    package.
 
 ## Where to read next
 
-- [`AGENTS.md`](AGENTS.md): every rule and every command of the repository.
+- [`AGENTS.md`](AGENTS.md): the rules of the repository.
+- [`docs/architecture.md`](docs/architecture.md): what each part is and what it holds.
+- [`docs/develop.md`](docs/develop.md): the suite, the hygiene laws and every command.
 - [`src/furb/AGENTS.md`](src/furb/AGENTS.md): the technical names of the engine.
 - [The window](#the-window): what the window does today, and its keys.
 - [`crates/typescript/README.md`](crates/typescript/README.md): the TypeScript API.
