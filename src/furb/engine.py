@@ -182,7 +182,7 @@ def close(value: object, id=""):
     and get(x)[0] in ("bash", "prompt")
     and not (over(x) or any(covers(c, x) for c in transcript(x, "cancel") + transcript(x, "close")))
   ]
-  if left and (under(who, id) or any(under(who, x) for x in left)):
+  if left and question(("rung", who)):
     raise Refused(f"{id} runs {left}: answer, await or cancel each")
   [cancel(x) for x in left]
   control("close", "closed", id, value)

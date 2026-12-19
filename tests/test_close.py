@@ -194,10 +194,8 @@ async def test_a_close_in_the_wrong_shape_is_a_raise_of_its_step_which_is_barren
   assert await act == 4
 
 
-async def test_a_close_of_a_prompt_that_a_word_under_that_prompt_says_raises_refused_while_an_act_under_it_runs() -> (
-  None
-):
-  """A close of a prompt that a word under that prompt says raises Refused in that word while a command or a prompt under the prompt is not over and no cancel or close was said over it, and the refusal names each such act, so the prompt stays open and the word answers, awaits or cancels each."""
+async def test_a_close_of_a_prompt_that_a_word_says_raises_refused_while_an_act_under_it_runs() -> None:
+  """A close of a prompt that a word says raises Refused in that word while a command or a prompt under the prompt is not over and no cancel or close was said over it, and the refusal names each such act, so the prompt stays open and the word answers, awaits or cancels each, whether it runs under the prompt or not."""
   _, log, root = born("x = bash('slow')\nclose(1)", "cancel(x)\nclose(2)", auto=False)
   act = engine.prompt(int, "count", on=root)
   await settle()
@@ -205,6 +203,11 @@ async def test_a_close_of_a_prompt_that_a_word_under_that_prompt_says_raises_ref
   command = said(log, "bash")[0][1]
   assert str(engine.peek(first)) == f"{act} runs [{command!r}]: answer, await or cancel each"
   assert await act == 2 and isinstance(engine.peek(command), CancelledError)
+  _, _, root, act, _, command = await stalled()
+  other = engine.rung(f"close(3, {act!r})", on=engine.chain("other"))
+  await settle()
+  assert str(engine.peek(other)) == f"{act} runs [{command!r}]: answer, await or cancel each"
+  assert not engine.over(act) and not engine.over(command)
 
 
 async def test_a_wait_under_the_prompt_neither_refuses_its_close_nor_is_cancelled_by_it() -> None:
@@ -224,8 +227,8 @@ async def test_a_wait_under_the_prompt_neither_refuses_its_close_nor_is_cancelle
   assert await act == 2 and isinstance(engine.peek(step), CancelledError) and not engine.over(waiting)
 
 
-async def test_a_close_of_a_prompt_that_another_says_first_cancels_each_act_under_it() -> None:
-  """A close of a prompt that another says, the operator, an ear or a word that is not under the prompt, first cancels each command and each prompt under the prompt that is not over, so the transcript shows the cancel of each, and then ends the prompt."""
+async def test_a_close_of_a_prompt_that_the_operator_or_an_ear_says_first_cancels_each_act_under_it() -> None:
+  """A close of a prompt that the operator or an ear says first cancels each command and each prompt under the prompt that is not over, so the transcript shows the cancel of each, and then ends the prompt."""
   _, _, root, act, _, command = await stalled()
   engine.close(21, act)
   await settle()
@@ -242,7 +245,7 @@ async def test_a_close_of_a_prompt_that_another_says_first_cancels_each_act_unde
 
 
 async def test_for_a_close_a_question_on_a_prompt_is_under_that_prompt() -> None:
-  """For a close, a question on a prompt is under that prompt, with what is under that question, so a word cannot close a thread while a question on the thread waits for its answer, and a word of that question is a word under the thread."""
+  """For a close, a question on a prompt is under that prompt, with what is under that question, so a word cannot close a thread while a question on the thread waits for its answer."""
   first = "[x[1] for x in transcript(of='prompt') if x[5] == 'count'][0]"
   _, log, root = born("await wait(600, __name__)", f"close(1, {first})", "close('because')", "close(2)", auto=False)
   one = engine.prompt(int, "count", on=root)
