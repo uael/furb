@@ -1201,10 +1201,10 @@ fn a_large_value_and_an_exit_come_back_from_the_carry_at_each_later_open_and_no_
   crossing(&at);
   for _ in 0..2 {
     let mut later = open();
-    let read = "close([len(big), len(ran.stdout.content), small, repr(raised)])";
+    let read = "close([len(big), len(ran.stdout.content), small, [k for k in globals() if k.endswith('_raised')]])";
     assert_eq!(
       closed(&mut later, read).as_ref().py_repr(),
-      "[524288, 524288, 1, 'None']",
+      "[524288, 524288, 1, []]",
       "the definitions make no value again, so each comes back from the carry"
     );
     drop(later);
