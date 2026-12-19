@@ -932,16 +932,14 @@ impl Model {
   /// offers no model of Codex, else its rows alone.
   pub(crate) fn login(&mut self) {
     let offered = self.client.machines.get(self.client.target().machine());
-    let models = offered.and_then(|told| told.models.as_ref()).into_iter().flatten();
-    let codex =
-      models.map(|one| one.name.split_once(':').map(|one| one.0)).any(|one| one == Some("codex"));
+    let mut models = offered.and_then(|told| told.models.as_ref()).into_iter().flatten();
+    let codex = models.any(|one| one.name.starts_with("codex:"));
     self.sign_in_shown(if codex { Pick::SignIn } else { Pick::Models });
   }
 
   /// The part open again on the rows of the sign-in of Codex, which change as it goes, so no
   /// filter hides them, with its first row chosen: the page of the sign-in once the machine gives
   /// it, and never its cancel, which an enter would take.
-
   fn sign_in_shown(&mut self, of: Pick) {
     self.picker =
       Some(Picker { of, filter: String::new(), at: 0, effort: None, tab: String::new() });
