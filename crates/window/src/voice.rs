@@ -37,6 +37,10 @@ pub(crate) const STOPPED: Duration = Duration::from_secs(3);
 /// How long the repeats of the bar stop before the record ends: he let the bar go.
 pub(crate) const RELEASED: Duration = Duration::from_millis(200);
 
+/// The variable that names the program of the speech in the place of the one that the build
+/// carries.
+pub(crate) const LISTEN: &str = "FURB_LISTEN";
+
 /// The program of the speech that the build carries, `listen`, which is empty where it has none.
 const CARRIED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/listen"));
 

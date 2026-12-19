@@ -68,6 +68,7 @@ pub use machine::{Machine, Reach, Tailnet};
 use reload::RELOADED;
 pub use reload::{Seen, Stood};
 use screen::Screen;
+use voice::LISTEN;
 
 /// What a window stands on, beside its machines.
 #[derive(Debug, Clone)]
@@ -104,7 +105,8 @@ pub struct Options {
   /// once its daemon takes a dial. None looks for none.
   pub tailnet: Option<Tailnet>,
   /// The program that writes the voice of the operator as text while he holds the space bar, as
-  /// lines of JSON: none takes the one that the build carries, the speech of macOS.
+  /// lines of JSON: none takes the one that the build carries, the speech of macOS. The program
+  /// reads it from `FURB_LISTEN`.
   pub listen: Option<PathBuf>,
 }
 
@@ -132,7 +134,7 @@ impl Options {
     let program = env::current_exe().ok();
     let reloaded = env::var_os(RELOADED).is_some();
     let tailnet = Tailnet::here();
-    let listen = None;
+    let listen = env::var_os(LISTEN).map(PathBuf::from);
     Ok(Self {
       folder,
       home,
