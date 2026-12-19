@@ -249,7 +249,9 @@ meanings. The entry of such a name here gives only its form in the engine.
   on. That fact reloads the kit: each chain that has the kit plays the definitions of the new word, its
   imports, functions, classes, types and names in capitals, and each name of state that it assigns, as
   `name = globals().setdefault("name", value)`, so a new name takes its value, each name that the chain holds keeps its
-  value, and the life word does not run again. A kit whose word is blank plays no word: no turn of its file in
+  value, and the life word does not run again. Each chain then plays again the
+  definitions of each kit that the life enabled after it, in that order, so a later kit keeps each name that it binds
+  again. A kit whose word is blank plays no word: no turn of its file in
   a setup, and no rung on a chain.
 - made: the fact by which the store names in the record the build that made it, the digest of the engine and of the
   Kernel, the schema of the record, the release, and the texts of the engine and of the Kernel, which the store says

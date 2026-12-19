@@ -1019,6 +1019,33 @@ fn a_reload_plays_a_new_function_and_a_new_name_of_state_and_keeps_the_state_tha
 }
 
 #[test]
+fn a_reload_plays_again_each_kit_enabled_after_it_so_a_later_kit_keeps_each_name_that_it_binds_again()
+ {
+  let at = place("later");
+  let later = "def greeting():\n  return 'over'";
+  let over = Skill {
+    name: "over".to_owned(),
+    word: later.to_owned(),
+    life: String::new(),
+    root: false,
+    file: String::new(),
+  };
+  let first = format!("{NOTE}\n\ndef greeting():\n  return 'note'");
+  let newer = format!("{first}\n\nLIMIT = 2");
+  drop(lived(&at, vec![note(&first), over.clone()]));
+  let mut engine = lived(&at, vec![note(&newer), over]);
+  let expected = [format!("{first}\n\nnote()"), later.to_owned(), newer, later.to_owned()];
+  assert_eq!(words(&mut engine, &["chain1"]), expected.map(|word| ("chain1".to_owned(), word)));
+  let word = Some("write(Text('greeting.txt', greeting()))".to_owned());
+  engine.rung(verbs::Rung { word, on: Some("chain1".to_owned()), ..Default::default() }).unwrap();
+  assert_eq!(
+    fs::read_to_string(at.join("greeting.txt")).unwrap(),
+    "over",
+    "the later kit binds greeting again"
+  );
+}
+
+#[test]
 fn a_write_of_the_life_in_the_folder_of_a_skill_that_a_config_turns_on_reloads_it() {
   let at = place("rewrite");
   fs::write(at.join("note.txt"), "noted\n").unwrap();

@@ -929,7 +929,9 @@ pub fn enabled_by(a: &Fact) -> Option<Enabled> {
 /// runs already
 /// reloads it: each chain plays the definitions of its new word and each name of state that it
 /// lacks, so each name of
-/// state that it holds keeps its value, and its life word does not run again. The ear plays the
+/// state that it holds keeps its value, and its life word does not run again. Each chain then
+/// plays again the definitions of each kit that the life enabled after it, so a later kit keeps
+/// each name that it binds again. The ear plays the
 /// rungs from the fact alone, so a later life plays the same rungs
 /// where the journal says the fact again.
 pub fn played(given: Vec<Skill>, places: Places) -> Box<dyn Ear> {
@@ -1219,7 +1221,10 @@ impl Told {
   /// The kits that a fact turned on, played on each chain that has them. The root of a new
   /// record takes its setup from the engine, which crafts it from the standing, once the fact teach
   /// and each enable after it were heard: each chain then has what the setup of the root gives it.
-  /// Each enable is said before any rung plays. An enable that the journal says again plays
+  /// A kit whose word changed reloads: each chain that has it plays the definitions of its new
+  /// word, then those of each kit that the life enabled after it and that the chain has, in that
+  /// order, so a later kit keeps each name that it binds again. Each enable is said before any rung
+  /// plays. An enable that the journal says again plays
   /// nothing: the record holds each rung that it played, which the life plays again in its place,
   /// so the ear only takes again what each chain has.
   async fn played(&mut self, co: &mut Co, a: &Fact, new: Vec<Skill>) -> Result<(), Fault> {
@@ -1238,26 +1243,34 @@ impl Told {
       }
     }
     let again = a.by() == JOURNAL;
+    let (mut from, mut added) = (enabled.len(), Vec::new());
     for one in new {
-      let Some(two) = enabled.iter_mut().find(|two| two.name == one.name) else {
-        for chain in chains.iter_mut() {
-          let word = worded(&one, chain, *apart);
-          if !again {
-            ring(co, &chain.0, word).await?;
+      match enabled.iter_mut().enumerate().find(|(_, two)| two.name == one.name) {
+        Some((at, two)) => {
+          if two.word != one.word {
+            from = from.min(at);
           }
+          *two = one;
         }
-        enabled.push(one);
-        continue;
-      };
-      if two.word != one.word && !again {
-        let word = one.word(&reloads(&one.word), *apart);
-        for (chain, had) in chains.iter() {
-          if had.contains(&one.name) {
-            ring(co, chain, word.clone()).await?;
-          }
+        None => added.push(one),
+      }
+    }
+    if !again {
+      let later = enabled.get(from..).unwrap_or_default();
+      for (chain, had) in chains.iter() {
+        for one in later.iter().filter(|one| had.contains(&one.name)) {
+          ring(co, chain, one.word(&reloads(&one.word), *apart)).await?;
         }
       }
-      *two = one;
+    }
+    for one in added {
+      for chain in chains.iter_mut() {
+        let word = worded(&one, chain, *apart);
+        if !again {
+          ring(co, &chain.0, word).await?;
+        }
+      }
+      enabled.push(one);
     }
     Ok(())
   }

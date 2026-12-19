@@ -352,8 +352,9 @@ of a kit that a config turns on, as `extend()` does. The life enables it again w
 plays the definitions of that word: its imports, its functions, its classes, its types and its names in capitals, and
 each name of state that it assigns, as `queue: list = []`, in file order. So a function and a constant take their new
 value, a new name of state takes its first value, a name of state that the chain holds, such as `queue`, keeps its
-value, and the life word does not run again. A change of a file that no write of the life makes reaches the life at its
-next start. A host that gives no kits enables none.
+value, and the life word does not run again. Each chain then plays again the definitions of each kit that the life
+enabled after it, in that order, so a later kit keeps each name that it binds again. A change of a file that no write
+of the life makes reaches the life at its next start. A host that gives no kits enables none.
 
 Each thing that comes from the disk reaches a chain through a question that an ear of the World answers, and a later
 life gets the same answer from the record. So a replay is exact, and the World is asked nothing twice.
