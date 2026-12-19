@@ -488,8 +488,10 @@ def test_the_door_gives_the_catalog_of_the_crate(tmp_path: Path, monkeypatch: py
   claude = tmp_path / "claude"
   claude.write_text("#!/bin/sh\n")
   claude.chmod(0o755)
-  # The aliases of the claude command line come from the program itself, so a real one on PATH changes them.
+  # The aliases of the claude command line come from the program itself, so a real one changes them: on PATH, or in
+  # the settings of the project of the current directory, which a worktree shares with the checkout of its git.
   monkeypatch.setenv("FURB_CLAUDE_BIN", str(claude))
+  monkeypatch.chdir(tmp_path)
   assert _monty.levels() == ["off", "minimal", "low", "medium", "high", "xhigh", "max"]
   efforts = ["low", "medium", "high", "xhigh", "max"]
   haiku = {"name": "claude-cli:haiku", "efforts": efforts, "window": 200000, "images": True, "price": None}
