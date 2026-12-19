@@ -491,13 +491,21 @@ const PROCESSES: [(&str, &str); 2] = [
   ("mcp", include_str!("../.agents/skills/mcp/process.py")),
 ];
 
-/// The client of the protocol of a kit in Python, which the crate writes beside the copy of the
-/// process of an official kit in Python, so that process imports the `furb.skill` of the
-/// build that hosts it, whatever environment runs it.
+/// The client of the protocol of a kit in Python, which the World copies with [`client`] and puts
+/// on the `PYTHONPATH` of each process of a kit in Python, so that process imports the
+/// `furb.skill` of the build that hosts it, whatever environment runs it.
 pub(crate) const SDK: [(&str, &str); 2] = [
   ("furb/skill.py", include_str!("furb/skill.py")),
   ("furb/protocol.py", include_str!("furb/protocol.py")),
 ];
+
+/// The folder of the copy of [`SDK`], `words/furb/<digest>` in the config directory, which
+/// [`copy`] writes when it differs, or none when the directory takes no copy.
+pub(crate) fn client(places: &Places) -> Option<PathBuf> {
+  let copied = Some(copy("furb", &SDK, places)).filter(|one| !one.is_empty())?;
+  let file = files::placed(Path::new(""), &copied, places.home.as_deref()).ok()?;
+  Some(file.parent()?.parent()?.to_path_buf())
+}
 
 /// The name of each official kit, in the order a life runs them, and whether it plays by
 /// default.

@@ -18,9 +18,9 @@ use crate::{
   engine::ROOT,
   fact::Fact,
   skill::{
-    ACTS, CONFIG, DEFAULT, ENABLE, INTERFACE, MANIFEST, PROCESS, Places, SDK, SERVED as SCHEME,
-    Skill, WORD, copy, enabled, frontmatter, imports_furb, load, manifested, manifests, rooted,
-    served, shipped, turned_on, word,
+    ACTS, CONFIG, DEFAULT, ENABLE, INTERFACE, MANIFEST, PROCESS, Places, SERVED as SCHEME, Skill,
+    WORD, copy, enabled, frontmatter, imports_furb, load, manifested, manifests, rooted, served,
+    shipped, turned_on, word,
   },
   value::{Fault, Text, entry},
   world::{
@@ -439,9 +439,7 @@ pub(crate) fn kit(name: &str, program: Option<&str>, here: &Path, places: &Place
     Place::Folder(folder) => programmed(folder, &one.manifest)?,
     Place::Shipped(files) => {
       let text = files.iter().find(|two| two.0 == file)?.1;
-      let python = Path::new(&file).extension().is_some_and(|one| one == "py");
-      let sdk = if python { &SDK[..] } else { &[] };
-      let copied = copy(name, &[[(file.as_str(), text)].as_slice(), sdk].concat(), places);
+      let copied = copy(name, &[(file.as_str(), text)], places);
       let home = places.home.as_deref();
       (!copied.is_empty()).then(|| files::placed(Path::new(""), &copied, home).ok()).flatten()?
     }

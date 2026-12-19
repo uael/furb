@@ -238,3 +238,27 @@ fn a_process_that_ends_before_its_life_refuses_the_act_that_it_held_with_why() {
   assert!(no.contains(&why), "{no}");
   assert!(no.contains("The last lines of its stderr:\nboom"), "{no}");
 }
+
+/// A kit whose process speaks through the client `furb.skill`, from a module whose header names
+/// what it needs, so uv runs it in an environment of its own that holds no furb: it closes each
+/// act `note_add` with the text `added` and the first word of the act.
+const CLIENT: &str = r#"# /// script
+# requires-python = ">=3.12"
+# ///
+import asyncio
+from furb.skill import Skill
+async def main():
+  answers = {"note_add": lambda fact: f"added {fact[4]}"}
+  skill = await Skill.attach(kinds=[], answering=lambda welcome: answers)
+  await skill.closed
+asyncio.run(main())
+"#;
+
+#[test]
+fn a_process_of_python_imports_the_client_of_the_build_that_hosts_it_in_any_environment() {
+  let (at, folder) = place("client");
+  noted(&folder, CLIENT);
+  let mut engine = life(&at);
+  let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(got.as_ref().as_str(), Some("added milk"));
+}

@@ -23,8 +23,8 @@
 use std::{
   collections::{HashMap, VecDeque},
   env,
-  ffi::OsStr,
-  fs, io,
+  ffi::{OsStr, OsString},
+  fs, io, iter,
   path::{Path, PathBuf},
   process::{ExitStatus, Stdio},
   sync::Arc,
@@ -53,7 +53,7 @@ use crate::{
   ear::{Co, Ear, Next, ear, runtime, say},
   engine::ROOT,
   fact::Fact,
-  skill::{Places, enabled_by},
+  skill::{self, Places, enabled_by},
   value::{Fault, Object},
   wire::{outward, parsed},
   world::skills::kit,
@@ -223,7 +223,7 @@ impl Kits {
       say(co, Fact::says("started", a.about(), []));
       self.held.insert(a.about().to_owned(), one.name.clone());
       if one.running.is_none() {
-        let running = Self::started(&self.life, co, one);
+        let running = Self::started(&self.life, &self.places, co, one);
         one.running = Some(running);
       }
     }
@@ -248,15 +248,17 @@ impl Kits {
 
   /// The process of a kit of a life, started, or its process that ends at once with why it did not
   /// start.
-  fn started(life: &str, co: &mut Co<Worked>, played: &Played) -> Running {
+  fn started(life: &str, places: &Places, co: &mut Co<Worked>, played: &Played) -> Running {
     let Played { name, kit, .. } = played;
     let program = kit.as_ref().map(|one| one.program.clone()).unwrap_or_default();
+    let python = program.extension().is_some_and(|one| one == "py");
+    let client = python.then(|| skill::client(places)).flatten();
     let (stdin, lines) = mpsc::unbounded_channel();
     let (stop, stopped) = oneshot::channel();
     let (life, name, stopped) = (life.to_owned(), name.clone(), stopped.shared());
     let ending = stopped.clone();
     let work = stream::once(async move {
-      match spawned(&life, &name, &program)
+      match spawned(&life, &name, &program, client)
         .await
         .and_then(|child| Ok((runtime().map_err(Unborn::Start)?, child)))
       {
@@ -421,8 +423,14 @@ fn attached(line: &str) -> bool {
 /// its life, and its stdin and its stdout, which carry the frames: a module of Python whose header
 /// names what it needs, as PEP 723 says, runs on [`uv`], which makes that environment; another
 /// module of Python on [`python`]; a module of TypeScript or of JavaScript on bun; any other
-/// program as it stands.
-async fn spawned(life: &str, name: &str, program: &Path) -> Result<(Child, Group), Unstarted> {
+/// program as it stands. A module of Python finds the client of this build, the folder given,
+/// first on its [`PYTHONPATH`], so it imports `furb.skill` whatever environment runs it.
+async fn spawned(
+  life: &str,
+  name: &str,
+  program: &Path,
+  client: Option<PathBuf>,
+) -> Result<(Child, Group), Unstarted> {
   let runner: Option<(PathBuf, &[&str])> = match program.extension().and_then(OsStr::to_str) {
     Some(one) if SCRIPTS.contains(&one) => Some((PathBuf::from("bun"), &[])),
     Some("py") if headed(program) => Some((uv().await?, &["run", "--quiet", "--script"])),
@@ -430,6 +438,9 @@ async fn spawned(life: &str, name: &str, program: &Path) -> Result<(Child, Group
     _ => None,
   };
   let mut command = commanded(runner, program);
+  if let Some(client) = client {
+    command.env(PYTHONPATH, pythonpath(&client)?);
+  }
   command
     .current_dir(program.parent().unwrap_or(Path::new(".")))
     .env(LIFE, life)
@@ -448,6 +459,20 @@ enum Unstarted {
   Uv(#[from] uv::Error),
   #[error(transparent)]
   Unborn(#[from] Unborn),
+  #[error("did not start: {0}")]
+  PythonPath(#[from] env::JoinPathsError),
+}
+
+/// The variable of Python that names the folders where a module looks for an import before its
+/// environment.
+const PYTHONPATH: &str = "PYTHONPATH";
+
+/// The [`PYTHONPATH`] of a process of a kit in Python: the folder of the client of this build,
+/// then each folder that the one of the life names.
+fn pythonpath(client: &Path) -> Result<OsString, env::JoinPathsError> {
+  let named = env::var_os(PYTHONPATH).unwrap_or_default();
+  let folders = env::split_paths(&named).filter(|one| !one.as_os_str().is_empty());
+  env::join_paths(iter::once(client.to_path_buf()).chain(folders))
 }
 
 /// The variable of uv that keeps no cache. A project above the folder of a kit can say no-cache in
@@ -566,7 +591,7 @@ async fn tail(stderr: Option<ChildStderr>) -> VecDeque<String> {
 
 /// The Python that runs a module of a kit with no header: the one that [`PYTHON`] names, which the
 /// door of Python names as its own; else the one beside the program of this process, which the
-/// environment that installed furb holds, so the module imports `furb.skill`; else the one on PATH.
+/// environment that installed furb holds; else the one on PATH.
 fn python() -> PathBuf {
   let name = if cfg!(windows) { "python.exe" } else { "python3" };
   let named = env::var_os(PYTHON).filter(|one| !one.is_empty()).map(PathBuf::from);
