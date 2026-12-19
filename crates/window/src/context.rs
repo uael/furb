@@ -8,7 +8,7 @@
 
 use std::ops::Range;
 
-use furb::view::{Context, Portion, percent, share, tokens};
+use furb::view::{Context, Portion, Read, percent, share, tokens};
 use opentui::style::{Color, Span, Style};
 
 use furb_client::{Content, Fold, Split};
@@ -25,6 +25,9 @@ const KINDS: &str = "Kinds";
 const CACHE: &str = "Cache";
 const GAP: usize = 3;
 
+/// What the box says while no answer read the chain that it stands as now.
+const NONE: &str = "No answer yet";
+
 /// What a click on a target of the box does: it folds or opens the box, it shows the kinds or the
 /// cache, or it takes a part of the kinds, by its place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +35,14 @@ pub(crate) enum Boxing {
   Fold,
   Kinds(bool),
   Part(usize),
+}
+
+/// What the box counts of a chain: what its last answer read, or the tokens of its turns that the
+/// client counted while no answer read it, which the box marks with `≈`.
+#[derive(Clone, Copy)]
+enum Reading {
+  Told(Read),
+  Estimated(u64),
 }
 
 /// A part of what an answer read, or the room that it left: its name, its tokens and its color.
@@ -53,17 +64,21 @@ impl Model {
     // resolved threads stands.
     let inner = usize::from(self.list_width()) - 3;
     let (prose, muted) = (t.style(Role::Prose), t.style(Role::Muted));
-    let Some(context) = &opened.thread.context else {
-      // The box keeps its rows before the first answer, so nothing moves when it comes: the
-      // counts row says that none came, where the counts of the first answer will stand. Before
-      // the first page of a thread that he did not start it says nothing: its chain may have
-      // answered, which the page tells.
+    // The box keeps its rows before the first answer, so nothing moves when it comes: the counts
+    // row says that none came, where the counts of the first answer will stand. Before the first
+    // page of a thread that he did not start it says nothing: its chain may have answered, which
+    // the page tells. After a jump it says that the client counts the turns of the new chain.
+    let waits = |said: Option<&'static str>| {
       let free = [Kind { name: "Free", tokens: 1, color: t.border }];
-      let known = opened.thread.above.is_some() || opened.thread.started;
-      let said = known.then(|| run("No answer yet", muted));
+      let said = said.map(|said| run(said, muted));
       let head = row(inner, vec![run("Context", prose)], Vec::new());
-      return vec![head, bar(inner, &free, 1), row(inner, said.into_iter().collect(), Vec::new())];
+      vec![head, bar(inner, &free, 1), row(inner, said.into_iter().collect(), Vec::new())]
     };
+    let Some(context) = &opened.thread.context else {
+      let known = opened.thread.above.is_some() || opened.thread.started;
+      return waits(known.then_some(NONE));
+    };
+    let Some(reading) = self.reading(context) else { return waits(Some("Counting the turns…")) };
     let open = opened.unfolded.contains(&Fold::Context);
     let fold = if open { " ▾" } else { " ▸" };
     let mut head = vec![run("Context", prose), run(fold, muted)];
@@ -74,12 +89,14 @@ impl Model {
       let gap = run(" ".repeat(GAP), Style::new());
       head.extend([gap, tab(KINDS, kinds), run(" · ", muted), tab(CACHE, !kinds)]);
     }
-    let read = &context.read;
-    let whole = context.whole();
-    let used = context.window.map(|_| share(read.tokens, whole));
-    let mut rows =
-      vec![row(inner, head, vec![run(used.unwrap_or_else(|| tokens(read.tokens)), prose)])];
-    let kinds = self.kinds(context);
+    let (read, mark) = match reading {
+      Reading::Told(read) => (read.tokens, ""),
+      Reading::Estimated(read) => (read, "≈ "),
+    };
+    let whole = context.whole(read);
+    let used = context.window.map_or_else(|| tokens(read), |_| share(read, whole));
+    let mut rows = vec![row(inner, head, vec![run(format!("{mark}{used}"), prose)])];
+    let kinds = self.kinds(context, reading);
     rows.push(bar(inner, &kinds, whole));
     if open {
       rows.extend(kinds.iter().map(|kind| {
@@ -89,7 +106,12 @@ impl Model {
       }));
     }
     let of = context.window.map(|window| format!(" of {}", tokens(window))).unwrap_or_default();
-    let numbers = format!("{}{of} · {} cached", tokens(read.tokens), tokens(read.cached));
+    let numbers = match reading {
+      Reading::Told(read) => {
+        format!("{}{of} · {} cached", tokens(read.tokens), tokens(read.cached))
+      }
+      Reading::Estimated(read) => format!("{mark}{}{of} · {NONE}", tokens(read)),
+    };
     rows.push(row(
       inner,
       vec![run(numbers, muted)],
@@ -104,6 +126,7 @@ impl Model {
   pub(crate) fn context_hot(&self, at: usize) -> Vec<(Range<usize>, Boxing)> {
     let Some(opened) = self.client.thread.as_ref() else { return Vec::new() };
     let Some(context) = &opened.thread.context else { return Vec::new() };
+    let Some(reading) = self.reading(context) else { return Vec::new() };
     let inner = usize::from(self.list_width()) - 3;
     if !opened.unfolded.contains(&Fold::Context) {
       return vec![(1..1 + inner, Boxing::Fold)];
@@ -116,7 +139,9 @@ impl Model {
         vec![(fold, Boxing::Fold), (kinds, Boxing::Kinds(true)), (cache, Boxing::Kinds(false))]
       }
       _ if self.parted() => match at.checked_sub(2) {
-        Some(part) if part < self.kinds(context).len() => vec![(1..1 + inner, Boxing::Part(part))],
+        Some(part) if part < self.kinds(context, reading).len() => {
+          vec![(1..1 + inner, Boxing::Part(part))]
+        }
         _ => Vec::new(),
       },
       _ => Vec::new(),
@@ -199,8 +224,11 @@ impl Model {
   pub(crate) fn ring(&self) -> Option<String> {
     let context =
       self.client.thread.as_ref().filter(|_| !self.listed())?.thread.context.as_ref()?;
-    let read = context.read.tokens;
-    let Some(window) = context.window else { return Some(tokens(read)) };
+    let (read, mark) = match self.reading(context)? {
+      Reading::Told(read) => (read.tokens, ""),
+      Reading::Estimated(read) => (read, "≈ "),
+    };
+    let Some(window) = context.window else { return Some(format!("{mark}{}", tokens(read))) };
     let share = percent(read, window);
     // The glyph of the quarter nearest to the share: the default faces of the terminals hold no
     // ring that is half full.
@@ -210,7 +238,7 @@ impl Model {
       50..88 => '◕',
       _ => '●',
     };
-    Some(format!("{ring} {share}%"))
+    Some(format!("{ring} {mark}{share}%"))
   }
 
   /// The ring taken: the list shows, with each part of the box of the context.
@@ -244,12 +272,32 @@ impl Model {
     self.client.split = Split::Kinds;
   }
 
-  /// The parts of what the last answer read, in the order of the bar, each with its name and its
-  /// color: its kinds of content once the client parted its turns, else what came from the cache.
-  fn kinds(&self, context: &Context) -> Vec<Kind> {
+  /// What the box counts of the chain of the open thread: what its last answer read, or, while no
+  /// answer read the chain that it stands as now, its turns that the client counted, and none
+  /// until it counted them.
+  fn reading(&self, context: &Context) -> Option<Reading> {
+    if let Some(read) = context.read {
+      return Some(Reading::Told(read));
+    }
+    let parts =
+      self.client.thread.as_ref()?.thread.parts.as_ref().filter(|one| one.read.is_none())?;
+    Some(Reading::Estimated(parts.kinds.iter().map(|one| one.1).sum()))
+  }
+
+  /// The parts of what the chain reads, in the order of the bar, each with its name and its color:
+  /// its kinds of content once the client parted its turns, else what came from the cache.
+  fn kinds(&self, context: &Context, reading: Reading) -> Vec<Kind> {
     let t = &self.tokens;
-    let [purple, rose, gold] = t.hues;
     let parts = self.client.thread.as_ref().and_then(|one| one.thread.parts.as_ref());
+    let tokens = match reading {
+      Reading::Told(read) => read.tokens,
+      Reading::Estimated(read) => read,
+    };
+    let free = context.window.map(|window| Kind {
+      name: "Free",
+      tokens: window.saturating_sub(tokens),
+      color: t.border,
+    });
     if let Some(parts) =
       parts.filter(|one| self.client.split == Split::Kinds && !one.kinds.is_empty())
     {
@@ -258,32 +306,33 @@ impl Model {
         tokens,
         color: self.kind_color(content),
       };
-      let mut kinds: Vec<Kind> = parts.kinds.iter().map(kind).collect();
-      let free = context.window.map(|window| window.saturating_sub(context.read.tokens));
-      kinds.extend(free.map(|tokens| Kind { name: "Free", tokens, color: t.border }));
-      return kinds;
+      return parts.kinds.iter().map(kind).chain(free).collect();
     }
     // The view of the kinds shows kinds alone: until the machine parts the turns, the read stands
     // as one part that says so, and never as the parts of the cache under the tab of the kinds.
-    if self.client.split == Split::Kinds {
-      let name = if parts.is_some() { "Turns (not parted)" } else { "Reading the parts…" };
-      let free = context.window.map(|window| window.saturating_sub(context.read.tokens));
-      let read = Kind { name, tokens: context.read.tokens, color: t.muted };
-      return [read]
-        .into_iter()
-        .chain(free.map(|tokens| Kind { name: "Free", tokens, color: t.border }))
-        .collect();
-    }
-    let kind = |(portion, tokens)| {
-      let (name, color) = match portion {
-        Portion::Cached => ("From the cache", gold),
-        Portion::Written => ("Written to the cache", purple),
-        Portion::New => ("New", rose),
-        Portion::Free => ("Free", t.border),
-      };
-      Kind { name, tokens, color }
+    // No answer read a chain that the client counts, so its cache holds nothing to show.
+    let name = match (reading, self.client.split, parts) {
+      (Reading::Estimated(_), ..) => NONE,
+      (Reading::Told(_), Split::Kinds, Some(_)) => "Turns (not parted)",
+      (Reading::Told(_), Split::Kinds, None) => "Reading the parts…",
+      (Reading::Told(read), Split::Cache, _) => {
+        return context.portions(&read).into_iter().map(|one| self.portion(one)).collect();
+      }
     };
-    context.portions().into_iter().map(kind).collect()
+    [Kind { name, tokens, color: t.muted }].into_iter().chain(free).collect()
+  }
+
+  /// A part of what an answer read, as the tab of the cache shows it.
+  fn portion(&self, (portion, tokens): (Portion, u64)) -> Kind {
+    let t = &self.tokens;
+    let [purple, rose, gold] = t.hues;
+    let (name, color) = match portion {
+      Portion::Cached => ("From the cache", gold),
+      Portion::Written => ("Written to the cache", purple),
+      Portion::New => ("New", rose),
+      Portion::Free => ("Free", t.border),
+    };
+    Kind { name, tokens, color }
   }
 }
 
