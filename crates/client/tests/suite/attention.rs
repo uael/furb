@@ -64,7 +64,7 @@ fn a_thread_that_ends_after_a_minute_of_work_goes_to_the_desktop_and_a_short_one
   let mut client = client(&[card("long", Standing::Runs), card("short", Standing::Runs)]);
   client.away = true;
   assert_eq!(client.attention(), Attention::default());
-  client.moved = LONG - Duration::from_secs(1);
+  client.moved = LONG.saturating_sub(Duration::from_secs(1));
   told_now(&mut client, &[card("long", Standing::Runs), card("short", Standing::Rests)]);
   assert_eq!(client.attention(), Attention::default());
   client.moved = LONG;
