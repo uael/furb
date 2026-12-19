@@ -792,6 +792,48 @@ fn a_chain_with_no_source_takes_each_skill_that_the_life_enabled_after_the_setup
 }
 
 #[test]
+fn a_birth_that_the_record_holds_rings_no_kit_again_and_a_new_birth_rings_each_kit() {
+  let at = yard("births");
+  let skills = at.join(".furb").join("skills");
+  let manifest = skill("noted", &[("word", "note.py"), ("plays", "root")]);
+  folder(&skills.join("noted"), &manifest, "noted_x = 1\n");
+  let record = at.join("record.jsonl");
+  {
+    let (mut engine, _) = opening(&at, true).boot::<String>([]).unwrap();
+    closed(&mut engine, "close(await skill('noted'))");
+    engine.chain(verbs::Chain { label: Some("two".to_owned()), ..Default::default() }).unwrap();
+    assert_eq!(rungs(&mut engine, &["chain2"]), [], "a kit of the root alone rings no other chain");
+  }
+  // The kit now plays on every chain, so the record holds a birth with no rung of a kit that the
+  // ear rings at a new birth, as a build whose ear rang fewer kits at a birth left it.
+  let text = fs::read_to_string(&record).unwrap();
+  let enable = r#"[["enable","chain1","skills","noted","#;
+  let flipped: String = text
+    .lines()
+    .map(|line| {
+      if line.starts_with(enable) {
+        line.replacen(r#","root","#, r#","","#, 1) + "\n"
+      } else {
+        format!("{line}\n")
+      }
+    })
+    .collect();
+  assert_ne!(flipped, text, "the record holds the enable of the kit");
+  fs::write(&record, flipped).unwrap();
+  fs::remove_file(at.join("record.jsonl.image")).ok();
+  let (mut engine, _) = opening(&at, true).boot::<String>([]).unwrap();
+  assert!(engine.raised().is_none(), "{:?}", engine.raised());
+  assert_eq!(
+    rungs(&mut engine, &["chain2"]),
+    [],
+    "the replay of a birth rings what the record holds"
+  );
+  engine.chain(verbs::Chain { label: Some("three".to_owned()), ..Default::default() }).unwrap();
+  let later = rungs(&mut engine, &["chain3"]);
+  assert_eq!(later.len(), 1, "a new birth rings each kit that the life enabled: {later:?}");
+}
+
+#[test]
 fn the_setup_plays_no_read_and_no_run_for_a_skill_whose_word_is_blank() {
   let at = place("blank");
   let kept = Skill { name: "kept".to_owned(), life: String::new(), ..note("x = 1") };

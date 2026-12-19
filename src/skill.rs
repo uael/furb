@@ -47,7 +47,7 @@ use crate::{
   engine::ROOT,
   fact::{Fact, named},
   value::{Fault, Object, ObjectRef, Text, entry},
-  world::{config, files, skills},
+  world::{self, config, files, skills},
 };
 
 mod bound;
@@ -933,7 +933,7 @@ pub fn enabled_by(a: &Fact) -> Option<Enabled> {
 /// rungs from the fact alone, so a later life plays the same rungs
 /// where the journal says the fact again.
 pub fn played(given: Vec<Skill>, places: Places) -> Box<dyn Ear> {
-  telling(given, Vec::new(), places, true)
+  telling(given, Vec::new(), places, None)
 }
 
 /// What the ear of the kits keeps of the facts that it heard, which the image of a life
@@ -955,15 +955,20 @@ struct Told {
 }
 
 /// The ear of [`extensions`], which tells the root once, at the first stand that this life answers,
-/// why each kit of `refused` does not play.
+/// why each kit of `refused` does not play. It runs the word of a kit as the segment of the
+/// record that the life boots on says, and rings nothing at a birth that those entries hold, as
+/// [`Told::born`] says.
 pub(crate) fn telling(
   given: Vec<Skill>,
   refused: Vec<String>,
   places: Places,
-  apart: bool,
+  record: Option<&[Object]>,
 ) -> Box<dyn Ear> {
+  let apart = record.is_none_or(world::apart);
+  let births = record.unwrap_or_default().iter().filter_map(Fact::of_entry);
+  let births = births.filter(|a| a.kind() == "chain" && a.question()).map(|a| a.about().to_owned());
   let heard = ["chain", "stand", "rung", "write", JUMPED, ENABLE, TEACH, config::CONFIGURED];
-  let offered = Offered { given, places };
+  let offered = Offered { given, places, births: births.collect() };
   hearing(&heard, move |mut co| async move {
     co.keeps(Told { refused, apart, ..Told::default() })?;
     loop {
@@ -978,20 +983,24 @@ pub(crate) fn telling(
   })
 }
 
-/// What the host gives the ear of the kits: the kits that it turns on, and the places
-/// of the life.
+/// What the host gives the ear of the kits: the kits that it turns on, the places of the life,
+/// and each chain whose birth the entries that the life boots on hold.
 struct Offered {
   given: Vec<Skill>,
   places: Places,
+  births: Vec<String>,
 }
 
 impl Offered {
   /// One fact that the ear heard: what it changes of what the ear keeps, and each kit that it
   /// plays.
   async fn step(&self, co: &mut Co, held: &mut Told, a: &Fact) -> Result<(), Fault> {
-    let Self { given, places } = self;
+    let Self { given, places, births } = self;
     let new = match a.kind() {
-      "chain" if a.question() => return held.born(co, a).await,
+      "chain" if a.question() => {
+        let again = births.iter().any(|one| one == a.about());
+        return held.born(co, a, again).await;
+      }
       JUMPED => {
         held.went(a);
         return Ok(());
@@ -1026,8 +1035,11 @@ impl Told {
   /// life only each kit that the source has not. A chain that its source made is the chain that a
   /// jump of the source goes on as, with each ear of the source, and the engine puts each act on
   /// the name of the source on it, so the entry of the source stands for it and the ear plays
-  /// nothing on it.
-  async fn born(&mut self, co: &mut Co, a: &Fact) -> Result<(), Fault> {
+  /// nothing on it. A birth that the entries that the life boots on hold, `again`, rings nothing:
+  /// its chain takes what a birth gives it, and the journal makes again each rung that the record
+  /// holds there, so a segment of a build whose ear rang other kits at a birth replays as its life
+  /// ran.
+  async fn born(&mut self, co: &mut Co, a: &Fact, again: bool) -> Result<(), Fault> {
     let source = a.word(2).and_then(|one| one.as_str().map(str::to_owned));
     if source.as_deref() == Some(a.by()) {
       return Ok(());
@@ -1045,7 +1057,8 @@ impl Told {
       let new: Vec<&Skill> =
         enabled.iter().filter(|one| !taught || !born.1.contains(&one.name)).collect();
       for one in new {
-        play(co, one, born, *apart).await?;
+        let word = worded(one, born, *apart).filter(|_| !again);
+        ring(co, &born.0, word).await?;
       }
     }
     Ok(())
@@ -1317,23 +1330,9 @@ async fn told(co: &mut Co, note: &str) -> Result<bool, Fault> {
   }))
 }
 
-/// One kit played on a chain as a rung: its word then its life word, or its life word alone
-/// on a chain that
-/// has the kit already, and nothing on a chain other than the root that lacks a kit of
-/// the root alone.
 /// The bytes of a text that a part of its parse stands on.
 fn range(part: impl Ranged) -> Range<usize> {
   usize::from(part.start())..usize::from(part.end())
-}
-
-async fn play(
-  co: &mut Co,
-  one: &Skill,
-  chain: &mut (String, Vec<String>),
-  apart: bool,
-) -> Result<(), Fault> {
-  let word = worded(one, chain, apart);
-  ring(co, &chain.0, word).await
 }
 
 /// The word that plays one kit on a chain, which then has it: the text of its file with its
