@@ -9,6 +9,9 @@
 //! ```
 //!
 //! The life keeps its record, so the probe writes to the copy and never to a record of a person.
+//! A copy opens from the image of the record only when the scratch directory of the copy holds the
+//! files of the original: the key of an image says whether that directory holds a file, and the
+//! directory stands in the cache of furb under the digest of the path of the record.
 
 #![expect(
   clippy::disallowed_methods,
