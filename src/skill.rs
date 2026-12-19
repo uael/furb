@@ -11,7 +11,7 @@
 //!
 //! A host finds the kits in the configs that [`configs`] gives, in its order, each
 //! `{"skills": {name:
-//! true, false, or a path}}`: `config.json` in the config directory of the user,
+//! true, false, a path or a source}}`: `config.json` in the config directory of the user,
 //! `.furb/config.json` in the directory
 //! of the life, then `.furb/config.local.json` beside it, which git ignores. A later config wins
 //! for a name.
@@ -29,7 +29,7 @@
 use base16ct::lower;
 use std::{
   env, fs,
-  io::ErrorKind,
+  io::{self, ErrorKind},
   ops::Range,
   path::{Path, PathBuf},
 };
@@ -51,8 +51,10 @@ use crate::{
 };
 
 mod bound;
+mod install;
 
-pub(crate) use furb_wire::config::SKILLS as KEY;
+/// The key of the configs that names the kits that a life runs.
+pub use furb_wire::config::SKILLS as KEY;
 
 /// The name of the ear of the skills, which a record holds as the maker of the rungs of their
 /// words.
@@ -105,6 +107,9 @@ const TEACH: &str = "teach";
 
 /// The manifest of a kit, which is the file of a skill.
 pub const MANIFEST: &str = "SKILL.md";
+
+/// The folder of the config directory where [`install()`] fetches the kit of each source.
+const KITS: &str = "kits";
 
 /// The field of the manifest that names the file of the word. Each field of furb stands in the map
 /// `metadata` of the frontmatter, with the prefix `furb-`, so that no field of another client
@@ -571,6 +576,38 @@ pub fn load(name: &str, root: &Path) -> Result<Skill, Fault> {
   Ok(one)
 }
 
+/// Why [`install()`] fetched no kit.
+#[derive(Debug, thiserror::Error)]
+pub enum InstallError {
+  /// The text names no source.
+  #[error("{0} is no source of a kit: git:<repository>[@<ref>] or npm:<name>[@<version>]")]
+  Source(String),
+  /// A program of the fetch, git or npm, did not start.
+  #[error("{program} did not start: {source}")]
+  Started { program: &'static str, source: io::Error },
+  /// A program of the fetch ended with a failure, with what it wrote on its stderr.
+  #[error("{program} failed: {said}")]
+  Failed { program: &'static str, said: String },
+  /// A program of the fetch ran past ten minutes, and the fetch ended it.
+  #[error("{program} ran past ten minutes")]
+  Late { program: &'static str },
+  /// The folder holds no kit that loads.
+  #[error(transparent)]
+  Loaded(Fault),
+}
+
+/// Fetches the kit of a source into its folder of [`KITS`], which a config that gives the source
+/// turns on, and gives that kit. A source is `git:<repository>[@<ref>]` or
+/// `npm:<name>[@<version>]`. Git clones a repository once, then fetches the ref, or the head of
+/// the remote when the source names none, and sets the folder to it. A repository is
+/// `<host>/<path>`, which git reaches over https, or a URL or a `user@host:path` that git takes as
+/// it is. Npm installs a package with its dependencies.
+/// Error: a text that is no source, a program that fails or runs past ten minutes, or a folder
+/// whose kit does not load.
+pub async fn install(source: &str, places: &Places) -> Result<Skill, InstallError> {
+  install::fetched(source, places).await
+}
+
 /// A kit from the text of its manifest, with the text of its word as `read` gives it for the
 /// file named.
 /// A word that binds a name of the engine at its top is refused, since each word of a chain then
@@ -656,16 +693,20 @@ pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<St
         continue;
       }
     };
-    loaded(&name, &root, &mut out);
+    loaded(&name, &root, places, &mut out);
   }
   Ok(out)
 }
 
 /// The kit of a folder under a name, which goes in the first list, or the line that tells why
-/// it does not play, which goes in the second.
-fn loaded(name: &str, root: &Path, (on, refused): &mut (Vec<Skill>, Vec<String>)) {
+/// it does not play, which goes in the second: a folder of [`KITS`] that does not stand asks for
+/// `furb install`, which fetches it.
+fn loaded(name: &str, root: &Path, places: &Places, (on, refused): &mut (Vec<Skill>, Vec<String>)) {
   match load(name, root) {
     Ok(one) => on.push(one),
+    Err(_) if !root.exists() && root.starts_with(places.config.join(KITS)) => {
+      refused.push(format!("The skill {name} is not installed: run `furb install`"));
+    }
     Err(no) => refused.push(format!("The skill {name} does not play: {}", no.message())),
   }
 }
@@ -741,8 +782,12 @@ pub(crate) fn contributed(places: &Places, project: &Path) -> Result<Vec<(String
 
 /// A path that a config gives, resolved against the folder of the config, with `~` as the home. The
 /// path is joined part by part, so each separator is that of the system, as `skills/todo` gives
-/// `skills\\todo` on Windows.
+/// `skills\\todo` on Windows. A source gives the
+/// folder of [`KITS`] where [`install()`] fetches its kit.
 fn beside(file: &Path, path: &str, places: &Places) -> PathBuf {
+  if let Some(folder) = install::folder(path, places) {
+    return folder;
+  }
   let native = |one: &str| Path::new(one).components().collect::<PathBuf>();
   match (path.strip_prefix('~'), &places.home) {
     (Some(rest), Some(home)) if rest.is_empty() || rest.starts_with(['/', '\\']) => {
@@ -766,7 +811,7 @@ fn turned(file: &Path, text: &str, places: &Places) -> (Vec<Skill>, Vec<String>)
   };
   for (name, form) in skills {
     if let Some(path) = form.as_str() {
-      loaded(name, &beside(file, path, places), &mut out);
+      loaded(name, &beside(file, path, places), places, &mut out);
     }
   }
   out
@@ -1186,7 +1231,7 @@ impl Told {
     let mine = folders.filter(|(name, root)| root.as_deref() == file.parent() && self.runs(name));
     let mut found = (Vec::new(), Vec::new());
     for (name, root) in mine.filter_map(|(name, root)| Some((name, root?))) {
-      loaded(&name, &root, &mut found);
+      loaded(&name, &root, places, &mut found);
     }
     tell(co, &found.1);
     Ok(Some(found.0.into_iter().filter(|one| !self.enabled.contains(one)).collect()))

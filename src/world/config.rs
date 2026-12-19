@@ -113,7 +113,8 @@ fn own() -> Vec<Named> {
       skill::KEY,
       Kind::Object,
       json!({}),
-      "The skills that a life runs, each by its name: true, false, or the path of its folder.",
+      "The skills that a life runs, each by its name: true, false, the path of its folder, or \
+       its source, as git:<repository> or npm:<name>.",
     )),
   ]
 }

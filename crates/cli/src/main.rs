@@ -2,7 +2,8 @@
 //!
 //! With no command, furb hands the terminal to the window. `prompt`, `turns`, `run` and
 //! `skills` each open one life and print what it came to, and `facts` prints a record as
-//! it is. `prompt` on the record of a life that the daemon of the machine holds says its
+//! it is. `install` fetches a kit from its source and turns it on in a config. `prompt` on
+//! the record of a life that the daemon of the machine holds says its
 //! message through the daemon, as a window says it, and opens no life; with `--hold`, it first
 //! opens the life in the daemon, pinned by the name of a task, so the life runs on with no window
 //! until `end` ends it. Every life runs on the
@@ -19,6 +20,7 @@ mod window;
 
 use std::{
   collections::HashMap,
+  env,
   fmt::Display,
   io::{self, Write},
   path::{self, Path, PathBuf},
@@ -27,8 +29,15 @@ use std::{
 };
 
 use clap::{Args, Parser, Subcommand};
-use furb::{life::Opening, value::entry, verbs, wire, world};
+use furb::{
+  life::Opening,
+  skill,
+  value::entry,
+  verbs, wire, world,
+  world::config::{self, Layer},
+};
 use furb_host::GRACE;
+use serde_json::Value;
 use tokio::runtime;
 use tokio::task;
 
@@ -187,6 +196,21 @@ enum Command {
     #[arg(long)]
     report: Option<PathBuf>,
   },
+  /// Fetch a kit from its source into the config directory, turn it on by that source in a config,
+  /// and print its name. A source is git:<repository>[@<ref>], as git:github.com/example/notes, or
+  /// npm:<name>[@<version>]. With no source, fetch again each kit that the configs give by its
+  /// source, and print the name of each.
+  Install {
+    /// The source of the kit.
+    source: Option<String>,
+    /// Turn the kit on in .furb/config.json of the current directory, which git keeps, in place of
+    /// the config of the user.
+    #[arg(long, conflicts_with = "local", requires = "source")]
+    project: bool,
+    /// Turn the kit on in .furb/config.local.json of the current directory, which git ignores.
+    #[arg(long, requires = "source")]
+    local: bool,
+  },
   /// Print each skill that a life on the record runs: those it enables, then those that the
   /// configs of the user
   /// and of the directory turn on, each with its life word.
@@ -296,6 +320,16 @@ async fn command(furb: Furb) -> Result<(), CliError> {
     Some(Command::Facts { record, act, chain }) => facts(&record, act.as_deref(), chain.as_deref()),
     Some(Command::Run { word, place, stand }) => run(stand.on(place.opening(true)), word).await,
     Some(Command::Skills { place }) => skills(place.opening(false)).await,
+    Some(Command::Install { source, project, local }) => {
+      let layer = if local {
+        Layer::Local
+      } else if project {
+        Layer::Project
+      } else {
+        Layer::User
+      };
+      install(source, layer).await
+    }
     Some(Command::Catalog { update }) => catalog(update).await,
     // The life of the audit boots, which blocks the thread while it replays each segment of the
     // record.
@@ -427,4 +461,31 @@ async fn skills(opening: Opening) -> Result<(), CliError> {
     }
   }
   Ok(())
+}
+
+/// A kit fetched from its source and turned on by that source in the config of a layer, or, with
+/// no source, each kit that the configs give by its source fetched again; the name of each kit, one
+/// on each line.
+async fn install(source: Option<String>, layer: Layer) -> Result<(), CliError> {
+  let places = skill::Places::here();
+  let project = env::current_dir().map_err(CliError::Directory)?;
+  let layers = config::Layers::new(project, Some(places.config.clone()));
+  if let Some(source) = source {
+    let one = skill::install(&source, &places).await?;
+    let key = vec![skill::KEY.to_owned(), one.name.clone()];
+    let change = config::Change { key, value: Some(Value::String(source)), layer: Some(layer) };
+    layers.set(change).await?;
+    say(one.name)
+  } else {
+    let values = layers.values()?;
+    let skills = values.get(skill::KEY).and_then(Value::as_object).into_iter().flatten();
+    for given in skills.filter_map(|(_, one)| one.as_str()) {
+      match skill::install(given, &places).await {
+        // A path of the configs names no source, and stays as it is.
+        Err(skill::InstallError::Source(_)) => {}
+        got => say(got?.name)?,
+      }
+    }
+    Ok(())
+  }
 }

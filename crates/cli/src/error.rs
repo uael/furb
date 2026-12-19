@@ -3,7 +3,7 @@
 
 use std::{io, num::ParseFloatError, path::PathBuf, time::TryFromFloatSecsError};
 
-use furb::Fault;
+use furb::{Fault, skill::InstallError, world::config};
 use furb_host::{AccessError, DaemonError};
 use thiserror::Error;
 use tokio::task::JoinError;
@@ -50,6 +50,15 @@ pub(crate) enum CliError {
     .refused.as_deref().map_or_else(String::new, |why| format!(": {why}"))
   )]
   Paused { id: String, refused: Option<String> },
+  /// A kit did not install.
+  #[error(transparent)]
+  Install(#[from] InstallError),
+  /// A config was not read, or a change of it was not kept.
+  #[error(transparent)]
+  Config(#[from] config::Error),
+  /// The current directory cannot be read.
+  #[error("the current directory cannot be read: {0}")]
+  Directory(#[source] io::Error),
   /// The machine gave the command no runtime.
   #[error("furb has no runtime: {0}")]
   Runtime(#[source] io::Error),

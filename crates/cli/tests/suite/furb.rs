@@ -520,6 +520,47 @@ fn a_life_runs_the_skills_that_its_record_enables_and_those_that_the_configs_tur
   assert_eq!(printed(yard.kept(&["skills"]), ""), every, "a life runs what its record enables");
 }
 
+/// git, run in a folder of the test with a name and a mail of its own, to its end.
+fn git(at: &Path, words: &[&str]) {
+  let mut command = Command::new("git");
+  command.current_dir(at).args(["-c", "user.name=furb", "-c", "user.email=furb@example.com"]);
+  let status = command.args(words).stdout(Stdio::null()).status().expect("git runs");
+  assert!(status.success(), "git {words:?} failed");
+}
+
+#[test]
+fn a_kit_installs_from_its_source_into_the_config_directory_and_plays_by_that_source() {
+  let yard = Yard::new("install");
+  let repository = yard.config().with_file_name("brew");
+  fs::create_dir_all(&repository).expect("the folder of the repository");
+  let manifest = "---\nname: brew\ndescription: Make tea.\nmetadata:\n  furb-word: brew.py\n---\n";
+  fs::write(repository.join("SKILL.md"), manifest).expect("the manifest");
+  let brewed = |tea: &str| {
+    let word = format!("def brew():\n  return {tea:?}\n");
+    fs::write(repository.join("brew.py"), word).expect("the word");
+  };
+  brewed("tea");
+  git(&repository, &["init", "-q"]);
+  git(&repository, &["add", "."]);
+  git(&repository, &["commit", "-q", "-m", "one"]);
+  let source = format!("git:file://{}", repository.display());
+  assert_eq!(printed(yard.furb(&["install", source.as_str()]), ""), "brew\n");
+  let config = fs::read_to_string(yard.config().join("config.json")).expect("the config");
+  let config: Value = serde_json::from_str(&config).expect("a config of JSON");
+  assert_eq!(config["skills"]["brew"], json!(source), "the config of the user names the source");
+  assert_eq!(printed(yard.furb(&["run", "close(brew())"]), ""), "'tea'\n");
+  brewed("green tea");
+  git(&repository, &["commit", "-q", "-a", "-m", "two"]);
+  assert_eq!(printed(yard.furb(&["install"]), ""), "brew\n", "each source is fetched again");
+  assert_eq!(printed(yard.furb(&["run", "close(brew())"]), ""), "'green tea'\n");
+  fs::remove_dir_all(yard.config().join("kits")).expect("the fetched kits");
+  assert_eq!(printed(yard.kept(&["run", "close(1)"]), ""), "1\n");
+  let mut turns = yard.furb(&["turns", "--record"]);
+  turns.arg(yard.record());
+  let said = printed(turns, "");
+  assert!(said.contains("The skill brew is not installed: run `furb install`"), "{said}");
+}
+
 #[test]
 fn a_prompt_of_the_operator_is_answered_at_the_terminal() {
   let yard = Yard::new("terminal");

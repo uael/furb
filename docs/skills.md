@@ -155,6 +155,14 @@ Windows.
 - `false` turns a kit off.
 - A path turns on the kit in that folder. A relative path starts at the folder of the config, and `~` is your
   home.
+- A source turns on the kit that `furb install` fetched from it into `kits` of the config directory:
+  `git:<repository>[@<ref>]`, as `git:github.com/example/notes@v1`, or `npm:<name>[@<version>]`. A repository is
+  `<host>/<path>`, which git reaches over https, or a URL that git takes as it is.
+
+`furb install <source>` fetches a kit and turns it on by its source in the config of the user, or with `--project`
+or `--local` in a config of the project. `furb install` alone fetches again each kit that the configs give by its
+source, as the clone of a project whose config names kits needs. A kit whose source is not fetched yet does not play,
+and the root is told to run `furb install`.
 
 A config of another form, a folder with no manifest, a manifest of another name, and a missing word are each refused
 with their path. The `.furb` of a project keeps all that it holds out of version control but `config.json` and
@@ -361,8 +369,8 @@ life gets the same answer from the record. So a replay is exact, and the World i
 
 ## In each host
 
-- The command line: `furb skills` prints each skill that a life on a record runs, with its life word. The
-  `state` of the protocol names them.
+- The command line: `furb skills` prints each skill that a life on a record runs, with its life word, and
+  `furb install` fetches a kit from its source. The `state` of the protocol names them.
 - TypeScript: `Session` takes `skills`, false to enable nothing new, and `config`, the config directory of the
   user.
 - Both doors: `opened` gives the record and the ears of the crate, and `skills` false enables nothing new.
