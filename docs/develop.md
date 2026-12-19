@@ -121,8 +121,9 @@ report what was broken before.
   work holds `FURB_WATCH_LANE` KB (8 GB). The work is each test process and each process of the user whose command names
   a tree of the clone, less a daemon of furb. It prints the pid, size and command that it ends, says when the work is
   not the cause, and ends no other process. The desk of the conductor starts it, and `--once` looks one time.
-- `uv run pytest -q`: the suite on both engines, with the coverage of `furb` and `furb_monty`, which must be whole. `uv
-  run pytest -q tests/test_hygiene.py`: the hygiene laws. `addopts` holds `-n auto`, so run one process with `-n0`, not
+- `uv run pytest -q`: the suite on both engines, with the coverage of `furb` and `furb_monty`, which must be whole.
+  `uv run pytest -q tests/test_hygiene.py`: the hygiene laws, after a change of the engine, a contract or a suite.
+  `addopts` holds `-n auto`, so run one process with `-n0`, not
   `-p no:xdist`.
 - `cargo xtask tokens [--doctrine|--engine|--stdin]`: the cost of the minified engine and of `DOCTRINE.md` against
   their walls, from the code of law 5, in seconds and with no build: it counts the newest minified engine of the
