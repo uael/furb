@@ -298,8 +298,10 @@ prompt on the chain with no `to` goes to the new actor. The note that a model
 limit tells a chain names the same two calls.
 
 An official kit also has a contract, `<name>.pyi`, whose laws its suite in `test/` holds, as [the hygiene
-laws](develop.md#the-hygiene-laws) say, and an ear of the World in `src/world/<name>.rs` when it reads the disk or
-the network, as `skills` and `compaction` do. The search and the fetch of `web` are questions of the World, which the provider and the process of the kit answer, and the client of `mcp` is the process of its kit.
+laws](develop.md#the-hygiene-laws) say. It reaches the World only through the verbs that each kit has, or through a
+process of its own: the search and the fetch of `web` are questions of the World, which the provider and the process
+of the kit answer, and the client of `mcp` is the process of its kit. The World serves `skills://`, the kits that a
+life finds, from `src/world/skills.rs` to each word alike.
 
 Turn on only the kits that you trust. A word runs in the sandbox of monty with the engine of the crate, and with
 the rights of your user with the engine of CPython, as a word of a model does there.
