@@ -1,8 +1,8 @@
-from furb.engine import HIDDEN, ROOT, Refused, Text, json, module, program, read, say, transcript, write
+from furb.engine import HIDDEN, ROOT, Refused, Text, json, module, program, read, say, scope, transcript, write
 
 
 def enabled() -> list[str]:
-  return list(dict.fromkeys(str(x[3]) for x in transcript(ROOT) if x[0] == "enable"))
+  return list(dict.fromkeys(str(x[3]) for x in transcript(scope(ROOT)) if x[0] == "enable"))
 
 
 def bound_by(on: str = "") -> dict[str, str]:
@@ -23,7 +23,7 @@ def bound_by(on: str = "") -> dict[str, str]:
 def extend(name: str, *rungs: str, session: bool = False, view: str = "") -> Text:
   words, folder = program(), f".furb/skills/{name}"
   if session:
-    held = next((str(x[4]) for x in reversed(transcript(ROOT)) if x[0] == "enable" and x[3] == name), "")
+    held = next((str(x[4]) for x in reversed(transcript(scope(ROOT))) if x[0] == "enable" and x[3] == name), "")
     word = "\n\n".join([held.strip("\n"), *(words[one] for one in rungs)]).strip("\n") + "\n"
     say("enable", ROOT, name, word, "", "", "", "", "", view)
     return Text(f"session://{name}/{name}.py", word)

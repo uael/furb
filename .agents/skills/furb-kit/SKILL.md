@@ -35,7 +35,7 @@ todo_view = {"id": "todo", "node": "list", "items": []}
 
 
 def todo(*tasks: str) -> dict:
-  view = module(ROOT)["todo_view"]
+  view = module(scope(ROOT))["todo_view"]
   view["items"] += [{"id": f"task{len(view['items'])}", "node": "text", "runs": [{"text": one}]} for one in tasks]
   return view
 ```
