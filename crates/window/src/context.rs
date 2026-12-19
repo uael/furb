@@ -1,8 +1,8 @@
 //! The box of the context of the open thread, under the list and in line with the input: how full
 //! the window of its chain is at its last answer, a bar in a segment for each part of what that
-//! answer read, and its counts, which stand in the row of the hints. A click on the folded box opens
-//! one row for each part, with its size and its share. The open box holds no one button: its head
-//! holds the fold and two tabs, the kinds of content that the answer read, by default, and the
+//! answer read, and its counts, which stand in the row of the hints. A click on the folded box
+//! opens one row for each part, with its size and its share. The open box holds no one button: its
+//! head holds the fold and two tabs, the kinds of content that the answer read, by default, and the
 //! cache, which says what came from the cache, what it wrote there and what was new, and each row
 //! of the kinds is a target of its own, which lights alone under the pointer.
 

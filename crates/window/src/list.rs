@@ -34,7 +34,8 @@ pub(crate) enum Row {
   Card(usize, bool),
   /// The one line of a resolved thread.
   Resolved(usize),
-  /// A row of the part of the changes of the open thread, over the box of the context, by its place.
+  /// A row of the part of the changes of the open thread, over the box of the context, by its
+  /// place.
   Changes(usize),
   /// A row of the box of the context of the open thread, at the foot of the list, by its place.
   Context(usize),
