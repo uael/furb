@@ -32,7 +32,7 @@ async def test_the_outside_is_asked_nothing_that_a_fed_entry_answers() -> None:
   record = list(sand.record)
   stood, _, again = born(WORD)
   at, asked = len(stood.record), len(stood.calls)
-  engine.feed(given(record[at:]))
+  engine.feed(entries=iter(given(record[at:])))
   await settle()
   assert again == root and engine.peek("prompt1") == 2
   assert len(stood.calls) == asked and stood.script[again] == [WORD] and len(stood.record) == at
