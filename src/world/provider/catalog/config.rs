@@ -163,6 +163,30 @@ struct ConfiguredModel {
   efforts: Option<Vec<String>>,
 }
 
+/// A model of the provider of a kit, as the file that its manifest names under `furb-models` gives
+/// it: the window that it reads, its efforts from least to most, and whether it reads images.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KitModel {
+  window: u64,
+  #[serde(default)]
+  efforts: Vec<String>,
+  #[serde(default)]
+  images: bool,
+}
+
+impl KitModel {
+  /// The model `id` of the provider of the kit `kit`, whose process answers its turns.
+  fn model(self, kit: &str, id: &str) -> Result<Model, Error> {
+    if id.is_empty() || self.window == 0 {
+      return Err(Error::Model(kit.to_owned()));
+    }
+    let model = Model::kit(format!("{kit}:{id}"), self.window, kit);
+    let model = self.efforts.into_iter().fold(model, |one, effort| one.effort(effort, Value::Null));
+    Ok(if self.images { model.images() } else { model })
+  }
+}
+
 /// The levels of effort that a model of the protocol `chat` can take in the settings.
 const CHAT_LEVELS: [&str; 4] = ["off", "low", "medium", "high"];
 
@@ -338,6 +362,11 @@ impl Catalog {
       valid_name(&name)?;
       self.apply(name, form, config, &defaults).await?;
     }
+    // A config whose skills do not read turns on no kit, and the life tells its root why.
+    let user = config.map_or_else(|| places.clone(), |one| skill::Places::under(one.to_path_buf()));
+    for (kit, text) in skill::provided(&user, directory).unwrap_or_default() {
+      self.set_kit(&kit, &text)?;
+    }
     Ok(self)
   }
 
@@ -445,6 +474,22 @@ impl Catalog {
     self.models.splice(at..at, added);
     self.providers.retain(|held| held.name != name);
     self.providers.extend(replacement.providers);
+    Ok(())
+  }
+
+  /// The models of the provider of a kit, as the file of its models gives them, each as
+  /// `<kit>:<id>`, in the place of those of a provider of that name.
+  fn set_kit(&mut self, kit: &str, text: &str) -> Result<(), Error> {
+    valid_name(kit)?;
+    let listed: IndexMap<String, KitModel> = serde_json::from_str(text)
+      .map_err(|source| Error::Invalid { name: kit.to_owned(), source })?;
+    let made =
+      listed.into_iter().map(|(id, one)| one.model(kit, &id).map(|one| Offer::new(one, true)));
+    let made = made.collect::<Result<Vec<_>, _>>()?;
+    let at = self.first_of(kit).unwrap_or(self.models.len());
+    self.drop_models(kit);
+    self.models.splice(at..at, made);
+    self.providers.retain(|held| held.name != kit);
     Ok(())
   }
 }

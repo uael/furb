@@ -199,6 +199,7 @@ metadata:
   furb-process: notes.ts
   furb-acts: notes_add
   furb-config: config.json
+  furb-models: models.json
 ---
 What the notes are for.
 ```
@@ -247,6 +248,13 @@ What the notes are for.
 - `furb-config` is the JSON file of the keys that the kit adds to the configs, relative to the folder, as
   [the schema](config.md#the-schema) says. `/config` shows them under the name of the kit, and its word reads
   them as `json.loads(read("settings://<name>", HIDDEN).content)`. It can be absent.
+- `furb-models` is the JSON file of the models that the kit provides, relative to the folder: each by its id, with
+  the `window` that it reads, its `efforts` from least to most, and whether it reads `images`, as
+  `{"say": {"window": 200000, "efforts": ["low", "high"]}}`. Each is the model `<name>:<id>` of the provider named
+  after the kit, which the roster offers once a config turns the kit on by its folder. The process of the kit answers
+  each turn of it: the life gives it each request of such a model as a frame `ask`, with the actor, the chain, the
+  messages and the settings, the process tells what the model writes with the verb `wrote`, which runs as the word
+  of a model runs, and gives the turn with the verb `answered`. It can be absent.
 
 The client `@uael/furb/skill` gives a process of TypeScript what it needs: it attaches the life on its stdin and its
 stdout, answers the acts of its kinds, hears the facts of the kinds that it asks, and says verbs that the life takes.
@@ -281,6 +289,9 @@ async def main() -> None:
 
 asyncio.run(main())
 ```
+
+A kit that provides models answers their requests with `skill.asks(asking)` in both clients: `asking` is a
+function of the request and of `write(text, thinking)` that gives the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`.
 
 The word of the kit makes each act of such a kind as any act of the World, under a kind that starts with the name of
 the kit, so no other kit answers it:

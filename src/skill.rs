@@ -144,8 +144,15 @@ pub(crate) const ACTS: &str = "furb-acts";
 /// kit, as `{"notes": {"folder": "notes"}}`, which `world::config` reads.
 pub(crate) const CONFIG: &str = "furb-config";
 
+/// The field of the manifest that names the file of the models that the kit provides, a JSON object
+/// that gives each model by its id with the window that it reads, its efforts and whether it reads
+/// images, as `{"say": {"window": 200000, "efforts": ["low", "high"]}}`. Each is the model
+/// `<kit>:<id>` of the provider named after the kit, whose turns the process of the kit answers,
+/// as `world::kits` says.
+pub(crate) const MODELS: &str = "furb-models";
+
 /// Each field of furb that a manifest can give.
-const FIELDS: [&str; 8] = [WORD, LIFE, INTERFACE, DEFAULT, PLAYS, PROCESS, ACTS, CONFIG];
+const FIELDS: [&str; 9] = [WORD, LIFE, INTERFACE, DEFAULT, PLAYS, PROCESS, ACTS, CONFIG, MODELS];
 
 /// The marks that open a block of lines as the value of a key of a frontmatter.
 const BLOCKS: [&str; 6] = ["|", "|-", "|+", ">", ">-", ">+"];
@@ -771,13 +778,28 @@ pub(crate) fn contributed(places: &Places, project: &Path) -> Result<Vec<(String
       out.extend(carried.and_then(|one| one.3).map(|keys| (name, keys.to_owned())));
       continue;
     };
-    let Ok(text) = fs::read_to_string(root.join(MANIFEST)) else { continue };
-    let keys = frontmatter(&text).meta(CONFIG).map(|keys| root.join(keys));
-    if let Some(Ok(text)) = keys.map(fs::read_to_string) {
-      out.push((name, text));
-    }
+    out.extend(named_file(&root, CONFIG).map(|text| (name, text)));
   }
   Ok(out)
+}
+
+/// The name and the text of the file of the models of each kit that the configs turn on by its
+/// folder and whose manifest names one under [`MODELS`], in the order a life runs them, which the
+/// catalog offers as the models of the provider of the kit.
+pub(crate) fn provided(places: &Places, project: &Path) -> Result<Vec<(String, String)>, Fault> {
+  let folders = turned_on(places, project)?.0.into_iter();
+  let folders = folders.filter_map(|(name, root)| Some((name, root?)));
+  Ok(
+    folders.filter_map(|(name, root)| named_file(&root, MODELS).map(|text| (name, text))).collect(),
+  )
+}
+
+/// The text of the file that the manifest of the kit of a folder names under a field, or none when
+/// the manifest, the field or the file cannot be read, since such a kit does not play.
+fn named_file(root: &Path, field: &str) -> Option<String> {
+  let text = fs::read_to_string(root.join(MANIFEST)).ok()?;
+  let file = root.join(frontmatter(&text).meta(field)?);
+  fs::read_to_string(file).ok()
 }
 
 /// A path that a config gives, resolved against the folder of the config, with `~` as the home. The

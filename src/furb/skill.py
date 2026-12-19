@@ -5,7 +5,8 @@ with `FURB_LIFE` and `FURB_SKILL`, and speaks to it on its stdin and its stdout,
 `Skill.attach` says its hello and attaches the life. The kit then answers the acts of its kinds, hears the facts of
 the kinds that it asks, and says verbs that the life takes, as a fact that it learned of its own accord. The welcome of
 the life names the folders of the life and each verb past those of the first protocol of a kit. A kit draws nothing:
-its word draws its views.
+its word draws its views. A kit whose manifest names `furb-models` answers each request of one of its models with
+`asks`.
 
     skill = await Skill.attach(kinds=[])
     skill.answers("note_add", lambda fact: f"added {fact[4]}")
@@ -21,7 +22,7 @@ import json
 import os
 import sys
 import threading
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import Protocol
 
 from furb.protocol import PROTOCOL, Answer, Data, Frame, Kind, Peer
@@ -36,6 +37,13 @@ LIMIT = 1 << 30
 
 type Fact = list[object]
 """A fact of the life as the life tells it: its kind, the act that it is about, who said it, and its words."""
+
+type Write = Callable[[str, str], Awaitable[None]]
+"""What a kit tells as one of its models writes: the text and the thought that the model added."""
+
+type Asking = Callable[[Mapping[str, object], Write], object]
+"""The answer of a kit to a request of one of its models, with the actor, the chain, the messages and the settings:
+the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is awaitable."""
 
 
 class Refused(Exception):
@@ -168,6 +176,9 @@ class Skill:
     self.facts: list[Callable[[Fact, int], object]] = []
     self.answering: dict[str, Callable[[Fact], object]] = {}
     self.running: dict[str, asyncio.Task[None]] = {}
+    self.asking: Asking | None = None
+    self.held: list[tuple[int, Mapping[str, object]]] = []
+    self.turns: set[asyncio.Task[None]] = set()
     connection.pushed(self.pushed)
 
   @classmethod
@@ -231,6 +242,33 @@ class Skill:
         value = json.dumps({"is": "Refused", "args": [str(no) or type(no).__name__]})
       await self.say({"verb": "close", "act": act, "value": value})
 
+  def asks(self, asking: Asking) -> None:
+    """Each request of a model that the kit provides answered from now on with what `asking` gives for it, and its
+    `write` tells the life what the model adds to its text and to its thought as it writes. A request that came before
+    waits for it."""
+    self.asking = asking
+    held, self.held = self.held, []
+    for ask, request in held:
+      self.taken(ask, request, asking)
+
+  def taken(self, ask: int, request: Mapping[str, object], asking: Asking) -> None:
+    task = asyncio.ensure_future(self.asked(ask, request, asking))
+    self.turns.add(task)
+    task.add_done_callback(self.turns.discard)
+
+  async def asked(self, ask: int, request: Mapping[str, object], asking: Asking) -> None:
+    async def write(text: str, thinking: str) -> None:
+      await self.say({"verb": "wrote", "ask": ask, "text": text, "thinking": thinking})
+
+    try:
+      got = asking(request, write)
+      got = await got if inspect.isawaitable(got) else got
+      turn = ["assistant", got, None, None] if isinstance(got, str) else got
+      verb: dict[str, object] = {"verb": "answered", "ask": ask, "turn": turn}
+    except Exception as no:
+      verb = {"verb": "answered", "ask": ask, "why": str(no) or type(no).__name__}
+    await self.say(verb)
+
   async def say(self, verb: Mapping[str, object]) -> Answer:
     """The answer of the life to a verb that the kit says."""
     return await self.connection.ask({**verb, "life": self.life})
@@ -271,6 +309,11 @@ class Skill:
 
   def pushed(self, frame: Frame) -> None:
     match frame:
+      case {"frame": "ask", "life": self.life, "ask": int(ask), "request": dict(request)}:
+        if self.asking is None:
+          self.held.append((ask, request))
+        else:
+          self.taken(ask, request, self.asking)
       case {"frame": "event", "life": self.life, "seq": int(seq), "event": {"event": "fact", "data": list(fact)}}:
         if (answer := self.answering.get(str(fact[0]))) is not None:
           task = self.running[str(fact[1])] = asyncio.ensure_future(self.answered(fact, answer))
@@ -290,4 +333,17 @@ def named(answer: Answer) -> str:
   return answer["data"]
 
 
-__all__ = ["LIFE", "SKILL", "Closed", "Connection", "Fact", "Refused", "Skill", "Stdout", "Writer", "stdin"]
+__all__ = [
+  "LIFE",
+  "SKILL",
+  "Asking",
+  "Closed",
+  "Connection",
+  "Fact",
+  "Refused",
+  "Skill",
+  "Stdout",
+  "Write",
+  "Writer",
+  "stdin",
+]

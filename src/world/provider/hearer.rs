@@ -29,6 +29,7 @@ use super::{
 use crate::fact;
 use crate::skill;
 use crate::value;
+use crate::world::kits::{self, Asks};
 use crate::{
   ear::{Co, say, spawned},
   engine::OPERATOR,
@@ -60,6 +61,8 @@ pub(super) struct Hearer {
   system: Arc<str>,
   /// The system prompt of each chain that read another engine first.
   systems: Systems,
+  /// Where a request of a model of the provider of a kit goes, as [`Provider::kits`] says.
+  asks: Option<Asks>,
   native: Search,
   replies: Replies,
   /// The stand that the ear answers next with the standing, and whether a word made it.
@@ -103,6 +106,7 @@ impl Hearer {
       mode,
       system,
       systems,
+      asks,
     } = provider;
     let actor = actor.unwrap_or_else(|| {
       models
@@ -129,6 +133,7 @@ impl Hearer {
       mode,
       system,
       systems,
+      asks,
       native,
       replies: Replies::default(),
       stands: None,
@@ -283,7 +288,8 @@ impl Hearer {
     let asked = {
       let held = self.models.read().unwrap_or_else(PoisonError::into_inner);
       let asked = Ask { system: &system, actor, chain, turns: turns.as_ref(), conversation: &key };
-      requested(&held, asked, &mut self.images, wrote).map(|one| thinks(one, self.thinking))
+      let made = requested(&held, asked, &mut self.images, wrote);
+      made.map(|(model, asked)| thinks((kitted(model, self.asks.as_ref()), asked), self.thinking))
     };
     for uri in self.images.lost() {
       self::told(co, chain, &format!("#{about} lost an image\n{about}_image = '{uri}'"));
@@ -797,5 +803,14 @@ fn owe(owed: &mut HashMap<String, f64>, chain: &str, amount: f64) {
   match owed.get_mut(chain) {
     Some(one) => *one += amount,
     None => drop(owed.insert(chain.to_owned(), amount)),
+  }
+}
+
+/// A model of the provider of a kit, whose turns the process of the kit answers through the ear of
+/// the kits of the life, or the model as it stands.
+fn kitted(model: Model, asks: Option<&Asks>) -> Model {
+  match (model.kit.clone(), asks) {
+    (Some(kit), Some(asks)) => model.answered(kits::hosted(asks.clone(), kit)),
+    _ => model,
   }
 }

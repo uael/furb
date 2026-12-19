@@ -17,7 +17,11 @@
 //! A kit draws nothing: its word draws its views through the life, so the ear refuses each verb of
 //! a view. A new fact enable of a kit ends its process, and the next act starts the new one. A
 //! process that ends before its life tells the operator once, with its exit and the last lines of
-//! its stderr, and each act that it held is refused with the same reason. The end of the life ends
+//! its stderr, and each act and each ask that it held is refused with the same reason. A kit whose
+//! manifest names `furb-models` provides models, whose requests the provider sends the ear: the ear
+//! gives each to the process of the kit as a frame ask, as the daemon gives one to the peer that
+//! answers the models of a life, and the process tells what the model writes with the verb wrote
+//! and gives its turn with the verb answered. The end of the life ends
 //! each process with each process that it started.
 
 use std::{
@@ -48,7 +52,9 @@ use tokio::{
   time::{Duration, timeout},
 };
 
-use super::{Group, Shape, Unborn, config::Layers, interrupted, skills::Kit, spawn};
+use super::{
+  Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted, skills::Kit, spawn,
+};
 use crate::{
   ear::{Co, Ear, Next, ear, runtime, say},
   engine::ROOT,
@@ -95,6 +101,8 @@ const JOURNAL: &str = "journal";
 enum Worked {
   Line(String, String),
   Ended(String, String),
+  /// A request of a model of the provider of a kit, which the provider sent.
+  Asked(Asked),
 }
 
 /// A kit that the life plays: its name, the program of its fact enable, and its World part, once
@@ -135,17 +143,68 @@ impl Running {
 
 /// The verbs that a life takes from a kit past those of the protocol [`KITS`], which its welcome
 /// names: a new verb is a capability, never a new version.
-const CAPABILITIES: [&str; 2] = ["fact", "config"];
+const CAPABILITIES: [&str; 3] = ["fact", "config", "ask"];
+
+/// A request of a model of the provider of a kit, as the provider sends it to the ear: the kit, the
+/// request as JSON, what the process tells as the model writes, and where its turn goes.
+pub(crate) struct Asked {
+  kit: String,
+  request: Value,
+  told: Telling,
+  turn: oneshot::Sender<Result<Object, String>>,
+}
+
+/// Where the provider sends each request of a model of the provider of a kit.
+pub(crate) type Asks = mpsc::UnboundedSender<Asked>;
+
+/// Why a model of a kit gives no turn once the ear of the kits is gone, as at the end of its life.
+const GONE: &str = "the ear of the kits of the life is gone";
+
+/// The function that stands in for the models of the provider of a kit: it sends each request to
+/// the ear of the kits, and waits for the turn that the process of the kit gives, or for why it
+/// gives none.
+pub(crate) fn hosted(asks: Asks, kit: String) -> Hosted {
+  Arc::new(move |request: Value, told: Telling| {
+    let (turn, given) = oneshot::channel();
+    let sent = asks.send(Asked { kit: kit.clone(), request, told, turn }).is_ok();
+    Box::pin(async move {
+      if !sent {
+        return Err(GONE.to_owned());
+      }
+      given.await.unwrap_or_else(|_gone| Err(GONE.to_owned()))
+    })
+  })
+}
+
+/// What the process of a kit says of one of its asks: what its model added to the text and to the
+/// thought of its turn, or the turn, written as the record writes a value, or why it gives none.
+enum Spoke {
+  Wrote(String, String),
+  Answered(Option<Value>, Option<String>),
+}
+
+/// A request of a model of a kit that its process holds: the kit, what it tells as the model
+/// writes, and where its turn goes.
+struct Waiting {
+  kit: String,
+  told: Telling,
+  turn: oneshot::Sender<Result<Object, String>>,
+}
 
 /// The ear of the kits of a life whose record is `life`, whose folder is `here` and whose images
-/// stand in `images`, with the skills of the user in `places`.
+/// stand in `images`, with the skills of the user in `places`, and where the provider sends each
+/// request of a model of a kit, which the ear gives the process of that kit.
 pub(crate) fn kits(
   life: String,
   here: PathBuf,
   images: Option<PathBuf>,
   places: Places,
-) -> Box<dyn Ear> {
-  ear(move |mut co: Co<Worked>| async move {
+) -> (Box<dyn Ear>, Asks) {
+  let (asks, asked) = mpsc::unbounded_channel();
+  let made = ear(move |mut co: Co<Worked>| async move {
+    co.work(stream::unfold(asked, |mut asked| async move {
+      asked.recv().await.map(|one| (Worked::Asked(one), asked))
+    }));
     let mut kits = Kits {
       life: Name::from(life),
       here,
@@ -154,6 +213,8 @@ pub(crate) fn kits(
       played: Vec::new(),
       held: HashMap::new(),
       seq: 0,
+      waiting: HashMap::new(),
+      asks: 0,
     };
     co.keeps(Programs::new())?;
     for (name, program) in co.kept::<Programs>()?.iter() {
@@ -174,17 +235,19 @@ pub(crate) fn kits(
         }
         Next::Worked(Worked::Line(kit, said)) => kits.said(&mut co, &kit, &said).await,
         Next::Worked(Worked::Ended(kit, why)) => kits.ended(&mut co, &kit, why).await?,
+        Next::Worked(Worked::Asked(asked)) => kits.asked(&mut co, asked),
       }
     }
-  })
+  });
+  (made, asks)
 }
 
 /// The program of each kit that the life enabled, by its name, in order.
 type Programs = Vec<(String, Option<String>)>;
 
 /// What the ear holds: the life, its folder, the places of the skills, each kit that the life
-/// plays in the order of its enables, the kit of each act that a process holds, and how many facts
-/// the ear told.
+/// plays in the order of its enables, the kit of each act that a process holds, how many facts the
+/// ear told, and each request of a model of a kit that a process holds.
 struct Kits {
   life: Name,
   here: PathBuf,
@@ -193,6 +256,9 @@ struct Kits {
   played: Vec<Played>,
   held: HashMap<String, String>,
   seq: u64,
+  /// Each request of a model of a kit that a process holds, by its number, and the last number.
+  waiting: HashMap<u64, Waiting>,
+  asks: u64,
 }
 
 impl Kits {
@@ -295,7 +361,13 @@ impl Kits {
         return;
       }
     };
-    let answer = self.answered(co, name, request.verb).await;
+    let answer = match request.verb {
+      Verb::Answered { ask, turn, why, .. } => self.spoke(name, ask, Spoke::Answered(turn, why)),
+      Verb::Wrote { ask, text, thinking, .. } => {
+        self.spoke(name, ask, Spoke::Wrote(text, thinking))
+      }
+      verb => self.answered(co, name, verb).await,
+    };
     if let Some(running) = self.running(at) {
       running.reply(request.id, answer);
       if running.waiting.is_some() && attached(line) {
@@ -392,16 +464,66 @@ impl Kits {
         Err("A kit draws its views through its word, and its process draws none.".to_owned())
       }
       other => Err(format!(
-        "A kit says hello, attach, peek, close, fact, run, prompt and config get, and no {other:?}."
+        "A kit says hello, attach, peek, close, fact, run, prompt, config get, wrote and answered, and no \
+         {other:?}."
       )),
     }
   }
 
-  /// The process of a kit ended before its life: each act that it held is refused with why, and
-  /// the operator reads why once.
+  /// A request of a model of the provider of a kit: the process of the kit, started at its first
+  /// request, hears it as an ask under the next number, and the ear holds it until its turn. A
+  /// request whose call ended leaves the ear at the next one.
+  fn asked(&mut self, co: &mut Co<Worked>, asked: Asked) {
+    let Asked { kit, request, told, turn } = asked;
+    self.waiting.retain(|_, one| !one.turn.is_closed());
+    let Some(one) = self.played.iter_mut().find(|one| one.name == kit && one.kit.is_some()) else {
+      drop(turn.send(Err(format!("The life plays no process of the kit {kit}."))));
+      return;
+    };
+    if one.running.is_none() {
+      let running = Self::started(&self.life, &self.places, co, one);
+      one.running = Some(running);
+    }
+    self.asks += 1;
+    let frame = Frame::Ask { life: self.life.to_string(), ask: self.asks, request };
+    if let Some(running) = one.running.as_mut() {
+      running.tell(&frame);
+    }
+    self.waiting.insert(self.asks, Waiting { kit, told, turn });
+  }
+
+  /// What the process of a kit said of one of its asks, which waits for the turn of its model.
+  fn spoke(&mut self, name: &str, ask: u64, spoke: Spoke) -> Result<Answer, String> {
+    if self.waiting.get(&ask).is_none_or(|one| one.kit != name) {
+      return Err(format!("No ask {ask} of the kit {name} waits."));
+    }
+    match spoke {
+      Spoke::Wrote(text, thinking) => {
+        if let Some(one) = self.waiting.get(&ask) {
+          (one.told)(&text, &thinking);
+        }
+      }
+      Spoke::Answered(turn, why) => {
+        let turn = match turn {
+          Some(turn) => parsed(&turn.to_string()).map_err(|no| no.message()),
+          None => Err(why.unwrap_or_else(|| format!("The kit {name} gave no turn."))),
+        };
+        if let Some(one) = self.waiting.remove(&ask) {
+          drop(one.turn.send(turn));
+        }
+      }
+    }
+    Ok(Answer::Done)
+  }
+
+  /// The process of a kit ended before its life: each act and each ask that it held is refused
+  /// with why, and the operator reads why once.
   async fn ended(&mut self, co: &mut Co<Worked>, name: &str, why: String) -> Result<(), Fault> {
     if let Some(one) = self.played.iter_mut().find(|one| one.name == name) {
       one.running = None;
+    }
+    for (_, one) in self.waiting.extract_if(|_, one| one.kit == name) {
+      drop(one.turn.send(Err(why.clone())));
     }
     let held: Vec<String> =
       self.held.iter().filter(|(_, kit)| *kit == name).map(|(act, _)| act.clone()).collect();

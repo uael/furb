@@ -300,6 +300,10 @@ export class Connection extends EventEmitter {
 /** A fact of the life as the daemon tells it: its kind, the act that it is about, who said it, and its words. */
 export type Fact = [kind: string, about: string, by: string, ...words: unknown[]];
 
+/** The answer of a kit to a request of one of its models, with the actor, the chain, the messages and the settings:
+ * the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is a promise. */
+export type Asking = (request: unknown, write: (text: string, thinking: string) => Promise<void>) => unknown;
+
 /** A verb that the skill says to its life, with no `life`, which the skill fills in. */
 export type Said = Verb extends infer One
   ? One extends { life: string }
@@ -329,6 +333,8 @@ export class Skill {
   private readonly facts = new Set<(fact: Fact, seq: number) => void>();
   private readonly answering = new Map<string, (fact: Fact, signal: AbortSignal) => unknown>();
   private readonly running = new Map<string, AbortController>();
+  private asking: Asking | undefined;
+  private readonly held: [ask: number, request: unknown][] = [];
   private constructor(
     readonly connection: Connection,
     readonly name: string,
@@ -372,6 +378,14 @@ export class Skill {
   answers(kind: string, answer: (fact: Fact, signal: AbortSignal) => unknown): () => void {
     this.answering.set(kind, answer);
     return () => this.answering.delete(kind);
+  }
+
+  /** Each request of a model that the kit provides answered from now on with what `asking` gives for it, and its
+   * `write` tells the life what the model adds to its text and to its thought as it writes. A request that came before
+   * waits for it. */
+  asks(asking: Asking): void {
+    this.asking = asking;
+    for (const [ask, request] of this.held.splice(0)) void this.asked(ask, request);
   }
 
   private async answered(fact: Fact, answer: (fact: Fact, signal: AbortSignal) => unknown): Promise<void> {
@@ -442,7 +456,26 @@ export class Skill {
     this.connection.close();
   }
 
+  private async asked(ask: number, request: unknown): Promise<void> {
+    const write = async (text: string, thinking: string): Promise<void> => {
+      await this.say({ verb: "wrote", ask, text, thinking });
+    };
+    let verb: Said;
+    try {
+      const got = await this.asking?.(request, write);
+      verb = { verb: "answered", ask, turn: typeof got === "string" ? ["assistant", got, null, null] : got };
+    } catch (no) {
+      verb = { verb: "answered", ask, why: no instanceof Error ? no.message : String(no) };
+    }
+    await this.say(verb);
+  }
+
   private pushed(frame: Frame): void {
+    if (frame.frame === "ask" && frame.life === this.life) {
+      if (this.asking) void this.asked(frame.ask, frame.request);
+      else this.held.push([frame.ask, frame.request]);
+      return;
+    }
     if (frame.frame !== "event" || frame.life !== this.life || frame.event.event !== "fact") return;
     const fact = frame.event.data as Fact;
     const answer = this.answering.get(fact[0]);

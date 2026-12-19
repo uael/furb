@@ -171,6 +171,36 @@ async def test_a_kit_answers_an_act_that_waits_for_it_as_it_attaches_with_the_an
   ]
 
 
+async def test_a_kit_answers_each_ask_of_its_models_once_it_asks_and_an_ask_that_came_first_waits(life: Life) -> None:
+  skill = await life.attach(kinds=[])
+  request = {"actor": "k:say", "chain": "chain1", "messages": [], "settings": {}}
+  life.push({"frame": "ask", "life": "a.jsonl", "ask": 1, "request": request})
+  await asyncio.sleep(0.05)
+  assert [verb for verb in life.said if verb["verb"] in ("wrote", "answered")] == []
+  usage = [1, 2, 0, 0, 0.0]
+
+  async def asking(asked: Mapping[str, object], write: client.Write) -> object:
+    if asked["chain"] == "chain2":
+      raise ValueError("no model")
+    await write("close(", "")
+    return "close(1)" if asked["chain"] == "chain1" else ["assistant", "close(3)", usage, None]
+
+  skill.asks(asking)
+  life.push({"frame": "ask", "life": "a.jsonl", "ask": 2, "request": {**request, "chain": "chain2"}})
+  life.push({"frame": "ask", "life": "a.jsonl", "ask": 3, "request": {**request, "chain": "chain3"}})
+  await until(lambda: sum(verb["verb"] == "answered" for verb in life.said) == 3)
+  answers = sorted(
+    (int(str(verb["ask"])), verb.get("turn"), verb.get("why")) for verb in life.said if verb["verb"] == "answered"
+  )
+  assert answers == [
+    (1, ["assistant", "close(1)", None, None], None),
+    (2, None, "no model"),
+    (3, ["assistant", "close(3)", usage, None], None),
+  ]
+  wrote = sorted((int(str(verb["ask"])), verb["text"]) for verb in life.said if verb["verb"] == "wrote")
+  assert wrote == [(1, "close("), (3, "close(")]
+
+
 async def test_the_done_of_an_act_that_a_kit_answers_cancels_its_answer(life: Life) -> None:
   skill = await life.attach(kinds=[])
   life.answers = lambda verb: (

@@ -227,7 +227,7 @@ fn a_manifest_names_no_field_of_furb_but_those_that_it_knows() {
   );
   folder(&at.join("bad"), &skill("note", &[("word", "note.py"), ("view", "view.ts")]), "x = 1\n");
   let manifest = at.join("bad").join("SKILL.md").display().to_string();
-  let fields = "furb-word, furb-life, furb-interface, furb-default, furb-plays, furb-process, furb-acts, furb-config";
+  let fields = "furb-word, furb-life, furb-interface, furb-default, furb-plays, furb-process, furb-acts, furb-config, furb-models";
   assert_eq!(
     load("note", &at.join("bad")).unwrap_err().message(),
     format!("The manifest gives furb-view, and the fields of furb are {fields}: {manifest}")

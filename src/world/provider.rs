@@ -46,7 +46,7 @@ pub(crate) use self::{
   model::{KEY_AUTOMATIC, KEY_CLASSES},
   thinking::{KEY_THINKING, THINKING},
 };
-use super::interrupted;
+use super::{interrupted, kits::Asks};
 use crate::{
   ear::{Co, Ear, Next, hearing},
   skill::Places,
@@ -112,6 +112,8 @@ pub struct Provider {
   system: Arc<str>,
   /// The system prompt of each chain that read another engine first.
   systems: Systems,
+  /// Where a request of a model of the provider of a kit goes, as [`Provider::kits`] says.
+  asks: Option<Asks>,
 }
 
 /// The system prompt of each chain whose model read first an engine that the life does not run:
@@ -257,6 +259,7 @@ impl Provider {
       mode: Mode::Live,
       system: Arc::from(crate::SYSTEM),
       systems: Systems::default(),
+      asks: None,
     }
   }
 
@@ -302,6 +305,14 @@ impl Provider {
   #[must_use]
   pub(crate) fn systems(mut self, systems: Systems) -> Self {
     self.systems = systems;
+    self
+  }
+
+  /// Where the provider sends each request of a model of the provider of a kit: the ear of the
+  /// kits of the life, which gives it the process of that kit.
+  #[must_use]
+  pub(crate) fn kits(mut self, asks: Asks) -> Self {
+    self.asks = Some(asks);
     self
   }
 

@@ -13,7 +13,7 @@ use std::{
 #[cfg(unix)]
 use crate::drive::pause;
 use crate::{drive::block_on, opened::opening, yard::Yard};
-use furb::{Engine, Object, verbs};
+use furb::{Engine, Object, life::Opening, verbs, world};
 
 /// A project of its own for one test, whose config turns on the kit `note` of its folder
 /// `.furb/skills/note`, and the folder of the kit.
@@ -262,4 +262,50 @@ fn a_process_of_python_imports_the_client_of_the_build_that_hosts_it_in_any_envi
   let mut engine = life(&at);
   let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
   assert_eq!(got.as_ref().as_str(), Some("added milk"));
+}
+
+/// A kit that says its hello and its attach, and answers each ask of a model of its provider with
+/// the word `close(7)`, which it writes first, once it wrote the actor of the request in the file
+/// `asked` beside it.
+const ANSWERS: &str = r#"import json, os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+def say(verb):
+  sys.stdout.write(json.dumps(verb) + "\n")
+  sys.stdout.flush()
+say({"id": 0, "verb": "hello", "protocol": 44, "kind": "skill", "name": "note"})
+say({"id": 1, "verb": "attach", "life": "", "from": 0})
+n = 2
+for line in sys.stdin:
+  frame = json.loads(line)
+  if frame.get("frame") != "ask":
+    continue
+  ask = frame["ask"]
+  open(os.path.join(here, "asked"), "a").write(frame["request"]["actor"] + "\n")
+  say({"id": n, "verb": "wrote", "life": "", "ask": ask, "text": "close(7)", "thinking": ""})
+  turn = ["assistant", "close(7)", None, None]
+  say({"id": n + 1, "verb": "answered", "life": "", "ask": ask, "turn": turn})
+  n += 2
+"#;
+
+#[test]
+fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
+  let (at, folder) = place("models");
+  noted(&folder, ANSWERS);
+  let manifest = fs::read_to_string(folder.join("SKILL.md")).unwrap_or_else(|no| panic!("{no}"));
+  let manifest =
+    manifest.replace("furb-acts: note_add\n", "furb-acts: note_add\n  furb-models: models.json\n");
+  let written = fs::write(folder.join("SKILL.md"), manifest)
+    .and_then(|()| fs::write(folder.join("models.json"), r#"{"echo": {"window": 1000}}"#));
+  written.unwrap_or_else(|no| panic!("{no}"));
+  let opening = Opening { roster: Some(vec!["note:echo".to_owned()].into()), ..opening(&at, true) };
+  let booted = opening.boot::<String>([]);
+  let mut engine = booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0;
+  let on = Some(engine.root().to_owned());
+  let to = Some("note:echo".to_owned());
+  let with = verbs::Prompt { message: Some("seven".to_owned()), to, on };
+  let asked = engine.prompt(world::Shape::object("int"), with).unwrap_or_else(|no| panic!("{no}"));
+  let got = block_on(asked).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(got.as_ref().as_int(), Some(7));
+  let actors = fs::read_to_string(folder.join("asked")).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(actors, "note:echo\n", "the process of the kit got the request of its model");
 }

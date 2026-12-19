@@ -189,6 +189,8 @@ pub struct Model {
   /// template drops the thought of each earlier turn, and whose thought of each turn would else
   /// fill its window in a few turns.
   pub(super) forgets: bool,
+  /// The kit whose process answers its turns in a life that runs the kit, as [`Model::kit`] says.
+  pub(super) kit: Option<String>,
   pub(super) answers: Answers,
   /// The native search of the web of its provider, which the provider asks for an actor that
   /// names it.
@@ -228,9 +230,19 @@ impl Model {
       forgets: false,
       thought: None,
       class: None,
+      kit: None,
       answers,
       search: None,
     }
+  }
+
+  /// A model of the provider of a kit, under a name, with the window that it reads: in a life that
+  /// runs the kit, the process of the kit answers each of its turns, which [`Model::answered`]
+  /// gives it, and what it writes streams as its word; elsewhere it gives no turn.
+  pub(super) fn kit(name: impl Into<String>, window: u64, kit: &str) -> Self {
+    let why = format!("The kit {kit} answers its models in a life that runs it.");
+    let unanswered = move || Err(CompletionError::ProviderError(why.clone()));
+    Self { kit: Some(kit.to_owned()), ..Self::lazy(name, window, unanswered) }
   }
 
   /// One effort the model spends, and the settings that it adds to the request, a map of rig's
@@ -272,6 +284,14 @@ impl Model {
   #[must_use]
   pub fn hosted(mut self, host: Hosted) -> Self {
     self.hosted = true;
+    self.kit = None;
+    self.answered(host)
+  }
+
+  /// The same model, whose turns a function answers in place of the model, given the request as
+  /// JSON: the actor, the chain, the messages and the settings.
+  #[must_use]
+  pub(super) fn answered(mut self, host: Hosted) -> Self {
     self.answers = Arc::new(move |asked| {
       let Asked { actor, chain, request, told, .. } = asked;
       let settings = request.additional_params.unwrap_or_else(|| json!({}));

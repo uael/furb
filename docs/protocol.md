@@ -609,6 +609,10 @@ once it listens. A second daemon refuses to start there.
   of the process give the record of the life and the name of the kit. `@uael/furb/skill` gives its client in
   TypeScript, `furb.skill` in Python, and `docs/skills.md` says the fields.
 
+A life that names the capability `ask` in its welcome gives the process of a kit whose manifest names `furb-models` each
+request of one of its models as a frame `ask`, as the daemon gives one to the peer that answers the models of a life,
+and takes the verbs `wrote` and `answered` of that process for it.
+
 ## Views
 
 A view is a tree of nodes that a kit of a session serves from a value of its life, and a window draws. The types of this section
