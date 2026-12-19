@@ -1,6 +1,6 @@
 ---
 name: expert
-description: "Use before you design, write or review furb code or a design note."
+description: Use before you design, write or review furb code or a design note.
 ---
 
 # Work as an expert

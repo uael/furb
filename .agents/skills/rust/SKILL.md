@@ -1,6 +1,6 @@
 ---
 name: rust
-description: "Use before you write, change or review furb Rust."
+description: Use before you write, change or review furb Rust.
 ---
 
 # The Rust of furb

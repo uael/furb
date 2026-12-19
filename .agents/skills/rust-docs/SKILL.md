@@ -1,6 +1,6 @@
 ---
 name: rust-docs
-description: "Use before you write or review the docs of a Rust crate, such as rustdoc, README or guides."
+description: Use before you write or review the docs of a Rust crate, such as rustdoc, README or guides.
 ---
 
 # Docs that people read

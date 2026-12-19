@@ -1,6 +1,6 @@
 ---
 name: testing
-description: "Use to choose the checks of a furb change, read a failure, or route a proof that needs a real model or system."
+description: Use to choose the checks of a furb change, read a failure, or route a proof that needs a real model or system.
 license: Adapted from the skill openclaw-testing of openclaw at 9a75b9b, under the terms in LICENSE.txt
 ---
 

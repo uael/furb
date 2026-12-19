@@ -1,6 +1,6 @@
 ---
 name: furb-develop
-description: "Use when a chain changes furb from furb: build, reload and check its window, daemon and skills."
+description: Use when a chain changes furb from furb, to build, reload and check its window, daemon and skills.
 ---
 
 # Work on furb from furb

@@ -1,6 +1,6 @@
 ---
 name: furb
-description: "Use when a chain works with furb itself, its command line or kits."
+description: Use when a chain works with furb itself, its command line or kits.
 ---
 
 # furb

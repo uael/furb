@@ -1,6 +1,6 @@
 ---
 name: furb-kit
-description: "Use when you make or use a kit, or a word must outlive its chain, such as a helper, view or tool door."
+description: Use when you make or use a kit, or a word must outlive its chain, such as a helper, view or tool door.
 metadata:
   furb-word: furb-kit.py
   furb-interface: furb-kit.pyi
