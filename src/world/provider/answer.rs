@@ -474,7 +474,8 @@ impl Bill {
     serde_json::from_value(part.value().get(BILL)?.clone()).ok()
   }
 
-  /// The usage of a turn that says this bill, which is nothing when the stream told none.
+  /// The usage of a turn that says this bill, which counts 0 tokens when the stream told none: each
+  /// reader takes a read of 0 tokens as untold, since each request reads its system prompt.
   pub(super) fn usage(bill: Option<&Self>) -> Object {
     let Self { input, output, read, wrote, dollars } = bill.copied().unwrap_or_default();
     let count = |n: u64| Object::int(i64::try_from(n).unwrap_or(i64::MAX));
