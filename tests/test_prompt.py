@@ -36,7 +36,7 @@ async def test_a_prompt_it_makes_the_rung_of_one_turn_of_its_model() -> None:
   assert await act == 7
   steps = [a[1] for a in said(log, "rung") if a[2] == act]
   assert [a[2] for a in said(log, "reply")] == steps
-  assert [type(engine.peek(one)).__name__ for one in steps] == ["ValueError", "CancelledError"]
+  assert [type(engine.peek(one)).__name__ for one in steps] == ["ValueError", "NoneType"]
 
 
 async def test_the_driver_gives_the_name_of_the_prompt() -> None:

@@ -29,7 +29,7 @@ async def test_the_close_of_the_operator_enters_the_record_as_a_fact_of_its_own(
 
 
 async def test_a_close_ends_the_rung_of_a_prompt_at_its_next_await() -> None:
-  """A close ends the rung of a prompt at its next await."""
+  """A close that the operator, an ear or another word says ends the rung of a prompt at its next await."""
   _, _, _, act, step, _ = await stalled()
   engine.close(21, act)
   await settle()
@@ -254,7 +254,7 @@ async def test_for_a_close_a_question_on_a_prompt_is_under_that_prompt() -> None
 
 
 async def test_a_close_on_an_act_that_is_over_reaches_only_the_words_that_still_run_under_it() -> None:
-  """A close on an act that is over tells nothing, and reaches only the words that still run under it."""
+  """A close that the operator or an ear says on an act that is over tells nothing, and reaches only the words that still run under it."""
   sand, log, root = born(auto=False)
   act = engine.bash("echo hi", on=root)
   sand.exits(act, 0)
@@ -314,8 +314,8 @@ async def test_a_close_said_from_a_word_that_retells_reaches_nothing_and_says_no
   assert [(one[1], one[3]) for one in said(log, "close")] == [(command, 7), (act, 21)]
 
 
-async def test_a_close_of_the_prompt_of_the_running_word_lets_that_word_run_on_to_its_next_await() -> None:
-  """A close of the prompt of the running word lets that word run on to its next await, which the close ends."""
+async def test_a_close_that_a_word_says_goes_past_the_rung_of_that_word() -> None:
+  """A close that a word says goes past the rung of that word, so a word that closes its prompt runs to its end, its awaits among them, and the reply that wrote it ends with its turn."""
   sand, log, root = born("close(21)\nk = 1\nm = (await bash('echo hi')).code")
   task = engine.prompt(int, "count", on=root)
   assert await task == 21
@@ -323,9 +323,10 @@ async def test_a_close_of_the_prompt_of_the_running_word_lets_that_word_run_on_t
   (command,) = [a[1] for a in said(log, "bash")]
   sand.exits(command, 0)
   await settle()
-  assert engine.module(root)["k"] == 1 and "m" not in engine.module(root)
+  assert (engine.module(root)["k"], engine.module(root)["m"]) == (1, 0)
   (word,) = [a[1] for a in said(log, "rung") if a[2] == task]
-  assert isinstance(engine.peek(word), CancelledError)
+  (reply,) = [a[1] for a in said(log, "reply") if a[2] == word]
+  assert engine.peek(word) is None and engine.peek(reply)[1] == "close(21)\nk = 1\nm = (await bash('echo hi')).code"
 
 
 async def test_a_close_of_a_name_of_no_act_raises_refused_that_names_it() -> None:
@@ -337,3 +338,14 @@ async def test_a_close_of_a_name_of_no_act_raises_refused_that_names_it() -> Non
     engine.close(1, "nothing9")
   await settle()
   assert log[before:] == []
+
+
+async def test_a_close_that_a_word_says_on_a_prompt_that_a_close_reached_already_raises_refused() -> None:
+  """A close that a word says on a prompt that a close reached already raises Refused in that word, which names the value of the first close, so no later close is lost untold."""
+  _, _, root = born("close(1)\nclose(2)", "close(3)")
+  asked = engine.prompt(int, "count", on=root)
+  assert await asked == 1
+  await settle()
+  (step,) = [one[1] for one in engine.transcript(root) if one[0] == "rung" and one[2] == asked]
+  told = [one for one in paragraphs(engine.turns(on=root)) if one.startswith(f"#{step} raised")]
+  assert told == [f"#{step} raised\n{step}_raised = Refused('{asked} closed with 1')"]

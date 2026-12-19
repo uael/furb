@@ -170,6 +170,9 @@ def close(value: object, id=""):
         )
       except Exception:
         raise Refused(repr(value) + " not " + shape) from None
+  for shut in transcript(id, "close"):
+    if shut[1] == id and question(("rung", who)):
+      raise Refused(f"{id} closed with {shut[3]!r}")
   left = [
     x
     for x in listening()
@@ -801,7 +804,11 @@ def controlled(ear, lasting=False):
       match a:
         case ("pause" | "wake", *_) if covers(a, id) and (halt := a[0] == "pause"):
           pass
-        case ("cancel" | "close", _, by, *_) if covers(a, id) and not (over(id) or (halt and under(by, id))):
+        case ("cancel" | "close", about, by, *_) if covers(a, id) and not (
+          over(id)
+          or (halt and under(by, id))
+          or (a[0] == "close" != about != id and question(("rung", by)) and under(id, by))
+        ):
           yield (
             "done",
             id,

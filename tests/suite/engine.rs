@@ -1204,8 +1204,8 @@ fn an_ear_of_the_host_hears_the_read_of_a_generator_that_map_walks() {
     lived.engine.transcript(verbs::Transcript { on: on(&root), of: None, at: None }).unwrap();
   let raised = facts.iter().find(|one| one.kind() == "done" && one.about() == "rung1");
   let raised = raised.and_then(|one| one.word(0)).and_then(|one| Fault::of(one));
-  // The word ends at its close, which ends its own step.
-  assert_eq!(raised.map(|one| one.name).as_deref(), Some("CancelledError"));
+  // A close that the word says goes past its own rung, so the word runs to its end.
+  assert_eq!(raised.map(|one| one.name), None);
   let heard: Vec<(String, String)> = heard.try_iter().collect();
   assert!(heard.contains(&("read".to_owned(), "read1".to_owned())), "the spy heard the read");
   assert!(heard.contains(&("done".to_owned(), id)), "the spy heard the done of the prompt");

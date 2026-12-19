@@ -7,8 +7,6 @@ from sys import monitoring
 from time import perf_counter
 from types import CodeType
 
-import pytest
-
 import furb
 from conftest import born, life, said, settle, sown
 from furb import engine
@@ -113,10 +111,6 @@ async def test_a_word_that_closes_its_own_prompt_runs_its_next_statement_or_tell
   assert engine.module(on=root).get("later") == 2 or skipped
 
 
-@pytest.mark.xfail(
-  raises=AssertionError,
-  reason="H5 of the register of defects (#1273): a second close of a thread is dropped untold; the owner ruled that a close of a word on a prompt that a close reached raises Refused in that word, which waits for room under the wall of the engine",
-)
 async def test_a_message_on_a_thread_whose_word_awaits_reaches_the_value_of_the_thread_or_is_told_lost() -> None:
   """A message on a thread whose word awaits a command gets a step whose close the thread takes, or that is refused
   and told: no close is dropped untold after the first word closed the thread."""

@@ -723,7 +723,9 @@ class Running:
     covers = verb(self.names, "covers")
 
     def hit(rung: str) -> bool:
-      return bool(covers(control, rung) or covers(control, self.stands(rung)))
+      # A close that a word says goes past the rung of that word, whose word runs on to its end.
+      own = control[0] == "close" and control[2] == rung
+      return not own and bool(covers(control, rung) or covers(control, self.stands(rung)))
 
     for task in [x for x in self.tasks if hit(x.rung) and not getattr(x.coro, "cr_running", False)]:
       self.let_go(lambda one, task=task: one is task)

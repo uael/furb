@@ -353,7 +353,7 @@ def jump(drop: list[str] = [], word: str = "", on: str = "") -> Act[str]:
 def close(value: object, id: str = "") -> None:
   """An act ended from outside, by its name, with a value: it is done with it, and it ends what it made, since a close is a cancel that carries what the act it names is done with.
   The close of the operator enters the record as a fact of its own.
-  A close ends the rung of a prompt at its next await.
+  A close that the operator, an ear or another word says ends the rung of a prompt at its next await.
   The operator closes a prompt of shape None with None.
   The close of the operator delivers to the act of the rung whenever the close comes.
   The operator closes a pending prompt of any actor.
@@ -370,11 +370,12 @@ def close(value: object, id: str = "") -> None:
   A wait under the prompt neither refuses its close nor is cancelled by it, since a wait does no work: each act that it waits for counts by itself, and the close ends the word that awaits it.
   A close of a prompt that another says, the operator, an ear or a word that is not under the prompt, first cancels each command and each prompt under the prompt that is not over, so the transcript shows the cancel of each, and then ends the prompt.
   For a close, a question on a prompt is under that prompt, with what is under that question, so a word cannot close a thread while a question on the thread waits for its answer, and a word of that question is a word under the thread.
-  A close on an act that is over tells nothing, and reaches only the words that still run under it.
+  A close that the operator or an ear says on an act that is over tells nothing, and reaches only the words that still run under it.
+  A close that a word says on a prompt that a close reached already raises Refused in that word, which names the value of the first close, so no later close is lost untold.
   A close of a name of no act of the life raises Refused, which names it, and says nothing, so a caller that names a wrong act learns it.
   A close said from a word that names no act is over the prompt that made the rung of the word, and over the rung itself for a word its caller wrote, which answers no prompt.
   A close said from a word that retells reaches nothing and says nothing: it stops the word where it stands, so the rung is done with nothing and answers no prompt.
-  A close of the prompt of the running word lets that word run on to its next await, which the close ends.
+  A close that a word says goes past the rung of that word, so a word that closes its prompt runs to its end, its awaits among them, and the reply that wrote it ends with its turn.
   """
 
 def debug(template: Template) -> None:
