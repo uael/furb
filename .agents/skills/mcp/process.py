@@ -49,7 +49,7 @@ import tempfile
 import time
 import urllib.parse
 import webbrowser
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterator, Mapping
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterator, Mapping
 from pathlib import Path
 from typing import IO, NoReturn
 
@@ -1092,7 +1092,7 @@ def stderr(errors: IO[str]) -> str:
 
 
 @contextlib.asynccontextmanager
-async def watched(transport: Transport, news: asyncio.Queue[str]) -> AsyncIterator[Transport]:
+async def watched(transport: Transport, news: asyncio.Queue[str]) -> AsyncGenerator[Transport]:
   """A transport whose end, as the end of the process of a server, puts `ended` on the news."""
   async with transport as (read, write):
     send, receive = anyio.create_memory_object_stream[SessionMessage | Exception](0)
@@ -1105,7 +1105,7 @@ async def watched(transport: Transport, news: asyncio.Queue[str]) -> AsyncIterat
       news.put_nowait("ended")
 
     @contextlib.asynccontextmanager
-    async def streams() -> AsyncIterator[tuple]:
+    async def streams() -> AsyncGenerator[tuple]:
       yield receive, write
 
     async with anyio.create_task_group() as group:

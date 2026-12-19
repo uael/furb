@@ -45,7 +45,7 @@ def picked(show: Show, lines: list[str]) -> list[int]:
       return [i for i, line in enumerate(lines, 1) if re.search(show, line)]
     case list():
       return [i for i, line in enumerate(lines, 1) if show[i - 1 : i] != [line]]
-  return show(lines)  # ty: ignore[call-non-callable]
+  return show(lines)  # ty: ignore[not-callable]
 
 
 HEAD, TAIL, HIDDEN = span(1, 2000), span(-250, -1), span(0, 0)
@@ -163,7 +163,7 @@ def close(value: object, id=""):
       try:
         s = eval(shape, module(on)) or object
         assert any(
-          value in [a for a in x.__args__ if type(a) is type(value)]
+          value in [a for a in x.__args__ if type(a) is type(value)]  # ty: ignore[missing-union-attribute]
           if (origin := getattr(x, "__origin__", x)) is Literal
           else isinstance(value, origin)
           for x in (s.__args__ if isinstance(s, type(int | str)) else [s])

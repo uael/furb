@@ -160,7 +160,7 @@ def loaded() -> object:
 
 
 def test_the_free_search_answers_each_result_under_its_title_and_its_address_with_its_excerpts_cut() -> None:
-  found = loaded().found  # ty: ignore[unresolved-attribute]
+  found = loaded().found  # ty: ignore[missing-attribute]
   listed = {
     "results": [
       {"url": "https://one", "title": "One", "excerpts": ["First.", "Second."]},
@@ -173,4 +173,4 @@ def test_the_free_search_answers_each_result_under_its_title_and_its_address_wit
 
 
 def test_the_free_search_gives_a_text_that_is_no_list_as_it_is() -> None:
-  assert loaded().found("Plain.") == "Plain."  # ty: ignore[unresolved-attribute]
+  assert loaded().found("Plain.") == "Plain."  # ty: ignore[missing-attribute]

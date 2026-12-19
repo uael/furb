@@ -9,7 +9,7 @@ import asyncio
 import math
 import os
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -78,7 +78,7 @@ def worlds(stands: list) -> World:
 
 
 @contextmanager
-def speaking(text: str) -> Iterator[None]:
+def speaking(text: str) -> Generator[None]:
   """The operator at its terminal, saying this text and no more, which the World reads on the loop it runs on."""
   read, wrote = os.pipe()
   os.write(wrote, text.encode())

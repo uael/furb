@@ -28,25 +28,25 @@ Source = "https://github.com/uael/furb"
 Issues = "https://github.com/uael/furb/issues"
 
 [build-system]
-requires = ["uv_build>=0.9.26,<0.10.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
   "beautifulsoup4>=4.13",
-  "datamodel-code-generator>=0.96.0",
-  "markdownify>=1.2",
-  "mcp>=2.3.0",
-  "pre-commit>=4.6.2",
-  "pytest>=9.1.1",
-  "pytest-asyncio>=1.4.0",
+  "datamodel-code-generator>=0.114.0",
+  "markdownify>=1.2.4",
+  "mcp>=2.4.0",
+  "pre-commit>=4.7.0",
+  "pytest>=9.2.0",
+  "pytest-asyncio>=1.5.0",
   "pytest-cov>=7.1.0",
   "pytest-timeout>=2.4.0",
-  "pytest-xdist>=3.8.0",
-  "ruff>=0.16.2",
-  "tiktoken>=0.13.0",
+  "pytest-xdist>=3.9.0",
+  "ruff>=0.17.8",
+  "tiktoken>=0.14.0",
   # The type checker of the repository, which reads the package and the suite; the gate of a word is the crate's.
-  "ty>=0.0.82",
+  "ty>=1.5.0",
 ]
 
 [tool.uv.workspace]
@@ -169,7 +169,7 @@ extra-paths = ["tests", "crates/python", ".agents"]
 include = ["src/furb/engine.py"]
 
 [tool.ty.overrides.rules]
-unresolved-attribute = "ignore"
+missing-attribute = "ignore"
 unsupported-operator = "ignore"
 invalid-argument-type = "ignore"
 unresolved-global = "ignore"
@@ -180,8 +180,8 @@ unresolved-global = "ignore"
 include = ["crates/python/furb_monty/engine.py"]
 
 [tool.ty.overrides.rules]
-unresolved-attribute = "ignore"
-unresolved-import = "ignore"
+missing-attribute = "ignore"
+import-not-found = "ignore"
 
 [[tool.ty.overrides]]
 include = [".furb/skills/*/*.py"]

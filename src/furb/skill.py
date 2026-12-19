@@ -153,7 +153,7 @@ class Connection:
       if frame["frame"] == "reply":
         waits.set_result(frame["answer"])
       else:
-        waits.set_exception(Refused(frame["why"], frame["error"]["error"]))  # ty: ignore[invalid-key]
+        waits.set_exception(Refused(frame["why"], frame["error"]["error"]))  # ty: ignore[invalid-typed-dict-key]
       return
     for listener in list(self.listeners):
       listener(frame)

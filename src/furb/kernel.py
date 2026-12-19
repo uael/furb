@@ -139,7 +139,7 @@ class Future:
       raise RuntimeError(why)
     if self.state == "cancelled":
       raise self._make_cancelled_error()
-    return self.value if self.state == "raised" else None  # ty: ignore[invalid-return-type]
+    return self.value if self.state == "raised" else None  # ty: ignore[invalid-explicit-return]
 
   def add_done_callback(self, fn: Callable[[Future], object], *, context: object = None) -> None:  # noqa: ARG002
     if self.done():

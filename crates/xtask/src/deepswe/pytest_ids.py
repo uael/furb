@@ -102,6 +102,12 @@ def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
   names = Counter(proposed.get(item, item.nodeid) for item in items)
   for item, name in proposed.items():
     if names[name] == 1:
-      # Reports read nodeid, while fixtures can read name, so both use the reference identity.
-      item._nodeid = name
+      # Reports read nodeid, while fixtures can read name, so both use the reference identity. pytest
+      # 9.2 and later derive nodeid from _id, and earlier ones read _nodeid.
+      if hasattr(item, "_id"):
+        from _pytest.nodeid import coerce_node_id  # noqa: PLC0415
+
+        item._id = coerce_node_id(name)
+      else:
+        item._nodeid = name
       item.name = name.rsplit("::", 1)[-1]

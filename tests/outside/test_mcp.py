@@ -318,7 +318,7 @@ async def server(root: str, name: str) -> dict:
 async def answers_each_act(place: Place, root: str) -> None:
   """The acts that the server of the tests over stdio answers, with the config of its tests: a timeout of 1 second and
   the tool secret denied."""
-  echo = {"text": '{\n  "text": "hi"\n}', "content": [{"type": "text", "text": '{\n  "text": "hi"\n}'}]}
+  echo = {"text": '{"text":"hi"}', "content": [{"type": "text", "text": '{"text":"hi"}'}]}
   assert await asked(root, "mcp_call", "'fixture', 'echo', {'text': 'hi'}") == {**echo, "structured": {"text": "hi"}}
   picture = await answer(root, "mcp_call", "'fixture', 'picture'")
   uri = picture["content"][0]["image"]
@@ -368,20 +368,15 @@ async def test_a_server_over_stdio_offers_what_it_lists_but_its_denied_tools_and
     "name": "echo",
     "description": "Echoes a text.",
     "title": "Echo",
-    "input": {
-      "type": "object",
-      "properties": {"text": {"title": "Text", "type": "string"}},
-      "required": ["text"],
-      "title": "echoArguments",
-    },
-    "output": {"additionalProperties": {"type": "string"}, "title": "echoDictOutput", "type": "object"},
+    "input": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+    "output": {"additionalProperties": {"type": "string"}, "type": "object"},
     "annotations": {"readOnlyHint": True},
   }
   assert one["tools"][1] == {
     "name": "picture",
     "description": "Gives a picture.",
     "title": "",
-    "input": {"type": "object", "properties": {}, "title": "pictureArguments"},
+    "input": {"type": "object", "properties": {}},
     "output": None,
     "annotations": {},
   }
