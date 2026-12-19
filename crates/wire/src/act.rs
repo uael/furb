@@ -283,7 +283,7 @@ pub struct Spend {
   /// The account of the last answer, none when that answer named none.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub account: Option<String>,
-  /// What the last answer read.
+  /// What the last answer that told its usage read.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub read: Option<Read>,
 }
@@ -307,13 +307,17 @@ impl Spend {
     spend
   }
 
-  /// One more answer.
+  /// One more answer. An answer whose stream ended before it told its usage reads 0 tokens, so
+  /// it keeps the read of the answer before it: each request reads its system prompt at least.
   pub fn add(&mut self, answer: &Answer) {
     self.dollars += answer.usage[4];
     self.answers += 1;
     self.actor = Some(answer.actor.clone());
     self.account.clone_from(&answer.account);
-    self.read = Some(Read::of(&answer.usage));
+    let read = Read::of(&answer.usage);
+    if read.tokens > 0 {
+      self.read = Some(read);
+    }
   }
 }
 

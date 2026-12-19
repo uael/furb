@@ -108,12 +108,15 @@ const CHARACTERS: f64 = 3.5;
 /// characters of the system prompt and of each kind of turn before the last answer are counted,
 /// and the first answer, which read only them, gives the tokens of a character. The turns take
 /// the rest of what the last answer read, as the thinking that the model reads again with them.
+/// An answer that read 0 tokens told no usage, since each request reads its system prompt, so it
+/// counts as no answer.
 fn kinds(turns: &[Value], system: &str) -> Vec<(Content, u64)> {
   let answers: Vec<(usize, f64)> = turns
     .iter()
     .enumerate()
     .filter(|(_, turn)| turn.get(0).and_then(Value::as_str) == Some("assistant"))
     .filter_map(|(at, turn)| Some((at, turn.get(2)?.get(0)?.as_f64()?)))
+    .filter(|(_, read)| *read > 0.0)
     .collect();
   let (Some(&(first, opened)), Some(&(last, read))) = (answers.first(), answers.last()) else {
     return Vec::new();
