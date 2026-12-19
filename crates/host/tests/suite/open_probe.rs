@@ -41,7 +41,8 @@ async fn the_time_to_open_a_life_on_a_record() {
   let mut held = Box::pin(life.held(0));
   let shown = tokio::spawn(async move { held.next().await.map(|_| started.elapsed()) });
   let standing = life.send(Command::Standing).await;
+  let answered = started.elapsed();
   eprintln!("a window read the first event in {:?}", shown.await.ok().flatten());
-  eprintln!("the life answered in {:?}: {}", started.elapsed(), standing.is_ok());
+  eprintln!("the life answered in {:?}: {}", answered, standing.is_ok());
   life.send(Command::End).await.ok();
 }

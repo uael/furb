@@ -1985,7 +1985,8 @@ impl LifeHandle {
   }
 
   /// The reply of the life to a command, once the life ran it, in the order that the life heard
-  /// each command.
+  /// each command, but for a view that comes while the life moves to this build: the life answers
+  /// it at once, from the life that it leaves, and each other command waits for the move.
   pub async fn send(&self, command: Command) -> Result<Reply, LifeError> {
     let (reply, replied) = oneshot::channel();
     if self.inbox.send(Message::Command(command, reply)).is_err() {
