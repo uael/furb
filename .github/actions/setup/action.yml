@@ -52,7 +52,7 @@ runs:
     # uv keeps no cache, as no-cache of pyproject.toml says, so the action has nothing to restore or to save: with
     # its cache on, its post step fails on a cache path that does not exist, and each job that sets python up is red.
     - if: inputs.python != 'none'
-      uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         version: ${{ env.UV_VERSION }}
         enable-cache: false
@@ -106,7 +106,7 @@ runs:
     # nothing and built every crate again: 59 minutes on Windows in run 43806453852.
     - id: rust
       if: inputs.rust == 'build'
-      uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+      uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       with:
         key: ${{ inputs.key }}
         shared-key: ${{ inputs.shared }}

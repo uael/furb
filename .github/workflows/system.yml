@@ -31,7 +31,7 @@ on:
         default: ""
 
 env:
-  UV_VERSION: "0.12.17"
+  UV_VERSION: "0.14.0"
 
 jobs:
   build:
@@ -86,7 +86,7 @@ jobs:
       # The runner of the tests of the crate, as in each tree: each test runs in a process of its own, under the
       # bounds of time of .config/nextest.toml. A test that measures its process, as the heap of a window, read the
       # other tests of its program when they all ran in one process.
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-nextest@0.9.152
       # The archive of the tests: each test program, each program and example that a test runs, and the libraries
@@ -97,12 +97,12 @@ jobs:
           cargo nextest archive --locked --workspace --features furb/typescript --timings \
             --archive-file "$RUNNER_TEMP/copy/tests.tar.zst"
       - run: cargo clippy --locked --workspace --all-targets --features furb/typescript -- -D warnings
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: build-${{ inputs.os }}
           path: ${{ runner.temp }}/copy
           retention-days: 1
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: timings-${{ inputs.os }}
           path: target/cargo-timings/cargo-timing.html
@@ -141,7 +141,7 @@ jobs:
       # engine builds them.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
       - run: bun run build
       - run: |
@@ -149,7 +149,7 @@ jobs:
           mkdir -p "$copy"
           cp crates/typescript/furb.*.node crates/typescript/index.cjs crates/typescript/index.d.cts "$copy/"
           cp -R crates/typescript/dist "$copy/dist"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: addon-${{ inputs.os }}
           path: ${{ runner.temp }}/copy
@@ -179,7 +179,7 @@ jobs:
           echo "CARGO_BUILD_TARGET=$(rustc -vV | sed -n 's/^host: //p')" >> "$GITHUB_ENV"
       # In the dev profile, as uv sync builds it for the suite: a wheel of the release profile took 10 to 17 minutes.
       - run: uv build --wheel --package furb-monty --out-dir "$RUNNER_TEMP/copy/wheels" -C build-args=--profile=dev
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel-${{ inputs.os }}
           path: ${{ runner.temp }}/copy
@@ -206,7 +206,7 @@ jobs:
         with:
           python: tools
           rust: none
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: wheel-${{ inputs.os }}
           path: ${{ runner.temp }}/build
@@ -271,14 +271,14 @@ jobs:
           # The task clean-caches of xtask prunes a cache of uv in its test.
           python: uv
           rust: none
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: build-${{ inputs.os }}
           path: .
       # The task promise of xtask runs pytest in the environment of the repository, and so does its test: the tools of
       # the group dev, with no package of the workspace, which the job builds none of.
       - run: uv sync --locked --only-group dev
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
+      - uses: taiki-e/install-action@17db32337b3715288dea8304bf85edea507ed2df # v2.91.4
         with:
           tool: cargo-nextest@0.9.152
       # The tests of the archive, in this checkout, with no cargo and no rust. The archive goes into the target of the
@@ -315,14 +315,14 @@ jobs:
           python: none
           rust: none
       # The engine, its loader, its types and the built package, as the build of the addon made them.
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: addon-${{ inputs.os }}
           path: ${{ runner.temp }}/build
       - run: cp -R "$RUNNER_TEMP/build/crates/typescript/." crates/typescript/
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.2"
+          bun-version: "1.5.0"
       - run: bun install --frozen-lockfile
       - run: git diff --exit-code -- crates/typescript/index.d.cts
       - run: bun run check
