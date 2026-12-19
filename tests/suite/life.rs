@@ -1796,8 +1796,7 @@ fn kinds(record: &[Object]) -> Vec<String> {
 }
 
 /// The words that the ear of the kits plays on a new chain.
-const PLAYED: &str =
-  "[x[4].split(chr(10))[0] for x in transcript(chain('two'), 'rung') if x[2] == 'extensions']";
+const PLAYED: &str = "[str(getattr(x[4], 'path', x[4])).split(chr(10))[0] for x in transcript(chain('two'), 'rung') if x[2] == 'extensions']";
 
 /// An ear of the host that takes a read of a path of its own, which the files refuse.
 fn mine() -> Box<dyn Ear> {
