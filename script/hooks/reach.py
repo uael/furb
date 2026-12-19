@@ -13,6 +13,7 @@ Usage: python3 script/hooks/reach.py pytest|cargo <file>...
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -104,6 +105,18 @@ def crates(files: list[str]) -> list[str] | None:
   return sorted(found)
 
 
+def furbs(packages: list[str]) -> bool:
+  """Whether a package of the run is furb or depends on it, as cargo reads the manifests."""
+  if "furb" in packages:
+    return True
+  read = ["cargo", "metadata", "--no-deps", "--format-version=1", "--offline"]
+  metadata = json.loads(subprocess.run(read, cwd=ROOT, capture_output=True, check=True, text=True).stdout)  # noqa: S603
+  return any(
+    one["name"] in packages and any(use["name"] == "furb" for use in one["dependencies"])
+    for one in metadata["packages"]
+  )
+
+
 def command(kind: str, files: list[str]) -> list[str] | None:
   """The command that runs the tests that the files reach, or None when they reach none."""
   if kind == "pytest":
@@ -115,8 +128,8 @@ def command(kind: str, files: list[str]) -> list[str] | None:
     return ["uv", "run", "--no-sync", "pytest", "-q", *(["--no-cov", *reached] if reached else [])]
   packages = crates(files)
   chosen = ["--workspace"] if packages is None else [x for one in packages for x in ("-p", one)]
-  # Cargo refuses a feature of furb in a run of no package that depends on furb, as xtask alone.
-  features = [] if packages == ["xtask"] else ["--features", "furb/typescript"]
+  # Cargo refuses a feature of furb in a run of no package that depends on furb, as furb-client alone.
+  features = ["--features", "furb/typescript"] if packages is None or furbs(packages) else []
   return ["cargo", "nextest", "run", *chosen, *features]
 
 
