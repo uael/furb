@@ -4,6 +4,7 @@ xfail_strict turns the suite red until the mark goes."""
 
 from pathlib import Path
 from sys import monitoring
+from time import perf_counter
 from types import CodeType
 
 import pytest
@@ -64,6 +65,27 @@ async def test_a_word_and_its_replay_take_a_time_that_grows_with_their_length_al
   # cost at most 4 times more, and each walk of the log of the facts that wait costs more.
   for part in (0, 1):
     assert large[part] <= 4 * small[part], (small, large)
+
+
+async def test_a_fact_on_a_chain_costs_the_same_whatever_count_of_facts_the_chain_holds() -> None:
+  """A fact on a chain costs the same whatever count of facts the chain holds already, so a life of many facts says
+  each new one as fast as a young life does: no ear copies the transcript of its chain at each fact."""
+  # A copy of a list runs no line of python, so the test reads a time: the least of five runs of each, which a load
+  # of the machine makes longer, and never shorter.
+  _, _, root = born()
+
+  def spent() -> float:
+    start = perf_counter()
+    for _ in range(1000):
+      engine.say("tick", root)
+    return perf_counter() - start
+
+  young = min(spent() for _ in range(5))
+  for _ in range(30):
+    spent()
+  old = min(spent() for _ in range(5))
+  # A copy of the transcript at each fact makes the old life cost about 7 times more.
+  assert old <= 2 * young, (young, old)
 
 
 async def test_the_reminder_of_a_message_owed_to_the_operator_is_said_once() -> None:

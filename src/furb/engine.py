@@ -395,7 +395,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     yield from replay()
     while (a := (yield {id, "stand", "reply"})) and id not in jumped:
       r = get(a[1]) or a
-      if transcript(id)[-1] is a and not question(a) and r[0] != "run":
+      if a in transcript(id, "", -1) and not question(a) and r[0] != "run":
         running.clear()
       try:
         match a:
