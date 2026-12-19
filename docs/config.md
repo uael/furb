@@ -19,7 +19,7 @@ machine, in the config that git ignores. furb names the keys that it reads:
 names stays as the config gives it.
 
 A kit adds keys of its own: its manifest names a JSON file under `furb-config`, whose `properties` give each
-key by its name, as the `configuration` of a kit of VS Code does:
+key by its name, as the `configuration` of an extension of VS Code does:
 
 ```json
 {"properties": {"folder": {"type": "string", "default": "notes", "description": "The folder of the notes."}}}
