@@ -70,7 +70,6 @@ struct Waited {
 
 /// How a host takes a life, which says whether it opens by its image and whether it first moves to
 /// this build, as [`Opening::tip`] says.
-#[derive(Clone, Copy, PartialEq, Eq)]
 enum Taken {
   /// Its parts, which the host boots by its record alone, on this build.
   Parts,
@@ -79,6 +78,9 @@ enum Taken {
   /// Opened, by its image or its record, on the texts that they hold, which its host moves to this
   /// build after.
   Open,
+  /// Opened again by its record after its crossing, on this build and on the carry that the
+  /// crossing gathered, as [`checkpoint::Crossed::open`] says.
+  After(Object),
 }
 
 /// What the open of a life from its image comes to.
@@ -461,21 +463,30 @@ impl Opening {
   /// from the carry that it kept beside it, as [`checkpoint::kept`] says, and keeps the carry of
   /// the last crossing there, so each segment replays on its engine once. A read holds the last
   /// segment alone, so each segment before it is read again, one at a time. A fact made `next`
-  /// after the entries is one more crossing, across which the last segment replays too.
-  fn carried(&self, record: &world::Last, next: Option<&Object>) -> Result<Option<Object>, Fault> {
+  /// after the entries is one more crossing, across which the last segment replays too. The carry
+  /// that a crossing of this life gathered, `crossed`, stands at the crossing that ends the
+  /// record, so the life boots on it, reads no kept carry and keeps it.
+  fn carried(
+    &self,
+    record: &world::Last,
+    next: Option<&Object>,
+    crossed: Option<Object>,
+  ) -> Result<Option<Object>, Fault> {
     let mut crossings: Vec<usize> = record.crossings.iter().map(|one| one.0).collect();
     crossings.extend(next.map(|_| record.count()));
     if crossings.is_empty() {
       return Ok(None);
     }
     let path = self.record.as_deref().map(Path::new).filter(|_| self.keeps());
-    let kept = path.and_then(|one| checkpoint::kept(one, record));
-    let start = kept.as_ref().map_or(0, |one| one.0);
-    let (mut carry, mut from) = kept.map_or((None, 0), |(at, one)| (Some(one), at));
-    let left: Vec<usize> = crossings.into_iter().filter(|at| *at > start).collect();
-    if left.is_empty() {
-      return Ok(carry);
-    }
+    let tip = crossings.last().copied().filter(|at| at + 1 == record.count());
+    let (mut carry, mut from, mut new) = match crossed.zip(tip) {
+      Some((carry, at)) => (Some(carry), at, true),
+      None => path
+        .and_then(|one| checkpoint::kept(one, record))
+        .map_or((None, 0, false), |(at, one)| (Some(one), at, false)),
+    };
+    let left: Vec<usize> = crossings.into_iter().filter(|at| *at > from).collect();
+    new |= !left.is_empty();
     let inspects =
       Self { inspecting: Some(true), keeps: Some(false), record: None, ..self.clone() };
     let waited = inspects.prepared(&Progress::default(), Taken::Parts, None)?.waited;
@@ -490,8 +501,9 @@ impl Opening {
       carry = Some(checkpoint::carried(&mut engine, &made)?);
       from = at;
     }
-    if let (Some(path), Some(carry), Some(entries)) = (path, &carry, record.digest(from, next)) {
-      checkpoint::keep(path, from, entries, carry.clone());
+    let keeps = path.filter(|_| new).zip(carry.as_ref()).zip(record.digest(from, next));
+    if let Some(((path, carry), entries)) = keeps {
+      checkpoint::keep(path, from, entries, carry);
     }
     Ok(carry)
   }
@@ -537,14 +549,17 @@ impl Opening {
   /// its record and runs another engine, Kernel or checkpointer than this build crosses first,
   /// under the lease that it holds, as [`Opening::crossed`] says, and then opens by its record, but
   /// for a life that is [`Taken::Open`]: it opens on those texts, by its image or by its record,
-  /// and its host moves it to this build after, by [`Engine::cross`]. A record of a schema that
-  /// this build does not open, as one from before the stable cut, is refused, by its image too.
+  /// and its host moves it to this build after, by [`Engine::cross`]; and for a life that is
+  /// [`Taken::After`], which runs this build and boots on the carry of its crossing. A record of a
+  /// schema that this build does not open, as one from before the stable cut, is refused, by its
+  /// image too.
   fn tip(&self, told: &Progress, taken: Taken, lease: Option<&world::Lease>) -> Result<Tip, Fault> {
     // The first stage is told at once, also for a record that is not there yet, so a host never
     // waits for the first one behind the catalog.
     let bytes = self.record.as_deref().map_or(0, size);
     (told.0)(Stage::Find, 0, bytes);
-    let image = self.image(taken != Taken::Parts).inspect(|_| (told.0)(Stage::Find, bytes, bytes));
+    let image =
+      self.image(!matches!(taken, Taken::Parts)).inspect(|_| (told.0)(Stage::Find, bytes, bytes));
     let last = match image {
       Some(_) => None,
       None => self.last(&mut |at| (told.0)(Stage::Find, at, bytes))?,
@@ -554,10 +569,15 @@ impl Opening {
     }
     let texts = Self::texts(image.as_ref(), last.as_ref())?;
     // Only a life that keeps its record holds its lease, so only such a life crosses.
-    let crossing = lease.filter(|_| taken != Taken::Open);
+    let crossing = lease.filter(|_| matches!(taken, Taken::Parts | Taken::Boot));
+    let crossed = match taken {
+      Taken::After(carry) => Some(carry),
+      _ => None,
+    };
     let build = Self::texts(None, None)?;
     let Some(lease) = crossing.filter(|_| texts != build) else {
-      let carry = last.as_ref().map(|last| self.carried(last, None)).transpose()?.flatten();
+      let carry =
+        last.as_ref().map(|last| self.carried(last, None, crossed)).transpose()?.flatten();
       return Ok((image, last, carry));
     };
     (told.0)(Stage::Cross, 0, 0);
@@ -567,7 +587,7 @@ impl Opening {
       Some(last) => last,
       None => self.last(&mut |_| {})?.unwrap_or_default(),
     };
-    let carry = self.carried(&read, Some(&world::running(&[])))?;
+    let carry = self.carried(&read, Some(&world::running(&[])), None)?;
     self.crossed(lease, &read)?;
     Ok((None, self.last(&mut |_| {})?, carry))
   }
@@ -737,7 +757,7 @@ impl Opening {
     lease: Option<world::Lease>,
   ) -> Result<(Engine, Vec<Object>), Fault> {
     let host = host.into_iter().map(|(name, ear)| (name.into(), ear)).collect();
-    let (opening, prepared) = self.waited(&told, lease).await?;
+    let (opening, prepared) = self.waited(&told, lease, Taken::Open).await?;
     if prepared.image.is_some() {
       (told.0)(Stage::Seed, 0, 0);
     }
@@ -756,16 +776,35 @@ impl Opening {
     }
   }
 
+  /// The life on this build after its crossing, opened by its record on `carry`, as
+  /// [`checkpoint::Crossed::open`] says. The crossing made the record end after the image, so the
+  /// life boots.
+  #[expect(
+    clippy::too_many_arguments,
+    reason = "an open after a crossing takes its carry and each thing that its host gives"
+  )]
+  pub(crate) async fn after(
+    self,
+    carry: Object,
+    host: Ears,
+    told: Progress,
+    lease: Option<world::Lease>,
+  ) -> Result<(Engine, Vec<Object>), Fault> {
+    let (opening, prepared) = self.waited(&told, lease, Taken::After(carry)).await?;
+    opening.booted(host, prepared, &told)
+  }
+
   /// What the life waits for before it boots, as [`Opening::prepared`] gives it, from a blocking
   /// thread of the runtime.
   async fn waited(
     self,
     told: &Progress,
     lease: Option<world::Lease>,
+    taken: Taken,
   ) -> Result<(Self, Prepared), Fault> {
     let waits = told.clone();
     let (opening, prepared) = blocking(move || {
-      let prepared = self.prepared(&waits, Taken::Open, lease);
+      let prepared = self.prepared(&waits, taken, lease);
       (self, prepared)
     })
     .await?;
@@ -779,7 +818,7 @@ impl Opening {
   fn reread(&self, mut prepared: Prepared) -> Result<Prepared, Fault> {
     prepared.last = self.last(&mut |_| {})?;
     let last = prepared.last.as_ref();
-    prepared.carry = last.map(|one| self.carried(one, None)).transpose()?.flatten();
+    prepared.carry = last.map(|one| self.carried(one, None, None)).transpose()?.flatten();
     Ok(prepared)
   }
 

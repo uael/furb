@@ -43,8 +43,10 @@ use similar::TextDiff;
 
 use crate::{
   Engine,
+  ear::Ear,
   engine::{self, Hands, OPERATOR, ROOT},
   fact::Fact,
+  life::{Opening, Progress},
   minify::minified,
   skill::definitions,
   value::{Fault, Object, ObjectRef, field, items, pairs},
@@ -192,8 +194,8 @@ impl Engine {
   /// The move of a life that opened on the texts of another engine, Kernel or checkpointer to those
   /// of this build, as a step of its own: the fact made of this build, which the ear of its store
   /// keeps, so each later open carries the life across it, as [`crossings`] says. The life ends
-  /// with it, and gives the carry of its tip to this build, which [`Crossed::keep`] keeps beside
-  /// the record once the record holds that fact. A life that keeps no record is refused.
+  /// with it, and gives the carry of its tip to this build, on which [`Crossed::open`] opens the
+  /// life again. A life that keeps no record is refused.
   pub fn cross(mut self) -> Result<Crossed, Fault> {
     if !self.hears("store") {
       return Err(Fault::refused("a life that keeps no record does not cross"));
@@ -242,16 +244,24 @@ pub(crate) fn crossed(path: &Path, lease: world::Lease, read: &world::Last) -> R
 pub struct Crossed(Object);
 
 impl Crossed {
-  /// Keeps the carry beside the record at a path, as [`keep`] does for the carry of a replay, once
-  /// the fact made of the crossing ends the record. A record that holds another entry after it
-  /// keeps nothing, and the next open replays.
-  pub fn keep(self, path: &Path) -> Result<(), Fault> {
-    let last = world::last(path, &mut |_| {})?;
-    let at = last.crossings.last().map(|one| one.0).filter(|at| at + 1 == last.count());
-    if let Some(entries) = at.and_then(|at| last.digest(at, None)).zip(at) {
-      keep(path, entries.1, entries.0, self.0);
-    }
-    Ok(())
+  /// The life on this build, opened again by its record under the lease of the crossing, as
+  /// [`Opening::open`] opens it, on this carry: it reads no carry kept beside the record, and keeps
+  /// this one there, as [`keep`] does for the carry of a replay. A record that holds another entry
+  /// after the fact made of the crossing replays to its tip, and the carry goes.
+  #[expect(
+    clippy::too_many_arguments,
+    reason = "an open takes the life to open and each thing that its host gives: its ears, its \
+              callback and its lease"
+  )]
+  pub async fn open<N: Into<String>>(
+    self,
+    opening: Opening,
+    host: impl IntoIterator<Item = (N, Box<dyn Ear>)>,
+    told: Progress,
+    lease: Option<world::Lease>,
+  ) -> Result<(Engine, Vec<Object>), Fault> {
+    let host = host.into_iter().map(|(name, ear)| (name.into(), ear)).collect();
+    opening.after(self.0, host, told, lease).await
   }
 }
 
@@ -265,12 +275,12 @@ const KEPT: u32 = 2;
 /// major replays a segment to the same carry, so a new build replays no segment before the
 /// crossing.
 #[derive(Serialize, Deserialize)]
-struct Kept {
+struct Kept<C> {
   version: u32,
   replays: String,
   at: usize,
   entries: String,
-  carry: Object,
+  carry: C,
 }
 
 /// The carry kept beside the record at a path, with the place of its crossing, when its key agrees
@@ -278,7 +288,7 @@ struct Kept {
 /// no copy of its text: it can hold each turn of a long life.
 pub(crate) fn kept(path: &Path, record: &world::Last) -> Option<(usize, Object)> {
   let file = BufReader::new(File::open(world::beside(path, ".carry")).ok()?);
-  let kept: Kept = serde_json::from_reader(file).ok()?;
+  let kept: Kept<Object> = serde_json::from_reader(file).ok()?;
   let agrees = kept.version == KEPT
     && kept.replays == engine::replays()
     && record.digest(kept.at, None).is_some_and(|one| one == kept.entries);
@@ -289,7 +299,7 @@ pub(crate) fn kept(path: &Path, record: &world::Last) -> Option<(usize, Object)>
 /// [`world::Last::digest`] gives it, kept beside the record at a path as JSON writes it, with no
 /// copy of its text: a carry can hold each turn of a long life. A cache that does not land costs
 /// the next open a replay, and nothing else.
-pub(crate) fn keep(path: &Path, at: usize, entries: String, carry: Object) {
+pub(crate) fn keep(path: &Path, at: usize, entries: String, carry: &Object) {
   let kept = Kept { version: KEPT, replays: engine::replays(), at, entries, carry };
   let Ok(file) = File::create(world::beside(path, ".carry")) else { return };
   let mut out = BufWriter::new(file);

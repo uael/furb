@@ -1707,10 +1707,9 @@ fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_no
   let (made, _) = elsewhere("crossed = True");
   let (record, _) = made_elsewhere(&at, &made);
   let reactor = runtime::Builder::new_current_thread().enable_all().build().unwrap();
-  let open = || {
-    let opening = Opening { skills: Some(false), ..opening(&at, true) };
-    reactor.block_on(opening.open::<String>([], Progress::default(), &mut |_| true, None))
-  };
+  let fresh = || Opening { skills: Some(false), ..opening(&at, true) };
+  let open =
+    || reactor.block_on(fresh().open::<String>([], Progress::default(), &mut |_| true, None));
   let mut first = open().unwrap().0;
   // A long word after the first one, so the tip that the image names holds none of the first one.
   closed(&mut first, &format!("y = '{}'\nclose(y)", "z".repeat(5000)));
@@ -1724,10 +1723,16 @@ fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_no
   fs::write(&record, text.replace(run, &run.replace("x = 1", "x = 2"))).unwrap();
   let shown = open().unwrap().0;
   assert!(shown.crosses() && image::agrees(&record), "the life opens on its image");
-  shown.cross().unwrap().keep(&record).unwrap();
-  let mut moved = open().expect("the open boots on the carry of the tip and replays nothing");
+  let crossed = shown.cross().unwrap();
+  let moved = crossed.open::<String>(fresh(), [], Progress::default(), None);
+  let mut moved = reactor.block_on(moved).expect("the open boots on the carry of the crossing");
   assert!(!moved.0.crosses(), "the life runs this build");
   assert_eq!(closed(&mut moved.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
+  drop(moved);
+  // The open kept the carry beside the record, so a later open boots on it and replays nothing
+  // before it.
+  let mut later = open().expect("the open boots on the kept carry and replays nothing before it");
+  assert_eq!(closed(&mut later.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
 }
 
 /// A wait that a life left open takes its time again in the life that resumes its record: the ear

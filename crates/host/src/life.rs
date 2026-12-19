@@ -1377,17 +1377,13 @@ async fn moved(
   if let Some(lost) = flushed(None, journal).await {
     return Err(Fault::refused(lost));
   }
-  if let Some(record) = opening.record.as_deref() {
-    crossed.keep(Path::new(record))?;
-  }
   while let Ok(event) = life.heard.try_recv() {
     life.told(Some(event));
   }
   // The move passed each fact of the log, so the record holds each of them.
   life.let_go();
   let ears = ears(told.clone(), journal, opening.record.as_deref());
-  let mut stands = |_: &[u8]| false;
-  let mut open = pin!(opening.open(ears, progress.clone(), &mut stands, lease));
+  let mut open = pin!(crossed.open(opening, ears, progress.clone(), lease));
   let (engine, _) = loop {
     tokio::select! {
       biased;
