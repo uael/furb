@@ -15,6 +15,9 @@ async def test_briefed_names_the_last_load_of_each_skill_that_the_chain_loaded(t
     skilled(tmp_path / "work" / ".furb" / "skills", name, f"name: {name}\ndescription: The {name}.")
   await engine.rung('await skill("brew")\nawait skill("steep")\nawait skill("brew")', on=root)
   await settle()
-  first, second, third = [a[1] for a in engine.transcript(root) if a[0] == "skill"]
+  _, second, third = [a[1] for a in engine.transcript(root) if a[0] == "skill"]
   line = engine.module(root)["briefed"](root).splitlines()[-1]
-  assert line == f"The chain loaded these skills, each by its last load: {third} brew, {second} steep. Keep the id of each that the work still needs."
+  assert (
+    line
+    == f"The chain loaded these skills, each by its last load: {third} brew, {second} steep. Keep the id of each that the work still needs."
+  )
