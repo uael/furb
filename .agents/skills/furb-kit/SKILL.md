@@ -79,6 +79,7 @@ notes/
   notes.pyi   the contract, which it can have: the laws of the kit, one sentence on each line
   test/       the suite, which it can have: one test for each sentence of the contract
   process.py  the World part, which it can have: a process that answers the acts of the kinds that it names
+  models.json the models that it provides, which it can have: the process answers each turn of them
 ```
 
 ```markdown
@@ -91,6 +92,7 @@ metadata:
   furb-life: act('notes', '', notes)
   furb-process: process.py
   furb-acts: notes_add
+  furb-models: models.json
 ---
 What the notes are for.
 ```
@@ -104,5 +106,12 @@ turns a kit on, or `.furb/config.local.json` beside it, which git ignores, for a
 ```json
 { "skills": { "notes": "path/to/notes" } }
 ```
+
+A kit provides models with `furb-models`, a JSON file of each model by its id, with the `window` that it reads, its
+`efforts` from least to most and whether it reads `images`, as `{"say": {"window": 200000}}`. Each is the model
+`notes:say` of the roster once a config turns the kit on by its folder, and a `stand()` picks it as any other. The
+life gives the process each turn of such a model as a frame `ask`, with the actor, the chain, the messages and the
+settings; the process tells what the model writes with the verb `wrote`, which runs as the word of a model runs, and
+gives the turn with `answered`. The clients of a kit in Python and TypeScript answer them with `asks`.
 
 [The guide of the skills](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.
