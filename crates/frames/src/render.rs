@@ -59,7 +59,7 @@ pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
   let kept = yard.join("window/cards.json");
   let window = yard.join("window");
   fs::create_dir_all(&window).map_err(|source| Error::Write { path: window, source })?;
-  put(&kept.with_file_name("reload.json"), &serde_json::to_vec(&stood)?)?;
+  put(&Stood::file(&kept, process::id()), &serde_json::to_vec(&stood)?)?;
   let app = TestApp::new(to_u16(size.cols), to_u16(size.rows));
   let machine = served(&app, &yard, &copy, asked.wait)?;
   let options = Options::here().map_err(|no| Error::Render(no.to_string()))?;

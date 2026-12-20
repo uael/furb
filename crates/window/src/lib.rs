@@ -49,7 +49,7 @@ mod voice;
 use std::{
   env, io,
   path::{Path, PathBuf},
-  process::Command,
+  process::{self, Command},
   time::{SystemTime, UNIX_EPOCH},
 };
 
@@ -68,6 +68,15 @@ use reload::RELOADED;
 pub use reload::{Seen, Stood};
 use screen::Screen;
 use voice::LISTEN;
+
+impl Stood {
+  /// The file beside the cards where one window gives its place to its next build. Two windows
+  /// can share the cards and take a new build at the same time.
+  #[must_use]
+  pub fn file(kept: &Path, pid: u32) -> PathBuf {
+    kept.with_file_name(format!("reload-{pid}.json"))
+  }
+}
 
 /// What a window stands on, beside its machines.
 #[derive(Debug, Clone)]
@@ -188,7 +197,8 @@ pub fn run(reads: bool) -> Result<(), Error> {
   let host = HostOptions { terminal, ..HostOptions::default() };
   let app = App::new(AppOptions { palette_size: 16, host, ..AppOptions::default() })?;
   let program = options.program.clone();
-  let reloads = hand::opened(&app, machines, options);
+  let place = reload::previous(&options.kept);
+  let reloads = hand::opened(&app, machines, options, place);
   app.run()?;
   match program.filter(|_| reloads.try_recv().is_ok()) {
     Some(program) => Err(Error::Reload { source: started(&program), program }),
@@ -201,7 +211,7 @@ pub fn run(reads: bool) -> Result<(), Error> {
 /// the fault that stopped it.
 fn started(program: &Path) -> io::Error {
   let mut command = Command::new(program);
-  command.args(env::args_os().skip(1)).env(RELOADED, "1");
+  command.args(env::args_os().skip(1)).env(RELOADED, format!("pid:{}", process::id()));
   #[cfg(unix)]
   {
     use std::os::unix::process::CommandExt;
@@ -209,7 +219,6 @@ fn started(program: &Path) -> io::Error {
   }
   #[cfg(not(unix))]
   {
-    use std::process;
     match command.status() {
       Ok(status) => process::exit(status.code().unwrap_or(1)),
       Err(fault) => fault,
@@ -218,7 +227,9 @@ fn started(program: &Path) -> io::Error {
 }
 
 /// The window drawn on an app, on the daemon of each machine, which it dials at once. The first
-/// machine is the one of the window.
+/// machine is the one of the window. A reload on an app takes the place of this process, not
+/// the one that started it.
 pub fn open(app: &App, machines: Vec<Machine>, options: Options) {
-  hand::opened(app, machines, options);
+  let place = options.reloaded.then(|| Stood::file(&options.kept, process::id()));
+  hand::opened(app, machines, options, place);
 }

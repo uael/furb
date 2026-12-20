@@ -4,7 +4,7 @@
 //! feed, with the same draft. A person who works on furb from its window sees each build at once.
 
 use std::{
-  fs,
+  env, fs,
   path::{Path, PathBuf},
   process,
 };
@@ -47,9 +47,14 @@ pub(crate) fn seen_of(kept: &Path) -> PathBuf {
   kept.with_file_name(format!("seen-{}.json", process::id()))
 }
 
-/// The file where a window writes where it stood, beside the file of its cards.
-pub(crate) fn file_of(kept: &Path) -> PathBuf {
-  kept.with_file_name("reload.json")
+/// The process that wrote the file can differ from the one that reads it, as on Windows.
+/// A build that said only "1" wrote the file with no process id.
+pub(crate) fn previous(kept: &Path) -> Option<PathBuf> {
+  let from = env::var(RELOADED).ok()?;
+  match from.as_str() {
+    "1" => Some(kept.with_file_name("reload.json")),
+    name => Some(Stood::file(kept, name.strip_prefix("pid:")?.parse().ok()?)),
+  }
 }
 
 /// The time at which a build wrote a program, as a person reads it on this computer, which names

@@ -3,7 +3,6 @@
 
 use std::{
   path::PathBuf,
-  sync::mpsc,
   time::{Duration, Instant},
 };
 
@@ -39,7 +38,7 @@ fn options() -> Options {
 /// A window on its thread, whose answer holds a block of a count of lines, the last of which runs
 /// a command, and whose card says that it ended and that the operator did not read it.
 fn window(app: &TestApp, lines: usize) -> Window {
-  let mut window = windowed(app, &[], options(), mpsc::channel().0);
+  let (mut window, _) = windowed(app, &[], options(), None);
   let line = |number: usize| Line {
     number,
     text: format!("found = await bash(f\"grep -n step{number} src/hand.rs\")"),
@@ -152,7 +151,7 @@ fn laid_out() {
 /// A window on a long thread: a count of answers, each a message that wraps and a block of twelve
 /// lines.
 fn long(app: &TestApp, answers: usize) -> Window {
-  let mut window = windowed(app, &[], options(), mpsc::channel().0);
+  let (mut window, _) = windowed(app, &[], options(), None);
   let line = |number: usize| Line {
     number,
     text: format!("found = await bash(f\"grep -n step{number} src/hand.rs\")"),

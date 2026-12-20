@@ -5,13 +5,15 @@
 #![cfg(test)]
 
 use std::{
+  env,
   fs::{self, File},
   path::{Path, PathBuf},
+  process::{self, Command},
   time::Duration,
 };
 
 use furb_host::protocol::{Answer, Verb};
-use furb_window::{Options, open, tokens::AWAY};
+use furb_window::{Options, Stood, open, tokens::AWAY};
 use opentui::testing::TestApp;
 
 use crate::{
@@ -411,7 +413,13 @@ fn a_session_that_a_fault_ended_shows_its_thread_and_why_and_takes_no_message() 
 
 #[test]
 fn a_window_gives_its_place_to_a_new_build_of_its_program_where_it_stood() {
-  let title = "remove the gate from the engine";
+  const OTHER: &str = "FURB_OTHER_CARDS";
+  let other = env::var_os(OTHER);
+  let (title, draft) = if other.is_some() {
+    ("inspect the other chain", "and the model?")
+  } else {
+    ("remove the gate from the engine", "and the seed?")
+  };
   let (first, host, second) = (app(), app(), app());
   let mut daemon = Daemon::bound(&host);
   let sessions = daemon.project("furb");
@@ -420,13 +428,17 @@ fn a_window_gives_its_place_to_a_new_build_of_its_program_where_it_stood() {
   peer.rested(&sessions.join("gate.jsonl"), &message(title), None);
   let program = daemon.file("furb-window");
   fs::write(&program, "the build before").unwrap();
-  let watched = Options { program: Some(program.clone()), ..homed(&daemon) };
+  let mut options = homed(&daemon);
+  if let Some(cards) = &other {
+    options.kept = cards.into();
+  }
+  let watched = Options { program: Some(program.clone()), ..options.clone() };
   open(&first, vec![daemon.machine("mac")], watched);
   card(&first, title);
   shows(&first, "Two stages hold most");
-  first.paste("and the seed?");
+  first.paste(draft);
   // A build replaces the program, and the window gives its place once the program holds still.
-  let stood = daemon.file("reload.json");
+  let stood = Stood::file(&options.kept, process::id());
   first.advance(Duration::from_secs(2));
   assert!(!stood.exists());
   fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
@@ -437,14 +449,27 @@ fn a_window_gives_its_place_to_a_new_build_of_its_program_where_it_stood() {
   // the daemon of the test, which has none, would end with its last peer before a slow open of the
   // new build dials it.
   drop(first);
+  // A second process with the same cache reloads before this window takes its place back.
+  if other.is_none() {
+    let test = "open::a_window_gives_its_place_to_a_new_build_of_its_program_where_it_stood";
+    let child = Command::new(env::current_exe().unwrap())
+      .args([test, "--exact", "--nocapture"])
+      .env(OTHER, &options.kept)
+      .env("FURB_RELOADED", format!("pid:{}", process::id()))
+      .output()
+      .unwrap();
+    let out = String::from_utf8_lossy(&child.stdout) + String::from_utf8_lossy(&child.stderr);
+    assert!(child.status.success() && out.contains("1 passed"), "{out}");
+    assert!(stood.is_file(), "the second window took the place of the first");
+  }
   // The new build opens where the window before stood: on its thread, with its draft.
-  open(&second, vec![daemon.machine("mac")], Options { reloaded: true, ..homed(&daemon) });
+  open(&second, vec![daemon.machine("mac")], Options { reloaded: true, ..options });
   shows(&second, "Two stages hold most");
-  shows(&second, "and the seed?");
+  shows(&second, draft);
   assert!(!stood.exists());
   // A send of the draft says what the window before held.
   second.press("enter");
-  shows(&second, "┃ and the seed?");
+  shows(&second, &format!("┃ {draft}"));
 }
 
 #[test]
@@ -468,7 +493,7 @@ fn a_long_draft_comes_back_whole_in_the_window_of_the_new_build() {
     first.press("shift+enter");
   }
   first.type_text("the last line of the draft");
-  let stood = daemon.file("reload.json");
+  let stood = Stood::file(&homed(&daemon).kept, process::id());
   fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
   first.advance(Duration::from_secs(1));
   first.advance(Duration::from_secs(1));
@@ -516,7 +541,7 @@ fn a_window_keeps_its_build_while_the_new_one_speaks_another_protocol_than_its_d
   for _ in 0..3 {
     app.advance(Duration::from_secs(1));
   }
-  assert!(!daemon.file("reload.json").exists());
+  assert!(!Stood::file(&homed(&daemon).kept, process::id()).exists());
 }
 
 #[cfg(unix)]

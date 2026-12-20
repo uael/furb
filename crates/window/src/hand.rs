@@ -51,7 +51,7 @@ use crate::{
   pick::Pick,
   picture,
   question::Keyed,
-  reload::{self, Seen, Watch},
+  reload::{self, Seen, Stood, Watch},
   review::{MARKS, NEXT, PREVIOUS},
   thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
@@ -224,10 +224,14 @@ impl Hand {
 /// The window drawn on an app, with the cards that the window of before kept, and each machine
 /// dialed, where the window before stood when it gave its place to this one. What says, once the
 /// app ends, that the window ended to give its place to a new build of its program.
-pub(crate) fn opened(app: &App, machines: Vec<Machine>, mut options: Options) -> Receiver<()> {
+pub(crate) fn opened(
+  app: &App,
+  machines: Vec<Machine>,
+  mut options: Options,
+  place: Option<PathBuf>,
+) -> Receiver<()> {
   let tailnet = options.tailnet.take();
-  let (reloads, reloaded) = mpsc::channel();
-  let mut window = windowed(app, &machines, options, reloads);
+  let (mut window, reloaded) = windowed(app, &machines, options, place);
   let known = machines.iter().map(|one| one.name.clone()).collect();
   let reads = machines.first().is_some_and(|one| one.reads);
   for machine in machines {
@@ -266,11 +270,15 @@ fn modeled(app: &App, machines: &[Machine], options: &Options) -> Model {
 
 /// The window drawn on an app, with the cards that the window of before kept for each machine, and
 /// where it stood when it gave its place to this one, before it dials a machine.
-fn windowed(app: &App, machines: &[Machine], options: Options, reloads: Sender<()>) -> Window {
+fn windowed(
+  app: &App,
+  machines: &[Machine],
+  options: Options,
+  place: Option<PathBuf>,
+) -> (Window, Receiver<()>) {
   cells::follow(app);
   let mut model = modeled(app, machines, &options);
   let tokens = model.tokens;
-  let place = options.reloaded.then(|| reload::file_of(&options.kept));
   if let Some(file) = &place {
     model.resume(kept::kept(file));
     let built = options.program.as_deref().and_then(reload::built_at);
@@ -285,6 +293,7 @@ fn windowed(app: &App, machines: &[Machine], options: Options, reloads: Sender<(
   let screen = drawn(app, model, &widgets);
   let Widgets { area, scroll, diff, pages } = widgets;
   let (inputs, heard) = mpsc::channel();
+  let (reloads, reloaded) = mpsc::channel();
   let mut window = Window {
     screen,
     clock: options.clock,
@@ -321,7 +330,7 @@ fn windowed(app: &App, machines: &[Machine], options: Options, reloads: Sender<(
   window.listened(app);
   // A window with no speech says why at the first hold, which tries to start it again.
   window.readied(app).ok();
-  window
+  (window, reloaded)
 }
 
 /// The editor of the text of the input, which has the focus. Enter sends, so a line breaks with
@@ -1008,7 +1017,7 @@ impl Window {
     if !self.program.as_mut().is_some_and(|watch| watch.replaced(protocol)) {
       return;
     }
-    let (file, stood) = (reload::file_of(&self.kept), self.screen.model.stood());
+    let (file, stood) = (Stood::file(&self.kept, process::id()), self.screen.model.stood());
     if let Err(fault) = kept::keep(&file, &stood) {
       let fault = format!("The window cannot give its place to the new build: {fault}");
       return self.tell(app, |model| model.fault = Some(fault));
