@@ -11,11 +11,13 @@ use std::time::Duration;
 
 use furb::view::{self, Page, Reach};
 use tokio::{
-  sync::broadcast::{
-    Receiver,
-    error::{RecvError, TryRecvError},
+  sync::{
+    broadcast::{
+      Receiver,
+      error::{RecvError, TryRecvError},
+    },
+    watch,
   },
-  task::AbortHandle,
   time::sleep,
 };
 
@@ -41,31 +43,18 @@ pub(crate) struct Read {
   pub(crate) limit: usize,
 }
 
-/// The task of each peer that reads a thread. A peer reads one thread at a time, so a new read of a
-/// peer ends its read before.
-#[derive(Default)]
-pub(crate) struct Readers {
-  tasks: Vec<(Outbox, AbortHandle)>,
-}
-
-impl Readers {
-  /// The task of the read of a peer, in the place of its read before.
-  pub(crate) fn read(&mut self, outbox: Outbox, task: AbortHandle) {
-    self.tasks.retain(|(one, before)| {
-      let stays = !one.is_closed() && !one.same_channel(&outbox);
-      if !stays {
-        before.abort();
-      }
-      stays
-    });
-    self.tasks.push((outbox, task));
-  }
-}
-
 impl Read {
-  /// The read of a thread, from the page that the peer was given, told until the peer or the life
-  /// is gone.
-  pub(crate) async fn told(mut self, mut told: Page) {
+  /// The peer can leave the thread before the first page arrives.
+  pub(crate) async fn told(self, page: Page, mut until: watch::Receiver<()>) {
+    tokio::select! {
+      biased;
+      _ = until.changed() => {}
+      () = self.changes(page) => {}
+    }
+  }
+
+  /// The changes of the thread since the page that the peer was given.
+  async fn changes(mut self, mut told: Page) {
     loop {
       match self.heard.recv().await {
         Ok((_, event)) if matches!(*event, Event::Ended(_)) => return,

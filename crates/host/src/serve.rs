@@ -1,6 +1,7 @@
 //! The door of the daemon to one peer: its hello, the role of each verb, and the frames of its
 //! answers and of what the daemon pushes to it.
 use std::{
+  borrow::Cow,
   env, fs,
   future::Future,
   path::{Path, PathBuf},
@@ -34,6 +35,8 @@ use crate::{
 pub struct Outbox {
   frames: mpsc::UnboundedSender<Frame>,
   waiting: Arc<Waiting>,
+  /// A read of the end lasts until the peer asks for another end or disconnects.
+  pub(crate) reading: Option<watch::Receiver<()>>,
 }
 
 /// The peer of an outbox is gone, and a frame pushed to it with it.
@@ -51,7 +54,17 @@ impl Outbox {
   /// An outbox, and where its peer reads what it holds.
   pub(crate) fn new() -> (Self, mpsc::UnboundedReceiver<Frame>) {
     let (frames, pushed) = mpsc::unbounded_channel();
-    (Self { frames, waiting: Arc::default() }, pushed)
+    (Self { frames, waiting: Arc::default(), reading: None }, pushed)
+  }
+
+  /// The order of the requests selects the thread, not the order of their answers.
+  fn for_verb(&self, verb: &Verb, reading: &watch::Sender<()>) -> Cow<'_, Self> {
+    if matches!(verb, Verb::Thread { before: None, at: None, .. }) {
+      reading.send_replace(());
+      Cow::Owned(Self { reading: Some(reading.subscribe()), ..self.clone() })
+    } else {
+      Cow::Borrowed(self)
+    }
   }
 
   /// A frame pushed to the peer, or dropped once the peer is gone.
@@ -160,13 +173,14 @@ pub async fn serve<H: Host, S: AsyncRead + AsyncWrite>(
     Some(Err((id, error))) => return closed(&mut out, id, error).await,
   };
   let (outbox, mut pushed) = Outbox::new();
-  let mut answers = FuturesUnordered::new();
+  let (reading, mut answers) = (watch::Sender::new(()), FuturesUnordered::new());
+  let to = |request: &Request| outbox.for_verb(&request.verb, &reading);
   loop {
     tokio::select! {
       heard = heard(&mut lines) => match heard? {
         None => return Ok(()),
         Some(Ok(request)) => match allowed(&peer, &request.verb) {
-          Ok(()) => answers.push(answered(host, peer.clone(), &outbox, request)),
+          Ok(()) => answers.push(answered(host, peer.clone(), to(&request), request)),
           Err(error) => send(&mut out, &Frame::refused(Some(request.id), error)).await?,
         },
         Some(Err((_, error @ ProtocolError::Large { .. }))) => {
@@ -297,9 +311,14 @@ fn allowed(peer: &Peer, verb: &Verb) -> Result<(), ProtocolError> {
 }
 
 /// The frame of what the host answered to the verb of a request.
-async fn answered<H: Host>(host: &H, peer: Peer, outbox: &Outbox, request: Request) -> Frame {
+async fn answered<H: Host>(
+  host: &H,
+  peer: Peer,
+  outbox: Cow<'_, Outbox>,
+  request: Request,
+) -> Frame {
   let Request { id, verb } = request;
-  match host.answer(&peer, verb, outbox).await {
+  match host.answer(&peer, verb, &outbox).await {
     Ok(answer) => Frame::Reply { id, answer },
     Err(error) => Frame::refused(Some(id), error),
   }

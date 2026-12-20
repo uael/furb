@@ -62,12 +62,8 @@ use ignore::WalkBuilder;
 use serde_json::Value;
 use tokio::{
   net::{TcpListener, TcpStream},
-  sync::{
-    broadcast::error::RecvError,
-    mpsc::{self, error::SendError},
-    oneshot, watch,
-  },
-  task::{self, AbortHandle, JoinSet, spawn_blocking},
+  sync::{broadcast::error::RecvError, mpsc, oneshot, watch},
+  task::{self, JoinSet, spawn_blocking},
   time::{self, Instant, sleep_until},
 };
 use tokio_util::codec::{Framed, LinesCodec};
@@ -89,7 +85,7 @@ use crate::{
     Answer, BOUND, Card, Config, Draft, Files, Frame, Handed, Hello, Kind, Listed, Model, Mount,
     Open, PROTOCOL, Peer, Project, Request, Verb,
   },
-  reads::{Read, Readers},
+  reads::Read,
   records,
   serve::{Host, Outbox, PROGRAM, built, fixed, home_folder, serve, speaks},
   stall::{Quiet, Stall},
@@ -590,8 +586,6 @@ impl Inside {
 enum Asked {
   /// A verb of the daemon, from a peer.
   Verb { peer: Peer, verb: Box<Verb>, outbox: Outbox, reply: Replied },
-  /// The task that tells a peer the thread that it reads, in the place of its read before.
-  Reads { outbox: Outbox, task: AbortHandle },
   /// The handle of a life, for a verb of that life.
   Life { life: String, reply: oneshot::Sender<Result<(LifeHandle, Option<String>), ProtocolError>> },
   /// A window whose peer is gone.
@@ -653,7 +647,6 @@ impl Daemon {
       born: 0,
       leave,
       views: Views::default(),
-      readers: Readers::default(),
       empty,
       settling: None,
       rounds: 0,
@@ -725,29 +718,22 @@ impl Host for Daemon {
           Some(site) => command.by(site),
           None => command,
         };
-        let reads = match &command {
-          Command::Thread { thread, reach: Reach { before: None, limit }, at: None } => {
-            Some((thread.clone(), *limit))
-          }
-          _ => None,
-        };
-        let named = life.clone();
-        let (handle, config) = self.asked(|reply| Asked::Life { life, reply }).await??;
+        let (handle, config) =
+          self.asked(|reply| Asked::Life { life: life.clone(), reply }).await??;
         if let Command::Configure(change) = &command {
           signed(change, config.as_deref().map(Path::new), outbox).await?;
         }
-        // The read hears each event from before the page, so no change falls between the two.
-        let heard = handle.told();
-        let reply = handle.send(command).await?;
-        if let (Some((thread, limit)), Reply::Page(page)) = (reads, &reply) {
-          let read = Read { handle, heard, outbox: outbox.clone(), life: named, thread, limit };
-          let task = tokio::spawn(read.told(page.clone())).abort_handle();
-          if let Err(SendError(Asked::Reads { task, .. })) =
-            self.asks.send(Asked::Reads { outbox: outbox.clone(), task })
-          {
-            // A daemon that stops keeps no task that tells a peer.
-            task.abort();
+        // Subscribe before the first page so no change can fall between them.
+        let read = match (&command, &outbox.reading) {
+          (Command::Thread { thread, reach, .. }, Some(until)) => {
+            Some((handle.told(), thread.clone(), reach.limit, until.clone()))
           }
+          _ => None,
+        };
+        let reply = handle.send(command).await?;
+        if let (Some((heard, thread, limit, until)), Reply::Page(page)) = (read, &reply) {
+          let read = Read { handle, heard, outbox: outbox.clone(), life, thread, limit };
+          tokio::spawn(read.told(page.clone(), until));
         }
         Ok(reply.into())
       }
@@ -924,8 +910,6 @@ struct Lives {
   born: u64,
   leave: oneshot::Sender<Leaving>,
   views: Views,
-  /// The task of each peer that reads a thread.
-  readers: Readers,
   /// Whether the daemon holds no life, which the listener reads to end the daemon.
   empty: watch::Sender<bool>,
   /// The peer that asks the handover while it waits for the commands in flight, its reply, and the
@@ -1254,7 +1238,6 @@ impl Lives {
   fn heard(&mut self, asked: Asked) {
     match asked {
       Asked::Verb { peer, verb, outbox, reply } => self.verb(peer, *verb, &outbox, reply),
-      Asked::Reads { outbox, task } => self.readers.read(outbox, task),
       Asked::Life { life, reply } => {
         let found = self.held.get(&life).map(|held| (held.handle.clone(), held.config.clone()));
         let found = found.or_else(|| Some((self.faults.get(&life)?.life.clone()?, None)));

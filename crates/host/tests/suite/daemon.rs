@@ -347,11 +347,17 @@ impl Window {
     line.map(|line| serde_json::from_str(&line.unwrap()).unwrap())
   }
 
-  /// The answer of the daemon to a verb.
-  async fn ask(&mut self, verb: Verb) -> Result<Answer, ProtocolError> {
+  /// A verb sent without waiting for its answer.
+  async fn send(&mut self, verb: Verb) -> u64 {
     let id = self.next;
     self.next += 1;
     self.lines.send(serde_json::to_string(&Request { id, verb }).unwrap()).await.unwrap();
+    id
+  }
+
+  /// The answer of the daemon to a verb.
+  async fn ask(&mut self, verb: Verb) -> Result<Answer, ProtocolError> {
+    let id = self.send(verb).await;
     loop {
       match self.read().await.expect("the daemon answers each request") {
         Frame::Reply { id: got, answer } if got == id => return Ok(answer),
@@ -3563,6 +3569,46 @@ async fn a_thread_gives_its_end_by_page_and_tells_each_change_to_the_peer_that_r
   assert_eq!((tip.above, numbered(&tip)), (1, vec![(1, vec![(2, "close(None)".to_owned())])]));
   let Ok(Answer::Page(older)) = window.ask(read(Some(1), 1)).await else { panic!("no page") };
   assert_eq!((older.above, numbered(&older)), (0, vec![(0, vec![(1, "close(None)".to_owned())])]));
+}
+
+#[tokio::test]
+async fn a_page_that_comes_late_does_not_take_the_read_of_the_thread_the_window_went_to() {
+  let at = place();
+  let (blocked, hold, entered) = blocking(&at, Arc::default());
+  let (local, _daemon) = started_with(&at, GRACE, blocked).await;
+  let mut window = Window::dialed(&local).await;
+  let left = held(&mut window, &at, "left.jsonl").await;
+  let here = held(&mut window, &at, "here.jsonl").await;
+  let prompt = messaged(&mut window, &left, "first").await;
+  let began = task::spawn_blocking(move || entered.recv_timeout(PATIENCE));
+  assert_eq!(began.await.unwrap(), Ok(()));
+
+  // The window leaves the first life while it still waits for the page of that thread.
+  let page =
+    |life| Verb::Thread { life, thread: prompt.clone(), before: None, limit: 20, at: None };
+  let slow = window.send(page(left.clone())).await;
+  assert_eq!(window.ask(page(here.clone())).await, Ok(Answer::Page(view::Page::default())));
+  drop(hold);
+  window.until(|f| matches!(f, Frame::Reply { id, .. } if *id == slow)).await;
+  // A page from the past leaves the live read in place.
+  let past = Verb::Thread {
+    life: left.clone(),
+    thread: prompt.clone(),
+    before: Some(1),
+    limit: 1,
+    at: None,
+  };
+  assert!(matches!(window.ask(past).await, Ok(Answer::Page(_))));
+
+  // Both threads change. Only the one the window reads now gives it a new page.
+  assert_eq!(messaged(&mut window, &here, "second").await, prompt);
+  let on = Some(prompt);
+  let (shape, message) = ("None".to_owned(), "another".to_owned());
+  let again = Verb::Prompt { life: left, shape, message, to: None, on };
+  assert!(matches!(window.ask(again).await, Ok(Answer::Act(_))));
+  let change = window.until(|f| matches!(f, Frame::Thread { .. })).await;
+  let Frame::Thread { life, page, .. } = change else { unreachable!() };
+  assert_eq!((life, page.exchanges[0].text.as_str()), (here, "second"));
 }
 
 #[tokio::test]
