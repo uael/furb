@@ -1154,6 +1154,71 @@ async fn a_life_across_its_crossings_tells_each_repeated_fact_of_its_history_in_
 }
 
 #[tokio::test]
+async fn a_thread_before_a_jump_reads_the_context_of_the_chain_that_answers_after_a_crossing() {
+  let at = place("jump-context");
+  let word = "question = prompt(str, 'Which file?', to=OPERATOR)\nawait jump()";
+  let facts = birth(&at, word, vec![]).await;
+  assert!(facts.iter().any(|f| f[0] == "done" && f[1] == "jump1" && f[3] == "chain2"));
+  // After the crossing, a host with only the record and carry must recover the jump.
+  let first = Life::spawn(kept(&at)).unwrap();
+  first.send(Command::Standing).await.unwrap();
+  first.send(Command::End).await.unwrap();
+  drop(first);
+  let record = at.join("record.jsonl");
+  for suffix in ["image", "log"] {
+    fs::remove_file(at.join(format!("record.jsonl.{suffix}"))).unwrap();
+  }
+  let history = world::retold(&record).unwrap();
+  assert!(!history.logged);
+  assert!(
+    !fs::read_to_string(&history.file)
+      .unwrap()
+      .lines()
+      .any(|line| { line.starts_with(r#"["done","jump1","#) })
+  );
+  let answer = Answer(Arc::new(|_, _| {
+    let usage = Object::tuple([
+      Object::int(42_000),
+      Object::int(12),
+      Object::int(38_000),
+      Object::int(500),
+      Object::float(0.25),
+    ]);
+    let turn = Object::tuple([
+      Object::string("assistant"),
+      Object::string("close(None)"),
+      usage,
+      Object::none(),
+    ]);
+    Box::pin(future::ready(Ok(turn)))
+  }));
+  let life = Life::spawn(Opening { answer: Some(answer), ..kept(&at) }).unwrap();
+  let mut events = Box::pin(life.events(0));
+  let ask = Command::Prompt {
+    shape: "None".to_owned(),
+    message: "Read the file.".to_owned(),
+    to: None,
+    on: Some("chain2".to_owned()),
+  };
+  let answered = made(&life, ask).await;
+  until(&mut events, done(&answered)).await;
+  let context = |thread: String| async {
+    let reach = Reach { before: None, limit: 1 };
+    let Reply::Page(page) = life.send(Command::Thread { thread, reach, at: None }).await.unwrap()
+    else {
+      panic!("a page of the thread")
+    };
+    page.context
+  };
+  let current = context(answered).await.expect("the new chain answered");
+  let read = view::Read { tokens: 42_000, cached: 38_000, written: 500 };
+  assert_eq!(current.read, Some(read));
+  assert_eq!(context("prompt1".to_owned()).await, Some(current));
+  life.send(Command::End).await.unwrap();
+  while events.next().await.is_some() {}
+}
+
+#[tokio::test]
 async fn a_life_across_a_crossing_tells_the_acts_of_its_history_each_at_the_place_of_its_fact() {
   let at = place("history");
   birth(&at, "x = 1", vec![]).await;

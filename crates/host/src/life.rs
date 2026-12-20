@@ -435,7 +435,7 @@ struct Part<K> {
 /// must reach the past of each life: each life then opens once by its record, which folds its past
 /// again. A new field takes `#[serde(default)]`, a field that changes its name takes
 /// `#[serde(alias)]`, and no type that the part holds denies a field that it does not know.
-const VERSION: u32 = 3;
+const VERSION: u32 = 4;
 
 /// The facts that the log of a life let go: each one before the last crossing of the record, which
 /// the record holds, and each fact that an open told but a fact of keep, which the file of the log
@@ -688,6 +688,20 @@ impl Life {
     }
   }
 
+  /// Whether a fact is of the opening of a birth on a carry, which ends with the stand of its
+  /// boot: the facts after that stand are those of the life.
+  fn birth(&mut self, opening: &mut bool, fact: &Value) -> bool {
+    let word = |at: usize| fact.get(at).and_then(Value::as_str);
+    *opening &=
+      !checkpoint::opened(word(0).unwrap_or_default(), word(2).unwrap_or_default(), word(3));
+    // A carry can be the only source of a jump's destination. Keep the link without
+    // counting the opening as another event in the history.
+    if *opening && word(0) == Some("jumped") {
+      self.kept.held.noted(fact, self.kept.time);
+    }
+    *opening
+  }
+
   /// What an open told, less each fact of the opening of a birth on a carry: that opening says
   /// again what the carry restates, which each reader already heard, and the facts by
   /// which the life is born there, which a whole replay of the record never says, so none of them
@@ -700,7 +714,7 @@ impl Life {
     (progress.0)(Stage::Log, 0, of);
     for (at, event) in (1..).zip(told) {
       match &event {
-        Event::Fact(fact) if birth(&mut opening, fact) => {
+        Event::Fact(fact) if self.birth(&mut opening, fact) => {
           let place = self.kept.facts.get(&digest(fact)).copied().unwrap_or(self.kept.time);
           self.kept.births.push(place);
         }
@@ -810,7 +824,7 @@ impl Life {
       while marks.get(passed).is_some_and(|mark| kept >= *mark) {
         (passed, opening) = (passed + 1, true);
       }
-      if !birth(&mut opening, &fact) {
+      if !self.birth(&mut opening, &fact) {
         let acts = fold.hear(&fact, &[], None);
         self.put(Event::Fact(fact));
         for act in acts {
@@ -1073,15 +1087,6 @@ fn read_log(log: &str, take: &mut Take<'_>) -> Option<()> {
     }
   }
   Some(())
-}
-
-/// Whether a fact is of the opening of a birth on a carry, which ends with the stand of its
-/// boot: the facts after that stand are those of the life.
-fn birth(opening: &mut bool, fact: &Value) -> bool {
-  let word = |at: usize| fact.get(at).and_then(Value::as_str);
-  *opening &=
-    !checkpoint::opened(word(0).unwrap_or_default(), word(2).unwrap_or_default(), word(3));
-  *opening
 }
 
 /// The kind of the entry that a fact tells the record kept, when it is a fact `keep`.
