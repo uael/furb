@@ -349,7 +349,7 @@ def jump(drop: list[str] = [], word: str = "", on: str = "") -> Act[str]:
   Each jump of a chain that comes before the chain jumps makes that one chain, which keeps no act that one of them drops, and runs their words in the order of the jumps.
   The chain that a jump makes keeps each stand and each cd of the chain whatever drop names, so it stands where the chain stood and works in its directory.
   After the jump, each act and each fact that names the chain is on the chain that it jumped to, as each later jump says whatever it drops, so its threads, its messages, its pauses and the next ask of its model are there.
-  Each open thread of the chain that a model answers is asked again on the chain that it jumped to, and each rung that waited for its reply on the chain is cancelled.
+  Each open thread of the chain that a model answers and that is due, or whose rung waited for its reply, is asked again on the chain that it jumped to, each rung that waited for its reply on the chain is cancelled, and a thread that rests goes on resting there until a fact makes it due.
   The transcript of a chain that jumped stays its own, so a model reads by its name the turns that its model read and the facts that were on it.
   The step of a word that jumps its own chain ends first, and a word that awaits across a jump binds each later name in the module of the chain that it ran on: the chain that the jump made holds its later facts and the names that its told runs bind, so a model that names another of its names there meets a NameError.
   A jump whose word is no str is refused, since no chain takes it, so the chain does not jump.

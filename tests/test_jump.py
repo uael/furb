@@ -123,7 +123,7 @@ async def test_after_a_jump_each_act_that_names_the_chain_is_on_the_chain_that_i
   # as a compaction does: the thread stays awake there, and a message on it asks its model with no wake.
   sand, _, root = born(*["await wait(600, 'prompt1')"] * 3)
   sand.script.update(
-    {"chain2": ["await wait(600, 'prompt1')"] * 3, "chain3": ["await wait(600, 'prompt1')", "close(8)"]}
+    {"chain2": ["await wait(600, 'prompt1')"] * 3, "chain3": ["close(8)", "await wait(600, 'prompt1')"]}
   )
   asked = engine.prompt(int, "the k", on=root)
   await settle()
@@ -139,7 +139,7 @@ async def test_after_a_jump_each_act_that_names_the_chain_is_on_the_chain_that_i
 
 
 async def test_each_open_thread_of_the_chain_is_asked_again_on_the_chain_that_it_jumped_to() -> None:
-  """Each open thread of the chain that a model answers is asked again on the chain that it jumped to, and each rung that waited for its reply on the chain is cancelled."""
+  """Each open thread of the chain that a model answers and that is due, or whose rung waited for its reply, is asked again on the chain that it jumped to, each rung that waited for its reply on the chain is cancelled, and a thread that rests goes on resting there until a fact makes it due."""
   sand, log, root = born("jump()")
   sand.script["chain2"] = ["close(7)"]
   asked = engine.prompt(int, "the k", on=root)
@@ -154,6 +154,33 @@ async def test_each_open_thread_of_the_chain_is_asked_again_on_the_chain_that_it
   assert (await one, await two) == (1, 2)
   waited = [a[1] for a in said(log, "rung") if a[2] == two and engine.get(a[1])[3] == root]
   assert [type(engine.peek(x)) for x in waited] == [CancelledError]
+  # A thread that rests at the jump is not asked there, and a message on it asks its model again.
+  sand, log, root = born("pass", "jump()")
+  sand.script["chain2"] = ["close(2)", "close(1)"]
+  one = engine.prompt(int, "one", on=root)
+  two = engine.prompt(int, "two", on=root)
+  await settle()
+  assert engine.peek(two, ...) == 2
+  assert not engine.over(one)
+  assert [engine.get(a[1])[3] for a in said(log, "rung") if a[2] == one] == [root]
+  engine.prompt(None, "go on", on=one)
+  await settle()
+  assert engine.peek(one, ...) == 1
+  sand, log, root = born("await bash('slow')", "pass", auto=False)
+  one = engine.prompt(int, "run", on=root)
+  two = engine.prompt(int, "other", on=root)
+  await settle()
+  command = said(log, "bash")[0][1]
+  sand.script["chain2"] = ["close(2)", "close(1)"]
+  await engine.jump(on=root)
+  await settle()
+  assert len(said(log, "reply")) == 2
+  engine.prompt(None, "go on", on=two)
+  await settle()
+  assert (engine.peek(two, ...), engine.over(command), engine.over(one)) == (2, False, False)
+  sand.exits(command, 0)
+  await settle()
+  assert (engine.peek(one, ...), len(said(log, "reply"))) == (1, 4)
 
 
 async def test_the_reading_and_the_transcript_of_a_chain_that_jumped_stay_their_own() -> None:

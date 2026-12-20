@@ -289,17 +289,19 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     else [one[1] for one in filter([x for x in transcript(source or ROOT) if question(x)])]
   )
 
+  held, due, barren, wrote, awaited, did = {}, {}, {}, {}, {}, {}
+
   def ear(id):
-    t = transcript(source or ROOT)
+    parent, *selection = get(id)[5:]
+    t = transcript(parent or ROOT)
     h = [x[3:] == (["chain()"],) or x[0] for x in t] + [True, "setup"]
     hi = h.index("setup", lo := h.index(True))
     hi *= hi < len(t)
     copied = "stand" in h[lo:hi]
-    running, waiting, last, bound, held, due = set(), {}, standing(), 0, {}, set()
-    barren, wrote, awaited, did, seen = {}, {}, {}, {}, {}
+    running, waiting, last, bound, seen = set(), {}, standing(), 0, {}
     step = reply = note = to = ""
     leaps, dropped, plan = [], [], []
-    stood = module(source or get(id)[3]).get("actor", last and last[2])
+    stood = module(parent or get(id)[3]).get("actor", last and last[2])
 
     def stands(prior, given):
       went = (
@@ -328,9 +330,9 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             id,
             "Never",
             label=label,
-            source=source,
-            actor=stood * (not source),
-            actor_via=(not source) * (get(id)[3] or "stand"),
+            source=parent,
+            actor=stood * (not parent),
+            actor_via=(not parent) * (get(id)[3] or "stand"),
           )
 
     def thread(of):
@@ -338,7 +340,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
 
     def heed(of):
       if of in barren:
-        due.add(of)
+        due[of] = None
         barren[of] = 0
         wrote.pop(of, 0)
 
@@ -370,8 +372,9 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
         with site.set(of):
           rung(words)
 
-    if source or copied:
-      kin = {*lineage(source), id, *[n for one in ([x[1] for x in t] if kept is None else kept) for n in lineage(one)]}
+    if parent or copied:
+      ids = selection[0] if selection else [x[1] for x in t]
+      kin = {*lineage(parent), id, *(n for one in ids for n in lineage(one))}
       bound = len(
         (
           yield (
@@ -381,18 +384,18 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
               it
               for n, it in enumerate(t)
               if (lo <= n <= hi and (ROOT in lineage(it[1]) or not get(it[1])))
-              or (source and (b[2] if (b := get(it[1])) and b[0] == "reply" else it[1]) in kin)
+              or (parent and (b[2] if (b := get(it[1])) and b[0] == "reply" else it[1]) in kin)
             ],
           )
         )[3]
       )
-    ladder = {x: w for x, w in program(source or id).items() if over(x) or not get(x)}
+    ladder = {x: w for x, w in program(parent or id).items() if over(x) or not get(x)}
     yield "started", id
 
     if last:
       was = answer("stand", id, [])
       plan = (
-        [[stands(was, last)]] * (copied and was != last) + [None] if source or copied or not last[3:] else setup(last)
+        [[stands(was, last)]] * (copied and was != last) + [None] if parent or copied or not last[3:] else setup(last)
       )
     yield from staged()
     yield from replay()
@@ -475,7 +478,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           elif not barren[maker] // 3 and (
             broke or waited or "tell" in acted or not (barren[maker] or maker in held.values())
           ):
-            due.add(maker)
+            due[maker] = None
         match a:
           case ("jump", leap, _, _, list(out), str()):
             leaps.append(leap)
@@ -502,7 +505,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             )
           case ("done", about, *_) if about == note and not over(step):
             if (p := get(step)[2]) in barren:
-              due.discard(p)
+              due.pop(p, None)
               seen[p] = {**module()}
             with site.set(step):
               waiting[step] = reply = act("reply", id, controlled(idle), to)
@@ -514,8 +517,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           case ("done", _, "", Refused() as why) if verb == "reply":
             pause(id, why)
           case ("done", about, *_) if about in barren:
-            due.discard(about)
-            for fold in (barren, wrote, seen):
+            for fold in (due, barren, wrote, seen):
               fold.pop(about, None)
             thread(maker) != r[3] and heed(r[3])
         if verb == "wants" and (rid := get(maker)[4]) in did:
@@ -530,7 +532,10 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
         if running:
           continue
         if leaps and not any(waiting.values()):
-          j = chain(
+          j = act(
+            "chain",
+            id,
+            ear,
             label,
             id,
             [x[1] for x in transcript(id) if question(x) and (x[1] not in dropped or x[0] in ("stand", "cd"))],
@@ -547,9 +552,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             yield "done", leap, j
           for rid in waiting:
             cancel(rid)
-          for p in barren:
-            with site.set(p):
-              rung(to=get(p)[6])
+            if (p := get(rid)[2]) in barren:
+              due[p] = None
           return
         if (step not in waiting or paused(step)) and (
           got := next((x for x in waiting if not (paused(x) or over(x) or waiting[x])), "")
@@ -557,7 +561,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           maker, to = get(step := got)[2::4]
           note = yield told(step, "advance on " + maker, share=filled(reply) or None, waits=[*awaited] or None)
         for lone in [x for x in due if not (over(x) or paused(x) or x in {get(y)[2] for y in waiting})]:
-          due.discard(lone)
+          due.pop(lone, None)
           with site.set(lone):
             waiting[rung(to=get(lone)[6])] = ""
       except Exception as fault:
