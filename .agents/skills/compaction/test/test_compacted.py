@@ -68,7 +68,7 @@ def choices(root: str) -> list[tuple]:
 
 
 async def test_compacted_wraps_a_chain(tmp_path: Path) -> None:
-  """compacted() wraps a chain: after an answer that reads more than SHARE of the window of its actor, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still."""
+  """compacted() wraps a chain: after an answer that reads more than SHARE of the window of the actor that the chain asks next, as its module binds it, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still."""
   sand, root, _ = compacting(tmp_path)
   await engine.rung("compacted()", on=root)
   sand.cost = FULL
@@ -146,7 +146,7 @@ async def test_it_stops_and_pauses_nothing(tmp_path: Path) -> None:
 
 
 async def test_after_it_compacts_it_asks_choice_again_only_past_again(tmp_path: Path) -> None:
-  """After it compacts the chain, it asks choice() again only after an answer that reads more than the larger of SHARE and the share of the first answer after that compaction plus AGAIN, so a compaction that leaves the chain near SHARE is no loop."""
+  """After it compacts the chain, it asks choice() again only after an answer that reads more tokens than the larger of SHARE of the window and the tokens of the first answer after that compaction plus AGAIN of the window, so a compaction that leaves the chain near SHARE is no loop, and a stand that changes the actor of the standing drops that floor."""
   sand, root, _ = compacting(tmp_path)
   await engine.rung("compacted()", on=root)
   sand.cost = FULL
@@ -225,3 +225,21 @@ async def test_it_waits_on_one_act_wait_at_a_time_and_on_none_while_the_last_rep
   await settle()
   waits = [str(a[1]) for a in engine.transcript(root, "wait")]
   assert len(waits) == 3 and [one for one in waits if not engine.over(one)] == waits[-1:]
+
+
+async def test_a_stand_to_a_smaller_window_asks_the_choice_of_the_model_that_wrote_the_last_answer(
+  tmp_path: Path,
+) -> None:
+  """When a stand changes the actor of the standing, compacted measures the last answer against the window of the new actor, and asks choice() at once, of the model that wrote that answer, when it reads past SHARE of that window, so a switch to a smaller window compacts the chain while the cache of that model holds."""
+  sand, root, _ = compacting(tmp_path)
+  await engine.rung("compacted()", on=root)
+  sand.cost = (150000, 0, 0, 0, 0.0)
+  sand.script[root] = ["close(1)"]
+  assert await engine.prompt(int, "big", on=root) == 1
+  asked = [a for a in engine.transcript(root) if a[0] == "prompt" and a[4] == "tuple"]
+  assert asked == []
+  sand.script[root] = ["close(([], ''))"]
+  sand.stands = [sand.stands[0], sand.stands[1], "n/low", *sand.stands[3:]]
+  engine.stand(engine.ROOT)
+  asked = [a for a in engine.transcript(root) if a[0] == "prompt" and a[4] == "tuple"]
+  assert [a[6] for a in asked] == ["m/low"]

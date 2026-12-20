@@ -12,7 +12,7 @@ def choices(root: str) -> list[tuple]:
 
 
 async def test_share_is_the_share_of_the_window_past_which_compacted_compacts(tmp_path: Path) -> None:
-  """SHARE is the share of the window of its actor that an answer reads past, after which compacted asks choice what to keep of its chain, and it is 0.6 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
+  """SHARE is the share of the window of the actor that the chain asks next that an answer reads past, after which compacted asks choice what to keep of its chain, and it is 0.6 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
   sand, root, _ = compacting(tmp_path)
   await engine.rung("compacted()", on=root)
   sand.cost = (240000, 0, 0, 0, 0.0)

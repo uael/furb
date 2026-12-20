@@ -3,9 +3,9 @@ from furb.engine import Act, Filter
 compaction: str
 """compaction is the doctrine of the kit, a quote that says what each part does and how a project changes the defaults."""
 SHARE: float
-"""SHARE is the share of the window of its actor that an answer reads past, after which compacted asks choice what to keep of its chain, and it is 0.6 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
+"""SHARE is the share of the window of the actor that the chain asks next that an answer reads past, after which compacted asks choice what to keep of its chain, and it is 0.6 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
 AGAIN: float
-"""AGAIN is the share of the window that an answer reads past the first answer after a compaction of compacted before compacted asks choice again, and it is 0.15 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
+"""AGAIN is the share of the window of the actor that the chain asks next that an answer reads past the tokens of the first answer after a compaction of compacted before compacted asks choice again, and it is 0.15 unless the word of a kit rebinds it, since a word of the chain never reaches the module of the kits."""
 IDLE: int
 """IDLE is the seconds that a chain waits after a reply before compacted compacts it at once, and it is 270 unless the word of a kit rebinds it, so the compaction comes before the cache of the provider ends."""
 IDLE_TOKENS: int
@@ -67,14 +67,15 @@ def clear(on: str = "") -> Act[str]:
   """
 
 def compacted(on: str = "") -> Act:
-  """compacted() wraps a chain: after an answer that reads more than SHARE of the window of its actor, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still.
+  """compacted() wraps a chain: after an answer that reads more than SHARE of the window of the actor that the chain asks next, as its module binds it, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still.
   The chain keeps the acts that the model chose, each act said on the chain after it asked, and of each path only the last read or write, and the summary of the model.
   It keeps no act that the choice made, such as a capture of the chain, unless the model chose it.
   When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply, word or jump that runs, it compacts the chain at once to what the model chose, and asks choice() first when it has not.
   It waits on one act wait at a time, and on none while the last reply of the chain read less than IDLE_TOKENS, so a chain that reads less holds no pending act.
   When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model.
   When the choice ends refused, it keeps the chain as it is, tells why, and asks no choice again.
-  After it compacts the chain, it asks choice() again only after an answer that reads more than the larger of SHARE and the share of the first answer after that compaction plus AGAIN, so a compaction that leaves the chain near SHARE is no loop.
+  After it compacts the chain, it asks choice() again only after an answer that reads more tokens than the larger of SHARE of the window and the tokens of the first answer after that compaction plus AGAIN of the window, so a compaction that leaves the chain near SHARE is no loop, and a stand that changes the actor of the standing drops that floor.
+  When a stand changes the actor of the standing, compacted measures the last answer against the window of the new actor, and asks choice() at once, of the model that wrote that answer, when it reads past SHARE of that window, so a switch to a smaller window compacts the chain while the cache of that model holds.
   It stops and pauses nothing, so each open prompt and each thread goes on in the chain that it compacts to, and each word that runs ends first.
   It never completes.
   """

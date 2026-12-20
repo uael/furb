@@ -1,5 +1,6 @@
 from furb.engine import (
   HEAD,
+  WINDOW,
   Act,
   Filter,
   Overflow,
@@ -10,10 +11,10 @@ from furb.engine import (
   cancel,
   controlled,
   differs,
-  filled,
   get,
   jump,
   module,
+  offered,
   operated,
   over,
   peek,
@@ -21,6 +22,7 @@ from furb.engine import (
   question,
   read,
   scope,
+  standing,
   take,
   told,
   transcript,
@@ -49,7 +51,7 @@ this chain then names the new one, so the work goes on there, and the turns of t
   next reply once that came, it compacts the chain to what the model chose. It asks again only once an answer reads
   AGAIN more of the window than the first answer after that compaction. When the chain waits IDLE seconds after a
   reply that read IDLE_TOKENS or more, it compacts it at once, before the cache of the provider ends. It stops and
-  pauses nothing.
+  pauses nothing. A stand that changes the actor measures the last answer against the window of the new actor.
 - fitted() watches a chain: when its model refuses a reply because the prompt passes its window, it compacts the
   chain at once to its open prompts, so the next reply reads less and the chain goes on with no pause.
 - The life word wraps each chain with compacted() and fitted(), so a chain compacts with a summary of the model
@@ -180,7 +182,8 @@ class Compacting:
   def __init__(self, id: str) -> None:
     self.id, self.pending, self.timer, self.last, self.jumping = id, "", "", "", ""
     self.seen: set = set()
-    self.refused, self.waited, self.big, self.floor = False, False, False, 0.0
+    self.refused, self.waited, self.big, self.floor, self.read = False, False, False, 0.0, 0
+    self.stood = standing()[2]
     self.chose: tuple | None = None
 
   def here(self) -> str:
@@ -219,12 +222,26 @@ class Compacting:
     self.arm("")
     self.pending, self.chose, self.waited, self.big = "", None, False, False
 
-  def measured(self, about: str) -> None:
-    share = filled(about) or 0
-    if self.jumping and isinstance(peek(self.jumping), str):
-      self.jumping, self.floor = "", share + AGAIN
-    if not self.jumping and share > max(SHARE, self.floor):
+  def window(self, who: str = "") -> int:
+    return offered(standing()[0], who or module(self.here()).get("actor", "")) or WINDOW
+
+  def judge(self, window: int) -> None:
+    if not self.jumping and self.read > max(SHARE * window, self.floor):
       self.pending = self.consult()
+
+  def measured(self, about: str) -> None:
+    match peek(about):
+      case (_, _, (int() as tokens, *_), _):
+        window = self.window()
+        if self.jumping and isinstance(peek(self.jumping), str):
+          self.jumping, self.floor = "", tokens + AGAIN * window
+        self.read = tokens
+        self.judge(window)
+
+  def stood_on(self) -> None:
+    if (who := standing()[2]) != self.stood:
+      self.stood, self.floor = who, 0.0
+      self.judge(self.window(who))
 
   def sized(self, news: tuple) -> None:
     match news:
@@ -253,6 +270,10 @@ class Compacting:
         self.shrink()
       case ("done", about, *_) if about == self.timer and self.due():
         self.waited, self.pending = True, self.pending or self.consult()
+      case ("done", about, _, list()) if question(("stand", about)) and not (
+        self.pending or self.chose or self.refused
+      ):
+        self.stood_on()
       case ("done", about, *_) if mine and not (self.pending or self.chose or self.refused):
         self.measured(about)
       case ("reply", *_) if mine and self.chose:
@@ -267,7 +288,7 @@ def compacted(on: str = "") -> Act:
     yield "started", id
     state = Compacting(id)
     while True:
-      news = yield {id, state.here()} | {x for x in (state.pending, state.timer, state.jumping) if x}
+      news = yield {id, state.here(), "stand"} | {x for x in (state.pending, state.timer, state.jumping) if x}
       state.sized(news)
       if said := state.heard(news):
         yield said
