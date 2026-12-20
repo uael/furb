@@ -46,7 +46,17 @@ impl CompletionModel for Codex {
       auth::failed(&self.config, &no);
       CompletionError::ProviderError(no.to_string())
     })?;
+    let mut settings =
+      request.additional_params.take().and_then(|one| one.as_object().cloned()).unwrap_or_default();
     let mut headers = HeaderMap::new();
+    // Codex routes the stream by session. The cache key in the body alone does not keep a chain
+    // on the same route.
+    if let Some(session) = settings.get("prompt_cache_key").and_then(Value::as_str) {
+      let id = HeaderValue::from_str(session)
+        .map_err(|no| CompletionError::ProviderError(no.to_string()))?;
+      headers.insert("session-id", id.clone());
+      headers.insert("x-client-request-id", id);
+    }
     headers.insert(
       "chatgpt-account-id",
       HeaderValue::from_str(&credential.account)
@@ -65,8 +75,6 @@ impl CompletionModel for Codex {
       .http_headers(headers)
       .build()
       .map_err(CompletionError::HttpError)?;
-    let mut settings =
-      request.additional_params.take().and_then(|one| one.as_object().cloned()).unwrap_or_default();
     settings.insert("store".to_owned(), Value::Bool(false));
     settings.insert("include".to_owned(), json!(["reasoning.encrypted_content"]));
     settings.insert("text".to_owned(), json!({"format": {"type": "text"}, "verbosity": "low"}));

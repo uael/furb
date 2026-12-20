@@ -23,8 +23,8 @@ use sha2::{Digest, Sha256};
 use url::{Url, form_urlencoded};
 
 use super::{
-  catalog::{opened, replied, served},
-  provider::{asked, yard},
+  catalog::{body, header, opened, replied, served},
+  provider::{asked, said, until, yard},
 };
 use crate::{
   child::{child, here, ran},
@@ -389,15 +389,53 @@ fn a_refusal_asks_for_a_new_sign_in_only_when_the_account_is_at_fault() {
 }
 
 /// A stream of the Responses API that writes this word, with no type of content in its head.
-fn untyped(word: &str) -> String {
+fn untyped(word: &str, cached: u64) -> String {
   let delta = json!({"type": "response.output_text.delta", "item_id": "m1", "output_index": 0,
     "content_index": 0, "sequence_number": 1, "delta": word});
   let response = json!({"id": "r1", "object": "response", "created_at": 0, "status": "completed",
     "error": null, "incomplete_details": null, "instructions": null, "max_output_tokens": null,
-    "model": "gpt-test", "usage": null, "output": [], "tools": []});
+    "model": "gpt-test", "usage": {"input_tokens": 4096, "output_tokens": 5, "total_tokens": 4101,
+    "input_tokens_details": {"cached_tokens": cached}}, "output": [], "tools": []});
   let completed = json!({"type": "response.completed", "sequence_number": 2, "response": response});
   let body = format!("data: {delta}\n\ndata: {completed}\n\n");
   format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len())
+}
+
+#[test]
+fn successive_requests_of_a_chain_keep_the_same_codex_session_and_input_prefix() {
+  if let Some(at) = child() {
+    let opening = Opening { actor: Some("codex:account-model".to_owned()), ..opened(&at) };
+    let mut life = opening.boot::<String>([]).expect("the life opens").0;
+    for _ in 0..2 {
+      let id = asked(&mut life);
+      assert!(until(&mut life, |engine| engine.outcome(&id).is_ok_and(|got| got.is_some())));
+    }
+    assert!(said(&mut life).iter().any(|(kind, name, turn)| {
+      kind == "done" && name == "reply2" && turn.contains("(4096, 5, 3584, 0,")
+    }));
+    return;
+  }
+  let at = signed("codex-prefix", u64::MAX / 2, ACCOUNT, &json!(true));
+  let pair = [untyped("close(3)", 0), untyped("close(4)", 3584)];
+  let (port, heard) = served([pair.clone(), pair].concat());
+  for _ in 0..2 {
+    child_of(here!(), &at, Some(port));
+  }
+  let heard = heard.join().expect("the host ends");
+  assert_ne!(header(&heard[0], "session-id"), header(&heard[2], "session-id"));
+  for sent in heard.as_chunks::<2>().0 {
+    let [first, next] = sent.each_ref().map(|one| body(one));
+    let key = first["prompt_cache_key"].as_str().expect("the chain names its cache");
+    assert!(!key.is_empty() && next["prompt_cache_key"] == key);
+    assert_eq!(first["instructions"], next["instructions"]);
+    let input = first["input"].as_array().expect("the turns");
+    let more = next["input"].as_array().expect("the next turns");
+    assert!(!input.is_empty() && more.len() > input.len() && more.starts_with(input));
+    for request in sent {
+      assert_eq!(header(request, "session-id"), Some(key));
+      assert_eq!(header(request, "x-client-request-id"), Some(key));
+    }
+  }
 }
 
 #[test]
@@ -425,7 +463,7 @@ fn a_turn_of_codex_streams_with_no_type_of_content_and_a_refusal_of_its_credenti
   }
   let at = signed("codex-turn", u64::MAX / 2, ACCOUNT, &json!(true));
   let refused = answer("401 Unauthorized", &json!({"error": "expired"}));
-  let (port, heard) = served(vec![untyped("close(3)"), refused]);
+  let (port, heard) = served(vec![untyped("close(3)", 0), refused]);
   child_of(here!(), &at, Some(port));
   let heard = heard.join().expect("the host ends");
   assert!(lines(&heard).iter().all(|one| one.0 == "POST /backend-api/codex/responses HTTP/1.1"));
