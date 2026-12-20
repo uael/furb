@@ -1178,7 +1178,7 @@ impl<'a> Feed<'a> {
     } else if thought.took.is_none() {
       // The time of a thought that runs grows, so its row keeps the room of a time of eight
       // columns.
-      vec![tail(&thought.text, room.saturating_sub(10))]
+      vec![line::latest(&thought.text, room.saturating_sub(10))]
     } else {
       vec![thought.first().to_owned()]
     };
@@ -1431,16 +1431,6 @@ fn titled(row: Row, x: usize, right: &Line, mark: Option<Loader>) -> Row {
 /// A row of prose from the column of the text.
 fn says(text: &str, style: Style) -> Row {
   Row::of(vec![run(format!("  {text}"), style)])
-}
-
-/// The last words of a text that fit a count of columns.
-fn tail(text: &str, room: usize) -> String {
-  let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
-  let skip = flat.chars().count().saturating_sub(room);
-  if skip == 0 {
-    return flat;
-  }
-  format!("…{}", flat.chars().skip(skip + 1).collect::<String>())
 }
 
 /// How many letters at the end of a thought that runs stand brighter, where its model writes.

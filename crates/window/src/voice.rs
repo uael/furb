@@ -43,6 +43,14 @@ pub(crate) const LISTEN: &str = "FURB_LISTEN";
 /// The program of the speech that the build carries, `listen`, which is empty where it has none.
 const CARRIED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/listen"));
 
+/// What the window shows while it listens. A draft above the input leaves its text and
+/// its pastes intact until the final words arrive.
+#[derive(Default)]
+pub(crate) struct Listening {
+  pub(crate) levels: Vec<u8>,
+  pub(crate) preview: String,
+}
+
 /// The spaces that he typed one after the other, the program of the speech while it runs, and the
 /// record while one runs.
 #[derive(Default)]
@@ -51,6 +59,9 @@ pub(crate) struct Voice {
   /// Whether the terminal told the release of a key, which a terminal tells only with the keys of
   /// Kitty that tell each kind of event.
   pub(crate) releases: bool,
+  /// Escape ends the recording before the operator lets go of the bar. Its repeats still
+  /// belong to that hold, even when another key comes between them.
+  pub(crate) cancelled: bool,
   pub(crate) listener: Option<Listener>,
   pub(crate) record: Option<Record>,
 }

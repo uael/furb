@@ -1398,6 +1398,7 @@ impl Window {
   fn released(&mut self, key: &KeyEvent) {
     self.voice.releases = true;
     if key.code == KeyCode::Char(' ') {
+      self.voice.cancelled = false;
       self.voice.other();
     }
   }
@@ -2012,6 +2013,7 @@ impl Window {
   fn voiced(&mut self, app: &App, key: &KeyEvent) -> Option<bool> {
     let recording = self.voice.record.is_some();
     if recording && key.code == KeyCode::Escape {
+      self.voice.cancelled = true;
       self.dropped(app, None);
       return Some(true);
     }
@@ -2028,6 +2030,10 @@ impl Window {
       self.voice.other();
       return None;
     }
+    if self.voice.cancelled && key.kind == KeyEventKind::Repeat {
+      return Some(true);
+    }
+    self.voice.cancelled = false;
     let heard = self.voice.space(app.now());
     Some(match heard {
       Space::Taps(first) => {
@@ -2096,7 +2102,7 @@ impl Window {
     let after = text.iter().skip(caret).collect();
     self.voice.record = Some(Record { before, after, last: app.now(), stops: false });
     self.tell(app, |model| {
-      model.listening = Some(Vec::new());
+      model.listening = Some(voice::Listening::default());
       // The notice of the speech said all it had to once he speaks.
       model.client.notice.take_if(|one| one.starts_with(VOICE));
     });
@@ -2170,19 +2176,14 @@ impl Window {
         }
       }),
       Ok(Said::Level { level }) => self.tell(app, |model| {
-        if let Some(levels) = model.listening.as_mut() {
+        if let Some(listening) = model.listening.as_mut() {
+          let levels = &mut listening.levels;
           levels.push(level);
           let gone = levels.len().saturating_sub(LEVELS);
           levels.drain(..gone);
         }
       }),
-      Ok(Said::Text { text, ends }) => {
-        self.spoken(app, &text);
-        if ends {
-          self.voice.record = None;
-          self.tell(app, |model| model.listening = None);
-        }
-      }
+      Ok(Said::Text { text, ends }) => self.dictated(app, text, ends),
       Ok(Said::Fault { error }) => self.dropped(app, Some(error)),
       Err(why) => {
         self.voice.listener = None;
@@ -2190,6 +2191,23 @@ impl Window {
       }
     }
     self.listening(app, lines);
+  }
+
+  fn dictated(&mut self, app: &App, text: String, ends: bool) {
+    let Some(record) = self.voice.record.as_ref() else { return };
+    if !ends && (!record.before.is_empty() || !record.after.is_empty()) {
+      self.tell(app, |model| {
+        if let Some(listening) = &mut model.listening {
+          listening.preview = text;
+        }
+      });
+      return;
+    }
+    self.spoken(app, &text);
+    if ends {
+      self.voice.record = None;
+      self.tell(app, |model| model.listening = None);
+    }
   }
 
   /// The record looked at after each pause of the repeats of the bar.
@@ -2215,9 +2233,8 @@ impl Window {
   /// The record that stopped at a moment, which its program never ended with a final text.
   fn lost(&mut self, app: &App, begun: Instant) {
     if self.voice.record.as_ref().is_some_and(|one| one.stops && one.last == begun) {
-      self.voice.record = None;
+      self.ended(app);
       self.tell(app, |model| {
-        model.listening = None;
         model.client.notice = Some("The speech gave no final text: the text so far stays.".into());
       });
     }
@@ -2226,11 +2243,16 @@ impl Window {
   /// The record ended at once with the text so far, as a key that is no space ends it: the program
   /// stops, and its final text, which comes to no record, writes nothing.
   fn ended(&mut self, app: &App) {
-    let Some(record) = self.voice.record.take() else { return };
+    let Some(record) = self.voice.record.as_ref() else { return };
     if !record.stops {
       stop(&self.voice);
     }
-    self.tell(app, |model| model.listening = None);
+    if let Some(listening) = self.tell(app, |model| model.listening.take())
+      && !listening.preview.is_empty()
+    {
+      self.spoken(app, &listening.preview);
+    }
+    self.voice.record = None;
   }
 
   /// The record dropped, with the input as it stood before it, and why when a fault ended it. The

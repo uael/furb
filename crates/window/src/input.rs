@@ -16,7 +16,7 @@ use furb_client::{Aim, Anchor, Asked, Chosen, FOLDED, Outgoing, Pending, RENAME,
 
 use crate::{
   keys::Does,
-  line::{BARRED, Line, barred, blank, clipped, cut, rows_of, run, spread},
+  line::{BARRED, Line, barred, blank, clipped, cut, latest, rows_of, run, spread},
   link::Heard,
   list::{NO_PROJECT, project},
   model::{Key, Model},
@@ -535,15 +535,23 @@ impl Model {
   /// How many rows the input, the launcher, the hints and the bar of the time take at the bottom of
   /// the left side, with no row of them made.
   pub(crate) fn input_rows(&self) -> usize {
+    usize::from(self.preview().is_some()) + self.box_rows() + 1
+  }
+
+  fn preview(&self) -> Option<&str> {
+    let text = self.listening.as_ref()?.preview.trim_end();
+    text.lines().next_back()
+  }
+
+  fn box_rows(&self) -> usize {
     // The count of each case of [`Model::input_box`].
-    let boxed = if self.client.only_reads(self.client.target().machine()) {
+    if self.client.only_reads(self.client.target().machine()) {
       1
     } else if self.form().is_some() {
       self.form_rows(self.grown()).0.len() + 3
     } else {
       usize::from(self.question_waits()) + self.grown() + 4
-    };
-    boxed + 1
+    }
   }
 
   /// The box of the text of the input: over its bands, or over the row of a form where the
@@ -557,7 +565,7 @@ impl Model {
       .is_some_and(|one| self.client.fault_of(one.thread.key.0, &one.thread.key.1).is_some());
     let ended = self.client.thread.as_ref().and_then(|one| self.client.card(&one.thread.key));
     let ended = ended.is_some_and(|card| card.thread.ended());
-    let top = usize::from(self.size.1).saturating_sub(self.input_rows());
+    let top = usize::from(self.size.1).saturating_sub(self.box_rows() + 1);
     let (x, row, height, placeholder) = match (self.form(), self.form_rows(self.grown()).1) {
       (Some(_), None) => (BARRED, 0, 1, String::new()),
       (Some((_, question)), Some(at)) if question.offers_line() => {
@@ -620,6 +628,11 @@ impl Model {
   /// which the editor covers, a blank row, the row of its controls, and a blank row.
   pub(crate) fn input(&self) -> Vec<Row> {
     let mut rows = self.input_box();
+    if let Some(text) = self.preview() {
+      let room = self.wide().saturating_sub(BARRED + 4);
+      let preview = run(latest(text, room), self.tokens.style(Role::Muted).bg(self.tokens.raised));
+      rows.insert(0, self.band(vec![preview], None));
+    }
     rows.push(self.hints());
     rows
   }
@@ -674,7 +687,7 @@ impl Model {
   /// While his voice records: the word that says so, then the last levels of the microphone as
   /// bars that rise and fall with his voice, then the keys that end the record.
   fn listening_hints(&self) -> Option<Line> {
-    let levels = self.listening.as_ref()?;
+    let levels = &self.listening.as_ref()?.levels;
     let (accent, muted) = (Style::new().fg(self.tokens.accent), self.tokens.style(Role::Muted));
     let bars: String = (0..LEVELS)
       .map(|at| {

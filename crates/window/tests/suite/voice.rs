@@ -63,14 +63,21 @@ fn hold(app: &TestApp) {
 }
 
 #[test]
-fn a_held_space_writes_his_voice_at_the_caret_live_and_a_tap_stays_a_space() {
-  let (app, _daemon) = listened();
+fn a_held_space_previews_above_existing_text_and_writes_the_final_text_at_the_caret() {
+  // The newest words must stay visible even when the guess takes more than one row.
+  let guess = format!("{}read the engine", "文 ".repeat(120));
+  let says = SAYS.replace(r#""read the engine""#, &format!(r#""{guess}""#));
+  let (app, _daemon) = listened_to(&says);
   app.paste("please");
-  // The spaces of the hold leave the input, and the guesses come at the caret as he speaks, while
-  // the row under the input says that it listens.
+  // A guess stays above a nonempty input. Only the final text goes into the input.
   hold(&app);
-  typed(&app, "please read the engine");
   shows(&app, "● Listening ");
+  shows(&app, "read the engine");
+  typed(&app, "please");
+  let frame = app.text();
+  let mut rows = frame.lines();
+  assert!(rows.any(|row| row.contains("read the engine")), "{frame}");
+  assert!(rows.any(|row| row.contains("please")), "{frame}");
   // The repeats of the bar hold the record, and their end ends it with the final text.
   app.advance(Duration::from_millis(30));
   app.type_text(" ");
@@ -107,11 +114,13 @@ fn a_speech_that_gives_no_final_text_ends_its_record_and_a_tap_types_a_space_aga
   let (app, _daemon) = listened_to(mute);
   app.paste("please");
   hold(&app);
-  typed(&app, "please read the");
+  shows(&app, "read the");
+  typed(&app, "please");
   // He let go: the record ends by itself with the text so far, and a space types again.
   app.advance(Duration::from_millis(400));
   app.advance(Duration::from_secs(4));
   shows(&app, "The speech gave no final text");
+  typed(&app, "please read the");
   assert!(!app.text().contains("● Listening"), "{}", app.text());
   app.type_text(" ok");
   typed(&app, "please read the ok");
@@ -127,6 +136,36 @@ fn a_key_that_is_no_space_ends_a_record_with_its_text_so_far() {
   app.type_text("x");
   typed(&app, "read thex");
   assert!(!app.text().contains("● Listening"), "{}", app.text());
+}
+
+#[test]
+fn escape_drops_the_record_and_the_same_hold_cannot_start_another() {
+  let (app, _daemon) = listened();
+  app.paste("keep this");
+  space(&app, KeyEventKind::Press);
+  app.advance(Duration::from_millis(250));
+  space(&app, KeyEventKind::Repeat);
+  app.advance(Duration::from_millis(30));
+  space(&app, KeyEventKind::Repeat);
+  shows(&app, "● Listening");
+  app.key(KeyEvent {
+    code: KeyCode::Escape,
+    modifiers: Modifiers::NONE,
+    kind: KeyEventKind::Press,
+    base_layout: None,
+    keypad: false,
+  });
+  typed(&app, "keep this");
+  for _ in 0..3 {
+    app.advance(Duration::from_millis(30));
+    space(&app, KeyEventKind::Repeat);
+  }
+  assert!(!app.text().contains("● Listening"), "{}", app.text());
+  space(&app, KeyEventKind::Release);
+  app.type_text(" here");
+  typed(&app, "keep this here");
+  hold(&app);
+  shows(&app, "● Listening");
 }
 
 #[test]

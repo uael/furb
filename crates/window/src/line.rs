@@ -17,6 +17,27 @@ pub(crate) fn run(text: impl Into<Cow<'static, str>>, style: Style) -> Span<'sta
   Span::styled(text, style)
 }
 
+/// The newest words of a thought or a speech on one row, without splitting a grapheme.
+pub(crate) fn latest(text: &str, room: usize) -> String {
+  if room == 0 {
+    return String::new();
+  }
+  let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
+  let mut width = flat.width();
+  if width <= room {
+    return flat;
+  }
+  let mut start = 0;
+  for (one, cells) in characters(&flat) {
+    start += one.len();
+    width = width.saturating_sub(cells);
+    if width < room {
+      break;
+    }
+  }
+  format!("…{}", flat.get(start..).unwrap_or_default())
+}
+
 /// A text cut to a count of columns, with a mark that says so. The cut falls between two words
 /// when a word stands before the one that it would split: the blank that pads the start of a text
 /// stands before no word.

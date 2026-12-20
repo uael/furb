@@ -38,6 +38,7 @@ use crate::{
   pick::Picker,
   thread,
   tokens::{BESIDE, CALL, LIST, LISTS, MEASURE, Tokens},
+  voice::Listening,
 };
 
 /// The rows at the top of the list that never scroll.
@@ -151,7 +152,7 @@ pub(crate) struct Model {
   /// Why the window could not keep its cards.
   pub(crate) fault: Option<String>,
   /// The last levels of the microphone while his voice records, from 0 to 100, the newest last.
-  pub(crate) listening: Option<Vec<u8>>,
+  pub(crate) listening: Option<Listening>,
   /// What the window keeps of each layout, which the next layout reads again.
   pub(crate) kept: Kept,
   /// How many changes of what the left side shows the model heard: each change but a step of the
