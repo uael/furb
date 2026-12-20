@@ -321,7 +321,7 @@ def test_a_node_or_a_field_more_is_a_minor() -> None:
 def test_the_schema_of_the_protocol_holds_the_closed_set_of_the_nodes_of_a_view() -> None:
   held = contract.nodes((Path(__file__).resolve().parents[2] / contract.SCHEMA).read_text(encoding="utf-8"))
   assert sorted(held) == sorted(
-    ["box", "text", "list", "table", "input", "button", "progress", "code", "diff", "markdown"]
+    ["box", "text", "list", "table", "input", "button", "hold", "progress", "code", "diff", "markdown"]
   )
   assert all("id" in fields for fields in held.values())
 
