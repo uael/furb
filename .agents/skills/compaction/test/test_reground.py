@@ -37,6 +37,7 @@ async def test_reground_shows_a_file_whole_again_when_its_kept_read_is_one_of_a_
   shown = [one for one in of(engine.turns(on=engine.scope(root)), "read") if "one\ntwo" in one or "'one'" in one]
   assert len(shown) == 1
 
+
 async def test_reground_shows_only_what_changed_of_a_file_whose_kept_read_showed_a_part(tmp_path: Path) -> None:
   """reground() shows only the lines that changed of a file whose kept read a word made and showed a part of it, as a span, since the chain holds that part already."""
   sand, root, _ = compacting(tmp_path)
