@@ -204,15 +204,16 @@ class Compacting:
       cancel(old)
 
   def shrink(self) -> None:
-    here = self.here()
-    if self.chose:
-      compact(self.chose[0], summary=self.chose[1].strip(), on=here)
+    if self.chose is None:
+      return
+    filters, summary = self.chose
+    self.jumping = str(compact(filters, summary.strip(), self.here()))
     self.arm("")
-    self.pending, self.chose, self.jumping, self.waited, self.big = "", None, here, False, False
+    self.pending, self.chose, self.waited, self.big = "", None, False, False
 
   def measured(self, about: str) -> None:
     share = filled(about) or 0
-    if self.jumping and get(about)[3] != self.jumping:
+    if self.jumping and isinstance(peek(self.jumping), str):
       self.jumping, self.floor = "", share + AGAIN
     if not self.jumping and share > max(SHARE, self.floor):
       self.pending = self.consult()
@@ -230,8 +231,11 @@ class Compacting:
     here = self.here()
     mine = question(("reply", news[1])) and scope(news[1]) == here
     match news:
-      case ("done", about, _, Refused() as why) if about == self.pending:
-        self.pending, self.refused = "", True
+      case ("done", about, _, Refused() as why) if about in (self.pending, self.jumping):
+        if about == self.pending:
+          self.pending, self.refused = "", True
+        else:
+          self.jumping = ""
         return told(self.id, "kept the chain as it is", why=why)
       case ("done", about, _, value) if about == self.pending:
         self.chose = self.picking(value, about)
@@ -255,7 +259,7 @@ def compacted(on: str = "") -> Act:
     yield "started", id
     state = Compacting(id)
     while True:
-      news = yield {id, state.here()} | {x for x in (state.pending, state.timer) if x}
+      news = yield {id, state.here()} | {x for x in (state.pending, state.timer, state.jumping) if x}
       state.sized(news)
       if said := state.heard(news):
         yield said

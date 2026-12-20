@@ -69,10 +69,28 @@ def choices(root: str) -> list[tuple]:
 
 async def test_compacted_wraps_a_chain(tmp_path: Path) -> None:
   """compacted() wraps a chain: after an answer that reads more than SHARE of the window of its actor, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still."""
-  root, act = await wrapped(tmp_path)
-  assert engine.peek(act) == 3
-  assert engine.scope(root) != root and len(choices(root)) == 1
-  assert made() == ["<s:summary>\ngist</s:summary>\nreground()"]
+  sand, root, _ = compacting(tmp_path)
+  await engine.rung("compacted()", on=root)
+  sand.cost = FULL
+  sand.script[root] = ["x = 1\ndebug(t'{x}')", GIST, "actor = None\nclose(3)"]
+  assert await engine.prompt(int, "go", to="m/low", on=root) == 3
+  await until(lambda: compacted_on(root))
+  assert isinstance(engine.peek("jump1"), engine.Refused)
+  assert engine.scope(root) == root and told_kept(root)
+
+  await engine.rung("actor = 'm/low'", on=root)
+  sand.cost = (1000, 0, 0, 0, 0.0)
+  sand.script[root] = ["close(15)"]
+  assert await engine.prompt(int, "small", on=root) == 15
+  assert (len(choices(root)), len(jumps("compacted1"))) == (1, 1)
+  sand.cost = (390000, 0, 0, 0, 0.0)
+  sand.script[root] = ["close(42)", GIST, "close(7)"]
+  assert await engine.prompt(int, "large", on=root) == 42
+  await settle()
+  assert (len(choices(root)), len(jumps("compacted1"))) == (2, 1)
+  assert await engine.prompt(int, "more", on=root) == 7
+  await until(lambda: engine.scope(root) != root)
+  assert made() == ["<s:summary>\ngist</s:summary>\nreground()"] * 2
 
 
 async def test_the_chain_keeps_the_acts_that_the_model_chose(tmp_path: Path) -> None:
