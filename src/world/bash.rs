@@ -39,7 +39,7 @@ use super::{
   here, interrupted,
 };
 use crate::{
-  ear::{Co, Ear, Next, hearing, say},
+  ear::{Co, Ear, Next, observing, say},
   fact::{Fact, named},
   value::{Exit, Fault, Given, Object, Text, items},
 };
@@ -71,7 +71,7 @@ pub(crate) const KINDS: &[&str] = &["bash", "read", "write"];
 pub fn bash(scratch: Scratch, home: Option<PathBuf>) -> Box<dyn Ear> {
   shell::read_login();
   let mut commands = Commands { scratch, home, running: HashMap::new(), closed: HashSet::new() };
-  hearing(KINDS, move |mut co: Co<Said>| async move {
+  observing(Some(KINDS), move |mut co: Co<Said>| async move {
     loop {
       match co.next().await {
         Next::Heard(a) => commands.heard(&mut co, &a).await?,

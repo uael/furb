@@ -144,19 +144,10 @@ impl Image {
     mapped(&self.file, &self.session)
   }
 
-  /// The part of the host of the life, as that host gave it to [`keep`]. It is read whole, since a
-  /// parse of JSON from a reader takes its bytes one at a time, several times slower.
-  pub(crate) fn host(&self) -> io::Result<Vec<u8>> {
-    let mut host = Vec::new();
-    self.part(&self.host)?.read_to_end(&mut host)?;
-    Ok(host)
-  }
-
-  /// The bytes of a part of the file.
-  fn part(&self, part: &Range<u64>) -> io::Result<impl Read + '_> {
-    let mut file = &self.file;
-    file.seek(SeekFrom::Start(part.start))?;
-    Ok(file.take(part.end - part.start))
+  /// The part of the host, mapped as the session is, so a host that reads its version and
+  /// refuses it holds no copy of the events of an old build.
+  pub(crate) fn host(&self) -> io::Result<Mmap> {
+    mapped(&self.file, &self.host)
   }
 }
 

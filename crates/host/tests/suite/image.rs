@@ -428,10 +428,15 @@ async fn a_life_whose_image_holds_the_part_of_a_host_of_another_version_opens_by
   opens_by_its_record_after_its_past("image-host", |image| {
     let (mut key, host) = host_part(image);
     let end = image.iter().position(|byte| *byte == b'\n').expect("the line of the key");
-    let named = b"{\"version\":";
-    assert!(image[host..].starts_with(named), "the part of the host names its version first");
-    let version = host + named.len();
-    image[version] = if image[version] == b'0' { b'9' } else { b'0' };
+    assert!(image[host..].starts_with(b"{\"version\":"), "the host names its version first");
+    // A version 4 image can hold the globals of whole modules inside its events.
+    let mut part: Value = serde_json::from_slice(&image[host..]).expect("the part of the host");
+    part["version"] = json!(4);
+    let module = json!(["module", "chain1", "chain1", {"saved": []}]);
+    let fact = Event::Fact(json!(["prefix", "chain2", "chain2", [module]]));
+    part["kept"]["log"].as_array_mut().expect("the log").push(json!({"Told": fact}));
+    image.truncate(host);
+    serde_json::to_writer(&mut *image, &part).expect("the older part");
     key["body"] = json!(lower::encode_string(&Sha256::digest(&image[end + 1..])));
     let line = serde_json::to_vec(&key).expect("the key");
     image[..line.len()].copy_from_slice(&line);
@@ -466,6 +471,12 @@ async fn opens_by_its_record_after_its_past(name: &str, change: impl FnOnce(&mut
   assert_eq!(births() - before, by_record, "the life opens by its record once, and no image");
   // The life told its past, then its birth: the rung of the first life is done in its log.
   let log = log_of(&life).await;
+  for fact in facts_of(&log).into_iter().filter(|fact| fact[0] == "prefix") {
+    let facts = fact[3].as_array().expect("the facts of a prefix");
+    for module in facts.iter().filter(|one| one[0] == "module") {
+      assert_eq!(module.as_array().expect("the module").len(), 3, "no globals from the image");
+    }
+  }
   let past = log.iter().position(|one| matches!(*one.1, Event::Reborn(None)));
   let rung =
     log[..past.expect("a birth after the past")].iter().rev().find_map(|one| match &*one.1 {

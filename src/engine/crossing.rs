@@ -85,6 +85,43 @@ impl Outside {
     n
   }
 
+  /// A prefix for an observer. Each module can hold the transcripts of earlier chains, with
+  /// their modules in turn. Keep the header alone before a walk expands those shared values.
+  pub(super) fn prefix(&mut self, sand: &mut Sand, value: Object) -> Object {
+    let (mut graph, root) = unstable::into_graph_parts(value);
+    let mut fact = graph.node(root).clone();
+    if let MontyNode::Tuple(words) = &mut fact
+      && let Some(prefix) = words.get_mut(3)
+      && let MontyNode::List(mut facts) = graph.node(*prefix).clone()
+    {
+      for one in &mut facts {
+        if let MontyNode::Tuple(parts) = graph.node(*one)
+          && let [kind, about, by, _] = parts[..]
+          && graph.value(kind).as_str() == Some("module")
+        {
+          *one = graph.push(MontyNode::Tuple(vec![kind, about, by]));
+        }
+      }
+      *prefix = graph.push(MontyNode::List(facts));
+    }
+    let root = graph.push(fact);
+    let kept = graph.value(root).to_owned();
+    let handles = |node: &MontyNode| match node {
+      MontyNode::Handle { id, .. } => Some(*id),
+      MontyNode::ClassType(class) if !class.host_defined => Some(class.id),
+      _ => None,
+    };
+    // A handle in the globals can also occur in another fact of the prefix.
+    let mut hidden: HashSet<_> = graph.nodes().iter().filter_map(handles).collect();
+    for handle in unstable::graph_parts(&kept).0.nodes().iter().filter_map(handles) {
+      hidden.remove(&handle);
+    }
+    for handle in hidden {
+      self.drop_handle(sand, &handle);
+    }
+    kept
+  }
+
   /// A value as it goes out to the host, as a host is given one, so no walk of a host over it is
   /// deeper or longer than the value bounds. A value with no data form that is not callable is let
   /// go of once the whole value went out, since the value may hold it more than once.

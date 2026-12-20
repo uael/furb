@@ -21,7 +21,7 @@ use futures::future::{FutureExt, LocalBoxFuture};
 use super::{Opening, Progress};
 use crate::{
   Act, Engine, Fact, Fault, Object,
-  ear::{ear, hear, say},
+  ear::{hear, observing, say},
   engine::Plain,
   skill::granted,
   value::entry,
@@ -160,7 +160,7 @@ impl IntoFuture for Open {
 
 /// The ear that takes each prompt to the operator as a question.
 fn console(ask: Sender<Question>) -> Box<dyn crate::Ear> {
-  ear(move |mut co| async move {
+  observing(None, move |mut co| async move {
     loop {
       let fact = hear(&mut co).await;
       let word = |at: usize| {

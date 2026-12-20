@@ -25,7 +25,7 @@ fn a_line_reaches_the_file_when_the_run_ends() {
   log.sink.flush();
   assert_eq!(
     fs::read_to_string(&fresh).unwrap(),
-    "{\"entries\":0}\n[\"stand\",\"stand1\",\"operator\",\"chain1\"]\n"
+    "{\"entries\":0,\"version\":2}\n[\"stand\",\"stand1\",\"operator\",\"chain1\"]\n"
   );
 }
 
@@ -39,7 +39,7 @@ fn a_line_that_the_buffer_did_not_take_waits_and_lands_after_the_lines_before_it
   log.sink.flush();
   assert_eq!(
     fs::read_to_string(format!("{}.log.new", record.display())).unwrap(),
-    "{\"entries\":0}\n[\"stand\",\"stand1\",\"operator\",\"chain1\"]\n[\"done\",\"stand1\",\"journal\",[]]\n[\"stand\",\"stand2\",\"operator\",\"chain1\"]\n"
+    "{\"entries\":0,\"version\":2}\n[\"stand\",\"stand1\",\"operator\",\"chain1\"]\n[\"done\",\"stand1\",\"journal\",[]]\n[\"stand\",\"stand2\",\"operator\",\"chain1\"]\n"
   );
 }
 

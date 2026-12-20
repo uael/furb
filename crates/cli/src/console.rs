@@ -11,7 +11,7 @@ use std::{
 
 use furb::{
   Ear, Fault, Object,
-  ear::{Co, Next, hearing},
+  ear::{Co, Next, observing},
   world::{Asked, answered},
 };
 use futures::{Stream, stream};
@@ -26,7 +26,7 @@ type Input = Lines<BufReader<Stdin>>;
 /// its turn as one line, and reads no line. A prompt that is done before its line comes, by a cancel, is
 /// shown no more: a line the operator wrote before that goes nowhere, and the next line goes to the next prompt.
 pub(crate) fn terminal() -> Box<dyn Ear> {
-  hearing(&["prompt"], |mut co: Co<Read>| async move {
+  observing(Some(&["prompt"]), |mut co: Co<Read>| async move {
     // The lines of stdin, while no read holds them.
     let mut lines = Some(BufReader::new(stdin()).lines());
     let mut waiting: VecDeque<Asked> = VecDeque::new();

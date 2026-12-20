@@ -9,7 +9,7 @@ use std::{
 use futures::{Stream, stream};
 
 use crate::{
-  ear::{Co, Ear, Next, hearing, say},
+  ear::{Co, Ear, Next, observing, say},
   fact::Fact,
   value::{Fault, Given, Object},
 };
@@ -25,7 +25,7 @@ type Due = HashMap<String, f64>;
 /// and says again in a later life, so a wait that a wake starts again ends when it would have ended then. A wait
 /// that a control ended first ends at once, and says nothing more.
 pub fn time() -> Box<dyn Ear> {
-  hearing(&["clock", "chance", "wait", "due"], |mut co: Co<String>| async move {
+  observing(Some(&["clock", "chance", "wait", "due"]), |mut co: Co<String>| async move {
     // The deadline of each wait that is not done, which a wait that a later life takes again keeps.
     co.keeps(Due::new())?;
     loop {

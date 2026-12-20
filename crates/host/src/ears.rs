@@ -11,7 +11,7 @@ use std::{
 use furb::{
   Ear, Fact, Fault, Object,
   checkpoint::CHECKPOINT,
-  ear::{Co, ear, hear, hearing, say},
+  ear::{Co, hear, observing, say},
   view::{Fold, Name, Pause, followed},
   wire::outward,
   world::{Asked, CONSOLE},
@@ -48,7 +48,7 @@ pub(crate) fn ears(
 /// The console of the operator, which takes each prompt to the operator as every console of furb
 /// takes it. A client sees the prompt in the events of its act, and answers it with a command.
 fn console() -> Box<dyn Ear> {
-  hearing(&["prompt"], |mut co| async move {
+  observing(Some(&["prompt"]), |mut co| async move {
     loop {
       let a = hear(&mut co).await;
       Asked::taken(&mut co, &a).await?;
@@ -68,7 +68,7 @@ static STARTED: Mutex<Option<String>> = Mutex::new(None);
 /// again on it. The new program names the record of this life, whose commands its handover does
 /// not wait for. A program that a build writes now cannot start, and the act is refused.
 fn upgrade(record: Option<String>) -> Box<dyn Ear> {
-  hearing(&[UPGRADE], move |mut co| async move {
+  observing(Some(&[UPGRADE]), move |mut co| async move {
     loop {
       let a = hear(&mut co).await;
       if !a.question() || a.kind() != UPGRADE {
@@ -133,7 +133,7 @@ struct Heard {
 /// chain that it changes. An act that an ear of the engine took is said to no other ear, so its
 /// first fact tells it first, as the log of a life shows it.
 fn events(told: UnboundedSender<Event>) -> Box<dyn Ear> {
-  ear(move |mut co| async move {
+  observing(None, move |mut co| async move {
     co.keeps(Heard::default())?;
     loop {
       let a = hear(&mut co).await;

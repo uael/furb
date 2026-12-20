@@ -44,7 +44,7 @@ use sha2::{Digest, Sha256};
 
 use crate::{
   ENGINE,
-  ear::{Co, Ear, hear, hearing, say},
+  ear::{Co, Ear, hear, observing, say},
   engine::ROOT,
   fact::{Fact, named},
   value::{Fault, Object, ObjectRef, Text, entry},
@@ -1039,7 +1039,7 @@ pub(crate) fn telling(
   let births = births.filter(|a| a.kind() == "chain" && a.question()).map(|a| a.about().to_owned());
   let heard = ["chain", "stand", "rung", "write", JUMPED, ENABLE, TEACH, config::CONFIGURED];
   let mut offered = Offered { given, places, births: births.collect() };
-  hearing(&heard, move |mut co| async move {
+  observing(Some(&heard), move |mut co| async move {
     co.keeps(Told { refused, apart, ..Told::default() })?;
     loop {
       let a = hear(&mut co).await;

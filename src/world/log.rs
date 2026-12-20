@@ -12,11 +12,12 @@
 //! entry of the segment, and then what the life says. So a reader of the log still finds each fact
 //! of the lives before the crossing, and the log agrees with the record.
 //!
-//! Its first line is a map that holds under `entries` how many entries the record held when the life opened. Each
-//! other line is one fact, as JSON reads a value of the sandbox, but for the line `["keep", "", n]`, which says that
+//! Its first line holds under `entries` how many entries the record held when the life opened,
+//! and under `version` the version of the log. Each other line is one fact, as JSON reads a
+//! value of the sandbox, but for the line `["keep", "", n]`, which says that
 //! the record keeps its entry `n`, counted from 1, there. An act that no fact showed before, since an ear of the
 //! engine took it, stands on the line before the first fact about it. The fact of a module stands with no words,
-//! since a module is no plain value and differs from one life to the next. The ear writes no
+//! even in a prefix, since a module is no plain value. The ear writes no
 //! fsync of the log. A line waits in a buffer, which the file takes at the end of each run of
 //! the sandbox, so a reader sees a fact of the log once its run ends. A line that the file
 //! cannot take, as on a full disk, waits in memory with each line after it, and the ear writes
@@ -36,7 +37,7 @@ use std::{
   collections::HashSet,
   fmt::Display,
   fs::{File, OpenOptions},
-  io::{BufRead, BufReader, BufWriter, Seek, SeekFrom, Write},
+  io::{BufRead, BufReader, BufWriter, Read, Seek, SeekFrom, Write},
   ops::RangeInclusive,
   path::{Path, PathBuf},
 };
@@ -47,7 +48,7 @@ use serde_json::{
 };
 
 use crate::{
-  ear::{Co, Ear, Kept, ear, hear},
+  ear::{Co, Ear, Kept, hear, observing},
   fact::{Fact, named},
   value::{Fault, Object},
   wire::{outward, parsed},
@@ -125,14 +126,22 @@ pub(crate) fn logging(record: impl AsRef<Path>, last: &mut Last) -> Box<dyn Ear>
 /// The ear of [`log`] for a life that opens from its image, which reads no entry before it: the
 /// log goes on after the last line that the ear of the life of the image wrote, with what that
 /// ear knew of it. The record holds `tail` entries after the image, which the life says again.
-pub(crate) fn logging_on(record: impl AsRef<Path>, tail: usize) -> Box<dyn Ear> {
-  heard(Log::tipped(record.as_ref()), tail)
+/// A writer cannot go on from a log of an earlier version, even one with no prefix:
+/// a reader would refuse the first prefix that this life adds to it.
+pub(crate) fn logging_on(record: &Path, tail: usize) -> Option<Box<dyn Ear>> {
+  let path = beside(record, ".log");
+  if let Ok(file) = File::open(&path)
+    && head(&mut BufReader::new(file))?.get("version")? != VERSION
+  {
+    return None;
+  }
+  Some(heard(Log::tipped(path), tail))
 }
 
 /// The ear that writes a log, on a record that holds `tail` entries after those that its lines
 /// count.
 fn heard(mut log: Log, tail: usize) -> Box<dyn Ear> {
-  ear(move |mut co| async move {
+  observing(None, move |mut co| async move {
     if let Some(tip) = co.given()? {
       log.tip = tip;
     }
@@ -242,6 +251,51 @@ struct Tip {
   bytes: u64,
 }
 
+/// The first logs had no version and kept the module globals in a prefix. A global can
+/// hold the transcript itself, so a line of such a log can be larger than memory.
+const VERSION: u32 = 2;
+
+/// The first line of a log that opens on this many entries.
+fn header(entries: usize) -> Value {
+  serde_json::json!({ "entries": entries, "version": VERSION })
+}
+
+/// The head of a log. A file with no head can start with a whole prefix.
+fn head(file: &mut BufReader<File>) -> Option<Value> {
+  let mut first = String::new();
+  file.take(BUFFER as u64).read_line(&mut first).ok()?;
+  serde_json::from_str(first.strip_suffix('\n')?).ok()
+}
+
+/// The count of the head and the lines after it. An old log without a prefix still agrees.
+/// Check each line by its first bytes alone before a reader can take a whole prefix.
+fn lines(path: &Path) -> Option<(usize, BufReader<File>)> {
+  let mut file = BufReader::with_capacity(BUFFER, File::open(path).ok()?);
+  let head = head(&mut file)?;
+  let entries = usize::try_from(head.get("entries")?.as_u64()?).ok()?;
+  if let Some(version) = head.get("version") {
+    return (version == VERSION).then_some((entries, file));
+  }
+  let start = file.stream_position().ok()?;
+  let prefix = br#"["prefix","#;
+  let mut kind = Vec::with_capacity(prefix.len());
+  loop {
+    kind.clear();
+    let mut beginning = file.by_ref().take(prefix.len() as u64);
+    if beginning.read_until(b'\n', &mut kind).ok()? == 0 {
+      break;
+    }
+    if kind.as_slice() == prefix {
+      return None;
+    }
+    if !kind.ends_with(b"\n") {
+      file.skip_until(b'\n').ok()?;
+    }
+  }
+  file.seek(SeekFrom::Start(start)).ok()?;
+  Some((entries, file))
+}
+
 /// The lines of the log at a path that come before a place of the record, with its head, and each
 /// name that they show: nothing when the log does not agree with the entries that the record holds
 /// before that place, of which it is given the count and the questions, as [`agreed`] reads it. A
@@ -252,14 +306,10 @@ fn earlier(
   before: usize,
   mut asked: HashSet<String>,
 ) -> Option<(String, HashSet<String>)> {
-  let text = fs::read_to_string(log).ok()?;
-  let mut lines = text.split_inclusive('\n');
-  let head = lines.next()?;
-  let mut entries =
-    usize::try_from(serde_json::from_str::<Value>(head.trim_end()).ok()?.get("entries")?.as_u64()?)
-      .ok()?;
-  let (mut kept, mut seen) = (head.to_owned(), HashSet::new());
-  for line in lines {
+  let (mut entries, mut lines) = lines(log)?;
+  let (mut kept, mut seen) = (format!("{}\n", header(entries)), HashSet::new());
+  let mut line = String::new();
+  while lines.read_line(&mut line).ok()? > 0 {
     let whole = line.strip_suffix('\n')?;
     let value = serde_json::from_str::<Value>(whole).ok()?;
     match Line::of(whole) {
@@ -281,7 +331,8 @@ fn earlier(
     if let Some(about) = value.get(1).and_then(Value::as_str).filter(|one| !one.is_empty()) {
       seen.insert(about.to_owned());
     }
-    kept.push_str(line);
+    kept.push_str(&line);
+    line.clear();
   }
   (entries == before && asked.is_empty()).then_some((kept, seen))
 }
@@ -361,15 +412,14 @@ impl Log {
         log.put(&text);
         log.sink.flush();
       }
-      None => log.line(&serde_json::json!({ "entries": entries })),
+      None => log.line(&header(entries)),
     }
     log
   }
 
   /// The log of a record that goes on after its last line, for a life that opens from its image,
   /// which gives the ear what it knows of the lines.
-  fn tipped(record: &Path) -> Self {
-    let path = beside(record, ".log");
+  fn tipped(path: PathBuf) -> Self {
     // Not an append handle, which cannot cut the file on Windows: the ear cuts the log back to the
     // lines of the image, then writes after them.
     let file = OpenOptions::new().write(true).open(&path).ok();
@@ -528,11 +578,9 @@ pub(crate) fn agrees_so_far(path: &Path, entries: usize, asked: &HashSet<String>
 /// How many entries of a record the lines of the log at a path count: those of its head and one
 /// for each line of keep, and none for a log that does not read.
 pub(crate) fn counted(log: &Path) -> usize {
-  let Ok(file) = File::open(log) else { return 0 };
-  let mut lines = BufReader::with_capacity(1 << 20, file).lines().map_while(Result::ok);
-  let first = lines.next().and_then(|line| serde_json::from_str::<Value>(&line).ok());
-  let held = first.and_then(|one| usize::try_from(one.get("entries")?.as_u64()?).ok());
-  held.map_or(0, |held| held + lines.filter(|line| matches!(Line::of(line), Line::Keep(_))).count())
+  let Some((held, file)) = lines(log) else { return 0 };
+  let lines = file.lines().map_while(Result::ok);
+  held + lines.filter(|line| matches!(Line::of(line), Line::Keep(_))).count()
 }
 
 /// Whether a log agrees with a record of that many entries and of those questions: its head counts the entries that
@@ -543,17 +591,9 @@ pub(crate) fn counted(log: &Path) -> usize {
 /// the log may count as few as the first of them, when the entries that it lacks are no facts.
 fn agreed(path: &Path, counts: RangeInclusive<usize>, asked: &HashSet<String>, past: bool) -> bool {
   let record = *counts.end();
-  let Ok(file) = File::open(beside(path, ".log")) else { return false };
-  let (mut lines, mut asked) = (BufReader::with_capacity(1 << 20, file), asked.clone());
+  let Some((mut entries, mut lines)) = lines(&beside(path, ".log")) else { return false };
+  let mut asked = asked.clone();
   let mut line = String::new();
-  let head = match lines.read_line(&mut line) {
-    Ok(_) => serde_json::from_str::<Value>(line.trim_end_matches('\n')).ok(),
-    Err(_) => return false,
-  };
-  let Some(mut entries) = head.and_then(|one| usize::try_from(one.get("entries")?.as_u64()?).ok())
-  else {
-    return false;
-  };
   loop {
     line.clear();
     match lines.read_line(&mut line) {

@@ -421,7 +421,7 @@ fn unmarked(value: serde_json::Value) -> Result<serde_json::Value, Fault> {
 }
 
 /// What the build that writes a file of what a record tells names in it: a reader of another build writes it again.
-const BUILD: &str = concat!(env!("CARGO_PKG_VERSION"), "/", env!("CARGO_PKG_NAME"), "/4");
+const BUILD: &str = concat!(env!("CARGO_PKG_VERSION"), "/", env!("CARGO_PKG_NAME"), "/5");
 
 /// The size and the time of change of a file, in nanoseconds, or nothing when no file stands there.
 fn stamped(path: &Path) -> Option<(u64, u128)> {

@@ -17,7 +17,7 @@ use std::path;
 /// The scheme of the paths of the config directory of the user.
 pub const CONFIG: &str = "config://";
 use crate::{
-  ear::{Co, Ear, hear, hearing, say},
+  ear::{Co, Ear, hear, observing, say},
   fact::Fact,
   skill::Places,
   value::{Fault, Given, Object, Text},
@@ -40,7 +40,7 @@ use crate::{
 /// the images of the life, the gallery, as `seen` says.
 pub fn files(scratch: Scratch, places: Places, gallery: Option<PathBuf>) -> Box<dyn Ear> {
   let files = Files { scratch, places, gallery };
-  hearing(&["cd", "read", "write"], move |mut co| async move {
+  observing(Some(&["cd", "read", "write"]), move |mut co| async move {
     loop {
       let a = hear(&mut co).await;
       if !a.question() || !matches!(a.kind(), "cd" | "read" | "write") {

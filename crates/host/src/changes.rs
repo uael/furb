@@ -15,7 +15,7 @@ use std::{
 
 use furb::{
   Ear, Object,
-  ear::{Co, ear, hear},
+  ear::{Co, hear, observing},
 };
 use serde_json::{Value, json};
 use tokio::sync::{
@@ -71,7 +71,7 @@ impl Journal {
   /// The ear of the changes for one birth of the life, which keeps each change in this journal.
   pub(crate) fn ear(&self) -> Box<dyn Ear> {
     let (folder, lines) = (self.folder.clone(), self.lines.clone());
-    ear(move |mut co| async move {
+    observing(None, move |mut co| async move {
       // The change that each write that is not done began, with its chain, which the image of a
       // life holds, so a write that a later life ends keeps its change.
       co.keeps(Before::new())?;

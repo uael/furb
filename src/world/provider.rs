@@ -48,7 +48,7 @@ pub(crate) use self::{
 };
 use super::{interrupted, kits::Asks};
 use crate::{
-  ear::{Co, Ear, Next, hearing},
+  ear::{Co, Ear, Next, observing},
   skill::Places,
   value::{Fault, Object},
 };
@@ -438,7 +438,7 @@ impl Provider {
   /// A search that an earlier life took and did not end the ear closes as interrupted at the wake,
   /// and searches no more; a stand and a reply of an earlier life it takes again.
   pub fn ear(self) -> Box<dyn Ear> {
-    hearing(&["stand", "reply", "search", RAN], move |mut co: Co<Replied>| async move {
+    observing(Some(&["stand", "reply", "search", RAN]), move |mut co: Co<Replied>| async move {
       // The ids of chains repeat in every life, so a conversation of this life is keyed by the
       // life too.
       let life = uuid().map_err(|no| Fault::refused(no.to_string()))?;

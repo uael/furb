@@ -394,7 +394,7 @@ impl Outside {
       (At::Waiting, Some(_)) if let Some((_, refusal)) = self.ending.take_if(|one| one.0 == on) => {
         return self.inward(sand, refusal.object()).map_or_else(Answer::Abort, Answer::Value);
       }
-      (At::Waiting, Some(a)) => match self.told(sand, a) {
+      (At::Waiting, Some(a)) => match self.told(sand, on, a) {
         Ok(Some(fact)) => Heard::Fact(fact),
         Ok(None) => return Answer::Abort(Fault::refused("an ear hears a fact or nothing")),
         Err(fault) => return Answer::Abort(fault),
@@ -444,7 +444,16 @@ impl Outside {
   /// engine sends again and costs one pass with no walk. A value that holds a handle that went
   /// out as its representation never comes the same again, since the sandbox let go of that
   /// handle, and a number that the host forgot drops the fact that named it.
-  fn told(&mut self, sand: &mut Sand, a: Object) -> Result<Option<Fact>, Fault> {
+  fn told(&mut self, sand: &mut Sand, on: MontyUuid, a: Object) -> Result<Option<Fact>, Fault> {
+    // The full fact and an observer's fact must not share a cache entry.
+    let a = if entry(&a.as_ref(), 0).is_some_and(|kind| kind.as_str() == Some("prefix"))
+      && let Some((name, _)) = self.hosted.standing.get(&on)
+      && self.hosted.handed.ears.get(name).is_some_and(|ear| !ear.globals())
+    {
+      self.prefix(sand, a)
+    } else {
+      a
+    };
     if let Some((came, fact)) = &self.hosted.told
       && unstable::graph_parts(came.as_ref().unwrap_or(fact.object())) == unstable::graph_parts(&a)
     {

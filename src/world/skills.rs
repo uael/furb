@@ -14,7 +14,7 @@ use furb_wire::card::Skill as Played;
 use serde_json::{Map, Value};
 
 use crate::{
-  ear::{Co, Ear, hear, hearing, say},
+  ear::{Co, Ear, hear, observing, say},
   engine::ROOT,
   fact::Fact,
   skill::{
@@ -139,7 +139,7 @@ impl Seen {
 /// kits of the project in `.furb/skills` and of each folder that a config turns on, then
 /// in the official kits.
 pub fn skills(places: Places) -> Box<dyn Ear> {
-  hearing(&["read", "write", "skill"], move |mut co| async move {
+  observing(Some(&["read", "write", "skill"]), move |mut co| async move {
     loop {
       let a = hear(&mut co).await;
       if !a.question() || !matches!(a.kind(), "read" | "write" | "skill") {

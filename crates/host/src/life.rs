@@ -45,7 +45,7 @@ use furb::{
 };
 use furb_wire::{ChainTrack, FollowUp, card::Skill};
 use futures::stream::{self, Stream as Streams};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de};
 use serde_json::{Value, json, value::to_raw_value};
 use tokio::{
   runtime,
@@ -423,6 +423,7 @@ impl Slot {
 /// default, and takes no part of another version, so the life opens by its record.
 #[derive(Serialize, Deserialize)]
 struct Part<K> {
+  #[serde(deserialize_with = "version")]
   version: u32,
   kept: K,
 }
@@ -435,7 +436,16 @@ struct Part<K> {
 /// must reach the past of each life: each life then opens once by its record, which folds its past
 /// again. A new field takes `#[serde(default)]`, a field that changes its name takes
 /// `#[serde(alias)]`, and no type that the part holds denies a field that it does not know.
-const VERSION: u32 = 4;
+const VERSION: u32 = 5;
+
+/// Refuse an old image before reading its events: version 4 kept whole modules in prefixes.
+fn version<'de, D: serde::Deserializer<'de>>(read: D) -> Result<u32, D::Error> {
+  let version = u32::deserialize(read)?;
+  if version != VERSION {
+    return Err(de::Error::custom("another version of the host"));
+  }
+  Ok(version)
+}
 
 /// The facts that the log of a life let go: each one before the last crossing of the record, which
 /// the record holds, and each fact that an open told but a fact of keep, which the file of the log
@@ -1310,8 +1320,11 @@ async fn lives(
   let mut kept = None::<Kept>;
   // A life that told its past stands on it, and on no image that came after.
   let mut stands = |part: &[u8]| {
-    let read = serde_json::from_slice::<Part<Kept>>(part).ok();
-    kept = read.filter(|one| images && one.version == VERSION).map(|one| one.kept);
+    kept = if images {
+      serde_json::from_slice::<Part<Kept>>(part).ok().map(|one| one.kept)
+    } else {
+      None
+    };
     kept.is_some()
   };
   let again = opening.clone();

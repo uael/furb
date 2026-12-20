@@ -26,7 +26,7 @@ pub use furb_wire::Stage;
 
 use crate::{
   Ear, Engine, Fault, Object, ObjectRef, checkpoint,
-  ear::{hear, hearing, lasting},
+  ear::{hear, lasting, observing},
   engine::{OPERATOR, ROOT},
   image::{self, Image},
   minify,
@@ -896,7 +896,10 @@ impl Opening {
     let world::After { entries: tail, store } = after.flatten().unwrap_or_default();
     let mut ears = self.eared(prepared.waited.clone(), None, true)?;
     if let (Some(store), Some(path)) = (store, path) {
-      let log = world::logging_on(path, tail.len());
+      let Some(log) = world::logging_on(path, tail.len()) else {
+        self.logged("The life opens by its record, since its log is of another version.");
+        return Ok(Imaged::Unloaded(host, prepared));
+      };
       ears.extend([(world::STORE.to_owned(), store), ("log".to_owned(), log)]);
     }
     let given = |name: &str| host.iter().chain(&ears).any(|one| one.0 == name);
@@ -968,7 +971,7 @@ fn offered(standing: ObjectRef<'_>) -> (Option<String>, Option<Vec<String>>) {
 
 /// An ear that takes nothing and says nothing, which stands in the place of an ear that does work.
 fn silent(kinds: &[&str]) -> Box<dyn Ear> {
-  hearing(kinds, |mut co| async move {
+  observing(Some(kinds), |mut co| async move {
     loop {
       hear(&mut co).await;
     }

@@ -56,7 +56,7 @@ use super::{
   Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted, skills::Kit, spawn,
 };
 use crate::{
-  ear::{Co, Ear, Next, ear, runtime, say},
+  ear::{Co, Ear, Next, observing, runtime, say},
   engine::ROOT,
   fact::Fact,
   skill::{self, Places, enabled_by},
@@ -201,7 +201,7 @@ pub(crate) fn kits(
   places: Places,
 ) -> (Box<dyn Ear>, Asks) {
   let (asks, asked) = mpsc::unbounded_channel();
-  let made = ear(move |mut co: Co<Worked>| async move {
+  let made = observing(None, move |mut co: Co<Worked>| async move {
     co.work(stream::unfold(asked, |mut asked| async move {
       asked.recv().await.map(|one| (Worked::Asked(one), asked))
     }));

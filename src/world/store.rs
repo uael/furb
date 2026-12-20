@@ -31,7 +31,7 @@ use self::error::{StoreError, Unread};
 use super::{beside, free};
 use crate::{
   CHECKPOINTER, ENGINE, KERNEL,
-  ear::{Co, Ear, Kept, Next, hearing, say},
+  ear::{Co, Ear, Kept, Next, observing, say},
   engine::ROOT,
   fact::Fact,
   value::{Fault, Object, ObjectRef, items},
@@ -679,7 +679,7 @@ fn kept_by<S: Store + 'static>(store: S, read: Option<Vec<Object>>) -> (Vec<Obje
   let held = Held { store, waiting: VecDeque::new(), fault: None };
   let new = read.as_deref().is_some_and(unnamed);
   let entries: Vec<Object> = read.into_iter().flatten().map(streamed).collect();
-  let kept = hearing(&["keep", "chain"], move |mut co: Co<()>| async move {
+  let kept = observing(Some(&["keep", "chain"]), move |mut co: Co<()>| async move {
     // What the ear told the operator last, and whether a try waits for its time.
     let (mut said, mut again, mut cut) = (Told::Room, false, held.store.cut());
     co.keep(held);

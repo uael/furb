@@ -368,7 +368,10 @@ fn a_log_after_a_crossing_goes_on_from_the_log_before_it_when_that_log_agrees_an
     } else {
       // A log that does not agree is written again: its head counts each entry of the record,
       // which the life says no more but for each act that it owes.
-      assert!(after.starts_with(&format!("{{\"entries\":{held}}}\n")), "{case}: {after}");
+      assert!(
+        after.starts_with(&format!("{{\"entries\":{held},\"version\":2}}\n")),
+        "{case}: {after}"
+      );
     }
   }
 }

@@ -282,6 +282,10 @@ struct Lent(Rc<Loan>);
 /// Each reach of a lent ear comes from the engine that holds it, one at a time, and a dispose that
 /// came while one ran is refused, so a reach that is refused finds an ear that is gone.
 impl Ear for Lent {
+  fn globals(&self) -> bool {
+    self.0.reach(|ear| ear.as_ref().is_some_and(|ear| ear.globals())).unwrap_or_default()
+  }
+
   fn resume(&mut self, heard: Heard, cx: &mut Context<'_>) -> Step {
     self
       .0

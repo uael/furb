@@ -143,6 +143,12 @@ impl Step {
 
 /// An ear: one generator of the life, resumed with what it heard, and polled for what it says of its own accord.
 pub trait Ear {
+  /// Whether this ear reads the globals of the modules in a prefix. A log or a view needs
+  /// only the kind, chain and speaker of each module, as [`observing`] says.
+  fn globals(&self) -> bool {
+    true
+  }
+
   /// What the ear does with what it heard. Whatever it waits for then wakes the waker of `cx`.
   fn resume(&mut self, heard: Heard, cx: &mut Context<'_>) -> Step;
 
@@ -234,6 +240,10 @@ impl<H: Hooks + 'static> With<H> {
 }
 
 impl<H: Hooks> Ear for With<H> {
+  fn globals(&self) -> bool {
+    self.ear.globals()
+  }
+
   fn resume(&mut self, heard: Heard, cx: &mut Context<'_>) -> Step {
     self.ear.resume(heard, cx)
   }
@@ -608,6 +618,8 @@ struct Coroutine {
   body: Option<Body>,
   /// The names and kinds the ear waits for, as a set, or nothing for every fact.
   hears: Option<Object>,
+  /// Whether this ear reads the module globals of a prefix.
+  globals: bool,
   events: Sender<Event>,
   gave: Receiver<Gave>,
   spoken: VecDeque<Spoken>,
@@ -621,6 +633,10 @@ struct Coroutine {
 }
 
 impl Ear for Coroutine {
+  fn globals(&self) -> bool {
+    self.globals
+  }
+
   fn resume(&mut self, heard: Heard, cx: &mut Context<'_>) -> Step {
     if let Heard::Answer(got) = heard {
       self.tell(Event::Answer(got));
@@ -776,7 +792,7 @@ where
   B: FnOnce(Co<W>) -> F,
   F: Future<Output = Result<(), Fault>> + 'static,
 {
-  coroutine(None, body)
+  coroutine(None, true, body)
 }
 
 /// An ear of rust from its body, as [`ear`] makes one, that hears only the facts of these kinds and the facts about
@@ -787,7 +803,18 @@ where
   B: FnOnce(Co<W>) -> F,
   F: Future<Output = Result<(), Fault>> + 'static,
 {
-  coroutine(Some(Object::set(kinds.iter().map(|one| Object::string(*one)))), body)
+  coroutine(Some(kinds), true, body)
+}
+
+/// An ear as [`ear`] makes one, or [`hearing`] when given kinds, that takes each module
+/// of a prefix without its globals. The module itself stays in the chain.
+pub fn observing<W, F, B>(kinds: Option<&[&str]>, body: B) -> Box<dyn Ear>
+where
+  W: 'static,
+  B: FnOnce(Co<W>) -> F,
+  F: Future<Output = Result<(), Fault>> + 'static,
+{
+  coroutine(kinds, false, body)
 }
 
 /// An ear that starts again after it raises: first the ear it is given, and after each raise a fresh one that `make`
@@ -808,7 +835,7 @@ impl Hooks for Lasting {
 }
 
 /// An ear of rust from its body and what it waits for.
-fn coroutine<W, F, B>(hears: Option<Object>, body: B) -> Box<dyn Ear>
+fn coroutine<W, F, B>(kinds: Option<&[&str]>, globals: bool, body: B) -> Box<dyn Ear>
 where
   W: 'static,
   B: FnOnce(Co<W>) -> F,
@@ -832,7 +859,8 @@ where
   let body = Box::pin(body(co));
   Box::new(Coroutine {
     body: Some(body),
-    hears,
+    hears: kinds.map(|names| Object::set(names.iter().map(|one| Object::string(*one)))),
+    globals,
     events,
     gave,
     spoken: VecDeque::new(),
