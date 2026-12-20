@@ -244,8 +244,8 @@ meanings. The entry of such a name here gives only its form in the engine.
   write of the config of the project lands that turns on a kit by its path, and it plays the kit as a rung
   on every chain there is where it plays when it hears the fact, and after it on each chain at its birth where it plays,
   before the call that made the chain returns. A kit plays on every chain, or on the root alone and on each chain
-  whose source had it. The World says it again for a kit that the life runs when its word changed: at a stand,
-  for the word that the host gives, and when a write of the life lands in the folder of a kit that a config turns
+  whose source had it. The World says it again for a kit that the life runs when its word changed: at the
+  first stand that the life answers, for the word that the host gives, and when a write of the life lands in the folder of a kit that a config turns
   on. That fact reloads the kit: each chain that has the kit plays the definitions of the new word, its
   imports, functions, classes, types and names in capitals, and each name of state that it assigns, as
   `name = globals().setdefault("name", value)`, so a new name takes its value, each name that the chain holds keeps its
