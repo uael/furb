@@ -15,6 +15,7 @@ def extend(name: str, *rungs: str, session: bool = False, view: str = "") -> Tex
   When extend writes again the word of a kit that the life runs, the World enables it again with the new word, and each chain plays the definitions of that word alone, so a function and a name in capitals take their new value and every other name keeps its value.
   extend with session keeps the kit in the record alone: it writes no file, says the fact enable of the root with the word, so each chain plays it as a kit, and gives the word at session://<name>/<name>.py.
   A later life on the record plays the kit on each chain from that fact, with no file in the project or the config.
+  A life that goes on from a checkpoint plays the kit on each chain too, after a jump of its root as well.
   extend with session and view names in that fact the value of the root that holds the tree of the view of the kit, a node of the protocol as a dict, as {'id': 'todo', 'node': 'text', 'runs': [{'text': 'nothing to do'}]}: each window that mounts the view of the kit gets that tree from the daemon, and again each time that the value changes, at each later open too.
   """
 

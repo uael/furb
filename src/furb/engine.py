@@ -374,7 +374,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
 
     if parent or copied:
       ids = selection[0] if selection else [x[1] for x in t]
-      kin = {*lineage(parent), id, *(n for one in ids for n in lineage(one))}
+      kin = {*lineage(parent), id, ROOT, *(n for one in ids for n in lineage(one))}
       bound = len(
         (
           yield (

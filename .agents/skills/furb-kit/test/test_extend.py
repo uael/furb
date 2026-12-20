@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from conftest import Sand, plain, settle
-from furb import engine
+from furb import checkpoint, engine
 from skills.conftest import extended, tilded
 
 
@@ -136,3 +136,33 @@ async def test_a_later_life_plays_the_session_kit_from_the_record(tmp_path: Path
   await settle()
   assert engine.module(engine.module(again)["three"])["f"]() == 1
   assert not (tmp_path / "work" / ".furb").exists()
+
+
+async def test_a_jump_of_the_root_born_from_a_checkpoint_keeps_the_session_kit(tmp_path: Path) -> None:
+  """A life that goes on from a checkpoint plays the kit on each chain too, after a jump of its root as well."""
+
+  def crossed() -> str:
+    data = checkpoint.gathered(vars(engine), lambda word: word, {})
+    record = checkpoint.seed(vars(engine), data)
+    return extended("furb-kit", tmp_path, lives=True, sand=Disk(), doctrine="Read first.\n", record=record)[1]
+
+  _, first = extended("furb-kit", tmp_path, lives=True, sand=Disk(), doctrine="Read first.\n")
+  await settle()
+  await engine.jump(on=first)
+  await settle()
+  f = engine.rung(F, on=first)
+  assert await f is None
+  assert isinstance(await engine.rung(f"close(extend('todo', {f!r}, session=True))", on=first), engine.Text)
+  await settle()
+  root = crossed()
+  await settle()
+  before = engine.scope(root)
+  await engine.jump([x[1] for x in engine.transcript(before) if engine.question(x)], on=root)
+  await settle()
+  assert engine.scope(root) != before
+  assert "todo" in [x[3] for x in engine.transcript(engine.scope(root), "enable")]
+  again = crossed()
+  await settle()
+  kits = await engine.rung("close(enabled())", on=again)
+  assert isinstance(kits, list) and "todo" in kits
+  assert await engine.rung("close(f())", on=str(await engine.rung("close(chain('three'))", on=again))) == 1

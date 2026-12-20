@@ -809,6 +809,26 @@ async def test_a_chain_with_a_source_holds_each_turn_that_its_origin_carried_who
   assert "Then act." in str(engine.turns(on=bare))
 
 
+async def test_a_chain_with_a_source_holds_each_fact_of_its_origin_about_its_origin_or_about_the_root_whatever_its_filter_keeps() -> (
+  None
+):
+  """A chain with a source holds each fact of its origin about its origin or about the root, whatever its filter keeps, so a jump keeps each enable of the root after a crossing too, though a birth makes each chain as the operator."""
+  _, _, root = born()
+  await settle()
+  await engine.jump(on=root)
+  await settle()
+  life(sown(), checkpoint.seed(vars(engine), checkpoint.gathered(vars(engine), lambda word: word, {})))
+  await settle()
+  went = engine.scope(root)
+  assert engine.get(went)[2] == engine.OPERATOR
+  enable = engine.say("enable", root, "kit", "x = 1\n", "")
+  await settle()
+  await engine.jump([a[1] for a in engine.transcript(went) if engine.question(a)], on=root)
+  await settle()
+  assert engine.scope(root) != went
+  assert enable in engine.transcript(engine.scope(root), "enable")
+
+
 async def test_the_steps_that_an_inherited_prompt_takes_after_the_point_enter_its_owner_alone() -> None:
   """The steps that an inherited prompt takes after the point enter the transcript of its owner alone."""
   _, log, root = born("a = 1", "close(a + 1)")
