@@ -29,8 +29,14 @@ def quiet() -> Filter:
 def recent(n: int) -> Filter:
   """recent(n) keeps the rungs of the last n replies, and all that they made."""
 
+def loads(on: str = "") -> dict[str, str]:
+  """loads() gives the last load of each skill of the chain that gave its text, by the name of the skill, in the order of the first load of each: the one view of the loads of skills that compaction reads."""
+
+def briefed(on: str = "") -> str:
+  """briefed() gives BRIEF, and when the chain loaded a skill, one more line that names the id and the name of the last load of each skill, so the model keeps a skill by the id of its load."""
+
 def choice(on: str = "") -> Act:
-  """choice() asks the model that wrote the last reply of the chain, with its effort, on the chain itself, which acts of the chain the work still needs, in a prompt of the shape tuple, the ids to keep as list[str] and a summary of what the rest holds, and gives that prompt.
+  """choice() asks the model that wrote the last reply of the chain, with its effort, on the chain itself, which acts of the chain the work still needs, in a prompt of the shape tuple, the ids to keep as list[str] and a summary of what the rest holds, with the message briefed(), and gives that prompt.
   When no model wrote a reply of the chain, choice() asks the actor of the module of the chain.
   """
 

@@ -42,7 +42,8 @@ this chain then names the new one, so the work goes on there, and the turns of t
   keeps the acts of the last n replies, and await chosen() asks the model of this chain which acts to keep.
   together(*filters) applies filters in order.
 - choice() asks on this chain the model that wrote its last reply, which reads the chain from its cache, which acts
-  the work still needs, and what the rest holds, as ids and a summary. The turn of that answer stays in the chain.
+  the work still needs, and what the rest holds, as ids and a summary, in the message briefed(), which names each
+  skill that the chain loaded. The turn of that answer stays in the chain.
 - await condense() compacts this chain at once to what choice() chose, with the summary of the model, as compacted()
   does once.
 - clear() jumps this chain to a chain with the setup alone, with no summary: its model reads from zero, and its
@@ -105,10 +106,23 @@ def recent(n: int) -> Filter:
   return keep
 
 
+def loads(on: str = "") -> dict[str, str]:
+  return {str(a[4]): a[1] for a in transcript(on or scope(acting()), "skill") if isinstance(peek(a[1]), Text)}
+
+
+def briefed(on: str = "") -> str:
+  named = ", ".join(f"{one} {name}" for name, one in loads(on).items())
+  return (
+    BRIEF
+    + f"\nThe chain loaded these skills, each by its last load: {named}. Keep the id of each that the work still needs."
+    * bool(named)
+  )
+
+
 def choice(on: str = "") -> Act:
   here = on or scope(acting())
   wrote = [str(a[4]) for a in transcript(here, "reply") if isinstance(peek(a[1]), tuple) and not operated(str(a[4]))]
-  return prompt("tuple", BRIEF, to=wrote[-1] if wrote else module(here)["actor"], on=here)
+  return prompt("tuple", briefed(here), to=wrote[-1] if wrote else module(here)["actor"], on=here)
 
 
 def retained(ids: list[str], before: set[str] | None = None, asked: str = "") -> Filter:
@@ -166,14 +180,14 @@ def compact(filters: list[Filter] | None = None, summary: str = "", on: str = ""
   while f"</s:{name}>" in summary:
     name += "_"
   quoted = f"<s:{name}>\n{summary}</s:{name}>\n" if summary else ""
-  filtered = together(*(FILTERS if filters is None else filters))
+  filtered, here = together(*(FILTERS if filters is None else filters)), on or scope(acting())
 
   def keep(acts: list) -> list:
-    loads = {a[4]: a[1] for a in acts if a[0] == "skill" and isinstance(peek(a[1]), Text)}
     kept = filtered(acts)
-    return kept if filters is not None else [*kept, *[a for a in acts if a[1] in loads.values() and a not in kept]]
+    last = loads(here).values()
+    return kept if filters is not None else [*kept, *[a for a in acts if a[1] in last and a not in kept]]
 
-  return supersede(keep, on, f"{quoted}reground()")
+  return supersede(keep, here, f"{quoted}reground()")
 
 
 def clear(on: str = "") -> Act[str]:
@@ -299,8 +313,8 @@ def compacted(on: str = "") -> Act:
   return act("compacted", on, controlled(ear))
 
 
-def unfinished(loads: set) -> Filter:
-  return lambda acts: [a for a in acts if (a[0] == "prompt" and not over(a[1])) or a[1] in loads]
+def unfinished(held: set) -> Filter:
+  return lambda acts: [a for a in acts if (a[0] == "prompt" and not over(a[1])) or a[1] in held]
 
 
 def fitted(on: str = "") -> Act:
@@ -311,8 +325,7 @@ def fitted(on: str = "") -> Act:
       match (yield {id, (here := scope(id))}):
         case ("done", about, _, Refused() as why) if question(("reply", about)) and scope(about) == here:
           if isinstance(why, Overflow) and not row:
-            loads = {a[4]: a[1] for a in transcript(here, "skill") if isinstance(peek(a[1]), Text)}
-            compact([unfinished(set(loads.values()))], OVERFLOWED, here)
+            compact([unfinished(set(loads(here).values()))], OVERFLOWED, here)
           row = isinstance(why, Overflow)
         case ("done", about, _, tuple()) if question(("reply", about)) and scope(about) == here:
           row = False
