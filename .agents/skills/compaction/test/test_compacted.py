@@ -239,7 +239,9 @@ async def test_a_stand_to_a_smaller_window_asks_the_choice_of_the_model_that_wro
   asked = [a for a in engine.transcript(root) if a[0] == "prompt" and a[4] == "tuple"]
   assert asked == []
   sand.script[root] = ["close(([], ''))"]
-  sand.stands = [sand.stands[0], sand.stands[1], "n/low", *sand.stands[3:]]
+  stood = sand.stands
+  assert isinstance(stood, list)
+  sand.stands = [stood[0], stood[1], "n/low", *stood[3:]]
   engine.stand(engine.ROOT)
   asked = [a for a in engine.transcript(root) if a[0] == "prompt" and a[4] == "tuple"]
   assert [a[6] for a in asked] == ["m/low"]

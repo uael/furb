@@ -185,7 +185,7 @@ class Compacting:
     self.id, self.pending, self.timer, self.last, self.jumping = id, "", "", "", ""
     self.seen: set = set()
     self.refused, self.waited, self.big, self.floor, self.read = False, False, False, 0.0, 0
-    self.stood = standing()[2]
+    self.stood = str(standing()[2])
     self.chose: tuple | None = None
 
   def here(self) -> str:
@@ -225,7 +225,8 @@ class Compacting:
     self.pending, self.chose, self.waited, self.big = "", None, False, False
 
   def window(self, who: str = "") -> int:
-    return offered(standing()[0], who or module(self.here()).get("actor", "")) or WINDOW
+    roster = standing()[0]
+    return offered(roster, who or module(self.here()).get("actor", "")) or WINDOW  # ty: ignore[invalid-argument-type]
 
   def judge(self, window: int) -> None:
     if not self.jumping and self.read > max(SHARE * window, self.floor):
@@ -241,7 +242,7 @@ class Compacting:
         self.judge(window)
 
   def stood_on(self) -> None:
-    if (who := standing()[2]) != self.stood:
+    if (who := str(standing()[2])) != self.stood:
       self.stood, self.floor = who, 0.0
       self.judge(self.window(who))
 
