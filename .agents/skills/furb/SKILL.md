@@ -19,7 +19,8 @@ tip and runs each word again.
 - `furb run <word> [--record <file>]` runs a word on the root chain and prints what it gave.
 - `furb turns <record>` prints the turns of the root, `furb facts <record>` each fact of a record, and
   `furb skills` each skill that a life on the record runs.
-- `furb lives` lists each life that the daemon holds, `furb end` ends one, and `furb host` serves the daemon.
+- `furb lives` lists each life that the daemon holds, `furb pause` and `furb wake` pause and wake one, the root or `--act`, as
+  a window does, `furb end` ends one, and `furb host` serves the daemon.
 - `furb audit <record> <sha256>` replays a record with no model and no network, and checks each act against it.
 
 `furb <command> --help` says each option.

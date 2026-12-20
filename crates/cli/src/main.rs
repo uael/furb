@@ -132,6 +132,29 @@ enum Command {
     #[arg(long)]
     cancel: bool,
   },
+  /// Pause an act of the life of a record that the daemon of this machine holds, as a window
+  /// pauses it: no word under it runs on and no model under it is asked until a wake.
+  Pause {
+    /// The record of the life.
+    #[arg(long)]
+    record: PathBuf,
+    /// The act to pause, the root of the life when unsaid, which pauses each chain of it.
+    #[arg(long)]
+    act: Option<String>,
+    /// Why, which the life tells the chain that it pauses.
+    #[arg(long)]
+    why: Option<String>,
+  },
+  /// Wake an act of the life of a record that the daemon of this machine holds, as a window wakes
+  /// it.
+  Wake {
+    /// The record of the life.
+    #[arg(long)]
+    record: PathBuf,
+    /// The act to wake, the root of the life when unsaid.
+    #[arg(long)]
+    act: Option<String>,
+  },
   /// Print the turns of the root of a life made again from its record, which only inspects it.
   Turns {
     /// The record to read.
@@ -312,6 +335,8 @@ async fn command(furb: Furb) -> Result<(), CliError> {
       prompt(opening, asked).await
     }
     Some(Command::End { record, cancel }) => host::ended(&record, cancel).await,
+    Some(Command::Pause { record, act, why }) => host::paused(&record, act, why).await,
+    Some(Command::Wake { record, act }) => host::woken(&record, act).await,
     Some(Command::Lives) => host::lives().await?.iter().try_for_each(say),
     Some(Command::Turns { record, cwd, stand }) => {
       let place = Place { record: Some(record), cwd };

@@ -44,6 +44,24 @@ async fn a_process_that_opens_the_record_of_a_held_life_is_refused_and_the_life_
 }
 
 #[tokio::test]
+async fn furb_pauses_and_wakes_the_root_of_a_life_that_the_daemon_holds() {
+  let yard = Yard::new();
+  let _daemon = Daemon::started(&yard).await;
+  let mut window = Window::attached(&yard).await;
+  let life = yard.life();
+  let said = |words: &[&str]| {
+    let output = yard.furb(words).output();
+    async { timeout(PATIENCE, output).await.expect("furb ends").unwrap() }
+  };
+  let paused = said(&["pause", "--record", &life, "--why", "a stop of the operator"]).await;
+  assert!(paused.status.success(), "furb pause: {}", String::from_utf8_lossy(&paused.stderr));
+  let control = |kind: &'static str| move |event: &Event| matches!(event, Event::Fact(fact) if fact[0] == kind && fact[1] == "chain1");
+  window.until(control("pause")).await;
+  assert!(said(&["wake", "--record", &life]).await.status.success(), "furb wake ends well");
+  window.until(control("wake")).await;
+}
+
+#[tokio::test]
 async fn a_life_held_for_a_task_runs_on_in_the_daemon_with_no_window_until_furb_ends_it() {
   let yard = Yard::new();
   let _daemon = Daemon::spawned(yard.furb(&["host", "--grace", "1"]), true).await;

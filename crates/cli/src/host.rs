@@ -152,6 +152,31 @@ pub(crate) async fn ended(record: &Path, cancel: bool) -> Result<(), CliError> {
   Ok(())
 }
 
+/// A pause of an act of the life of a record that the daemon of this machine holds, the root of
+/// the life when no act is named, as a window pauses it.
+pub(crate) async fn paused(
+  record: &Path,
+  act: Option<String>,
+  why: Option<String>,
+) -> Result<(), CliError> {
+  let Some(mut lines) = dialed("furb pause").await? else { return Err(CliError::NoDaemon) };
+  let act = act.unwrap_or_else(|| ROOT.to_owned());
+  asked(&mut lines, 1, Verb::Pause { life: named(record), act, why }).await?;
+  Ok(())
+}
+
+/// A wake of an act of the life of a record that the daemon of this machine holds, the root of
+/// the life when no act is named, as a window wakes it.
+pub(crate) async fn woken(record: &Path, act: Option<String>) -> Result<(), CliError> {
+  let Some(mut lines) = dialed("furb wake").await? else { return Err(CliError::NoDaemon) };
+  let act = act.unwrap_or_else(|| ROOT.to_owned());
+  asked(&mut lines, 1, Verb::Wake { life: named(record), act }).await?;
+  Ok(())
+}
+
+/// The root of each life, as `ROOT` of the engine names it.
+const ROOT: &str = "chain1";
+
 /// Each life that the daemon of this machine holds, one on each line: its record, then a window
 /// when a window watches it, and the holder of each pin, so a life that only a pin holds, as a
 /// life that an agent holds for a task, says what holds it. No daemon holds no life.
