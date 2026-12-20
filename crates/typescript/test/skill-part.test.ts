@@ -49,7 +49,7 @@ test("a window part reads the keys of its kit and the turns of the open thread f
     { key: ["k", "final"], value: "mai", skill: "k" },
     { key: ["other", "final"], value: "x", skill: "other" },
   ];
-  const turns = [["user", "keep my list", null, null]];
+  const turns: [string, string, unknown, unknown][] = [["user", "keep my list", null, null]];
   const double = window({
     config: { answer: "values", data: settings },
     turns: { answer: "values", data: turns },
