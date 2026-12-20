@@ -78,12 +78,21 @@ pub(crate) struct Listener {
 }
 
 /// A record of his voice: the text of the input around the caret where the voice writes, the last
-/// repeat of the bar, and whether the window told the program to stop.
+/// repeat of the bar, whether the window told its ear to stop, and that ear.
 pub(crate) struct Record {
   pub(crate) before: String,
   pub(crate) after: String,
   pub(crate) last: Instant,
   pub(crate) stops: bool,
+  pub(crate) ear: Ear,
+}
+
+/// What hears a record and gives its text: the program of the speech, or the hold node of a view,
+/// whose skill says the text with its effects.
+#[derive(Clone)]
+pub(crate) enum Ear {
+  Program,
+  View { viewer: String, node: String },
 }
 
 /// The spaces of a run, which come one after the other: when the last came, how many the input

@@ -203,6 +203,7 @@ fn every_node() -> Node {
           Shape::Input { value: String::new(), hint: Some("name".to_owned()), inert: false },
         ),
         node("b", Shape::Button { label: "go".to_owned(), inert: false }),
+        node("h", Shape::Hold { label: "talk".to_owned(), inert: false }),
         node("p", Shape::Progress { done: Some(0.5) }),
         node("spin", Shape::Progress { done: None }),
         node("co", Shape::Code { text: "x = 1".to_owned(), language: Some("python".to_owned()) }),
@@ -231,6 +232,8 @@ fn views() -> Vec<Verb> {
     Effect::Open { url: "https://example.com".to_owned() },
     Effect::Draft { text: "x".to_owned() },
     Effect::Notice { text: "done".to_owned() },
+    Effect::Spoken { text: "open the".to_owned(), done: false },
+    Effect::Level { level: 40 },
   ];
   let mounts = slots.into_iter().map(|slot| {
     Verb::ViewMount(Mount {
@@ -246,12 +249,20 @@ fn views() -> Vec<Verb> {
     version: 2,
     tree: root,
   });
-  let events = [Gesture::Press, Gesture::Change, Gesture::Submit].map(|kind| {
+  let gestures = [
+    Gesture::Press,
+    Gesture::Change,
+    Gesture::Submit,
+    Gesture::Hold,
+    Gesture::Release,
+    Gesture::Cancel,
+  ];
+  let events = gestures.map(|kind| {
     Verb::ViewEvent(ViewEvent {
       viewer: viewer(),
       node: "b".to_owned(),
       kind,
-      value: (kind != Gesture::Press).then(|| "typed".to_owned()),
+      value: matches!(kind, Gesture::Change | Gesture::Submit).then(|| "typed".to_owned()),
     })
   });
   let effected = effects.map(|effect| Verb::ViewEffect(ViewEffect { viewer: viewer(), effect }));
@@ -388,6 +399,9 @@ fn each_verb_that_writes_needs_the_role_to_write() {
     "unqueue",
     "answered",
     "wrote",
+    "view.event",
+    "view.event",
+    "view.event",
     "view.event",
     "view.event",
     "view.event",
@@ -539,6 +553,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "bf8da88a23a0f43494ea24928315317d2846492357662815ebb660f4e8dbd294",
   "20195e3f6575657a0f9101a562ceff1c2f7ad6621d2e9c5af878107a729db425",
   "384b1d4cc9874a51d9bcd62ce6ae54557f94c9e7bef3179b374e0d336b3b8286",
+  "093b5e0c6ddeb652653e4d3c29598ac1dbce331a2e9d4e4db4471c34ac12ea7f",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,
@@ -827,13 +842,15 @@ async fn an_answer_past_the_bound_goes_as_its_refusal_and_the_peer_stays() {
 /// Each value of the protocol of now that a kit of the first version did not know, with what the
 /// daemon does for that kit: `Frame::told_to` maps each value that a kit can read, and the rest
 /// never reaches a kit of that version.
-const NEW: [(&str, &str); 6] = [
+const NEW: [(&str, &str); 8] = [
   ("Mark|is=waits", "mapped: a kit before 66 reads ran"),
   ("Reply|is=withdrawn", "mapped: a kit before 54 reads refused"),
   ("Saying|resolved", "mapped: a kit before 68 reads answer"),
   ("Frame|frame=granted", "mapped: a kit before 60 hears no change of its role"),
   ("Frame|frame=served", "only a window hears which kits serve views"),
   ("Answer|answer=tracks", "only the verb tracks of 56 gives it, which no kit of 44 says"),
+  ("Effect|effect=spoken", "only a window hears the effects of a view"),
+  ("Effect|effect=level", "only a window hears the effects of a view"),
 ];
 
 #[test]

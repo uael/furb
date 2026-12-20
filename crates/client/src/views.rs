@@ -7,9 +7,7 @@ use std::{mem, process};
 
 use furb_wire::{
   Viewed,
-  protocol::{
-    Dispose, Effect, Frame, Gesture, Mount, Node, Shape, Slot, Tree, Verb, ViewEffect, ViewEvent,
-  },
+  protocol::{Dispose, Effect, Frame, Gesture, Mount, Node, Shape, Slot, Tree, Verb, ViewEvent},
 };
 use serde_json::json;
 
@@ -70,32 +68,40 @@ impl Client {
   /// The controls of the views that show, in the order that they draw: each button and each
   /// input that is not inert.
   pub fn controls(&self) -> Vec<ViewControl> {
-    fn walk(viewer: &str, node: &Node, all: &mut Vec<ViewControl>) {
-      let (viewer, id) = (viewer.to_owned(), node.id.clone());
-      let nodes: Vec<&Node> = match &node.shape {
-        Shape::Button { inert: false, .. } => {
-          all.push(ViewControl { viewer, node: id, value: None });
-          return;
-        }
-        Shape::Input { value, inert: false, .. } => {
-          all.push(ViewControl { viewer, node: id, value: Some(value.clone()) });
-          return;
-        }
-        Shape::Box { children: nodes, .. } | Shape::List { items: nodes } => nodes.iter().collect(),
-        Shape::Table { rows, .. } => rows.iter().flatten().collect(),
-        _ => Vec::new(),
-      };
-      for one in nodes {
-        walk(&viewer, one, all);
-      }
-    }
     let mut all = Vec::new();
     for view in self.shown_views() {
-      if let Some(tree) = &view.tree {
-        walk(&view.viewer, tree, &mut all);
-      }
+      let Some(tree) = &view.tree else { continue };
+      each(tree, &mut |node| {
+        let (viewer, id) = (view.viewer.clone(), node.id.clone());
+        match &node.shape {
+          Shape::Button { inert: false, .. } => {
+            all.push(ViewControl { viewer, node: id, value: None });
+          }
+          Shape::Input { value, inert: false, .. } => {
+            all.push(ViewControl { viewer, node: id, value: Some(value.clone()) });
+          }
+          _ => {}
+        }
+      });
     }
     all
+  }
+
+  /// The viewer and the node that take a hold of the space bar: the first hold node that is not
+  /// inert, of a view that a skill serves to the life of the target. A view that a word draws
+  /// answers its prompt at the first gesture, so it hears no hold.
+  pub fn hold_node(&self) -> Option<(String, String)> {
+    let (at, life) = self.target_life()?;
+    let served = self.views.iter().filter(|one| one.at == at && one.life == life);
+    served.filter_map(|view| Some((view, view.tree.as_ref()?))).find_map(|(view, tree)| {
+      let mut found = None;
+      each(tree, &mut |node| {
+        if found.is_none() && matches!(node.shape, Shape::Hold { inert: false, .. }) {
+          found = Some((view.viewer.clone(), node.id.clone()));
+        }
+      });
+      found
+    })
   }
 
   /// The control that the keys reach, while they reach one that still shows.
@@ -257,13 +263,27 @@ impl Client {
           self.filled = None;
         }
       }
-      Frame::ViewEffect(ViewEffect { effect, .. }) => match effect {
+      Frame::ViewEffect(told) => match &told.effect {
         Effect::Draft { text } => self.restore = Some(text.clone()),
         Effect::Notice { text } => self.notice = Some(text.clone()),
         Effect::Open { url } => self.notice = Some(format!("The view asks to open {url}.")),
+        Effect::Spoken { .. } | Effect::Level { .. } => self.spoken.push(told.clone()),
       },
       _ => return false,
     }
     true
+  }
+}
+
+/// Each node of a tree, in the order that it draws.
+fn each(node: &Node, visit: &mut impl FnMut(&Node)) {
+  visit(node);
+  let nodes: Vec<&Node> = match &node.shape {
+    Shape::Box { children: nodes, .. } | Shape::List { items: nodes } => nodes.iter().collect(),
+    Shape::Table { rows, .. } => rows.iter().flatten().collect(),
+    _ => Vec::new(),
+  };
+  for one in nodes {
+    each(one, visit);
   }
 }

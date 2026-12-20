@@ -476,6 +476,11 @@ export type Node1 =
       inert?: boolean;
     }
   | {
+      node: "hold";
+      label: string;
+      inert?: boolean;
+    }
+  | {
       node: "progress";
       done?: number | null;
     }
@@ -501,9 +506,10 @@ export type Axis = "row" | "column";
  */
 export type Tone = "text" | "muted" | "faint" | "accent" | "success" | "warning" | "danger";
 /**
- * What a person does to a node.
+ * What a person does to a node. A [`Shape::Hold`] takes `hold` when he holds the space bar,
+ * `release` when he lets it go, and `cancel` when he presses Escape while he holds it.
  */
-export type Gesture = "press" | "change" | "submit";
+export type Gesture = "press" | "change" | "submit" | "hold" | "release" | "cancel";
 /**
  * What a skill asks of a window.
  */
@@ -519,6 +525,15 @@ export type Effect =
   | {
       effect: "notice";
       text: string;
+    }
+  | {
+      effect: "spoken";
+      text: string;
+      done: boolean;
+    }
+  | {
+      effect: "level";
+      level: number;
     };
 /**
  * What the daemon says to a peer.
@@ -1910,4 +1925,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 78;
+export const PROTOCOL = 79;

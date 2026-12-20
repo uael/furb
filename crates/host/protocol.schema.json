@@ -2118,6 +2118,27 @@
           "properties": {
             "node": {
               "type": "string",
+              "const": "hold"
+            },
+            "label": {
+              "type": "string"
+            },
+            "inert": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          "required": [
+            "node",
+            "label"
+          ],
+          "description": "A node that takes the hold of the space bar while its view shows, in the place of the speech\nof the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a\nspace."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "node": {
+              "type": "string",
               "const": "progress"
             },
             "done": {
@@ -2237,9 +2258,12 @@
       "enum": [
         "press",
         "change",
-        "submit"
+        "submit",
+        "hold",
+        "release",
+        "cancel"
       ],
-      "description": "What a person does to a node."
+      "description": "What a person does to a node. A [`Shape::Hold`] takes `hold` when he holds the space bar,\n`release` when he lets it go, and `cancel` when he presses Escape while he holds it."
     },
     "Effect": {
       "oneOf": [
@@ -2290,6 +2314,47 @@
             "effect",
             "text"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "effect": {
+              "type": "string",
+              "const": "spoken"
+            },
+            "text": {
+              "type": "string"
+            },
+            "done": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "effect",
+            "text",
+            "done"
+          ],
+          "description": "The text of a hold of a [`Shape::Hold`] of the view: above the input while it is not done,\nthen at the caret where the hold began, once it is done."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "effect": {
+              "type": "string",
+              "const": "level"
+            },
+            "level": {
+              "type": "integer",
+              "format": "uint8",
+              "minimum": 0,
+              "maximum": 255
+            }
+          },
+          "required": [
+            "effect",
+            "level"
+          ],
+          "description": "The level of the microphone during a hold of a [`Shape::Hold`] of the view, from 0, silence,\nto 100, the loudest."
         }
       ],
       "description": "What a skill asks of a window."
@@ -6663,5 +6728,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 78
+  "x-protocol": 79
 }

@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 78;
+pub const PROTOCOL: u32 = 79;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -1016,22 +1016,43 @@ pub enum Slot {
   Overlay,
 }
 
-/// What a person does to a node.
+/// What a person does to a node. A [`Shape::Hold`] takes `hold` when he holds the space bar,
+/// `release` when he lets it go, and `cancel` when he presses Escape while he holds it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum Gesture {
   Press,
   Change,
   Submit,
+  Hold,
+  Release,
+  Cancel,
 }
 
 /// What a skill asks of a window.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "effect", rename_all = "snake_case")]
 pub enum Effect {
-  Open { url: String },
-  Draft { text: String },
-  Notice { text: String },
+  Open {
+    url: String,
+  },
+  Draft {
+    text: String,
+  },
+  Notice {
+    text: String,
+  },
+  /// The text of a hold of a [`Shape::Hold`] of the view: above the input while it is not done,
+  /// then at the caret where the hold began, once it is done.
+  Spoken {
+    text: String,
+    done: bool,
+  },
+  /// The level of the microphone during a hold of a [`Shape::Hold`] of the view, from 0, silence,
+  /// to 100, the loudest.
+  Level {
+    level: u8,
+  },
 }
 
 /// One node of a view, under an id that an event names.
@@ -1049,6 +1070,7 @@ impl Node {
     let shape = match self.shape {
       Shape::Input { value, hint, .. } => Shape::Input { value, hint, inert: true },
       Shape::Button { label, .. } => Shape::Button { label, inert: true },
+      Shape::Hold { label, .. } => Shape::Hold { label, inert: true },
       Shape::Box { axis, gap, border, children } => {
         Shape::Box { axis, gap, border, children: inerts(children) }
       }
@@ -1215,6 +1237,14 @@ pub enum Shape {
     inert: bool,
   },
   Button {
+    label: String,
+    #[serde(default)]
+    inert: bool,
+  },
+  /// A node that takes the hold of the space bar while its view shows, in the place of the speech
+  /// of the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a
+  /// space.
+  Hold {
     label: String,
     #[serde(default)]
     inert: bool,

@@ -27,7 +27,7 @@ use opentui::{
   style::{Color, Style},
 };
 
-use furb_host::protocol::{BOUND, Verb};
+use furb_host::protocol::{BOUND, Effect, Gesture, Verb, ViewEffect, ViewEvent};
 use futures::StreamExt;
 use tokio::process::ChildStdout;
 use tokio_util::codec::{FramedRead, LinesCodec, LinesCodecError};
@@ -55,7 +55,7 @@ use crate::{
   review::{MARKS, NEXT, PREVIOUS},
   thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
-  voice::{self, RELEASED, Record, Run, STOPPED, Said, Space, Stage, Voice},
+  voice::{self, Ear, RELEASED, Record, Run, STOPPED, Said, Space, Stage, Voice},
 };
 
 /// How long the window waits for a machine before it says that it waits.
@@ -806,14 +806,6 @@ fn change_of(does: Does) -> Option<fn(&mut Model)> {
   })
 }
 
-/// The program told to stop the record. A program that is gone does not hear it, and its output,
-/// which ended, already said why.
-fn stop(voice: &Voice) {
-  if let Some(listener) = &voice.listener {
-    listener.say("stop");
-  }
-}
-
 /// The pointer at a place of the window, and what it does there: whether it stands on the list,
 /// and what a click does.
 fn pointed(model: &mut Model, event: MouseEvent) -> (bool, Option<Does>) {
@@ -1087,6 +1079,9 @@ impl Window {
   fn told_as<T>(&mut self, app: &App, steady: bool, change: impl FnOnce(&mut Model) -> T) -> T {
     let given = self.told(app, steady, change);
     self.restored();
+    for told in mem::take(&mut self.screen.model.client.spoken) {
+      self.view_spoke(app, told);
+    }
     given
   }
 
@@ -2092,24 +2087,34 @@ impl Window {
     Ok(())
   }
 
-  /// A record of his voice started, once the spaces of the hold left the input: the program of the
-  /// speech opens the microphone, and what it hears writes itself at the caret. A system with no
-  /// speech, or a program that does not start, says so, and the spaces stay.
+  /// A record of his voice started, once the spaces of the hold left the input: the hold node of a
+  /// view hears its hold, else the program of the speech opens the microphone, and what the ear
+  /// hears writes itself at the caret. A system with no speech, or a program that does not start,
+  /// says so, and the spaces stay.
   fn recorded(&mut self, app: &App, spaces: usize) {
-    let ready = self.voice.listener.is_some() || {
-      let readied = self.readied(app);
-      readied.map_err(|why| self.tell(app, |model| model.client.notice = Some(why))).is_ok()
+    let ear = if let Some((viewer, node)) = self.screen.model.client.hold_node() {
+      Ear::View { viewer, node }
+    } else {
+      let ready = self.voice.listener.is_some() || {
+        let readied = self.readied(app);
+        readied.map_err(|why| self.tell(app, |model| model.client.notice = Some(why))).is_ok()
+      };
+      if !(ready && self.voice.listener.as_ref().is_some_and(|one| one.say("start"))) {
+        return;
+      }
+      Ear::Program
     };
-    let started = ready && self.voice.listener.as_ref().is_some_and(|one| one.say("start"));
-    if !started {
-      return;
-    }
     let text: Vec<char> = self.area.text().chars().collect();
     let caret = self.caret().min(text.len());
     let typed = text.iter().take(caret).rev().take(spaces).take_while(|one| **one == ' ').count();
     let before = text.iter().take(caret.saturating_sub(typed)).collect();
     let after = text.iter().skip(caret).collect();
-    self.voice.record = Some(Record { before, after, last: app.now(), stops: false });
+    self.voice.record =
+      Some(Record { before, after, last: app.now(), stops: false, ear: ear.clone() });
+    if let Ear::View { viewer, node } = ear {
+      let hold = ViewEvent { viewer, node, kind: Gesture::Hold, value: None };
+      self.tell(app, |model| model.client.gesture(hold));
+    }
     self.tell(app, |model| {
       model.listening = Some(voice::Listening::default());
       // The notice of the speech said all it had to once he speaks.
@@ -2184,14 +2189,7 @@ impl Window {
           });
         }
       }),
-      Ok(Said::Level { level }) => self.tell(app, |model| {
-        if let Some(listening) = model.listening.as_mut() {
-          let levels = &mut listening.levels;
-          levels.push(level);
-          let gone = levels.len().saturating_sub(LEVELS);
-          levels.drain(..gone);
-        }
-      }),
+      Ok(Said::Level { level }) => self.level(app, level),
       Ok(Said::Text { text, ends }) => self.dictated(app, text, ends),
       Ok(Said::Fault { error }) => self.dropped(app, Some(error)),
       Err(why) => {
@@ -2200,6 +2198,33 @@ impl Window {
       }
     }
     self.listening(app, lines);
+  }
+
+  /// What the skill of a view said of the record that its hold node hears, as a line of the program
+  /// says it. A view that hears no record of the bar says nothing.
+  fn view_spoke(&mut self, app: &App, ViewEffect { viewer, effect }: ViewEffect) {
+    let heard = self
+      .voice
+      .record
+      .as_ref()
+      .is_none_or(|record| matches!(&record.ear, Ear::View { viewer: by, .. } if *by == viewer));
+    match effect {
+      Effect::Spoken { text, done } if heard => self.dictated(app, text, done),
+      Effect::Level { level } if heard => self.level(app, level),
+      _ => {}
+    }
+  }
+
+  /// A level of the microphone, which the row of the record shows among the last levels.
+  fn level(&mut self, app: &App, level: u8) {
+    self.tell(app, |model| {
+      if let Some(listening) = model.listening.as_mut() {
+        let levels = &mut listening.levels;
+        levels.push(level);
+        let gone = levels.len().saturating_sub(LEVELS);
+        levels.drain(..gone);
+      }
+    });
   }
 
   fn dictated(&mut self, app: &App, text: String, ends: bool) {
@@ -2241,8 +2266,8 @@ impl Window {
       return self.held(app);
     }
     record.stops = true;
-    let begun = record.last;
-    stop(&self.voice);
+    let (begun, ear) = (record.last, record.ear.clone());
+    self.stop(app, ear, Gesture::Release);
     self.after(app, STOPPED, Input::Lost(begun));
   }
 
@@ -2261,7 +2286,8 @@ impl Window {
   fn ended(&mut self, app: &App) {
     let Some(record) = self.voice.record.as_ref() else { return };
     if !record.stops {
-      stop(&self.voice);
+      let ear = record.ear.clone();
+      self.stop(app, ear, Gesture::Release);
     }
     self.voice.late = Some(app.now());
     if let Some(listening) = self.tell(app, |model| model.listening.take())
@@ -2279,7 +2305,7 @@ impl Window {
   fn dropped(&mut self, app: &App, why: Option<String>) {
     let Some(record) = self.voice.record.take() else { return };
     if !record.stops {
-      stop(&self.voice);
+      self.stop(app, record.ear.clone(), Gesture::Cancel);
     }
     self.voice.late = Some(app.now());
     let text = format!("{}{}", record.before, record.after);
@@ -2293,6 +2319,23 @@ impl Window {
         model.client.notice = why;
       }
     });
+  }
+
+  /// The ear of a record told that the hold ended: the program hears `stop`, and a hold node hears
+  /// the gesture, a release or a cancel. A program that is gone does not hear it, and its output,
+  /// which ended, already said why.
+  fn stop(&mut self, app: &App, ear: Ear, kind: Gesture) {
+    match ear {
+      Ear::Program => {
+        if let Some(listener) = &self.voice.listener {
+          listener.say("stop");
+        }
+      }
+      Ear::View { viewer, node } => {
+        let event = ViewEvent { viewer, node, kind, value: None };
+        self.tell(app, |model| model.client.gesture(event));
+      }
+    }
   }
 
   /// The rows that a step of the wheel moves the feed, when it turns over the feed.

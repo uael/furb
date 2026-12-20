@@ -1,12 +1,15 @@
 //! The voice of the operator in the input, on a program of the speech that says a script: a held
 //! space bar writes what he says at the caret as he says it, and its release gives the final text.
 //! The program is a script of the shell, so the suite runs on unix alone.
-
+#![expect(clippy::unreachable, reason = "a panic is how a test fails")]
 #![cfg(test)]
 #![cfg(unix)]
 
-use std::{fs, os::unix::fs::PermissionsExt, time::Duration};
+use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf, time::Duration};
 
+use furb_host::protocol::{
+  Answer, Effect, Frame, Gesture, Mount, Node, Shape, Tree, Verb, ViewEffect, ViewEvent,
+};
 use furb_window::{Options, open};
 use opentui::{
   input::KeyEventKind,
@@ -16,8 +19,8 @@ use opentui::{
 
 use crate::{
   cards::{app, options, shows},
-  daemon::Daemon,
-  input::typed,
+  daemon::{ANSWERS, Daemon, Peer},
+  input::{sent, typed},
 };
 
 /// What the program of a test says: that it is ready, then for each record a level of the
@@ -216,4 +219,81 @@ fn escape(app: &TestApp) {
     base_layout: None,
     keypad: false,
   });
+}
+
+/// A window on a program of the speech that says the script, with a life whose skill shows a view
+/// of one hold node, `bar`: the daemon, the skill and the viewer of its view.
+fn held_by_a_view(app: &TestApp) -> (Daemon, Peer, String) {
+  let mut daemon = Daemon::bound(app);
+  daemon.served();
+  let folder = daemon.file("furb-try");
+  fs::create_dir_all(&folder).unwrap();
+  let sessions = folder.join(".furb").join("sessions");
+  let listen = daemon.file("listen");
+  fs::write(&listen, SAYS).unwrap();
+  fs::set_permissions(&listen, fs::Permissions::from_mode(0o755)).unwrap();
+  let home = folder.parent().map(PathBuf::from);
+  let options =
+    Options { folder, home, listen: Some(listen), ..options(&daemon.file("cards.json")) };
+  open(app, vec![daemon.machine("mac")], options);
+  shows(app, "No thread yet in this project.");
+  sent(app, &format!("keep my list {ANSWERS}"));
+  shows(app, "opus/high");
+  let mut records = fs::read_dir(&sessions).unwrap().map(|one| one.unwrap().path());
+  let life = records.find(|one| one.extension().is_some_and(|ext| ext == "jsonl")).unwrap();
+  let mut skill = daemon.skill("dictation");
+  let attach = Verb::Attach { life: life.display().to_string(), from: u64::MAX };
+  assert_eq!(skill.ask(attach), Answer::Done);
+  let Frame::ViewMount(Mount { viewer, slot, .. }) =
+    skill.heard(app, |frame| matches!(frame, Frame::ViewMount(_)))
+  else {
+    unreachable!()
+  };
+  let bar =
+    Node { id: "bar".to_owned(), shape: Shape::Hold { label: "Dictate".to_owned(), inert: false } };
+  let tree = Tree { viewer: viewer.clone(), slot, version: 1, tree: bar };
+  assert_eq!(skill.ask(Verb::ViewTree(tree)), Answer::Done);
+  shows(app, "Dictate");
+  (daemon, skill, viewer)
+}
+
+#[test]
+fn a_view_that_binds_the_bar_takes_its_hold_and_writes_its_text_at_the_caret() {
+  let app = app();
+  let (_daemon, mut skill, viewer) = held_by_a_view(&app);
+  let gesture = |kind| {
+    Frame::ViewEvent(ViewEvent {
+      viewer: viewer.clone(),
+      node: "bar".to_owned(),
+      kind,
+      value: None,
+    })
+  };
+  let said = |text: &str, done| {
+    let effect = Effect::Spoken { text: text.to_owned(), done };
+    Verb::ViewEffect(ViewEffect { viewer: viewer.clone(), effect })
+  };
+  let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
+  app.paste("please");
+  // The view that binds the bar takes its hold, and the program of the window hears nothing.
+  hold(&app);
+  shows(&app, "● Listening ");
+  assert_eq!(skill.heard(&app, event), gesture(Gesture::Hold));
+  // A text that is not done stands above the input, which keeps the text of the operator.
+  assert_eq!(skill.ask(said("open the", false)), Answer::Done);
+  shows(&app, "open the");
+  typed(&app, "please");
+  // The end of the repeats releases the bar, and the done text goes in at the caret.
+  app.advance(Duration::from_millis(400));
+  assert_eq!(skill.heard(&app, event), gesture(Gesture::Release));
+  assert_eq!(skill.ask(said("open the kit.", true)), Answer::Done);
+  typed(&app, "please open the kit.");
+  // Escape while the bar is held cancels the hold, and the input stands as before it.
+  app.advance(Duration::from_millis(400));
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gesture(Gesture::Hold));
+  escape(&app);
+  assert_eq!(skill.heard(&app, event), gesture(Gesture::Cancel));
+  typed(&app, "please open the kit.");
+  assert!(!app.text().contains("read the"), "{}", app.text());
 }

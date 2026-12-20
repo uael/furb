@@ -930,6 +930,19 @@ class Node6(TypedDict):
 
 class Node7(TypedDict):
   """
+  A node that takes the hold of the space bar while its view shows, in the place of the speech
+  of the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a
+  space.
+  """
+
+  id: str
+  node: Literal["hold"]
+  label: str
+  inert: NotRequired[bool]
+
+
+class Node8(TypedDict):
+  """
   The share of the work that is done, from 0 to 1, or none while it is not known.
   """
 
@@ -938,7 +951,7 @@ class Node7(TypedDict):
   done: NotRequired[float | None]
 
 
-class Node8(TypedDict):
+class Node9(TypedDict):
   """
   One node of a view, under an id that an event names.
   """
@@ -949,7 +962,7 @@ class Node8(TypedDict):
   language: NotRequired[str | None]
 
 
-class Node9(TypedDict):
+class Node10(TypedDict):
   """
   A diff in the unified form.
   """
@@ -959,7 +972,7 @@ class Node9(TypedDict):
   text: str
 
 
-class Node10(TypedDict):
+class Node11(TypedDict):
   """
   One node of a view, under an id that an event names.
   """
@@ -981,9 +994,10 @@ The tone of a run, which each window gives its own color.
 """
 
 
-type Gesture = Literal["press", "change", "submit"]
+type Gesture = Literal["press", "change", "submit", "hold", "release", "cancel"]
 """
-What a person does to a node.
+What a person does to a node. A [`Shape::Hold`] takes `hold` when he holds the space bar,
+`release` when he lets it go, and `cancel` when he presses Escape while he holds it.
 """
 
 
@@ -1014,7 +1028,28 @@ class Effect3(TypedDict):
   text: str
 
 
-type Effect = Effect1 | Effect2 | Effect3
+class Effect4(TypedDict):
+  """
+  The text of a hold of a [`Shape::Hold`] of the view: above the input while it is not done,
+  then at the caret where the hold began, once it is done.
+  """
+
+  effect: Literal["spoken"]
+  text: str
+  done: bool
+
+
+class Effect5(TypedDict):
+  """
+  The level of the microphone during a hold of a [`Shape::Hold`] of the view, from 0, silence,
+  to 100, the loudest.
+  """
+
+  effect: Literal["level"]
+  level: int
+
+
+type Effect = Effect1 | Effect2 | Effect3 | Effect4 | Effect5
 """
 What a skill asks of a window.
 """
@@ -3206,7 +3241,7 @@ class Node4(TypedDict):
   rows: list[list[Node]]
 
 
-type Node = Node1 | Node2 | Node3 | Node4 | Node5 | Node6 | Node7 | Node8 | Node9 | Node10
+type Node = Node1 | Node2 | Node3 | Node4 | Node5 | Node6 | Node7 | Node8 | Node9 | Node10 | Node11
 """
 One node of a view, under an id that an event names.
 """
@@ -3448,4 +3483,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 78
+PROTOCOL = 79

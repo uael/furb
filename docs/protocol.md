@@ -632,10 +632,13 @@ are versioned with the protocol, and `@uael/furb/protocol` gives them to TypeScr
 - `view.tree {viewer, slot, version, tree}`: the tree of a view, which takes the place of each tree of a lower
   version. The skill says it, and only the window of that viewer gets it.
 - `view.event {viewer, node, kind, value}`: a person pressed, changed or submitted a node, by its `id`, with the value
-  of an input. The window says it, and the skill of the view hears it. It is an act, so a window that reads is refused
+  of an input; or held the space bar for a `hold` node (`hold`), let it go (`release`), or pressed Escape while he held
+  it (`cancel`). The window says it, and the skill of the view hears it. It is an act, so a window that reads is refused
   it with `role`.
 - `view.effect {viewer, effect}`: the skill asks the one window of the view to open a URL, to set the draft, or to show a
-  notice.
+  notice; or, during a hold of its `hold` node, gives the level of the microphone (`level`, from 0 to 100) and the
+  text of the hold (`spoken {text, done}`), which stands above the input until it is done and then goes in at the
+  caret where the hold began.
 - `view.dispose {viewer}`: the view ends in its window. The window says it, and the skill hears it. When the skill goes,
   the daemon says it to the window.
 
@@ -643,7 +646,9 @@ A window says `view.mount`, `view.event` and `view.dispose`, and a skill says `v
 the other kind is refused with `speaker`, and a frame of a viewer that the peer does not hold with `unmounted`.
 
 Each node has an `id`, and its `node` names one of a closed set: `box` (a row or a column, with a gap and a border),
-`text` (runs, each in a tone), `list`, `table`, `input`, `button`, `progress`, `code`, `diff` and `markdown`. A window
-that reads gets each tree with its `input` and `button` nodes `inert`: it draws them and takes no gesture. The set and
+`text` (runs, each in a tone), `list`, `table`, `input`, `button`, `hold` (a label, and the hold of the space bar while
+the view shows, in the place of the speech of the window; a tap still types a space), `progress`, `code`, `diff` and
+`markdown`. A window that reads gets each tree with its `input`, `button` and `hold` nodes `inert`: it draws them and
+takes no gesture. The set and
 the fields of each node only grow within a major: `cargo xtask contract` reads them from
 crates/host/protocol.schema.json, and a node or a field that goes is a break.
