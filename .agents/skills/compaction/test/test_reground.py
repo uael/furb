@@ -26,7 +26,7 @@ async def test_reground_reads_again_each_file_of_each_read_whose_tell_the_chain_
 
 
 async def test_reground_shows_a_file_whole_again_when_its_kept_read_is_one_of_a_reground(tmp_path: Path) -> None:
-  """reground() shows a file whole again when no tell that the chain holds of its read shows its whole text, as after a reground that showed only what changed, so a chain compacted twice in a row still sees the text of each file that it kept."""
+  """reground() shows a file whole again when its kept read is one of a reground and no tell that the chain holds of it shows its whole text, so a chain compacted twice in a row still sees the text of each file that it kept."""
   sand, root, _ = compacting(tmp_path)
   sand.script[root] = ["read('a.txt')\nclose(1)"]
   assert await engine.prompt(int, "read", on=root) == 1
@@ -36,6 +36,15 @@ async def test_reground_shows_a_file_whole_again_when_its_kept_read_is_one_of_a_
     await settle()
   shown = [one for one in of(engine.turns(on=engine.scope(root)), "read") if "one\ntwo" in one or "'one'" in one]
   assert len(shown) == 1
+
+async def test_reground_shows_only_what_changed_of_a_file_whose_kept_read_showed_a_part(tmp_path: Path) -> None:
+  """reground() shows only the lines that changed of a file whose kept read a word made and showed a part of it, as a span, since the chain holds that part already."""
+  sand, root, _ = compacting(tmp_path)
+  sand.script[root] = ["read('a.txt', span(1, 1))\nclose(1)", "close(compact())"]
+  assert await engine.prompt(int, "read", on=root) == 1
+  assert engine.get(await engine.prompt(str, "compact", on=root))[0] == "jump"
+  await settle()
+  assert [one for one in of(engine.turns(on=engine.scope(root)), "read") if "two" in one] == []
 
 
 async def test_a_summary_that_holds_an_apostrophe_changes_nothing_of_what_a_compaction_keeps(tmp_path: Path) -> None:

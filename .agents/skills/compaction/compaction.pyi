@@ -42,7 +42,8 @@ async def chosen(on: str = "") -> Filter:
 
 def reground(on: str = "") -> None:
   """reground() reads again each file of each read whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote.
-  reground() shows a file whole again when no tell that the chain holds of its read shows its whole text, as after a reground that showed only what changed, so a chain compacted twice in a row still sees the text of each file that it kept.
+  reground() shows a file whole again when its kept read is one of a reground and no tell that the chain holds of it shows its whole text, so a chain compacted twice in a row still sees the text of each file that it kept.
+  reground() shows only the lines that changed of a file whose kept read a word made and showed a part of it, as a span, since the chain holds that part already.
   reground() reads whether the chain holds the whole text of a file in the tells that it holds, never in the text of a word, so a summary with an apostrophe leaves each kept file as whole as a plain one.
   A word that calls reground(on=...) and then another statement still keeps the whole text of each held file.
   """
