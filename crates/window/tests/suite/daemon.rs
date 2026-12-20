@@ -786,7 +786,12 @@ fn usage(request: &str) -> Object {
   if !request.contains(READS) {
     return Object::none();
   }
-  let tokens = [124_000, 900, 98_000, 8_400].map(Object::int).into_iter();
+  let usage = if request.contains("above the model window") {
+    [1_380_000, 900, 1_340_000, 0]
+  } else {
+    [124_000, 900, 98_000, 8_400]
+  };
+  let tokens = usage.map(Object::int).into_iter();
   Object::tuple(tokens.chain([Object::float(0.75)]))
 }
 

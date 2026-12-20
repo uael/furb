@@ -72,7 +72,7 @@ impl Model {
       let free = [Kind { name: "Free", tokens: 1, color: t.border }];
       let said = said.map(|said| run(said, muted));
       let head = row(inner, vec![run("Context", prose)], Vec::new());
-      vec![head, bar(inner, &free, 1), row(inner, said.into_iter().collect(), Vec::new())]
+      vec![head, bar(inner, &free), row(inner, said.into_iter().collect(), Vec::new())]
     };
     let Some(context) = &opened.thread.context else {
       let known = opened.thread.above.is_some() || opened.thread.started;
@@ -97,7 +97,7 @@ impl Model {
     let used = context.window.map_or_else(|| tokens(read), |_| share(read, whole));
     let mut rows = vec![row(inner, head, vec![run(format!("{mark}{used}"), prose)])];
     let kinds = self.kinds(context, reading);
-    rows.push(bar(inner, &kinds, whole));
+    rows.push(bar(inner, &kinds));
     if open {
       rows.extend(kinds.iter().map(|kind| {
         let share = share(kind.tokens, whole);
@@ -339,29 +339,28 @@ impl Model {
 /// The bar: one cell for each share of the whole, in the color of the part that it counts. A part
 /// that holds tokens takes one cell at least, and the last part takes the cells that the rounding
 /// left, so the bar fills its row.
-fn bar(inner: usize, kinds: &[Kind], whole: u64) -> Line {
-  let mut cells: Vec<usize> = kinds
-    .iter()
-    .map(|kind| if kind.tokens > 0 { shared(kind.tokens, whole, inner).max(1) } else { 0 })
-    .collect();
-  let others: usize = cells.iter().rev().skip(1).sum();
-  if let Some(last) = cells.last_mut() {
-    *last = inner.saturating_sub(others);
-  }
+fn bar(inner: usize, kinds: &[Kind]) -> Line {
+  let parts = kinds.iter().filter(|kind| kind.tokens > 0);
+  let mut left = parts.clone().count();
+  // A provider can report a read larger than its advertised window. The numbers still say
+  // what it reported, but the colors share the available cells, including the free room.
+  let whole: u128 = parts.clone().map(|kind| u128::from(kind.tokens)).sum();
   let mut line = vec![run(" ", Style::new())];
-  line.extend(
-    kinds
-      .iter()
-      .zip(cells)
-      .map(|(kind, cells)| run("━".repeat(cells), Style::new().fg(kind.color))),
-  );
+  let (mut used, mut tokens) = (0_usize, 0_u128);
+  for kind in parts {
+    left -= 1;
+    tokens += u128::from(kind.tokens);
+    let end =
+      shared(tokens, whole, inner).max(used.saturating_add(1)).min(inner.saturating_sub(left));
+    line.push(run("━".repeat(end.saturating_sub(used)), Style::new().fg(kind.color)));
+    used = end;
+  }
   line
 }
 
 /// A count of tokens as a share of a whole, in a number of steps, rounded to the nearest.
-fn shared(tokens: u64, whole: u64, steps: usize) -> usize {
-  let steps = u64::try_from(steps).unwrap_or(u64::MAX);
-  usize::try_from((tokens.saturating_mul(steps) + whole / 2) / whole.max(1)).unwrap_or(usize::MAX)
+fn shared(tokens: u128, whole: u128, steps: usize) -> usize {
+  usize::try_from((tokens * steps as u128 + whole / 2) / whole.max(1)).unwrap_or(steps)
 }
 
 /// A row of the box: its text at its left and its value at its right.
