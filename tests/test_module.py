@@ -12,6 +12,8 @@ async def test_module_gives_the_globals_of_a_chain() -> None:
   last = [a for a in engine.transcript(root) if a[0] == "module"][-1]
   held = engine.module(root)
   assert held == last[3] and held["k"] == 1 and held["__name__"] == root
+  stand = engine.stand(on=root)
+  assert engine.module(stand)["k"] == 1
 
 
 async def test_a_chain_that_holds_no_module_gives_an_empty_dict() -> None:

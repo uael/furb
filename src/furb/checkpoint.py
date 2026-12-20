@@ -172,10 +172,18 @@ def gathered(names, define, floor):
     return True
 
   def number(called):
-    return int(re.sub(r"^\D+", "", called) or 0)
+    return int(called[len(get(called)[0]) :])
 
   went = names.get("jumped", {})
-  chains = [x for x in listening() if question(("chain", x)) and x not in went]
+  chains = [x for x in listening() if get(x) and get(x)[0] == "chain" and x not in went and not over(x)]
+
+  def parent(c):
+    # The seed makes the chains before the prompts, so a chain on a thread names that thread's chain.
+    on = get(c)[3]
+    while (a := get(on)) and a[0] != "chain":
+      on = a[3]
+    return on if on in chains or on in went else ""
+
   made = {k: v for c in chains for x in transcript(c, "carried") for k, v in (x[6:] or [{}])[0].items()}
 
   def maker(called):
@@ -189,7 +197,7 @@ def gathered(names, define, floor):
   def kept(held):
     got, gone = {}, []
     for key, value in held.items():
-      if not (key.startswith("__") or callable(value) or names.get(key, got) is value):
+      if isinstance(key, str) and not (key.startswith("__") or callable(value) or names.get(key, got) is value):
         try:
           text = "".join(parts) if literal(value, found := set(), parts := []) else ""
         except RecursionError:
@@ -294,7 +302,7 @@ def gathered(names, define, floor):
       {
         "id": c,
         "by": maker(c),
-        "on": a[3] * (a[3] in chains),
+        "on": parent(c),
         "label": a[4],
         "source": a[5],
         "paused": paused(c),
@@ -323,8 +331,7 @@ def gathered(names, define, floor):
       }
     )
   jumped = [
-    {"id": c, "by": maker(c), "on": get(c)[3], "label": get(c)[4], "source": get(c)[5], "to": went[c]}
-    for c in sorted(went, key=number)
-    if get(c)
+    {"id": c, "by": maker(c), "on": parent(c), "label": get(c)[4], "source": get(c)[5], "to": went[c]}
+    for c in sorted(filter(get, went), key=number)
   ]
   return {"taken": taken, "chains": out, "acts": acts, "jumped": jumped}

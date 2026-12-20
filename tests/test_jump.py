@@ -2,7 +2,9 @@
 
 from asyncio import CancelledError
 
-from conftest import born, paragraphs, said, settle
+import pytest
+
+from conftest import Dead, born, paragraphs, plain, relived, said, settle
 from furb import engine
 
 
@@ -37,6 +39,42 @@ async def test_jump_makes_at_rest_a_chain_with_the_chain_as_its_source() -> None
   await settle()
   new = await engine.jump(on=root)
   assert (engine.scope(root), engine.over(waits), engine.over(said(log, "bash")[0][1])) == (new, False, False)
+  # A bad parent must not reserve the name of the next chain before the jump opens it.
+  sand, log, root = born()
+  bad = engine.rung("chain(on=cd)", on=root)
+  await settle()
+  assert isinstance(engine.peek(bad), engine.Refused)
+  new = await engine.jump(on=root)
+  assert [a[1] for a in said(log, "chain")] == [root, new]
+  sand.script[new] = ["close(7)"]
+  asked = engine.prompt(int, "the k", on=root)
+  await settle()
+  assert engine.peek(asked) == 7
+
+
+async def test_if_the_new_chain_fails_to_start_each_jump_is_refused_and_the_source_chain_keeps_its_open_threads() -> (
+  None
+):
+  """If the new chain fails to start, each jump is refused and the source chain keeps its open threads."""
+  sand, log, root = born("actor = None\none = jump()\ntwo = jump()", "actor = 'm/low'\nclose(10)")
+  asked = engine.prompt(int, "the k", to="m/low", on=root)
+  await settle()
+  one, two = said(log, "jump")
+  for leap in (one, two):
+    assert isinstance(engine.peek(leap[1]), engine.Refused)
+  assert (engine.scope(root), engine.peek(asked)) == (root, 10)
+  failed = said(log, "chain")[-1][1]
+  with pytest.raises(engine.Refused, match="no chain"):
+    engine.prompt(int, "the n", on=failed)
+  with pytest.raises(engine.Refused, match="no chain"):
+    engine.chain("copy", source=failed)
+  next_chain = await engine.jump(on=root)
+  sand.script[next_chain] = ["close(8)"]
+  retry = engine.prompt(int, "the k", on=root)
+  await settle()
+  assert (engine.scope(root), engine.peek(retry)) == (next_chain, 8)
+  await relived(Dead(), plain(sand.record))
+  assert (engine.scope(root), engine.peek(asked), engine.peek(retry)) == (next_chain, 10, 8)
 
 
 async def test_each_jump_before_the_chain_rests_makes_that_one_chain() -> None:

@@ -314,6 +314,20 @@ async def test_the_journal_answers_what_the_record_holds_an_answer_for() -> None
   again, _ = await relived(later, list(sand.record))
   assert [a[0] for a in later.calls] == ["stand"] and ran(again)[-1] == WORD
   assert [a[2] for a in said(again, "done") if a[1].startswith("read")] == ["journal"]
+  # A kit can make a command as its ear starts, before or after it takes its own act.
+  for start in ("yield 'started', id", ""):
+    sand, _, root = born()
+    word = (
+      f"def ear(id):\n  {start}\n  cmd = bash('echo one')\n  text = read('a.txt')\n"
+      "  while not over(cmd): yield {cmd}\n  yield 'done', id, text.content\n"
+      "close(await act('choice', '', ear))"
+    )
+    step = engine.rung(word, on=root)
+    await settle()
+    result = engine.peek(step)
+    assert result == "one\ntwo\n" if start else isinstance(result, Refused)
+    await relived(Dead(), plain(sand.record))
+    assert repr(engine.peek(step)) == repr(result)
 
 
 async def test_a_later_life_on_a_kept_record_starts_nothing_and_keeps_the_ids_of_the_earlier_life() -> None:
@@ -644,6 +658,11 @@ async def test_in_a_later_life_an_act_takes_the_name_of_the_question_that_the_re
   more = [((*e[:4], 9.0, *e[5:]), *rest) if e[:2] == ("grant", "grant4") else (e, *rest) for (e, *rest) in named]
   with pytest.raises(Drift, match=r"^grant4 drifts: the life made \('grant', 'grant4', 'rung2', 'chain1', 2.0, "):
     life(Sand(), more)
+  sand, _, root = born()
+  await engine.rung("v = clock()", on=root)
+  other = renamed(plain(sand.record), {"clock": "other", "clock1": "other1"})
+  with pytest.raises(Drift, match=r"^other1 drifts: the life made \('clock', 'other1'"):
+    life(Dead(), other)
 
 
 async def test_an_act_that_the_life_makes_past_the_tip_of_its_record_takes_the_number_after_the_highest_of_its_kind() -> (

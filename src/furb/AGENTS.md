@@ -106,7 +106,7 @@ meanings. The entry of such a name here gives only its form in the engine.
 - jump: the act by which a chain goes on as another chain, which the chain makes at rest with itself as its source,
   less the acts that each jump drops; a compaction is a jump.
 - jumped: the table of the chains that jumped, each to the chain that it went on as. scope follows it, so each name
-  of a chain that jumped names the chain that it went on as, but its reading and its transcript, which own reads.
+  of a chain that jumped names the chain that it went on as, except for its reading and its transcript.
 - reading: what the model of a chain reads: the facts that its last cut kept, then each fact said on the chain after
   that cut, or the whole transcript of a chain that holds no cut; the turns, a fork and each scan at a fact read it.
   The reading of a chain that jumped is its own, as its model read it.
@@ -219,7 +219,7 @@ meanings. The entry of such a name here gives only its form in the engine.
 - journal: the name under which boot says the record again and keeps each entry: `play` says each entry at its
   place, a fact under the site of its speaker, an act that an ear of the outside or the operator made through the verb
   that binds its kind, else through act, and each ear of the outside hears a fact said again under the name journal,
-  as `lives` gives it; `keep` says the keep of each entry that the life says past its tip. `feed` gives boot the
+  as `lives` gives it; `dispatch` says the keep of each entry that the life says past its tip. `feed` gives boot the
   entries that follow the tip of a life that stands, as the entries after an image of the life, which it says again
   by the same code.
 - record: the entries the journal keeps, in the order they were said.

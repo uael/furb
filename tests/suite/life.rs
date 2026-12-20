@@ -230,6 +230,32 @@ fn a_later_life_writes_in_its_log_each_act_of_its_record_that_an_ear_of_the_outs
 }
 
 #[test]
+fn inspection_replays_the_query_of_a_command_inside_another_act_before_the_next_read() {
+  let at = yard("nested-command");
+  fs::write(at.join("note"), "kept").unwrap();
+  let open =
+    |inspect| Opening { skills: Some(false), inspecting: Some(inspect), ..opening(&at, true) };
+  // Start at the root and the fact made of the stable cut. Its engine uses the command ear's
+  // subscriptions to place the query in the replay, even when the ear runs no command.
+  let cut = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus/record-3/language.jsonl");
+  let text = fs::read_to_string(cut).unwrap();
+  fs::write(at.join("record.jsonl"), text.split_inclusive('\n').take(2).collect::<String>())
+    .unwrap();
+  let reactor = runtime::Builder::new_current_thread().enable_all().build().unwrap();
+  let mut first = reactor
+    .block_on(open(false).open::<String>([], Progress::default(), &mut |_| true, None))
+    .unwrap()
+    .0;
+  let word = "def ear(id):\n  yield 'started', id\n  cmd = bash('echo one')\n  text = read('note')\n  \
+              while not over(cmd): yield {cmd}\n  yield 'done', id, text.content\n\
+              close(await act('choice', '', ear))";
+  assert_eq!(closed(&mut first, word).as_ref().as_str(), Some("kept"));
+  drop(first);
+  let mut replay = open(true).boot::<String>([]).unwrap().0;
+  assert_eq!(replay.word("peek('choice1')", vec![]).unwrap().as_ref().as_str(), Some("kept"));
+}
+
+#[test]
 fn a_life_whose_open_act_a_verb_of_no_words_made_crosses_to_another_build() {
   let at = yard("ends-kept");
   let mut life = Opening { skills: Some(true), ..scripted(&at, &[]) }.boot::<String>([]).unwrap().0;

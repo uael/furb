@@ -4,7 +4,7 @@ from collections.abc import Generator
 
 import pytest
 
-from conftest import Sand, born, keeping, relived, said, settle, verbs, viewed
+from conftest import Dead, Sand, born, keeping, plain, relived, said, settle, verbs, viewed
 from furb import engine
 from furb.engine import OPERATOR, Refused
 
@@ -81,6 +81,16 @@ async def test_one_that_raises_while_it_hears_is_dropped_at_once_and_the_one_tha
   assert engine.peek(closed) == 7 or "CancelledError is no class" in str(engine.peek(closed))
   assert [a for a in log if a[0] == "dropped"] == [drop]
   await raises_again()
+  sand, log, root = born()
+  word = "def broken(id):\n  raise ValueError('bad ear')\na = act('broken', '', broken)"
+  step = engine.rung(word, on=root)
+  await settle()
+  (made,) = said(log, "broken")
+  assert engine.peek(step) is None
+  why = engine.peek(made[1])
+  assert isinstance(why, Refused) and "bad ear" in str(why)
+  await relived(Dead(), plain(sand.record))
+  assert repr(engine.peek(made[1])) == repr(why)
 
 
 async def test_a_generator_brought_to_life_under_a_name_and_nothing_more() -> None:

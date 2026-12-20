@@ -347,7 +347,7 @@ impl Opening {
     // provider sends it.
     let (kits, asks) = world::kits::kits(life, project, gallery.clone(), places.clone());
     let provider = provider.mode(Mode::of(works, stood)).kits(asks).ear();
-    let working = |made: Option<Box<dyn Ear>>| made.unwrap_or_else(silent);
+    let working = |made: Option<Box<dyn Ear>>| made.unwrap_or_else(|| silent(&[]));
     // An ear that holds nothing that a fresh one lacks starts again after it raises.
     let (user, filing, home) = (places.clone(), places.clone(), places.home.clone());
     let ears = vec![
@@ -366,11 +366,14 @@ impl Opening {
       ),
       (
         "bash",
-        working(scratch.map(|one| {
-          lasting(world::bash(one.clone(), home.clone()), move || {
-            world::bash(one.clone(), home.clone())
-          })
-        })),
+        scratch.map_or_else(
+          || silent(world::bash::KINDS),
+          |one| {
+            lasting(world::bash(one.clone(), home.clone()), move || {
+              world::bash(one.clone(), home.clone())
+            })
+          },
+        ),
       ),
       ("time", working(works.then(|| lasting(world::time(), world::time)))),
     ];
@@ -920,7 +923,7 @@ impl Opening {
         return Ok(Imaged::Unloaded(host, prepared));
       }
     };
-    ears.extend(lacked.into_iter().map(|name| (name, silent())));
+    ears.extend(lacked.into_iter().map(|name| (name, silent(&[]))));
     let mut engine = Engine::imaged(image.half, sand, host.into_iter().chain(ears))?;
     if !tail.is_empty() {
       engine.feed(&tail)?;
@@ -964,8 +967,8 @@ fn offered(standing: ObjectRef<'_>) -> (Option<String>, Option<Vec<String>>) {
 }
 
 /// An ear that takes nothing and says nothing, which stands in the place of an ear that does work.
-fn silent() -> Box<dyn Ear> {
-  hearing(&[], |mut co| async move {
+fn silent(kinds: &[&str]) -> Box<dyn Ear> {
+  hearing(kinds, |mut co| async move {
     loop {
       hear(&mut co).await;
     }

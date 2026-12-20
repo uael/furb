@@ -1,6 +1,6 @@
 """Question, a fact that takes a name of its own and is answered."""
 
-from conftest import Sand, acts, born, chained, life, said, settle
+from conftest import Dead, Sand, acts, born, chained, life, plain, relived, said, settle
 from furb import engine
 from furb.engine import OPERATOR, Text
 
@@ -50,7 +50,7 @@ async def test_a_question_is_named_by_its_kind() -> None:
 
 
 async def test_the_name_of_an_act() -> None:
-  """The name of an act is its kind and how many acts of that kind the life has made with it, so the root is chain1, the first command is bash1 and the first prompt is prompt1, and python binds each name as it is."""
+  """The name of an act is its kind and the next number of that kind that no act or ear holds, so the root is chain1, the first command is bash1 and the first prompt is prompt1, and python binds each name as it is."""
   _, log, root = born("x = bash('echo hi')\ny = bash('echo ho')", "close(bash1 + bash2 == 'bash1bash2')")
   asking = engine.prompt(int, "run it", on=root)
   assert await asking is True
@@ -63,6 +63,14 @@ async def test_the_name_of_an_act() -> None:
   twin = await chained("twin", root, 300)
   assert twin == "chain2"
   assert [a[1] for a in said(log, "bash")] == ["bash1", "bash2"]
+  sand, log, root = born()
+  await engine.rung("drive(idle('chain2'), 'chain2')\njump()", on=root)
+  await settle()
+  (jump,) = said(log, "jump")
+  assert engine.scope(root) == engine.peek(jump[1]) == "chain3"
+  assert engine.get("chain2") is None
+  await relived(Dead(), plain(sand.record))
+  assert engine.scope(root) == "chain3"
 
 
 async def test_a_read_takes_its_number_as_a_command_does() -> None:

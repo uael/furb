@@ -244,6 +244,8 @@ async def test_the_engine_refuses_an_act_said_from_outside_a_run_that_names_no_c
   heard: list[object] = []
   with pytest.raises(Refused, match="no chain"):
     engine.act("note", "", noting(heard))
+  with pytest.raises(Refused, match="no chain"):
+    engine.chain("orphan", on="chain99")
   assert said(log, "note") == [] and heard == []
   assert engine.chain("two") == "chain2"
 

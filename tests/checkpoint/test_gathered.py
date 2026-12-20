@@ -54,6 +54,9 @@ async def test_taken_gives_the_highest_number_of_each_kind_that_an_act_of_a_chai
   assert data["taken"]["bash"] == int(value(root, "shell").removeprefix("bash"))
   assert data["taken"]["wait"] == max(9, int(value(root, "later").removeprefix("wait")) + 1)
   assert data["taken"]["chain"] == 1
+  await engine.rung("act('v2_search', '', None)\nact('search2', '', None)", on=root)
+  taken = checkpoint.gathered(vars(engine), definitions, {})["taken"]
+  assert (taken["v2_search"], taken["search2"]) == (1, 1)
 
 
 async def test_chains_holds_each_chain_of_the_life_a_chain_at_rest_among_them_each_with_its_parent_its_label_its_source_whether_it_is_paused_its_turns_but_the_facts_made_what_define_gives_of_each_word_that_ran_on_it_as_one_string_for_each_word_that_defines_a_name_in_order_the_text_that_binds_each_plain_value_of_its_module_again_the_names_of_the_other_values_and_the_acts_that_it_cut_each_word_that_ran_on_it_among_them() -> (
@@ -218,10 +221,11 @@ async def test_chains_holds_each_chain_whose_ear_still_hears_after_a_number_that
   life(sown(), checkpoint.seed(vars(engine), data))
   await settle()
   assert engine.get("chain2") is None
+  engine.drive(engine.idle("chain9"), "chain9")
   kept = engine.chain("kept", on=root)
   engine.prompt(str, "Which?", to=OPERATOR, on=kept)
   await settle()
-  assert kept in [c["id"] for c in checkpoint.gathered(vars(engine), lambda word: word, {})["chains"]]
+  assert [c["id"] for c in checkpoint.gathered(vars(engine), definitions, {})["chains"]] == [root, kept]
 
 
 async def test_gathered_reads_the_questions_of_the_life_alone_so_the_fact_of_an_act_of_an_earlier_life_that_a_carried_turn_holds_raises_nothing() -> (
@@ -316,7 +320,7 @@ async def test_every_other_value_is_lost_and_the_rest_of_the_checkpoint_is_gathe
   # monty makes an exception of no argument or of one string alone, so only this interpreter holds one whose argument
   # is lost.
   wrong = {"wrong"} if engine_of == "python" else set()
-  await engine.rung(word + "\nwrong = ValueError(len)" * bool(wrong), on=root)
+  await engine.rung(word + "\nwrong = ValueError(len)" * bool(wrong) + "\nglobals()[1] = 'not a name'", on=root)
   [one] = checkpoint.gathered(vars(engine), lambda word: word, {})["chains"]
   lost = {"gone", "many", "once", "keyed", "deep", "listed", "paired", "nan", "inf"} | wrong
   assert lost <= set(one["lost"]) and not lost & one["values"].keys()
@@ -354,6 +358,13 @@ async def test_jumped_holds_each_chain_that_jumped_with_its_maker_its_parent_its
   by, on, label, source = engine.get(root)[2:6]
   assert data["jumped"] == [{"id": root, "by": by, "on": on, "label": label, "source": source, "to": went}]
   assert root not in [c["id"] for c in data["chains"]]
+  thread = engine.prompt(str, "Which?", to=OPERATOR, on=went)
+  child = engine.chain("child", on=thread)
+  new = await engine.jump(on=child)
+  data = checkpoint.gathered(vars(engine), definitions, {})
+  life(sown(), checkpoint.seed(vars(engine), data))
+  await settle()
+  assert (engine.get(child)[3], engine.scope(child), engine.get(new)[5]) == (went, new, child)
 
 
 async def test_chains_holds_the_definitions_and_the_values_of_the_module_of_the_skills_of_each_chain() -> None:

@@ -18,7 +18,7 @@
 //! Each is an ear like any other, so an ear that comes before one of them in the order of boot
 //! takes a question in its place, and an ear that takes a question and asks it again wraps it.
 
-mod bash;
+pub(crate) mod bash;
 mod child;
 pub mod config;
 pub(crate) mod disk;

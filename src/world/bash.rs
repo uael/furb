@@ -44,6 +44,9 @@ use crate::{
   value::{Exit, Fault, Given, Object, Text, items},
 };
 
+/// The replay must wait for the same facts as the live ear, even when it runs no command.
+pub(crate) const KINDS: &[&str] = &["bash", "read", "write"];
+
 /// The ear of commands: it takes a command, says what it writes, answers a read and a write of a
 /// door of it, feeds it what a write of its stdin gives, and says it done with its exit.
 ///
@@ -68,7 +71,7 @@ use crate::{
 pub fn bash(scratch: Scratch, home: Option<PathBuf>) -> Box<dyn Ear> {
   shell::read_login();
   let mut commands = Commands { scratch, home, running: HashMap::new(), closed: HashSet::new() };
-  hearing(&["bash", "read", "write"], move |mut co: Co<Said>| async move {
+  hearing(KINDS, move |mut co: Co<Said>| async move {
     loop {
       match co.next().await {
         Next::Heard(a) => commands.heard(&mut co, &a).await?,

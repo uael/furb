@@ -46,7 +46,7 @@ type Question = tuple[str, str, str, str, *tuple[object, ...]]
 A question is a fact whose about is its own name and whose first word is the chain it is on.
 Every question takes a name, what is answered now as well as what is answered later.
 A question is named by its kind, so a fact is a question when the act it is about is named under its kind, which is what question says.
-The name of an act is its kind and how many acts of that kind the life has made with it, so the root is chain1, the first command is bash1 and the first prompt is prompt1, and python binds each name as it is.
+The name of an act is its kind and the next number of that kind that no act or ear holds, so the root is chain1, the first command is bash1 and the first prompt is prompt1, and python binds each name as it is.
 A read takes its number as a command does, so the first read is read1, whoever made it.
 The generator that settles an await of an act from outside a run is named after that act and the task that awaits it, which is the name of no question.
 """
@@ -345,6 +345,7 @@ def cancel(id: str, why: object = None) -> None:
 def jump(drop: list[str] = [], word: str = "", on: str = "") -> Act[str]:
   """A jump: the chain goes on as another chain, and keeps each fact that it held, so the turns of a chain never change.
   jump makes, once no step of a word of the chain runs and no reply of it is on the way, a chain with the chain as its source that keeps each act of its transcript but those that drop names, runs word there first as a rung of the jump, and is done with that chain, while a word or a task that awaits an act goes on.
+  If the new chain fails to start, each jump is refused and the source chain keeps its open threads.
   Each jump of a chain that comes before the chain jumps makes that one chain, which keeps no act that one of them drops, and runs their words in the order of the jumps.
   The chain that a jump makes keeps each stand and each cd of the chain whatever drop names, so it stands where the chain stood and works in its directory.
   After the jump, each act and each fact that names the chain is on the chain that it jumped to, as each later jump says whatever it drops, so its threads, its messages, its pauses and the next ask of its model are there.
