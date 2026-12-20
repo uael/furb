@@ -333,9 +333,9 @@ impl Client {
   }
 
   /// The folder that the life of a record opens in when no life holds the record: the folder that
-  /// the client opened it in, else the folder of the client for a new record, else the project of
-  /// its cards, else the folder whose sessions
-  /// hold it, as for a session with no project.
+  /// the client opened it in, else the folder of the client for a new record, else the checkout
+  /// whose sessions hold it, so a record of a worktree opens there and reads its configs, else the
+  /// project of its card.
   pub fn cwd(&self, at: usize, life: &str) -> Option<Cow<'_, str>> {
     let cards = self.machines.get(at).map(|told| &told.cards[..]).unwrap_or_default();
     let held = || checkout(life).map(|one| Cow::Owned(one.display().to_string()));
@@ -343,7 +343,7 @@ impl Client {
     let opened = || self.held(at, life).and_then(|hold| hold.cwd.as_deref());
     match cards.iter().find(|card| card.life == life) {
       None => Some(Cow::Borrowed(opened().unwrap_or(&self.folder))),
-      Some(card) => card.project.as_deref().map(Cow::Borrowed).or_else(held),
+      Some(card) => held().or_else(|| card.project.as_deref().map(Cow::Borrowed)),
     }
   }
 
@@ -373,10 +373,13 @@ impl Client {
     sessions.is_some() && Path::new(folder).parent() == sessions
   }
 
-  /// The project of a record: the folder that its life opens in, or none for a session with no
-  /// project, as a card of its machine says it once the machine told one.
+  /// The project of a record: the project of its card, which is the main checkout for a record of
+  /// a worktree, else the folder that its life opens in, or none for a session with no project.
   pub fn project(&self, at: usize, life: &str) -> Option<String> {
-    self.cwd(at, life).filter(|folder| !self.alone(at, folder)).map(Cow::into_owned)
+    let cards = self.machines.get(at).map(|told| &told.cards[..]).unwrap_or_default();
+    let grouped = cards.iter().find(|card| card.life == life).and_then(|card| card.project.clone());
+    grouped
+      .or_else(|| self.cwd(at, life).filter(|folder| !self.alone(at, folder)).map(Cow::into_owned))
   }
 
   /// The folder of a new session with no project on a machine, in the folder of those sessions
