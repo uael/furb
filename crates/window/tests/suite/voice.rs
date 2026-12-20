@@ -380,6 +380,45 @@ fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
   open(app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
 }
 
+/// A window part that serves a hold node and a command node, `voice`, and says a notice with the
+/// text of each command that it hears.
+const PART_COMMAND: &str = r#"#!/bin/sh
+n=0
+say() { n=$((n+1)); echo "{\"id\":$n,\"verb\":\"view.effect\",\"viewer\":\"$viewer\",\"effect\":$1}"; }
+while read -r line; do
+  case $line in
+    *'"frame":"view.mount"'*)
+      viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
+      n=$((n+1))
+      bar='{"id":"bar","node":"hold","label":"Dictate","inert":false}'
+      voice='{"id":"voice","node":"command","name":"voice","says":"sends the last recording again","inert":false}'
+      echo "{\"id\":$n,\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"footer\"},\"version\":1,\"tree\":{\"id\":\"part\",\"node\":\"box\",\"axis\":\"row\",\"gap\":1,\"border\":false,\"children\":[$bar,$voice]}}" ;;
+    *'"node":"voice"'*)
+      value=$(printf '%s' "$line" | sed 's/.*"value":"\([^"]*\)".*/\1/')
+      say "{\"effect\":\"notice\",\"text\":\"voice heard $value\"}" ;;
+  esac
+done
+"#;
+
+#[test]
+fn a_command_of_a_view_offers_its_name_after_a_slash_and_takes_its_text_away_from_the_session() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  parted(&app, &mut daemon, PART_COMMAND);
+  shows(&app, "Dictate");
+  // A slash offers the command of the view with what it does, and its row writes its name.
+  app.type_text("/voi");
+  shows(&app, "Sends the last recording again");
+  app.press("enter");
+  typed(&app, "/voice");
+  // The text after the name goes to the node alone: the part hears it, and no session starts.
+  app.type_text("retry");
+  app.press("enter");
+  let frame = shows(&app, "voice heard retry");
+  assert!(frame.contains("Ask for a change, a review or an answer"), "{frame}");
+  assert!(frame.contains("No thread yet in this project.") && !frame.contains("/voice"), "{frame}");
+}
+
 /// The manifest of a kit whose window part is the script `part.sh` of its folder, and whose file of
 /// keys is `keys.json`.
 const MANIFEST_KEYS: &str = "---\nname: dictation\ndescription: Writes the voice of the operator.\nmetadata:\n  furb-window: part.sh\n  furb-config: keys.json\n---\nThe voice of the operator.\n";

@@ -943,6 +943,20 @@ class Node7(TypedDict):
 
 class Node8(TypedDict):
   """
+  A command that a slash at the start of a message offers by its name, with what it does. It
+  draws nothing. A message `/<name> <text>` goes to the node alone, as a [`Gesture::Submit`]
+  whose value is the text, and never to a session.
+  """
+
+  id: str
+  node: Literal["command"]
+  name: str
+  says: str
+  inert: NotRequired[bool]
+
+
+class Node9(TypedDict):
+  """
   The share of the work that is done, from 0 to 1, or none while it is not known.
   """
 
@@ -951,7 +965,7 @@ class Node8(TypedDict):
   done: NotRequired[float | None]
 
 
-class Node9(TypedDict):
+class Node10(TypedDict):
   """
   One node of a view, under an id that an event names.
   """
@@ -962,7 +976,7 @@ class Node9(TypedDict):
   language: NotRequired[str | None]
 
 
-class Node10(TypedDict):
+class Node11(TypedDict):
   """
   A diff in the unified form.
   """
@@ -972,7 +986,7 @@ class Node10(TypedDict):
   text: str
 
 
-class Node11(TypedDict):
+class Node12(TypedDict):
   """
   One node of a view, under an id that an event names.
   """
@@ -1302,7 +1316,6 @@ class Model(TypedDict):
 
 class Files(TypedDict):
   """
-  The closed set of the nodes of a view, which each window draws in its own way.
   The files of a folder: the path of each from the folder, in the order of a walk by name, and
   whether more files stand there than the daemon gives.
   """
@@ -3241,7 +3254,7 @@ class Node4(TypedDict):
   rows: list[list[Node]]
 
 
-type Node = Node1 | Node2 | Node3 | Node4 | Node5 | Node6 | Node7 | Node8 | Node9 | Node10 | Node11
+type Node = Node1 | Node2 | Node3 | Node4 | Node5 | Node6 | Node7 | Node8 | Node9 | Node10 | Node11 | Node12
 """
 One node of a view, under an id that an event names.
 """
@@ -3483,4 +3496,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 79
+PROTOCOL = 80

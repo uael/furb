@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 79;
+pub const PROTOCOL: u32 = 80;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -1071,6 +1071,7 @@ impl Node {
       Shape::Input { value, hint, .. } => Shape::Input { value, hint, inert: true },
       Shape::Button { label, .. } => Shape::Button { label, inert: true },
       Shape::Hold { label, .. } => Shape::Hold { label, inert: true },
+      Shape::Command { name, says, .. } => Shape::Command { name, says, inert: true },
       Shape::Box { axis, gap, border, children } => {
         Shape::Box { axis, gap, border, children: inerts(children) }
       }
@@ -1092,7 +1093,6 @@ fn inerts(nodes: Vec<Node>) -> Vec<Node> {
   nodes.into_iter().map(Node::inert).collect()
 }
 
-/// The closed set of the nodes of a view, which each window draws in its own way.
 /// The files of a folder: the path of each from the folder, in the order of a walk by name, and
 /// whether more files stand there than the daemon gives.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -1209,6 +1209,7 @@ pub struct Model {
   pub images: bool,
 }
 
+/// The closed set of the nodes of a view, which each window draws in its own way.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "node", rename_all = "snake_case")]
 pub enum Shape {
@@ -1246,6 +1247,15 @@ pub enum Shape {
   /// space.
   Hold {
     label: String,
+    #[serde(default)]
+    inert: bool,
+  },
+  /// A command that a slash at the start of a message offers by its name, with what it does. It
+  /// draws nothing. A message `/<name> <text>` goes to the node alone, as a [`Gesture::Submit`]
+  /// whose value is the text, and never to a session.
+  Command {
+    name: String,
+    says: String,
     #[serde(default)]
     inert: bool,
   },

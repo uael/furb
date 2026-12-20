@@ -123,7 +123,7 @@ impl Model {
         left.extend(lit(&offer.name, letters, prose, bright));
         (left, Vec::new())
       }
-      Kind::Command | Kind::Skill => {
+      Kind::Command | Kind::Skill | Kind::Kit => {
         let mut left = vec![run("/", prose)];
         left.extend(lit(&offer.name, letters, prose, bright));
         // The descriptions stand in one column, past the longest name of the list.
@@ -131,6 +131,7 @@ impl Model {
         left.push(run(format!("{}{}", " ".repeat(pad), capital(&offer.says)), dim));
         let right = match offer.kind {
           Kind::Skill => "skill".to_owned(),
+          Kind::Kit => "kit".to_owned(),
           _ => self.command_key(&offer.name),
         };
         (left, vec![run(right, dim)])

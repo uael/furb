@@ -481,6 +481,12 @@ export type Node1 =
       inert?: boolean;
     }
   | {
+      node: "command";
+      name: string;
+      says: string;
+      inert?: boolean;
+    }
+  | {
       node: "progress";
       done?: number | null;
     }
@@ -1319,7 +1325,6 @@ export interface Model {
   images: boolean;
 }
 /**
- * The closed set of the nodes of a view, which each window draws in its own way.
  * The files of a folder: the path of each from the folder, in the order of a walk by name, and
  * whether more files stand there than the daemon gives.
  */
@@ -1925,4 +1930,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 79;
+export const PROTOCOL = 80;

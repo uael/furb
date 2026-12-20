@@ -105,6 +105,8 @@ impl Model {
         let style = if *inert { muted } else { prose };
         vec![Row::of(vec![run("hold ␣ ", muted), run(label.clone(), style)])]
       }
+      // A slash offers the command, so it takes no row.
+      Shape::Command { .. } => Vec::new(),
       // A share that is not known moves as a model that writes does, while its work runs.
       Shape::Progress { done: None } => {
         let (accent, muted) = (Style::new().fg(self.tokens.accent), self.tokens.style(Role::Muted));

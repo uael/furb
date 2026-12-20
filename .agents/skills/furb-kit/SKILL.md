@@ -46,9 +46,10 @@ todo("write the tests")
 ```
 
 Each window that mounts the view of the kit draws the tree that the value holds, and draws it again each time that the
-value changes. A node is one of `box`, `text`, `list`, `table`, `input`, `button`, `progress`, `code`, `diff` and
-`markdown`, each with an `id`, as `docs/protocol.md` says under Views. A call of `extend` with the same name adds the
-words of its rungs to the word of the kit, and each chain plays the new definitions.
+value changes. A node is one of `box`, `text`, `list`, `table`, `input`, `button`, `hold`, `command`, `progress`,
+`code`, `diff` and `markdown`, each with an `id`, as `docs/protocol.md` says under Views: a `hold` node takes the hold
+of the space bar, and a `command` node takes each message `/<name> <text>` of its name. A call of `extend` with the
+same name adds the words of its rungs to the word of the kit, and each chain plays the new definitions.
 
 ## A def in a word
 

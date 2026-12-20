@@ -105,26 +105,53 @@ impl Client {
     all
   }
 
-  /// The viewer and the node that take a hold of the space bar: the first hold node that is not
-  /// inert, of a window part of this machine first, then of a view that a skill serves to the life
-  /// of the target. A view that a word draws answers its prompt at the first gesture, so it hears
-  /// no hold.
+  /// The viewer and the node that take a hold of the space bar: the first hold node that acts.
   pub fn hold_node(&self) -> Option<(String, String)> {
+    let mut held = self.acting(|shape| matches!(shape, Shape::Hold { inert: false, .. }));
+    held.next().map(|(viewer, node)| (viewer.to_owned(), node.id.clone()))
+  }
+
+  /// Each command node that acts, with its viewer, which a slash offers: of a name that two take,
+  /// the first.
+  pub fn view_commands(&self) -> impl Iterator<Item = (&str, &Node)> {
+    self.acting(|shape| matches!(shape, Shape::Command { inert: false, .. }))
+  }
+
+  /// A message that names the command of a view by a slash, as a submit of the text after its
+  /// name to that node alone: whether a command took it. A word of python and a command of the
+  /// client name no command of a view.
+  pub fn commanded(&mut self, text: &str) -> bool {
+    let Some(rest) = text.strip_prefix('/').filter(|_| !self.draft.python) else { return false };
+    let (name, value) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
+    if self.commands.iter().any(|one| one.name == name) {
+      return false;
+    }
+    let named = |(_, node): &(&str, &Node)| matches!(&node.shape, Shape::Command { name: one, .. } if one == name);
+    let Some((viewer, node)) = self.view_commands().find(named) else { return false };
+    let (viewer, node) = (viewer.to_owned(), node.id.clone());
+    let value = Some(value.trim().to_owned());
+    self.gesture(ViewEvent { viewer, node, kind: Gesture::Submit, value });
+    true
+  }
+
+  /// Each node that `wanted` takes, with its viewer, in a view that acts: a window part of this
+  /// machine first, then a view that a skill serves to the life of the target. A view that a word
+  /// draws answers its prompt at the first gesture, so it hears no hold and no command.
+  fn acting(&self, wanted: impl Fn(&Shape) -> bool) -> impl Iterator<Item = (&str, &Node)> {
     let target = self.target_life();
     let parts = self.views.iter().filter(|one| one.origin == Origin::Here);
-    let served = |one: &&View| target.is_some_and(|(at, life)| one.serves(at, life));
-    parts
-      .chain(self.views.iter().filter(served))
-      .filter_map(|view| Some((view, view.tree.as_ref()?)))
-      .find_map(|(view, tree)| {
-        let mut found = None;
-        each(tree, &mut |node| {
-          if found.is_none() && matches!(node.shape, Shape::Hold { inert: false, .. }) {
-            found = Some((view.viewer.clone(), node.id.clone()));
-          }
-        });
-        found
-      })
+    let served = move |one: &&View| target.is_some_and(|(at, life)| one.serves(at, life));
+    let views = parts.chain(self.views.iter().filter(served));
+    let trees = views.filter_map(|view| Some((view.viewer.as_str(), view.tree.as_ref()?)));
+    trees.flat_map(move |(viewer, tree)| {
+      let mut found = Vec::new();
+      each(tree, &mut |node| {
+        if wanted(&node.shape) {
+          found.push((viewer, node));
+        }
+      });
+      found
+    })
   }
 
   /// The control that the keys reach, while they reach one that still shows.
@@ -353,7 +380,7 @@ impl Client {
 }
 
 /// Each node of a tree, in the order that it draws.
-fn each(node: &Node, visit: &mut impl FnMut(&Node)) {
+fn each<'a>(node: &'a Node, visit: &mut impl FnMut(&'a Node)) {
   visit(node);
   let nodes: Vec<&Node> = match &node.shape {
     Shape::Box { children: nodes, .. } | Shape::List { items: nodes } => nodes.iter().collect(),

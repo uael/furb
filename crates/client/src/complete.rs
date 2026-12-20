@@ -13,7 +13,7 @@ use std::{
 
 use furb_wire::{
   card::Skill,
-  protocol::{Answer, Files, Verb},
+  protocol::{Answer, Files, Node, Shape, Verb},
 };
 
 use crate::{Aim, Asked, Client, Matched, pathed, ranked};
@@ -31,6 +31,8 @@ pub enum Completes {
 pub enum Kind {
   Command,
   Skill,
+  /// A command that a view of a kit gives with a node `command`.
+  Kit,
   File,
   /// An emoji, by its short code, whose character the row says.
   Emoji,
@@ -155,7 +157,7 @@ impl Client {
     let end = (start + completion.word.chars().count()).min(chars.len());
     let (named, command) = match offer.kind {
       Kind::Command => (String::new(), Some(offer.name)),
-      Kind::Skill => (format!("/{} ", offer.name), None),
+      Kind::Skill | Kind::Kit => (format!("/{} ", offer.name), None),
       Kind::File => {
         let path = format!("{}{}", self.looked(&completion.word).named, offer.name);
         (format!("{} ", Self::mention(&path)), None)
@@ -326,20 +328,30 @@ impl Client {
     }
   }
 
-  /// What a slash offers, by name: the commands of the client, and each skill of the life of the
-  /// target whose name no command takes.
+  /// What a slash offers, by name: the commands of the client, then each command of a view and
+  /// each skill of the life of the target, of a name that no earlier one takes.
   fn offers(&self) -> Vec<Offer> {
     let at = self.target().machine();
     let key = self.lived().0;
     let skills = self.machines.get(at).and_then(|told| told.skills.get(&key));
-    let free = |one: &&Skill| !self.commands.iter().any(|command| command.name == one.name);
     let skill = |one: &Skill| Offer {
       name: one.name.clone(),
       says: one.description.clone(),
       kind: Kind::Skill,
     };
-    let skills = skills.into_iter().flatten().filter(free).map(skill);
-    let mut offers: Vec<Offer> = self.commands.iter().cloned().chain(skills).collect();
+    let kit = |(_, node): (&str, &Node)| match &node.shape {
+      Shape::Command { name, says, .. } => {
+        Some(Offer { name: name.clone(), says: says.clone(), kind: Kind::Kit })
+      }
+      _ => None,
+    };
+    let kits = self.view_commands().filter_map(kit);
+    let mut offers: Vec<Offer> = self.commands.clone();
+    for offer in kits.chain(skills.into_iter().flatten().map(skill)) {
+      if !offers.iter().any(|one| one.name == offer.name) {
+        offers.push(offer);
+      }
+    }
     offers.sort_by(|one, other| one.name.cmp(&other.name));
     offers
   }

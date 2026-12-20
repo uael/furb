@@ -204,6 +204,10 @@ fn every_node() -> Node {
         ),
         node("b", Shape::Button { label: "go".to_owned(), inert: false }),
         node("h", Shape::Hold { label: "talk".to_owned(), inert: false }),
+        node(
+          "c",
+          Shape::Command { name: "voice".to_owned(), says: "talks".to_owned(), inert: false },
+        ),
         node("p", Shape::Progress { done: Some(0.5) }),
         node("spin", Shape::Progress { done: None }),
         node("co", Shape::Code { text: "x = 1".to_owned(), language: Some("python".to_owned()) }),
@@ -554,6 +558,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "20195e3f6575657a0f9101a562ceff1c2f7ad6621d2e9c5af878107a729db425",
   "384b1d4cc9874a51d9bcd62ce6ae54557f94c9e7bef3179b374e0d336b3b8286",
   "093b5e0c6ddeb652653e4d3c29598ac1dbce331a2e9d4e4db4471c34ac12ea7f",
+  "08a766cf8e9b21e6ca4c0aea2d26ce50909f220b021f7e996e960d957fae9758",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,

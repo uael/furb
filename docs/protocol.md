@@ -642,7 +642,8 @@ are versioned with the protocol, and `@uael/furb/protocol` gives them to TypeScr
   version. The skill says it, and only the window of that viewer gets it.
 - `view.event {viewer, node, kind, value}`: a person pressed, changed or submitted a node, by its `id`, with the value
   of an input; or held the space bar for a `hold` node (`hold`), let it go (`release`), or pressed Escape while he held
-  it (`cancel`). The window says it, and the skill of the view hears it. It is an act, so a window that reads is refused
+  it (`cancel`); or sent a message `/<name> <text>` that names a `command` node (`submit`, with the text as its value),
+  which goes to no session. The window says it, and the skill of the view hears it. It is an act, so a window that reads is refused
   it with `role`.
 - `view.effect {viewer, effect}`: the skill asks the one window of the view to open a URL, to set the draft, or to show a
   notice; or, during a hold of its `hold` node, gives the level of the microphone (`level`, from 0 to 100) and the
@@ -656,8 +657,8 @@ the other kind is refused with `speaker`, and a frame of a viewer that the peer 
 
 Each node has an `id`, and its `node` names one of a closed set: `box` (a row or a column, with a gap and a border),
 `text` (runs, each in a tone), `list`, `table`, `input`, `button`, `hold` (a label, and the hold of the space bar while
-the view shows, in the place of the speech of the window; a tap still types a space), `progress`, `code`, `diff` and
-`markdown`. A window that reads gets each tree with its `input`, `button` and `hold` nodes `inert`: it draws them and
-takes no gesture. The set and
-the fields of each node only grow within a major: `cargo xtask contract` reads them from
+the view shows, in the place of the speech of the window; a tap still types a space), `command` (a name and what it
+does, which a slash at the start of a message offers; it draws nothing), `progress`, `code`, `diff` and `markdown`. A
+window that reads gets each tree with its `input`, `button`, `hold` and `command` nodes `inert`: it draws them and
+takes no gesture. The set and the fields of each node only grow within a major: `cargo xtask contract` reads them from
 crates/host/protocol.schema.json, and a node or a field that goes is a break.
