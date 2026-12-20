@@ -1069,6 +1069,25 @@ fn a_write_of_the_life_in_the_folder_of_a_skill_that_a_config_turns_on_reloads_i
 }
 
 #[test]
+fn a_stand_after_a_reload_enables_no_former_word_of_a_kit_that_the_life_runs() {
+  let at = place("stand-reload");
+  fs::write(at.join("note.txt"), "noted\n").unwrap();
+  let root = at.join(".furb").join("skills").join("note");
+  folder(&root, &skill("note", &[("word", "note.py"), ("life", "note()")]), NOTE);
+  config(&at.join(".furb").join("config.json"), r#"{"skills": {"note": "skills/note"}}"#);
+  let mut engine = lived(&at, vec![load("note", &root).unwrap()]);
+  let newer = "def note(on=\"\"):\n  return read(\"other.txt\", on=on)\n";
+  let file = root.join("note.py").display().to_string();
+  engine.write(&Text::new(file, newer), verbs::Write { on: Some("chain1".to_owned()) }).unwrap();
+  engine.stand(verbs::Stand { on: Some("chain1".to_owned()) }).unwrap();
+  assert_eq!(
+    enables(&at),
+    [NOTE.to_owned(), newer.trim_end().to_owned()],
+    "the word that the host gave at the boot does not come back"
+  );
+}
+
+#[test]
 fn the_local_config_of_a_project_comes_after_its_config_and_wins_for_a_name() {
   let at = place("local");
   let places = Places { config: at.join("user"), home: None };

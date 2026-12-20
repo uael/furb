@@ -30,6 +30,7 @@ use base16ct::lower;
 use std::{
   env, fs,
   io::{self, ErrorKind},
+  mem,
   ops::Range,
   path::{Path, PathBuf},
 };
@@ -1037,7 +1038,7 @@ pub(crate) fn telling(
   let births = record.unwrap_or_default().iter().filter_map(Fact::of_entry);
   let births = births.filter(|a| a.kind() == "chain" && a.question()).map(|a| a.about().to_owned());
   let heard = ["chain", "stand", "rung", "write", JUMPED, ENABLE, TEACH, config::CONFIGURED];
-  let offered = Offered { given, places, births: births.collect() };
+  let mut offered = Offered { given, places, births: births.collect() };
   hearing(&heard, move |mut co| async move {
     co.keeps(Told { refused, apart, ..Told::default() })?;
     loop {
@@ -1052,8 +1053,9 @@ pub(crate) fn telling(
   })
 }
 
-/// What the host gives the ear of the kits: the kits that it turns on, the places of the life,
-/// and each chain whose birth the entries that the life boots on hold.
+/// What the host gives the ear of the kits: the kits that it turns on, which the first stand that
+/// the life answers takes, the places of the life, and each chain whose birth the entries that the
+/// life boots on hold.
 struct Offered {
   given: Vec<Skill>,
   places: Places,
@@ -1063,7 +1065,7 @@ struct Offered {
 impl Offered {
   /// One fact that the ear heard: what it changes of what the ear keeps, and each kit that it
   /// plays.
-  async fn step(&self, co: &mut Co, held: &mut Told, a: &Fact) -> Result<(), Fault> {
+  async fn step(&mut self, co: &mut Co, held: &mut Told, a: &Fact) -> Result<(), Fault> {
     let Self { given, places, births } = self;
     let new = match a.kind() {
       "chain" if a.question() => {
@@ -1145,13 +1147,13 @@ impl Told {
   /// The first stand that this life answers, which sets up the root of a new record when the
   /// standing names a doctrine: the ear says the fact teach, with the count of the enables that
   /// follow it, then each enable, and it plays the setup once it heard them, as the journal of a
-  /// later life says them again. Else it gives each kit of the host that the life does not
-  /// run.
+  /// later life says them again. Else it gives each kit of the host that the life does not run
+  /// with that word. A later stand gives nothing, so a reload of this life stays.
   async fn stood(
     &mut self,
     co: &mut Co,
     a: &Fact,
-    given: &[Skill],
+    given: &mut Vec<Skill>,
   ) -> Result<Option<Vec<Skill>>, Fault> {
     let Self { refused, enabled, chains, teach, taught, .. } = self;
     // A life born on a checkpoint holds the teach and the enables of its root in the turns that
@@ -1174,7 +1176,10 @@ impl Told {
       tell(co, refused);
     }
     refused.clear();
-    let new: Vec<Skill> = given.iter().filter(|one| !enabled.contains(one)).cloned().collect();
+    // The kits of the host hold the words of its boot: a later stand that gave them again would
+    // play a word that a reload of this life replaced.
+    let given = mem::take(given);
+    let new: Vec<Skill> = given.into_iter().filter(|one| !enabled.contains(one)).collect();
     if !*taught
       && teach.is_none()
       && let Some((actor, path)) = doctrine(co).await?
