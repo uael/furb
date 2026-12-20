@@ -1218,6 +1218,69 @@ async fn a_thread_before_a_jump_reads_the_context_of_the_chain_that_answers_afte
   while events.next().await.is_some() {}
 }
 
+/// An answer of the fake model that reads 33 tokens, 20 of them from its cache, and costs
+/// `dollars`.
+fn costing(dollars: f64) -> Answer {
+  Answer(Arc::new(move |_, _| {
+    let usage = Object::tuple([
+      Object::int(33),
+      Object::int(12),
+      Object::int(20),
+      Object::int(0),
+      Object::float(dollars),
+    ]);
+    let turn = Object::tuple([
+      Object::string("assistant"),
+      Object::string("close(None)"),
+      usage,
+      Object::none(),
+    ]);
+    Box::pin(future::ready(Ok(turn)))
+  }))
+}
+
+/// The dollars of the context of a thread, and whether it knows what its last answer read.
+async fn spent(life: &LifeHandle, thread: &str) -> Option<(f64, bool)> {
+  let reach = Reach { before: None, limit: 1 };
+  let at = None;
+  let Ok(Reply::Page(page)) =
+    life.send(Command::Thread { thread: thread.to_owned(), reach, at }).await
+  else {
+    panic!("a page of the thread")
+  };
+  page.context.map(|one| (one.dollars, one.read.is_some()))
+}
+
+#[tokio::test]
+async fn the_context_of_a_chain_counts_each_answer_once_across_a_crossing() {
+  let at = place("crossing-spend");
+  let asked = || Command::Prompt {
+    shape: "None".to_owned(),
+    message: "Read the file.".to_owned(),
+    to: None,
+    on: None,
+  };
+  let cents =
+    |spent: Option<(f64, bool)>| spent.map(|(dollars, read)| ((dollars * 100.0).round(), read));
+  let first = Life::spawn(Opening { answer: Some(costing(0.01)), ..kept(&at) }).unwrap();
+  let mut events = Box::pin(first.events(0));
+  let before = made(&first, asked()).await;
+  until(&mut events, done(&before)).await;
+  assert_eq!(cents(spent(&first, &before).await), Some((1.0, true)));
+  assert!(matches!(first.send(Command::End).await, Ok(Reply::Done)));
+  while events.next().await.is_some() {}
+  crossed(kept(&at)).await;
+  let life = Life::spawn(Opening { answer: Some(costing(0.12)), ..kept(&at) }).unwrap();
+  let mut events = Box::pin(life.events(0));
+  assert!(life.send(Command::Standing).await.is_ok());
+  assert_eq!(cents(spent(&life, &before).await), Some((1.0, true)), "the crossing keeps the spend");
+  let after = made(&life, asked()).await;
+  until(&mut events, done(&after)).await;
+  assert_eq!(cents(spent(&life, &after).await), Some((13.0, true)), "each answer counts once");
+  assert!(matches!(life.send(Command::End).await, Ok(Reply::Done)));
+  while events.next().await.is_some() {}
+}
+
 #[tokio::test]
 async fn a_life_across_a_crossing_tells_the_acts_of_its_history_each_at_the_place_of_its_fact() {
   let at = place("history");

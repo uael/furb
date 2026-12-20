@@ -719,6 +719,7 @@ impl Life {
   /// log tells whole.
   fn opened(&mut self, told: Vec<Event>, born: bool, progress: &Progress) {
     self.kept.births.clear();
+    self.kept.held.born(born);
     let start = self.kept.log.len();
     let (mut opening, of) = (born, told.len() as u64);
     (progress.0)(Stage::Log, 0, of);

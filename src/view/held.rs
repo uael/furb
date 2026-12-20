@@ -13,7 +13,7 @@ use serde_json::Value;
 use crate::engine::OPERATOR;
 
 use furb_wire::{
-  act::{Act, Kind, Name, Phase},
+  act::{Act, Kind, Name, Phase, Spend},
   desk::Desk,
   ladder::Rung,
   state::State,
@@ -55,6 +55,10 @@ pub struct Held {
   /// that told the link, so a page of an earlier moment does not follow a later jump.
   #[serde(default)]
   restored: HashMap<String, (u64, String)>,
+  /// The spend of each act as the life held it when it was last born on a carry: the fold of that
+  /// life counts only the answers after its birth, so each act that it tells goes on from this one.
+  #[serde(default)]
+  carried: HashMap<Name, Spend>,
 }
 
 impl<'a> Lookup<'a> for &'a Held {
@@ -123,6 +127,17 @@ impl Held {
     self.took(act.clone());
   }
 
+  /// A life opens: born on a carry, its fold counts only the answers after its birth, so the spend
+  /// of each act that it held goes on; replayed whole, its fold counts each answer of its record.
+  pub fn born(&mut self, carry: bool) {
+    self.carried = if carry {
+      let spent = |act: &Arc<Act>| Some((Arc::clone(&act.id), act.spend.clone()?));
+      self.acts.iter().filter_map(spent).collect()
+    } else {
+      HashMap::new()
+    };
+  }
+
   /// An act of the life heard as a host tells it, which the life gives up or shares with it: the
   /// fold of a record tells some hundred thousand of them, each with its words and its value, so it
   /// takes no copy of each. It gives back the act of the same id that it held before.
@@ -131,9 +146,16 @@ impl Held {
   /// carries again, from its start, with the maker `journal` or the operator in place of the
   /// maker that the record holds, at the place of the birth: the act keeps who made it, where it
   /// began and ended, and a done act takes no state that is not done. [`Held::shared`] gives the
-  /// act as it holds it.
+  /// act as it holds it. Its spend goes on from the spend that it had at that birth, as
+  /// [`Held::born`] says.
   pub fn took(&mut self, act: impl Into<Arc<Act>>) -> Option<Arc<Act>> {
     let mut act = act.into();
+    if let Some(before) = self.carried.get(&*act.id) {
+      let spend = before.then(act.spend.as_ref());
+      if act.spend.as_ref() != Some(&spend) {
+        Arc::make_mut(&mut act).spend = Some(spend);
+      }
+    }
     let known = self.at.get(&*act.id).and_then(|at| Some((*at, self.acts.get_mut(*at)?)));
     let (at, before) = if let Some((at, was)) = known {
       if was.done() && !act.done() {

@@ -307,6 +307,20 @@ impl Spend {
     spend
   }
 
+  /// What these answers cost, then the answers of `later` after them: the fold of a life born on a
+  /// carry counts only the answers after its birth, so its spend goes on from the spend before it.
+  #[must_use]
+  pub fn then(&self, later: Option<&Self>) -> Self {
+    let Some(later) = later.filter(|one| one.answers > 0) else { return self.clone() };
+    Self {
+      dollars: self.dollars + later.dollars,
+      answers: self.answers + later.answers,
+      actor: later.actor.clone(),
+      account: later.account.clone(),
+      read: later.read.or(self.read),
+    }
+  }
+
   /// One more answer. An answer whose stream ended before it told its usage reads 0 tokens, so
   /// it keeps the read of the answer before it: each request reads its system prompt at least.
   pub fn add(&mut self, answer: &Answer) {
