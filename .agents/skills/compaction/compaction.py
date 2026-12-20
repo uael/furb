@@ -164,72 +164,101 @@ def clear(on: str = "") -> Act[str]:
   return supersede(lambda _: [], on)
 
 
+class Compacting:
+  def __init__(self, id: str) -> None:
+    self.id, self.pending, self.timer, self.last, self.jumping = id, "", "", "", ""
+    self.seen: set = set()
+    self.refused, self.waited, self.big, self.floor = False, False, False, 0.0
+    self.chose: tuple | None = None
+
+  def here(self) -> str:
+    return scope(self.id)
+
+  def consult(self) -> str:
+    here = self.here()
+    self.seen = {fact[1] for fact in transcript(here) if question(fact)}
+    return str(choice(on=here))
+
+  def picking(self, got: object, asked: str) -> tuple:
+    match got:
+      case ([*listed], str() as summary):
+        ids, after = [i for i in listed if isinstance(i, str) and scope(i)], set(self.seen)
+
+        def keep(acts: list) -> list:
+          return take(*ids, *[a[1] for a in acts if a[1] not in after and not under(a[1], asked)])(acts)
+
+        return [keep, latest()], summary
+    return None, ""
+
+  def due(self) -> bool:
+    match peek(self.last):
+      case (_, _, (int() as tokens, *_), _) if tokens >= IDLE_TOKENS and not self.refused:
+        here = self.here()
+        return not any(not over(x[1]) for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:])
+    return False
+
+  def arm(self, reply: str) -> None:
+    old, here = self.timer, self.here()
+    self.last, self.timer = reply, str(wait(IDLE, here, on=here)) if reply else ""
+    if old and not over(old):
+      cancel(old)
+
+  def shrink(self) -> None:
+    here = self.here()
+    if self.chose:
+      compact(self.chose[0], summary=self.chose[1].strip(), on=here)
+    self.arm("")
+    self.pending, self.chose, self.jumping, self.waited, self.big = "", None, here, False, False
+
+  def measured(self, about: str) -> None:
+    share = filled(about) or 0
+    if self.jumping and get(about)[3] != self.jumping:
+      self.jumping, self.floor = "", share + AGAIN
+    if not self.jumping and share > max(SHARE, self.floor):
+      self.pending = self.consult()
+
+  def sized(self, news: tuple) -> None:
+    match news:
+      case ("done", about, _, (_, _, (int() as size, *_), _)) if (
+        question(("reply", about)) and scope(about) == self.here()
+      ):
+        self.big = size >= IDLE_TOKENS
+        if self.big and self.last != about and not self.refused:
+          self.arm(about)
+
+  def heard(self, news: tuple) -> tuple | None:
+    here = self.here()
+    mine = question(("reply", news[1])) and scope(news[1]) == here
+    match news:
+      case ("done", about, _, Refused() as why) if about == self.pending:
+        self.pending, self.refused = "", True
+        return told(self.id, "kept the chain as it is", why=why)
+      case ("done", about, _, value) if about == self.pending:
+        self.chose = self.picking(value, about)
+        if self.waited:
+          self.shrink()
+      case ("done", about, *_) if about == self.timer and self.chose and self.due():
+        self.shrink()
+      case ("done", about, *_) if about == self.timer and self.due():
+        self.waited, self.pending = True, self.pending or self.consult()
+      case ("done", about, *_) if mine and not (self.pending or self.chose or self.refused):
+        self.measured(about)
+      case ("reply", *_) if mine and self.chose:
+        self.shrink()
+      case ("reply", about, *_) if mine and self.big and not self.refused:
+        self.arm(about)
+    return None
+
+
 def compacted(on: str = "") -> Act:
   def ear(id):
     yield "started", id
-    pending, seen, refused, jumping, floor, timer, last, waited, big = "", set(), False, "", 0.0, "", "", False, False
-    chose: tuple | None = None
-
-    def consult() -> str:
-      nonlocal seen
-      seen = {fact[1] for fact in transcript(here) if question(fact)}
-      return str(choice(on=here))
-
-    def keeping(ids: list[str], after: set, asked: str) -> Filter:
-      return lambda acts: take(*ids, *[a[1] for a in acts if a[1] not in after and not under(a[1], asked)])(acts)
-
-    def picking(got: object, asked: str) -> tuple:
-      match got:
-        case ([*listed], str() as summary):
-          return [keeping([i for i in listed if isinstance(i, str) and scope(i)], set(seen), asked), latest()], summary
-      return None, ""
-
-    def due() -> bool:
-      match peek(last):
-        case (_, _, (int() as tokens, *_), _) if tokens >= IDLE_TOKENS and not refused:
-          return not any(not over(x[1]) for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:])
-      return False
-
-    def arm(reply: str) -> None:
-      nonlocal timer, last
-      old, last, timer = timer, reply, str(wait(IDLE, here, on=here)) if reply else ""
-      old and not over(old) and cancel(old)
-
-    def shrink() -> None:
-      nonlocal pending, chose, jumping, waited, big
-      chose and compact(chose[0], summary=chose[1].strip(), on=here)
-      arm("")
-      pending, chose, jumping, waited, big = "", None, here, False, False
-
+    state = Compacting(id)
     while True:
-      news = yield {id, (here := scope(id))} | {x for x in (pending, timer) if x}
-      match news:
-        case ("done", about, _, (_, _, (int() as size, *_), _)) if question(("reply", about)) and scope(about) == here:
-          big = size >= IDLE_TOKENS
-          big and last != about and not refused and arm(about)
-      match news:
-        case ("done", about, _, Refused() as why) if about == pending:
-          pending, refused = "", True
-          yield told(id, "kept the chain as it is", why=why)
-        case ("done", about, _, value) if about == pending:
-          chose = picking(value, about)
-          waited and shrink()
-        case ("done", about, *_) if about == timer and chose and due():
-          shrink()
-        case ("done", about, *_) if about == timer and due():
-          waited, pending = True, pending or consult()
-        case ("done", about, *_) if (
-          question(("reply", about)) and scope(about) == here and not (pending or chose or refused)
-        ):
-          share = filled(about) or 0
-          if jumping and get(about)[3] != jumping:
-            jumping, floor = "", share + AGAIN
-          if not jumping and share > max(SHARE, floor):
-            pending = consult()
-        case ("reply", about, *_) if question(("reply", about)) and scope(about) == here and chose:
-          shrink()
-        case ("reply", about, *_) if question(("reply", about)) and scope(about) == here and big and not refused:
-          arm(about)
+      news = yield {id, state.here()} | {x for x in (state.pending, state.timer) if x}
+      state.sized(news)
+      if said := state.heard(news):
+        yield said
 
   return act("compacted", on, controlled(ear))
 
