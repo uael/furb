@@ -451,6 +451,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           held[name] = thread(maker)
         elif kind == "done":
           held.pop(name, 0)
+          awaited.pop(name, None)
         if scope(name) != id:
           continue
         if kind in ("ready", "done"):
@@ -527,8 +528,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             get(r[4])[0] == "wait" or did[rid].add("wants")
         elif kind == "done":
           running.discard(name)
-          for fold in (awaited, did):
-            fold.pop(name, None)
+          did.pop(name, None)
         if running:
           continue
         if leaps and not any(waiting.values()):

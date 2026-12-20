@@ -1415,6 +1415,18 @@ async def test_the_advance_binds_each_act_that_a_word_of_the_chain_awaits() -> N
   (first,), (second,) = steps(log, one), steps(log, two)
   told = paragraphs(engine.turns(on=root))
   assert f"#{first} advance on {one}" in told and f"#{second} advance on {two}\n{second}_waits = [{waited!r}]" in told
+  _, log, root = born("x = bash('slow', on=chain('two'))\nawait x\nclose(1)", "close(2)", auto=False)
+  one = engine.prompt(int, "count", on=root)
+  await settle()
+  waited = said(log, "bash")[0][1]
+  assert engine.scope(waited) != root, "the awaited act stands on another chain"
+  world_says("done", waited, engine.Exit(0, engine.Text("o"), engine.Text("e")))
+  assert await one == 1
+  two = engine.prompt(int, "tally", on=root)
+  assert await two == 2
+  (second,) = steps(log, two)
+  told = paragraphs(engine.turns(on=root))
+  assert f"#{second} advance on {two}" in told, "an act of another chain that is over binds no waits"
 
 
 async def test_the_chain_asks_a_message_at_once_while_an_act_of_a_word_runs() -> None:
