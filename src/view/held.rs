@@ -188,6 +188,12 @@ impl Held {
     })
   }
 
+  /// The actor of the last standing that is done, with the place where it began.
+  pub(super) fn standing(&self) -> Option<(u64, &str)> {
+    let stand = self.acts.get(self.stood?)?;
+    Some((stand.began, stand.value()?.get(2)?.as_str()?))
+  }
+
   /// The act of an id as the last event of it told it.
   pub fn shared(&self, id: &str) -> Option<&Arc<Act>> {
     self.at.get(id).and_then(|at| self.acts.get(*at))

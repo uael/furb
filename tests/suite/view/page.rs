@@ -866,6 +866,31 @@ fn a_page_gives_the_context_of_its_chain_at_its_last_answer_with_the_window_of_i
 }
 
 #[test]
+fn a_page_measures_the_read_of_the_last_answer_against_the_window_of_the_actor_that_comes_next() {
+  // A stand moved the chain to a model of a larger window after its last answer: until that model
+  // answers, the read of the answer stands against the window of the model that reads the chain
+  // next.
+  let small =
+    json!([["claude-cli:opus", ["high"], 200_000], ["claude-cli:fable", ["high"], 1_000_000]]);
+  let mut facts = vec![
+    json!(["stand", "stand1", "operator", "chain1"]),
+    json!(["done", "stand1", "journal", [small, "/tmp", "claude-cli:opus/high"]]),
+  ];
+  facts.extend(thread());
+  facts.extend([
+    json!(["reply", "reply1", "rung2", "chain1", "claude-cli:opus/high"]),
+    json!(["done", "reply1", "journal", ["assistant", "x", [124_000, 30, 98_000, 8_400, 0.5], []]]),
+    json!(["stand", "stand2", "operator", "chain1"]),
+    json!(["done", "stand2", "journal", [small, "/tmp", "claude-cli:fable/high"]]),
+  ]);
+  let mut streams = Streamed::default();
+  let held = held(facts, &mut streams);
+  let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
+  let read = Some(Read { tokens: 124_000, cached: 98_000, written: 8_400 });
+  assert_eq!(page.context, Some(Context { read, window: Some(1_000_000), dollars: 0.5 }));
+}
+
+#[test]
 fn a_page_gives_the_read_of_the_chain_that_its_chain_jumped_to_and_the_dollars_of_both() {
   let roster = json!([["claude-cli:opus", ["low", "high"], 200_000], ["operator", ["uael"], 0]]);
   let mut facts = vec![

@@ -374,9 +374,26 @@ impl<'a> Reader<'a> {
     let landed = line.last().and_then(spend);
     Some(Context {
       read: landed.and_then(|one| one.read),
-      window: self.held.window(actor),
+      window: self.held.window(self.next_actor(&line).unwrap_or(actor)),
       dollars: line.iter().filter_map(spend).map(|one| one.dollars).sum(),
     })
+  }
+
+  /// The actor that a chain asks next: the actor of its last rung that waits for a model, or the
+  /// actor of the last standing when that came later, since a stand gives each chain its actor.
+  fn next_actor(self, line: &[String]) -> Option<&'a str> {
+    let model = |act: &&'a Act| act.kind == Kind::Rung && matches!(act.maker, Maker::Model { .. });
+    let rung = line
+      .iter()
+      .flat_map(|chain| self.held.on_chain(chain))
+      .filter(model)
+      .filter_map(|act| Some((act.began, act.words.get(2)?.as_str()?)))
+      .max_by_key(|(began, _)| *began);
+    [rung, self.held.standing()]
+      .into_iter()
+      .flatten()
+      .max_by_key(|(began, _)| *began)
+      .map(|one| one.1)
   }
 
   /// The chain and each chain that it jumped to, in order: the chain that its last jump made, and
