@@ -6,7 +6,10 @@ use std::{
   time::{Duration, Instant},
 };
 
-use furb::view::{self, Block, Exchange, Line, Maker, Mark, Standing, Work};
+use furb::{
+  skill::Places,
+  view::{self, Block, Exchange, Line, Maker, Mark, Standing, Work},
+};
 use furb_client::{Link, Opened, Thread, Told};
 use furb_host::protocol::Card;
 use jiff::tz::TimeZone;
@@ -32,6 +35,7 @@ fn options() -> Options {
     reloaded: false,
     tailnet: None,
     listen: None,
+    places: Places { config: PathBuf::from("/furb/config"), home: None },
   }
 }
 

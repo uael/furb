@@ -11,7 +11,7 @@ use std::{
   time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use furb::life::Opening;
+use furb::{life::Opening, skill::Places};
 use furb_host::{
   STALL, STARTING, Settings,
   protocol::{Frame as Said, Hello, Kind, PROTOCOL, Request, Verb},
@@ -72,6 +72,7 @@ pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
     reloaded: true,
     tailnet: None,
     listen: Some(yard.join("no-speech")),
+    places: Places { config: yard.join("config"), home: None },
     ..options
   };
   open(&app, vec![machine], options);

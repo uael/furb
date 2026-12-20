@@ -245,6 +245,13 @@ What the notes are for.
 - `furb-acts` names the kinds of the acts that the process answers, separated by spaces, as `notes_add notes_drop`.
   The life takes each act of these kinds, says that it started, and gives it to the process, which closes it. It can be
   absent.
+- `furb-window` is the file of the window part of the kit, relative to the folder, a program that runs as
+  `furb-process` says. Each window starts it as it opens, on the machine of the window, for each kit that the configs
+  of that machine and of the project of the window turn on by its folder, and ends it as it ends. The window speaks the
+  frames of a view to it on its stdin and its stdout, as [the protocol](protocol.md#views) says: the view stands in the
+  footer, follows the window and no life, and its hold node takes the hold of the space bar before a view of a life. No
+  record keeps these frames, and what the part reaches, as the microphone, is the one of the machine of the operator.
+  A part that ends tells the operator once, with the last lines of its stderr. It can be absent.
 - `furb-config` is the JSON file of the keys that the kit adds to the configs, relative to the folder, as
   [the schema](config.md#the-schema) says. `/config` shows them under the name of the kit, and its word reads
   them as `json.loads(read("settings://<name>", HIDDEN).content)`. It can be absent.
@@ -272,6 +279,20 @@ await skill.closed;
 
 The life gives the acts that wait for the kit as soon as it attaches, so a kit gives its answers to `attach`, which
 makes them from the welcome of the life, as its folders, before it attaches. `answers` adds or removes one later.
+
+`Part` of the same client, and of `furb.skill` in Python, gives the window part what it needs: it waits for the
+mount of its view, draws its tree, hears each gesture of the operator and asks the window for an effect.
+
+```typescript
+import { Part } from "@uael/furb/skill";
+
+const part = await Part.attach();
+await part.draw({ id: "bar", node: "hold", label: "Dictate", inert: false });
+part.heard((event) => {
+  if (event.kind === "release") void part.effect({ effect: "spoken", text: "hello", done: true });
+});
+await part.closed;
+```
 
 The module `furb.skill` gives a process of Python the same calls, on asyncio, and `furb.protocol` the types of the
 protocol:

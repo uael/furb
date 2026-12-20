@@ -297,3 +297,61 @@ fn a_view_that_binds_the_bar_takes_its_hold_and_writes_its_text_at_the_caret() {
   typed(&app, "please open the kit.");
   assert!(!app.text().contains("read the"), "{}", app.text());
 }
+
+/// The manifest of a kit whose window part is the script `part.sh` of its folder.
+const MANIFEST: &str = "---\nname: dictation\ndescription: Writes the voice of the operator.\nmetadata:\n  furb-window: part.sh\n---\nThe voice of the operator.\n";
+
+/// A window part that serves one hold node, `bar`, at the mount of its view, then says a text of
+/// the hold at its hold and its done text at its release, and a notice when he cancels it.
+const PART: &str = r#"#!/bin/sh
+n=0
+say() { n=$((n+1)); echo "{\"id\":$n,\"verb\":\"view.effect\",\"viewer\":\"$viewer\",\"effect\":$1}"; }
+while read -r line; do
+  case $line in
+    *'"frame":"view.mount"'*)
+      viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
+      n=$((n+1))
+      echo "{\"id\":$n,\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"footer\"},\"version\":1,\"tree\":{\"id\":\"bar\",\"node\":\"hold\",\"label\":\"Dictate\",\"inert\":false}}" ;;
+    *'"kind":"hold"'*) say '{"effect":"spoken","text":"open the","done":false}' ;;
+    *'"kind":"release"'*) say '{"effect":"spoken","text":"open the kit.","done":true}' ;;
+    *'"kind":"cancel"'*) say '{"effect":"notice","text":"The hold was cancelled."}' ;;
+  esac
+done
+"#;
+
+#[test]
+fn the_window_part_of_a_kit_of_this_machine_takes_the_hold_of_the_bar_and_writes_its_text_at_the_caret()
+ {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  daemon.served();
+  let kit = daemon.file("dictation");
+  fs::create_dir_all(&kit).unwrap();
+  fs::write(kit.join("SKILL.md"), MANIFEST).unwrap();
+  let part = kit.join("part.sh");
+  fs::write(&part, PART).unwrap();
+  fs::set_permissions(&part, fs::Permissions::from_mode(0o755)).unwrap();
+  let config = daemon.file("furb-try").join(".furb");
+  fs::create_dir_all(&config).unwrap();
+  let skills = format!(r#"{{"skills":{{"dictation":"{}"}}}}"#, kit.display());
+  fs::write(config.join("config.json"), skills).unwrap();
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  // The window starts the part as it opens, before any session, and draws the view that it serves.
+  shows(&app, "Dictate");
+  app.paste("please");
+  // The part takes the hold, and its text stands above the input until it is done.
+  hold(&app);
+  shows(&app, "● Listening ");
+  shows(&app, "open the");
+  typed(&app, "please");
+  // The end of the repeats releases the bar, and the done text goes in at the caret.
+  app.advance(Duration::from_millis(400));
+  typed(&app, "please open the kit.");
+  // Escape while the bar is held cancels the hold, and the input stands as before it.
+  app.advance(Duration::from_millis(400));
+  hold(&app);
+  shows(&app, "open the");
+  escape(&app);
+  shows(&app, "The hold was cancelled.");
+  typed(&app, "please open the kit.");
+}

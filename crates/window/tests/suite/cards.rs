@@ -4,6 +4,7 @@
 
 use std::{fs, path::Path, time::Duration};
 
+use furb::skill::Places;
 use furb_host::protocol::Verb;
 use furb_window::{Options, System, open};
 use jiff::tz::TimeZone;
@@ -35,6 +36,8 @@ pub(crate) fn options(kept: &Path) -> Options {
   let listen = home.as_ref().map(|one| one.join("no-speech"));
   Options {
     folder: home.clone().unwrap_or_default().join("furb-try"),
+    // No test reads the configs of the operator, which would start the window parts of his kits.
+    places: Places { config: home.clone().unwrap_or_default().join("config"), home: home.clone() },
     home,
     kept: kept.to_owned(),
     zone: TimeZone::UTC,

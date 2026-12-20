@@ -608,6 +608,11 @@ once it listens. A second daemon refuses to start there.
   draws nothing, so the life refuses `view.tree` and `view.effect` from it. The variables `FURB_LIFE` and `FURB_SKILL`
   of the process give the record of the life and the name of the kit. `@uael/furb/skill` gives its client in
   TypeScript, `furb.skill` in Python, and `docs/skills.md` says the fields.
+- The window part of a kit, which the manifest of the kit names under `furb-window`, speaks the frames of the views
+  below with the window that starts it, on its stdin and its stdout, one frame for each line, with no hello and no
+  attach: the window says `view.mount` with no life, in the slot `footer`, and `view.event`, and closes the stdin of
+  the part as it ends; the part says `view.tree` and `view.effect`, which the window answers as the daemon does. No
+  record keeps them. `Part` of `@uael/furb/skill` and of `furb.skill` gives its client.
 
 A life that names the capability `ask` in its welcome gives the process of a kit whose manifest names `furb-models` each
 request of one of its models as a frame `ask`, as the daemon gives one to the peer that answers the models of a life,

@@ -324,7 +324,7 @@ impl Kits {
     let (life, name, stopped) = (life.to_owned(), name.clone(), stopped.shared());
     let ending = stopped.clone();
     let work = stream::once(async move {
-      match spawned(&life, &name, &program, client)
+      match spawned(Some(&life), &name, &program, client)
         .await
         .and_then(|child| Ok((runtime().map_err(Unborn::Start)?, child)))
       {
@@ -541,14 +541,15 @@ fn attached(line: &str) -> bool {
   serde_json::from_str::<Value>(line).is_ok_and(|one| one.get("verb") == Some(&json!("attach")))
 }
 
-/// The process of a kit, in the folder of its program, with the variables that name its kit and
-/// its life, and its stdin and its stdout, which carry the frames: a module of Python whose header
+/// The process of a kit, in the folder of its program, with the variable that names its kit and the
+/// one that names its life when it serves one, as a window part serves none, and its stdin and its
+/// stdout, which carry the frames: a module of Python whose header
 /// names what it needs, as PEP 723 says, runs on [`uv`], which makes that environment; another
 /// module of Python on [`python`]; a module of TypeScript or of JavaScript on bun; any other
 /// program as it stands. A module of Python finds the client of this build, the folder given,
 /// first on its [`PYTHONPATH`], so it imports `furb.skill` whatever environment runs it.
-async fn spawned(
-  life: &str,
+pub(crate) async fn spawned(
+  life: Option<&str>,
   name: &str,
   program: &Path,
   client: Option<PathBuf>,
@@ -565,18 +566,20 @@ async fn spawned(
   }
   command
     .current_dir(program.parent().unwrap_or(Path::new(".")))
-    .env(LIFE, life)
     .env(SKILL, name)
     .stdin(Stdio::piped())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .kill_on_drop(true);
+  if let Some(life) = life {
+    command.env(LIFE, life);
+  }
   Ok(spawn(&mut command)?)
 }
 
 /// Why the process of a kit did not start, which follows its name.
 #[derive(Debug, thiserror::Error)]
-enum Unstarted {
+pub(crate) enum Unstarted {
   #[error("did not start: {0}")]
   Uv(#[from] uv::Error),
   #[error(transparent)]

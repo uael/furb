@@ -1,6 +1,9 @@
 use std::path::PathBuf;
 
-use furb::view::{Exchange, Maker};
+use furb::{
+  skill::Places,
+  view::{Exchange, Maker},
+};
 use furb_client::{Opened, Thread, Told};
 use furb_host::{ProtocolError, protocol::Frame};
 use jiff::tz::TimeZone;
@@ -24,6 +27,7 @@ fn running() -> Model {
     reloaded: false,
     tailnet: None,
     listen: None,
+    places: Places { config: PathBuf::from("/furb/config"), home: None },
   };
   let mut model = Model::new(vec![Told::default()], (120, 40), Tokens::on(None), &options);
   model.word = Some(word());

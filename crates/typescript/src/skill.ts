@@ -1,7 +1,19 @@
 import { EventEmitter } from "node:events";
 import { createConnection, type Socket } from "node:net";
 import { Duplex, type Readable, type Writable } from "node:stream";
-import type { Answer, Frame, Kind, Peer, Role, Request1 as Verb } from "./protocol.js";
+import type {
+  Answer,
+  Effect,
+  Frame,
+  Kind,
+  Mount,
+  Node,
+  Peer,
+  Role,
+  Slot,
+  Request1 as Verb,
+  ViewEvent,
+} from "./protocol.js";
 import { PROTOCOL } from "./protocol.js";
 
 /** The variables of the environment that a life gives the process of a kit: the record of the life that the process
@@ -18,6 +30,7 @@ export type Link = Pick<Socket, "write" | "on" | "setEncoding" | "end" | "destro
  * stream to read ends. */
 export function linked(input: Readable, output: Writable): Link {
   const link = new Duplex({
+    allowHalfOpen: false,
     read() {},
     write(chunk, encoding, done) {
       output.write(chunk, encoding, done);
@@ -220,6 +233,14 @@ export class Connection extends EventEmitter {
     return connection;
   }
 
+  /** A connection over a link that is open already, which says no hello, as the stdin and the stdout of the window part
+   * of a kit: its window holds no peer of it. */
+  static opened(link: Link): Connection {
+    const connection = new Connection(link, false, { place: "", kind: "skill" }, false);
+    connection.ready = true;
+    return connection;
+  }
+
   /** A connection to the daemon at a place, as a peer of a kind, with the name of a skill for a skill. */
   static async dial(place: string, kind: Kind, name?: string, way: Way = {}): Promise<Connection> {
     const { idle = false, again = false, ...via } = way;
@@ -328,7 +349,8 @@ export interface SkillOptions {
 
 /** The process of a kit as a peer of its life: it attaches the life under the name of its kit, hears the facts of the
  * kinds that it asked, answers the acts of its kinds, and says verbs to the life, which the life takes. A kit draws
- * nothing: its word draws its views. */
+ * nothing: its word draws its views, and its window part, as `Part` serves it, draws the view of the window that starts
+ * it. */
 export class Skill {
   private readonly facts = new Set<(fact: Fact, seq: number) => void>();
   private readonly answering = new Map<string, (fact: Fact, signal: AbortSignal) => unknown>();
@@ -483,6 +505,72 @@ export class Skill {
     else if (fact[0] === "done") this.running.get(fact[1])?.abort();
     if (this.kinds && !this.kinds.has(fact[0])) return;
     for (const listener of this.facts) listener(fact, frame.seq);
+  }
+}
+
+/** The window part of a kit as the view of its window: the window that starts it tells it the mount of its view, each
+ * gesture of the operator on a node of the view and its end, and takes the tree and each effect of the view that the
+ * part says. No record keeps them, and the part runs on the machine of the window, so what it reaches, as the
+ * microphone, is the one of the operator. */
+export class Part {
+  private readonly events = new Set<(event: ViewEvent) => void>();
+  private version = 0;
+  private constructor(
+    readonly connection: Connection,
+    readonly viewer: string,
+    readonly slot: Slot,
+  ) {
+    connection.pushed((frame) => {
+      if (frame.frame === "view.event") for (const listener of this.events) listener(frame);
+    });
+  }
+
+  /** The window part of this process, on its stdin and its stdout unless a test names another link, once its window
+   * mounted its view, or `Closed` when the window ends first. */
+  static async attach(link: Link = linked(process.stdin, process.stdout)): Promise<Part> {
+    const connection = Connection.opened(link);
+    const mount = await new Promise<Mount | undefined>((resolve) => {
+      const stop = connection.pushed((frame) => {
+        if (frame.frame !== "view.mount") return;
+        stop();
+        resolve(frame);
+      });
+      void connection.closed.then(() => resolve(undefined));
+    });
+    if (!mount) throw new Closed("The window ended before it mounted the view of its part.");
+    return new Part(connection, mount.viewer, mount.slot);
+  }
+
+  /** Settles when the link to the window ends, as when the window ends. */
+  get closed(): Promise<void> {
+    return this.connection.closed;
+  }
+
+  /** Each gesture of the operator on a node of the view from now on, with the node, the kind and the value. */
+  heard(listener: (event: ViewEvent) => void): () => void {
+    this.events.add(listener);
+    return () => this.events.delete(listener);
+  }
+
+  /** The tree of the view, which takes the place of the tree before it. */
+  async draw(tree: Node): Promise<void> {
+    this.version += 1;
+    await this.connection.ask({
+      verb: "view.tree",
+      viewer: this.viewer,
+      slot: this.slot,
+      version: this.version,
+      tree,
+    });
+  }
+
+  /** An effect that the part asks of its window, as `{ effect: "spoken", text: "open the", done: false }`. */
+  async effect(effect: Effect): Promise<void> {
+    await this.connection.ask({ verb: "view.effect", viewer: this.viewer, effect });
+  }
+
+  close(): void {
+    this.connection.close();
   }
 }
 

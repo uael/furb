@@ -19,7 +19,7 @@
 //! takes a question in its place, and an ear that takes a question and asks it again wraps it.
 
 pub(crate) mod bash;
-mod child;
+pub(crate) mod child;
 pub mod config;
 pub(crate) mod disk;
 pub(crate) mod files;

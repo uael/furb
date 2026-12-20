@@ -1,7 +1,7 @@
-//! The views of the kits of the life of the open thread as the window draws them: each tree that
-//! a skill serves, under the dock of the agents and over the input, in the closed set of nodes of
-//! the protocol. A button takes a press, and an input takes the input of the window, whose next
-//! send goes to that node.
+//! The views of the kits as the window draws them, of its window parts and of the life of the open
+//! thread: each tree that a skill serves, under the dock of the agents and over the input, in the
+//! closed set of nodes of the protocol. A button takes a press, and an input takes the input of the
+//! window, whose next send goes to that node.
 
 use crate::cells::Cells;
 use furb_client::View;
@@ -26,9 +26,9 @@ const FIELD: usize = 40;
 const SUBMIT: &str = "send";
 
 impl Model {
-  /// The rows of the views of the life of the target of the input: each tree after a blank row of
-  /// its own, and a blank row under the last, so no view touches the input; none while no view
-  /// shows.
+  /// The rows of the views that [`furb_client::Client::shown_views`] gives: each tree after a blank
+  /// row of its own, and a blank row under the last, so no view touches the input; none while no
+  /// view shows.
   pub(crate) fn kit_rows(&self) -> Vec<Row> {
     // A view stands in the margins of the feed, from the column of the bars of the messages and
     // of the input to the edge of their boxes.

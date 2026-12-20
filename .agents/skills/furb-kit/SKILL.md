@@ -79,6 +79,8 @@ notes/
   notes.pyi   the contract, which it can have: the laws of the kit, one sentence on each line
   test/       the suite, which it can have: one test for each sentence of the contract
   process.py  the World part, which it can have: a process that answers the acts of the kinds that it names
+  window.py   the window part, which it can have: a program that each window of a machine that turns the kit on
+              starts, and that serves a view of that window, as the microphone of a dictation needs
   models.json the models that it provides, which it can have: the process answers each turn of them
 ```
 
@@ -92,6 +94,7 @@ metadata:
   furb-life: act('notes', '', notes)
   furb-process: process.py
   furb-acts: notes_add
+  furb-window: window.py
   furb-models: models.json
 ---
 What the notes are for.

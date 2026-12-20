@@ -41,6 +41,7 @@ use ruff_text_size::Ranged;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
+use tokio::process::Child;
 
 use crate::{
   ENGINE,
@@ -48,7 +49,7 @@ use crate::{
   engine::ROOT,
   fact::{Fact, named},
   value::{Fault, Object, ObjectRef, Text, entry},
-  world::{self, config, files, skills},
+  world::{self, child::Group, config, files, kits, skills},
 };
 
 mod bound;
@@ -152,8 +153,15 @@ pub(crate) const CONFIG: &str = "furb-config";
 /// as `world::kits` says.
 pub(crate) const MODELS: &str = "furb-models";
 
+/// The field of the manifest that names the file of the window part of the kit: a program that each
+/// window starts on its own machine, as [`opened`] does, and speaks the frames of a view to on its
+/// stdin and its stdout, so what it reaches, as the microphone, is the one of the machine of the
+/// operator, and no record keeps what it says.
+pub(crate) const WINDOW: &str = "furb-window";
+
 /// Each field of furb that a manifest can give.
-const FIELDS: [&str; 9] = [WORD, LIFE, INTERFACE, DEFAULT, PLAYS, PROCESS, ACTS, CONFIG, MODELS];
+const FIELDS: [&str; 10] =
+  [WORD, LIFE, INTERFACE, DEFAULT, PLAYS, PROCESS, ACTS, CONFIG, MODELS, WINDOW];
 
 /// The marks that open a block of lines as the value of a key of a frontmatter.
 const BLOCKS: [&str; 6] = ["|", "|-", "|+", ">", ">-", ">+"];
@@ -795,12 +803,56 @@ pub(crate) fn provided(places: &Places, project: &Path) -> Result<Vec<(String, S
   )
 }
 
+/// The window part of a kit: its name, and the file of its program, which [`opened`] starts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Part {
+  pub name: String,
+  pub program: PathBuf,
+}
+
+/// The window part of each kit that the configs of this machine turn on by its folder and whose
+/// manifest names one under [`WINDOW`], in the order a life runs them. A folder whose manifest
+/// cannot be read gives none, since its kit does not play, and [`configured`] says why.
+pub fn parts(places: &Places, project: &Path) -> Result<Vec<Part>, Fault> {
+  let folders = turned_on(places, project)?.0.into_iter();
+  let folders = folders.filter_map(|(name, root)| Some((name, root?)));
+  let part =
+    |(name, root): (String, PathBuf)| Some(Part { program: named_path(&root, WINDOW)?, name });
+  Ok(folders.filter_map(part).collect())
+}
+
+/// A window part that runs on this machine: its child, whose stdin and stdout carry the frames of
+/// its view, and each process that it starts, which ends once the part drops.
+pub struct Running {
+  pub child: Child,
+  _group: Group,
+}
+
+/// The window part started on this machine as a life starts the process of a kit, with no life:
+/// a module of Python finds the client of this build first, so it imports `furb.skill`.
+/// Error: the runner or the program does not start, which the fault says.
+pub async fn opened(part: &Part, places: &Places) -> Result<Running, Fault> {
+  let Part { name, program } = part;
+  let python = program.extension().is_some_and(|one| one == "py");
+  let client = python.then(|| client(places)).flatten();
+  let started = kits::spawned(None, name, program, client).await;
+  let (child, group) = started.map_err(|no| {
+    Fault::refused(format!("The window part {} of the kit {name} {no}", program.display()))
+  })?;
+  Ok(Running { child, _group: group })
+}
+
 /// The text of the file that the manifest of the kit of a folder names under a field, or none when
 /// the manifest, the field or the file cannot be read, since such a kit does not play.
 fn named_file(root: &Path, field: &str) -> Option<String> {
+  fs::read_to_string(named_path(root, field)?).ok()
+}
+
+/// The path of the file that the manifest of the kit of a folder names under a field, or none when
+/// the manifest or the field cannot be read.
+fn named_path(root: &Path, field: &str) -> Option<PathBuf> {
   let text = fs::read_to_string(root.join(MANIFEST)).ok()?;
-  let file = root.join(frontmatter(&text).meta(field)?);
-  fs::read_to_string(file).ok()
+  Some(root.join(frontmatter(&text).meta(field)?))
 }
 
 /// A path that a config gives, resolved against the folder of the config, with `~` as the home. The

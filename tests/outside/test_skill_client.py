@@ -356,3 +356,28 @@ async def test_a_kit_reads_its_own_keys_from_a_life_that_gives_config(life: Life
   older = await Life().attach()
   with pytest.raises(client.Refused, match="older than the capability config"):
     await older.settings()
+
+
+async def test_a_window_part_serves_the_view_that_its_window_mounts_and_hears_each_gesture(life: Life) -> None:
+  life.push({"frame": "view.mount", "viewer": "v1", "life": "", "slot": {"slot": "footer"}, "skill": "k"})
+  part = await client.Part.attach(streams=(life.reader, life))
+  heard: list[object] = []
+  part.heard(heard.append)
+  bar = {"id": "bar", "node": "hold", "label": "Dictate", "inert": False}
+  spoken = {"effect": "spoken", "text": "open the", "done": False}
+  await part.draw(bar)
+  await part.effect(spoken)
+  hold = {"frame": "view.event", "viewer": "v1", "node": "bar", "kind": "hold", "value": None}
+  life.push(hold)
+  await until(lambda: heard)
+  tree = {"id": 0, "verb": "view.tree", "viewer": "v1", "slot": {"slot": "footer"}, "version": 1, "tree": bar}
+  assert life.said == [tree, {"id": 1, "verb": "view.effect", "viewer": "v1", "effect": spoken}]
+  assert heard == [hold]
+  part.close()
+  await asyncio.wait_for(part.closed, 5)
+
+
+async def test_a_window_part_whose_window_ends_before_the_mount_is_closed(life: Life) -> None:
+  life.close()
+  with pytest.raises(client.Closed):
+    await client.Part.attach(streams=(life.reader, life))

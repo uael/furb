@@ -13,15 +13,14 @@ use std::{
   time::{Duration, Instant},
 };
 
+use crate::part;
 use furb_client::Form;
-use futures::SinkExt;
 use serde::Deserialize;
 use tokio::{
   process::{Child, ChildStdout, Command},
   runtime::Handle,
-  sync::mpsc::{self, UnboundedSender},
+  sync::mpsc::UnboundedSender,
 };
-use tokio_util::codec::{FramedWrite, LinesCodec};
 
 /// A space this soon after the space before it is a repeat of the bar that he holds, which a
 /// terminal sends far sooner than a hand types two spaces.
@@ -252,16 +251,6 @@ pub(crate) fn started(
   let gone = || io::Error::other("the program of the speech gave no pipe");
   let input = child.stdin.take().ok_or_else(gone)?;
   let output = child.stdout.take().ok_or_else(gone)?;
-  let (says, mut heard) = mpsc::unbounded_channel();
-  // The task ends once the window drops the listener, and the input of the program closes with it,
-  // which ends the program.
-  drop(runtime.spawn(async move {
-    let mut lines = FramedWrite::new(input, LinesCodec::new());
-    while let Some(line) = heard.recv().await {
-      if lines.send(line).await.is_err() {
-        break;
-      }
-    }
-  }));
+  let says = part::written(input, runtime);
   Ok((Listener { _child: child, says }, output))
 }

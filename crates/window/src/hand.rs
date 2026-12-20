@@ -27,11 +27,15 @@ use opentui::{
   style::{Color, Style},
 };
 
-use furb_host::protocol::{BOUND, Effect, Gesture, Verb, ViewEffect, ViewEvent};
+use furb_host::ProtocolError;
+use furb_host::protocol::{
+  Answer, BOUND, Dispose, Effect, Frame, Gesture, Request, Tree, Verb, ViewEffect, ViewEvent,
+};
 use futures::StreamExt;
 use tokio::process::ChildStdout;
 use tokio_util::codec::{FramedRead, LinesCodec, LinesCodecError};
 
+use furb::skill::{self, Places, Running};
 use furb::world::{
   config::{KEY_VOICE, Layers},
   images,
@@ -48,6 +52,7 @@ use crate::{
   link::{self, Asker, Heard},
   machine::Looking,
   model::{Acts, Model, Reach, Told},
+  part::{self, Lines, Part, Parted},
   pick::Pick,
   picture,
   question::Keyed,
@@ -145,6 +150,8 @@ struct Window {
   voice: Voice,
   /// The program of the speech that the window was given, else the one that the build carries.
   listen: Option<PathBuf>,
+  /// The window part of each kit of this machine that runs, in the order that each started.
+  parts: Vec<Part>,
   /// What each callback of the app holds of the window.
   hand: Hand,
   /// What the callbacks sent, which the window hears in the order sent.
@@ -190,7 +197,9 @@ enum Input {
   /// The text that the editor of the operator saved, or why it gave none.
   Wrote(io::Result<String>),
   /// A line of the program of the speech, and the rest of its output.
-  Spoke(Option<Result<String, LinesCodecError>>, FramedRead<ChildStdout, LinesCodec>),
+  Spoke(Option<Result<String, LinesCodecError>>, Lines),
+  /// What a window part of a kit tells: that it started, a line of its view, or its end.
+  Part(Parted),
   /// The notice that the speech is ready leaves, unless another took its place.
   Unready(String),
   /// A look at the record of his voice after a pause of the repeats of the space bar.
@@ -318,6 +327,7 @@ fn windowed(
     reloads,
     voice: Voice::default(),
     listen: options.listen,
+    parts: Vec::new(),
     hand: Hand { inputs, proxy: app.proxy() },
     inputs: heard,
   };
@@ -330,6 +340,7 @@ fn windowed(
   window.listened(app);
   // A window with no speech says why at the first hold, which tries to start it again.
   window.readied(app).ok();
+  window.parts_opened(app, &options.places);
   (window, reloaded)
 }
 
@@ -892,6 +903,7 @@ impl Window {
       Input::Clipboard(outcome) => self.clipped(app, outcome),
       Input::Wrote(written) => self.wrote(app, written),
       Input::Spoke(line, lines) => self.spoke(app, line, lines),
+      Input::Part(parted) => self.parted(app, parted),
       Input::Unready(ready) => {
         self.tell(app, |model| drop(model.client.notice.take_if(|one| *one == ready)));
       }
@@ -1081,6 +1093,11 @@ impl Window {
     self.restored();
     for told in mem::take(&mut self.screen.model.client.spoken) {
       self.view_spoke(app, told);
+    }
+    for event in mem::take(&mut self.screen.model.client.told_here) {
+      if let Some(part) = self.parts.iter().find(|one| one.viewer == event.viewer) {
+        part.tell(&Frame::ViewEvent(event));
+      }
     }
     given
   }
@@ -2143,12 +2160,126 @@ impl Window {
   }
 
   /// The next line of the program of the speech, heard on the app.
-  fn listening(&self, app: &App, mut lines: FramedRead<ChildStdout, LinesCodec>) {
+  fn listening(&self, app: &App, lines: Lines) {
+    self.next_line(app, lines, Input::Spoke);
+  }
+
+  /// The next line of the output of a program of the window, heard on the app as the input that
+  /// `heard` makes of it with the rest of the output.
+  fn next_line(
+    &self,
+    app: &App,
+    mut lines: Lines,
+    heard: impl FnOnce(Option<Result<String, LinesCodecError>>, Lines) -> Input + 'static,
+  ) {
     let hand = self.hand.clone();
     let next = async move { (lines.next().await, lines) };
-    drop(app.spawn(next, move |cx, (line, lines)| {
-      hand.send(cx.app(), Input::Spoke(line, lines));
-    }));
+    drop(app.spawn(next, move |cx, (line, lines)| hand.send(cx.app(), heard(line, lines))));
+  }
+
+  /// The window part of each kit that the configs of its places turn on, started for the project of
+  /// the window. Configs that cannot be read say why, and the window starts no part.
+  fn parts_opened(&mut self, app: &App, places: &Places) {
+    let project = PathBuf::from(&self.screen.model.client.folder);
+    let parts = match skill::parts(places, &project) {
+      Ok(parts) => parts,
+      Err(no) => return self.tell(app, |model| model.client.notice = Some(no.message())),
+    };
+    for part in parts {
+      let (hand, places) = (self.hand.clone(), places.clone());
+      let started = async move {
+        let got = skill::opened(&part, &places).await.map_err(|no| no.message());
+        (part.name, got)
+      };
+      drop(app.spawn(started, move |cx, (name, got)| {
+        hand.send(cx.app(), Input::Part(Parted::Opened(name, got)));
+      }));
+    }
+  }
+
+  /// What a window part tells, which the window takes in turn.
+  fn parted(&mut self, app: &App, parted: Parted) {
+    match parted {
+      Parted::Opened(name, got) => self.part_opened(app, name, got),
+      Parted::Drew(viewer, heard) => self.drew(app, viewer, heard),
+      Parted::Ended(name, tail) => {
+        let said = if tail.is_empty() { ".".to_owned() } else { format!(":\n{tail}") };
+        let why = format!("The window part of the kit {name} ended{said}");
+        self.tell(app, |model| model.client.notice = Some(why));
+      }
+    }
+  }
+
+  /// A window part that started, whose view the window mounts and tells it, or why it did not.
+  fn part_opened(&mut self, app: &App, name: String, got: Result<Running, String>) {
+    let viewer = self.screen.model.client.mounted_here(name.clone());
+    let begun =
+      got.and_then(|running| Part::begun(name, running, viewer.viewer.clone(), &app.runtime()));
+    match begun {
+      Ok((part, lines)) => {
+        part.tell(&Frame::ViewMount(viewer));
+        let on = part.viewer.clone();
+        self.parts.push(part);
+        self.next_line(app, lines, move |line, lines| {
+          Input::Part(Parted::Drew(on, part::Heard { line, lines }))
+        });
+      }
+      Err(why) => self.tell(app, |model| {
+        model.client.drew(&Frame::ViewDispose(Dispose { viewer: viewer.viewer }));
+        model.client.notice = Some(why);
+      }),
+    }
+  }
+
+  /// A line of a window part, until its output ends: a verb of its view, which the window takes as
+  /// a daemon takes one from a skill, for the view of that part alone, and answers.
+  fn drew(&mut self, app: &App, viewer: String, heard: part::Heard) {
+    let part::Heard { line, lines } = heard;
+    let Some(Ok(line)) = line else { return self.part_ended(app, &viewer) };
+    let answer = match serde_json::from_str::<Request>(&line) {
+      Ok(Request { id, verb }) => {
+        let drawn = match verb {
+          Verb::ViewTree(tree) => Ok(Frame::ViewTree(Tree { viewer: viewer.clone(), ..tree })),
+          Verb::ViewEffect(told) => {
+            Ok(Frame::ViewEffect(ViewEffect { viewer: viewer.clone(), ..told }))
+          }
+          other => Err(format!("A window part says view.tree and view.effect, and no {other:?}.")),
+        };
+        match drawn {
+          Ok(frame) => {
+            self.tell(app, |model| model.client.drew(&frame));
+            Frame::Reply { id, answer: Answer::Done }
+          }
+          Err(why) => Frame::refused(Some(id), ProtocolError::Refused { why }),
+        }
+      }
+      Err(no) => {
+        let why = format!("A window part wrote a line that is no verb: {no}");
+        Frame::refused(None, ProtocolError::Refused { why })
+      }
+    };
+    if let Some(part) = self.parts.iter().find(|one| one.viewer == viewer) {
+      part.tell(&answer);
+    }
+    self.next_line(app, lines, move |line, lines| {
+      Input::Part(Parted::Drew(viewer, part::Heard { line, lines }))
+    });
+  }
+
+  /// A window part whose output ended: its view ends, and the window tells the last lines of its
+  /// stderr once they come.
+  fn part_ended(&mut self, app: &App, viewer: &str) {
+    let Some(at) = self.parts.iter().position(|one| one.viewer == viewer) else { return };
+    let mut part = self.parts.remove(at);
+    let gone = Frame::ViewDispose(Dispose { viewer: viewer.to_owned() });
+    self.tell(app, |model| model.client.drew(&gone));
+    let (Some(said), hand) = (part.said.take(), self.hand.clone()) else { return };
+    let name = mem::take(&mut part.name);
+    drop(part);
+    let tail = async move { said.await.unwrap_or_default() };
+    drop(
+      app.spawn(tail, move |cx, tail| hand.send(cx.app(), Input::Part(Parted::Ended(name, tail)))),
+    );
   }
 
   /// A line of the program of the speech, until its output ends: then the program is gone, and

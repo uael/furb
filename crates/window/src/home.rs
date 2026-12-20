@@ -18,17 +18,20 @@ use crate::{
 };
 
 impl Model {
-  /// The rows of the home, above the input.
+  /// The rows of the home, then the views that show, above the input.
   pub(crate) fn home(&self) -> Vec<Row> {
     let mut rows: Vec<Row> = self.says().into_iter().map(Row::of).collect();
     // A key of the home does on a click what it does on its key.
     if rows.len() > 2 {
       rows.extend([Does::GoTo, Does::Keys].map(|does| self.key_row(does)));
     }
-    // What the home says stands just above the input, where the eye goes next.
-    let room = usize::from(self.size.1).saturating_sub(self.input_rows() + 1);
+    // What the home says stands just above the views and the input, where the eye goes next, and
+    // the views of the window parts stand over the input, as in a feed.
+    let kits = self.kit_rows();
+    let room = usize::from(self.size.1).saturating_sub(self.input_rows() + kits.len() + 1);
     let pad = room.saturating_sub(rows.len());
     rows.splice(2..2, iter::repeat_n(Row::default(), pad));
+    rows.extend(kits);
     rows
   }
 

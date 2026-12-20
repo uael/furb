@@ -31,6 +31,7 @@ mod machine;
 mod model;
 mod names;
 mod opens;
+mod part;
 mod pick;
 mod picture;
 mod prose;
@@ -116,6 +117,9 @@ pub struct Options {
   /// lines of JSON: none takes the one that the build carries, the speech of macOS. The program
   /// reads it from `FURB_LISTEN`.
   pub listen: Option<PathBuf>,
+  /// Where the window reads the configs of its machine: the list of its other machines, and the
+  /// kits whose window parts it starts.
+  pub places: Places,
 }
 
 impl Options {
@@ -143,6 +147,7 @@ impl Options {
     let reloaded = env::var_os(RELOADED).is_some();
     let tailnet = Tailnet::here();
     let listen = env::var_os(LISTEN).map(PathBuf::from);
+    let places = Places::here();
     Ok(Self {
       folder,
       home,
@@ -157,6 +162,7 @@ impl Options {
       reloaded,
       tailnet,
       listen,
+      places,
     })
   }
 }
@@ -187,9 +193,9 @@ fn still() -> Option<u64> {
 /// for each move of the pointer, so what takes a click rises under it, and, where it speaks the
 /// keys of Kitty, for the release of each key, so a tap of the space bar tells itself from a hold.
 pub fn run(reads: bool) -> Result<(), Error> {
-  let mut machines = vec![Machine { reads, ..Machine::here()? }];
-  machines.extend(machine::listed(&Places::here().config.join(machine::LISTED), reads)?);
   let options = Options::here()?;
+  let mut machines = vec![Machine { reads, ..Machine::here()? }];
+  machines.extend(machine::listed(&options.places.config.join(machine::LISTED), reads)?);
   let terminal =
     TerminalOptions { mouse: MouseTracking::Motion, ..HostOptions::default().terminal };
   let kitty_keyboard = terminal.kitty_keyboard | KittyKeyboard::EVENT_TYPES;

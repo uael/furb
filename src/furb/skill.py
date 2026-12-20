@@ -4,8 +4,9 @@ A life starts the process of a kit at the first act of a kind that the manifest 
 with `FURB_LIFE` and `FURB_SKILL`, and speaks to it on its stdin and its stdout, one frame of JSON for each line.
 `Skill.attach` says its hello and attaches the life. The kit then answers the acts of its kinds, hears the facts of
 the kinds that it asks, and says verbs that the life takes, as a fact that it learned of its own accord. The welcome of
-the life names the folders of the life and each verb past those of the first protocol of a kit. A kit draws nothing:
-its word draws its views. A kit whose manifest names `furb-models` answers each request of one of its models with
+the life names the folders of the life and each verb past those of the first protocol of a kit. The process of a kit draws
+nothing: its word draws its views, and its window part, which `Part.attach` serves, draws the view of the window
+that starts it. A kit whose manifest names `furb-models` answers each request of one of its models with
 `asks`.
 
     skill = await Skill.attach(kinds=[])
@@ -325,6 +326,67 @@ class Skill:
             listener(fact, seq)
 
 
+class Part:
+  """The window part of a kit as the view of its window: the window that starts it tells it the mount of its view,
+  each gesture of the operator on a node of the view and its end, and takes the tree and each effect of the view that
+  the part says. No record keeps them, and the part runs on the machine of the window, so what it reaches, as the
+  microphone, is the one of the operator."""
+
+  def __init__(self, connection: Connection) -> None:
+    self.connection = connection
+    self.mount: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+    self.viewer, self.slot = "", {}
+    self.version = 0
+    self.events: list[Callable[[Frame], object]] = []
+    connection.pushed(self.pushed)
+
+  @classmethod
+  async def attach(cls, streams: tuple[asyncio.StreamReader, Writer] | None = None) -> Part:
+    """The window part of this process, on its stdin and its stdout unless `streams` names others, once its window
+    mounted its view, or `Closed` when the window ends first."""
+    reader, writer = streams or (stdin(), Stdout())
+    part = cls(Connection(reader, writer))
+    await asyncio.wait([part.mount, part.closed], return_when=asyncio.FIRST_COMPLETED)
+    if not part.mount.done():
+      why = "The window ended before it mounted the view of its part."
+      raise Closed(why)
+    return part
+
+  @property
+  def closed(self) -> asyncio.Future[None]:
+    """Done when the stream of the window ends, as when the window ends."""
+    return self.connection.closed
+
+  def heard(self, listener: Callable[[Frame], object]) -> Callable[[], None]:
+    """Each gesture of the operator on a node of the view from now on, as the frame `view.event` gives it, with the
+    node, the kind and the value."""
+    self.events.append(listener)
+    return lambda: self.events.remove(listener)
+
+  async def draw(self, tree: Mapping[str, object]) -> None:
+    """The tree of the view, a node of the protocol as a dict, which takes the place of the tree before it."""
+    self.version += 1
+    await self.connection.ask(
+      {"verb": "view.tree", "viewer": self.viewer, "slot": self.slot, "version": self.version, "tree": tree}
+    )
+
+  async def effect(self, effect: Mapping[str, object]) -> None:
+    """An effect that the part asks of its window, as `{"effect": "spoken", "text": "open the", "done": False}`."""
+    await self.connection.ask({"verb": "view.effect", "viewer": self.viewer, "effect": effect})
+
+  def close(self) -> None:
+    self.connection.close()
+
+  def pushed(self, frame: Frame) -> None:
+    match frame:
+      case {"frame": "view.mount", "viewer": str(viewer), "slot": dict(slot)} if not self.mount.done():
+        self.viewer, self.slot = viewer, slot
+        self.mount.set_result(None)
+      case {"frame": "view.event"}:
+        for listener in list(self.events):
+          listener(frame)
+
+
 def named(answer: Answer) -> str:
   """The act that a verb made, as the answer of the daemon names it."""
   if answer["answer"] != "act":
@@ -340,6 +402,7 @@ __all__ = [
   "Closed",
   "Connection",
   "Fact",
+  "Part",
   "Refused",
   "Skill",
   "Stdout",

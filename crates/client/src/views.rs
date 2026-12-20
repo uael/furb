@@ -13,24 +13,38 @@ use serde_json::json;
 
 use crate::{Aim, Asked, Client, Key};
 
-/// A view that the client mounted: its machine, its life, the skill that serves it, the viewer
-/// that names it in the daemon, and the tree that the skill gave last with its version, none
-/// until the skill gives one.
+/// A view that the client mounted: where it comes from, the skill that serves it, the viewer that
+/// names it, and the tree that the skill gave last with its version, none until the skill gives
+/// one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct View {
-  pub at: usize,
-  pub life: String,
+  pub origin: Origin,
   pub skill: String,
   pub viewer: String,
   pub tree: Option<Node>,
   pub version: u64,
 }
 
+/// Where a view comes from: a skill that a machine serves to one of its lives, or the window part
+/// of a kit of this machine, which the window starts and which follows no life, as
+/// `furb::skill::parts` gives them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Origin {
+  Served { at: usize, life: String },
+  Here,
+}
+
 impl View {
   /// The view that a word draws, by its prompt, which names it as a viewer names a mounted one.
   fn drawn(key: &Key, one: &Viewed) -> Self {
-    let (at, life, viewer) = (key.0, key.1.clone(), one.prompt.clone());
-    Self { at, life, skill: String::new(), viewer, tree: Some(one.tree.clone()), version: 0 }
+    let origin = Origin::Served { at: key.0, life: key.1.clone() };
+    let (viewer, tree) = (one.prompt.clone(), Some(one.tree.clone()));
+    Self { origin, skill: String::new(), viewer, tree, version: 0 }
+  }
+
+  /// Whether a skill of the machine at `at` serves the view to the life `life`.
+  fn serves(&self, at: usize, life: &str) -> bool {
+    matches!(&self.origin, Origin::Served { at: by, life: to } if *by == at && to == life)
   }
 }
 
@@ -50,11 +64,15 @@ pub struct Filled {
 }
 
 impl Client {
-  /// The views of the life of the target of the input, in the order that their skills attached,
-  /// each once its skill gave a tree.
+  /// The views that show, each once its skill gave a tree, in the order that the client mounted
+  /// them: each view of a window part of this machine and each one of the life of the target of
+  /// the input; then each view that a word draws.
   pub fn shown_views(&self) -> Vec<View> {
-    let Some((at, life)) = self.target_life() else { return Vec::new() };
-    let mine = |one: &&View| one.at == at && one.life == life && one.tree.is_some();
+    let target = self.target_life();
+    let mine = |one: &&View| {
+      one.tree.is_some()
+        && (one.origin == Origin::Here || target.is_some_and(|(at, life)| one.serves(at, life)))
+    };
     let mounted = self.views.iter().filter(mine).cloned();
     mounted.chain(self.drawn().map(|(key, one)| View::drawn(key, one))).collect()
   }
@@ -88,20 +106,25 @@ impl Client {
   }
 
   /// The viewer and the node that take a hold of the space bar: the first hold node that is not
-  /// inert, of a view that a skill serves to the life of the target. A view that a word draws
-  /// answers its prompt at the first gesture, so it hears no hold.
+  /// inert, of a window part of this machine first, then of a view that a skill serves to the life
+  /// of the target. A view that a word draws answers its prompt at the first gesture, so it hears
+  /// no hold.
   pub fn hold_node(&self) -> Option<(String, String)> {
-    let (at, life) = self.target_life()?;
-    let served = self.views.iter().filter(|one| one.at == at && one.life == life);
-    served.filter_map(|view| Some((view, view.tree.as_ref()?))).find_map(|(view, tree)| {
-      let mut found = None;
-      each(tree, &mut |node| {
-        if found.is_none() && matches!(node.shape, Shape::Hold { inert: false, .. }) {
-          found = Some((view.viewer.clone(), node.id.clone()));
-        }
-      });
-      found
-    })
+    let target = self.target_life();
+    let parts = self.views.iter().filter(|one| one.origin == Origin::Here);
+    let served = |one: &&View| target.is_some_and(|(at, life)| one.serves(at, life));
+    parts
+      .chain(self.views.iter().filter(served))
+      .filter_map(|view| Some((view, view.tree.as_ref()?)))
+      .find_map(|(view, tree)| {
+        let mut found = None;
+        each(tree, &mut |node| {
+          if found.is_none() && matches!(node.shape, Shape::Hold { inert: false, .. }) {
+            found = Some((view.viewer.clone(), node.id.clone()));
+          }
+        });
+        found
+      })
   }
 
   /// The control that the keys reach, while they reach one that still shows.
@@ -159,24 +182,22 @@ impl Client {
       self.served_now(one, target.as_ref().map(|(at, life)| (*at, life.as_str())))
     });
     self.views = kept;
+    // A view of a window part always stays, so each view that goes is one that a machine serves.
     let ended = |one: View| {
-      let verb = Verb::ViewDispose(Dispose { viewer: one.viewer });
-      (one.at, verb, Asked::View)
+      let Origin::Served { at, .. } = one.origin else { return None };
+      Some((at, Verb::ViewDispose(Dispose { viewer: one.viewer }), Asked::View))
     };
-    let mut due: Vec<_> = gone.into_iter().map(ended).collect();
+    let mut due: Vec<_> = gone.into_iter().filter_map(ended).collect();
     if let Some((at, life)) = target {
       let served = self.machines.get(at).and_then(|told| told.served.get(&life)).cloned();
       for skill in served.unwrap_or_default() {
-        if self.views.iter().any(|one| one.at == at && one.life == life && one.skill == skill) {
+        if self.views.iter().any(|one| one.serves(at, &life) && one.skill == skill) {
           continue;
         }
-        // A viewer names one view of the daemon, among the views of each window of each machine.
-        self.next += 1;
-        let viewer = format!("{}.{}.{}", process::id(), self.now, self.next);
+        let viewer = self.viewer();
         let mount = Mount { viewer: viewer.clone(), life: life.clone(), slot: Slot::Footer, skill };
         let view = View {
-          at,
-          life: life.clone(),
+          origin: Origin::Served { at, life: life.clone() },
           skill: mount.skill.clone(),
           viewer,
           tree: None,
@@ -194,17 +215,40 @@ impl Client {
   fn unmounted(&self) -> Option<&str> {
     let (at, life) = self.target_life()?;
     let served = self.machines.get(at)?.served.get(life)?;
-    let mounted = |skill: &str| {
-      self.views.iter().any(|one| one.at == at && one.life == life && one.skill == skill)
-    };
+    let mounted =
+      |skill: &str| self.views.iter().any(|one| one.serves(at, life) && one.skill == skill);
     served.iter().map(String::as_str).find(|skill| !mounted(skill))
   }
 
-  /// Whether a view stays: its life is the one of the target and its skill is still attached.
+  /// Whether a view stays: a view of a window part always, and a view that a machine serves while
+  /// its life is the one of the target and its skill is still attached.
   fn served_now(&self, view: &View, target: Option<(usize, &str)>) -> bool {
-    let attached = self.machines.get(view.at).and_then(|told| told.served.get(&view.life));
-    target.is_some_and(|(at, life)| view.at == at && view.life == life)
+    let Origin::Served { at: by, life: to } = &view.origin else { return true };
+    let attached = self.machines.get(*by).and_then(|told| told.served.get(to));
+    target.is_some_and(|(at, life)| view.serves(at, life))
       && attached.is_some_and(|skills| skills.contains(&view.skill))
+  }
+
+  /// A viewer that names one view of a daemon, among the views of each window of each machine, or
+  /// one view of a window part.
+  fn viewer(&mut self) -> String {
+    self.next += 1;
+    format!("{}.{}.{}", process::id(), self.now, self.next)
+  }
+
+  /// The view of the window part of a kit of this machine, mounted as the window starts the part:
+  /// the frame that the window tells the part, which names its viewer and no life.
+  pub fn mounted_here(&mut self, skill: String) -> Mount {
+    let viewer = self.viewer();
+    let (origin, tree) = (Origin::Here, None);
+    self.views.push(View {
+      origin,
+      skill: skill.clone(),
+      viewer: viewer.clone(),
+      tree,
+      version: 0,
+    });
+    Mount { viewer, life: String::new(), slot: Slot::Footer, skill }
   }
 
   /// What the operator did to a node of a view, which goes to its skill, or which answers the
@@ -218,7 +262,11 @@ impl Client {
       return self.gestures.push((at, verb, Asked::Answer));
     }
     let Some(view) = self.views.iter().find(|one| one.viewer == event.viewer) else { return };
-    self.gestures.push((view.at, Verb::ViewEvent(event), Asked::View));
+    if let Origin::Served { at, .. } = view.origin {
+      self.gestures.push((at, Verb::ViewEvent(event), Asked::View));
+    } else {
+      self.told_here.push(event);
+    }
   }
 
   /// The input of the client turned to fill an input node of a view, from the value that it holds
@@ -242,15 +290,20 @@ impl Client {
     true
   }
 
-  /// A frame of a machine about the views: the skills attached to a life, the tree of a view, the
-  /// end of a view, or what its skill asks of the client. Whether it was one.
+  /// A frame of a machine about the views: the skills attached to a life, or a frame that
+  /// [`Client::drew`] takes. Whether it was one.
   pub(crate) fn viewed(&mut self, at: usize, frame: &Frame) -> bool {
+    let Frame::Served { life, skills } = frame else { return self.drew(frame) };
+    if let Some(told) = self.machines.get_mut(at) {
+      told.served.insert(life.clone(), skills.clone());
+    }
+    true
+  }
+
+  /// A frame of the skill of a view, which a machine or a window part says: the tree of the view,
+  /// its end, or what the skill asks of the client. Whether it was one.
+  pub fn drew(&mut self, frame: &Frame) -> bool {
     match frame {
-      Frame::Served { life, skills } => {
-        if let Some(told) = self.machines.get_mut(at) {
-          told.served.insert(life.clone(), skills.clone());
-        }
-      }
       Frame::ViewTree(Tree { viewer, version, tree, .. }) => {
         let newer = |one: &&mut View| one.viewer == *viewer && one.version < *version;
         if let Some(view) = self.views.iter_mut().find(newer) {
