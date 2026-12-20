@@ -170,7 +170,8 @@ def compact(filters: list[Filter] | None = None, summary: str = "", on: str = ""
 
   def keep(acts: list) -> list:
     loads = {a[4]: a[1] for a in acts if a[0] == "skill" and isinstance(peek(a[1]), Text)}
-    return [*filtered(acts), *[a for a in acts if a[1] in loads.values()]]
+    kept = filtered(acts)
+    return kept if filters is not None else [*kept, *[a for a in acts if a[1] in loads.values() and a not in kept]]
 
   return supersede(keep, on, f"{quoted}reground()")
 
@@ -297,6 +298,10 @@ def compacted(on: str = "") -> Act:
   return act("compacted", on, controlled(ear))
 
 
+def unfinished(loads: set) -> Filter:
+  return lambda acts: [a for a in acts if (a[0] == "prompt" and not over(a[1])) or a[1] in loads]
+
+
 def fitted(on: str = "") -> Act:
   def ear(id):
     yield "started", id
@@ -305,7 +310,8 @@ def fitted(on: str = "") -> Act:
       match (yield {id, (here := scope(id))}):
         case ("done", about, _, Refused() as why) if question(("reply", about)) and scope(about) == here:
           if isinstance(why, Overflow) and not row:
-            compact([lambda acts: [a for a in acts if a[0] == "prompt" and not over(a[1])]], OVERFLOWED, here)
+            loads = {a[4]: a[1] for a in transcript(here, "skill") if isinstance(peek(a[1]), Text)}
+            compact([unfinished(set(loads.values()))], OVERFLOWED, here)
           row = isinstance(why, Overflow)
         case ("done", about, _, tuple()) if question(("reply", about)) and scope(about) == here:
           row = False

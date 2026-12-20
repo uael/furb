@@ -41,15 +41,21 @@ async def test_the_next_word_of_that_chain_binds_the_summary_and_regrounds_the_c
 
 
 async def test_compact_keeps_the_last_load_of_each_skill_that_the_chain_loaded(tmp_path: Path) -> None:
-  """compact() keeps the last load of each skill that the chain loaded, whatever its filters keep, so each skill comes back whole after each compaction."""
+  """compact() with no filters keeps the last load of each skill that the chain loaded, whatever FILTERS keep, and with filters it keeps only the loads that they keep, so the choice of a model drops each skill that the work no longer needs."""
   _, root = extended("compaction", tmp_path, also=("skills",))
   for name in ("brew", "steep"):
     skilled(tmp_path / "work" / ".furb" / "skills", name, f"name: {name}\ndescription: The {name}.")
   await engine.rung('await skill("brew")\nawait skill("steep")', on=root)
   await engine.rung('await skill("brew")', on=root)
   loads = [a[1] for a in engine.transcript(root) if a[0] == "skill"]
-  await engine.rung("compact([lambda acts: []])", on=root)
+  await engine.rung("compact()", on=root)
   await settle()
   new = engine.scope(root)
   assert new != root
   assert [a[1] for a in engine.transcript(new) if a[0] == "skill"] == loads[1:]
+  await engine.rung('await skill("brew")', on=new)
+  await engine.rung("compact([lambda acts: []])", on=new)
+  await settle()
+  chosen = engine.scope(new)
+  assert chosen != new
+  assert [a for a in engine.transcript(chosen) if a[0] == "skill"] == []
