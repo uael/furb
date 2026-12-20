@@ -51,6 +51,10 @@ pub struct Held {
   /// The place of the last standing that is done, whose roster offers each actor its window.
   #[serde(default)]
   stood: Option<usize>,
+  /// A checkpoint can restore the destination of a jump without its act. Keep the first place
+  /// that told the link, so a page of an earlier moment does not follow a later jump.
+  #[serde(default)]
+  restored: HashMap<String, (u64, String)>,
 }
 
 impl<'a> Lookup<'a> for &'a Held {
@@ -75,12 +79,42 @@ pub struct Reader<'a> {
 
 impl Held {
   /// A fact of the life at its place: what the operator says that he saw, which marks the threads
-  /// that he started and that ended after it.
+  /// that he started and that ended after it, and the jumps that a checkpoint restores.
   pub fn noted(&mut self, fact: &Value, at: u64) {
     let text = |n: usize| fact.get(n).and_then(Value::as_str).unwrap_or_default();
-    if text(0) == "seen" && (super::operator(text(2)) || text(2) == "journal") {
-      self.seen.entry(text(2).to_owned()).or_default().insert(text(1).to_owned(), at);
+    match text(0) {
+      "seen" if super::operator(text(2)) || text(2) == "journal" => {
+        self.seen.entry(text(2).to_owned()).or_default().insert(text(1).to_owned(), at);
+      }
+      "jumped" => self.restored_jump(text(1), text(3), at),
+      "checkpoint" => {
+        let jumps = fact.get(3).and_then(|data| data.get("jumped")).and_then(Value::as_array);
+        for jump in jumps.into_iter().flatten() {
+          let name = |key: &str| jump.get(key).and_then(Value::as_str).unwrap_or_default();
+          self.restored_jump(name("id"), name("to"), at);
+        }
+      }
+      _ => {}
     }
+  }
+
+  fn restored_jump(&mut self, from: &str, to: &str, at: u64) {
+    if !from.is_empty() && !to.is_empty() {
+      self.restored.entry(from.to_owned()).or_insert_with(|| (at, to.to_owned()));
+    }
+  }
+
+  pub(super) fn jumped(&self, chain: &str) -> Option<&str> {
+    if let Some((_, to)) = self.restored.get(chain) {
+      return Some(to);
+    }
+    self
+      .on_chain(chain)
+      .filter_map(|act| match (&act.kind, &act.phase) {
+        (Kind::Other(kind), Phase::Done(Value::String(to))) if kind == "jump" => Some(to.as_str()),
+        _ => None,
+      })
+      .last()
   }
 
   /// An act of the life heard as a host tells it: it takes the place of the earlier one of the same
@@ -176,6 +210,11 @@ impl Held {
     let mut then = Self::default();
     for act in self.as_of(at) {
       then.took(act);
+    }
+    for (from, (when, to)) in &self.restored {
+      if *when <= at {
+        then.restored_jump(from, to, *when);
+      }
     }
     then
   }

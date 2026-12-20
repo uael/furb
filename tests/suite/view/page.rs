@@ -15,7 +15,9 @@ fn held(facts: impl IntoIterator<Item = Value>, streams: &mut Streamed) -> Held 
   let mut fold = Fold::default();
   let mut held = Held::default();
   for fact in facts {
-    for act in fold.recorded(&fact) {
+    let acts = fold.recorded(&fact);
+    held.noted(&fact, fold.clock());
+    for act in acts {
       streams.heard(&act, 100_000);
       held.heard(&act);
     }
@@ -880,6 +882,33 @@ fn a_page_gives_the_read_of_the_chain_that_its_chain_jumped_to_and_the_dollars_o
     json!(["reply", "reply2", "rung2", "chain2", "claude-cli:opus/high"]),
     json!(["done", "reply2", "journal", ["assistant", "x", [96_000, 10, 90_000, 1_000, 0.25], []]]),
   ]);
+  let mut streams = Streamed::default();
+  let held = held(facts, &mut streams);
+  let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
+  let read = Some(Read { tokens: 96_000, cached: 90_000, written: 1_000 });
+  assert_eq!(page.context, Some(Context { read, window: Some(200_000), dollars: 0.75 }));
+}
+
+#[test]
+fn a_page_follows_the_jumps_of_a_checkpoint_and_the_next_jump_of_the_live_chain() {
+  let roster = json!([["claude-cli:opus", ["high"], 200_000]]);
+  let facts = [
+    json!(["chain", "chain1", "operator", "", "root", ""]),
+    json!(["chain", "chain2", "operator", "chain1", "root", "chain1"]),
+    json!(["jumped", "chain1", "journal", "chain2"]),
+    json!(["stand", "stand1", "journal", "chain2"]),
+    json!(["done", "stand1", "journal", [roster, "/tmp", "claude-cli:opus/high"]]),
+    json!(["prompt", "prompt1", "journal", "chain1", "str", "read the trace", ""]),
+    json!(["rung", "rung1", "prompt1", "chain2", "", "", "claude-cli:opus/high"]),
+    json!(["reply", "reply1", "rung1", "chain2", "claude-cli:opus/high"]),
+    json!(["done", "reply1", "journal", ["assistant", "jump()", [140_000, 30, 0, 0, 0.5], []]]),
+    json!(["jump", "jump1", "rung1", "chain2", [], ""]),
+    json!(["chain", "chain3", "chain2", "chain2", "root", "chain2", []]),
+    json!(["done", "jump1", "chain2", "chain3"]),
+    json!(["rung", "rung2", "prompt1", "chain3", "", "", "claude-cli:opus/high"]),
+    json!(["reply", "reply2", "rung2", "chain3", "claude-cli:opus/high"]),
+    json!(["done", "reply2", "journal", ["assistant", "x", [96_000, 10, 90_000, 1_000, 0.25], []]]),
+  ];
   let mut streams = Streamed::default();
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });

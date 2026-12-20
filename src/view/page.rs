@@ -382,16 +382,12 @@ impl<'a> Reader<'a> {
   /// The chain and each chain that it jumped to, in order: the chain that its last jump made, and
   /// on through each jump of that one. The last is the chain that it stands as now.
   fn line(self, chain: &str) -> Vec<String> {
-    let jumped = |on: &str| {
-      let to = |act: &Act| match (&act.kind, &act.phase) {
-        (Kind::Other(kind), Phase::Done(Value::String(to))) if kind == "jump" => Some(to.clone()),
-        _ => None,
-      };
-      self.held.on_chain(on).filter_map(to).last()
-    };
     let mut line = vec![chain.to_owned()];
-    while let Some(to) = line.last().and_then(|at| jumped(at)).filter(|to| !line.contains(to)) {
-      line.push(to);
+    while let Some(to) = line.last().and_then(|at| self.held.jumped(at)) {
+      if line.iter().any(|seen| seen == to) {
+        break;
+      }
+      line.push(to.to_owned());
     }
     line
   }

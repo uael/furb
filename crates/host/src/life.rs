@@ -435,7 +435,7 @@ struct Part<K> {
 /// must reach the past of each life: each life then opens once by its record, which folds its past
 /// again. A new field takes `#[serde(default)]`, a field that changes its name takes
 /// `#[serde(alias)]`, and no type that the part holds denies a field that it does not know.
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 
 /// The facts that the log of a life let go: each one before the last crossing of the record, which
 /// the record holds, and each fact that an open told but a fact of keep, which the file of the log
