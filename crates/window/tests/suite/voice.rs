@@ -324,18 +324,7 @@ fn the_window_part_of_a_kit_of_this_machine_takes_the_hold_of_the_bar_and_writes
  {
   let app = app();
   let mut daemon = Daemon::bound(&app);
-  daemon.served();
-  let kit = daemon.file("dictation");
-  fs::create_dir_all(&kit).unwrap();
-  fs::write(kit.join("SKILL.md"), MANIFEST).unwrap();
-  let part = kit.join("part.sh");
-  fs::write(&part, PART).unwrap();
-  fs::set_permissions(&part, fs::Permissions::from_mode(0o755)).unwrap();
-  let config = daemon.file("furb-try").join(".furb");
-  fs::create_dir_all(&config).unwrap();
-  let skills = format!(r#"{{"skills":{{"dictation":"{}"}}}}"#, kit.display());
-  fs::write(config.join("config.json"), skills).unwrap();
-  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  parted(&app, &mut daemon, PART);
   // The window starts the part as it opens, before any session, and draws the view that it serves.
   shows(&app, "Dictate");
   app.paste("please");
@@ -354,6 +343,41 @@ fn the_window_part_of_a_kit_of_this_machine_takes_the_hold_of_the_bar_and_writes
   escape(&app);
   shows(&app, "The hold was cancelled.");
   typed(&app, "please open the kit.");
+}
+
+#[test]
+fn the_final_text_of_a_window_part_that_comes_after_the_wait_of_the_speech_writes_at_the_caret() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  // The part says its final text a second after the release, as a part that asks a model over the
+  // network does.
+  let slow = PART.replace(r#"*'"kind":"release"'*) say"#, r#"*'"kind":"release"'*) sleep 1; say"#);
+  parted(&app, &mut daemon, &slow);
+  shows(&app, "Dictate");
+  app.paste("please");
+  hold(&app);
+  shows(&app, "open the");
+  // The bar is let go, and the window waits past the three seconds of the program of the speech.
+  app.advance(Duration::from_millis(400));
+  app.advance(Duration::from_secs(4));
+  typed(&app, "please open the kit.");
+}
+
+/// The kit `dictation`, whose window part is the script `part`, turned on by the config of the
+/// project, and the window open on the daemon.
+fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
+  daemon.served();
+  let kit = daemon.file("dictation");
+  fs::create_dir_all(&kit).unwrap();
+  fs::write(kit.join("SKILL.md"), MANIFEST).unwrap();
+  let program = kit.join("part.sh");
+  fs::write(&program, part).unwrap();
+  fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+  let config = daemon.file("furb-try").join(".furb");
+  fs::create_dir_all(&config).unwrap();
+  let skills = format!(r#"{{"skills":{{"dictation":"{}"}}}}"#, kit.display());
+  fs::write(config.join("config.json"), skills).unwrap();
+  open(app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
 }
 
 /// The manifest of a kit whose window part is the script `part.sh` of its folder, and whose file of

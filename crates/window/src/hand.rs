@@ -61,7 +61,7 @@ use crate::{
   review::{MARKS, NEXT, PREVIOUS},
   thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
-  voice::{self, Ear, RELEASED, Record, Run, STOPPED, Said, Space, Stage, Voice},
+  voice::{self, Ear, RELEASED, Record, Run, Said, Space, Stage, Voice},
 };
 
 /// How long the window waits for a machine before it says that it waits.
@@ -2388,11 +2388,11 @@ impl Window {
   }
 
   fn dictated(&mut self, app: &App, text: String, ends: bool) {
-    if let Some(since) = self.voice.late.take()
-      && app.now().saturating_duration_since(since) < STOPPED
+    if let Some(until) = self.voice.late.take()
+      && app.now() < until
     {
       // The text belongs to the record that the window let go of, until its final text.
-      self.voice.late = (!ends).then_some(since);
+      self.voice.late = (!ends).then_some(until);
       return;
     }
     let Some(record) = self.voice.record.as_ref() else { return };
@@ -2427,8 +2427,9 @@ impl Window {
     }
     record.stops = true;
     let (begun, ear) = (record.last, record.ear.clone());
+    let waits = ear.waits();
     self.stop(app, ear, Gesture::Release);
-    self.after(app, STOPPED, Input::Lost(begun));
+    self.after(app, waits, Input::Lost(begun));
   }
 
   /// The record that stopped at a moment, which its program never ended with a final text.
@@ -2445,11 +2446,12 @@ impl Window {
   /// stops, and its final text, which comes to no record, writes nothing.
   fn ended(&mut self, app: &App) {
     let Some(record) = self.voice.record.as_ref() else { return };
+    let waits = record.ear.waits();
     if !record.stops {
       let ear = record.ear.clone();
       self.stop(app, ear, Gesture::Release);
     }
-    self.voice.late = Some(app.now());
+    self.voice.late = app.now().checked_add(waits);
     if let Some(listening) = self.tell(app, |model| model.listening.take())
       && !listening.preview.is_empty()
     {
@@ -2467,7 +2469,7 @@ impl Window {
     if !record.stops {
       self.stop(app, record.ear.clone(), Gesture::Cancel);
     }
-    self.voice.late = Some(app.now());
+    self.voice.late = app.now().checked_add(record.ear.waits());
     let text = format!("{}{}", record.before, record.after);
     let caret = record.before.chars().count();
     self.area.set_text(&text);

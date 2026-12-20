@@ -29,8 +29,14 @@ const REPEATS: Duration = Duration::from_millis(100);
 /// The longest pause of a terminal between the press of a key and its first repeat.
 const FIRST: Duration = Duration::from_secs(2);
 
-/// How long a record that stops waits for its final text before it ends with the text so far.
-pub(crate) const STOPPED: Duration = Duration::from_secs(3);
+/// How long a record that stops waits for the final text of the program of the speech, before it
+/// ends with the text so far.
+const STOPPED: Duration = Duration::from_secs(3);
+
+/// How long a record that stops waits for the final text of a view. A view asks models over the
+/// network, as a kit of dictation asks a speech model and then a language model, and a key that
+/// he types ends the wait sooner.
+const WRITTEN: Duration = Duration::from_secs(60);
 
 /// How long the repeats of the bar stop before the record ends: he let the bar go.
 pub(crate) const RELEASED: Duration = Duration::from_millis(200);
@@ -61,9 +67,9 @@ pub(crate) struct Voice {
   /// Escape ends the recording before the operator lets go of the bar. Its repeats still
   /// belong to that hold, even when another key comes between them.
   pub(crate) cancelled: bool,
-  /// The moment the window let go of a record before its final text: the program may still say
-  /// the text of that record, up to its final text, after the next record starts, and that text
-  /// writes nothing. A program that gives no final text holds it for [`STOPPED`] at most.
+  /// Until when the ear of a record that the window let go of before its final text may still say
+  /// the text of that record, up to its final text, after the next record starts: that text writes
+  /// nothing. An ear that gives no final text holds it for [`Ear::waits`] at most.
   pub(crate) late: Option<Instant>,
   pub(crate) listener: Option<Listener>,
   pub(crate) record: Option<Record>,
@@ -148,6 +154,16 @@ pub(crate) enum Said {
 pub(crate) enum Stage {
   Download,
   Prepare,
+}
+
+impl Ear {
+  /// How long a record that stops waits for the final text of this ear.
+  pub(crate) fn waits(&self) -> Duration {
+    match self {
+      Self::Program => STOPPED,
+      Self::View { .. } => WRITTEN,
+    }
+  }
 }
 
 impl Voice {
