@@ -6,6 +6,7 @@ later life that replays its record and asks no server.
 
 import asyncio
 import base64
+import ctypes
 import json
 import os
 import re
@@ -549,28 +550,49 @@ async def test_the_process_of_a_server_over_stdio_ends_with_the_life(place: Plac
   root = place.opened()
   assert (await server(root, "fixture"))["state"] == "connected"
   pid = int(place.starts()[0])
-  place.end()
-  deadline = time.monotonic() + 5
-  try:
-    while alive(pid):
+  with Held(pid) as one:
+    place.end()
+    deadline = time.monotonic() + 5
+    while one.alive():
       assert time.monotonic() < deadline, f"the server {pid} outlived its life"
       await asyncio.sleep(0.05)
-  finally:
-    if alive(pid):
-      os.kill(pid, signal.SIGKILL if sys.platform != "win32" else signal.SIGTERM)
 
 
-def alive(pid: int) -> bool:
-  """Whether a process of the machine runs: a signal 0 kills nothing on unix, and on Windows the list of tasks names
-  it."""
-  if sys.platform == "win32":
-    listed = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, check=False)  # noqa: S603, S607
-    return str(pid) in listed.stdout
-  try:
-    os.kill(pid, 0)
-  except ProcessLookupError:
-    return False
-  return True
+class Held:
+  """A process of the machine that the test did not start, held from a moment when it runs, and ended at the exit if it
+  still runs. Windows gives a freed pid to a new process at once, so there a handle holds the process, and a check or
+  an end through it reaches that process alone, never a later one with its pid."""
+
+  def __init__(self, pid: int) -> None:
+    self.pid = pid
+    self.handle = 0
+    if sys.platform == "win32":
+      # SYNCHRONIZE | PROCESS_TERMINATE: a wait on the process, and its end. A process that is over gives no handle.
+      self.handle = ctypes.WinDLL("kernel32").OpenProcess(0x00100000 | 0x0001, False, pid)
+
+  def alive(self) -> bool:
+    """Whether the process runs: on Windows a wait of no time on its handle times out, and on unix a signal 0 finds it."""
+    if sys.platform == "win32":
+      return bool(self.handle) and ctypes.WinDLL("kernel32").WaitForSingleObject(self.handle, 0) == 0x102
+    try:
+      os.kill(self.pid, 0)
+    except ProcessLookupError:
+      return False
+    return True
+
+  def __enter__(self) -> Held:
+    return self
+
+  def __exit__(self, *_: object) -> None:
+    if sys.platform == "win32":
+      if self.handle:
+        kernel = ctypes.WinDLL("kernel32")
+        if self.alive():
+          kernel.TerminateProcess(self.handle, 1)
+        kernel.CloseHandle(self.handle)
+      return
+    if self.alive():
+      os.kill(self.pid, signal.SIGKILL)
 
 
 SERVES = """
@@ -598,26 +620,24 @@ def test_a_server_of_the_tests_ends_when_the_process_that_served_it_ends(tmp_pat
   env = {**os.environ, "TMPDIR": str(tmp_path), "TMP": str(tmp_path), "TEMP": str(tmp_path)}
   command = [sys.executable, "-c", SERVES, str(outside.parent), str(outside), str(at)]
   serving = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True)  # noqa: S603
-  pid = 0
   try:
     assert serving.stdout is not None
     url, said = serving.stdout.readline().split()
     port, pid = int(url.rsplit(":", 1)[1]), int(said)
     assert listens(port), "the server listens while the process that served it runs"
-    serving.kill()
-    serving.wait()
-    deadline = time.monotonic() + 10
-    while alive(pid):
-      assert time.monotonic() < deadline, f"the server {pid} outlived the process that served it"
-      time.sleep(0.05)
+    with Held(pid) as one:
+      serving.kill()
+      serving.wait()
+      deadline = time.monotonic() + 10
+      while one.alive():
+        assert time.monotonic() < deadline, f"the server {pid} outlived the process that served it"
+        time.sleep(0.05)
     assert not listens(port)
   finally:
     serving.kill()
     serving.wait()
     if serving.stdout:
       serving.stdout.close()
-    if pid and alive(pid):
-      os.kill(pid, signal.SIGKILL if sys.platform != "win32" else signal.SIGTERM)
 
 
 def listens(port: int) -> bool:
