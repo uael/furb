@@ -566,6 +566,7 @@ test("work that ends with its life again and again parks until the host retries 
 test("a function of the host that throws answers nothing, and two in a row pause the chain with the reason", async () => {
   let calls = 0;
   const broken = boot({
+    cwd: tmpdir(),
     ...modeled,
     answer: async () => {
       calls++;
@@ -589,6 +590,7 @@ test("a function of the host that throws answers nothing, and two in a row pause
 
 test("a chain that its provider paused names the provider and its error as the cause of the pause, until a wake", async () => {
   const broken = boot({
+    cwd: tmpdir(),
     ...modeled,
     answer: async () => {
       throw new Error("unavailable");
