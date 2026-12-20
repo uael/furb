@@ -29,7 +29,8 @@ use opentui::{
 
 use furb_host::ProtocolError;
 use furb_host::protocol::{
-  Answer, BOUND, Dispose, Effect, Frame, Gesture, Request, Tree, Verb, ViewEffect, ViewEvent,
+  Answer, BOUND, Config, Dispose, Effect, Frame, Gesture, Request, Tree, Verb, ViewEffect,
+  ViewEvent,
 };
 use futures::StreamExt;
 use tokio::process::ChildStdout;
@@ -1094,9 +1095,9 @@ impl Window {
     for told in mem::take(&mut self.screen.model.client.spoken) {
       self.view_spoke(app, told);
     }
-    for event in mem::take(&mut self.screen.model.client.told_here) {
-      if let Some(part) = self.parts.iter().find(|one| one.viewer == event.viewer) {
-        part.tell(&Frame::ViewEvent(event));
+    for (viewer, frame) in mem::take(&mut self.screen.model.client.told_here) {
+      if let Some(part) = self.parts.iter().find(|one| one.viewer == viewer) {
+        part.tell(&frame);
       }
     }
     given
@@ -2187,12 +2188,13 @@ impl Window {
     };
     for part in parts {
       let (hand, places) = (self.hand.clone(), places.clone());
+      let layers = Layers::new(&project, Some(places.config.clone()));
       let started = async move {
         let got = skill::opened(&part, &places).await.map_err(|no| no.message());
         (part.name, got)
       };
       drop(app.spawn(started, move |cx, (name, got)| {
-        hand.send(cx.app(), Input::Part(Parted::Opened(name, got)));
+        hand.send(cx.app(), Input::Part(Parted::Opened(name, layers, got)));
       }));
     }
   }
@@ -2200,7 +2202,7 @@ impl Window {
   /// What a window part tells, which the window takes in turn.
   fn parted(&mut self, app: &App, parted: Parted) {
     match parted {
-      Parted::Opened(name, got) => self.part_opened(app, name, got),
+      Parted::Opened(name, layers, got) => self.part_opened(app, (name, layers), got),
       Parted::Drew(viewer, heard) => self.drew(app, viewer, heard),
       Parted::Ended(name, tail) => {
         let said = if tail.is_empty() { ".".to_owned() } else { format!(":\n{tail}") };
@@ -2211,10 +2213,10 @@ impl Window {
   }
 
   /// A window part that started, whose view the window mounts and tells it, or why it did not.
-  fn part_opened(&mut self, app: &App, name: String, got: Result<Running, String>) {
-    let viewer = self.screen.model.client.mounted_here(name.clone());
+  fn part_opened(&mut self, app: &App, kit: (String, Layers), got: Result<Running, String>) {
+    let viewer = self.screen.model.client.mounted_here(kit.0.clone());
     let begun =
-      got.and_then(|running| Part::begun(name, running, viewer.viewer.clone(), &app.runtime()));
+      got.and_then(|running| Part::begun(kit, running, viewer.viewer.clone(), &app.runtime()));
     match begun {
       Ok((part, lines)) => {
         part.tell(&Frame::ViewMount(viewer));
@@ -2237,33 +2239,60 @@ impl Window {
     let part::Heard { line, lines } = heard;
     let Some(Ok(line)) = line else { return self.part_ended(app, &viewer) };
     let answer = match serde_json::from_str::<Request>(&line) {
-      Ok(Request { id, verb }) => {
-        let drawn = match verb {
-          Verb::ViewTree(tree) => Ok(Frame::ViewTree(Tree { viewer: viewer.clone(), ..tree })),
-          Verb::ViewEffect(told) => {
-            Ok(Frame::ViewEffect(ViewEffect { viewer: viewer.clone(), ..told }))
-          }
-          other => Err(format!("A window part says view.tree and view.effect, and no {other:?}.")),
-        };
-        match drawn {
-          Ok(frame) => {
-            self.tell(app, |model| model.client.drew(&frame));
-            Frame::Reply { id, answer: Answer::Done }
-          }
-          Err(why) => Frame::refused(Some(id), ProtocolError::Refused { why }),
-        }
-      }
+      Ok(request) => self.part_asked(app, &viewer, request),
       Err(no) => {
         let why = format!("A window part wrote a line that is no verb: {no}");
-        Frame::refused(None, ProtocolError::Refused { why })
+        Some(Frame::refused(None, ProtocolError::Refused { why }))
       }
     };
-    if let Some(part) = self.parts.iter().find(|one| one.viewer == viewer) {
+    if let (Some(answer), Some(part)) = (answer, self.parts.iter().find(|one| one.viewer == viewer))
+    {
       part.tell(&answer);
     }
     self.next_line(app, lines, move |line, lines| {
       Input::Part(Parted::Drew(viewer, part::Heard { line, lines }))
     });
+  }
+
+  /// The answer to a verb of a window part, or none while the machine of the open thread answers
+  /// it: its tree and its effects go to its view, `config get` gives each key of the configs of
+  /// its project and of this machine, as a life gives them to the process of a kit, and `turns`
+  /// gives the turns of the chain of the open thread.
+  fn part_asked(&mut self, app: &App, viewer: &str, request: Request) -> Option<Frame> {
+    let Request { id, verb } = request;
+    let refused = |why| Frame::refused(Some(id), ProtocolError::Refused { why });
+    let drawn = match verb {
+      Verb::ViewTree(tree) => Frame::ViewTree(Tree { viewer: viewer.to_owned(), ..tree }),
+      Verb::ViewEffect(told) => Frame::ViewEffect(ViewEffect { viewer: viewer.to_owned(), ..told }),
+      Verb::Config { config: Config::Get, .. } => {
+        let part = self.parts.iter().find(|one| one.viewer == viewer)?;
+        return Some(match part.layers.get() {
+          Ok(all) => Frame::Reply {
+            id,
+            answer: Answer::Values(all.iter().map(|one| serde_json::json!(one)).collect()),
+          },
+          Err(no) => refused(no.to_string()),
+        });
+      }
+      Verb::Turns { .. } => {
+        let (at, verb, asked) = match self.screen.model.client.turns_here(viewer.to_owned(), id) {
+          Ok(due) => due,
+          Err(why) => return Some(refused(why)),
+        };
+        let Self { askers, screen, .. } = self;
+        let Some(sent) = ask(askers, &mut screen.model, at, verb) else {
+          return Some(refused("The machine of the open thread is away.".to_owned()));
+        };
+        drop(screen.model.client.asked.insert((at, sent), asked));
+        return None;
+      }
+      other => {
+        let says = "view.tree, view.effect, config get and turns";
+        return Some(refused(format!("A window part says {says}, and no {other:?}.")));
+      }
+    };
+    self.tell(app, |model| model.client.drew(&drawn));
+    Some(Frame::Reply { id, answer: Answer::Done })
   }
 
   /// A window part whose output ended: its view ends, and the window tells the last lines of its

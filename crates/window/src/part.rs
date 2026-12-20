@@ -6,7 +6,7 @@
 
 use std::collections::VecDeque;
 
-use furb::skill::Running;
+use furb::{skill::Running, world::config::Layers};
 use furb_host::protocol::{BOUND, Frame};
 use futures::{SinkExt, StreamExt};
 use tokio::{
@@ -24,8 +24,9 @@ pub(crate) type Lines = FramedRead<ChildStdout, LinesCodec>;
 
 /// What a window part tells the window: that it started, a line of its output, or its end.
 pub(crate) enum Parted {
-  /// The part of the kit of that name started, or why it did not.
-  Opened(String, Result<Running, String>),
+  /// The part of the kit of that name started, with the configs of its project and of this
+  /// machine, or why it did not.
+  Opened(String, Layers, Result<Running, String>),
   /// A line of the part of the view of a viewer.
   Drew(String, Heard),
   /// The part of the kit of that name ended, with the last lines of its stderr.
@@ -41,12 +42,13 @@ pub(crate) struct Heard {
 /// How many of the last lines of its stderr a part that ends tells.
 const TAIL: usize = 5;
 
-/// A window part that runs: the name of its kit, the viewer of its view, what tells it each frame,
-/// and the last lines of its stderr, which come once it ends. It ends with the window, which drops
-/// it.
+/// A window part that runs: the name of its kit, the viewer of its view, the configs whose values
+/// it asks, what tells it each frame, and the last lines of its stderr, which come once it ends.
+/// It ends with the window, which drops it.
 pub(crate) struct Part {
   pub(crate) name: String,
   pub(crate) viewer: String,
+  pub(crate) layers: Layers,
   says: UnboundedSender<String>,
   pub(crate) said: Option<oneshot::Receiver<String>>,
   _running: Running,
@@ -56,7 +58,7 @@ impl Part {
   /// The part of a kit that started, with the viewer of its view, and its stdout as lines. The
   /// window tells it the mount of its view next.
   pub(crate) fn begun(
-    name: String,
+    (name, layers): (String, Layers),
     mut running: Running,
     viewer: String,
     runtime: &Handle,
@@ -68,7 +70,7 @@ impl Part {
     let (told, said) = oneshot::channel();
     drop(runtime.spawn(async move { drop(told.send(tail(errors).await)) }));
     let says = written(input, runtime);
-    let part = Self { name, viewer, says, said: Some(said), _running: running };
+    let part = Self { name, viewer, layers, says, said: Some(said), _running: running };
     Ok((part, FramedRead::new(output, LinesCodec::new_with_max_length(BOUND))))
   }
 

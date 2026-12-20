@@ -2,9 +2,9 @@ import { expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
 import { linked, Part } from "../src/skill.ts";
 
-/** A double of the window of a part on two streams: it keeps each verb that the part writes, answers it with done, and
- * pushes frames to the part. */
-function window() {
+/** A double of the window of a part on two streams: it keeps each verb that the part writes, answers it with the answer
+ * that `answers` gives its verb, else done, and pushes frames to the part. */
+function window(answers: Record<string, object> = {}) {
   const said: Record<string, unknown>[] = [];
   const toPart = new PassThrough();
   const fromPart = new PassThrough();
@@ -16,7 +16,8 @@ function window() {
     for (const line of lines.filter(Boolean)) {
       const verb = JSON.parse(line) as Record<string, unknown>;
       said.push(verb);
-      toPart.write(`${JSON.stringify({ id: verb.id, frame: "reply", answer: { answer: "done" } })}\n`);
+      const answer = answers[String(verb.verb)] ?? { answer: "done" };
+      toPart.write(`${JSON.stringify({ id: verb.id, frame: "reply", answer })}\n`);
     }
   });
   const push = (frame: object) => toPart.write(`${JSON.stringify(frame)}\n`);
@@ -41,6 +42,26 @@ test("a window part serves the view that its window mounts and hears each gestur
     { id: 1, verb: "view.effect", viewer: "v1", effect: spoken },
   ]);
   expect(heard).toEqual([hold]);
+});
+
+test("a window part reads the keys of its kit and the turns of the open thread from its window", async () => {
+  const settings = [
+    { key: ["k", "final"], value: "mai", skill: "k" },
+    { key: ["other", "final"], value: "x", skill: "other" },
+  ];
+  const turns = [{ role: "user", content: "keep my list" }];
+  const double = window({
+    config: { answer: "values", data: settings },
+    turns: { answer: "values", data: turns },
+  });
+  double.push({ frame: "view.mount", viewer: "v1", life: "", slot: { slot: "footer" }, skill: "k" });
+  const part = await Part.attach(double.link);
+  expect(await part.settings()).toEqual({ final: "mai" });
+  expect(await part.turns()).toEqual(turns);
+  expect(double.said).toEqual([
+    { id: 0, verb: "config", life: "", config: { action: "get" } },
+    { id: 1, verb: "turns", life: "" },
+  ]);
 });
 
 test("a window part whose window ends before the mount is closed", async () => {

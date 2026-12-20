@@ -281,7 +281,11 @@ The life gives the acts that wait for the kit as soon as it attaches, so a kit g
 makes them from the welcome of the life, as its folders, before it attaches. `answers` adds or removes one later.
 
 `Part` of the same client, and of `furb.skill` in Python, gives the window part what it needs: it waits for the
-mount of its view, draws its tree, hears each gesture of the operator and asks the window for an effect.
+mount of its view, draws its tree, hears each gesture of the operator and asks the window for an effect. It reads the
+keys of its kit with `settings()`, from the configs of the project and of the machine of the window, and asks them
+again when it needs them, since a part hears no fact. `turns()` gives the turns of the chain of the thread that the
+operator reads, as its model reads them, so a part can take the words of the session, and refuses when no thread is
+open.
 
 ```typescript
 import { Part } from "@uael/furb/skill";

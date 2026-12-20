@@ -611,8 +611,12 @@ once it listens. A second daemon refuses to start there.
 - The window part of a kit, which the manifest of the kit names under `furb-window`, speaks the frames of the views
   below with the window that starts it, on its stdin and its stdout, one frame for each line, with no hello and no
   attach: the window says `view.mount` with no life, in the slot `footer`, and `view.event`, and closes the stdin of
-  the part as it ends; the part says `view.tree` and `view.effect`, which the window answers as the daemon does. No
-  record keeps them. `Part` of `@uael/furb/skill` and of `furb.skill` gives its client.
+  the part as it ends; the part says `view.tree` and `view.effect`, which the window answers as the daemon does,
+  `config` with the action `get`, which the window answers with `values` from the configs of its project and of its
+  machine, as a life answers the process of a kit, and `turns`, which the window asks of the machine of the thread
+  that the operator reads, for the chain of that thread, and refuses when no thread is open. The window fills the
+  field `life` of these verbs, so the part says an empty one. No record keeps them. `Part` of `@uael/furb/skill` and
+  of `furb.skill` gives its client.
 
 A life that names the capability `ask` in its welcome gives the process of a kit whose manifest names `furb-models` each
 request of one of its models as a frame `ask`, as the daemon gives one to the peer that answers the models of a life,

@@ -38,7 +38,7 @@ use std::{
 
 use furb_wire::{
   Part,
-  protocol::{Card, Verb, ViewEffect, ViewEvent},
+  protocol::{Card, Frame, Verb, ViewEffect},
 };
 
 pub use attention::{Attention, LONG, Notice};
@@ -117,9 +117,10 @@ pub struct Client {
   pub gestures: Vec<(usize, Verb, Asked)>,
   /// What the skills of views said of a hold of the space bar, in order, until the window takes it.
   pub spoken: Vec<ViewEffect>,
-  /// What the operator did to the nodes of the views of the window parts of this machine, in order,
-  /// until the window tells each to its part.
-  pub told_here: Vec<ViewEvent>,
+  /// The frames for the window parts of this machine, each with the viewer of its part, in order:
+  /// what the operator did to the nodes of their views, and the answers to their asks, until the
+  /// window tells each to its part.
+  pub told_here: Vec<(String, Frame)>,
   /// The input node of a view that the input of the client fills, while it fills one.
   pub filled: Option<Filled>,
   /// The place of the control of the views that the keys reach, among [`Client::controls`], while

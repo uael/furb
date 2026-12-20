@@ -151,6 +151,9 @@ pub enum Asked {
   Changes(String, Option<String>),
   /// A verb of a view: its mount, a gesture on one of its nodes, or its end.
   View,
+  /// The turns of the chain of the open thread that a window part of this machine asked, by the
+  /// viewer of the part and the id of its request, which its answer takes.
+  Here(String, u64),
   /// What the operator did to a session that runs: its pause, its kill or its pin.
   Running,
   /// The turns of the chain of a thread, for the kinds of what its answer of a count of tokens
@@ -182,7 +185,7 @@ pub enum Asked {
 
 impl Asked {
   /// Whether the client alone reads the answer to the ask: the follow-ups of a thread, a name of
-  /// its code, and an image that it shows.
+  /// its code, an image that it shows, and the turns that a window part asked.
   pub fn read_here(&self) -> bool {
     matches!(
       self,
@@ -192,6 +195,7 @@ impl Asked {
         | Self::Whole(_)
         | Self::Transcript(_)
         | Self::Talk(_)
+        | Self::Here(..)
     )
   }
 }
@@ -206,6 +210,7 @@ impl Client {
       Asked::Whole(command) => self.told_whole(command, heard),
       Asked::Transcript(key) => self.transcribe(&key, heard),
       Asked::Talk(prompt) => self.told_talk(&prompt, heard),
+      Asked::Here(viewer, id) => self.replied_here(viewer, id, heard),
       _ => {}
     }
   }

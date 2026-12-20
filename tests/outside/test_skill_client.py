@@ -377,6 +377,35 @@ async def test_a_window_part_serves_the_view_that_its_window_mounts_and_hears_ea
   await asyncio.wait_for(part.closed, 5)
 
 
+async def test_a_window_part_reads_the_keys_of_its_kit_and_the_turns_of_the_open_thread_from_its_window(
+  life: Life,
+) -> None:
+  settings = [
+    {"key": ["k", "final"], "value": "mai", "skill": "k"},
+    {"key": ["other", "final"], "value": "x", "skill": "other"},
+  ]
+  turns = [{"role": "user", "content": "keep my list"}]
+
+  def answers(verb: dict[str, object]) -> dict[str, object]:
+    match verb["verb"]:
+      case "config":
+        return {"frame": "reply", "answer": {"answer": "values", "data": settings}}
+      case "turns":
+        return {"frame": "reply", "answer": {"answer": "values", "data": turns}}
+    return answered(verb)
+
+  life.answers = answers
+  life.push({"frame": "view.mount", "viewer": "v1", "life": "", "slot": {"slot": "footer"}, "skill": "k"})
+  part = await client.Part.attach(streams=(life.reader, life))
+  assert await part.settings() == {"final": "mai"}
+  assert await part.turns() == turns
+  config = {"id": 0, "verb": "config", "life": "", "config": {"action": "get"}}
+  assert life.said == [config, {"id": 1, "verb": "turns", "life": ""}]
+  life.answers = answered
+  with pytest.raises(client.Refused, match=r"The window gave done, and no turns\."):
+    await part.turns()
+
+
 async def test_a_window_part_whose_window_ends_before_the_mount_is_closed(life: Life) -> None:
   life.close()
   with pytest.raises(client.Closed):

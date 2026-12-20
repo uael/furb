@@ -290,12 +290,7 @@ class Skill:
     if "config" not in self.connection.welcome.get("capabilities", []):
       why = "This life gives no config to a kit: it is older than the capability config."
       raise Refused(why)
-    answer = await self.say({"verb": "config", "config": {"action": "get"}})
-    if answer["answer"] != "values":
-      why = f"The life gave {answer['answer']}, and no values."
-      raise Refused(why)
-    keys = [one for one in answer["data"] if isinstance(one, dict) and one.get("skill") == self.name]
-    return {one["key"][1]: one["value"] for one in keys}
+    return valued(await self.say({"verb": "config", "config": {"action": "get"}}), self.name, "life")
 
   async def run(self, word: str, on: str | None = None) -> str:
     """A word run on a chain, the root unless it names one: the name of its rung."""
@@ -335,7 +330,7 @@ class Part:
   def __init__(self, connection: Connection) -> None:
     self.connection = connection
     self.mount: asyncio.Future[None] = asyncio.get_running_loop().create_future()
-    self.viewer, self.slot = "", {}
+    self.viewer, self.slot, self.skill = "", {}, ""
     self.version = 0
     self.events: list[Callable[[Frame], object]] = []
     connection.pushed(self.pushed)
@@ -374,17 +369,45 @@ class Part:
     """An effect that the part asks of its window, as `{"effect": "spoken", "text": "open the", "done": False}`."""
     await self.connection.ask({"verb": "view.effect", "viewer": self.viewer, "effect": effect})
 
+  async def settings(self) -> dict[str, object]:
+    """The value of each key of the kit, as the configs of the project of the window and of its machine give it, else
+    the default of its file of keys, which the window gives as a life gives them to the process of a kit. A part hears
+    no fact `configured`, so it asks again for a value that the operator may have changed since."""
+    answer = await self.connection.ask({"verb": "config", "life": "", "config": {"action": "get"}})
+    return valued(answer, self.skill, "window")
+
+  async def turns(self) -> list[dict[str, object]]:
+    """The turns of the chain of the thread that the operator reads in the window, as its model reads them, or
+    `Refused` when no thread is open."""
+    answer = await self.connection.ask({"verb": "turns", "life": ""})
+    if answer["answer"] != "values":
+      why = f"The window gave {answer['answer']}, and no turns."
+      raise Refused(why)
+    return [one for one in answer["data"] if isinstance(one, dict)]
+
   def close(self) -> None:
     self.connection.close()
 
   def pushed(self, frame: Frame) -> None:
     match frame:
-      case {"frame": "view.mount", "viewer": str(viewer), "slot": dict(slot)} if not self.mount.done():
-        self.viewer, self.slot = viewer, slot
+      case {"frame": "view.mount", "viewer": str(viewer), "slot": dict(slot), "skill": str(skill)} if (
+        not self.mount.done()
+      ):
+        self.viewer, self.slot, self.skill = viewer, slot, skill
         self.mount.set_result(None)
       case {"frame": "view.event"}:
         for listener in list(self.events):
           listener(frame)
+
+
+def valued(answer: Answer, skill: str, peer: str) -> dict[str, object]:
+  """The value of each key of a kit, as the answer `values` of a verb `config` of a peer gives each key of the
+  configs."""
+  if answer["answer"] != "values":
+    why = f"The {peer} gave {answer['answer']}, and no values."
+    raise Refused(why)
+  keys = [one for one in answer["data"] if isinstance(one, dict) and one.get("skill") == skill]
+  return {one["key"][1]: one["value"] for one in keys}
 
 
 def named(answer: Answer) -> str:

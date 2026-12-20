@@ -451,13 +451,7 @@ export class Skill {
   async settings(): Promise<Record<string, unknown>> {
     if (!this.connection.welcome.capabilities?.includes("config"))
       throw new Error("This life gives no config to a kit: it is older than the capability config.");
-    const answer = await this.say({ verb: "config", config: { action: "get" } });
-    const values = answer.answer === "values" ? answer.data : [];
-    const keys = values.filter((one) => (one as { skill?: string }).skill === this.name) as {
-      key: string[];
-      value: unknown;
-    }[];
-    return Object.fromEntries(keys.map((one) => [one.key[1], one.value]));
+    return valued(await this.say({ verb: "config", config: { action: "get" } }), this.name, "life");
   }
 
   /** A word run on a chain, the root unless it names one: the name of its rung. */
@@ -519,6 +513,7 @@ export class Part {
     readonly connection: Connection,
     readonly viewer: string,
     readonly slot: Slot,
+    readonly skill: string,
   ) {
     connection.pushed((frame) => {
       if (frame.frame === "view.event") for (const listener of this.events) listener(frame);
@@ -538,7 +533,7 @@ export class Part {
       void connection.closed.then(() => resolve(undefined));
     });
     if (!mount) throw new Closed("The window ended before it mounted the view of its part.");
-    return new Part(connection, mount.viewer, mount.slot);
+    return new Part(connection, mount.viewer, mount.slot, mount.skill);
   }
 
   /** Settles when the link to the window ends, as when the window ends. */
@@ -569,6 +564,22 @@ export class Part {
     await this.connection.ask({ verb: "view.effect", viewer: this.viewer, effect });
   }
 
+  /** The value of each key of the kit, as the configs of the project of the window and of its machine give it, else the
+   * default of its file of keys, which the window gives as a life gives them to the process of a kit. A part hears no
+   * fact `configured`, so it asks again for a value that the operator may have changed since. */
+  async settings(): Promise<Record<string, unknown>> {
+    const answer = await this.connection.ask({ verb: "config", life: "", config: { action: "get" } });
+    return valued(answer, this.skill, "window");
+  }
+
+  /** The turns of the chain of the thread that the operator reads in the window, as its model reads them, or a
+   * `Refused` when no thread is open. */
+  async turns(): Promise<unknown[]> {
+    const answer = await this.connection.ask({ verb: "turns", life: "" });
+    if (answer.answer !== "values") throw new Error(`The window gave ${answer.answer}, and no turns.`);
+    return answer.data;
+  }
+
   close(): void {
     this.connection.close();
   }
@@ -576,6 +587,16 @@ export class Part {
 
 /** What a welcome gives. */
 type Welcome = Extract<Answer, { answer: "welcome" }>["data"];
+
+/** The value of each key of a kit, as the answer `values` of a verb `config` of a peer gives each key of the configs. */
+function valued(answer: Answer, skill: string, peer: string): Record<string, unknown> {
+  if (answer.answer !== "values") throw new Error(`The ${peer} gave ${answer.answer}, and no values.`);
+  const keys = answer.data.filter((one) => (one as { skill?: string }).skill === skill) as {
+    key: string[];
+    value: unknown;
+  }[];
+  return Object.fromEntries(keys.map((one) => [one.key[1], one.value]));
+}
 
 /** The act that a verb made, as the reply of the life names it. */
 function named(answer: Answer): string {

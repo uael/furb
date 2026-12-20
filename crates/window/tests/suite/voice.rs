@@ -355,3 +355,68 @@ fn the_window_part_of_a_kit_of_this_machine_takes_the_hold_of_the_bar_and_writes
   shows(&app, "The hold was cancelled.");
   typed(&app, "please open the kit.");
 }
+
+/// The manifest of a kit whose window part is the script `part.sh` of its folder, and whose file of
+/// keys is `keys.json`.
+const MANIFEST_KEYS: &str = "---\nname: dictation\ndescription: Writes the voice of the operator.\nmetadata:\n  furb-window: part.sh\n  furb-config: keys.json\n---\nThe voice of the operator.\n";
+
+/// The keys of the kit: the model of the final text, whose default no config of the test gives.
+const KEYS: &str = r#"{"properties":{"final":{"type":"string","default":"scribe","description":"The model of the final text."}}}"#;
+
+/// A window part that serves one hold node, `bar`, and asks at each hold the settings of its kit
+/// and the turns of the open thread: it says a draft of the model that the settings give, and a
+/// notice of what the turns hold, or of why the window refused them.
+const PART_ASKS: &str = r#"#!/bin/sh
+n=0
+ask() { n=$((n+1)); echo "{\"id\":$n,$1}"; }
+say() { ask "\"verb\":\"view.effect\",\"viewer\":\"$viewer\",\"effect\":$1"; }
+while read -r line; do
+  case $line in
+    *'"frame":"view.mount"'*)
+      viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
+      ask "\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"footer\"},\"version\":1,\"tree\":{\"id\":\"bar\",\"node\":\"hold\",\"label\":\"Dictate\",\"inert\":false}" ;;
+    *'"kind":"hold"'*) ask '"verb":"config","life":"","config":{"action":"get"}'; ask '"verb":"turns","life":""' ;;
+    *'"value":"mai"'*) say '{"effect":"spoken","text":"final by mai","done":false}' ;;
+    *'"value":"scribe"'*) say '{"effect":"spoken","text":"final by scribe","done":false}' ;;
+    *'"frame":"refused"'*)
+      why=$(printf '%s' "$line" | sed 's/.*"why":"\([^"]*\)".*/\1/')
+      say "{\"effect\":\"notice\",\"text\":\"refused: $why\"}" ;;
+    *'keep my list'*) say '{"effect":"notice","text":"the turns hold the thread"}' ;;
+  esac
+done
+"#;
+
+#[test]
+fn a_window_part_reads_the_settings_of_its_kit_and_the_turns_of_the_open_thread() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  daemon.served();
+  let kit = daemon.file("dictation");
+  fs::create_dir_all(&kit).unwrap();
+  fs::write(kit.join("SKILL.md"), MANIFEST_KEYS).unwrap();
+  fs::write(kit.join("keys.json"), KEYS).unwrap();
+  let part = kit.join("part.sh");
+  fs::write(&part, PART_ASKS).unwrap();
+  fs::set_permissions(&part, fs::Permissions::from_mode(0o755)).unwrap();
+  let folder = daemon.file("furb-try");
+  let config = folder.join(".furb");
+  fs::create_dir_all(&config).unwrap();
+  let skills =
+    format!(r#"{{"skills":{{"dictation":"{}"}},"dictation":{{"final":"mai"}}}}"#, kit.display());
+  fs::write(config.join("config.json"), skills).unwrap();
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  shows(&app, "Dictate");
+  // With no thread open, the part reads the value that the config gives over the default of its
+  // key, and the window refuses its turns, which the notice of the part says once the hold ends.
+  hold(&app);
+  shows(&app, "final by mai");
+  escape(&app);
+  shows(&app, "refused: No thread is open");
+  app.advance(Duration::from_millis(400));
+  // Once a message opens a thread, the turns of its chain hold that message.
+  sent(&app, &format!("keep my list {ANSWERS}"));
+  shows(&app, "opus/high");
+  hold(&app);
+  escape(&app);
+  shows(&app, "the turns hold the thread");
+}

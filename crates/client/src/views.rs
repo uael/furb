@@ -6,7 +6,7 @@
 use std::{mem, process};
 
 use furb_wire::{
-  Viewed,
+  ProtocolError, Viewed,
   protocol::{Dispose, Effect, Frame, Gesture, Mount, Node, Shape, Slot, Tree, Verb, ViewEvent},
 };
 use serde_json::json;
@@ -265,8 +265,32 @@ impl Client {
     if let Origin::Served { at, .. } = view.origin {
       self.gestures.push((at, Verb::ViewEvent(event), Asked::View));
     } else {
-      self.told_here.push(event);
+      self.told_here.push((event.viewer.clone(), Frame::ViewEvent(event)));
     }
+  }
+
+  /// The ask of the turns of the chain of the open thread for the window part of a viewer, by the
+  /// id of its request. Error: no thread is open, so no chain gives turns.
+  pub fn turns_here(&self, viewer: String, id: u64) -> Result<(usize, Verb, Asked), String> {
+    let Some(opened) = &self.thread else {
+      return Err("No thread is open, so no chain gives its turns to a window part.".to_owned());
+    };
+    let (at, life, on) = opened.thread.key.clone();
+    Ok((at, Verb::Turns { life, on: Some(on) }, Asked::Here(viewer, id)))
+  }
+
+  /// The answer of a machine to the ask of a window part, which the window tells the part under
+  /// the id of its request. A refusal, or no answer, since the link ended, refuses the request.
+  pub fn replied_here(&mut self, viewer: String, id: u64, heard: Option<Frame>) {
+    let frame = match heard {
+      Some(Frame::Reply { answer, .. }) => Frame::Reply { id, answer },
+      Some(Frame::Refused { why, error, .. }) => Frame::Refused { id: Some(id), why, error },
+      _ => Frame::refused(
+        Some(id),
+        ProtocolError::Refused { why: "The machine of the open thread gave no answer.".to_owned() },
+      ),
+    };
+    self.told_here.push((viewer, frame));
   }
 
   /// The input of the client turned to fill an input node of a view, from the value that it holds
