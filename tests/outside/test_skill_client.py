@@ -384,7 +384,7 @@ async def test_a_window_part_reads_the_keys_of_its_kit_and_the_turns_of_the_open
     {"key": ["k", "final"], "value": "mai", "skill": "k"},
     {"key": ["other", "final"], "value": "x", "skill": "other"},
   ]
-  turns = [{"role": "user", "content": "keep my list"}]
+  turns = [["user", "keep my list", None, None]]
 
   def answers(verb: dict[str, object]) -> dict[str, object]:
     match verb["verb"]:

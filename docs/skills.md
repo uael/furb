@@ -284,8 +284,8 @@ makes them from the welcome of the life, as its folders, before it attaches. `an
 mount of its view, draws its tree, hears each gesture of the operator and asks the window for an effect. It reads the
 keys of its kit with `settings()`, from the configs of the project and of the machine of the window, and asks them
 again when it needs them, since a part hears no fact. `turns()` gives the turns of the chain of the thread that the
-operator reads, as its model reads them, so a part can take the words of the session, and refuses when no thread is
-open.
+operator reads, as its model reads them, each as `[role, text, usage, blocks]`, so a part can take the words of the
+session, and refuses when no thread is open.
 
 ```typescript
 import { Part } from "@uael/furb/skill";

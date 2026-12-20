@@ -574,10 +574,10 @@ export class Part {
 
   /** The turns of the chain of the thread that the operator reads in the window, as its model reads them, or a
    * `Refused` when no thread is open. */
-  async turns(): Promise<unknown[]> {
+  async turns(): Promise<[role: string, text: string, usage: unknown, blocks: unknown][]> {
     const answer = await this.connection.ask({ verb: "turns", life: "" });
     if (answer.answer !== "values") throw new Error(`The window gave ${answer.answer}, and no turns.`);
-    return answer.data;
+    return answer.data as [role: string, text: string, usage: unknown, blocks: unknown][];
   }
 
   close(): void {

@@ -376,14 +376,14 @@ class Part:
     answer = await self.connection.ask({"verb": "config", "life": "", "config": {"action": "get"}})
     return valued(answer, self.skill, "window")
 
-  async def turns(self) -> list[dict[str, object]]:
-    """The turns of the chain of the thread that the operator reads in the window, as its model reads them, or
-    `Refused` when no thread is open."""
+  async def turns(self) -> list[list[object]]:
+    """The turns of the chain of the thread that the operator reads in the window, as its model reads them, each as
+    `[role, text, usage, blocks]`, or `Refused` when no thread is open."""
     answer = await self.connection.ask({"verb": "turns", "life": ""})
     if answer["answer"] != "values":
       why = f"The window gave {answer['answer']}, and no turns."
       raise Refused(why)
-    return [one for one in answer["data"] if isinstance(one, dict)]
+    return [one for one in answer["data"] if isinstance(one, list)]
 
   def close(self) -> None:
     self.connection.close()
