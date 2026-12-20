@@ -2194,7 +2194,8 @@ impl Window {
         (part.name, got)
       };
       drop(app.spawn(started, move |cx, (name, got)| {
-        hand.send(cx.app(), Input::Part(Parted::Opened(name, layers, got)));
+        let opened = part::Opened { name, layers, got };
+        hand.send(cx.app(), Input::Part(Parted::Opened(Box::new(opened))));
       }));
     }
   }
@@ -2202,7 +2203,10 @@ impl Window {
   /// What a window part tells, which the window takes in turn.
   fn parted(&mut self, app: &App, parted: Parted) {
     match parted {
-      Parted::Opened(name, layers, got) => self.part_opened(app, (name, layers), got),
+      Parted::Opened(opened) => {
+        let part::Opened { name, layers, got } = *opened;
+        self.part_opened(app, (name, layers), got);
+      }
       Parted::Drew(viewer, heard) => self.drew(app, viewer, heard),
       Parted::Ended(name, tail) => {
         let said = if tail.is_empty() { ".".to_owned() } else { format!(":\n{tail}") };

@@ -24,13 +24,21 @@ pub(crate) type Lines = FramedRead<ChildStdout, LinesCodec>;
 
 /// What a window part tells the window: that it started, a line of its output, or its end.
 pub(crate) enum Parted {
-  /// The part of the kit of that name started, with the configs of its project and of this
-  /// machine, or why it did not.
-  Opened(String, Layers, Result<Running, String>),
+  /// A part started, or why it did not.
+  Opened(Box<Opened>),
   /// A line of the part of the view of a viewer.
   Drew(String, Heard),
   /// The part of the kit of that name ended, with the last lines of its stderr.
   Ended(String, String),
+}
+
+/// A window part that started: the name of its kit, the configs of its project and of this machine,
+/// and the part that runs, or why it did not. It goes in a box, since on Windows it is far larger
+/// than the other news of a part.
+pub(crate) struct Opened {
+  pub(crate) name: String,
+  pub(crate) layers: Layers,
+  pub(crate) got: Result<Running, String>,
 }
 
 /// A line of the output of a program of the window, none once it ends, and the rest of its output.
