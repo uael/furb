@@ -237,10 +237,16 @@ jobs:
         env:
           UV_NO_CACHE: "false"
       # The run syncs nothing, so it does not build the program furb, and no package of the workspace again.
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: Start-Process pwsh -ArgumentList '-NoProfile', '-File', 'script/probe-memory.ps1', '-Log', "$env:RUNNER_TEMP\memory.log"
       - run: cargo xtask budget pytest -- uv run pytest -q --durations=25
         env:
           UV_NO_SYNC: "1"
           FURB_UNCOUNTED: ${{ runner.os == 'Windows' && '*/src/furb/life.py' || '' }}
+      - if: always() && runner.os == 'Windows'
+        shell: pwsh
+        run: Get-Content "$env:RUNNER_TEMP\memory.log"
       # What the walls of the engine and of the doctrine leave, as the script of the tokens says it, kept as an artifact.
       - if: always() && runner.os == 'Linux'
         env:
