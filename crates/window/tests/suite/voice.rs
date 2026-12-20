@@ -32,6 +32,20 @@ while read -r line; do
 done
 "#;
 
+/// A program that gives the final text of a stopped record late, after the next record starts.
+const LATE: &str = r#"#!/bin/sh
+echo '{"ready":true}'
+late=
+while read -r line; do
+  case $line in
+    start)
+      if test -n "$late"; then echo '{"text":"dropped words.","final":true}'; late=; fi
+      echo '{"text":"read the"}'; echo '{"text":"read the engine"}' ;;
+    stop) late=1 ;;
+  esac
+done
+"#;
+
 /// A window on a program of the speech that says the script, once its models came.
 fn listened() -> (TestApp, Daemon) {
   listened_to(SAYS)
@@ -148,13 +162,7 @@ fn escape_drops_the_record_and_the_same_hold_cannot_start_another() {
   app.advance(Duration::from_millis(30));
   space(&app, KeyEventKind::Repeat);
   shows(&app, "● Listening");
-  app.key(KeyEvent {
-    code: KeyCode::Escape,
-    modifiers: Modifiers::NONE,
-    kind: KeyEventKind::Press,
-    base_layout: None,
-    keypad: false,
-  });
+  escape(&app);
   typed(&app, "keep this");
   for _ in 0..3 {
     app.advance(Duration::from_millis(30));
@@ -165,6 +173,23 @@ fn escape_drops_the_record_and_the_same_hold_cannot_start_another() {
   app.type_text(" here");
   typed(&app, "keep this here");
   hold(&app);
+  shows(&app, "● Listening");
+}
+
+#[test]
+fn a_final_text_that_comes_after_the_next_hold_ends_no_record_but_its_own() {
+  // The program gives the final text of the record that Escape dropped only after the next start.
+  let (app, _daemon) = listened_to(LATE);
+  space(&app, KeyEventKind::Press);
+  app.advance(Duration::from_millis(250));
+  space(&app, KeyEventKind::Repeat);
+  app.advance(Duration::from_millis(30));
+  space(&app, KeyEventKind::Repeat);
+  shows(&app, "● Listening");
+  escape(&app);
+  space(&app, KeyEventKind::Release);
+  hold(&app);
+  typed(&app, "read the engine");
   shows(&app, "● Listening");
 }
 
@@ -180,4 +205,15 @@ fn a_bar_held_through_a_reload_records_from_its_repeats_in_the_new_window() {
   app.advance(Duration::from_millis(400));
   space(&app, KeyEventKind::Release);
   typed(&app, "read the engine.");
+}
+
+/// Escape, pressed while the bar is held.
+fn escape(app: &TestApp) {
+  app.key(KeyEvent {
+    code: KeyCode::Escape,
+    modifiers: Modifiers::NONE,
+    kind: KeyEventKind::Press,
+    base_layout: None,
+    keypad: false,
+  });
 }

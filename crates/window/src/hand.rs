@@ -2203,6 +2203,13 @@ impl Window {
   }
 
   fn dictated(&mut self, app: &App, text: String, ends: bool) {
+    if let Some(since) = self.voice.late.take()
+      && app.now().saturating_duration_since(since) < STOPPED
+    {
+      // The text belongs to the record that the window let go of, until its final text.
+      self.voice.late = (!ends).then_some(since);
+      return;
+    }
     let Some(record) = self.voice.record.as_ref() else { return };
     if !ends && (!record.before.is_empty() || !record.after.is_empty()) {
       self.tell(app, |model| {
@@ -2256,6 +2263,7 @@ impl Window {
     if !record.stops {
       stop(&self.voice);
     }
+    self.voice.late = Some(app.now());
     if let Some(listening) = self.tell(app, |model| model.listening.take())
       && !listening.preview.is_empty()
     {
@@ -2273,6 +2281,7 @@ impl Window {
     if !record.stops {
       stop(&self.voice);
     }
+    self.voice.late = Some(app.now());
     let text = format!("{}{}", record.before, record.after);
     let caret = record.before.chars().count();
     self.area.set_text(&text);

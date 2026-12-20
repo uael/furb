@@ -62,6 +62,10 @@ pub(crate) struct Voice {
   /// Escape ends the recording before the operator lets go of the bar. Its repeats still
   /// belong to that hold, even when another key comes between them.
   pub(crate) cancelled: bool,
+  /// The moment the window let go of a record before its final text: the program may still say
+  /// the text of that record, up to its final text, after the next record starts, and that text
+  /// writes nothing. A program that gives no final text holds it for [`STOPPED`] at most.
+  pub(crate) late: Option<Instant>,
   pub(crate) listener: Option<Listener>,
   pub(crate) record: Option<Record>,
 }
