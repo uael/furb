@@ -267,10 +267,23 @@ impl Hearer {
     // An actor that is no name, as a list that a word bound, is refused under its repr.
     let actor = a.word(1).map(|one| one.as_str().map_or_else(|| one.py_repr(), str::to_owned));
     let actor = actor.unwrap_or_default();
+    let rung = a.by().to_owned();
+    // A reply that a life before this one took and whose word ran a part there is not asked again,
+    // since its model would write another word: it ends with the word that ran, as a reply whose
+    // call ends after a part of its word ran.
+    let ran = ran_before(co, &chain, &rung).await;
+    if !ran.is_empty()
+      && let Ok(turn) = cut(&ran, Bill::usage(None))
+    {
+      let fields = [("why", LOST.to_owned()), ("ran", ending(&ran))];
+      noted(co, &rung, STOPPED, &fields).await;
+      let turn = self.replies.paying(&chain, turn);
+      say(co, Fact::says("done", &about, [turn]));
+      return Ok(());
+    }
     let asking = Asking { about: &about, chain: &chain, actor: &actor, again: false };
     let call = self.asking(co, asking).await?;
     let again = self.replies.mute.get(&chain) == Some(&actor);
-    let rung = a.by().to_owned();
     let reply = Reply { chain, actor, rung, again, waits: false, noted: None, call };
     self.replies.taken.insert(about, reply);
     Ok(())
@@ -589,6 +602,17 @@ fn turned(a: &Fact) -> bool {
       items(turn).is_some_and(|held| held.len() == 4)
         && entry(&turn, 0).and_then(|one| one.as_str()) == Some("assistant")
     })
+}
+
+/// Why a reply that a life before this one took ends with the word that ran.
+const LOST: &str = "the life that asked its model ended";
+
+/// The word of a rung that ran in a life before this one: each part of each writing of the rung
+/// that the record holds, in order, and nothing when none ran.
+async fn ran_before(co: &mut Co<Replied>, chain: &str, rung: &str) -> String {
+  let writings = said_by(co, chain, "writing").await;
+  let parts = writings.iter().filter(|one| one.kind() == "writing" && one.about() == rung);
+  parts.filter_map(|one| one.word(0)?.as_str().map(str::to_owned)).collect()
 }
 
 /// The facts of a chain that a speaker said, in order, from the record.

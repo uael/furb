@@ -2024,6 +2024,54 @@ fn a_reply_whose_call_ended_after_a_part_of_its_word_ran_is_the_word_that_ran() 
 }
 
 #[test]
+fn a_reply_whose_word_ran_a_part_in_a_life_before_is_the_word_that_ran_and_asks_its_model_nothing()
+{
+  let at = yard("crossed");
+  let life = |model: Halting| {
+    let (record, store) = world::store(at.join("record.jsonl")).expect("the store opens");
+    let scratch = world::Scratch::own();
+    let places = Places::under(at.join("config"));
+    let provider = Provider::new(at.display().to_string(), vec![Model::new("m", 1000, model)]);
+    let ears: [(&str, Box<dyn Ear>); 5] = [
+      ("provider", provider.places(places.clone()).ear()),
+      ("files", world::files(scratch.clone(), places.clone(), None)),
+      ("bash", world::bash(scratch, places.home)),
+      ("time", world::time()),
+      ("store", store),
+    ];
+    Engine::boot(record, ears).expect("the life opens")
+  };
+  let mut first = life(Halting::writes(&["x = 3\n", "y = "]));
+  let id = asked(&mut first);
+  let part = |engine: &mut Engine| {
+    let root = engine.root().to_owned();
+    let facts = engine.transcript(verbs::Transcript { on: Some(root), of: None, at: None });
+    facts.is_ok_and(|facts| facts.iter().any(|one| one.kind() == "ran"))
+  };
+  assert!(until(&mut first, part), "the first part runs: {:?}", writings(&mut first));
+  drop(first);
+  // The model of the later life writes another word from its start, which no part of the word
+  // that ran follows.
+  let mut second = life(Halting::writes(&["close(7)\n", "z"]));
+  // A later life takes again an act that an ear of the outside took before it at a wake of its
+  // chain.
+  let root = second.root().to_owned();
+  second.wake(&root).expect("the root wakes");
+  let told =
+    ["the call of its model ended after a part of it ran", "the life that asked its model ended"];
+  assert!(
+    until(&mut second, |engine| told_of(engine, &told)),
+    "the chain is told why the reply ended"
+  );
+  let answered = |engine: &mut Engine| {
+    engine.peek(&id, verbs::Peek::default()).is_ok_and(|one| one.as_ref().as_int() == Some(7))
+  };
+  assert!(until(&mut second, answered), "the next reply of the chain asks the model");
+  assert!(ran(&mut second, "x = 3"), "the turn of the reply is the word that ran");
+  assert!(second.raised().is_none(), "{:?}", second.raised());
+}
+
+#[test]
 fn a_status_is_the_one_of_an_http_error_or_the_one_that_heads_or_follows_status_code() {
   assert_eq!(passes("503 Service Unavailable").as_deref(), Some("server error 503"));
   assert_eq!(
