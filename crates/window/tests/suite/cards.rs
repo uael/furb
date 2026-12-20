@@ -100,6 +100,26 @@ fn the_first_frame_shows_the_cards_that_the_window_kept_then_each_machine_answer
   assert!(!frame.contains("remove the gate"), "{frame}");
 }
 
+/// Two windows of one machine keep the same file of cards. The temporary file of another window
+/// that writes it at the same moment stands beside it, and the cards of this window still take
+/// their place.
+#[test]
+fn a_window_keeps_its_cards_while_another_window_writes_the_same_file() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("gate.jsonl"), true);
+  peer.said(&life, "remove the gate from the engine");
+  let kept = daemon.file("cards.json");
+  fs::create_dir_all(kept.with_extension("new")).unwrap();
+  open(&app, vec![daemon.machine("mac")], options(&kept));
+  shows(&app, "remove the gate from…     • now");
+  app.advance(Duration::from_secs(1));
+  assert!(kept.is_file(), "{}", app.text());
+}
+
 #[test]
 fn a_card_changes_its_state_at_once_and_its_place_once_the_hand_is_away() {
   let app = app();
