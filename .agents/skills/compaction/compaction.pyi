@@ -34,8 +34,11 @@ def choice(on: str = "") -> Act:
   When no model wrote a reply of the chain, choice() asks the actor of the module of the chain.
   """
 
+def retained(ids: list[str], before: set[str] | None = None, asked: str = "") -> Filter:
+  """retained(ids, before, asked) keeps each act that ids names with all that it made, but a prompt, which keeps itself alone since the chain keeps its threads, and, when before is given, each act not in before with all that it made, unless asked made it."""
+
 async def chosen(on: str = "") -> Filter:
-  """chosen() asks choice() and gives a take of the ids that it comes to."""
+  """chosen() asks choice() and gives retained of the ids that it comes to."""
 
 def reground(on: str = "") -> None:
   """reground() reads again each file of each read whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote.

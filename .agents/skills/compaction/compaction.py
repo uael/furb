@@ -109,10 +109,22 @@ def choice(on: str = "") -> Act:
   return prompt("tuple", BRIEF, to=wrote[-1] if wrote else module(here)["actor"], on=here)
 
 
+def retained(ids: list[str], before: set[str] | None = None, asked: str = "") -> Filter:
+  def keep(acts: list) -> list:
+    alone = {i for i in ids if question(("prompt", i))}
+    whole = [i for i in ids if i not in alone]
+    if before is not None:
+      whole += [a[1] for a in acts if a[1] not in before and not under(a[1], asked)]
+    held = {a[1] for a in take(*whole)(acts)} | alone
+    return [a for a in acts if a[1] in held]
+
+  return keep
+
+
 async def chosen(on: str = "") -> Filter:
   got = await choice(on)
   assert isinstance(got, tuple)
-  return take(*got[0])
+  return retained([i for i in got[0] if isinstance(i, str)])
 
 
 FILTERS: list[Filter] = [latest(), recent(8)]
@@ -182,12 +194,8 @@ class Compacting:
   def picking(self, got: object, asked: str) -> tuple:
     match got:
       case ([*listed], str() as summary):
-        ids, after = [i for i in listed if isinstance(i, str) and scope(i)], set(self.seen)
-
-        def keep(acts: list) -> list:
-          return take(*ids, *[a[1] for a in acts if a[1] not in after and not under(a[1], asked)])(acts)
-
-        return [keep, latest()], summary
+        ids = [i for i in listed if isinstance(i, str) and scope(i)]
+        return [retained(ids, set(self.seen), asked), latest()], summary
     return None, ""
 
   def due(self) -> bool:
@@ -290,9 +298,5 @@ async def condense(on: str = "") -> Act[str]:
   match await asked:
     case ([*listed], str() as summary):
       ids = [i for i in listed if isinstance(i, str) and scope(i)]
-
-      def chose(acts: list) -> list:
-        return take(*ids, *[a[1] for a in acts if a[1] not in before and not under(a[1], asked)])(acts)
-
-      return compact([chose, latest()], summary.strip(), here)
+      return compact([retained(ids, before, asked), latest()], summary.strip(), here)
   return compact(on=here)
