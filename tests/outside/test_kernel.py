@@ -184,6 +184,14 @@ async def test_a_record_whose_acts_hold_a_callable_or_an_address_replays_on_the_
     engine.boot(record, **kernel(), world=Sand().hears())
   log, again = await relived(Sand(), record)
   assert again == root and [a[4][:6] for a in log if a[0] == "bash"] == ["echo <"]
+  literal, _, _ = born("await bash('echo literal at 0x1')\nclose(1)")
+  assert await engine.prompt(int, "go", on="chain1") == 1
+  changed = [
+    (tuple(one.replace("at 0x1", "at 0x2") if e[0] == "bash" and isinstance(one, str) else one for one in e), *rest)
+    for (e, *rest) in plain(literal.record)
+  ]
+  with pytest.raises(Drift, match=r"^bash1 drifts"):
+    await relived(Sand(), changed)
   held = furb.record.Recorded("<f at 0x1>")
   assert furb.record.Recorded() == len and held == "<f at 0x2>" and held != "<g at 0x1>"
   assert (

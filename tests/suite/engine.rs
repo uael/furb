@@ -1468,15 +1468,16 @@ fn echo() -> Box<dyn Ear> {
 }
 
 #[test]
-fn a_life_whose_act_holds_the_address_of_an_object_in_its_words_replays_with_no_drift() {
+fn a_life_whose_act_holds_the_repr_of_an_object_in_its_words_replays_with_no_drift() {
   let word = "class A:\n  pass\na = await bash(f\"echo '{A()}'\")\nclose(8)";
   let (_yard, root, record) = lived_once("address", word);
-  // A life whose heap stood otherwise gave the object another address.
-  let at =
-    record.find("A object at 0x").expect("the record holds the address") + "A object at 0x".len();
-  let end = at + record[at..].find(|one: char| !one.is_ascii_hexdigit()).unwrap_or(0);
+  // The session writes no address in a repr, so a life on another heap makes the same words.
+  assert!(
+    record.contains("A object>'") && !record.contains(" object at 0x"),
+    "the record holds no address"
+  );
   let path = env::temp_dir().join(format!("furb-engine-address-{}", process::id()));
-  fs::write(path.join("record.jsonl"), format!("{}1{}", &record[..at], &record[end..])).unwrap();
+  fs::write(path.join("record.jsonl"), &record).unwrap();
   let second = Lived::new("address", &[], false).expect("the replay opens the life");
   assert!(second.engine.raised().is_none(), "{:?}", second.engine.raised());
   assert!(second.engine.stopped().is_none(), "{:?}", second.engine.stopped());

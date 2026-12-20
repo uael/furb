@@ -2,7 +2,7 @@
 
 import re
 
-ADDRESS = r" at 0x[0-9a-fA-F]+"
+ADDRESS = r" at 0x[0-9a-fA-F]+(?=>)"
 SHOWN = r"Repr\(.*\)"
 
 

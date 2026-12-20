@@ -140,7 +140,8 @@ impl Sand {
       limits = limits.max_recursion_depth(DEPTH);
     }
     let limits = ResourceTracker::new(limits);
-    let repl = MontyRepl::new("furb", limits, CompileOptions::default()).with_handles();
+    let repl =
+      MontyRepl::new("furb", limits, CompileOptions::default()).with_handles().without_addresses();
     let stack = if earlier { STACK } else { 0 };
     Self {
       state: State::Idle(repl),
@@ -202,9 +203,11 @@ impl Sand {
     repl.tracker_mut().set_max_turn_duration(turn());
     // An image of a build before the watch holds none, and a second watch changes nothing.
     repl.watch(EXEC, MADE);
+    // A dump keeps no choice of the reprs, so the session hides the address of each object again:
+    // a repr shows the same text whatever the state of the heap, live, replayed or loaded.
     // An image holds the session of the engine of this build, whose key names its texts.
     Ok(Self {
-      state: State::Idle(*repl),
+      state: State::Idle((*repl).without_addresses()),
       fed,
       bounded: true,
       applied: turn(),

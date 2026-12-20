@@ -154,8 +154,8 @@ typescript = ["dep:napi", "dep:napi-derive"]
 furb-wire = { path = "crates/wire", version = "0.4.2" }
 # The sandbox the engine runs in. A revision of the fork, since the interpreter the engine needs is not
 # released, and a revision reads the same interpreter at every build.
-monty = { git = "https://github.com/uael/monty", rev = "7ea4fd44" }
-monty-types = { git = "https://github.com/uael/monty", rev = "7ea4fd44" }
+monty = { git = "https://github.com/uael/monty", rev = "f4e29247" }
+monty-types = { git = "https://github.com/uael/monty", rev = "f4e29247" }
 # A map of a file into memory, by which the session of an image reaches monty as the system reads
 # it, with no buffer of the process: a session is as large as the life.
 memmap2 = "0.9"

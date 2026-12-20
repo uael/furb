@@ -57,7 +57,7 @@ R1, no drift on the same engine:
 - `tests/test_boot.py::test_a_replay_makes_the_same_acts_in_the_same_order_and_gives_them_the_same_ids`
 - `tests/test_boot.py::test_a_fact_that_the_journal_says_again_carries_the_speaker_that_the_record_holds`
 - `tests/test_drift.py::test_an_act_whose_words_are_not_the_ones_the_record_holds_is_a_drift`
-- `tests/suite/engine.rs::a_life_whose_act_holds_the_address_of_an_object_in_its_words_replays_with_no_drift`
+- `tests/suite/engine.rs::a_life_whose_act_holds_the_repr_of_an_object_in_its_words_replays_with_no_drift`
 - `tests/suite/promise.rs::a_record_that_a_kill_tore_in_a_write_or_at_a_crossing_opens_as_the_entries_written_whole`, at a
   random byte of a random line, of the done of the stand of the first word of the root and of the last fact made,
   from a seed that it prints

@@ -3094,7 +3094,7 @@ dependencies = [
 [[package]]
 name = "monty"
 version = "1.6.0"
-source = "git+https://github.com/uael/monty?rev=7ea4fd44#7ea4fd443be6722c43c7fb6a3d2a31832159d258"
+source = "git+https://github.com/uael/monty?rev=f4e29247#f4e292474fb5dc00112454c5f92c77098e4ba83f"
 dependencies = [
  "ahash",
  "chrono",
@@ -3135,7 +3135,7 @@ dependencies = [
 [[package]]
 name = "monty-macros"
 version = "1.6.0"
-source = "git+https://github.com/uael/monty?rev=7ea4fd44#7ea4fd443be6722c43c7fb6a3d2a31832159d258"
+source = "git+https://github.com/uael/monty?rev=f4e29247#f4e292474fb5dc00112454c5f92c77098e4ba83f"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3145,7 +3145,7 @@ dependencies = [
 [[package]]
 name = "monty-types"
 version = "1.6.0"
-source = "git+https://github.com/uael/monty?rev=7ea4fd44#7ea4fd443be6722c43c7fb6a3d2a31832159d258"
+source = "git+https://github.com/uael/monty?rev=f4e29247#f4e292474fb5dc00112454c5f92c77098e4ba83f"
 dependencies = [
  "chrono",
  "jiff 0.2.46",
