@@ -87,7 +87,8 @@ and the skill expert names the design skills.
 - Keep the sidebar and each navigation control, back and forward too, in the views of the transcript and of a diff.
 - Context shows Kinds by default, with an explicit switch to the use of the cache. Keep its counts current after a
   compaction: until the new chain answers, show its size from its turns as an estimate marked `≈`.
-- Keep the cost cumulative across compactions.
+- Keep the cost cumulative across compactions. Count each answer at the list price of its model, and mark the cost
+  "subscription" when no one bills it.
 - When the operator changes the model or the provider of a chain, Context takes the tokenizer and the window of the new
   one.
 - Show successive compactions as one chain with a history that expands. Put each summary between the segments of the
@@ -107,6 +108,7 @@ and the skill expert names the design skills.
 - Use one scrolling list of thread cards with the logos of projects. Group worktrees with their projects. Give chains
   labels and a picker of their own.
 - Give each thread and each project its own color.
+- The feed reads as one line in time: what runs now shows with no scroll up, and pending work always stands last.
 - Group the feed by thread from the first frame, also after a switch of branch or a fork. Put closed threads above open
   ones. A selected thread moves to its end. Put the answer after the code that made it. Draw a notification as a notice,
   not a question.
@@ -155,9 +157,8 @@ and the skill expert names the design skills.
 - Ctrl+S puts the draft aside or brings it back. Copy a selected text at once with a short notice. Support the back and
   forward buttons of the mouse.
 - Dictation is a kit. It matches or improves on `pi-live-dictation`, with the same speech models and the same connection
-  to OpenRouter. Hold Space to dictate: animate the recording, show a live draft and refine the text on release. For
-  French and English speech, write the draft and the final text in English by default, with a choice to write in the
-  spoken language.
+  to OpenRouter. Hold Space to dictate: animate the recording, show a live draft and refine the text on release.
+  Write the draft and the final text in the target language of the config, English by default, or as spoken.
 - Shift+Enter adds a new line. Up recalls history with no cancel. After an explicit cancel, an edit and a send replace
   the cancelled message in the feed. Typing in the prompt goes on while `/` or `@` suggests completions.
 - `:` opens the emoji picker. Highlight file references and pasted images inline as small colored interactive marks.
