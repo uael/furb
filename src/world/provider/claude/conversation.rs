@@ -4,7 +4,7 @@
 use base16ct::lower;
 use std::{
   env,
-  path::PathBuf,
+  path::{Path, PathBuf},
   time::{Duration, Instant},
 };
 
@@ -30,6 +30,7 @@ use crate::world::{
   disk::{self, Access},
   provider::{ENV_THINKING, uuid},
 };
+use std::cmp::Reverse;
 use std::fs;
 use std::mem;
 use std::slice;
@@ -186,8 +187,8 @@ impl Conversation {
   }
 
   /// Write the turns before the last message as a conversation of the command line under the id of
-  /// this one, with the role of each, which the first process of this one resumes. It says whether
-  /// it wrote a turn.
+  /// this one, with the role of each, which the first process of this one resumes, after the
+  /// context that [`context`] gives. It says whether it wrote a turn.
   fn seed(&mut self, past: &[Message]) -> Result<bool, CompletionError> {
     let at = home()?;
     let store = match (&self.store, env::var_os("CLAUDE_CONFIG_DIR")) {
@@ -202,8 +203,24 @@ impl Conversation {
       cwd.chars().map(|one| if one.is_ascii_alphanumeric() { one } else { '-' }).collect();
     let now = jiff::Timestamp::now().to_string();
     self.resumes(past)?;
-    let mut lines = Vec::new();
-    let mut parent = None;
+    if self.said.iter().all(|one| one.content.is_empty()) {
+      return Ok(false);
+    }
+    let folder = store.join("projects").join(name);
+    let (mut lines, mut parent) = (Vec::new(), None);
+    for mut entry in context(&folder, &self.name) {
+      let id = uuid()?;
+      if let Some(fields) = entry.as_object_mut() {
+        let chained =
+          [("uuid", json!(id)), ("parentUuid", json!(parent)), ("sessionId", json!(self.id))];
+        fields.extend(chained.map(|(key, value)| (key.to_owned(), value)));
+        fields.insert("cwd".to_owned(), json!(cwd));
+      }
+      // A value writes to a Vec with no fault.
+      serde_json::to_writer(&mut lines, &entry).ok();
+      lines.push(b'\n');
+      parent = Some(id);
+    }
     for Said { role, content, .. } in &self.said {
       if content.is_empty() {
         continue;
@@ -225,10 +242,6 @@ impl Conversation {
       lines.push(b'\n');
       parent = Some(id);
     }
-    if lines.is_empty() {
-      return Ok(false);
-    }
-    let folder = store.join("projects").join(name);
     let file = folder.join(format!("{}.jsonl", self.id));
     disk::write(&file, &lines, Access::Shared).map_err(|no| failed(no.to_string()))?;
     self.resumed = true;
@@ -634,6 +647,58 @@ impl Conversation {
     }
     Err(no)
   }
+}
+
+/// The kinds of context that the command line tells a conversation once, at the first request of a
+/// process whose conversation holds none of them.
+const CONTEXT: [&str; 4] = ["environment", "model", "session_context", "date"];
+
+/// How many of the newest conversations of a folder [`context`] reads at most.
+const TOLD: usize = 8;
+
+/// The context that the command line told the newest conversation of the model `name` that it keeps
+/// in `folder`, as the last entry of each kind of [`CONTEXT`] in it. A seed holds them at its head:
+/// else the command line adds them after the last message of the first request of its process,
+/// where the model reads them as a message to answer, and where no later seed of the conversation
+/// holds them, so the API reads none of the turns after them from its cache. A folder with no such
+/// conversation gives none, and the first process of that store adds them once.
+fn context(folder: &Path, name: &str) -> Vec<Value> {
+  let Ok(entries) = fs::read_dir(folder) else { return Vec::new() };
+  let mut files: Vec<_> = entries
+    .flatten()
+    .map(|one| one.path())
+    .filter(|path| path.extension().is_some_and(|ext| ext == "jsonl"))
+    .filter_map(|path| Some((fs::metadata(&path).ok()?.modified().ok()?, path)))
+    .collect();
+  files.sort_by_key(|one| Reverse(one.0));
+  files
+    .into_iter()
+    .take(TOLD)
+    .map(|(_, path)| told(&path, name))
+    .find(|got| !got.is_empty())
+    .unwrap_or_default()
+}
+
+/// The last entry of each kind of [`CONTEXT`] in the conversation of a file, none when the model
+/// that it names is not `name`, since the command line adds a model that differs after the last
+/// message.
+fn told(file: &Path, name: &str) -> Vec<Value> {
+  let Ok(text) = fs::read_to_string(file) else { return Vec::new() };
+  let mut last: [Option<Value>; CONTEXT.len()] = Default::default();
+  for line in text.lines().filter(|line| line.contains(r#""type":"attachment""#)) {
+    let Ok(entry) = serde_json::from_str::<Value>(line) else { continue };
+    let kind = entry.pointer("/attachment/type").and_then(Value::as_str);
+    if let Some(slot) =
+      CONTEXT.iter().position(|one| Some(*one) == kind).and_then(|at| last.get_mut(at))
+    {
+      *slot = Some(entry);
+    }
+  }
+  let model = last.iter().flatten().find_map(|one| one.pointer("/attachment/identity/modelId"));
+  if model.and_then(Value::as_str).is_some_and(|id| !id.contains(name)) {
+    return Vec::new();
+  }
+  last.into_iter().flatten().collect()
 }
 
 /// What a turn runs with: the program as the account of the turn, how long each wait of the turn

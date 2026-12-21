@@ -345,6 +345,52 @@ fn a_new_conversation_resumes_the_turns_before_its_last_message_from_a_conversat
 }
 
 #[test]
+fn a_seed_begins_with_the_context_that_the_command_line_told_a_conversation_of_its_model() {
+  // The command line tells a conversation its environment, its model and the date once, after the
+  // last message of the first request of a process whose conversation holds none of them: the
+  // model reads them there as a message to answer, and no later seed holds them at that place.
+  let yard = Yard::new("context");
+  let dir = yard.at.join("dir");
+  let accounts = vec![Account { name: "a".to_owned(), source: Source::ConfigDir(dir.clone()) }];
+  let model = yard.claude_as(accounts, Switch::Failover).completion_model("sonnet");
+  let past = [user("first"), Message::assistant("read(\"x\")"), user("second")];
+  asked(&model, &past, json!({"session": "one"})).unwrap();
+  let projects: Vec<_> = fs::read_dir(dir.join("projects")).unwrap().flatten().collect();
+  let folder = projects[0].path();
+  let told = [
+    json!({"type": "attachment", "attachment": {"type": "environment", "snapshot": {}}}),
+    json!({"type": "attachment", "attachment": {"type": "model", "identity": {"modelId": "x-sonnet-1"}}}),
+    json!({"type": "attachment", "attachment": {"type": "date", "date": "2026-12-21"}}),
+  ];
+  let other = json!({"type": "attachment", "attachment": {"type": "model", "identity": {"modelId": "x-opus-1"}}});
+  let lines: Vec<String> = told.iter().map(Value::to_string).collect();
+  fs::write(folder.join("sonnet.jsonl"), lines.join("\n") + "\n").unwrap();
+  let opus = folder.join("opus.jsonl");
+  fs::write(&opus, format!("{other}\n")).unwrap();
+  let newer = SystemTime::now() + Duration::from_secs(60);
+  fs::File::options().write(true).open(&opus).unwrap().set_modified(newer).unwrap();
+  asked(&model, &past, json!({"session": "two"})).unwrap();
+  let id = after(&yard.args(yard.pids().last().unwrap()), "--resume").unwrap();
+  let entries: Vec<Value> = fs::read_to_string(folder.join(format!("{id}.jsonl")))
+    .unwrap()
+    .lines()
+    .map(|one| serde_json::from_str(one).unwrap())
+    .collect();
+  let kinds: Vec<_> = entries
+    .iter()
+    .map(|one| {
+      one["attachment"]["type"].as_str().or(one["message"]["role"].as_str()).unwrap_or_default()
+    })
+    .collect();
+  assert_eq!(kinds, ["environment", "model", "date", "user", "assistant"]);
+  assert_eq!(entries[0]["parentUuid"], Value::Null);
+  let chained: Vec<_> =
+    entries.windows(2).map(|pair| pair[1]["parentUuid"] == pair[0]["uuid"]).collect();
+  assert_eq!(chained, [true; 4]);
+  assert!(entries.iter().all(|one| one["sessionId"] == json!(id)));
+}
+
+#[test]
 fn a_turn_after_a_prefix_resumes_the_thought_of_the_reply_before_it_whole_with_its_signature() {
   let yard = Yard::new("thought-kept");
   let dir = yard.at.join("dir");
