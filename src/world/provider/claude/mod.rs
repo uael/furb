@@ -227,10 +227,11 @@ impl Claude {
       seconds.and_then(|one| Duration::try_from_secs_f64(one).ok()).unwrap_or(STALL)
     });
     let accounts = Arc::new(Accounts::new(accounts, switch));
+    let kept: Option<Arc<Path>> = keeper::folder(&bin, &args).map(Arc::from);
     let (keeper, asked) = mpsc::unbounded_channel();
     let keeper = runtime()
       .map(|runtime| {
-        drop(runtime.spawn(keeper::kept(asked, Arc::clone(&accounts), keeper.downgrade())));
+        drop(runtime.spawn(keeper::kept(asked, Arc::clone(&accounts), keeper.downgrade(), kept)));
         keeper
       })
       .map_err(Arc::new);
@@ -495,6 +496,7 @@ impl Claude {
     let program = self.program.under(at);
     let run = Run { program: &program, stall: self.stall, gone: self.gone, deltas };
     let got = held.turn(&messages, spend, &run).await;
+    lent.keep().await;
     let name = accounts.name(at).to_owned();
     got
       .map(|mut response| {

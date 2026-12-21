@@ -447,8 +447,10 @@ fn a_conversation_lost_again_after_its_rebuild_ends_the_turn_with_a_failure_that
 }
 
 #[test]
-fn past_the_warm_processes_the_least_used_one_ends_and_past_the_held_conversations_the_least_used_one_goes()
+fn past_the_warm_processes_the_least_used_one_ends_and_past_the_held_conversations_the_least_used_one_goes_on_from_its_file()
  {
+  // A conversation that the keeper holds no longer goes on as the command line holds it, so the
+  // API reads its turns from its cache and writes none of them again.
   let yard = Yard::new("pool");
   let model = yard.claude(10_000).completion_model("sonnet");
   let turn = |at: usize, messages: &[Message]| {
@@ -463,7 +465,11 @@ fn past_the_warm_processes_the_least_used_one_ends_and_past_the_held_conversatio
   turn(0, &[user("first"), answer, user("second")]);
   let again = yard.args(yard.pids().last().expect("a process"));
   let id = after(&yard.args(&first), "--session-id");
-  assert_ne!(after(&again, "--resume"), id, "past 64 held conversations the least used one went");
+  assert_eq!(
+    after(&again, "--resume"),
+    id,
+    "past 64 held conversations the least used one goes on"
+  );
 }
 
 #[test]

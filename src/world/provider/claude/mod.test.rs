@@ -14,7 +14,7 @@ use rig_core::{
 };
 use serde_json::{Value, json};
 
-use super::Completion;
+use super::{Account, Completion, Source, Switch};
 use crate::testing::{Yard as Base, on_reactor, pause};
 
 #[path = "../../../../tests/common/claude.rs"]
@@ -92,4 +92,69 @@ fn a_message_that_the_command_line_did_not_hear_goes_whole_at_the_next_turn() {
     let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
     assert_eq!(line["message"]["content"], json!([{"type": "text", "text": sent}]), "{name}");
   }
+}
+
+#[test]
+fn a_command_line_that_starts_again_goes_on_with_the_conversation_that_its_last_turn_kept() {
+  // A host that starts again, as an upgrade does, holds no conversation in memory: the command line
+  // goes on with the conversation that it held, and hears only what follows, so the API reads the
+  // turns before from its cache.
+  let yard = Yard::new("kept");
+  let kept =
+    super::keeper::folder(&yard.at.join("claude"), &[]).expect("the system gives a folder");
+  let settings = json!({"session": "chain"});
+  let before = yard.claude(10_000).waiting(Duration::ZERO).completion_model("sonnet");
+  let one = asked(&before, &[user("first")], settings.clone()).unwrap();
+  drop(before);
+  let answer = Message::Assistant { id: None, content: one.choice };
+  let again = yard.claude(10_000).waiting(Duration::ZERO).completion_model("sonnet");
+  asked(&again, &[user("first"), answer, user("second")], settings).unwrap();
+  fs::remove_dir_all(&kept).ok();
+  let pids = yard.pids();
+  assert_eq!(pids.len(), 2);
+  let first = after(&yard.args(&pids[0]), "--session-id");
+  assert_eq!(after(&yard.args(&pids[1]), "--resume"), first, "the same conversation goes on");
+  let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
+  assert_eq!(line["message"]["content"], json!([{"type": "text", "text": "second"}]));
+}
+
+#[test]
+fn a_conversation_renewed_after_a_restart_seeds_each_turn_as_the_command_line_held_it() {
+  // The command line heard a framed line, which packs a turn that the request gave in place of the
+  // reply that it held. A host that starts again then gets a request that does not grow out of what
+  // the last turn kept, so it begins a new conversation: the turns that it seeds must stand as the
+  // command line held them, or the API reads none of them from its cache.
+  let yard = Yard::new("seeded");
+  let dir = yard.at.join("dir");
+  let accounts = vec![Account { name: "a".to_owned(), source: Source::ConfigDir(dir.clone()) }];
+  let kept =
+    super::keeper::folder(&yard.at.join("claude"), &[]).expect("the system gives a folder");
+  let settings = json!({"session": "chain"});
+  let before = yard.claude_as(accounts.clone(), Switch::default()).completion_model("sonnet");
+  asked(&before, &[user("first")], settings.clone()).unwrap();
+  let framed = [user("first"), Message::assistant("other"), user("second")];
+  let two = asked(&before, &framed, settings.clone()).unwrap();
+  drop(before);
+  let again = yard.claude_as(accounts, Switch::default()).completion_model("sonnet");
+  let mut renewed = framed.to_vec();
+  renewed.extend([Message::assistant("changed"), user("third")]);
+  asked(&again, &renewed, settings).unwrap();
+  drop(two);
+  fs::remove_dir_all(&kept).ok();
+  let heard: Vec<Value> =
+    yard.heard().iter().map(|line| serde_json::from_str(line).expect("a line is JSON")).collect();
+  let pids = yard.pids();
+  let id = after(&yard.args(pids.last().expect("a process ran")), "--resume").expect("it resumes");
+  let projects = fs::read_dir(dir.join("projects")).expect("the seed wrote its project");
+  let file =
+    projects.flatten().map(|one| one.path().join(format!("{id}.jsonl"))).find(|one| one.is_file());
+  let seeded = fs::read_to_string(file.expect("the seed wrote the conversation")).unwrap();
+  let users: Vec<Value> = seeded
+    .lines()
+    .map(|line| serde_json::from_str::<Value>(line).expect("an entry is JSON"))
+    .filter(|entry| entry["type"] == "user")
+    .map(|entry| entry["message"]["content"].clone())
+    .collect();
+  let held: Vec<Value> = heard[..2].iter().map(|line| line["message"]["content"].clone()).collect();
+  assert_eq!(users[..2], held[..], "the seed holds the lines that the command line heard");
 }

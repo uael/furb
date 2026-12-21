@@ -14,7 +14,7 @@ use rig_core::{
     AssistantContent, DocumentSourceKind, Message, MimeType, ReasoningContent, UserContent,
   },
 };
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
@@ -41,7 +41,7 @@ const SNAPSHOT: &str = "--system-prompt-snapshot";
 
 /// The directory that each process runs in: a folder of furb, where the command line finds the
 /// memory of no project, and keeps the conversations of furb under one name.
-fn home() -> Result<PathBuf, CompletionError> {
+pub(super) fn home() -> Result<PathBuf, CompletionError> {
   let folder = env::temp_dir().join("furb-claude");
   fs::create_dir_all(&folder)
     .and_then(|()| fs::canonicalize(&folder))
@@ -63,9 +63,18 @@ fn prompt_file(system: &str) -> Result<PathBuf, CompletionError> {
 }
 
 /// One conversation of the command line: what it is fixed at, its id, where it stands, and its
-/// process.
+/// process. A turn keeps it in a file for a later keeper of its command line, as [`super::keeper`]
+/// says, with neither its name nor its system, which its key gives, nor what holds for one turn or
+/// one process.
+#[derive(Serialize, Deserialize)]
+#[expect(
+  clippy::unsafe_derive_deserialize,
+  reason = "only the expansion of tokio::select! in listened holds unsafe, which reads no field"
+)]
 pub(super) struct Conversation {
+  #[serde(skip)]
   pub(super) name: String,
+  #[serde(skip)]
   pub(super) system: String,
   /// The id of the conversation, which the command line keeps it under.
   pub(super) id: String,
@@ -75,7 +84,7 @@ pub(super) struct Conversation {
   /// conversation for.
   pub(super) account: Option<usize>,
   /// Whether a process of this conversation stood, so the next resumes it.
-  resumed: bool,
+  pub(super) resumed: bool,
   /// The config dir of the account of this conversation, none for the default one: the command line
   /// keeps its conversations there, and a first process finds there the turns that it resumes.
   pub(super) store: Option<PathBuf>,
@@ -84,13 +93,18 @@ pub(super) struct Conversation {
   pub(super) chain: Vec<String>,
   /// The last message the command line heard while no reply follows it: the message of a turn that
   /// came to no reply, which the next request may give again grown at its end.
+  #[serde(skip)]
   asked: Option<Message>,
   /// The messages of the last request, which a request that follows it continues.
+  #[serde(skip)]
   requested: Vec<String>,
   /// Whether the command line heard the last message given again, whole or grown, and came to no
   /// reply again, so the next time begins anew.
+  #[serde(skip)]
   again: bool,
+  #[serde(skip)]
   pub(super) process: Option<Process>,
+  #[serde(skip, default = "Instant::now")]
   pub(super) used: Instant,
   /// Whether a block of this conversation holds the mark of the cache that ends the turns before
   /// the stand of its chain, as a fork holds each block of the conversation it forks.
@@ -101,6 +115,7 @@ pub(super) struct Conversation {
   /// What the request of each turn that failed read, which the next turn that comes to a result
   /// pays. A turn that streams leaves none here: its stream told the reader what its request read,
   /// as [`Reply::billed`] says, and the reader pays it.
+  #[serde(skip)]
   unpaid: Vec<Unpaid>,
 }
 
@@ -152,7 +167,7 @@ impl Conversation {
 
   /// A new conversation under a new id, on the same account and in the same config dir, which knows
   /// what the command line held of the one that it replaces.
-  fn renew(&mut self) -> Result<(), CompletionError> {
+  pub(super) fn renew(&mut self) -> Result<(), CompletionError> {
     let id = uuid()?;
     let (account, store, said) = (self.account, self.store.take(), mem::take(&mut self.said));
     let unpaid = mem::take(&mut self.unpaid);
@@ -189,7 +204,7 @@ impl Conversation {
       }
       let id = uuid()?;
       let entry = Entry {
-        kind: role,
+        kind: *role,
         uuid: &id,
         parent: parent.as_deref(),
         session: &self.id,
@@ -197,7 +212,7 @@ impl Conversation {
         sidechain: false,
         user: "external",
         timestamp: &now,
-        message: Turn { role, content },
+        message: Turn { role: *role, content },
       };
       // A value writes to a Vec with no fault.
       serde_json::to_writer(&mut lines, &entry).ok();
@@ -239,7 +254,7 @@ impl Conversation {
     let setup = stand
       .and_then(|at| past.iter().take(at).rposition(|one| matches!(one, Message::User { .. })));
     for (at, message) in past.iter().enumerate().skip(covered) {
-      let (role, content): (&'static str, Vec<Value>) = match message {
+      let (role, content): (Role, Vec<Value>) = match message {
         Message::System { .. } => continue,
         Message::User { content } => {
           let mut blocks: Vec<Value> = content.iter().map(said).collect::<Result<_, _>>()?;
@@ -250,10 +265,10 @@ impl Conversation {
             last.insert("cache_control".to_owned(), json!({"type": "ephemeral", "ttl": lasting()}));
             self.marked = true;
           }
-          ("user", blocks)
+          (Role::User, blocks)
         }
         Message::Assistant { content, .. } => {
-          ("assistant", content.iter().flat_map(resumed).collect())
+          (Role::Assistant, content.iter().flat_map(resumed).collect())
         }
       };
       let meaning = meaning.get(at).cloned().into_iter().collect();
@@ -403,7 +418,7 @@ impl Conversation {
     }
     if let Some((reply, content, process)) = outcome.replied {
       let start = self.chain.len();
-      self.said.push(Said { start, meaning: vec![reply.clone()], role: "assistant", content });
+      self.said.push(Said { start, meaning: vec![reply.clone()], role: Role::Assistant, content });
       self.chain.push(reply);
       self.asked = None;
       self.again = false;
@@ -462,7 +477,7 @@ impl Conversation {
       format!("{}\n", json!({"type": "user", "message": message, "client_composed": true}));
     let start = outcome.incoming.len().saturating_sub(delta.len());
     let meaning = outcome.incoming.get(start..).unwrap_or_default().to_vec();
-    let line_said = Said { start, meaning, role: "user", content };
+    let line_said = Said { start, meaning, role: Role::User, content };
     // A process spends what it started at, so a turn at another effort or another most of thought
     // ends it.
     let kept = held.and_then(|mut one| (one.spend == *spend && one.stands()).then_some(one));
@@ -658,7 +673,7 @@ impl<'a> Outcome<'a> {
 #[serde(rename_all = "camelCase")]
 struct Entry<'a> {
   #[serde(rename = "type")]
-  kind: &'a str,
+  kind: Role,
   uuid: &'a str,
   #[serde(rename = "parentUuid")]
   parent: Option<&'a str>,
@@ -676,19 +691,27 @@ struct Entry<'a> {
 /// The message of a turn: its role and what it holds.
 #[derive(Serialize)]
 struct Turn<'a> {
-  role: &'a str,
+  role: Role,
   content: &'a [Value],
 }
 
 /// An entry of a conversation as the command line holds it: its role, its blocks, and the messages
 /// of the chain that it says, from the place of the first of them. A reply says the message that
 /// the model wrote, and a line of input says each message of the turn that it holds.
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 pub(super) struct Said {
   start: usize,
   meaning: Vec<String>,
-  role: &'static str,
+  role: Role,
   content: Vec<Value>,
+}
+
+/// Who says an entry, under the name that the command line reads.
+#[derive(Clone, Copy, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Role {
+  User,
+  Assistant,
 }
 
 /// How many entries of what a conversation held say the messages of a request as they stand, and
