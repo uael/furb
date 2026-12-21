@@ -402,7 +402,8 @@ fn a_prompt_on_a_thread_and_the_acknowledgment_of_an_act_of_a_thread_join_that_t
 }
 
 #[test]
-fn a_question_and_a_notice_that_a_thread_made_stand_in_that_thread_and_one_of_no_thread_in_none() {
+fn a_question_and_a_notice_that_a_thread_made_stand_in_that_thread_and_a_question_of_no_thread_is_its_own()
+ {
   let acts = [
     prompt("prompt1", 1),
     act("rung1", "rung", "chain1", "prompt1", 2, None),
@@ -420,10 +421,11 @@ fn a_question_and_a_notice_that_a_thread_made_stand_in_that_thread_and_one_of_no
     )),
   ];
   let on: Vec<&Act> = acts.iter().collect();
-  let [thread] = &chain_threads(&on, &rows(&acts))[..] else { panic!("one thread") };
+  let [thread, own] = &chain_threads(&on, &rows(&acts))[..] else { panic!("two threads") };
   assert_eq!(texts(&thread.asked), ["prompt2", "prompt3"]);
   assert_eq!(texts(&thread.asks), ["prompt2"]);
   assert_eq!(thread.state, State::Asks);
+  assert_eq!((own.prompt.as_ref(), own.state), ("prompt4", State::Asks));
 }
 
 /// A thread of a list, which asks while a question waits in it, and else runs.

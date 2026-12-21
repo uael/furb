@@ -215,7 +215,8 @@ fn within<'a>(chain: &'a str, of: &str, rows: &impl Lookup<'a>) -> bool {
 }
 
 /// The threads of one chain, from its acts in the order they began: each prompt to a model on the
-/// chain that is no message of another thread and no aside. It asks while a question waits in it.
+/// chain that is no message of another thread and no aside, and each question to the operator that
+/// stands in no thread of the list, so he sees it. It asks while a question waits in it.
 pub fn chain_threads(on: &[&Act], rows: &Rows<'_>) -> Vec<ChainThread> {
   sorted(on, rows).0
 }
@@ -285,7 +286,11 @@ fn sorted<'a>(on: &[&'a Act], rows: &Rows<'a>) -> (Vec<ChainThread>, Vec<ChainAs
   for act in prompts {
     // A question about a line of a file is a sub thread, as a message about one is.
     if act.asks_operator() && anchor_of(act).is_none() {
-      later.extend(thread_of(act, rows).map(|thread| (thread, act)));
+      // A question that stands in no thread, as one that the operator asked himself, is its own.
+      match thread_of(act, rows) {
+        Some(thread) => later.push((thread, act)),
+        None => out.extend(questions(act).then(|| opened(act, rows))),
+      }
       continue;
     }
     match verdict(act, &chain) {
@@ -296,10 +301,12 @@ fn sorted<'a>(on: &[&'a Act], rows: &Rows<'a>) -> (Vec<ChainThread>, Vec<ChainAs
   }
   for (thread, act) in later {
     let Some(at) = out.iter_mut().find(|one| *one.prompt == *thread) else {
+      // A question in an aside, as in the work of an agent that no thread made, is a thread of its
+      // own, so the operator sees it.
       match asides.iter_mut().find(|one| *one.1.prompt == *thread) {
-        Some(aside) if !act.asks_operator() => aside.1.messages.push(Arc::clone(&act.id)),
-        None if !act.asks_operator() => asides.push((act.began, aside_of(act, Aside::Notice))),
-        _ => {}
+        _ if act.asks_operator() => out.extend(questions(act).then(|| opened(act, rows))),
+        Some(aside) => aside.1.messages.push(Arc::clone(&act.id)),
+        None => asides.push((act.began, aside_of(act, Aside::Notice))),
       }
       continue;
     };
@@ -377,7 +384,8 @@ fn named(out: &mut [ChainThread], rows: &Rows<'_>) {
 /// The threads of a chain as a tree, with the threads of each chain under it that nest under one
 /// of them: the workers that a round made under a thread, at any depth, so a window draws them
 /// under the thread whose word started the round. A thread of a chain under it that nests in none
-/// stays the answer of its own chain.
+/// stays the answer of its own chain, but one whose question waits for the operator, which stands
+/// at the top, so he sees each question of the life.
 pub fn chain_tree<'a>(chain: &str, acts: &[&'a Act], rows: &Rows<'a>) -> Vec<ThreadNode> {
   let mut by_chain: HashMap<&str, Vec<&Act>> = HashMap::new();
   for act in acts.iter().copied().filter(|act| act.id != act.chain) {
@@ -394,12 +402,18 @@ pub fn chain_tree<'a>(chain: &str, acts: &[&'a Act], rows: &Rows<'a>) -> Vec<Thr
     let Some(on) = by_chain.get(inner.id.as_ref()) else { continue };
     for thread in chain_threads(on, rows) {
       let parent = rows.get(thread.prompt.as_ref()).and_then(|act| parent_of(act, rows));
-      if parent.is_some_and(|parent| list.iter().any(|one| *one.prompt == *parent)) {
+      let nests = parent.is_some_and(|parent| list.iter().any(|one| *one.prompt == *parent));
+      if nests || !thread.asks.is_empty() {
         list.push(thread);
       }
     }
   }
   nest_threads(list, rows)
+}
+
+/// Whether a prompt to the operator is a question, which waits for his answer, and no note.
+fn questions(act: &Act) -> bool {
+  act.words.first().is_some_and(|shape| shape != "None")
 }
 
 /// An aside of its own, from its prompt, before the prompts on it join it.

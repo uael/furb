@@ -592,6 +592,29 @@ fn a_rung_of_the_operator_forks_a_worker_that_is_no_thread_and_no_unread_note() 
 }
 
 #[test]
+fn a_question_to_the_operator_in_the_work_of_an_agent_is_a_thread_of_its_own_that_asks() {
+  // An agent that a rung of the operator forked is no thread, so a question that its word asks the
+  // operator stands as a thread of its own, at the top of the threads of the root.
+  let got = held([
+    json!(["chain", "chain1", "operator", "", "root", ""]),
+    json!(["prompt", "prompt1", "operator", "chain1", "str", "Fix the setup.", ""]),
+    json!(["rung", "rung5", "operator", "chain1", "w = prompt(str, on=chain('logo'))", "", ""]),
+    json!(["chain", "chain2", "rung5", "chain1", "logo", ""]),
+    json!(["prompt", "prompt2", "rung5", "chain2", "str", "Draw a logo.", ""]),
+    json!(["rung", "rung6", "prompt2", "chain2", "ask()", "", ""]),
+    json!(["prompt", "prompt3", "rung6", "chain2", "str", "Which mark?", "operator"]),
+    json!(["started", "prompt3", "console"]),
+  ])
+  .threads("chain1", None, 0);
+  assert_eq!(
+    shape(&got.threads),
+    vec![("prompt1".to_owned(), Vec::new()), ("prompt3".to_owned(), Vec::new())]
+  );
+  assert_eq!(got.threads[1].state, State::Asks);
+  assert_eq!(got.attention, Attention { asks: 1, failed: 0, paused: 0, unread: 0 });
+}
+
+#[test]
 fn a_thread_that_ended_unseen_concerns_the_operator_only_when_he_started_it() {
   let unread = |by: &str, seen: bool| {
     let mut facts = vec![
