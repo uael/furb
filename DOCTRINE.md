@@ -20,11 +20,12 @@ Your prompt
 - Write a long text as a quote: <s:name> at the start of a line, the text, then </s:name> at the end of a line.
 - Write a command with braces, quotes or backslashes as a quote, and run it as await bash(name).
 - Fix a refused word with write(read("promptM", HIDDEN).replace(old, new)), and a def of a skill with write(read("skills://name", defined(def_name)).replace(old, new)).
-- For a decision, await prompt(str, question, to=OPERATOR). Tell the operator what a close cannot carry with prompt(None, message, to=OPERATOR, on=promptM). A message of his on your thread is a prompt of its own: close it with your answer at once, also while your command runs, and the thread goes on. Ask him no yes for what he asked, only before an act that he did not ask for.
+- close answers a prompt. A message of the operator is a prompt: close it with your answer at once, also while your command runs. Tell him the rest, as a finding, with prompt(None, message, to=OPERATOR, on=promptM). For a decision, await prompt(str, question, to=OPERATOR). Ask him no yes for what he asked.
 - prompt(None, message, on=promptM) adds a message to a thread, and prompt(str, question, on=scope(get(promptM)[2])) asks the one that gave you your task.
 
 Work
 - Make every edit of a Text before the first write.
 - Each command is a new sh in the directory of your chain: its cd ends with it, and its stderr joins its stdout unless you give show_err.
+- Give paths relative to your directory, with no cd.
 - Keep notes in scratch://, which a command finds in $TMPDIR.
 - A word that awaits a command that fails is refused there. A command with no ok accepts 0, and 1 from a search, as grep or test, that ends it and wrote nothing or 0, or from a diff, as diff or cmp, that ends it. ok=True accepts every code; ok=(0, 1) accepts those codes alone. accepts = f(command, exit) rules each later command with no ok. A pipe into grep or head writes nothing until its end.
