@@ -124,3 +124,30 @@ fn the_doctrine_of_a_project_comes_first_then_the_checkout_of_dev_mode_then_the_
     "a doctrine of the project prevails"
   );
 }
+
+#[test]
+fn dev_mode_reads_the_doctrine_of_the_worktree_that_holds_the_directory() {
+  // A handover builds furb in another worktree of the repository than the one that the life works
+  // in: the doctrine follows the tree of the life, never the tree of the build.
+  let at = testing::Yard::unmade(format!("furb-developed-{}", process::id()));
+  let (main, tree, built, other) =
+    (at.join("main"), at.join("tree"), at.join("built"), at.join("other"));
+  for one in ["tree", "built"] {
+    let gitdir = main.join(".git").join("worktrees").join(one);
+    fs::create_dir_all(&gitdir).unwrap();
+    fs::write(gitdir.join("commondir"), "../..\n").unwrap();
+    fs::create_dir_all(at.join(one).join("deep")).unwrap();
+    fs::write(at.join(one).join(".git"), format!("gitdir: {}\n", gitdir.display())).unwrap();
+  }
+  fs::create_dir_all(other.join(".git")).unwrap();
+  let developed = super::developed;
+  assert_eq!(
+    developed(&tree.join("deep"), &built),
+    Some(tree.clone()),
+    "a worktree of the repository"
+  );
+  assert_eq!(developed(&main, &built), Some(main.clone()), "the main checkout of the repository");
+  assert_eq!(developed(&other, &built), Some(built.clone()), "a checkout of another repository");
+  assert_eq!(developed(&at, &built), Some(built.clone()), "a directory outside git");
+  assert_eq!(developed(&tree, &at), None, "a build outside git has no dev mode");
+}

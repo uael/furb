@@ -31,7 +31,10 @@ meanings. The entry of such a name here gives only its form in the engine.
   the one before it, each chain whose standing names a doctrine plays `stand()` on itself, as a rung with that word
   and its default actor, and `cd('<directory>')` after it in the same word when the directory changed and no rung
   with no actor, as a word of a model or of the operator, ran a cd on it: a cd that a stand of a chain made is no cd
-  of its own. When the path of the doctrine changed, the same word reads the new doctrine after them.
+  of its own. Such a cd that lands while that word waits to run, as the cd of the maker of a new chain before its
+  first reply, still wins: once the word ran, the chain plays `cd('<that folder>')` on itself as a rung of its default
+  actor, before the life words of its setup and its open. When the path of the doctrine changed, the same word reads
+  the new doctrine after them.
 - tip: the point of a later life where the journal has said the record again whole, at which boot stands the life
   again, and after which the life goes on past it.
 - catch-up: what the official kit catchup does for each chain at each stand, which `.agents/skills/catchup/catchup.pyi`
@@ -179,9 +182,10 @@ meanings. The entry of such a name here gives only its form in the engine.
 - quote: a string between two marks, <s:name> and </s:name>, which binds its name when it runs; a word writes one,
   and the transcript tells each string of more than one line as one.
 - doctrine: prose that says how a model works in furb, and holds no law: `DOCTRINE.md` at the root. The standing names
-  the file that a chain reads: `.furb/DOCTRINE.md` of the directory when it holds one, the `DOCTRINE.md` of the checkout
-  of git that furb was built from in dev mode, else the official copy, `~/.furb/DOCTRINE.md`, which furb writes from
-  the doctrine that it carries. The World reads it in the first turn of the setup of the root.
+  the file that a chain reads: `.furb/DOCTRINE.md` of the directory when it holds one; in dev mode, the `DOCTRINE.md` of
+  the checkout that holds the directory when it is a worktree of the repository that furb was built from, else of the
+  checkout of the build; else the official copy, `~/.furb/DOCTRINE.md`, which furb writes from the doctrine that it
+  carries. The World reads it in the first turn of the setup of the root.
 - crafted rung: a rung with a word and an actor, a turn of that actor that its caller wrote; the crafted rungs of a
   chain take their turns one at a time, in the order they were made, a rung that one of them makes takes its turn
   within the turn of its maker, and every other word of the chain and every prompt to a model wait until none is open.

@@ -85,14 +85,37 @@ pub const LEVEL: &str = "high";
 /// repository. A chain reads it as a file, in the first turn of its actor, at the path that [`doctrine`] gives.
 const DOCTRINE: &str = include_str!("../../../DOCTRINE.md");
 
-/// The path of the doctrine that a chain in a directory reads: `.furb/DOCTRINE.md` of that directory when it holds
-/// one, as a doctrine of the project; else, in dev mode, the `DOCTRINE.md` of the checkout of git that this furb was
-/// built from; else the official copy, `.furb/DOCTRINE.md` in the home, which it writes from [`DOCTRINE`] when that
-/// file holds another text. It gives none when no home stands or the official copy cannot be written.
+/// The path of the doctrine that a chain in a directory reads: `.furb/DOCTRINE.md` of that
+/// directory when it holds one, as a doctrine of the project; else, in dev mode, the `DOCTRINE.md`
+/// of the checkout that [`developed`] gives; else the official copy, `.furb/DOCTRINE.md` in the
+/// home, which it writes from [`DOCTRINE`] when that file holds another text. It gives none when no
+/// home stands or the official copy cannot be written.
 pub fn doctrine(directory: &Path) -> Option<PathBuf> {
-  let checkout = Path::new(env!("CARGO_MANIFEST_DIR"));
-  let dev = checkout.join(".git").exists().then_some(checkout);
-  doctrine_in(directory, dev, env::home_dir().as_deref())
+  let dev = developed(directory, Path::new(env!("CARGO_MANIFEST_DIR")));
+  doctrine_in(directory, dev.as_deref(), env::home_dir().as_deref())
+}
+
+/// The checkout of dev mode, none when furb was built outside git: the checkout that holds the
+/// directory when it shares the repository of the build, as another worktree of it, else the
+/// checkout of the build. A life then reads the doctrine of the tree that it works in, and a
+/// handover to a build of another worktree never moves it.
+fn developed(directory: &Path, built: &Path) -> Option<PathBuf> {
+  let repository = shared(built)?;
+  let own = directory.ancestors().find(|one| one.join(".git").exists());
+  Some(own.filter(|one| shared(one).as_ref() == Some(&repository)).unwrap_or(built).to_path_buf())
+}
+
+/// The folder of git that each worktree of the repository of a checkout shares, as the common dir
+/// of git, read from the files of git.
+fn shared(checkout: &Path) -> Option<PathBuf> {
+  let git = checkout.join(".git");
+  if git.is_dir() {
+    return fs::canonicalize(git).ok();
+  }
+  let own = checkout.join(fs::read_to_string(&git).ok()?.strip_prefix("gitdir:")?.trim());
+  let common = fs::read_to_string(own.join("commondir"))
+    .map_or_else(|_| own.clone(), |one| own.join(one.trim()));
+  fs::canonicalize(common).ok()
 }
 
 /// Where the doctrine of a directory stands.
