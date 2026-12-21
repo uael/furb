@@ -567,9 +567,11 @@ fn a_thread_chosen_under_the_arrow_of_the_input_opens_as_a_click_on_its_card_ope
   assert!(frame.contains("how long does an open take"), "{frame}");
   app.type_text("open take");
   app.press("enter");
-  // The chosen thread opens at its end, and the input replies to it.
-  let frame = shows(&app, "┃ A reply opens this thread again");
-  assert!(frame.contains("Two stages hold most"), "{frame}");
+  // The chosen thread opens at its end, and the input replies to it. The page of the thread comes
+  // after the input turns to it, so the test waits for both.
+  shows(&app, "┃ A reply opens this thread again");
+  let frame = shows(&app, "Two stages hold most");
+  assert!(frame.contains("┃ A reply opens this thread again"), "{frame}");
   assert!(frame.contains("→ how"), "{frame}");
   assert!(!frame.contains("Search a thread"), "{frame}");
 }
