@@ -68,6 +68,58 @@ impl Yard {
   }
 }
 
+/// A program of a test at `at`: a hard link to one file for each text, which the temporary
+/// directory keeps for each later test. The system examines a new program the first time that it
+/// starts it: on macOS a script takes about 200 ms when the machine is idle, against 4 ms after,
+/// and seconds when many tests start new programs at once. The verdict holds for the file, so each
+/// test of each process that starts the same text pays it once. A script that reads a path of its
+/// test finds it beside `$0`, which names the link. It gives the shared file, which a test can
+/// start once outside its yard, so that the check falls before its clock.
+#[cfg(unix)]
+pub(crate) fn program(at: &Path, text: &str) -> PathBuf {
+  use std::{
+    hash::{DefaultHasher, Hash, Hasher},
+    io,
+    os::unix::fs::PermissionsExt,
+    process,
+  };
+  static MADE: AtomicUsize = AtomicUsize::new(0);
+  let mut hash = DefaultHasher::new();
+  text.hash(&mut hash);
+  let shared = temp().join(format!("furb-program-{:016x}", hash.finish()));
+  if !shared.exists() {
+    // Each process writes a copy of its own, then links it in place: the first link wins, and a
+    // later one meets the program and drops its copy, so no test starts a file that another writes.
+    let own = temp().join(format!(
+      "furb-program-{}-{}",
+      process::id(),
+      MADE.fetch_add(1, Ordering::Relaxed)
+    ));
+    let written = fs::write(&own, text)
+      .and_then(|()| fs::set_permissions(&own, fs::Permissions::from_mode(0o755)));
+    if let Err(no) = written {
+      panic!("the program {} was not written: {no}", own.display());
+    }
+    match fs::hard_link(&own, &shared) {
+      Err(no) if no.kind() != io::ErrorKind::AlreadyExists => {
+        panic!("the program {} was not linked: {no}", shared.display())
+      }
+      _ => drop(fs::remove_file(&own)),
+    }
+  }
+  // The link takes a fresh name, then moves over `at`, so the program stands whole at its path
+  // at each moment, also when it replaces another.
+  let fresh = at.with_file_name(format!(
+    ".furb-program-{}-{}",
+    process::id(),
+    MADE.fetch_add(1, Ordering::Relaxed)
+  ));
+  if let Err(no) = fs::hard_link(&shared, &fresh).and_then(|()| fs::rename(&fresh, at)) {
+    panic!("the program {} was not linked at {}: {no}", shared.display(), at.display());
+  }
+  shared
+}
+
 /// The temporary directory with no link in it, as a process that starts there reads its folder and
 /// as the daemon names a record: on macOS it stands under `/var`, a link to `/private/var`, and
 /// on a runner of Windows under a short name of the user, as `RUNNER~1`.
