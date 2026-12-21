@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from collections.abc import Callable, Generator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import partial
@@ -47,17 +48,20 @@ USE = (
 
 def official_lines(on: Sequence[str]) -> list[str]:
   """The line of the list of the skills of each official kit, as its manifest gives it, with on for each one in
-  on."""
+  on: its description, else the description of the SKILL.md beside it."""
   made, official = [], {one["name"] for one in _monty.official()}
-  for manifest in sorted(Path(__file__).parent.glob("*/SKILL.md")):
+  for manifest in sorted(Path(__file__).parent.glob("*/furb.toml")):
     if manifest.parent.name not in official:
       continue
-    text = manifest.read_text(encoding="utf-8")
-    name, said = (re.search(rf"^{key}: (.+)$", text, re.M) for key in ("name", "description"))
-    assert name, f"the manifest {manifest} gives a name"
-    assert said, f"the manifest {manifest} gives a description"
-    marks = ["code", *(["on"] if name[1] in on else []), *(["default"] if '  furb-default: "true"' in text else [])]
-    made.append(f"{name[1]} ({', '.join(marks)}): {said[1]}")
+    kit = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    skill = manifest.with_name("SKILL.md")
+    said = kit.get("description")
+    if not said:
+      held = re.search(r"^description: (.+)$", skill.read_text(encoding="utf-8"), re.M)
+      assert held, f"{manifest.parent.name} gives no description"
+      said = held[1]
+    marks = ["code", *(["on"] if kit["name"] in on else []), *(["default"] if kit.get("default") else [])]
+    made.append(f"{kit['name']} ({', '.join(marks)}): {said}")
   return made
 
 
@@ -231,6 +235,13 @@ def memorized(path: Path | str, text: str) -> str:
   lines = text.splitlines()
   told = f"<s:read_text>\n{'\n'.join(lines)}</s:read_text>" if len(lines) > 1 else f"read_text = {lines[0]!r}"
   return f"#read\nread_path = {path if isinstance(path, str) else tilded(path)!r}\n{told}"
+
+
+def kitted(kits: Path, folder: str, manifest: str) -> Path:
+  """A kit in a folder of kits or of skills, whose manifest furb.toml holds these lines, and the path of that file."""
+  (kits / folder).mkdir(parents=True, exist_ok=True)
+  (path := kits / folder / "furb.toml").write_text(f"{manifest}\n", encoding="utf-8", newline="")
+  return path
 
 
 def skilled(skills: Path, folder: str, head: str) -> Path:

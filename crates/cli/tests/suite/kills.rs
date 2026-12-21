@@ -498,14 +498,14 @@ async fn a_daemon_killed_leaves_no_process_that_the_command_line_of_a_model_star
 
 /// The manifest of a kit whose process, which starts at its first act `probe_hold`, holds the
 /// lifeline until it ends.
-const PROBE: &str = "---\nname: probe\ndescription: Holds the lifeline.\nmetadata:\n  furb-word: probe.py\n  furb-process: probe.sh\n  furb-acts: probe_hold\n---\nA probe.\n";
+const PROBE: &str = "name = \"probe\"\ndescription = \"Holds the lifeline.\"\nword = \"probe.py\"\nprocess = \"probe.sh\"\nacts = [\"probe_hold\"]\n";
 
 #[tokio::test]
 async fn a_daemon_killed_leaves_no_process_that_a_skill_started() {
   let (yard, mut lifeline, daemon, mut window) = begun().await;
   let skill = yard.root.join("work/.furb/skills/probe");
   fs::create_dir_all(&skill).unwrap();
-  fs::write(skill.join("SKILL.md"), PROBE).unwrap();
+  fs::write(skill.join("furb.toml"), PROBE).unwrap();
   fs::write(skill.join("probe.py"), "PROBED = 1\n").unwrap();
   let fifo = lifeline.path();
   let script = format!("#!/bin/sh\necho up >> {fifo}\nexec sleep 600 >> {fifo}\n");

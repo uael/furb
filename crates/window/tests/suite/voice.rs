@@ -382,7 +382,7 @@ fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
   daemon.served();
   let kit = daemon.file("dictation");
   fs::create_dir_all(&kit).unwrap();
-  fs::write(kit.join("SKILL.md"), MANIFEST_KEYS).unwrap();
+  fs::write(kit.join("furb.toml"), MANIFEST_KEYS).unwrap();
   fs::write(kit.join("keys.json"), KEYS).unwrap();
   let program = kit.join("part.sh");
   yard::program(&program, part);
@@ -434,7 +434,7 @@ fn a_command_of_a_view_offers_its_name_after_a_slash_and_takes_its_text_away_fro
 
 /// The manifest of a kit whose window part is the script `part.sh` of its folder, and whose file of
 /// keys is `keys.json`.
-const MANIFEST_KEYS: &str = "---\nname: dictation\ndescription: Writes the voice of the operator.\nmetadata:\n  furb-window: part.sh\n  furb-config: keys.json\n---\nThe voice of the operator.\n";
+const MANIFEST_KEYS: &str = "name = \"dictation\"\ndescription = \"Writes the voice of the operator.\"\nwindow = \"part.sh\"\nconfig = \"keys.json\"\n";
 
 /// The keys of the kit: the model of the final text, whose default no config of the test gives.
 const KEYS: &str = r#"{"properties":{"final":{"type":"string","default":"scribe","description":"The model of the final text."}}}"#;
@@ -469,7 +469,7 @@ fn a_window_part_reads_the_settings_of_its_kit_and_the_turns_of_the_open_thread(
   daemon.served();
   let kit = daemon.file("dictation");
   fs::create_dir_all(&kit).unwrap();
-  fs::write(kit.join("SKILL.md"), MANIFEST_KEYS).unwrap();
+  fs::write(kit.join("furb.toml"), MANIFEST_KEYS).unwrap();
   fs::write(kit.join("keys.json"), KEYS).unwrap();
   let part = kit.join("part.sh");
   yard::program(&part, PART_ASKS);

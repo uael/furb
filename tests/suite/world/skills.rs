@@ -22,7 +22,10 @@ fn the_index_of_the_skills_reads_back_as_the_name_of_each_skill_and_what_it_is_f
     fs::write(folder.join("SKILL.md"), format!("---\n{head}---\n")).expect("the skill");
   };
   skill("plain", "name: plain\ndescription: Plans: one step, then the next\n");
-  skill("coded", "name: coded\ndescription: Writes code\nmetadata:\n  furb-word: coded.py\n");
+  skill("coded", "name: coded\ndescription: Writes code\n");
+  // A kit beside the skill takes the description of the skill when its manifest gives none.
+  fs::write(at.join(".claude/skills/coded/furb.toml"), "name = \"coded\"\nword = \"coded.py\"\n")
+    .expect("the manifest of the kit");
   fs::write(at.join(".claude/skills/coded/coded.py"), "").expect("the word of the skill");
   let scratch = world::Scratch::at(at.join("scratch")).expect("the scratch directory");
   // The skills hear a read of their scheme before the files, which refuse any path they lack.

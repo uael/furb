@@ -9,7 +9,7 @@ from conftest import of
 from furb import engine
 from furb.engine import Refused, Text
 from furb_monty import _monty
-from skills.conftest import extended, official_lines, skilled, tilded
+from skills.conftest import extended, kitted, official_lines, skilled, tilded
 
 NOTE = "from furb.engine import Text, read\n\n\ndef note() -> Text:\n  return read('n')\n"
 """NOTE is the file of the word of the skill note, a python module that imports from furb.engine."""
@@ -28,13 +28,12 @@ def noted(tmp_path: Path, *, interface: bool = False, default: bool = False) -> 
   """The folder of the skill note with code in .furb/skills of the folder work of tmp_path, with its interface
   note.pyi when it ships one, and which plays by default when it says so."""
   fields = (
-    "\n  furb-word: note.py"
-    + ("\n  furb-interface: note.pyi" if interface else "")
-    + ('\n  furb-default: "true"' if default else "")
+    'word = "note.py"' + ('\ninterface = "note.pyi"' if interface else "") + ("\ndefault = true" if default else "")
   )
-  folder = skilled(
-    tmp_path / "work" / ".furb" / "skills", "note", f"name: note\ndescription: A note.\nmetadata:{fields}"
+  folder = kitted(
+    tmp_path / "work" / ".furb" / "skills", "note", f'name = "note"\ndescription = "A note."\n{fields}'
   ).parent
+  skilled(folder.parent, "note", "name: note\ndescription: A note.")
   (folder / "note.py").write_text(NOTE, encoding="utf-8", newline="")
   (folder / "note.pyi").write_text("def note() -> Text: ...\n", encoding="utf-8", newline="")
   return folder
@@ -57,7 +56,7 @@ async def test_the_world_answers_a_skill_with_no_code_with_its_skill_md(tmp_path
 
 
 async def test_the_world_answers_a_skill_with_code_with_its_prose_and_its_interface(tmp_path: Path) -> None:
-  """The World answers a skill with code with the prose of its SKILL.md and its interface, or its word when its metadata names no interface under furb-interface, at the path skills:// and the name."""
+  """The World answers a skill with code with the prose of its SKILL.md and its interface, or its word when its manifest names no interface, at the path skills:// and the name."""
   noted(tmp_path, interface=True)
   _, root = extended("skills", tmp_path, _monty.skills)
   assert await engine.rung('close(await skill("note"))', on=root) == Text(
@@ -80,7 +79,7 @@ async def test_the_first_play_of_a_word_says_the_fact_enable(tmp_path: Path) -> 
 
 
 async def test_skill_with_no_name_plays_each_default_skill(tmp_path: Path) -> None:
-  """skill with no name plays each skill with code whose metadata says furb-default true and that the life does not run, and the World answers it with the line of each in the list of the skills."""
+  """skill with no name plays each skill with code whose manifest says default true and that the life does not run, and the World answers it with the line of each in the list of the skills."""
   noted(tmp_path, default=True)
   _, root = extended("skills", tmp_path, _monty.skills)
   got = await engine.rung("close(await skill())", on=root)
@@ -109,8 +108,8 @@ async def test_a_skill_of_the_user_whose_word_binds_a_name_of_the_engine_raises_
   tmp_path: Path,
 ) -> None:
   """A skill with code whose word binds a name of the engine at its top raises Refused where it is awaited, and the life enables no word of it."""
-  folder = skilled(
-    tmp_path / "config" / "skills", "note", "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py"
+  folder = kitted(
+    tmp_path / "config" / "skills", "note", 'name = "note"\ndescription = "A note."\nword = "note.py"'
   ).parent
   (folder / "note.py").write_text(
     "def filled(template: str) -> str:\n  return template\n", encoding="utf-8", newline=""

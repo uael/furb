@@ -15,25 +15,26 @@ include = [
   "/build/*.rs",
   "/docs/promise.md",
   "/src/**",
-  "/.agents/skills/catchup/SKILL.md",
+  "/.agents/skills/catchup/furb.toml",
   "/.agents/skills/catchup/catchup.py*",
-  "/.agents/skills/memory/SKILL.md",
+  "/.agents/skills/memory/furb.toml",
   "/.agents/skills/memory/memory.py*",
-  "/.agents/skills/skills/SKILL.md",
+  "/.agents/skills/skills/furb.toml",
   "/.agents/skills/skills/skills.py*",
-  "/.agents/skills/compaction/SKILL.md",
+  "/.agents/skills/compaction/furb.toml",
   "/.agents/skills/compaction/compaction.py*",
-  "/.agents/skills/naming/SKILL.md",
+  "/.agents/skills/naming/furb.toml",
   "/.agents/skills/naming/naming.py*",
+  "/.agents/skills/furb-kit/furb.toml",
   "/.agents/skills/furb-kit/SKILL.md",
   "/.agents/skills/furb-kit/furb-kit.py*",
-  "/.agents/skills/web/SKILL.md",
+  "/.agents/skills/web/furb.toml",
   "/.agents/skills/web/web.py*",
   "/.agents/skills/web/process.py",
-  "/.agents/skills/mcp/SKILL.md",
+  "/.agents/skills/mcp/furb.toml",
   "/.agents/skills/mcp/mcp.py*",
   "/.agents/skills/mcp/process.py",
-  "/.agents/skills/grant/SKILL.md",
+  "/.agents/skills/grant/furb.toml",
   "/.agents/skills/grant/grant.py*",
   "/.agents/skills/*/keys.json",
   "/DOCTRINE.md",
@@ -166,6 +167,7 @@ num-bigint = "0.4"
 serde_json = { version = "1", features = ["float_roundtrip", "preserve_order", "raw_value"] }
 serde = { version = "1", features = ["derive", "rc"] }
 thiserror = "2"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 url = "2"
 indexmap = { version = "2", features = ["serde"] }
 # The stack that a run of the sandbox takes, grown when the thread that runs it holds less, as the parser of monty

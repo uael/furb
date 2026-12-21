@@ -29,7 +29,7 @@ G = "def g() -> int:\n  return 2"
 
 
 async def test_extend_writes_the_words_of_the_rungs_it_names(tmp_path: Path) -> None:
-  """extend writes the words of the rungs it names, in order, as the program of the chain holds them, with a blank line between two, after the word that the file holds, as the word of the kit of that name in .furb/skills/<name>, with its manifest SKILL.md, whose metadata names that word under furb-word and which keeps each other line that it holds, and gives the word as it landed."""
+  """extend writes the words of the rungs it names, in order, as the program of the chain holds them, with a blank line between two, after the word that the file holds, as the word of the kit of that name in .furb/skills/<name>, with its manifest furb.toml, which names that word under word and keeps each other line that it holds, and gives the word as it landed."""
   _, root = extended("furb-kit", tmp_path, lives=True, sand=Disk())
   f, g = engine.rung(F, on=root), engine.rung(G, on=root)
   await g
@@ -39,14 +39,14 @@ async def test_extend_writes_the_words_of_the_rungs_it_names(tmp_path: Path) -> 
   assert (got.path, got.content) == (tilded(folder / "kit.py"), G + "\n")
   await engine.rung(f"extend('kit', {f!r})", on=root)
   assert (folder / "kit.py").read_text(encoding="utf-8") == f"{G}\n\n{F}\n"
-  said = "The skill kit of this project."
-  made = f"---\nname: kit\ndescription: {said}\nmetadata:\n  furb-word: kit.py\n---\n{said}\n"
-  assert (folder / "SKILL.md").read_text(encoding="utf-8") == made
-  mine = "---\nname: kit\ndescription: Mine.\nlicense: MIT\nmetadata:\n  furb-life: f()\n  furb-word: old.py\n---\nMy body.\n"
-  (folder / "SKILL.md").write_text(mine, encoding="utf-8")
+  made = 'name = "kit"\nword = "kit.py"\ndescription = "The kit kit of this project."\n'
+  assert (folder / "furb.toml").read_text(encoding="utf-8") == made
+  (folder / "furb.toml").write_text(
+    'description = "Mine."\nname = "kit"\nword = "old.py"\nlife = "f()"\n', encoding="utf-8"
+  )
   await engine.rung(f"extend('kit', {g!r})", on=root)
-  kept = "---\nname: kit\ndescription: Mine.\nlicense: MIT\nmetadata:\n  furb-word: kit.py\n  furb-life: f()\n---\nMy body.\n"
-  assert (folder / "SKILL.md").read_text(encoding="utf-8") == kept
+  kept = 'description = "Mine."\nname = "kit"\nword = "kit.py"\nlife = "f()"\n'
+  assert (folder / "furb.toml").read_text(encoding="utf-8") == kept
 
 
 async def test_extend_turns_the_skill_on_in_the_config_of_the_project(tmp_path: Path) -> None:

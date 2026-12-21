@@ -46,6 +46,7 @@ cache-keys = [
   { file = "../../.agents/skills/*/*.py" },
   { file = "../../.agents/skills/*/*.pyi" },
   { file = "../../.agents/skills/*/SKILL.md" },
+  { file = "../../.agents/skills/*/furb.toml" },
   { file = "../../.agents/skills/*/*/SKILL.md" },
   { file = "../host/Cargo.toml" },
   { file = "../host/src/**/*.rs" },

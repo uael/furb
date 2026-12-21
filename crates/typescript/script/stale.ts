@@ -14,6 +14,7 @@ const crate = [
   "DOCTRINE.md",
   "src/**/*.{rs,py,pyi,json}",
   ".agents/skills/*/SKILL.md",
+  ".agents/skills/*/furb.toml",
   ".agents/skills/*/*.py",
   ".agents/skills/*/*.pyi",
   ".agents/skills/*/*/SKILL.md",

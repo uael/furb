@@ -1,0 +1,6 @@
+name = "compaction"
+description = "Jumps a chain to a chain with the work that it still needs, with compact(), condense() and compacted()."
+word = "compaction.py"
+life = "compacted(); fitted()"
+interface = "compaction.pyi"
+default = true

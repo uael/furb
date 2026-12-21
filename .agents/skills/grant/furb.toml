@@ -1,0 +1,4 @@
+name = "grant"
+description = "Puts a ceiling on a chain, in dollars or in a share of the window, with grant(usd, share)."
+word = "grant.py"
+interface = "grant.pyi"

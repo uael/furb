@@ -1,0 +1,6 @@
+name = "memory"
+description = "Tells a chain the AGENTS.md or CLAUDE.md files of the project that apply to the files that it reads."
+word = "memory.py"
+life = "await recall()"
+interface = "memory.pyi"
+default = true

@@ -5,7 +5,7 @@ from pathlib import Path
 from conftest import Sand, World
 from furb import engine
 from furb_monty import _monty
-from skills.conftest import extended, skilled
+from skills.conftest import extended, kitted
 
 NOTE = "from furb.engine import Text, read\n\n\ndef note() -> Text:\n  return read('{}')\n"
 """NOTE is the file of the word of the skill note, whose read names a path."""
@@ -41,8 +41,8 @@ async def test_the_key_of_a_reload_runs_it_and_a_model_runs_it_as_any_word(tmp_p
 
 async def test_reload_loads_again_each_skill_with_code_that_the_life_runs(tmp_path: Path) -> None:
   """reload loads again with HIDDEN each skill with code that the life runs on the chain, so the World enables again each word that changed on the disk, and the turn after it tells no text of a skill."""
-  folder = skilled(
-    tmp_path / "work" / ".furb" / "skills", "note", "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py"
+  folder = kitted(
+    tmp_path / "work" / ".furb" / "skills", "note", 'name = "note"\ndescription = "A note."\nword = "note.py"'
   ).parent
   (folder / "note.py").write_text(NOTE.format("n"), encoding="utf-8", newline="")
   root = moved(tmp_path)

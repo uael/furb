@@ -18,9 +18,9 @@ use crate::{
   engine::ROOT,
   fact::Fact,
   skill::{
-    ACTS, CONFIG, DEFAULT, ENABLE, INTERFACE, MANIFEST, PROCESS, Places, SERVED as SCHEME, Skill,
-    WORD, copy, enabled, frontmatter, imports_furb, load, manifested, manifests, rooted, served,
-    shipped, turned_on, word,
+    ENABLE, MANIFEST, Manifest, Places, SERVED as SCHEME, SKILL, Skill, copy, declared, enabled,
+    frontmatter, imports_furb, kit_in, load, manifested, manifests, rooted, served, shipped,
+    turned_on, word,
   },
   value::{Fault, Text, entry},
   world::{
@@ -49,33 +49,61 @@ enum Place {
   Shipped(Vec<(String, &'static str)>),
 }
 
-/// One skill that the ear found: its name, what it is for, the file of its word when it has code,
-/// whether it plays by default, the text of its manifest, and where its files stand.
+/// One skill or kit that the ear found: its name, what it is for, its manifest when it is a kit,
+/// or why its manifest declares no kit, the text of its skill when it has one, and where its files
+/// stand.
 struct Found {
   name: String,
   description: String,
-  word: Option<String>,
-  default: bool,
-  manifest: String,
+  kit: Option<Result<Manifest, String>>,
+  skill: Option<String>,
   place: Place,
 }
 
 impl Found {
-  /// The skill that the text of a manifest gives, under the name of its folder when the frontmatter
-  /// gives none.
-  fn of(text: &str, folder: &str, place: Place) -> Self {
-    let front = frontmatter(text);
-    let name = front.field("name").unwrap_or(folder).to_owned();
-    let description = front.field("description").unwrap_or_default().to_owned();
-    let word = front.meta(WORD).map(str::to_owned);
-    let default = front.meta(DEFAULT) == Some("true");
-    Self { name, description, word, default, manifest: text.to_owned(), place }
+  /// What a folder holds, under the name that its manifest gives, else the frontmatter of its
+  /// skill, else the name of its folder, and with the description of its manifest, else of its
+  /// skill.
+  fn of(
+    kit: Option<Result<Manifest, String>>,
+    skill: Option<String>,
+    folder: &str,
+    place: Place,
+  ) -> Self {
+    let front = skill.as_deref().map(frontmatter).unwrap_or_default();
+    let declared = kit.as_ref().and_then(|one| one.as_ref().ok());
+    let given = |pick: fn(&Manifest) -> &str, key| {
+      declared
+        .map(pick)
+        .filter(|one| !one.is_empty())
+        .or_else(|| front.field(key))
+        .map(str::to_owned)
+    };
+    let name = given(|one| &one.name, "name").unwrap_or_else(|| folder.to_owned());
+    let description = given(|one| &one.description, "description").unwrap_or_default();
+    Self { name, description, kit, skill, place }
+  }
+
+  /// The manifest of a kit that declares one.
+  fn manifest(&self) -> Option<&Manifest> {
+    self.kit.as_ref()?.as_ref().ok()
+  }
+
+  /// Whether the skill has code: a kit with a word, or a manifest that declares no kit, whose load
+  /// says why.
+  fn coded(&self) -> bool {
+    self.kit.as_ref().is_some_and(|one| one.as_ref().map_or(true, |kit| kit.word.is_some()))
+  }
+
+  /// Whether the kit plays by default.
+  fn default(&self) -> bool {
+    self.manifest().is_some_and(|kit| kit.default)
   }
 
   /// The line of the index of the skill: its name, the marks that hold of code, on and default,
   /// and what it is for.
   fn line(&self, on: bool) -> String {
-    let marks: Vec<&str> = [(self.word.is_some(), "code"), (on, "on"), (self.default, "default")]
+    let marks: Vec<&str> = [(self.coded(), "code"), (on, "on"), (self.default(), "default")]
       .into_iter()
       .filter_map(|(holds, mark)| holds.then_some(mark))
       .collect();
@@ -86,17 +114,31 @@ impl Found {
   /// The kit of a skill with code, as its manifest and the files of its folder give it, with
   /// the file of its word that this ear serves.
   fn loaded(&self) -> Result<Skill, Fault> {
+    let kit = match &self.kit {
+      Some(Ok(kit)) => kit,
+      Some(Err(why)) => return Err(Fault::refused(self.declaring(why))),
+      None => return Err(Fault::refused(format!("The skill {} is no kit.", self.name))),
+    };
     let read = |file: &str| filed(self, file, "").map(|got| got.content).map_err(|no| no.message());
-    let mut one = manifested(&self.manifest, read).map_err(Fault::refused)?;
+    let mut one = manifested(kit, read).map_err(|why| Fault::refused(self.declaring(&why)))?;
     one.file = served(&one.name);
     Ok(one)
   }
 
-  /// The program of the process of the skill, as the fact enable names it: under `~` when it
-  /// stands in the home of these places, and empty when the skill names none.
+  /// Why the manifest of the kit refused, with its path when it stands on the disk.
+  fn declaring(&self, why: &str) -> String {
+    match &self.place {
+      Place::Folder(folder) => format!("{why}: {}", folder.join(MANIFEST).display()),
+      Place::Shipped(_) => why.to_owned(),
+    }
+  }
+
+  /// The program of the process of the kit, as the fact enable names it: under `~` when it
+  /// stands in the home of these places, and empty when the kit names none.
   fn program(&self, places: &Places) -> String {
     let Place::Folder(folder) = &self.place else { return String::new() };
-    programmed(folder, &self.manifest).map(|at| tilded(&at, places)).unwrap_or_default()
+    let at = self.manifest().and_then(|kit| programmed(folder, kit));
+    at.map(|at| tilded(&at, places)).unwrap_or_default()
   }
 }
 
@@ -196,15 +238,15 @@ pub fn played(directory: &str, cwd: &str, places: &Places, root: &[Fact]) -> Vec
       Place::Shipped(_) => None,
     };
     let official = shipped(&one.name).is_some();
-    let turned_by = match (&folder, official, &one.word) {
-      (_, _, None) => Value::Null,
+    let turned_by = match (&folder, official, one.coded()) {
+      (_, _, false) => Value::Null,
       (Some(folder), false, _) => Value::String(folder.clone()),
       _ => Value::Bool(true),
     };
     Played {
       plays: runs.iter().any(|two| two.name == one.name),
       on: on.iter().any(|two| two.0 == one.name),
-      default: one.default,
+      default: one.default(),
       from: folder.unwrap_or_else(|| "furb".to_owned()),
       turned_by,
       name: one.name,
@@ -238,10 +280,15 @@ fn answered(seen: &Seen, asked: &str) -> Result<Text, Fault> {
   let one = seen.named(name)?;
   match (file, &one.place) {
     (Some(file), _) => filed(one, file, &path),
-    (None, _) if one.word.is_some() => worded(one, &seen.runs, &path),
-    (None, Place::Folder(folder)) => read(&folder.join(MANIFEST), seen.places.home.as_deref()),
-    (None, _) => Ok(Text::new(path, one.manifest.clone())),
+    (None, _) if one.coded() => worded(one, &seen.runs, &path),
+    (None, Place::Folder(folder)) => read(&folder.join(taught(one)), seen.places.home.as_deref()),
+    (None, _) => filed(one, taught(one), &path),
   }
+}
+
+/// The file that a read of a skill with no code gives: its SKILL.md, else the manifest of its kit.
+fn taught(one: &Found) -> &'static str {
+  if one.skill.is_some() { SKILL } else { MANIFEST }
 }
 
 /// The answer of a read of `settings://` and what follows it: the value of each key of the
@@ -261,7 +308,7 @@ fn configs(seen: &Seen, asked: &str) -> Result<Text, Fault> {
   let mut value = values.remove(asked);
   if let Some(one) = seen.found.iter().find(|one| one.name == asked) {
     let within = value.get_or_insert_with(|| Value::Object(Map::new()));
-    if let Some(file) = frontmatter(&one.manifest).meta(CONFIG)
+    if let Some(file) = one.manifest().and_then(|kit| kit.config.as_deref())
       && let Value::Object(within) = within
     {
       let text = filed(one, file, &path)?.content;
@@ -286,7 +333,7 @@ fn json(value: &Value) -> String {
 fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
   if name.is_empty() {
     let defaults: Vec<&Found> =
-      seen.found.iter().filter(|one| one.default && one.word.is_some()).collect();
+      seen.found.iter().filter(|one| one.default() && one.coded()).collect();
     for one in &defaults {
       if !seen.runs.iter().any(|two| two.name == one.name) {
         say(co, one.loaded()?.played(&one.program(&seen.places)));
@@ -297,18 +344,18 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
   }
   let one = seen.named(name)?;
   let path = format!("{SCHEME}{name}");
-  if one.word.is_none() {
+  if !one.coded() {
     return answered(seen, name);
   }
   let loaded = one.loaded()?;
   if !seen.runs.iter().any(|two| two.name == name && two.word == loaded.word) {
     say(co, loaded.played(&one.program(&seen.places)));
   }
-  let shown = match frontmatter(&one.manifest).meta(INTERFACE) {
+  let shown = match one.manifest().and_then(|kit| kit.interface.as_deref()) {
     Some(file) => filed(one, file, &path)?.content,
     None => loaded.word,
   };
-  let prose = body(&one.manifest).trim().to_owned();
+  let prose = one.skill.as_deref().map(body).unwrap_or_default().trim().to_owned();
   Ok(Text::new(
     path,
     [prose, shown].into_iter().filter(|one| !one.is_empty()).collect::<Vec<_>>().join("\n\n"),
@@ -322,11 +369,11 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
 /// that binds a name of the engine at its top, changes no file, and no copy of the folder stands.
 fn written(co: &mut Co, seen: &Seen, name: &str, content: &str) -> Result<Text, Fault> {
   let one = seen.named(name)?;
-  let Some(file) = one.word.as_deref() else {
+  let Some((kit, file)) = one.manifest().and_then(|kit| Some((kit, kit.word.as_deref()?))) else {
     return Err(Fault::refused(format!("The skill {name} has no code to write.")));
   };
   let given = content.trim_matches('\n');
-  manifested(&one.manifest, |_| Ok(given)).map_err(Fault::refused)?;
+  manifested(kit, |_| Ok(given)).map_err(Fault::refused)?;
   let target = seen.project.join(".furb").join("skills").join(name);
   let stays = matches!(&one.place, Place::Folder(folder) if *folder == target);
   if !stays {
@@ -343,7 +390,7 @@ fn written(co: &mut Co, seen: &Seen, name: &str, content: &str) -> Result<Text, 
     if imports.is_empty() { format!("{given}\n") } else { format!("{imports}\n\n\n{given}\n") };
   fs::write(&at, whole).map_err(|no| Fault::refused(format!("{no}: {}", at.display())))?;
   if seen.runs.iter().any(|two| two.name == name) {
-    let program = programmed(&target, &one.manifest).map(|at| tilded(&at, &seen.places));
+    let program = programmed(&target, kit).map(|at| tilded(&at, &seen.places));
     say(co, load(name, &target)?.played(&program.unwrap_or_default()));
   }
   Ok(Text::new(format!("{SCHEME}{name}"), given))
@@ -392,7 +439,9 @@ fn worded(one: &Found, runs: &[Skill], path: &str) -> Result<Text, Fault> {
   if let Some(two) = runs.iter().rev().find(|two| two.name == one.name) {
     return Ok(Text::new(path, two.word.clone()));
   }
-  let file = one.word.as_deref().unwrap_or_default();
+  let Some(file) = one.manifest().and_then(|kit| kit.word.as_deref()) else {
+    return one.loaded().map(|kit| Text::new(path, kit.word));
+  };
   Ok(Text::new(path, word(&filed(one, file, path)?.content)))
 }
 
@@ -413,7 +462,7 @@ fn filed(one: &Found, file: &str, path: &str) -> Result<Text, Fault> {
 }
 
 /// The World part of a kit: the program of its process, and the kinds of the acts that it answers,
-/// which its manifest names under `metadata` as `furb-process` and `furb-acts`.
+/// which its manifest names under `process` and `acts`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Kit {
   pub(crate) program: PathBuf,
@@ -429,35 +478,29 @@ pub(crate) struct Kit {
 pub(crate) fn kit(name: &str, program: Option<&str>, here: &Path, places: &Places) -> Option<Kit> {
   if let Some(program) = program.filter(|one| !one.is_empty()) {
     let program = files::placed(Path::new(""), program, places.home.as_deref()).ok()?;
-    let mut above = program.ancestors().skip(1);
-    let manifest = above.find_map(|one| fs::read_to_string(one.join(MANIFEST)).ok())?;
-    return Some(Kit { acts: acts(&manifest), program });
+    let kit = program.ancestors().skip(1).find_map(|one| declared(one).ok())?;
+    return Some(Kit { acts: kit.acts, program });
   }
   let one = found(here, here, places).into_iter().find(|one| one.name == name)?;
-  let file = frontmatter(&one.manifest).meta(PROCESS)?.to_owned();
+  let kit = one.manifest()?;
+  let file = kit.process.as_deref()?;
   let program = match &one.place {
-    Place::Folder(folder) => programmed(folder, &one.manifest)?,
+    Place::Folder(folder) => programmed(folder, kit)?,
     Place::Shipped(files) => {
       let text = files.iter().find(|two| two.0 == file)?.1;
-      let copied = copy(name, &[(file.as_str(), text)], places);
+      let copied = copy(name, &[(file, text)], places);
       let home = places.home.as_deref();
       (!copied.is_empty()).then(|| files::placed(Path::new(""), &copied, home).ok()).flatten()?
     }
   };
-  Some(Kit { acts: acts(&one.manifest), program })
+  Some(Kit { acts: kit.acts.clone(), program })
 }
 
-/// The kinds of the acts that a manifest names under `furb-acts`.
-fn acts(manifest: &str) -> Vec<String> {
-  let named = frontmatter(manifest).meta(ACTS).unwrap_or_default().to_owned();
-  named.split_whitespace().map(str::to_owned).collect()
-}
-
-/// The program of the process that the manifest of a skill in a folder names under `metadata` as
-/// `furb-process`, unless the file leaves the folder.
-fn programmed(folder: &Path, manifest: &str) -> Option<PathBuf> {
-  let file = frontmatter(manifest).meta(PROCESS)?.to_owned();
-  let inside = Path::new(&file).components().all(|part| matches!(part, Component::Normal(_)));
+/// The program of the process that the manifest of a kit in a folder names, unless the file
+/// leaves the folder.
+fn programmed(folder: &Path, kit: &Manifest) -> Option<PathBuf> {
+  let file = kit.process.as_deref()?;
+  let inside = Path::new(file).components().all(|part| matches!(part, Component::Normal(_)));
   inside.then(|| folder.join(file))
 }
 
@@ -467,9 +510,8 @@ fn tilded(path: &Path, places: &Places) -> String {
 }
 
 /// The skills of a chain that stands in `here`, in the order of their names: each folder that holds
-/// a SKILL.md file in the folders of skills, then the kits of the project and of the configs,
-/// then the official ones. A name that an earlier
-/// place holds wins.
+/// a SKILL.md file or a manifest of a kit in the folders of skills, then the kits of the project
+/// and of the configs, then the official ones. A name that an earlier place holds wins.
 fn found(here: &Path, project: &Path, places: &Places) -> Vec<Found> {
   let roots =
     here.ancestors().flat_map(|one| [one.join(".furb"), one.join(".agents"), one.join(".claude")]);
@@ -484,13 +526,18 @@ fn found(here: &Path, project: &Path, places: &Places) -> Vec<Found> {
     }
   };
   for folder in folders {
-    let Ok(text) = read(&folder.join(MANIFEST), places.home.as_deref()) else { continue };
+    let skill = read(&folder.join(SKILL), places.home.as_deref()).ok().map(|one| one.content);
+    let kit = kit_in(&folder);
+    if kit.is_none() && skill.is_none() {
+      continue;
+    }
     let name = folder.file_name().map(|one| one.to_string_lossy().into_owned()).unwrap_or_default();
-    keep(Found::of(&text.content, &name, Place::Folder(folder)));
+    keep(Found::of(kit, skill, &name, Place::Folder(folder)));
   }
-  for manifest in manifests() {
-    let name = frontmatter(manifest).field("name").unwrap_or_default().to_owned();
-    keep(Found::of(manifest, &name, Place::Shipped(shipped(&name).unwrap_or_default())));
+  for (kit, skill) in manifests() {
+    let place = Place::Shipped(shipped(&kit.name).unwrap_or_default());
+    let name = kit.name.clone();
+    keep(Found::of(Some(Ok(kit)), skill.map(str::to_owned), &name, place));
   }
   out.sort_by(|one, two| one.name.cmp(&two.name));
   out

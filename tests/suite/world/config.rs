@@ -45,9 +45,9 @@ fn keyed(at: &path::Path, name: &str, keys: &Value) {
   let root = at.join("project/.furb").join(name);
   fs::create_dir_all(&root).unwrap_or_else(|no| panic!("{no}"));
   let manifest = format!(
-    "---\nname: {name}\ndescription: A test.\nmetadata:\n  furb-word: {name}.py\n  furb-config: keys.json\n---\n"
+    "name = \"{name}\"\ndescription = \"A test.\"\nword = \"{name}.py\"\nconfig = \"keys.json\"\n"
   );
-  fs::write(root.join("SKILL.md"), manifest).unwrap_or_else(|no| panic!("{no}"));
+  fs::write(root.join("furb.toml"), manifest).unwrap_or_else(|no| panic!("{no}"));
   fs::write(root.join(format!("{name}.py")), "").unwrap_or_else(|no| panic!("{no}"));
   fs::write(root.join("keys.json"), keys.to_string()).unwrap_or_else(|no| panic!("{no}"));
   let config = at.join("project/.furb/config.json");

@@ -1,10 +1,11 @@
-"""The built-in skills of furb stand in .agents/skills, as skills that Claude Code reads too, with no folder of kits."""
+"""The built-in kits of furb stand in .agents/skills, each declared by its manifest furb.toml, with no folder of kits."""
 
 import io
 import re
 import shutil
 import subprocess
 import tokenize
+import tomllib
 from pathlib import Path
 
 from furb.engine import OPERATOR
@@ -13,27 +14,24 @@ from skills.conftest import Bench
 
 ROOT = Path(__file__).parents[2]
 HOME = ROOT / ".agents" / "skills"
-PLAIN = {"name", "description", "metadata"}
-"""PLAIN is the fields of the frontmatter of a skill that Claude Code reads at the top of a SKILL.md: furb gives its own
-under metadata alone."""
+PLAIN = {"name", "description"}
+"""PLAIN is the fields of the frontmatter of a skill that Claude Code reads at the top of a SKILL.md."""
 
 
-def fields(manifest: Path) -> tuple[list[str], list[str]]:
-  """The keys at the top of the frontmatter of a SKILL.md file, and the keys under its metadata."""
-  head = manifest.read_text(encoding="utf-8").split("---\n")[1]
-  top = re.findall(r"^([\w-]+):", head, re.M)
-  under = re.findall(r"^  ([\w-]+):", head, re.M)
-  return top, under
+def fields(skill: Path) -> list[str]:
+  """The keys at the top of the frontmatter of a SKILL.md file."""
+  head = skill.read_text(encoding="utf-8").split("---\n")[1]
+  return re.findall(r"^([\w-]+):", head, re.M)
 
 
-def test_each_built_in_skill_stands_in_the_skills_of_the_repository_and_no_former_folder_is_left() -> None:
-  """Each skill that furb carries stands in .agents/skills with its manifest, its word and its interface, and the
-  repository holds no folder kits, at its top or in .furb."""
+def test_each_built_in_kit_stands_in_the_skills_of_the_repository_and_no_former_folder_is_left() -> None:
+  """Each kit that furb carries stands in .agents/skills with its manifest, its word and its interface, and the
+  repository holds no folder extensions, at its top or in .furb."""
   for one in _monty.official():
     folder = HOME / one["name"]
-    _, under = fields(folder / "SKILL.md")
-    assert (folder / f"{one['name']}.py").is_file() and (folder / f"{one['name']}.pyi").is_file(), folder
-    assert "furb-word" in under, folder
+    kit = tomllib.loads((folder / "furb.toml").read_text(encoding="utf-8"))
+    assert (kit["name"], kit["word"], kit["interface"]) == (one["name"], f"{one['name']}.py", f"{one['name']}.pyi")
+    assert (folder / kit["word"]).is_file() and (folder / kit["interface"]).is_file(), folder
   tracked = subprocess.run(  # noqa: S603
     [shutil.which("git") or "git", "ls-files", "extensions", ".furb/extensions"],
     cwd=ROOT,
@@ -44,15 +42,18 @@ def test_each_built_in_skill_stands_in_the_skills_of_the_repository_and_no_forme
   assert tracked.stdout == ""
 
 
-def test_the_manifest_of_each_built_in_skill_is_an_ordinary_skill_with_the_fields_of_furb_under_its_metadata() -> None:
-  """The manifest of each built-in skill gives at its top only the fields of an ordinary skill, a name that is its
-  folder and a description, so Claude Code reads it, and each field of furb under metadata, which only furb reads."""
+def test_a_built_in_kit_holds_a_skill_only_to_teach_a_model() -> None:
+  """A SKILL.md beside the manifest of a built-in kit gives at its top only the fields of an ordinary skill, a name
+  that is its folder and a description, so Claude Code reads it, and no field of furb, which its manifest alone
+  declares."""
   for one in _monty.official():
-    manifest = HOME / one["name"] / "SKILL.md"
-    top, under = fields(manifest)
-    assert set(top) <= PLAIN and {"name", "description"} <= set(top), (manifest, top)
-    assert re.search(rf"^name: {re.escape(one['name'])}$", manifest.read_text(encoding="utf-8"), re.M), manifest
-    assert all(key.startswith("furb-") for key in under), (manifest, under)
+    skill = HOME / one["name"] / "SKILL.md"
+    if not skill.is_file():
+      continue
+    head = skill.read_text(encoding="utf-8").split("---\n")[1]
+    assert set(fields(skill)) == PLAIN, skill
+    assert re.search(rf"^name: {re.escape(one['name'])}$", head, re.M), skill
+    assert not re.search(r"^\s*furb-[\w-]+:", head, re.M), skill
 
 
 async def test_a_script_of_a_skill_folder_gives_the_same_output_through_bash_as_from_a_shell(tmp_path: Path) -> None:

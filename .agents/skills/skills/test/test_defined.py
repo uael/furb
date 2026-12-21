@@ -6,7 +6,7 @@ from conftest import of
 from furb import engine
 from furb.engine import Text
 from furb_monty import _monty
-from skills.conftest import extended, skilled
+from skills.conftest import extended, kitted
 
 SOURCE = "LIMIT = 3\n\n@cached\ndef one() -> int:\n  return 1\n\nclass Two:\n  pass\nasync def three(\n  x,\n):\n  return x\ntype Alias = int\n"
 """SOURCE is a text of five definitions: an assignment, a decorated def, a class, an async def whose head takes three lines, and a type."""
@@ -25,8 +25,8 @@ async def test_defined_selects_the_lines_of_each_definition_by_name(tmp_path: Pa
 
 async def test_a_read_with_defined_tells_those_definitions_and_gives_the_whole_word(tmp_path: Path) -> None:
   """A read of skills:// and the name of a skill with defined(*names) tells only those definitions and gives the whole word, so a word that reads a skill with it edits the whole word."""
-  head = "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py"
-  folder = skilled(tmp_path / "work" / ".furb" / "skills", "note", head).parent
+  head = 'name = "note"\ndescription = "A note."\nword = "note.py"'
+  folder = kitted(tmp_path / "work" / ".furb" / "skills", "note", head).parent
   (folder / "note.py").write_text(WORD, encoding="utf-8", newline="")
   _, root = extended("skills", tmp_path, _monty.skills)
   got = await engine.rung('close(read("skills://note", defined("one")))', on=root)

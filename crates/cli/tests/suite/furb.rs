@@ -531,8 +531,8 @@ fn a_kit_installs_from_its_source_into_the_config_directory_and_plays_by_that_so
   let yard = Yard::new("install");
   let repository = yard.config().with_file_name("brew");
   fs::create_dir_all(&repository).expect("the folder of the repository");
-  let manifest = "---\nname: brew\ndescription: Make tea.\nmetadata:\n  furb-word: brew.py\n---\n";
-  fs::write(repository.join("SKILL.md"), manifest).expect("the manifest");
+  let manifest = "name = \"brew\"\ndescription = \"Make tea.\"\nword = \"brew.py\"\n";
+  fs::write(repository.join("furb.toml"), manifest).expect("the manifest");
   let brewed = |tea: &str| {
     let word = format!("def brew():\n  return {tea:?}\n");
     fs::write(repository.join("brew.py"), word).expect("the word");

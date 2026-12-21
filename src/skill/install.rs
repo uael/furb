@@ -1,10 +1,10 @@
 //! The fetch of a kit from the source that a config gives, as [`super::install`] says.
 
-use std::{fs, path::PathBuf, process::Stdio, time::Duration};
+use std::{path::PathBuf, process::Stdio, time::Duration};
 
 use tokio::{process::Command, time};
 
-use super::{InstallError, KITS, MANIFEST, Places, Skill, frontmatter, load};
+use super::{InstallError, KITS, Places, Skill, declared, load};
 
 /// How long one program of a fetch runs before the fetch ends it and fails.
 const LIMIT: Duration = Duration::from_secs(600);
@@ -93,8 +93,8 @@ pub(super) async fn fetched(given: &str, places: &Places) -> Result<Skill, Insta
     }
   }
   // A folder with no manifest refuses its load, which names the manifest.
-  let text = fs::read_to_string(folder.join(MANIFEST)).unwrap_or_default();
-  load(frontmatter(&text).field("name").unwrap_or_default(), &folder).map_err(InstallError::Loaded)
+  let name = declared(&folder).map(|kit| kit.name).unwrap_or_default();
+  load(&name, &folder).map_err(InstallError::Loaded)
 }
 
 /// A program of git that asks for no password, since a fetch has no terminal to answer.

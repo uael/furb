@@ -24,7 +24,7 @@ the query of the Program Status Protocol, and the window then tells it the state
 that is not idle, and sends it no desktop notice. A config sets it to `false` to turn that off, and the window
 reads it as it starts.
 
-A kit adds keys of its own: its manifest names a JSON file under `furb-config`, whose `properties` give each
+A kit adds keys of its own: its manifest names a JSON file under `config`, whose `properties` give each
 key by its name, as the `configuration` of an extension of VS Code does:
 
 ```json

@@ -29,10 +29,10 @@ fn place(name: &str) -> (Yard, PathBuf) {
 /// The kit `note` in a folder, which answers the acts `note_add`, with a word, whose process is
 /// the module of Python given, and the path of that module.
 fn noted(folder: &Path, module: &str) -> PathBuf {
-  let manifest = "---\nname: note\ndescription: Notes.\nmetadata:\n  furb-word: note.py\n  \
-                  furb-process: kit.py\n  furb-acts: note_add\n---\n";
+  let manifest = "name = \"note\"\ndescription = \"Notes.\"\nword = \"note.py\"\n\
+                  process = \"kit.py\"\nacts = [\"note_add\"]\n";
   let program = folder.join("kit.py");
-  let written = fs::write(folder.join("SKILL.md"), manifest)
+  let written = fs::write(folder.join("furb.toml"), manifest)
     .and_then(|()| fs::write(folder.join("note.py"), "note_kit = 1\n"))
     .and_then(|()| fs::write(&program, module));
   written.unwrap_or_else(|no| panic!("the kit was not written: {no}"));
@@ -152,14 +152,13 @@ fn the_kit_of_a_fact_enable_is_the_process_that_it_names_with_the_acts_of_the_ma
 
 #[test]
 fn a_manifest_whose_process_leaves_its_folder_or_that_names_none_gives_no_kit() {
-  for (name, process) in [("out", "  furb-process: ../kit.py\n"), ("bare", "")] {
+  for (name, process) in [("out", "process = \"../kit.py\"\n"), ("bare", "")] {
     let (at, folder) = place(name);
     noted(&folder, ADDS);
     let manifest = format!(
-      "---\nname: note\ndescription: Notes.\nmetadata:\n  furb-word: note.py\n{process}  \
-       furb-acts: note_add\n---\n"
+      "name = \"note\"\ndescription = \"Notes.\"\nword = \"note.py\"\n{process}acts = [\"note_add\"]\n"
     );
-    fs::write(folder.join("SKILL.md"), manifest).unwrap_or_else(|no| panic!("{no}"));
+    fs::write(folder.join("furb.toml"), manifest).unwrap_or_else(|no| panic!("{no}"));
     fs::copy(folder.join("kit.py"), at.join(".furb").join("skills").join("kit.py"))
       .unwrap_or_else(|no| panic!("{no}"));
     let mut engine = life(&at);
@@ -194,12 +193,12 @@ for line in sys.stdin:
 fn a_kit_reads_the_value_of_each_of_its_keys_by_the_verb_config() {
   let (at, folder) = place("reads");
   noted(&folder, READS);
-  let manifest = fs::read_to_string(folder.join("SKILL.md")).unwrap_or_else(|no| panic!("{no}"));
+  let manifest = fs::read_to_string(folder.join("furb.toml")).unwrap_or_else(|no| panic!("{no}"));
   let keys = r#"{"properties": {"folder": {"type": "string", "default": "notes"}}}"#;
   let config = r#"{"skills": {"note": "skills/note"}, "note": {"folder": "journal"}}"#;
   let written = fs::write(
-    folder.join("SKILL.md"),
-    manifest.replace("furb-acts", "furb-config: keys.json\n  furb-acts"),
+    folder.join("furb.toml"),
+    manifest.replace("acts = ", "config = \"keys.json\"\nacts = "),
   )
   .and_then(|()| fs::write(folder.join("keys.json"), keys))
   .and_then(|()| fs::write(at.join(".furb").join("config.json"), config));
@@ -324,10 +323,10 @@ for line in sys.stdin:
 fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
   let (at, folder) = place("models");
   noted(&folder, ANSWERS);
-  let manifest = fs::read_to_string(folder.join("SKILL.md")).unwrap_or_else(|no| panic!("{no}"));
-  let manifest =
-    manifest.replace("furb-acts: note_add\n", "furb-acts: note_add\n  furb-models: models.json\n");
-  let written = fs::write(folder.join("SKILL.md"), manifest)
+  let manifest = fs::read_to_string(folder.join("furb.toml")).unwrap_or_else(|no| panic!("{no}"));
+  let manifest = manifest
+    .replace("acts = [\"note_add\"]\n", "acts = [\"note_add\"]\nmodels = \"models.json\"\n");
+  let written = fs::write(folder.join("furb.toml"), manifest)
     .and_then(|()| fs::write(folder.join("models.json"), r#"{"echo": {"window": 1000}}"#));
   written.unwrap_or_else(|no| panic!("{no}"));
   let opening = Opening { roster: Some(vec!["note:echo".to_owned()].into()), ..opening(&at, true) };

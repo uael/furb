@@ -1,0 +1,8 @@
+name = "naming"
+description = "Names the session from the first message of the operator, on the root alone."
+word = "naming.py"
+life = "name_session()"
+interface = "naming.pyi"
+config = "keys.json"
+default = true
+plays = "root"

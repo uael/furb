@@ -11,6 +11,8 @@ life runs a kit.
   kit is the unit that a person installs, from a folder, git or npm, as a package of Pi or a plugin of Claude Code or
   OpenCode does: it holds code, such as words, processes, providers, window views and themes, and any number of skills.
   The docs name the unit that a person installs a kit, never a skill.
+- A kit declares itself in `furb.toml` at its root: its name, its word, its doors and its config. A `SKILL.md` never
+  configures a kit: a kit holds one only when its text changes what a model does.
 - A kit has two parts that never mix: a word that runs in Monty in the runtime, and a World part, a process that answers
   the acts that the life gives it, as a tool of Pi does.
 - The World part is a separate process in any language, Rust where Rust serves best, on a defined protocol with a

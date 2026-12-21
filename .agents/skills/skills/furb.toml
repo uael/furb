@@ -1,0 +1,6 @@
+name = "skills"
+description = "Lists the skills of the project and of the user, and loads one."
+word = "skills.py"
+life = "await listed()"
+interface = "skills.pyi"
+default = true

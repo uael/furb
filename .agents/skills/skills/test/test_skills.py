@@ -9,7 +9,7 @@ from conftest import of
 from furb import engine
 from furb.engine import Refused, Text
 from furb_monty import _monty
-from skills.conftest import extended, index, skilled, tilded
+from skills.conftest import extended, index, kitted, skilled, tilded
 
 
 async def lines(tmp_path: Path) -> list[str]:
@@ -49,10 +49,10 @@ async def test_the_world_answers_skills_with_the_skills_of_the_folders_of_the_ch
   skilled(tmp_path / "work" / ".claude" / "skills", "c", "description: Three.")
   skilled(tmp_path / ".claude" / "skills", "d", "description: Four.")
   skilled(tmp_path / "config" / "skills", "f", "description: Five.")
-  skilled(tmp_path / "work" / ".furb" / "skills", "g", "description: Six.\nmetadata:\n  furb-word: g.py")
-  skilled(tmp_path / "there", "h", "description: Seven.\nmetadata:\n  furb-word: h.py")
+  kitted(tmp_path / "work" / ".furb" / "skills", "g", 'name = "g"\ndescription = "Six."\nword = "g.py"')
+  kitted(tmp_path / "there", "h", 'name = "h"\ndescription = "Seven."\nword = "h.py"')
   (tmp_path / "work" / ".furb" / "config.json").write_text('{"skills": {"h": "../../there/h"}}', encoding="utf-8")
-  skilled(tmp_path / "work" / ".furb" / "skills", "memory", "description: Mine.\nmetadata:\n  furb-word: m.py")
+  kitted(tmp_path / "work" / ".furb" / "skills", "memory", 'name = "memory"\ndescription = "Mine."\nword = "m.py"')
   skilled(tmp_path / "work" / "skills", "e", "description: Not a folder of skills.")
   found = ["a: One.", "b: Two.", "c: Three.", "d: Four.", "f: Five.", "g (code): Six.", "h (code): Seven."]
   assert await lines(tmp_path) == index(*found, "memory (code): Mine.")
@@ -63,15 +63,16 @@ async def test_a_skill_is_a_folder_that_holds_a_skill_md_file(tmp_path: Path) ->
   skilled(tmp_path / "work" / ".furb" / "skills", "tea", "name: brew\ndescription: Make tea.")
   skilled(tmp_path / "work" / ".furb" / "skills", "steep", "description: Wait for the leaves.")
   (tmp_path / "work" / ".furb" / "skills" / "empty").mkdir()
+  (tmp_path / "work" / ".furb" / "skills" / "loose.md").write_text("A file.", encoding="utf-8")
   assert await lines(tmp_path) == index("brew: Make tea.", "steep: Wait for the leaves.")
 
 
-async def test_a_skill_whose_metadata_names_a_word_has_code(tmp_path: Path) -> None:
-  """A skill whose metadata names a word under furb-word has code, and its line marks code, then on when the life runs it on the chain, then default when its metadata says furb-default true."""
-  skilled(
+async def test_a_kit_whose_manifest_names_a_word_has_code(tmp_path: Path) -> None:
+  """A kit is a folder that holds a furb.toml file, its manifest, which gives its name and its description, else the SKILL.md file beside it gives its description; a kit whose manifest names a word has code, and its line marks code, then on when the life runs it on the chain, then default when its manifest says default true."""
+  kitted(
     tmp_path / "work" / ".furb" / "skills",
     "note",
-    'description: A note.\nmetadata:\n  furb-word: note.py\n  furb-default: "true"',
+    'name = "note"\ndescription = "A note."\nword = "note.py"\ndefault = true',
   )
   got = await lines(tmp_path)
   assert [x for x in got if x.startswith(("note ", "skills ", "memory "))] == [
@@ -112,8 +113,8 @@ async def test_the_world_answers_a_file_of_the_folder_of_a_skill(tmp_path: Path)
 
 async def test_the_world_answers_the_name_of_a_skill_with_its_word_or_its_skill_md(tmp_path: Path) -> None:
   """The World answers skills:// and the name of a skill with code with the word that the life last enabled for it, else with the word of its file, and with the SKILL.md file of a skill with no code."""
-  folder = skilled(
-    tmp_path / "work" / ".furb" / "skills", "note", "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py"
+  folder = kitted(
+    tmp_path / "work" / ".furb" / "skills", "note", 'name = "note"\ndescription = "A note."\nword = "note.py"'
   ).parent
   (folder / "note.py").write_text(
     "from furb.engine import Text, read\n\n\ndef note() -> Text:\n  return read('n')\n", encoding="utf-8"
@@ -131,11 +132,11 @@ async def test_the_world_answers_the_name_of_a_skill_with_its_word_or_its_skill_
 
 
 async def test_the_world_answers_settings_with_the_keys_of_a_skill_in_the_configs(tmp_path: Path) -> None:
-  """The World answers settings:// and the name of a skill with the JSON object of its keys, each with the value that a config gives, else with the default of the file of keys that its manifest names under furb-config, so its word reads them; settings:// alone gives each key of the configs, and a name that no config gives and no schema names is refused."""
-  folder = skilled(
+  """The World answers settings:// and the name of a skill with the JSON object of its keys, each with the value that a config gives, else with the default of the file of keys that its manifest names under config, so its word reads them; settings:// alone gives each key of the configs, and a name that no config gives and no schema names is refused."""
+  folder = kitted(
     tmp_path / "work" / ".furb" / "skills",
     "note",
-    "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py\n  furb-config: keys.json",
+    'name = "note"\ndescription = "A note."\nword = "note.py"\nconfig = "keys.json"',
   ).parent
   (folder / "note.py").write_text("def note() -> None:\n  pass\n", encoding="utf-8")
   keys = {"folder": {"type": "string", "default": "notes"}, "depth": {"type": "integer", "default": 2}}
@@ -158,8 +159,8 @@ async def test_the_world_answers_settings_with_the_keys_of_a_skill_in_the_config
 
 async def test_a_write_of_a_skill_writes_its_word_in_the_project(tmp_path: Path) -> None:
   """A write of skills:// and the name of a skill with code writes the word in its folder in .furb/skills of the project, after a copy of its folder there when it stands elsewhere, and keeps the imports of furb at the top of its file."""
-  folder = skilled(
-    tmp_path / "config" / "skills", "note", "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py"
+  folder = kitted(
+    tmp_path / "config" / "skills", "note", 'name = "note"\ndescription = "A note."\nword = "note.py"'
   ).parent
   (folder / "note.py").write_text(
     "from furb.engine import read\n\n\ndef note():\n  return read('n')\n", encoding="utf-8"
@@ -170,13 +171,13 @@ async def test_a_write_of_a_skill_writes_its_word_in_the_project(tmp_path: Path)
   assert (there / "note.py").read_text(
     encoding="utf-8"
   ) == "from furb.engine import read\n\n\ndef note():\n  return 2\n"
-  assert (there / "SKILL.md").read_text(encoding="utf-8") == (folder / "SKILL.md").read_text(encoding="utf-8")
+  assert (there / "furb.toml").read_text(encoding="utf-8") == (folder / "furb.toml").read_text(encoding="utf-8")
   assert "return read('n')" in (folder / "note.py").read_text(encoding="utf-8"), (
     "the folder that stands elsewhere stays"
   )
   await engine.rung('write(Text("skills://web", "X = 1"))', on=root)
   web = tmp_path / "work" / ".furb" / "skills" / "web"
-  assert sorted(x.name for x in web.iterdir()) == ["SKILL.md", "process.py", "web.py", "web.pyi"]
+  assert sorted(x.name for x in web.iterdir()) == ["furb.toml", "process.py", "web.py", "web.pyi"]
   assert (web / "web.py").read_text(encoding="utf-8").endswith("\n\n\nX = 1\n")
   assert (web / "web.py").read_text(encoding="utf-8").startswith("from furb.engine import ")
   skilled(tmp_path / "config" / "skills", "plain", "name: plain\ndescription: No code.")
@@ -186,8 +187,8 @@ async def test_a_write_of_a_skill_writes_its_word_in_the_project(tmp_path: Path)
 
 async def test_a_write_of_a_skill_that_the_life_runs_reloads_it(tmp_path: Path) -> None:
   """When the life runs the skill that a write of skills:// writes, the World enables it again with the new word, and each chain plays the definitions of that word."""
-  folder = skilled(
-    tmp_path / "work" / ".furb" / "skills", "note", "name: note\ndescription: A note.\nmetadata:\n  furb-word: note.py"
+  folder = kitted(
+    tmp_path / "work" / ".furb" / "skills", "note", 'name = "note"\ndescription = "A note."\nword = "note.py"'
   ).parent
   (folder / "note.py").write_text("def note() -> int:\n  return 1\n", encoding="utf-8")
   _, root = extended("skills", tmp_path, _monty.skills)
@@ -203,11 +204,11 @@ async def test_a_write_of_a_skill_that_the_life_runs_reloads_it(tmp_path: Path) 
 
 async def test_a_refused_write_of_a_skill_changes_no_file_and_a_good_one_replaces_it(tmp_path: Path) -> None:
   """A write of skills:// and the name of a skill whose word binds a name of the engine at its top is refused with that finding and changes no file, and no copy of the folder of the skill stands."""
-  head = "name: {0}\ndescription: A note.\nmetadata:\n  furb-word: {0}.py"
+  head = 'name = "{0}"\ndescription = "A note."\nword = "{0}.py"'
   original = "from furb.engine import read\n\n\ndef note():\n  return read('n')\n"
-  folder = skilled(tmp_path / "config" / "skills", "note", head.format("note")).parent
+  folder = kitted(tmp_path / "config" / "skills", "note", head.format("note")).parent
   (folder / "note.py").write_text(original, encoding="utf-8")
-  mine = skilled(tmp_path / "work" / ".furb" / "skills", "mine", head.format("mine")).parent
+  mine = kitted(tmp_path / "work" / ".furb" / "skills", "mine", head.format("mine")).parent
   (mine / "mine.py").write_text(original, encoding="utf-8")
   _, root = extended("skills", tmp_path, _monty.skills)
   refused = r"The word (note|mine)\.py binds filled of the engine at its top"

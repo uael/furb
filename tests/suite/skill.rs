@@ -33,7 +33,7 @@ fn place(name: &str) -> Yard {
 /// A folder of a kit: its manifest and the file of its word.
 fn folder(root: &Path, manifest: &str, word: &str) {
   fs::create_dir_all(root).unwrap();
-  fs::write(root.join("SKILL.md"), manifest).unwrap();
+  fs::write(root.join("furb.toml"), manifest).unwrap();
   fs::write(root.join("note.py"), word).unwrap();
 }
 
@@ -53,12 +53,12 @@ fn note(word: &str) -> Skill {
   }
 }
 
-/// The manifest of a kit: a `SKILL.md` file with its name, a description, and each field of
-/// furb that it is given under `metadata`, with the prefix `furb-`.
-fn skill(name: &str, fields: &[(&str, &str)]) -> String {
-  let mut text = format!("---\nname: {name}\ndescription: A note.\nmetadata:\n");
-  text.extend(fields.iter().map(|(key, value)| format!("  furb-{key}: {value}\n")));
-  text + "---\nThe body of the skill.\n"
+/// The manifest of a kit: a `furb.toml` with its name, a description, and each field that it is
+/// given, as a string.
+fn kit(name: &str, fields: &[(&str, &str)]) -> String {
+  let mut text = format!("name = {name:?}\ndescription = \"A note.\"\n");
+  text.extend(fields.iter().map(|(key, value)| format!("{key} = {value:?}\n")));
+  text
 }
 
 /// The places of a test: the config directory `user` of its directory, and no home.
@@ -74,7 +74,7 @@ fn served(one: Skill) -> Skill {
 }
 
 #[test]
-fn a_frontmatter_gives_each_field_on_one_line_and_each_field_of_its_metadata() {
+fn a_frontmatter_gives_each_field_on_one_line() {
   let pair = |text: &str| {
     let got = frontmatter(text);
     (got.field("name").map(str::to_owned), got.field("description").map(str::to_owned))
@@ -102,11 +102,11 @@ fn a_frontmatter_gives_each_field_on_one_line_and_each_field_of_its_metadata() {
     (None, None),
     "a file that opens with no --- has no frontmatter"
   );
-  let held = frontmatter(
-    "---\nname: brew\nmetadata:\n  furb-word: brew.py\n  furb-default: \"true\"\nlicense: none\n---\n",
+  let held = frontmatter("---\nname: brew\nmetadata:\n  github: example\nlicense: none\n---\n");
+  assert_eq!(
+    (held.field("metadata"), held.field("license")),
+    (Some("github: example"), Some("none"))
   );
-  assert_eq!((held.meta("furb-word"), held.meta("furb-default")), (Some("brew.py"), Some("true")));
-  assert_eq!((held.field("metadata"), held.field("license")), (None, Some("none")));
 }
 
 #[test]
@@ -125,33 +125,53 @@ fn the_word_of_a_file_is_the_file_less_its_imports_of_furb_and_its_runs_of_empty
 #[test]
 fn a_folder_loads_under_the_name_its_manifest_gives_with_the_word_of_its_file() {
   let at = place("load");
-  folder(&at.join("good"), &skill("note", &[("word", "note.py"), ("life", "note()")]), "x = 1\n");
+  folder(&at.join("good"), &kit("note", &[("word", "note.py"), ("life", "note()")]), "x = 1\n");
   assert_eq!(served(load("note", &at.join("good")).unwrap()), note("x = 1"));
-  folder(&at.join("bare"), &skill("note", &[("word", "note.py")]), "x = 1\n");
+  folder(&at.join("bare"), &kit("note", &[("word", "note.py")]), "x = 1\n");
   assert_eq!(load("note", &at.join("bare")).unwrap().life, "");
+  folder(&at.join("parted"), &kit("note", &[("window", "part.sh")]), "");
+  assert_eq!(
+    served(load("note", &at.join("parted")).unwrap()),
+    Skill { life: String::new(), ..note("") },
+    "a kit with no word, as one that only gives a window part, plays nothing on a chain"
+  );
   let refused = |root: &str, name: &str| load(name, &at.join(root)).unwrap_err().message();
-  let manifest = |root: &str| at.join(root).join("SKILL.md").display().to_string();
+  let manifest = |root: &str| at.join(root).join("furb.toml").display().to_string();
   let named = "The manifest must give the name ";
   assert_eq!(
     refused("good", "notes"),
     format!("{named}notes, a letter then letters, digits and -: {}", manifest("good"))
   );
   assert!(refused("good", "Note").starts_with(named));
-  folder(&at.join("wordless"), &skill("note", &[("word", "none.py")]), "");
+  folder(&at.join("wordless"), &kit("note", &[("word", "none.py")]), "");
   assert!(refused("wordless", "note").starts_with("none.py: "), "{}", refused("wordless", "note"));
   folder(&at.join("broken"), "{", "");
   assert!(refused("broken", "note").ends_with(&manifest("broken")));
-  folder(&at.join("nameless"), "---\nmetadata:\n  furb-word: note.py\n---\n", "");
+  folder(&at.join("nameless"), "word = \"note.py\"\n", "");
   assert_eq!(
     refused("nameless", "note"),
+    format!("missing field `name`: {}", manifest("nameless"))
+  );
+  let skilled = |root: &str, text: &str| {
+    fs::create_dir_all(at.join(root)).unwrap();
+    fs::write(at.join(root).join("SKILL.md"), text).unwrap();
+  };
+  let declares = "A kit declares itself in furb.toml at its root";
+  skilled("plain", "---\nname: note\ndescription: A skill with no code.\n---\n");
+  assert_eq!(refused("plain", "note"), format!("{declares}: {}", manifest("plain")));
+  assert_eq!(refused("nowhere", "note"), format!("{declares}: {}", manifest("nowhere")));
+  skilled(
+    "former",
+    "---\nname: note\ndescription: A note.\nmetadata:\n  furb-word: note.py\n---\n",
+  );
+  assert_eq!(
+    refused("former", "note"),
     format!(
-      "A manifest gives a name, and the file of a word under metadata as furb-word: {}",
-      manifest("nameless")
+      "{declares}, and a SKILL.md only teaches a model: move each field furb-<name> of its \
+       metadata to <name> in furb.toml: {}",
+      manifest("former")
     )
   );
-  folder(&at.join("plain"), "---\nname: note\ndescription: A skill with no code.\n---\n", "");
-  assert!(refused("plain", "note").starts_with("A manifest gives a name, and the file of a word"));
-  assert!(refused("nowhere", "note").ends_with(&manifest("nowhere")));
 }
 
 #[test]
@@ -165,9 +185,9 @@ fn the_configs_turn_on_each_skill_they_give_a_folder_the_project_after_the_user(
     ["catchup", "memory", "skills", "compaction", "naming"],
     "the official ones that play by default are on"
   );
-  folder(&at.join("home").join("tilde"), &skill("tilde", &[("word", "note.py")]), "t = 1");
-  folder(&at.join("user").join("near"), &skill("near", &[("word", "note.py")]), "n = 1");
-  folder(&project.join("far"), &skill("far", &[("word", "note.py")]), "f = 1");
+  folder(&at.join("home").join("tilde"), &kit("tilde", &[("word", "note.py")]), "t = 1");
+  folder(&at.join("user").join("near"), &kit("near", &[("word", "note.py")]), "n = 1");
+  folder(&project.join("far"), &kit("far", &[("word", "note.py")]), "f = 1");
   config(
     &at.join("user").join("config.json"),
     r#"{"skills": {"tilde": "~/tilde", "near": "near", "far": false, "skills": false}}"#,
@@ -218,31 +238,26 @@ fn a_config_that_is_not_of_the_form_is_refused_with_its_path() {
 }
 
 #[test]
-fn a_manifest_names_no_field_of_furb_but_those_that_it_knows() {
+fn a_manifest_names_no_field_but_those_that_it_knows() {
   let at = place("fields");
-  folder(&at.join("good"), &skill("note", &[("word", "note.py")]), "x = 1\n");
+  folder(&at.join("good"), &kit("note", &[("word", "note.py")]), "x = 1\n");
   assert_eq!(
     served(load("note", &at.join("good")).unwrap()),
     Skill { life: String::new(), ..note("x = 1") }
   );
-  folder(&at.join("bad"), &skill("note", &[("word", "note.py"), ("view", "view.ts")]), "x = 1\n");
-  let manifest = at.join("bad").join("SKILL.md").display().to_string();
-  let fields = "furb-word, furb-life, furb-interface, furb-default, furb-plays, furb-process, furb-acts, furb-config, furb-models, furb-window";
+  let refused = |root: &str| load("note", &at.join(root)).unwrap_err().message();
+  let manifest = |root: &str| at.join(root).join("furb.toml").display().to_string();
+  folder(&at.join("bad"), &kit("note", &[("word", "note.py"), ("view", "view.ts")]), "x = 1\n");
+  let fields = "`name`, `description`, `word`, `life`, `interface`, `default`, `plays`, `process`, \
+                `acts`, `config`, `models`, `window`";
   assert_eq!(
-    load("note", &at.join("bad")).unwrap_err().message(),
-    format!("The manifest gives furb-view, and the fields of furb are {fields}: {manifest}")
+    refused("bad"),
+    format!("unknown field `view`, expected one of {fields}: {}", manifest("bad"))
   );
-  folder(
-    &at.join("unsure"),
-    &skill("note", &[("word", "note.py"), ("default", "maybe")]),
-    "x = 1\n",
-  );
+  folder(&at.join("unsure"), &kit("note", &[("word", "note.py"), ("default", "maybe")]), "");
   assert_eq!(
-    load("note", &at.join("unsure")).unwrap_err().message(),
-    format!(
-      "The manifest gives furb-default \"maybe\", and it is \"true\" or \"false\": {}",
-      at.join("unsure").join("SKILL.md").display()
-    )
+    refused("unsure"),
+    format!("invalid type: string \"maybe\", expected a boolean: {}", manifest("unsure"))
   );
 }
 
@@ -484,7 +499,7 @@ fn a_tuple_of_names_in_capitals_is_a_definition_so_a_default_that_reads_one_find
 fn a_manifest_says_whether_its_skill_plays_on_every_chain_or_on_the_root_alone() {
   let at = place("plays");
   let manifest =
-    |plays: &str| skill("note", &[("word", "note.py"), ("life", "note()"), ("plays", plays)]);
+    |plays: &str| kit("note", &[("word", "note.py"), ("life", "note()"), ("plays", plays)]);
   folder(&at.join("every"), &manifest("every"), "x = 1\n");
   assert_eq!(served(load("note", &at.join("every")).unwrap()), note("x = 1"));
   folder(&at.join("root"), &manifest("root"), "x = 1\n");
@@ -493,11 +508,11 @@ fn a_manifest_says_whether_its_skill_plays_on_every_chain_or_on_the_root_alone()
     Skill { root: true, ..note("x = 1") }
   );
   let refused = |root: &str| load("note", &at.join(root)).unwrap_err().message();
-  let file = |root: &str| at.join(root).join("SKILL.md").display().to_string();
+  let file = |root: &str| at.join(root).join("furb.toml").display().to_string();
   folder(&at.join("some"), &manifest("some"), "x = 1\n");
   assert_eq!(
     refused("some"),
-    format!(r#"The manifest plays "some", and a skill plays "every" or "root": {}"#, file("some"))
+    format!("unknown variant `some`, expected `every` or `root`: {}", file("some"))
   );
 }
 
@@ -505,10 +520,10 @@ fn a_manifest_says_whether_its_skill_plays_on_every_chain_or_on_the_root_alone()
 fn a_word_that_binds_a_name_of_the_engine_at_its_top_is_refused_and_an_import_of_the_engine_is_not()
 {
   let at = place("engine");
-  let manifest = skill("note", &[("word", "note.py")]);
+  let manifest = kit("note", &[("word", "note.py")]);
   let word = "import re\nimport json as wait\n\n\ndef filled(template: str) -> str:\n  return template\n\n\nturns = re.escape('a')\n";
   folder(&at.join("bad"), &manifest, word);
-  let file = at.join("bad").join("SKILL.md").display().to_string();
+  let file = at.join("bad").join("furb.toml").display().to_string();
   assert_eq!(
     load("note", &at.join("bad")).unwrap_err().message(),
     format!(
@@ -527,14 +542,14 @@ fn a_skill_of_a_config_that_does_not_load_does_not_play_and_the_others_do() {
   let places = Places { config: at.join("user"), home: None };
   let project = at.join("project");
   let word = "def filled(template: str) -> str:\n  return template\n";
-  folder(&project.join("near"), &skill("near", &[("word", "note.py")]), word);
+  folder(&project.join("near"), &kit("near", &[("word", "note.py")]), word);
   config(&project.join(".furb").join("config.json"), r#"{"skills": {"near": "../near"}}"#);
   let (on, refused) = configured(&places, &project).unwrap();
   assert_eq!(
     on.into_iter().map(|one| one.name).collect::<Vec<_>>(),
     ["catchup", "memory", "skills", "compaction", "naming"]
   );
-  let manifest = project.join(".furb").join("..").join("near").join("SKILL.md");
+  let manifest = project.join(".furb").join("..").join("near").join("furb.toml");
   let manifest = manifest.display();
   assert_eq!(
     refused,
@@ -551,12 +566,12 @@ fn a_skill_of_the_config_of_the_user_goes_through_the_same_check_and_a_refused_w
   let at = place("userword");
   let places = places(&at);
   let (user, project) = (at.join("user"), at.join("project"));
-  let manifest = skill("mine", &[("word", "note.py")]);
+  let manifest = kit("mine", &[("word", "note.py")]);
   config(&user.join("config.json"), r#"{"skills": {"mine": "mine"}}"#);
   folder(&user.join("mine"), &manifest, "def filled(template: str) -> str:\n  return template\n");
   let (on, refused) = configured(&places, &project).unwrap();
   assert!(on.iter().all(|one| one.name != "mine"));
-  let file = user.join("mine").join("SKILL.md").display().to_string();
+  let file = user.join("mine").join("furb.toml").display().to_string();
   assert_eq!(
     refused,
     [format!(
@@ -590,7 +605,7 @@ fn the_ear_tells_the_root_once_why_each_skill_that_does_not_play_does_not_play()
   let skills = at.join(".furb").join("skills");
   for name in ["a", "b"] {
     let word = "def filled(template: str) -> str:\n  return template\n";
-    folder(&skills.join(name), &skill(name, &[("word", "note.py")]), word);
+    folder(&skills.join(name), &kit(name, &[("word", "note.py")]), word);
   }
   config(
     &at.join(".furb").join("config.json"),
@@ -602,7 +617,7 @@ fn the_ear_tells_the_root_once_why_each_skill_that_does_not_play_does_not_play()
     format!(
       "The skill {name} does not play: The word note.py binds filled of the engine at its top, \
        which each word of a chain reads: give each a name of its own: {}",
-      skills.join(name).join("SKILL.md").display()
+      skills.join(name).join("furb.toml").display()
     )
   };
   assert_eq!(notes(&mut engine), [format!("{}\n{}", why("a"), why("b"))]);
@@ -775,11 +790,7 @@ fn the_setup_of_the_root_ends_with_the_skills_of_the_root_alone_and_a_chain_with
 #[test]
 fn a_chain_with_no_source_takes_each_skill_that_the_life_enabled_after_the_setup() {
   let at = place("after-setup");
-  folder(
-    &at.join(".furb").join("skills").join("note"),
-    &skill("note", &[("word", "note.py")]),
-    NOTE,
-  );
+  folder(&at.join(".furb").join("skills").join("note"), &kit("note", &[("word", "note.py")]), NOTE);
   let shared = Skill { name: "shared".to_owned(), life: String::new(), ..note("x = 1") };
   let mut engine = set_up(&at, vec![shared]);
   let file = projected(&at)[1].display().to_string();
@@ -795,7 +806,7 @@ fn a_chain_with_no_source_takes_each_skill_that_the_life_enabled_after_the_setup
 fn a_birth_that_the_record_holds_rings_no_kit_again_and_a_new_birth_rings_each_kit() {
   let at = yard("births");
   let skills = at.join(".furb").join("skills");
-  let manifest = skill("noted", &[("word", "note.py"), ("plays", "root")]);
+  let manifest = kit("noted", &[("word", "note.py"), ("plays", "root")]);
   folder(&skills.join("noted"), &manifest, "noted_x = 1\n");
   let record = at.join("record.jsonl");
   {
@@ -1050,7 +1061,7 @@ fn a_write_of_the_life_in_the_folder_of_a_skill_that_a_config_turns_on_reloads_i
   let at = place("rewrite");
   fs::write(at.join("note.txt"), "noted\n").unwrap();
   let root = at.join(".furb").join("skills").join("note");
-  folder(&root, &skill("note", &[("word", "note.py"), ("life", "note()")]), NOTE);
+  folder(&root, &kit("note", &[("word", "note.py"), ("life", "note()")]), NOTE);
   config(&at.join(".furb").join("config.json"), r#"{"skills": {"note": "skills/note"}}"#);
   let mut engine = lived(&at, vec![load("note", &root).unwrap()]);
   let newer = "def note(on=\"\"):\n  return read(\"other.txt\", on=on)\n";
@@ -1073,7 +1084,7 @@ fn a_stand_after_a_reload_enables_no_former_word_of_a_kit_that_the_life_runs() {
   let at = place("stand-reload");
   fs::write(at.join("note.txt"), "noted\n").unwrap();
   let root = at.join(".furb").join("skills").join("note");
-  folder(&root, &skill("note", &[("word", "note.py"), ("life", "note()")]), NOTE);
+  folder(&root, &kit("note", &[("word", "note.py"), ("life", "note()")]), NOTE);
   config(&at.join(".furb").join("config.json"), r#"{"skills": {"note": "skills/note"}}"#);
   let mut engine = lived(&at, vec![load("note", &root).unwrap()]);
   let newer = "def note(on=\"\"):\n  return read(\"other.txt\", on=on)\n";
@@ -1098,7 +1109,7 @@ fn the_local_config_of_a_project_comes_after_its_config_and_wins_for_a_name() {
     [at.join("user").join("config.json"), furb.join("config.json"), furb.join("config.local.json")],
     "each reader reads the user, the project, then the local config of the project"
   );
-  folder(&project.join("near"), &skill("near", &[("word", "note.py")]), "n = 1");
+  folder(&project.join("near"), &kit("near", &[("word", "note.py")]), "n = 1");
   config(&furb.join("config.json"), r#"{"skills": {"near": "../near", "skills": false}}"#);
   let names = |got: Vec<Skill>| got.into_iter().map(|one| one.name).collect::<Vec<_>>();
   assert_eq!(
@@ -1142,11 +1153,7 @@ fn a_worktree_with_no_local_config_reads_the_one_of_its_main_checkout_and_its_ow
 fn a_write_of_the_local_config_of_the_project_turns_on_each_skill_that_it_gives_by_its_path() {
   let at = place("local-write");
   fs::write(at.join("note.txt"), "noted\n").unwrap();
-  folder(
-    &at.join(".furb").join("skills").join("note"),
-    &skill("note", &[("word", "note.py")]),
-    NOTE,
-  );
+  folder(&at.join(".furb").join("skills").join("note"), &kit("note", &[("word", "note.py")]), NOTE);
   let mut engine = lived(&at, vec![]);
   let file = projected(&at)[1].display().to_string();
   let text = r#"{"skills": {"note": "skills/note"}}"#;
@@ -1157,7 +1164,7 @@ fn a_write_of_the_local_config_of_the_project_turns_on_each_skill_that_it_gives_
 fn a_write_of_the_config_of_the_user_turns_on_each_skill_that_it_gives_by_its_path() {
   let at = place("user-write");
   fs::create_dir_all(at.join("user")).unwrap();
-  folder(&at.join("kits").join("note"), &skill("note", &[("word", "note.py")]), NOTE);
+  folder(&at.join("kits").join("note"), &kit("note", &[("word", "note.py")]), NOTE);
   let mut engine = lived(&at, vec![]);
   let text = r#"{"skills": {"note": "../kits/note"}}"#;
   let write = verbs::Write { on: Some("chain1".to_owned()) };
@@ -1167,11 +1174,7 @@ fn a_write_of_the_config_of_the_user_turns_on_each_skill_that_it_gives_by_its_pa
 #[test]
 fn a_write_of_a_config_that_gives_the_former_key_tells_the_note_at_each_write() {
   let at = place("former-write");
-  folder(
-    &at.join(".furb").join("skills").join("note"),
-    &skill("note", &[("word", "note.py")]),
-    NOTE,
-  );
+  folder(&at.join(".furb").join("skills").join("note"), &kit("note", &[("word", "note.py")]), NOTE);
   let mut engine = lived(&at, vec![]);
   let file = projected(&at)[1].display().to_string();
   let text = r#"{"extensions": {"note": "skills/note"}}"#;
@@ -1203,9 +1206,9 @@ fn a_write_of_a_config_that_gives_the_former_key_tells_the_note_at_each_write() 
 fn a_fact_enable_gives_the_name_of_its_skill_and_the_program_that_it_names() {
   let at = yard("enable");
   let skills = at.join(".furb").join("skills");
-  let kit = skill("noted", &[("word", "note.py"), ("process", "run.py")]);
-  folder(&skills.join("noted"), &kit, "noted_x = 1\n");
-  folder(&skills.join("bare"), &skill("bare", &[("word", "note.py")]), "bare_x = 1\n");
+  let noted = kit("noted", &[("word", "note.py"), ("process", "run.py")]);
+  folder(&skills.join("noted"), &noted, "noted_x = 1\n");
+  folder(&skills.join("bare"), &kit("bare", &[("word", "note.py")]), "bare_x = 1\n");
   let (mut engine, _) = opening(&at, true).boot::<String>([]).unwrap();
   closed(&mut engine, "close([await skill('noted'), await skill('bare')])");
   let on = verbs::Transcript { on: Some("chain1".to_owned()), of: None, at: None };
@@ -1268,7 +1271,7 @@ fn the_crate_holds_each_official_skill() {
       continue;
     }
     official.push(name.clone());
-    for file in ["SKILL.md".to_owned(), format!("{name}.py*")] {
+    for file in ["furb.toml".to_owned(), format!("{name}.py*")] {
       let line = format!("\"/.agents/skills/{name}/{file}\"");
       if !manifest.contains(&line) {
         lacked.push(line);
@@ -1295,14 +1298,14 @@ fn a_word_of_a_skill_that_binds_a_name_of_the_engine_in_a_block_a_def_a_walrus_a
  {
   let at = place("bound");
   let bound = |word: &str| {
-    folder(&at.join("bound"), &skill("note", &[("word", "note.py")]), word);
+    folder(&at.join("bound"), &kit("note", &[("word", "note.py")]), word);
     load("note", &at.join("bound")).err().map(|no| no.message())
   };
   let binds = |name: &str| {
     Some(format!(
       "The word note.py binds {name} of the engine at its top, which each word of a chain reads: \
        give each a name of its own: {}",
-      at.join("bound").join("SKILL.md").display()
+      at.join("bound").join("furb.toml").display()
     ))
   };
   assert_eq!(bound("if True:\n  over = 1"), binds("over"));

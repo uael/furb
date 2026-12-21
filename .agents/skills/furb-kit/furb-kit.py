@@ -32,17 +32,13 @@ def extend(name: str, *rungs: str, session: bool = False, view: str = "") -> Tex
   except Refused:
     held = ""
   try:
-    skill = read(f"{folder}/SKILL.md", HIDDEN).content
+    manifest = read(f"{folder}/furb.toml", HIDDEN).content
   except Refused:
-    skill = (
-      f"---\nname: {name}\ndescription: The skill {name} of this project.\n---\nThe skill {name} of this project.\n"
-    )
-  head, _, body = skill[4:].partition("\n---\n") if skill.startswith("---\n") else ("", "", skill)
-  kept = [x for x in head.splitlines() if not x.strip().startswith("furb-word:")]
-  kept = kept if "metadata:" in kept else [*kept, "metadata:"]
-  at = kept.index("metadata:") + 1
-  kept[at:at] = [f"  furb-word: {name}.py"]
-  write(Text(f"{folder}/SKILL.md", "---\n" + "\n".join(kept) + "\n---\n" + body))
+    manifest = f'name = "{name}"\ndescription = "The kit {name} of this project."\n'
+  kept = [x for x in manifest.splitlines() if x.split("=")[0].strip() != "word"]
+  at = next((n + 1 for n, x in enumerate(kept) if x.split("=")[0].strip() == "name"), 0)
+  kept[at:at] = [f'word = "{name}.py"']
+  write(Text(f"{folder}/furb.toml", "\n".join(kept) + "\n"))
   landed = write(
     Text(f"{folder}/{name}.py", "\n\n".join([held.strip("\n"), *(words[one] for one in rungs)]).strip("\n") + "\n")
   )

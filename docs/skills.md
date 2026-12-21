@@ -25,13 +25,13 @@ says.
 
 One rule says it. A skill with code plays in one of three ways:
 
-- By default: an official skill whose manifest says `furb-default: "true"` plays from the setup of the root, unless a
+- By default: an official kit whose manifest says `default = true` plays from the setup of the root, unless a
   config turns it off.
 - By a config: a config that turns a skill on, by `true` for an official one or by the path of its folder for any
   other, plays it from the setup, or from the write of that config in the middle of a life.
 - On need: `await skill(name)` plays it from then on, as a word loads `web` or `mcp` when its work needs them.
 
-A skill that plays, plays on every chain of the life, and one whose manifest says `furb-plays: root` plays on the root
+A skill that plays, plays on every chain of the life, and one whose manifest says `plays = "root"` plays on the root
 alone and on a chain whose source had it. The index, `skills://`, marks `on` each skill that plays on the chain that
 reads it.
 
@@ -57,12 +57,12 @@ reads it.
   first line of the list says how to load and read a skill. `await skill(name)` loads a skill on the chain: it tells
   the `SKILL.md` of a skill with no code, and it tells the prose and the interface of a skill with code, or its word
   when it ships no interface, after the life enables it, once for each word, so it plays as a kit that a config
-  turns on. `await skill()` plays each skill with code that says `furb-default: "true"`. `read("skills://<name>")`
+  turns on. `await skill()` plays each kit whose manifest says `default = true`. `read("skills://<name>")`
   gives the word of a skill with code, and `read("skills://<name>/<file>")` a file of its folder.
   `defined(*names)` is a `Show` that selects the definitions of those names in a text, so
   `read("skills://<name>", defined("f"))` tells those definitions and gives the whole word to edit and write.
   `read("settings://<name>")` gives the keys of a skill in the configs as a JSON object, each with the value that wins
-  for it or the default of its `furb-config`, and `read("settings://")` each key of the configs, as
+  for it or the default of its `config`, and `read("settings://")` each key of the configs, as
   [the schema](config.md#the-schema) says. A write of
   `skills://<name>` writes the word in `.furb/skills/<name>` of the project, after a copy of the folder there
   when it stands elsewhere, and reloads the skill when the life runs it. A word that binds a name of the engine at its top is refused, and the write changes no file. Its life word, `await listed()`, reads
@@ -176,56 +176,54 @@ is a folder.
 
 ```text
 .furb/skills/<name>/
-  SKILL.md      the manifest
+  furb.toml     the manifest
   <name>.py     the word
   <name>.pyi    the interface, which it can have
+  SKILL.md      the skill, which it can have
 ```
 
-The manifest is the file of a skill, so Claude Code reads the folder as an ordinary skill. Its frontmatter gives the
-name and the description, and the fields of furb under `metadata`, each with the prefix `furb-`. The [open format of
-skills](https://agentskills.io/specification) puts there the fields of a client: "Arbitrary key-value mapping for
-additional metadata (a map from string keys to string values)." Its body is the prose of the kit.
+The manifest declares the kit in TOML. A `SKILL.md` beside it is the file of a skill, which only teaches a model:
+`skill(name)` tells its body with the interface of the kit, and Claude Code reads the folder as an ordinary skill. A kit
+holds one only when its text changes what a model does, so a kit that only adds a window part holds none.
 
-```markdown
----
-name: notes
-description: Keeps the notes of a chain.
-metadata:
-  furb-word: notes.py
-  furb-life: notes()
-  furb-interface: notes.pyi
-  furb-default: "false"
-  furb-plays: every
-  furb-process: notes.ts
-  furb-acts: notes_add
-  furb-config: config.json
-  furb-models: models.json
----
-What the notes are for.
+```toml
+name = "notes"
+description = "Keeps the notes of a chain."
+word = "notes.py"
+life = "notes()"
+interface = "notes.pyi"
+default = false
+plays = "every"
+process = "notes.ts"
+acts = ["notes_add"]
+config = "config.json"
+models = "models.json"
+window = "window.py"
 ```
 
 - `name` is the name of the kit: a lower case letter, then lower case letters, digits and `-`. It must be the
   key that the config gives it.
-- `description` says what the kit does and when to use it, as for any skill.
-- `furb-word` is the file of the word, relative to the folder. It is a Python module that imports what it uses from
+- `description` says what the kit does and when to use it, as for any skill. A kit that gives none takes the
+  description of its `SKILL.md`.
+- `word` is the file of the word, relative to the folder. It is a Python module that imports what it uses from
   `furb.engine`, so an editor, ruff and ty read it. The word that a chain runs is that file less its imports of furb.
   It only defines: it holds no comment and binds no name of the engine. It can hold one quote of guidance for the
   model, which holds no law.
-- `furb-interface` is the file of the interface of the kit, its contract. It can be absent.
-- `furb-default` is `"true"` for a kit that plays by default, as `catchup`, `memory`, `skills`, `compaction`
-  and `naming`. It can be absent, which is `"false"`: the kit then plays only when a config turns it on or a
+- `interface` is the file of the interface of the kit, its contract. It can be absent.
+- `default` is `true` for a kit that plays by default, as `catchup`, `memory`, `skills`, `compaction`
+  and `naming`. It can be absent, which is `false`: the kit then plays only when a config turns it on or a
   word loads it with `skill(name)`.
-- `furb-life` is the life word, a line of Python that starts the work of the kit, such as `await recall()`. A
+- `life` is the life word, a line of Python that starts the work of the kit, such as `await recall()`. A
   life word that awaits an act holds what that act tells in the turn of the life words of the setup, and holds the
   first ask of each chain until the World answers it. So a life word whose act waits on a World that can answer late,
   as a server of MCP, starts it and returns, as `mcp_index()` does, and what the act tells reaches the chain as a fact
   after the setup. It can be absent.
-- `furb-plays` says where the kit plays: `"every"`, on every chain, which is the default, or `"root"`, on the root
+- `plays` says where the kit plays: `"every"`, on every chain, which is the default, or `"root"`, on the root
   chain alone. A chain with a source keeps what its source played, so a chain that goes on from the root has an
   kit of the root, and a new chain with no source has none. Give `"root"` to a kit whose names only the
   work of the root needs, as a loop that conducts workers: each other chain then reads none of its words, and a model
   there is free to bind each name that it defines.
-- `furb-process` is the file of the process of the kit, its World part, relative to the folder: a module of
+- `process` is the file of the process of the kit, its World part, relative to the folder: a module of
   Python, a module of TypeScript or of JavaScript, which bun runs, or any other program. A module of Python whose
   header names what it needs, as [PEP 723](https://peps.python.org/pep-0723/) says, runs on `uv run --script`, which
   makes that environment once. furb takes the uv that `FURB_UV` names, else the one beside the program of the life,
@@ -234,7 +232,7 @@ What the notes are for.
   hand. Another module of Python runs on the Python that `FURB_PYTHON` names (the door of Python names its own), else
   the one beside the program of the life, else `python3`. Each module of Python finds `furb.skill` of the build that
   hosts it on its `PYTHONPATH`, so it imports that client whatever environment runs it.
-  The life starts it in the folder of the skill at the first act of a kind that `furb-acts` names, never at the open,
+  The life starts it in the folder of the skill at the first act of a kind that `acts` names, never at the open,
   so a replay starts no process: the record answers each act before its tip. The life speaks to it on its stdin and its stdout, one frame of JSON for each line, and gives it the
   variables `FURB_LIFE` and `FURB_SKILL`, the record of the life and the name of the kit. Each life does so, the
   daemon of the machine, a door and the rig alike. The life ends the process with each process that it started when the
@@ -242,20 +240,20 @@ What the notes are for.
   process that ends before its life tells the operator once, with its exit and the last lines of its stderr, and each
   act that it held is refused with the same reason. A process keeps working on each later build, as
   [the protocol](protocol.md) says of a kit. It can be absent.
-- `furb-acts` names the kinds of the acts that the process answers, separated by spaces, as `notes_add notes_drop`.
+- `acts` names the kinds of the acts that the process answers, as `["notes_add", "notes_drop"]`.
   The life takes each act of these kinds, says that it started, and gives it to the process, which closes it. It can be
   absent.
-- `furb-window` is the file of the window part of the kit, relative to the folder, a program that runs as
-  `furb-process` says. Each window starts it as it opens, on the machine of the window, for each kit that the configs
+- `window` is the file of the window part of the kit, relative to the folder, a program that runs as
+  `process` says. Each window starts it as it opens, on the machine of the window, for each kit that the configs
   of that machine and of the project of the window turn on by its folder, and ends it as it ends. The window speaks the
   frames of a view to it on its stdin and its stdout, as [the protocol](protocol.md#views) says: the view stands in the
   footer, follows the window and no life, and its hold node takes the hold of the space bar before a view of a life. No
   record keeps these frames, and what the part reaches, as the microphone, is the one of the machine of the operator.
   A part that ends tells the operator once, with the last lines of its stderr. It can be absent.
-- `furb-config` is the JSON file of the keys that the kit adds to the configs, relative to the folder, as
+- `config` is the JSON file of the keys that the kit adds to the configs, relative to the folder, as
   [the schema](config.md#the-schema) says. `/config` shows them under the name of the kit, and its word reads
   them as `json.loads(read("settings://<name>", HIDDEN).content)`. It can be absent.
-- `furb-models` is the JSON file of the models that the kit provides, relative to the folder: each by its id, with
+- `models` is the JSON file of the models that the kit provides, relative to the folder: each by its id, with
   the `window` that it reads, its `efforts` from least to most, and whether it reads `images`, as
   `{"say": {"window": 200000, "efforts": ["low", "high"]}}`. Each is the model `<name>:<id>` of the provider named
   after the kit, which the roster offers once a config turns the kit on by its folder. The process of the kit answers
@@ -331,7 +329,9 @@ what it raised. A done of the act that comes first, as a cancel, cancels that fu
 nothing. A word that awaits `add("milk")` waits until the process answers, and a later life takes the answer from the
 record. `skill.answers(kind, answer)` of TypeScript does the same, and gives `answer` a signal that the done aborts.
 
-A field of furb that the manifest does not know is refused with its path, so a typo does not pass.
+A field that the manifest does not know is refused with its path, so a typo does not pass. A folder whose
+`SKILL.md` still gives the fields of a kit under its metadata, with no `furb.toml`, is refused with a note that says to
+move them to `furb.toml`.
 
 A word reaches the machine only through the acts that furb has already: a read, a write, a command, a wait, the
 clock, a chance, and a prompt to the operator. It can also make acts that an ear of its own answers, written in

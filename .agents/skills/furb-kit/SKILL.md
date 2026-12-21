@@ -1,14 +1,11 @@
 ---
 name: furb-kit
 description: Use when you make or use a kit, or a word must outlive its chain, such as a helper, view or tool door.
-metadata:
-  furb-word: furb-kit.py
-  furb-interface: furb-kit.pyi
 ---
 
 # Make a kit
 
-A kit is a skill with code: a folder with a `SKILL.md` whose metadata names a word of python, which each chain where it
+A kit is a folder whose manifest, `furb.toml`, names a word of python, which each chain where it
 plays runs before any other word, so the functions that it defines are there for the model. The record keeps that it
 plays, so a later life runs it again. Extend furb in the smallest of three ways that serves.
 
@@ -75,9 +72,10 @@ act("notes", "", notes)
 
 ```text
 notes/
-  SKILL.md    the manifest, a skill whose metadata holds the fields of furb
+  furb.toml   the manifest, which declares the kit
   notes.py    the word: a python module that imports from furb.engine what it uses, and only defines
   notes.pyi   the contract, which it can have: the laws of the kit, one sentence on each line
+  SKILL.md    the skill, which it can have: a text that teaches a model the kit, which a load of the kit tells
   test/       the suite, which it can have: one test for each sentence of the contract
   process.py  the World part, which it can have: a process that answers the acts of the kinds that it names
   window.py   the window part, which it can have: a program that each window of a machine that turns the kit on
@@ -85,25 +83,21 @@ notes/
   models.json the models that it provides, which it can have: the process answers each turn of them
 ```
 
-```markdown
----
-name: notes
-description: Keeps the notes of a chain.
-metadata:
-  furb-word: notes.py
-  furb-interface: notes.pyi
-  furb-life: act('notes', '', notes)
-  furb-process: process.py
-  furb-acts: notes_add
-  furb-window: window.py
-  furb-models: models.json
----
-What the notes are for.
+```toml
+name = "notes"
+description = "Keeps the notes of a chain."
+word = "notes.py"
+interface = "notes.pyi"
+life = "act('notes', '', notes)"
+process = "process.py"
+acts = ["notes_add"]
+window = "window.py"
+models = "models.json"
 ```
 
 The life word starts the work of the kit on each chain. The word runs in the sandbox of the engine, which reaches the
 disk, the network and each tool only through acts. What it cannot do there, as a call of a server or of a library, is
-the World part: a process in any language that the life starts at the first act of a kind that `furb-acts` names, and
+the World part: a process in any language that the life starts at the first act of a kind that `acts` names, and
 speaks to with one frame of JSON on each line of its stdin and its stdout. The file `.furb/config.json` of a project
 turns a kit on, or `.furb/config.local.json` beside it, which git ignores, for a kit of this machine alone:
 
@@ -111,11 +105,11 @@ turns a kit on, or `.furb/config.local.json` beside it, which git ignores, for a
 { "skills": { "notes": "path/to/notes" } }
 ```
 
-A kit provides models with `furb-models`, a JSON file of each model by its id, with the `window` that it reads, its
+A kit provides models with `models`, a JSON file of each model by its id, with the `window` that it reads, its
 `efforts` from least to most and whether it reads `images`, as `{"say": {"window": 200000}}`. Each is the model
 `notes:say` of the roster once a config turns the kit on by its folder, and a `stand()` picks it as any other. The
 life gives the process each turn of such a model as a frame `ask`, with the actor, the chain, the messages and the
 settings; the process tells what the model writes with the verb `wrote`, which runs as the word of a model runs, and
 gives the turn with `answered`. The clients of a kit in Python and TypeScript answer them with `asks`.
 
-[The guide of the skills](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.
+[The guide of the kits](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.

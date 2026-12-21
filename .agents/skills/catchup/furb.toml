@@ -1,0 +1,7 @@
+name = "catchup"
+description = "Tells a chain what changed in the files that it read or wrote, at each stand."
+word = "catchup.py"
+life = "catchup()"
+interface = "catchup.pyi"
+default = true
+plays = "root"
