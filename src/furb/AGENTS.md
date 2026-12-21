@@ -342,3 +342,244 @@ meanings. The entry of such a name here gives only its form in the engine.
   question that the World answers and that the journal answers again.
 - The word of a kit only defines, holds no comment, and binds no name of the engine, and it holds no sentence but
   one doctrine of its own, a quote that holds no law, as furb holds its own in DOCTRINE.md; its contract holds its laws.
+
+## The engine
+
+- The engine is the smallest source that runs the core, and it is the system prompt. A model with no training learns how
+  its runtime works when it reads it, and links each part of its transcript to the code that put it there, with no hole
+  but the World.
+- Keep in the engine what a model must know to understand its runtime, such as how to read and edit a text, also when a
+  model knows it already. Move a peripheral verb, such as grant, to a kit. A capability that one load of a kit gives
+  stays a capability of furb.
+- Each capability of the engine is unique, each part has one reason, and the parts compose with no duplication.
+- Before you change how furb works, read the whole engine, each line of the system prompt, until you can answer each
+  question on it. Examine each habit that comes from another harness before you keep it.
+- Explicit execution wins over size: never move the control flow of python into Rust to meet the wall.
+- The wall of the engine, `BUDGET` in `crates/xtask/python/tokens.py`, is a decision of the owner, and no agent raises
+  it. The hygiene test requires a cost strictly below it, and a smaller engine is better.
+- When ruff asks `engine.py` for code that serves only a lint, such as an explicit `return None`, measure its cost in
+  the minified engine: a `# noqa: <rule>` costs no token, since `src/minify.rs` removes each comment.
+- Room under the wall comes from a new derivation from the meaning of the engine, never from a higher wall: the same
+  capabilities and semantics, with more coherence and more meaning in each line. Make it at the end, once the items are
+  done, in one reading of the whole engine with every change in it.
+- A fix of correctness, consistency or soundness, and a fix that a life needs to resume, lands at once, also over the
+  wall or against a law of the contract, which it names. A derivation then brings the engine back under the wall.
+- Keep replay in the engine.
+- Keep each control policy in the generator that owns its state. The bus delivers events. Each verb assembles its result
+  from events and decides what it tells the transcript. The World cancels the run of a command and of a model.
+- The World receives a list of turns and gives back one turn. `src/world/provider/messages.rs` changes the turns into
+  the messages of a provider.
+- Each user turn runs as written, in the same scope as the code of the model, with the imports of the engine. A string
+  of one line binds as python, and a text of more lines as a named quote, `<s:name>`, with no line numbers. A named
+  quote binds its name in the module of the chain, so give the text of a function a name other than the function, such
+  as `render_source` and `render`.
+- A second caller of a name that one function holds is a reason to examine the boundary again, not to add a verb.
+- furb is python: a word holds no shell variable such as `$VAR`. A path that starts with `~` is in the home folder, and
+  the transcript writes each path of the home folder that way.
+- A command that fails gets a useful default with an explicit policy that a word can change, as `ok` and `accepts` do. A
+  status with no exception is not always the correct result.
+- `peek` reads a partial result, and it ends no act and adds no turn. A result stays available after its act ends.
+- Only a value that the record keeps needs a form on the wire: a replay can make a richer value again. Keep the blocks
+  of a provider for the next request, not for display.
+- Never tell, debug or return a value whose repr shows a heap address or an `id()`, such as a coroutine that nothing
+  awaits, a function or a default object: the record keeps the text, and the address follows the state of the allocator,
+  which a whole replay may not give again.
+- The Kernel runs each complete statement while the model streams the word, with no gate on the whole word. An
+  unfinished quote while the model streams is no error, and a regression test holds it. Fix the parse in the REPL of
+  Monty when you can.
+- Find a coroutine that nothing awaits by a check at runtime after each line in Monty, never from the syntax. furb
+  raises an error that suggests `asyncio.create_task(<name>(...))`. Monty raises nothing, so it stays compatible with
+  CPython.
+- The fork of Monty has no access to the system: it keeps the pure operations on paths and leaves out `os`, `open` and
+  each operation on the disk, with no list in furb.
+- The limit of 512 KiB, `LARGEST`, applies to what the transcript tells the model, not to the file, and it cuts no line.
+- Use paths of `scratch://`, so a resume can move the scratch directory with no change to the program.
+- `Text.replace` refuses a missing text and never raises `AttributeError`. With no count, it replaces each match, so
+  anchor each replace on a text that only its target holds, such as a field with the line of documentation above it.
+- The actor parameter of `rung` is `to`, as in `prompt`. The engine binds `actor` at the level of the module and binds
+  no name again.
+
+## Teach the model
+
+- The doctrine holds only what code cannot teach: the invariants of the World and of the Kernel that no code shows, and
+  how furb differs from a harness of tool calls. The rules of a project go in its `AGENTS.md`.
+- It insists most on control flow and parallel work: loops that converge, fan-out, conditions, defs, functions that
+  later words call, and oracles as code around `prompt(shape, ...)`.
+- It teaches that a model calls itself with `prompt` on the same chain, on another chain or on a new chain, so one rung
+  holds a whole task and gives the thinking of its steps to prompts.
+- It says to ask the operator through `prompt` from the start, that feedback comes only after a complete response, so
+  the model ends its response to get it, and that the whole code of its runtime stands above, as written.
+- For a model of tool calls, it says: this harness reads only python, so each tool call is a verb; one word chains many
+  calls; each response runs in a sandbox, then the chain asks the model again, as if it had one tool, furb.
+- Give positive instructions: say what to do, and do not list what not to do. Weigh each word and each punctuation mark
+  of the doctrine, as of the engine: each changes the odds.
+- The wall of the doctrine is `DOCTRINE` in `crates/xtask/python/tokens.py`, 1,000 tokens, counted as the quote of its
+  read.
+- A model writes only python: no fence, no markup of a tool and no narration. A status or a reason goes in a `#`
+  comment, and no comment says what the code does. A model that holds the doctrine and still breaks it shows what the
+  doctrine lacks. The head of the doctrine may say to apply it strictly from start to end.
+- Explain the limits of the sandbox, and the access to the outside through verbs. The doctrine may list the modules of
+  the standard library that the sandbox supports.
+- A model awaits `bash` directly, as `await bash(...)`, and does not bind each act to a name first. It gathers
+  independent acts, and it calls `cd` instead of a `cd` in each command. The doctrine does not ask for an await at the
+  top level everywhere.
+- When work remains, a model waits for the next event or asks for what is missing, else it closes. A bare `pass` does
+  neither.
+- Teach to wait for an act or an event, never a plain timed wait. `wait` takes an act as its second argument, and a word
+  stops a running wait or command before a `close`.
+- The doctrine never tells a model to move to a new chain past a share of its window.
+- A model uses again the names that the engine binds in the transcript, as the entry binding says.
+- Keep one doctrine for each actor. A change for one model is a hack: remove it once the general doctrine makes that
+  model work.
+
+## The setup of a chain
+
+- The setup is crafted assistant turns, which carry intent where user turns carry none. They set habits and can replace
+  much of the doctrine, so they are one of the strongest levers. Seed them with real calls, such as a read of a file and
+  a run of its text as two calls.
+- A setup with an empty turn is broken.
+- The doctrine, each kit and each memory file is a read. The tell of a kit never joins the user turn of the read of
+  another file.
+- The directory, the actor and the roster come from explicit crafted calls, such as `cd('<path>')` and `stand()`. Read
+  each memory file only after the `cd` that sets its folder.
+- The names of one chain show only at the end of the setup, so new chains, forks and new standings share the longest
+  prefix. Choose the order of the setup by measures and coherence: the longest cached prefix on a fork, with filters and
+  on a new standing, the cost in tokens, the habits that it sets, and self-hosting.
+- A function that makes a chain with the same reads and skills, then prompts it, hits the cache of the prefix, since a
+  new chain reads the doctrine, the kits and the memory before its first prompt. Such a helper asks the model of the
+  current chain, since a cache belongs to one model.
+- CI gates the setup, and the transcript shows each part of it.
+- A change of the setup of a chain shows in its pull request the real turns of the root, of a fork and of a filtered
+  chain, with long strings and code made short.
+
+## Chains, prompts and threads
+
+- A chain only appends, and nothing breaks the cache of its prefix. An edit adds a version or a delta. A new standing,
+  such as a change of model or of roster, appends only its differences, and the life does not open again. A claim that
+  something loses the cache of the prefix is a defect or an error to settle at once.
+- Tests block a build that lacks or breaks the cache of the prefix. After a change of a provider, test consecutive
+  requests through the real client against a local HTTP server: stable routing, the prefix of the input, isolation
+  between lives and the reads of the cache that the record keeps, as `tests/suite/world/codex.rs` does. When a life
+  starts on a provider or changes to one, check the reuse on consecutive live replies after warmup: correct answers can
+  miss the whole cache.
+- A chain owns its shared context, its transcript and its module. Any actor uses it, several actors at several efforts
+  prompt it, and several prompts run on it at once.
+- An agent is a prompt on a chain. A worker is a chain that gathers the knowledge of a subject until its window fills,
+  then a new one opens. A thread is a prompt, not a chain.
+- Send work to the chain that knows its subject, whatever its model. `read(..., on=c)` prepares its context with no call
+  to a model.
+- A new chain takes the default actor of the chain of its maker, and a fork the default of its source. A prompt takes
+  the actor of its thread unless it names another. With neither, each rung takes the current default of its chain.
+  Whether the operator answers a prompt is fixed when the prompt starts. A change of the actor of the standing changes
+  each chain, and a change of the roster or of the directory alone keeps the actor.
+- Filters on a fork break the cache of the prefix: a fork that goes on with the same work needs a reason to take them.
+  Compare the real shared prefix on new chains, on forks with and without filters and on a new standing, with the whole
+  transcript and the identity of the model.
+- The claude command line runs one process for each chain. Check forks against the four cache marks that the provider
+  takes, and check that images reach the models that see them.
+- A reground keeps only the reads of a chain, not its writes.
+- Compact only when necessary: a context that grows is cheap with the cache of the prefix, and an early handoff pays
+  again for its grounding. A compaction keeps the words of the operator and the instructions whole. A reground that
+  fills the window must not start a compaction again in a loop.
+- Before a compaction, check which reads the chosen ids keep: a chosen prompt keeps only itself, and each other chosen
+  act keeps all that it made, so a chosen rung keeps each read under it. Leave out a large file that the chain can read
+  again, since a reground can fill the next window with it.
+- Hand off to a new chain before the window fills, with what it does not need filtered out. Do side work in a fork, so
+  the chain stays clean.
+- A compaction may drop or condense inherited turns as any others. A jump keeps the setup, the standings and the changes
+  of directory, also when a filter drops them. It waits for running steps and replies of models, not for words that
+  wait.
+- Several prompts run on one chain at once. The chain sends its requests to its model one at a time, for the reuse of
+  the prefix. New input reaches the chain at once, during loops, commands and waits, and a task in the background does
+  not block the next reply.
+- Each time a chain holds something that its model did not read, it asks the model again, one ask at a time: a message
+  of the operator, an answer that wakes its asker, the end of a prompt that a word awaits, a question from another
+  chain, an act that fails, or a command that a restart stopped. When such news stays after the model closed its prompt,
+  the chain asks its own model a prompt of shape None with no message on that thread. Each message of the operator gets
+  an answer, and nothing blocks it: no command and no async call. A test sends several messages during a wait: each gets
+  its answer before the close, also when an earlier word ends first ([#1273](https://github.com/uael/furb/issues/1273)).
+- The operator never wakes a chain by hand. A pause is only for what cannot recover. A failure of a provider is not a
+  pause of the operator: the chain tells its root, goes on when the quota resets, and examines the wait again when the
+  account changes.
+- Give each recoverable error back to the model. The root stays recoverable after an error of the interpreter, such as a
+  call to `os.environ`. A missing file does not pause a chain. A wait on an act that does not exist fails and does not
+  hang. A model that writes the same statement again in a loop does not spend with no end.
+- Waste that the conduct of a model causes and that the engine can prevent is a defect of furb: fix it in the engine,
+  and not only in the conduct, as for a thread that the chain asks again at each end of an act that another word awaits.
+- A reply of one thread reads the facts of another thread but answers no question of it: when such a reply clears a due,
+  a prompt whose word does no other work, such as the choice of a compaction, stays unasked. A thread that the chain
+  asks again while a word of another thread owns the act that its work needs costs replies, which a word that awaits
+  that act, or that closes, ends.
+- To start a missing life word again, run `rung(word, on=chain)` with the exact text from `standing()[4]`: `gathered` of
+  `src/furb/checkpoint.py` finds a listening ear by a rung of its lineage whose word is that text.
+- A reply never holds only `pass`: end the word. The entry barren says when the chain rests a thread.
+- When you read a span across a jump, read the transcript of the source too, also when the new chain kept the first
+  marker: a filter can keep the marker and drop the replies after it. Count each act once, by its id.
+- When work goes on across a jump, keep the result of an await and the steps that use it in one async function: a later
+  statement at the top of the new chain cannot read a name that the old word bound after the jump.
+- A long thinking may take hours: the window shows its progress.
+- Send a control of the outside to its target. Do not tell a chain its own results again.
+- `prompt(str, ...)` asks a question, `prompt(None, ...)` sends a notice, and `to=OPERATOR` reaches the operator. A
+  closed prompt can open again, an agent may close its intermediate prompts, and cancelled work can resume.
+- Close a prompt only when all its work and its questions are settled.
+- Choose the form of a follow-up, a question or a note, so that it is easy to change, and measure it again later. Each
+  form gets an answer.
+- A model edits a rung while it works, a refused one too, and does not write a def again: an edit is a version that
+  replay applies from the first difference, with a donor that keeps the parts that ran.
+
+## Record and replay
+
+- Replay is the one source of truth. A drift on the same engine is a hard failure: fix its root cause, with a test.
+  Remove each cause of drift by construction: at a replay, each act that an ear of Rust made takes what the record
+  holds, so a change of Rust never makes a record drift. An ear whose rule changes, such as which kits a chain takes at
+  its birth, makes again at a replay only what the record holds.
+- A cold replay changes the whole record into values of the sandbox before boot, so its heap never equals the heap of
+  the live life: a repr that shows a heap address differs, and a match of the words of an act cannot bring back the old
+  prefix, since the tell of the replayed word holds the new text. Remove the address at the source of the repr, as
+  `src/furb/record.py` does for a callable. A replay test of a callable uses it again, also inside a container: a mark
+  can compare equal to a callable and not be callable.
+- When the address of an object differs at a replay, test a cold boot apart from the restore of an image:
+  `Engine::booting` in `src/engine.rs` builds a new sandbox and loads the record before boot. Then change a literal in
+  one recorded command alone, such as `echo at 0x1` to `echo at 0x2`: this must still drift.
+- The depth of a replay does not grow with the record: frames that pile up are a defect.
+- A resume reaches the exact tip with all the history and the controls, with or without a checkpoint, a snapshot or a
+  window. A return to an earlier state is no resume. Never put a new life in the place of a resume that failed.
+- Each segment replays with its recorded actor and roster, and the new standing applies only at the tip. This is code of
+  compatibility, not a carry, and the gates prove it. `docs/promise.md` says what a life can do on each build of its
+  major, and [#988](https://github.com/uael/furb/issues/988) tracks a tail that a build cannot replay. The schema of the
+  record is not the major of the release. `docs/architecture.md` says how `src/checkpoint.rs` replays on the recorded
+  engine and switches at the tip.
+- To check a fix of replay, audit the exact record that failed as well as the current one. `furb audit` replays each
+  segment but compares the hashes of words and answers only after the last crossing, as `docs/audit.md` says: check that
+  its report holds the words that the fix touches.
+- Words that agree do not prove that the next input of the model agrees, since `turns()` reads the tell facts. Go on
+  with the replay with a scripted reply, and compare its input prefix with the original, as `relived` of
+  `tests/conftest.py` does.
+- A test that compares a replay with the life that wrote the record replays the record as the store writes and reads it,
+  such as through `plain` of `tests/conftest.py`: a record in memory keeps values of the host, such as an exception,
+  whose form on the wire differs.
+- A checkpoint or a snapshot only saves time: a resume in the window takes at most 15 seconds, with a progress bar, and
+  gives the same result without it. A resumed session shows exactly as if the operator never left it, with each
+  capability.
+- Prefer versioned snapshots of Monty to a checkpoint: one fast way is better than two. When a new format of Monty
+  cannot read the image, a slower full replay is acceptable. Most speed comes from plain code, such as fewer
+  allocations, better algorithms and some caches: do that part, and skip the last optimizations that add complexity.
+- A replay uses the recorded answers, and the World changes after them: after a replay, tell each chain that a change
+  touches, in one short paragraph, what changed outside the record. Such a change is no drift.
+- One path of replay serves a resume, a fork and an edit: replay the donor up to the first difference, then run the
+  edited version.
+- Each entry of the record chains to the hash of the entry before it.
+- A deleted session moves its record and the files beside it to the trash, and its `.lock` stays in place.
+- A birth from a checkpoint makes each chain as the operator, so after a crossing the lineage of a chain stops at its
+  own name: derive nothing that must outlive a crossing, such as what a jump keeps, from makers alone.
+- A jump runs the program of its source again, so a fact that a word of it said stands again on the new chain. To test
+  what a jump keeps of a carry, put a crossing between that word and the jump, and a jump of the root before that
+  crossing, as a live life has them.
+- To repair a damaged record, keep the original. Check the repaired copy against the original work, with the pending
+  messages and answers.
+- When a migration changes the names or the order of acts, match each act by kind, maker, chain and arguments. Stop at
+  the first difference of content and report it.
+- A rewind offers to restore the state of the disk, as Claude Code does. A secret is found and masked before it enters
+  the record.
+- A later life takes again a reply that an ear of the outside took in the life before it only at a wake of its chain: a
+  test of a reply across two lives wakes the root of the second.

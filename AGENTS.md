@@ -23,6 +23,9 @@ change it on your own initiative: say each hole or contradiction that you find, 
 and never work around it, to keep a sentence as it is. The docstring of each definition holds its laws, one sentence
 per line, in Simplified Technical English.
 
+Keep what the contract can do apart from how it says it. Before you propose a change of the contract, compare small
+alternatives that work, and get approval.
+
 ## The meanings
 
 The owner says what a word means, and a name that does not serve its meaning changes.
@@ -41,6 +44,17 @@ The owner says what a word means, and a name that does not serve its meaning cha
 - The record is the one truth of a life. A cache derives from it, and a reader drops a cache that does not agree:
   each later life writes the log again from the record. Each segment of a record replays on the texts that it holds,
   so a chain stays a function of its record.
+- A model writes Python, never tool calls, and the minified engine alone is its system prompt. Automation, functions,
+  control flow and background work are deterministic code around one nondeterminism, `prompt(shape, ...)`, which answers
+  in any shape. Make a prompt code where code can do it: a review, for example, is a live function that a model can
+  edit, with steps, loops, fan-out, commands as oracles and convergence, which prompts again on a failure.
+  Nondeterminism stays inside a function, never in its arguments. Balance code with the model and its effort, since a
+  model alone gives chaos and code alone gives rigidity, and read on a chain, or keep a chain that holds what a task
+  needs, before you prompt.
+- A chain is a context that only appends, which the prompts made on it share. A thread is a prompt and its replies in
+  the feed. A life is a session of furb that runs on its record. An operator is the authenticated login of a person in a
+  session. A worktree belongs to a project: the window, the protocol, the config and the docs say project, never
+  workspace.
 
 ## The bar
 
@@ -56,6 +70,63 @@ its proof.
 Words of a person in a session are private: never quote, translate or attribute them in code, docs, skills, commits,
 pull requests or issues. State the rule that they carry.
 
+Each part reaches durable perfection and elegance: the code, the speed, the architecture, the design, the UI, the UX and
+the DX. Make code small by composition, never by golf. Rewrite from a blank page in a fork when the design needs it: a
+life only appends, so it can go back.
+
+Stability comes first: main stays stable, and a life never dies or drifts. Nothing prevents a replay, a kit such as
+compaction or a word of a model included: when one can, fix furb so that it cannot. A life quits and resumes, also after
+an update of the engine, and no defect forces a new session. When a fault of a life hides behind other events, such as a
+stall that the timers of other ears mask, fix the invariant that let it happen, even when the design must change: a
+watchdog or a check that only reports the symptom is no fix.
+
+Refuse complexity that brings problems and no stability, such as a revert after one cycle. A large change to a
+capability that stands, such as replay, suggests a design that was read wrong, and thousands of lines that change little
+suggest code that nothing wires. Before you build an idea, search for the latest solutions on GitHub, the web, blogs and
+X, and reuse what works, such as a library.
+
+## The design
+
+Humans and models get equal capabilities, and each difference of control has a reason. furb asks for no approval, by
+design: recommend a container or a virtual machine for isolation, and leave fine permissions to optional kits of third
+parties.
+
+Place each behavior at the lowest layer that has its information and its authority: the engine, the host or the client.
+Define each operation of a host once, in idiomatic async Rust near the Python contract, and hide the scheduling and the
+suspension of the interpreter. Python and TypeScript give the same names and shapes, and a door gives public names, not
+modules whose names start with an underscore. Native values and callbacks cross the boundary in the process, whatever
+the format of the record.
+
+Local and remote operators share one life, its journal, its World and one protocol, to read or to write, and a window
+writes by default. No window disrupts, ends or takes over the session of another window or terminal, across all builds.
+Only an authenticated login is an operator, never a window. The host lists each member that it lets in, and a model
+hears a change of the members, not a connection. A host runs sessions, and a client shows them with no runtime of its
+own; a phone never hosts. The logic of the application is shared async Rust, so each view, in a terminal, on a desktop,
+on the web or in the cloud, stays thin.
+
+A session changes its model with `stand()`, never by opening it again. No operator stays in a session that a host
+disposed of. `furb host upgrade` never waits minutes with nothing to do, and the window repairs a fault when it starts.
+When furb breaks a project, fix furb by a pull request, such as a migration, never the project.
+
+A provider is added or removed through the window or the JSON of the config, and a life reloads it live: the standing
+takes only the change. The Claude command line is a default provider, and one action of the window adds a subscription
+of OpenAI. A valid model that is missing or that cannot be used is a defect, and each model sees images. The thinking
+budget is a key of the config, 32k by default, which reaches Claude Code too as `MAX_THINKING_TOKENS`. Never turn
+thinking off, for Qwen too, and keep the thinking that a provider marks apart from the text.
+
+Tell a subscription from access to an API, mirror the windows and the defaults that a provider configures, and describe
+each model of the roster, with a mark on each cheap one. The config gives the command of Claude with its wrapper and its
+arguments. A life survives a replacement of that program during an update, and resumes a wait on a limit at once when
+the command or the account changes. Named accounts with a policy of switch can replace a wrapper. The config gives an
+ordered list of fallbacks for any provider: when the model or the account of an ask reaches its quota, the ask moves to
+the next one, and an automatic task, such as the name of a session, takes the same list.
+
+The command line `furb` is the one place where a user finds each argument and each option, and it shows no task of
+development: such a task is a task of `cargo xtask`, with the help of clap. The README invites: it says what furb gives,
+and it shows clearly that furb asks for no approval. Each addition gives tested steps to build and start it on Windows,
+Linux and macOS. Monty can stay a fork: a change of Monty stays upstreamable, with a general API in Monty and the policy
+in furb.
+
 ## Work
 
 - `cargo xtask` lists each task. `cargo xtask check` runs the checks that the changed files reach, and `cargo xtask
@@ -64,9 +135,19 @@ pull requests or issues. State the rule that they carry.
   removes it.
 - Before a commit, run the tests of your change. Before a push, run `sh script/hooks/pre-commit run --all-files` and
   `cargo clippy -p <each changed crate> --all-targets -- -D warnings`.
-- Search with `git grep`, never `rg` or `grep -r` on the root, which walk `target/` and `node_modules/`.
+- Search with `git grep`, never `rg` or `grep -r` on the root, which walk `target/` and `node_modules/`. Give each
+  option of `git grep` before its pattern: an option after the pattern reads as a revision.
 - End a process by its pid alone, never by a name or a pattern. Run no `git stash`: the worktrees share it.
 - Set each timeout to about twice the time that the step should take, and make a long step print its progress.
+- Keep the `CARGO_TARGET_DIR` of a parent tree out of `cargo xtask tree new`: its warm build takes that target, and can
+  hold the lock of cargo against the builds of the parent.
+- Remove a worktree and its target only after two hours with no use and no unpushed commit. Open a pull request for each
+  branch that has none, or remove the branch. The checkout that the owner works in stays clean.
+- On a branch that is weeks old, update each dependency to its latest version: the crates, the packages of bun and uv,
+  the tools, the toolchain and each pinned fork.
+- Run each Python of furb, such as `crates/xtask/python` or a parse of the word of a kit, through `cargo xtask` or
+  `.venv/bin/python`: furb needs Python 3.14, and the `python3` of a system can be older and refuse `match` and type
+  aliases.
 
 ## Prose
 
@@ -78,6 +159,16 @@ no en dash. This holds for chat, commits, pull requests, reviews, comments and d
 `.github/pull_request_template.md` holds every rule of a pull request: its scope, its title and its body. Read it
 whole and apply it strictly. `crates/xtask/python/title.py`, which `cargo xtask title` runs, checks each title, with
 the types of the `changelog-sections` of `release-please-config.json`.
+
+The owner alone decides what ships, when and how: an agent neither plans nor discusses a release. Develop a design in an
+issue, and update it when a decision changes. Fill the template deterministically.
+
+Open a pull request only when it is complete and ready, proven locally on real use. Answer each comment, and read every
+message of a pull request before you take it over. A pull request holds one whole refactor of one concern, and two never
+overlap. Stack a pull request only on what it depends on, and merge a stack from the bottom up; never stack work that
+can merge alone on a change that will not merge. Queue each finding that stays open after a merge. The owner can merge
+the top of a stack first: it lands in the lower branch, whose squash carries both under the lower title, so the lower
+title takes the mark of each break of the stack, such as `!`.
 
 ## Comments
 
