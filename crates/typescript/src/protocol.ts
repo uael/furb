@@ -1913,12 +1913,12 @@ export interface Anchor {
   at: Where;
 }
 /**
- * The context of a chain at its last answer: what that answer read, none while no answer read
- * the chain that it stands as now, as after a compaction, the window that the roster of the
- * standing offers the actor of its last answer, none when the roster holds no such actor, and the
- * dollars of each answer on the chain and on each chain that it jumped from, so a compaction keeps
- * what the thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or
- * a jump that is not done.
+ * The context of a chain at its last answer: what that answer read, none while no answer read the
+ * chain that it stands as now, as after a compaction, the window that the roster of the standing
+ * offers the actor of its last answer, none when the roster holds no such actor, and the dollars
+ * of each answer on the chain and on each chain that it jumped from, so a compaction keeps what
+ * the thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or a
+ * jump that is not done.
  */
 export interface Context {
   read?: Read | null;
@@ -1956,4 +1956,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 82;
+export const PROTOCOL = 83;

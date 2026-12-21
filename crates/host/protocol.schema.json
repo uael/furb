@@ -5968,7 +5968,7 @@
       "required": [
         "dollars"
       ],
-      "description": "The context of a chain at its last answer: what that answer read, none while no answer read\nthe chain that it stands as now, as after a compaction, the window that the roster of the\nstanding offers the actor of its last answer, none when the roster holds no such actor, and the\ndollars of each answer on the chain and on each chain that it jumped from, so a compaction keeps\nwhat the thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or\na jump that is not done."
+      "description": "The context of a chain at its last answer: what that answer read, none while no answer read the\nchain that it stands as now, as after a compaction, the window that the roster of the standing\noffers the actor of its last answer, none when the roster holds no such actor, and the dollars\nof each answer on the chain and on each chain that it jumped from, so a compaction keeps what\nthe thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or a\njump that is not done."
     },
     "Viewed": {
       "type": "object",
@@ -6810,5 +6810,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 82
+  "x-protocol": 83
 }
