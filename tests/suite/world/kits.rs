@@ -12,7 +12,11 @@ use std::{
 
 #[cfg(unix)]
 use crate::drive::pause;
-use crate::{drive::block_on, opened::opening, yard::Yard};
+use crate::{
+  drive::block_on,
+  opened::{crossing, opening},
+  yard::Yard,
+};
 use furb::{Engine, Object, life::Opening, verbs, world};
 
 /// A project of its own for one test, whose config turns on the kit `note` of its folder
@@ -104,6 +108,24 @@ fn closed(engine: &mut Engine, word: &str) -> Result<Object, String> {
 
 /// The word that awaits one act `note_add` and closes with its value.
 const ADD: &str = "close(await act('note_add', '', None, 'milk'))";
+
+#[test]
+fn a_kit_that_a_config_turns_on_answers_its_acts_after_a_crossing() {
+  let (at, folder) = place("crossed");
+  noted(&folder, ADDS);
+  let mut engine = life(&at);
+  let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(got.as_ref().as_str(), Some("added"));
+  drop(engine);
+  crossing(&at);
+  let mut engine = life(&at);
+  let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(
+    got.as_ref().as_str(),
+    Some("added"),
+    "the kit answers its acts in the life after a crossing"
+  );
+}
 
 #[test]
 fn a_kit_starts_at_the_first_act_of_its_kinds_and_its_process_answers_each_one() {

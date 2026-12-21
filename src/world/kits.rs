@@ -233,6 +233,17 @@ pub(crate) fn kits(
             known.push((one.name.clone(), one.program.clone()));
             kits.learn(&one.name, one.program.as_deref());
           }
+          // A life that goes on from a carry holds its enables in the turns of its root alone,
+          // which no fact says again, so the ear reads them there at each stand.
+          if a.kind() == "done" && a.about().strip_prefix("stand").is_some_and(numbered) {
+            for one in skill::rooted(&mut co, skill::ENABLE).await?.iter().filter_map(enabled_by) {
+              let known = co.kept::<Programs>()?;
+              if known.iter().all(|(name, _)| *name != one.name) {
+                known.push((one.name.clone(), one.program.clone()));
+                kits.learn(&one.name, one.program.as_deref());
+              }
+            }
+          }
           kits.heard(&mut co, &a);
         }
         Next::Worked(Worked::Line(kit, said)) => kits.said(&mut co, &kit, &said).await,
@@ -246,6 +257,11 @@ pub(crate) fn kits(
 
 /// The program of each kit that the life enabled, by its name, in order.
 type Programs = Vec<(String, Option<String>)>;
+
+/// Whether the rest of the name of an act, after its kind, is its number.
+fn numbered(rest: &str) -> bool {
+  !rest.is_empty() && rest.bytes().all(|byte| byte.is_ascii_digit())
+}
 
 /// What the ear holds: the life, its folder, the places of the skills, each kit that the life
 /// plays in the order of its enables, the kit of each act that a process holds, how many facts the

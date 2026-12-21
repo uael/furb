@@ -1475,7 +1475,7 @@ async fn setup(co: &mut Co) -> Result<Vec<String>, Fault> {
 /// The facts of a kind that the transcript of the root holds, as the root goes on: a root that
 /// jumped keeps its own transcript, and the chain that it went on as holds what the root says
 /// after, and what a checkpoint carried of it.
-pub(crate) async fn rooted(co: &mut Co, kind: &str) -> Result<Vec<Fact>, Fault> {
+pub(crate) async fn rooted<W: 'static>(co: &mut Co<W>, kind: &str) -> Result<Vec<Fact>, Fault> {
   let root = co.call("scope", vec![Object::string(ROOT)], vec![]).await?;
   let of = [root.as_ref().as_str().unwrap_or(ROOT), kind].map(Object::string).to_vec();
   let got = co.call("transcript", of, vec![]).await?;
