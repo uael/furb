@@ -437,7 +437,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             about in held
             and scope(maker) == id
             and not prompted(maker)
-            and not any(about in (c, *get(c)[5:]) for c in awaited)
+            and not any(about in (c, *get(c)[5:]) and held[about] == awaited[c] for c in awaited)
           ):
             if maker in running or (maker in waiting and not isinstance(value, Exception)):
               value is None or did[maker].add("tell")
@@ -476,9 +476,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           written.append(word)
           if broke and "ready" not in acted and get(maker)[6]:
             close(a[3], maker)
-          elif not barren[maker] // 3 and (
-            broke or waited or "tell" in acted or not (barren[maker] or maker in held.values())
-          ):
+          elif not barren[maker] // 3 and (broke or waited or "tell" in acted or maker not in held.values()):
             due[maker] = None
         match a:
           case ("jump", leap, _, _, list(out), str()):
@@ -524,7 +522,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
         if verb == "wants" and (rid := get(maker)[4]) in did:
           running.discard(rid) if kind == "started" else running.add(rid)
           if kind == "wants" and not over(r[4]):
-            awaited[r[4]] = rid
+            awaited[r[4]] = thread(rid)
             get(r[4])[0] == "wait" or did[rid].add("wants")
         elif kind == "done":
           running.discard(name)

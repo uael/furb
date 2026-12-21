@@ -403,14 +403,12 @@ async def test_of_the_acts_its_word_made_and_read_at_once_it_tells_nothing() -> 
 
 
 async def test_an_answer_with_no_text_is_a_word_like_any_other() -> None:
-  """An answer with no text is a word like any other, so the run gives no value, and the step is barren as a pass is: its thread rests until a fact makes it due."""
+  """An answer with no text is a word like any other, so the run gives no value, and the step is barren as a pass is, so the rule of a barren step says when its thread rests."""
   _, log, root = born("", "close(1)")
   act = engine.prompt(int, "work", on=root)
   for _ in range(6):
     await settle()
-  assert (len(said(log, "reply")), engine.peek(act, ...)) == (1, ...)
-  engine.prompt(None, "go on", on=act)
-  assert await act == 1
+  assert (len(said(log, "reply")), engine.peek(act, ...)) == (2, 1)
   first, second = [a[1] for a in said(log, "rung") if a[2] == act]
   assert [(a[4], a[5]) for a in said(log, "run") if a[4] in (first, second)] == [(first, ""), (second, "close(1)")]
   assert engine.peek(first) is None and [a[2] for a in said(log, "reply")] == [first, second]

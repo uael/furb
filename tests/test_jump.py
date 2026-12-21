@@ -154,8 +154,8 @@ async def test_each_open_thread_of_the_chain_is_asked_again_on_the_chain_that_it
   assert (await one, await two) == (1, 2)
   waited = [a[1] for a in said(log, "rung") if a[2] == two and engine.get(a[1])[3] == root]
   assert [type(engine.peek(x)) for x in waited] == [CancelledError]
-  # A thread that rests at the jump is not asked there, and a message on it asks its model again.
-  sand, log, root = born("pass", "jump()")
+  # A thread that rests at the jump, on a wait that its word left open, is not asked there, and a message on it asks its model again.
+  sand, log, root = born("w = wait(600, __name__)", "jump()")
   sand.script["chain2"] = ["close(2)", "close(1)"]
   one = engine.prompt(int, "one", on=root)
   two = engine.prompt(int, "two", on=root)
@@ -166,7 +166,7 @@ async def test_each_open_thread_of_the_chain_is_asked_again_on_the_chain_that_it
   engine.prompt(None, "go on", on=one)
   await settle()
   assert engine.peek(one, ...) == 1
-  sand, log, root = born("await bash('slow')", "pass", auto=False)
+  sand, log, root = born("await bash('slow')", "w = wait(600, __name__)", auto=False)
   one = engine.prompt(int, "run", on=root)
   two = engine.prompt(int, "other", on=root)
   await settle()
