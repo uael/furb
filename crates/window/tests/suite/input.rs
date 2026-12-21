@@ -387,6 +387,9 @@ fn ctrl_c_empties_the_input_then_names_his_last_message_that_runs_and_takes_it_b
   }
   assert!(app.wait_until(PATIENCE, || told(&daemon, &sessions).len() == 3));
   paged(&app);
+  // The card says that the model thinks until the rung of the last message stands, then that the
+  // thread runs: the daemon can tell the third message before that card.
+  shows(&app, "◐ Working");
   app.press("ctrl+c");
   shows(&app, "⌃C again takes back “three (the model works");
   screen("input-take-back", &app);
