@@ -2635,7 +2635,8 @@ async fn a_life_that_holds_an_open_act_and_says_no_fact_is_told_once_to_its_wind
   let verb = Verb::Run { life: life.clone(), word: flows.to_owned(), on: None };
   let Ok(Answer::Act(rung)) = window.ask(verb).await else { panic!("no rung") };
   let heard = window.heard_until(done(&rung)).await;
-  assert!(!heard.iter().any(stall), "a run whose facts flow for twice the bound never stalls");
+  let told: Vec<&Frame> = heard.iter().filter(|one| stall(one)).collect();
+  assert!(told.is_empty(), "a run whose facts flow for twice the bound never stalls: {told:?}");
   let asked = r#"await bash("sleep 20", timeout=60)"#;
   let verb = Verb::Run { life: life.clone(), word: asked.to_owned(), on: None };
   let began = Instant::now();
