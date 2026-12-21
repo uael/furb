@@ -21,6 +21,7 @@ use crate::{
   cards::{app, options, shows},
   daemon::{ANSWERS, Daemon, Peer},
   input::{credential, sent, typed},
+  thread::clicked,
 };
 
 /// What the program of a test says: that it is ready, then for each record a level of the
@@ -298,11 +299,9 @@ fn a_view_that_binds_the_bar_takes_its_hold_and_writes_its_text_at_the_caret() {
   assert!(!app.text().contains("read the"), "{}", app.text());
 }
 
-/// The manifest of a kit whose window part is the script `part.sh` of its folder.
-const MANIFEST: &str = "---\nname: dictation\ndescription: Writes the voice of the operator.\nmetadata:\n  furb-window: part.sh\n---\nThe voice of the operator.\n";
-
 /// A window part that serves one hold node, `bar`, at the mount of its view, then says a text of
-/// the hold at its hold and its done text at its release, and a notice when he cancels it.
+/// the hold at its hold and its done text at its release, a notice when he cancels it, and an open
+/// of the settings of its kit when he clicks it.
 const PART: &str = r#"#!/bin/sh
 n=0
 say() { n=$((n+1)); echo "{\"id\":$n,\"verb\":\"view.effect\",\"viewer\":\"$viewer\",\"effect\":$1}"; }
@@ -315,9 +314,24 @@ while read -r line; do
     *'"kind":"hold"'*) say '{"effect":"spoken","text":"open the","done":false}' ;;
     *'"kind":"release"'*) say '{"effect":"spoken","text":"open the kit.","done":true}' ;;
     *'"kind":"cancel"'*) say '{"effect":"notice","text":"The hold was cancelled."}' ;;
+    *'"kind":"press"'*) say '{"effect":"open","url":"settings://dictation"}' ;;
   esac
 done
 "#;
+
+#[test]
+fn a_click_on_the_hold_of_a_kit_opens_the_settings_on_the_keys_of_that_kit() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  parted(&app, &mut daemon, PART);
+  shows(&app, "Dictate");
+  // The settings are those of a session.
+  sent(&app, &format!("keep my list {ANSWERS}"));
+  shows(&app, "opus/high");
+  clicked(&app, "Dictate", 0, 0);
+  let frame = shows(&app, "dictation.final");
+  assert!(!frame.contains("max_thinking_tokens"), "{frame}");
+}
 
 #[test]
 fn the_window_part_of_a_kit_of_this_machine_takes_the_hold_of_the_bar_and_writes_its_text_at_the_caret()
@@ -369,7 +383,8 @@ fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
   daemon.served();
   let kit = daemon.file("dictation");
   fs::create_dir_all(&kit).unwrap();
-  fs::write(kit.join("SKILL.md"), MANIFEST).unwrap();
+  fs::write(kit.join("SKILL.md"), MANIFEST_KEYS).unwrap();
+  fs::write(kit.join("keys.json"), KEYS).unwrap();
   let program = kit.join("part.sh");
   fs::write(&program, part).unwrap();
   fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();

@@ -643,14 +643,15 @@ are versioned with the protocol, and `@uael/furb/protocol` gives them to TypeScr
 - `view.tree {viewer, slot, version, tree}`: the tree of a view, which takes the place of each tree of a lower
   version. The skill says it, and only the window of that viewer gets it.
 - `view.event {viewer, node, kind, value}`: a person pressed, changed or submitted a node, by its `id`, with the value
-  of an input; or held the space bar for a `hold` node (`hold`), let it go (`release`), or pressed Escape while he held
-  it (`cancel`); or sent a message `/<name> <text>` that names a `command` node (`submit`, with the text as its value),
-  which goes to no session. The window says it, and the skill of the view hears it. It is an act, so a window that reads is refused
-  it with `role`.
-- `view.effect {viewer, effect}`: the skill asks the one window of the view to open a URL, to set the draft, or to show a
-  notice; or, during a hold of its `hold` node, gives the level of the microphone (`level`, from 0 to 100) and the
-  text of the hold (`spoken {text, done}`), which stands above the input until it is done and then goes in at the
-  caret where the hold began.
+  of an input, where a click on a button or on the label of a `hold` node presses it; or held the space bar for a `hold`
+  node (`hold`), let it go (`release`), or pressed Escape while he held it (`cancel`); or sent a message
+  `/<name> <text>` that names a `command` node (`submit`, with the text as its value), which goes to no session. The
+  window says it, and the skill of the view hears it. It is an act, so a window that reads is refused it with `role`.
+- `view.effect {viewer, effect}`: the skill asks the one window of the view to open a URL, to set the draft, or to show
+  a notice, where a window opens its settings on the keys of a kit for `settings://<kit>`; or, during a hold of its
+  `hold` node, gives the level of the microphone (`level`, from 0 to 100) and the text of the hold
+  (`spoken {text, done}`), which stands above the input until it is done and then goes in at the caret where the hold
+  began.
 - `view.dispose {viewer}`: the view ends in its window. The window says it, and the skill hears it. When the skill goes,
   the daemon says it to the window.
 

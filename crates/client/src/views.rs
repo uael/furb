@@ -370,7 +370,10 @@ impl Client {
       Frame::ViewEffect(told) => match &told.effect {
         Effect::Draft { text } => self.restore = Some(text.clone()),
         Effect::Notice { text } => self.notice = Some(text.clone()),
-        Effect::Open { url } => self.notice = Some(format!("The view asks to open {url}.")),
+        Effect::Open { url } => match url.strip_prefix("settings://") {
+          Some(kit) => self.configure = Some(kit.to_owned()),
+          None => self.notice = Some(format!("The view asks to open {url}.")),
+        },
         Effect::Spoken { .. } | Effect::Level { .. } => self.spoken.push(told.clone()),
       },
       _ => return false,

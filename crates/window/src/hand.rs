@@ -1146,6 +1146,9 @@ impl Window {
     let given = screen.tell(|model| {
       (model.client.now, model.client.moved, model.speaks) = (now, moved, speaks);
       let given = change(model);
+      if let Some(kit) = model.client.configure.take() {
+        model.configure(kit);
+      }
       // A form that comes or goes takes its question out of the feed or gives it back.
       let formed = model.questioned();
       // What the operator saw marks the card of his thread read at once, in the same layout: a

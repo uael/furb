@@ -912,7 +912,7 @@ class Node7(TypedDict):
   """
   A node that takes the hold of the space bar while its view shows, in the place of the speech
   of the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a
-  space.
+  space, and a click on the label presses the node.
   """
 
   id: str
@@ -997,7 +997,7 @@ What a person does to a node. A [`Shape::Hold`] takes `hold` when he holds the s
 
 class Effect1(TypedDict):
   """
-  What a skill asks of a window.
+  A page to open. A window opens its settings on the keys of a kit for `settings://<kit>`.
   """
 
   effect: Literal["open"]

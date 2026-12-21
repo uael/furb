@@ -1,7 +1,7 @@
 //! The views of the kits as the window draws them, of its window parts and of the life of the open
 //! thread: each tree that a skill serves, under the dock of the agents and over the input, in the
-//! closed set of nodes of the protocol. A button takes a press, and an input takes the input of the
-//! window, whose next send goes to that node.
+//! closed set of nodes of the protocol. A button and the label of a hold take a press, and an input
+//! takes the input of the window, whose next send goes to that node.
 
 use crate::cells::Cells;
 use furb_client::View;
@@ -12,6 +12,7 @@ use crate::{
   keys::Does,
   line::{Line, run},
   model::Model,
+  pick::Pick,
   thread::{Click, Row},
   tokens::{Loader, Role},
 };
@@ -26,6 +27,15 @@ const FIELD: usize = 40;
 const SUBMIT: &str = "send";
 
 impl Model {
+  /// The settings on the group of the keys of a kit, as a view of the kit asks by an open of
+  /// `settings://<kit>`, which open first when they do not show.
+  pub(crate) fn configure(&mut self, kit: String) {
+    if self.picker.as_ref().is_none_or(|one| one.of != Pick::Settings) {
+      self.pick(Pick::Settings);
+    }
+    self.tabbed(kit);
+  }
+
   /// The rows of the views that [`furb_client::Client::shown_views`] gives: each tree after a blank
   /// row of its own, and a blank row under the last, so no view touches the input; none while no
   /// view shows.
@@ -100,10 +110,14 @@ impl Model {
         vec![self.view_input((view, node), (value, hint, *inert), 0)]
       }
       Shape::Button { label, inert } => vec![self.button((view, node), (label, *inert), 0)],
-      // The node shows the key that it takes before its label.
+      // The node shows the key that it takes before its label, and the label takes the click.
       Shape::Hold { label, inert } => {
         let style = if *inert { muted } else { prose };
-        vec![Row::of(vec![run("hold ␣ ", muted), run(label.clone(), style)])]
+        let key = "hold ␣ ";
+        let line = vec![run(key, muted), run(label.clone(), style)];
+        let press = Click::Press { viewer: view.viewer.clone(), node: node.id.clone() };
+        let hot = (!inert).then(|| (key.width()..key.width() + label.width(), Some(press)));
+        vec![Row { hot: hot.into_iter().collect(), ..Row::of(line) }]
       }
       // A slash offers the command, so it takes no row.
       Shape::Command { .. } => Vec::new(),

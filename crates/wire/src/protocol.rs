@@ -1055,6 +1055,7 @@ pub enum Gesture {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "effect", rename_all = "snake_case")]
 pub enum Effect {
+  /// A page to open. A window opens its settings on the keys of a kit for `settings://<kit>`.
   Open {
     url: String,
   },
@@ -1266,7 +1267,7 @@ pub enum Shape {
   },
   /// A node that takes the hold of the space bar while its view shows, in the place of the speech
   /// of the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a
-  /// space.
+  /// space, and a click on the label presses the node.
   Hold {
     label: String,
     #[serde(default)]
