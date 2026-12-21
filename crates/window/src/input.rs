@@ -762,7 +762,7 @@ impl Model {
     left.extend(target.into_iter().chain([run(" ▾", raised.fg(color))]));
     let line = spread(left, right, room, raised);
     let at = columns(&line);
-    let spans = [((0, 1), Does::Python), ((3, 5), Does::Sessions)];
+    let spans = [((0, 1), Does::Python), ((3, 5), Does::Threads)];
     let mut hot: Vec<Hot> =
       spans.into_iter().filter_map(|(runs, does)| spanned(&at, runs, Click::Key(does))).collect();
     hot.extend(clicked(&at, clicks));

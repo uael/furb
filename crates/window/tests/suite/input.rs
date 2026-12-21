@@ -526,13 +526,13 @@ fn a_message_takes_the_place_of_the_hints_of_the_word_that_ran_before_it() {
 }
 
 #[test]
-fn the_picker_of_the_sessions_filters_and_picks_the_session_that_the_input_sends_to() {
+fn the_picker_of_the_threads_filters_and_a_new_session_turns_the_input_to_it() {
   let (app, _daemon, _sessions) = started();
   sent(&app, &format!("where does the time go {WORKS}"));
   shows(&app, "Working · ⎋ stop");
   paged(&app);
   clicked(&app, "→ w", 0, 0);
-  let frame = shows(&app, "Search a session");
+  let frame = shows(&app, "Search a thread");
   assert!(frame.contains("+ new session") && frame.contains("2 / 2"), "{frame}");
   screen("input-picker", &app);
   app.type_text("new");
@@ -545,11 +545,33 @@ fn the_picker_of_the_sessions_filters_and_picks_the_session_that_the_input_sends
   // The key opens it too, and an escape closes it with no choice.
   app.press("ctrl+x");
   app.press("o");
-  shows(&app, "Search a session");
+  shows(&app, "Search a thread");
   app.press("escape");
-  let closed = app.wait_until(PATIENCE, || !app.text().contains("Search a session"));
+  let closed = app.wait_until(PATIENCE, || !app.text().contains("Search a thread"));
   assert!(closed, "{}", app.text());
   assert!(app.text().contains("This… ▾   FT ▾"), "{}", app.text());
+}
+
+#[test]
+fn a_thread_chosen_under_the_arrow_of_the_input_opens_as_a_click_on_its_card_opens_it() {
+  let (app, _daemon, _sessions) = started();
+  sent(&app, &format!("how long does an open take {ANSWERS}"));
+  shows(&app, "Resolved 1");
+  app.press("ctrl+n");
+  sent(&app, &format!("where does the time go {WORKS}"));
+  shows(&app, "Working · ⎋ stop");
+  paged(&app);
+  // The arrow lists each thread, a resolved one too, and the thread that the input replies to.
+  clicked(&app, "→ w", 0, 0);
+  let frame = shows(&app, "Search a thread");
+  assert!(frame.contains("how long does an open take"), "{frame}");
+  app.type_text("open take");
+  app.press("enter");
+  // The chosen thread opens at its end, and the input replies to it.
+  let frame = shows(&app, "┃ A reply opens this thread again");
+  assert!(frame.contains("Two stages hold most"), "{frame}");
+  assert!(frame.contains("→ how"), "{frame}");
+  assert!(!frame.contains("Search a thread"), "{frame}");
 }
 
 #[test]

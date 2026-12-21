@@ -1,10 +1,10 @@
 //! The list part: one list over the dimmed window, with a chosen row, which Go to, each key and
-//! the sessions that the input sends to draw alike. Letters filter it, as the pickers
+//! the threads that the input replies to draw alike. Letters filter it, as the pickers
 //! of a terminal match them, the up and down arrows move the chosen row, enter takes it, and escape
 //! closes it and gives the focus back to the input. The pointer does the same: a click takes a row,
 //! and a click beside the part closes it.
 
-use std::{borrow::Cow, cmp::Reverse, ops::Range};
+use std::{borrow::Cow, cmp::Reverse, iter, ops::Range};
 
 use crate::cells::Cells;
 use furb::view::{Part, Sent, Skill, tokens};
@@ -23,7 +23,7 @@ use crate::{
   input::named,
   keys::{self, Bound, Does},
   line::{Line, balanced, capital, cut, run, spread, wrapped},
-  list::{NO_PROJECT, project},
+  list::{NO_PROJECT, heading, project},
   model::{Key, Model},
   thread::{Click, Row, hued, width},
   tokens::{APART, BESIDE, OVER, PART, PARTS, Role, turn},
@@ -38,8 +38,8 @@ pub(crate) enum Pick {
   GoTo,
   /// Each key of the table of the keys.
   Keys,
-  /// The sessions that the input can send to.
-  Sessions,
+  /// Each thread of the list, which a row opens, and a new session.
+  Threads,
   /// The machines that a new session runs on.
   Machines,
   /// The projects of the machine of the input, where a new session runs.
@@ -183,7 +183,7 @@ impl Pick {
   /// The list part that a key opens, if it opens one.
   pub(crate) const fn of(does: Does) -> Option<Self> {
     Some(match does {
-      Does::Sessions => Self::Sessions,
+      Does::Threads => Self::Threads,
       Does::GoTo => Self::GoTo,
       Does::Machines => Self::Machines,
       Does::Projects => Self::Projects,
@@ -207,7 +207,7 @@ impl Pick {
     match self {
       Self::GoTo => "Go to",
       Self::Keys => "Each key",
-      Self::Sessions => "Send to",
+      Self::Threads => "Threads",
       Self::Machines => "Machines",
       Self::Projects => "Projects",
       Self::Models => "Models",
@@ -226,7 +226,7 @@ impl Pick {
     match self {
       Self::GoTo => "Search a thread, session, project, file, skill or command",
       Self::Keys => "Search a key",
-      Self::Sessions => "Search a session",
+      Self::Threads => "Search a thread",
       Self::Machines => "Search a machine",
       Self::Projects => "Search a project",
       Self::Models => "Search a model",
@@ -243,9 +243,9 @@ impl Pick {
   /// What enter does on a row, as the foot of the part says it.
   fn takes(self) -> &'static str {
     match self {
-      Self::GoTo => "open",
+      Self::GoTo | Self::Threads => "open",
       Self::Keys => "run",
-      Self::Sessions | Self::Machines | Self::Projects => "send there",
+      Self::Machines | Self::Projects => "send there",
       Self::Models | Self::Efforts => "take it",
       Self::History => "write it",
       Self::Session | Self::Leave | Self::Skill(_) | Self::SignIn => "do it",
@@ -282,15 +282,14 @@ impl Model {
     }
     self.picker = Some(Picker { of, filter, at: 0, effort: None, tab: String::new() });
     self.chose(0);
-    // The sessions open on the one that the input sends to, and the models on the one in use.
+    // The threads open on the one that the input replies to, and the models on the one in use.
     let now = match self.client.target() {
-      Aim::Thread(key) => Aim::Session(key.0, &key.1),
-      other => other,
-    }
-    .owned();
+      Aim::Thread(key) => Choice::Thread(key.clone()),
+      other => Choice::Session(other.owned()),
+    };
     let entries = self.entries();
     let at = entries.iter().position(|one| match of {
-      Pick::Sessions => one.choice == Choice::Session(now.clone()),
+      Pick::Threads => one.choice == now,
       Pick::Models | Pick::Efforts => one.says.ends_with(USED),
       _ => false,
     });
@@ -342,7 +341,7 @@ impl Model {
     match of {
       Pick::GoTo => self.places(searches),
       Pick::Keys => self.each_key(),
-      Pick::Sessions => self.sessions(),
+      Pick::Threads => self.threads(),
       Pick::Machines => self.machines(),
       Pick::Projects => self.projects(),
       Pick::Models => self.models(),
@@ -366,21 +365,12 @@ impl Model {
   /// thread, a session row its last thread, a file or a skill row adds it to the draft, and a
   /// command row runs it.
   fn places(&self, searches: bool) -> Vec<Entry> {
-    let thread = |part: &'static str, (_, key, card): &(Part, Key, Card)| Entry {
-      part: part.into(),
-      project: Some(project(card)),
-      left: card.thread.title.clone(),
-      right: place(card),
-      hue: Some(hued(&key.1, &card.thread.title)),
-      choice: Choice::Thread(key.clone()),
-      ..Entry::default()
-    };
     let needs = |one: &&(Part, Key, Card)| self.needs(&one.1, &one.2);
     let works =
       |one: &&(Part, Key, Card)| !needs(one) && one.2.thread.works() && self.confirmed(&one.1);
     let mut all: Vec<Entry> =
-      self.client.settled.iter().filter(needs).map(|one| thread("Needs you", one)).collect();
-    all.extend(self.client.settled.iter().filter(works).map(|one| thread("Working", one)));
+      self.client.settled.iter().filter(needs).map(|one| thread_row("Needs you", one)).collect();
+    all.extend(self.client.settled.iter().filter(works).map(|one| thread_row("Working", one)));
     all.extend(self.running_places());
     let sessions = self.known_sessions();
     let session = |one: &Session| Entry {
@@ -393,7 +383,7 @@ impl Model {
     };
     if searches {
       let rest = |one: &&(Part, Key, Card)| !needs(one) && !works(one);
-      all.extend(self.client.settled.iter().filter(rest).map(|one| thread("Threads", one)));
+      all.extend(self.client.settled.iter().filter(rest).map(|one| thread_row("Threads", one)));
     }
     // A session named after a thread of it that the list holds would be the same row twice.
     let twice = |one: &&Session| {
@@ -518,37 +508,19 @@ impl Model {
     keys::each(self.system, self.supers()).map(entry).collect()
   }
 
-  /// The sessions that the input can send to: a new session on this machine, then each session
-  /// of the cards once, by its machine and its record, with its name and its project.
-  fn sessions(&self) -> Vec<Entry> {
-    let new = Choice::Session(Target::New(0, self.client.folder.clone()));
-    let left = "+ new session".to_owned();
+  /// The threads that the input can reply to: a new session on this machine, then each thread of
+  /// the list under the head of its part, in the order of the list, the resolved ones too.
+  fn threads(&self) -> Vec<Entry> {
     let here = self.project();
-    let mut all = vec![Entry {
+    let new = Entry {
       project: Some(here.clone()),
-      left,
+      left: "+ new session".to_owned(),
       right: here,
-      choice: new,
+      choice: Choice::Session(Target::New(0, self.client.folder.clone())),
       ..Entry::default()
-    }];
-    for (_, key, card) in &self.client.settled {
-      let choice = Choice::Session(Target::Session(key.0, key.1.clone()));
-      if all.iter().any(|one| one.choice == choice) {
-        continue;
-      }
-      let named = card.session.clone().filter(|name| !name.is_empty());
-      let left = named.unwrap_or_else(|| card.thread.title.clone());
-      all.push(Entry {
-        part: "".into(),
-        project: Some(project(card)),
-        left,
-        right: project(card),
-        hue: None,
-        choice,
-        ..Entry::default()
-      });
-    }
-    all
+    };
+    let cards = self.client.settled.iter().map(|one| thread_row(heading(one.0), one));
+    iter::once(new).chain(cards).collect()
   }
 
   /// The machines that a new session runs on: this computer first, each with its state, and a new
@@ -969,12 +941,6 @@ impl Model {
     self.picker = Some(Picker { of, filter: String::new(), at, effort: None, tab: String::new() });
   }
 
-  /// The thread of a card opened in the window.
-  fn went(&mut self, key: Key) {
-    self.client.selected = Some(key);
-    self.open_thread();
-  }
-
   /// A session returned to: its last thread opens, else the input turns to it.
   fn visited(&mut self, at: usize, life: String) {
     let last = self.client.settled.iter().find(|one| one.1.0 == at && one.1.1 == life);
@@ -1329,6 +1295,19 @@ pub(crate) fn lit(text: &str, places: &[usize], plain: Style, bright: Style) -> 
     line.push(run(content, if on { bright } else { plain }));
   }
   line
+}
+
+/// The row of a thread under the head of a part, which opens its thread.
+fn thread_row(part: &'static str, (_, key, card): &(Part, Key, Card)) -> Entry {
+  Entry {
+    part: part.into(),
+    project: Some(project(card)),
+    left: card.thread.title.clone(),
+    right: place(card),
+    hue: Some(hued(&key.1, &card.thread.title)),
+    choice: Choice::Thread(key.clone()),
+    ..Entry::default()
+  }
 }
 
 /// Where a card stands: its project, and its session when it has a name.

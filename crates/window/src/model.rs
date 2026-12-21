@@ -516,10 +516,9 @@ impl Model {
       Some(Row::Scope) => return Some(Does::GoTo),
       Some(Row::Key(does, _)) => return Some(does),
       Some(Row::Card(at, _) | Row::Resolved(at)) => {
-        self.client.selected = self.client.settled.get(at).map(|one| one.1.clone());
-        self.open_thread();
-        // A click on a thread shows its end, also when it is open already.
-        self.jump();
+        if let Some(key) = self.client.settled.get(at).map(|one| one.1.clone()) {
+          self.went(key);
+        }
       }
       // The bar of an open box shows its other split, and each other row folds it.
       Some(Row::Context(at)) => self.context_clicked(at),

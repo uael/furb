@@ -352,6 +352,14 @@ impl Model {
     self.client.aim = None;
   }
 
+  /// The thread of a card selected and opened at its end, also when it is open already, and the
+  /// input turned to it: a click on its card and a row of a list part that names it go there alike.
+  pub(crate) fn went(&mut self, key: Key) {
+    self.client.selected = Some(key);
+    self.open_thread();
+    self.jump();
+  }
+
   /// The thread of an agent of the open thread opened in its place, and the input turned to it.
   /// The thread that it came from waits as the operator read it, and asks its end again when it
   /// opens again, since the daemon tells a window the changes of one thread at a time.

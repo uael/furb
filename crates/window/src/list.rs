@@ -219,13 +219,12 @@ impl Model {
   /// so it rises under the pointer.
   fn head(&self, part: Part, pointed: bool) -> Line {
     let t = &self.tokens;
-    let (name, fold) = match part {
-      Part::NeedsYou => ("Needs you", ""),
-      Part::Working => ("Working", ""),
-      Part::Resting => ("Resting", ""),
-      Part::Resolved if self.open => ("Resolved", " ▾"),
-      Part::Resolved => ("Resolved", " ▸"),
+    let fold = match part {
+      Part::Resolved if self.open => " ▾",
+      Part::Resolved => " ▸",
+      _ => "",
     };
+    let name = heading(part);
     // Only the head of the resolved threads takes a click, which folds them.
     let lit = pointed && part == Part::Resolved;
     let on = |style: Style| if lit { style.fg(t.hover) } else { style };
@@ -469,6 +468,16 @@ impl Ground {
 pub(crate) const NO_PROJECT: &str = "No project";
 
 /// The name of the project of a card: the last part of its main checkout, or that it has none.
+/// The name of a part of the list, as its head and the list of the threads say it.
+pub(crate) const fn heading(part: Part) -> &'static str {
+  match part {
+    Part::NeedsYou => "Needs you",
+    Part::Working => "Working",
+    Part::Resting => "Resting",
+    Part::Resolved => "Resolved",
+  }
+}
+
 pub(crate) fn project(card: &Card) -> String {
   card.project.as_deref().map_or_else(|| NO_PROJECT.to_owned(), named)
 }
