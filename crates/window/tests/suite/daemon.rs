@@ -3,6 +3,7 @@
 #![cfg(test)]
 #![expect(clippy::disallowed_methods, reason = "a test blocks on the runtime of its app")]
 
+use crate::yard;
 use std::{
   fs::{self, File},
   future,
@@ -109,11 +110,11 @@ impl Daemon {
   /// each life on no command line, so it never waits.
   #[cfg(unix)]
   pub(crate) fn holding(&mut self) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
     let (program, go) = (self.yard.join("claude"), self.yard.join("go"));
-    let waits = format!("#!/bin/sh\nuntil [ -e '{}' ]; do sleep 0.02; done\n", go.display());
-    fs::write(&program, waits).unwrap();
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    yard::program(
+      &program,
+      "#!/bin/sh\nuntil [ -e \"$(dirname \"$0\")/go\" ]; do sleep 0.02; done\n",
+    );
     self.claude = program;
     go
   }
@@ -122,10 +123,8 @@ impl Daemon {
   /// catalog offers the models of claude that it knows.
   #[cfg(unix)]
   pub(crate) fn catalog(&mut self) {
-    use std::os::unix::fs::PermissionsExt;
     let program = self.yard.join("claude");
-    fs::write(&program, "#!/bin/sh\n").unwrap();
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    yard::program(&program, "#!/bin/sh\n");
     self.claude = program;
   }
 
@@ -489,9 +488,9 @@ impl Peer {
     };
     let Answer::Act(prompt) = self.ask(verb) else { panic!("no prompt") };
     let stands =
-      if [WORKS, THINKS, PONDERS, RETRIES, FANS, STREAMS].iter().any(|one| message.contains(one)) {
+      if [WORKS, THINKS, PONDERS, RETRIES, STREAMS].iter().any(|one| message.contains(one)) {
         "thinks"
-      } else if [LONG, DELEGATES, AWAITS].iter().any(|one| message.contains(one)) {
+      } else if [LONG, DELEGATES, AWAITS, FANS].iter().any(|one| message.contains(one)) {
         "runs"
       } else if message.contains(ASKS) || QUESTIONS.iter().any(|one| message.contains(one.0)) {
         "asks"
