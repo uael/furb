@@ -50,7 +50,19 @@ runs:
       shell: pwsh
       run: |
         if ((Get-Service WinDefend -ErrorAction SilentlyContinue).Status -eq 'Running') {
-          Add-MpPreference -ExclusionPath "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP
+          # The service of Defender can run before Defender takes preferences, and Defender then refuses them with
+          # 0x800106ba: the step tries again until Defender takes them, and fails after a minute.
+          $paths = "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP
+          for ($try = 1; ; $try++) {
+            try {
+              Add-MpPreference -ExclusionPath $paths -ErrorAction Stop
+              break
+            } catch {
+              if ($try -ge 12) { throw }
+              Write-Output "Defender refused the exclusions, try $try of 12: $($_.Exception.Message)"
+              Start-Sleep -Seconds 5
+            }
+          }
           Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
         } else {
           Write-Output "Defender does not run on this runner, so it scans nothing and needs no exclusion."
