@@ -499,22 +499,19 @@ impl Opening {
     let left: Vec<usize> = crossings.into_iter().filter(|at| *at > from).collect();
     new |= !left.is_empty();
     if !left.is_empty() {
-      let inspects =
-        Self { inspecting: Some(true), keeps: Some(false), record: None, ..self.clone() };
-      let waited = inspects.prepared(&Progress::default(), Taken::Parts, None)?.waited;
+      let (inspects, waited) = self.inspecting()?;
       for at in left {
         let (mut entries, made) = self.segment(record, from..at, next)?;
         entries.splice(0..0, carry);
-        let ears = inspects.eared(waited.clone(), Some(&entries), checkpoint::stood(&entries))?;
-        let mut engine = Engine::boot(entries, ears)?;
-        if let Some(no) = engine.raised() {
-          return Err(no.clone());
-        }
+        let mut engine = inspects.inspected(&waited, entries)?;
         carry = Some(checkpoint::carried(&mut engine, &made)?);
         from = at;
       }
     }
-    let keeps = path.filter(|_| new).zip(carry.as_ref()).zip(record.digest(from, next));
+    // The carry across a fact made that the record does not hold yet waits for that fact, as
+    // [`Opening::crossed`] keeps it.
+    let keeps =
+      path.filter(|_| new && next.is_none()).zip(carry.as_ref()).zip(record.digest(from, next));
     if let Some(((path, carry), entries)) = keeps {
       checkpoint::keep(path, from, entries, carry);
     }
@@ -596,15 +593,30 @@ impl Opening {
       return Ok((image, last, carry));
     };
     (told.0)(Stage::Cross, 0, 0);
-    // The record crosses only when it carries to this build, so a record that does not replay
-    // stays as it was.
+    // The record crosses only when it carries to this build and this build boots on that carry, so
+    // a record that does not replay, or whose carry this build cannot boot, stays as it was with
+    // its image, and the life goes on with the texts that it runs.
     let read = match last {
       Some(last) => last,
       None => self.last(&mut |_| {})?.unwrap_or_default(),
     };
-    let carry = self.carried(&read, Some(&world::running(&[])), None)?;
-    self.crossed(lease, &read)?;
-    Ok((None, self.last(&mut |_| {})?, carry))
+    let made = world::running(&[]);
+    let proof = self.carried(&read, Some(&made), None).and_then(|carry| {
+      let carry = carry.ok_or_else(|| Fault::refused("the crossing gathered no carry"))?;
+      self.proved(&carry, &made).map(|()| carry)
+    });
+    match proof {
+      Ok(carry) => {
+        self.crossed(lease, &read, &carry)?;
+        Ok((None, self.last(&mut |_| {})?, Some(carry)))
+      }
+      Err(no) => {
+        self.logged(&format!("the life stays on the texts of its record, since {no}"));
+        let last = image.is_none().then_some(read);
+        let carry = last.as_ref().map(|last| self.carried(last, None, None)).transpose()?.flatten();
+        Ok((image, last, carry))
+      }
+    }
   }
 
   /// The texts of the engine, of the Kernel and of the checkpointer that a life runs: those that
@@ -623,13 +635,53 @@ impl Opening {
   /// Moves a life that ran another engine, Kernel or checkpointer of the major across to this
   /// build, so a life never dies on a fault that this build fixed: the record takes after the last
   /// entry that a read of it gave the fact made of this build, as [`checkpoint::crossed`] says,
-  /// and each later open carries the life across it, which tells each chain the change. The image
-  /// goes, since no life goes on from it.
-  fn crossed(&self, lease: &world::Lease, read: &world::Last) -> Result<(), Fault> {
+  /// and each later open carries the life across it, which tells each chain the change. The
+  /// carry of the crossing stays beside the record, as [`checkpoint::keep`] keeps it, so the next
+  /// open boots on it. The image goes, since no life goes on from it.
+  fn crossed(&self, lease: &world::Lease, read: &world::Last, carry: &Object) -> Result<(), Fault> {
     let Some(path) = self.record.as_deref().map(Path::new) else { return Ok(()) };
     checkpoint::crossed(path, lease.clone(), read)?;
+    let at = read.count();
+    if let Some(entries) = read.digest(at, Some(&world::running(&[]))) {
+      checkpoint::keep(path, at, entries, carry);
+    }
     image::drop_of(path);
     Ok(())
+  }
+
+  /// A life that inspects, as each replay of a segment and the proof of a crossing boot, with what
+  /// it waited for: it asks no model and writes nothing.
+  fn inspecting(&self) -> Result<(Self, Waited), Fault> {
+    let inspects =
+      Self { inspecting: Some(true), keeps: Some(false), record: None, ..self.clone() };
+    let waited = inspects.prepared(&Progress::default(), Taken::Parts, None)?.waited;
+    Ok((inspects, waited))
+  }
+
+  /// The life that inspects booted on `entries`, refused with the fault of its boot.
+  fn inspected(&self, waited: &Waited, entries: Vec<Object>) -> Result<Engine, Fault> {
+    let ears = self.eared(waited.clone(), Some(&entries), checkpoint::stood(&entries))?;
+    let engine = Engine::boot(entries, ears)?;
+    if let Some(no) = engine.raised() {
+      return Err(no.clone());
+    }
+    Ok(engine)
+  }
+
+  /// Whether this build boots on the carry of a crossing to its fact made `made`, as the open after
+  /// the crossing boots on them, in a life that inspects. A crossing writes its fact made only
+  /// once this holds, so a carry that this build cannot boot leaves the record and its image as
+  /// they were.
+  fn proved(&self, carry: &Object, made: &Object) -> Result<(), Fault> {
+    let (inspects, waited) = self.inspecting()?;
+    inspects.inspected(&waited, vec![carry.clone(), made.clone()]).map(drop)
+  }
+
+  /// The carry, once [`Opening::proved`] holds for it, from a blocking thread of the runtime, as
+  /// [`Engine::cross`] awaits it: the life that inspects waits on the catalog.
+  pub(crate) async fn proving(&self, carry: Object, made: Object) -> Result<Object, Fault> {
+    let opening = self.clone();
+    blocking(move || opening.proved(&carry, &made).map(|()| carry)).await?
   }
 
   /// The image of the record, when the open reads images and one agrees with the record: it holds

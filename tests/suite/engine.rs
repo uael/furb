@@ -50,6 +50,7 @@ use rustix::{
   io::Errno,
   process::{Pid, test_kill_process},
 };
+use tokio::runtime;
 
 use furb::skill::Places;
 use furb::{
@@ -61,6 +62,7 @@ use furb::{
 
 use crate::{
   drive::{block_on, waker},
+  opened,
   yard::Yard,
 };
 use furb::{value::ObjectRef, wire};
@@ -1539,11 +1541,17 @@ fn a_life_whose_record_does_not_keep_its_crossing_does_not_cross() {
     ("provider", provider(at.to_path_buf(), VecDeque::new(), mpsc::channel().0)),
     ("store", store),
   ];
-  let engine = Engine::boot(entries, ears).unwrap();
+  let mut engine = Engine::boot(entries, ears).unwrap();
   let kept = world::kept(&record).unwrap().len();
   fills.send(true).unwrap();
   assert_eq!(
-    engine.cross().unwrap_err().message(),
+    runtime::Builder::new_current_thread()
+      .enable_all()
+      .build()
+      .unwrap()
+      .block_on(engine.cross(&opened::opening(&at, false)))
+      .unwrap_err()
+      .message(),
     "a life whose record did not keep each entry does not cross"
   );
   assert_eq!(world::kept(&record).unwrap().len(), kept, "the record holds no fact made");

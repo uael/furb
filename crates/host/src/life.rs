@@ -1369,13 +1369,15 @@ async fn lives(
 /// boots on that carry and tells each chain the lines of the engine that differ, as an open of its
 /// own, whose stages each window shows. Each reader reads the life that it leaves meanwhile, as
 /// [`crossing`] says, and each other message waits, so no word runs on the texts that the life
-/// leaves: the life gives back those messages, in order, with the engine on this build.
+/// leaves: the life gives back those messages, in order, with the engine on this build. A
+/// crossing that this build refuses, as one whose carry it cannot boot, writes nothing: the life
+/// gives back the engine on the texts of its record, and its windows are told why.
 #[expect(
   clippy::too_many_arguments,
   reason = "a crossing takes the engine and the opening that it leaves, the lease of the record, the life, the events, the journal, the progress of the open and the inbox"
 )]
 async fn moved(
-  engine: Engine,
+  mut engine: Engine,
   opening: Opening,
   lease: Option<world::Lease>,
   life: &mut Life,
@@ -1392,7 +1394,17 @@ async fn moved(
   while let Ok(message) = received.try_recv() {
     crossing(message, life, &mut held);
   }
-  let crossed = engine.cross()?;
+  let crossed = match engine.cross(&opening).await {
+    Ok(crossed) => crossed,
+    Err(no) => {
+      life.put(Event::Notice(format!(
+        "The life goes on with the engine of its record, which this build does not cross: {no}"
+      )));
+      (progress.0)(Stage::Log, 0, 0);
+      return Ok((engine, held));
+    }
+  };
+  drop(engine);
   if let Some(lost) = flushed(None, journal).await {
     return Err(Fault::refused(lost));
   }

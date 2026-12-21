@@ -197,12 +197,17 @@ impl Engine {
   /// with it, and gives the carry of its tip to this build, on which [`Crossed::open`] opens the
   /// life again. A life that keeps no record is refused, and so is one whose store did not keep
   /// each entry, as [`Engine::unkept`] counts them, since the entries that wait end with it.
-  pub fn cross(mut self) -> Result<Crossed, Fault> {
+  /// The store keeps the fact made only once a life of `opening` that inspects boots on the carry,
+  /// as the open after the crossing boots on it: a carry that this build cannot boot is refused,
+  /// the record and its image stay as they were, and the life goes on with the texts that it runs.
+  /// The proof runs on a blocking thread of the runtime that awaits it.
+  pub async fn cross(&mut self, opening: &Opening) -> Result<Crossed, Fault> {
     if !self.hears("store") {
       return Err(Fault::refused("a life that keeps no record does not cross"));
     }
     let made = world::running(&[]);
-    let carry = carried(&mut self, &made)?;
+    let carry = carried(self, &made)?;
+    let carry = opening.proving(carry, made.clone()).await?;
     // A keep is no fact of the life, so it waits in the log: the feed of no entry hands it on.
     self.word("say('keep', '', __made), feed(())", vec![("__made", made)])?;
     if self.unkept() != 0 {

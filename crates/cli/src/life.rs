@@ -49,16 +49,26 @@ impl Life {
   /// A life that keeps its record and opened on the texts of another build moves to this build
   /// before any word runs, as each host moves it: [`Engine::cross`], then
   /// [`furb::checkpoint::Crossed::open`] under the same lease, which boots on the carry of the
-  /// crossing.
+  /// crossing. A crossing that this build refuses leaves the life on the texts of its record,
+  /// and the operator is told why.
   pub(crate) async fn lived(opening: Opening) -> Result<Self, CliError> {
     let record = opening.record.as_ref().filter(|_| opening.keeps()).map(PathBuf::from);
     let lease = record.as_deref().map(world::Lease::of).transpose()?;
     let again = opening.clone();
     let ears = || [("console", console::terminal())];
-    let (engine, _) =
+    let (mut engine, _) =
       opening.open(ears(), Progress::default(), &mut |_| true, lease.clone()).await?;
     let engine = if record.is_some() && engine.crosses() {
-      engine.cross()?.open(again, ears(), Progress::default(), lease).await?.0
+      match engine.cross(&again).await {
+        Ok(crossed) => {
+          drop(engine);
+          crossed.open(again, ears(), Progress::default(), lease).await?.0
+        }
+        Err(no) => {
+          eprintln!("furb: the life goes on with the engine of its record, since {no}");
+          engine
+        }
+      }
     } else {
       engine
     };

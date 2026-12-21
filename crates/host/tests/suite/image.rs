@@ -576,6 +576,35 @@ async fn a_life_on_an_earlier_engine_shows_then_moves_to_this_build_before_a_wor
   ended(life).await;
 }
 
+/// A word that leaves a fork whose source a fault ended: the carry of a crossing makes the fork
+/// again on a source that it no longer holds, which this build cannot boot.
+const LOST: &str =
+  "c = chain('child')\nd = chain('fork', source=c)\nsay('done', c, Refused('lost'))\nclose(d)";
+
+/// A life on an earlier engine whose carry this build cannot boot goes on with the engine of its
+/// record: the move writes nothing, its windows are told why, and the word that waited runs.
+#[tokio::test]
+async fn a_life_whose_carry_this_build_cannot_boot_goes_on_with_the_engine_of_its_record() {
+  let at = place("image-move-refused");
+  let first = Life::spawn(kept(&at)).expect("the first life");
+  let mut events = Box::pin(first.events(0));
+  let id = made(&first, rung(LOST)).await;
+  until(&mut events, done(&id)).await;
+  ended(first).await;
+  elsewhere(&at, "crossed = True");
+  let life = Life::spawn(kept(&at)).expect("the life on the earlier engine");
+  let id = made(&life, rung("y = globals().get('crossed')")).await;
+  until(&mut Box::pin(life.events(0)), done(&id)).await;
+  let read = life.send(Command::Inspect { name: "y".to_owned(), on: None }).await;
+  let Ok(Reply::Inspected { repr, .. }) = read else { panic!("y is bound: {read:?}") };
+  assert_eq!(repr, "True", "the word runs on the engine of the record");
+  assert_eq!(recorded_all(&at, "made").len(), 1, "the refused move writes no fact made");
+  let told =
+    |event: &Event| matches!(event, Event::Notice(said) if said.contains("does not cross"));
+  assert!(log_of(&life).await.iter().any(|one| told(&one.1)), "the windows are told why");
+  ended(life).await;
+}
+
 /// A window reads a life on an earlier engine while it moves to this build: a view that it asks
 /// after a word is answered first, from the life before the move, and the word waits for the move.
 #[tokio::test]
