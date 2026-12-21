@@ -211,3 +211,13 @@ async def test_between_two_stands_remember_asks_once_for_each_memory_file_and_ea
   assert [str(engine.get(one.split("\n")[0][1:])[4]).replace("\\", "/") for one in told] == [
     tilded(top).replace("\\", "/")
   ]
+
+
+async def test_a_memory_file_that_a_carried_turn_shows_whole_enters_the_chain_no_more(tmp_path: Path) -> None:
+  """A memory file that a carried turn of the chain shows whole, as a turn that a checkpoint carries with no act of the life, enters the chain no more, since its model read it."""
+  top = noted(tmp_path / "work", "one\ntwo\n")
+  _, root = extended("memory", tmp_path)
+  note = f"#read99\nread99_path = {tilded(top)!r}\n<s:read99_text>\none\ntwo</s:read99_text>"
+  engine.say("prefix", root, [("tell", "read99", "journal", [note])])
+  await engine.rung("close(remember())", on=root)
+  assert recalled(root, tmp_path) == [memorized(top, "one\ntwo\n")]

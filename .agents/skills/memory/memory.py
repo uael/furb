@@ -15,6 +15,7 @@ from furb.engine import (
   tell,
   tells,
   transcript,
+  unquoted,
 )
 
 NAMES = ("AGENTS.md", "CLAUDE.md")
@@ -92,6 +93,10 @@ def memory(path: str = ".", on: str = "") -> list[Text]:
 def minded(path: str, on: str, seen: dict[str, Text | None]) -> list[Text]:
   was: dict[str, list[str]] = {}
   held: set[str] = set()
+  for place, content in carried(on).items():
+    was[place] = content.splitlines()
+    if remembered(place):
+      held |= {content, content + "\n"}
   for x in transcript(on):
     match x:
       case ("done", about, _, Text(place, content)) if (question(("read", about)) or question(("write", about))) and (
@@ -124,6 +129,28 @@ def minded(path: str, on: str, seen: dict[str, Text | None]) -> list[Text]:
       removed = [*dict.fromkeys(one for one in near if one not in mine)] if changed else []
       tell(on, found.path, found, lacking(set(near)) if changed else span(1, -1), removed=removed or None)
   return got
+
+
+def carried(on: str) -> dict[str, str]:
+  """The text of each path that a tell of the chain shows whole while no act of the life holds that tell, as the turns
+  that a checkpoint carries, so a file that the model of the chain read before a crossing is known after it."""
+  found: dict[str, str] = {}
+  for x in transcript(on):
+    match x:
+      case ("tell", about, _, [str() as note, *_]) if (
+        (question(("read", about)) or question(("write", about)))
+        and get(about) is None
+        and note.startswith(f"#{about}\n")
+        and f"{about}_numbers = " not in note
+      ):
+        bound = dict(
+          line.split(" = ", 1)
+          for line in unquoted(note).splitlines()
+          if line.startswith((f"{about}_path = ", f"{about}_text = "))
+        )
+        if len(bound) == 2:  # noqa: PLR2004
+          found[eval(bound[f"{about}_path"])] = eval(bound[f"{about}_text"])  # noqa: S307
+  return found
 
 
 async def recall(on: str = "") -> Act:
