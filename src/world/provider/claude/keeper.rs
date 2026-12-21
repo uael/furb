@@ -174,10 +174,10 @@ impl Keeper {
     self.handed(key, conversation, VecDeque::from([lent]));
   }
 
-  /// The conversation of a key that the keeper holds no longer. The one that a turn kept in its file
-  /// goes on when the request grows out of it by messages of the user alone; else the command line
-  /// holds a reply that the file does not, as after a host that ended in a turn, and it goes on
-  /// renewed, so its first process resumes what the two share as the command line held it. With
+  /// The conversation of a key that the keeper holds no longer. The one that a turn kept in its
+  /// file goes on when the request grows out of it by messages of the user alone; else the command
+  /// line holds a reply that the file does not, as after a host that ended in a turn, and it goes
+  /// on renewed, so its first process resumes what the two share as the command line held it. With
   /// none, a new conversation forks the idle conversation it grows out of when there is one, so it
   /// takes all that conversation holds. It takes the account that the policy gives, and forks only
   /// a conversation that stands in the same config dir. A kept one goes on only in its own.
