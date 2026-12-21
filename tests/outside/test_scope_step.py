@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from conftest import program
+
 ROOT = Path(__file__).resolve().parents[2]
 GIT = shutil.which("git") or "git"
 BASH = shutil.which("bash") or "bash"
@@ -34,8 +36,7 @@ def test_the_step_gives_the_scope_the_paths_of_its_change_on_its_pull_request_an
   # The program xtask that the cache of the job holds, which says what the step gave it.
   xtask = home / ".cache" / "xtask" / "xtask"
   xtask.parent.mkdir(parents=True)
-  xtask.write_text('#!/bin/sh\necho "$@" > "$HOME/said"\ncat >> "$HOME/said"\necho code=false\n')
-  xtask.chmod(0o755)
+  program(xtask, '#!/bin/sh\necho "$@" > "$HOME/said"\ncat >> "$HOME/said"\necho code=false\n')
   (origin / "docs").mkdir(parents=True)
   (origin / "docs" / "guide.md").write_text("old\n")
   git(origin, "init", "-q", "-b", "main")

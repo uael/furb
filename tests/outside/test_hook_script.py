@@ -5,6 +5,8 @@ from pathlib import Path
 
 import yaml
 
+from conftest import program
+
 HOOK = Path(__file__).resolve().parents[2] / "script" / "hooks" / "pre-commit"
 # A run of this suite under a hook of git holds GIT_INDEX_FILE and more, so a git command that inherits them acts on
 # the repo of the hook and not on the repo of the test.
@@ -17,8 +19,7 @@ CLEAN = {
 
 def run(tmp_path: Path, body: str, *args: str) -> subprocess.CompletedProcess[str]:
   stub = tmp_path / "stub.sh"
-  stub.write_text("#!/bin/sh\n" + body)
-  stub.chmod(0o755)
+  program(stub, "#!/bin/sh\n" + body)
   subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True, env=CLEAN)
   env = {**CLEAN, "PRE_COMMIT": stub.as_posix(), "TMPDIR": tmp_path.as_posix()}
   return subprocess.run(
@@ -73,13 +74,13 @@ def merging(
   b.txt on two lines apart, which git merges. With tag, it merges an annotated tag of the branch."""
   stub = tmp_path / "stub.sh"
   seen = tmp_path / "seen.txt"
-  stub.write_text(
+  program(
+    stub,
     "#!/bin/sh\n"
     'while [ "$#" -gt 0 ] && [ "$1" != --files ]; do shift; done\n'
     '[ "$#" -eq 0 ] || shift\n'
-    f'printf "%s\\n" "$@" >"{seen.as_posix()}"\necho "check...........Failed"\nexit 1\n'
+    f'printf "%s\\n" "$@" >"{seen.as_posix()}"\necho "check...........Failed"\nexit 1\n',
   )
-  stub.chmod(0o755)
   repo = tmp_path / "repo"
   env = {**CLEAN, "PRE_COMMIT": stub.as_posix(), "TMPDIR": tmp_path.as_posix()}
   config = ["-c", "user.name=t", "-c", "user.email=t@t", "-c", f"core.hooksPath={HOOK.parent.as_posix()}"]
@@ -162,8 +163,7 @@ def test_hook_takes_the_venv_of_the_main_checkout_in_a_worktree_that_has_none(tm
   subprocess.run(["git", "init", "-q", "-b", "main", str(main)], check=True, env=CLEAN)
   python = main / ".venv" / "bin" / "python"
   python.parent.mkdir(parents=True)
-  python.write_text('#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "main venv $*"\nexit 1\n')
-  python.chmod(0o755)
+  program(python, '#!/bin/sh\n[ "$1" = -c ] && exit 0\necho "main venv $*"\nexit 1\n')
   config = ["-c", "user.name=t", "-c", "user.email=t@t"]
   subprocess.run(["git", *config, "commit", "-q", "--allow-empty", "-m", "x"], cwd=main, check=True, env=CLEAN)
   tree = tmp_path / "tree"
@@ -183,11 +183,11 @@ def pushing(tmp_path: Path, *refs: str) -> tuple[subprocess.CompletedProcess[str
   and the runs of the hooks."""
   origin, repo = tmp_path / "origin.git", tmp_path / "repo"
   stub, seen = tmp_path / "stub.sh", tmp_path / "seen.txt"
-  stub.write_text(
+  program(
+    stub,
     f'#!/bin/sh\necho "$*" >>"{seen.as_posix()}"\n'
-    'for one; do [ "$one" = bad.txt ] && echo "check...........Failed" && exit 1; done\nexit 0\n'
+    'for one; do [ "$one" = bad.txt ] && echo "check...........Failed" && exit 1; done\nexit 0\n',
   )
-  stub.chmod(0o755)
   subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True, env=CLEAN)
   subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True, env=CLEAN)
   env = {**CLEAN, "PRE_COMMIT": stub.as_posix(), "TMPDIR": tmp_path.as_posix()}

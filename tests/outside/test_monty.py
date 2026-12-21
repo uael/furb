@@ -25,7 +25,7 @@ import furb
 import furb.checkpoint
 import furb_monty.checkpoint
 import furb_monty.engine
-from conftest import OPERATOR, RAISED, STANDS, Dead, Py, Sand, journaled, life, settle, swapped, tilded
+from conftest import OPERATOR, RAISED, STANDS, Dead, Py, Sand, journaled, life, program, settle, swapped, tilded
 from furb import engine
 from furb.engine import TIMEOUT, Refused
 from furb_monty import _monty
@@ -486,8 +486,7 @@ def test_the_door_gives_the_catalog_of_the_crate(tmp_path: Path, monkeypatch: py
   """The door gives the catalog of the crate, as the door to TypeScript gives it: the levels of effort, a model by
   its name whether this machine offers it or not, the models this machine offers, and what a first run checks."""
   claude = tmp_path / "claude"
-  claude.write_text("#!/bin/sh\n")
-  claude.chmod(0o755)
+  program(claude, "#!/bin/sh\n")
   # The aliases of the claude command line come from the program itself, so a real one changes them: on PATH, or in
   # the settings of the project of the current directory, which a worktree shares with the checkout of its git.
   monkeypatch.setenv("FURB_CLAUDE_BIN", str(claude))

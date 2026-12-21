@@ -7,7 +7,6 @@
 
 use std::{
   fs, io,
-  os::unix::fs::PermissionsExt,
   path::{Path, PathBuf},
   process::{self as std_process, Command, Stdio},
   time::Duration,
@@ -79,8 +78,7 @@ impl Yard {
     let prefix = self.at.join("prefix");
     let script = "#!/bin/sh\nhere=$(dirname \"$0\")\n[ -x \"$here/claude\" ] || \
       { echo \"Error: 'claude' was not found on PATH.\" >&2; exit 1; }\nexec \"$here/claude\" \"$@\"\n";
-    fs::write(&prefix, script).expect("the prefix is written");
-    fs::set_permissions(&prefix, fs::Permissions::from_mode(0o755)).expect("the prefix runs");
+    program(&prefix, script);
     prefix
   }
 

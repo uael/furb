@@ -2,13 +2,13 @@
 
 import asyncio
 import json
-import shutil
 import sys
 from pathlib import Path
 
 import pytest
 
 import furb
+from conftest import program
 
 FAKE = Path(__file__).parents[2] / "src" / "world" / "provider" / "claude" / "fake-claude.sh"
 
@@ -21,8 +21,7 @@ async def scripted(tmp_path: Path, *words: str) -> furb.Life:
   """A life in a folder of the test, on a claude command line that answers each prompt with the next word."""
   fake = tmp_path / "fake"
   fake.mkdir()
-  shutil.copy(FAKE, fake / "claude")
-  (fake / "claude").chmod(0o755)
+  program(fake / "claude", FAKE.read_text(encoding="utf-8"))
   for n, word in enumerate(words, 1):
     (fake / f"word.{n}").write_text(json.dumps(word))
   return await furb.open(tmp_path / "life.jsonl", directory=tmp_path, claude=str(fake / "claude"), skills=False)

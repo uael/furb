@@ -8,6 +8,8 @@ hear by, so no name of them stands in the globals of the engine. Every fact is a
 import ast
 import asyncio
 import atexit
+import contextlib
+import hashlib
 import json
 import os
 import re
@@ -99,6 +101,27 @@ type Kernel = Generator[tuple | set[str] | None, tuple]
 
 WORLD = "world"
 """WORLD is the name that the World of the suite is heard by, and that it says its facts by."""
+
+
+def program(at: Path, text: str) -> Path:
+  """The program of a test at `at`: a hard link to one file for each text, which the temporary folder keeps for each
+  later test. The system examines a new program the first time that it starts it, about 200 ms for a script on an idle
+  macOS and seconds when many tests start new programs at once, and its verdict holds for the file. A script that reads
+  a path of its test finds it beside `$0`, which names the link."""
+  shared = Path(tempfile.gettempdir()) / f"furb-program-{hashlib.sha256(text.encode()).hexdigest()[:32]}"
+  if not shared.exists():
+    # Each process writes a copy of its own, then links it in place: the first link wins, so no test starts a file that
+    # another process still writes.
+    own = shared.with_name(f"{shared.name}-{os.getpid()}")
+    own.write_text(text, encoding="utf-8")
+    own.chmod(0o755)
+    with contextlib.suppress(FileExistsError):
+      os.link(own, shared)
+    own.unlink()
+  fresh = at.with_name(f".{at.name}.new")
+  os.link(shared, fresh)
+  fresh.replace(at)
+  return at
 
 
 def tilded(path: Path | str) -> str:

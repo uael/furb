@@ -3,7 +3,6 @@ from a script, so no test asks a model."""
 
 import json
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -11,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+
+from conftest import program
 
 ROOT = Path(__file__).parents[2]
 EXAMPLES = ROOT / "docs" / "examples" / "python"
@@ -76,8 +77,7 @@ def yard(tmp_path: Path) -> Yard:
   # The life of a test names no session, since a name asks the fake claude out of the order of its words.
   (root / "config").mkdir()
   (root / "config" / "config.json").write_text('{"skills": {"naming": false}}')
-  shutil.copy(FAKE, fake / "claude")
-  (fake / "claude").chmod(0o755)
+  program(fake / "claude", FAKE.read_text(encoding="utf-8"))
   return Yard(at, fake)
 
 

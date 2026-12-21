@@ -12,6 +12,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from conftest import program
+
 ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("reach", ROOT / "script" / "hooks" / "reach.py")
 assert SPEC and SPEC.loader
@@ -67,8 +69,7 @@ def test_each_hook_of_the_tests_starts_at_once_while_the_memory_is_tight(tmp_pat
     "uv": f'echo "uv $*" >> {calls}',
   }
   for name, body in fakes.items():
-    (shim / name).write_text(f"#!/bin/sh\n{body}\n", encoding="utf-8")
-    (shim / name).chmod(0o755)
+    program(shim / name, f"#!/bin/sh\n{body}\n")
   env = {**os.environ, "PATH": f"{shim}{os.pathsep}{os.environ['PATH']}"}
   for name in ("pytest", "cargo-test", "clippy"):
     hook = hooks()[name]

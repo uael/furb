@@ -65,6 +65,9 @@ prove the others. When CI fails on a system you do not have, read its log before
   judge a Python result. `cargo check -p furb` writes the minified engine and links no program.
 - The warm suites of CPython, Monty and Rust run together in less than one minute, and a test fails past its hard limit
   of time. A build of more than 30 minutes is a defect.
+- A test starts each program that it writes through `program` of `tests/common/yard.rs` or of `tests/conftest.py`, a
+  hard link to one file for each text: macOS examines each new program at its first start, about 200 ms for a script on
+  an idle machine and seconds when many tests start new programs at once, and its verdict holds for the file.
 - A test leaves no folder in the cache of furb and no process behind it, and it never takes the focus of the keyboard or
   the mouse.
 
