@@ -5,7 +5,7 @@
 #[cfg(unix)]
 use std::time::Duration;
 use std::{
-  fs,
+  env, fs,
   path::{Path, PathBuf},
   process,
 };
@@ -262,6 +262,38 @@ fn a_process_of_python_imports_the_client_of_the_build_that_hosts_it_in_any_envi
   let mut engine = life(&at);
   let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
   assert_eq!(got.as_ref().as_str(), Some("added milk"));
+}
+
+/// A kit that closes each act `note_add` with the key of `OpenRouter` that its environment gives.
+const KEYED: &str = r#"import json, os, sys
+def say(verb):
+  sys.stdout.write(json.dumps(verb) + "\n")
+  sys.stdout.flush()
+say({"id": 0, "verb": "hello", "protocol": 44, "kind": "skill", "name": "note"})
+say({"id": 1, "verb": "attach", "life": "", "from": 0})
+n = 2
+for line in sys.stdin:
+  fact = json.loads(line).get("event", {}).get("data") or [""]
+  if fact[0] == "note_add":
+    key = os.environ.get("OPENROUTER_API_KEY", "none")
+    say({"id": n, "verb": "close", "life": "", "act": fact[1], "value": json.dumps(key)})
+    n += 1
+"#;
+
+#[test]
+fn a_process_of_a_kit_reads_the_key_of_a_sign_in_as_furb_does() {
+  if env::var("OPENROUTER_API_KEY").is_ok_and(|one| !one.is_empty()) {
+    return;
+  }
+  let (at, folder) = place("keyed");
+  noted(&folder, KEYED);
+  let auth = at.join("config").join("auth");
+  let written = fs::create_dir_all(&auth)
+    .and_then(|()| fs::write(auth.join("openrouter.json"), r#"{"key":"sk-or-kit"}"#));
+  written.unwrap_or_else(|no| panic!("{no}"));
+  let mut engine = life(&at);
+  let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(got.as_ref().as_str(), Some("sk-or-kit"));
 }
 
 /// A kit that says its hello and its attach, and answers each ask of a model of its provider with

@@ -44,6 +44,7 @@ use pyo3::pyfunction;
 
 use serde::Serialize;
 
+use crate::world::login;
 use crate::{
   Ear, Fact, Fault, Hands, Heard, Life, Object, Spoken, Step,
   life::Opening,
@@ -732,15 +733,19 @@ pub struct CodexAuthInfo {
 #[cfg_attr(feature = "python", pyfunction, pyo3(signature = (action = None, config = None)))]
 #[cfg_attr(feature = "typescript", napi)]
 pub fn codex_auth(action: Option<String>, config: Option<String>) -> Result<CodexAuthInfo, Fault> {
-  use crate::world::codex as auth;
+  let codex = || login::Provider::Codex;
   let path = config.map(path::PathBuf::from);
   let status = match action.as_deref().unwrap_or("status") {
-    "status" => auth::status(path.as_deref()),
-    "start" => auth::begin(path.as_deref(), false).map_err(|no| Fault::refused(no.to_string()))?,
-    "refresh" => auth::refresh(path.as_deref()).map_err(|no| Fault::refused(no.to_string()))?,
+    "status" => login::status(codex(), path.as_deref()),
+    "start" => {
+      login::begin(codex(), path.as_deref(), false).map_err(|no| Fault::refused(no.to_string()))?
+    }
+    "refresh" => {
+      login::refresh(codex(), path.as_deref()).map_err(|no| Fault::refused(no.to_string()))?
+    }
     "cancel" => {
-      auth::cancel(path.as_deref());
-      auth::status(path.as_deref())
+      login::cancel(codex(), path.as_deref());
+      login::status(codex(), path.as_deref())
     }
     _ => return Err(Fault::refused("Use status, start, refresh or cancel for codex")),
   };

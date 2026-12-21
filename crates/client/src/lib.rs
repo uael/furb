@@ -58,7 +58,7 @@ pub use picture::{Held, Picture, Shown};
 pub use question::{Form, HOLD};
 pub use running::{BACKGROUND, Control, Live, Running};
 pub use settings::Settings;
-pub use sign_in::SignIn;
+pub use sign_in::{LOGINS, SignIn, provider_named, provider_of};
 pub use talks::Talk;
 pub use thread::{ENDS, Fold, Opened, PAGE, Pending, Place, Thread, rests};
 pub use trail::Trail;

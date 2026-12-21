@@ -1033,6 +1033,14 @@
               "type": "string",
               "const": "sign_in"
             },
+            "provider": {
+              "default": "codex",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/Login"
+                }
+              ]
+            },
             "cwd": {
               "type": [
                 "string",
@@ -1051,16 +1059,24 @@
         },
         {
           "type": "object",
+          "description": "A cancel of the sign-in of a provider that runs on the machine, which refuses the sign-in or\nthe config that asked it. It writes no config.",
           "properties": {
             "verb": {
               "type": "string",
               "const": "cancel_sign_in"
+            },
+            "provider": {
+              "default": "codex",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/Login"
+                }
+              ]
             }
           },
           "required": [
             "verb"
-          ],
-          "description": "A cancel of the sign-in of codex that runs on the machine, which refuses the sign-in or the\nconfig that asked it. It writes no config."
+          ]
         },
         {
           "type": "object",
@@ -1812,6 +1828,21 @@
         "local"
       ],
       "description": "A layer of the configs, from the one that wins least to the one that wins most."
+    },
+    "Login": {
+      "oneOf": [
+        {
+          "type": "string",
+          "const": "codex",
+          "description": "The models of `OpenAI` on a `ChatGPT` plan, with no key. Its sign-in can give a code that\nthe operator enters in the browser of any device."
+        },
+        {
+          "type": "string",
+          "const": "openrouter",
+          "description": "The models of `OpenRouter`, on a key that its sign-in gives. Its page calls back the\nmachine of the daemon alone, so it takes no code."
+        }
+      ],
+      "description": "A provider whose models need a sign-in that its machine keeps for its user, outside each\nproject. A peer that names none asks codex, as each peer did before `openrouter` came."
     },
     "Shown": {
       "type": "object",
@@ -2658,6 +2689,14 @@
             "frame": {
               "type": "string",
               "const": "sign_in"
+            },
+            "provider": {
+              "default": "codex",
+              "allOf": [
+                {
+                  "$ref": "#/definitions/Login"
+                }
+              ]
             },
             "state": {
               "type": "string"
@@ -6753,5 +6792,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 80
+  "x-protocol": 81
 }

@@ -62,6 +62,12 @@ tailnet offers only the code, since the page of the browser calls back the machi
 Codex turns on in the config of the user, and the models of Codex show in the same list for each project. Choose a
 model there. No API key, server, model id or context size is needed.
 
+For OpenRouter, choose `Sign in with a key` under OpenRouter in the same list, or run `/login`. furb opens the page of
+OpenRouter in the browser, and once you approve it there, OpenRouter gives furb a key of your account. The models of
+OpenRouter then show for each project. The page calls back the machine that signs in, so a window on another machine of
+the tailnet does not offer it. A key in `OPENROUTER_API_KEY` wins over the key of the sign-in. The process of a kit gets
+the key of the sign-in in that variable when the environment does not set it, so a kit reads the key as furb does.
+
 `codex` uses the limits of the ChatGPT subscription. `openai` remains the provider for an OpenAI API key.
 Connecting Codex does not change a running model call.
 
@@ -91,7 +97,7 @@ time of its last good fetch, and the error of its last failed one. A running lif
 stand, on `/reload`, with no restart. A scheduled job of the repository makes the bundled catalog again each day, with
 the exact version of pi-ai, and opens a pull request only when the data changes.
 
-furb keeps its sign-in in the user config directory, under `auth`, outside the project. On Unix, the credential
+furb keeps each sign-in in the user config directory, under `auth`, outside the project. On Unix, the credential
 file is readable and writable only by its owner. furb refreshes its own credential when needed. It can read an
 existing Codex access token, but it does not use the Codex refresh token or change the Codex credentials.
 

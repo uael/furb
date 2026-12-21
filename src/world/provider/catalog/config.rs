@@ -8,11 +8,13 @@ use std::{
 
 use indexmap::IndexMap;
 use serde::{Deserialize, de::DeserializeOwned};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::{
-  super::codex, Catalog, Client, Cost, Entry, Error, LOCAL, Limit, Listed, Listing, Modalities,
-  Model, Offer, cache, claude, listed, switched, update::MODELS,
+  super::{codex, login},
+  Catalog, Client, Cost, Entry, Error, LOCAL, Limit, Listed, Listing, Modalities, Model, Offer,
+  cache, claude, listed, switched,
+  update::MODELS,
 };
 use crate::skill;
 
@@ -330,6 +332,30 @@ fn merged(files: impl IntoIterator<Item = PathBuf>) -> Result<IndexMap<String, V
   Ok(entries)
 }
 
+/// The key of each sign-in that furb keeps, as an entry of its provider under each field of the
+/// configs, unless the environment holds a key of that provider or a config names its key.
+fn signed(
+  entries: &mut IndexMap<String, Value>,
+  config: Option<&Path>,
+  defaults: &IndexMap<String, Listed>,
+) {
+  for (name, key) in login::keys(config) {
+    let set = |variable: &String| env::var(variable).is_ok_and(|one| !one.is_empty());
+    if defaults.get(name).is_some_and(|one| one.env.iter().any(set)) {
+      continue;
+    }
+    match entries.get_mut(name) {
+      None | Some(Value::Bool(true)) => {
+        entries.insert(name.to_owned(), json!({ "key": key }));
+      }
+      Some(Value::Object(held)) if !held.contains_key("key") && !held.contains_key("key_env") => {
+        held.insert("key".to_owned(), Value::String(key));
+      }
+      Some(_) => {}
+    }
+  }
+}
+
 fn valid_name(name: &str) -> Result<(), Error> {
   if name.is_empty() || name.contains([':', '/']) || name.chars().any(char::is_whitespace) {
     return Err(Error::ProviderName);
@@ -355,9 +381,10 @@ impl Catalog {
   pub async fn configure(mut self, directory: &Path, config: Option<&Path>) -> Result<Self, Error> {
     let places = skill::Places::here();
     let files = skill::configs(config.unwrap_or(&places.config), directory);
-    let entries = merged(files)?;
+    let mut entries = merged(files)?;
     let cached = cache().map(|at| at.join(MODELS));
     let defaults = listed(cached.as_ref());
+    signed(&mut entries, config, &defaults);
     for (name, form) in entries {
       valid_name(&name)?;
       self.apply(name, form, config, &defaults).await?;

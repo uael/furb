@@ -50,7 +50,7 @@ pub use provider::{
   Advertised, BACKOFF, Backoff, Class, Hosted, Members, Model, Provider, Retries, Retry, Roster,
   Search, Shared, Thinking, Told, Writes,
   catalog::{self, Catalog},
-  claude, codex, images,
+  claude, codex, images, login,
   search::Searches,
 };
 pub(crate) use provider::{Mode, Systems};

@@ -125,6 +125,8 @@ no network.
 | `src/world/provider/pi.rs` | The protocol of pi-ai itself, which the gateway Radius speaks. |
 | `src/world/provider/claude/` | The provider `claude-cli`: the claude command line as a model of rig, its accounts and its models. |
 | `src/world/provider/codex/` | The provider `codex`: the Responses API on a ChatGPT sign-in that furb keeps. |
+| `src/world/provider/login.rs` | The sign-ins that furb keeps for the user of a machine, of Codex and of OpenRouter: their states, their flows in the browser, their callback, and the key that each gives a kit. |
+| `src/world/provider/openrouter.rs` | The key of OpenRouter that a sign-in in the browser gives, by the PKCE flow of OpenRouter. |
 | `src/world/provider/search.rs` | The search of the web, which the provider answers: the native search of each provider that has one. The kit `web` answers the rest. |
 | `src/world/provider/images.rs` | The images that a message names, each kept under the digest of its bytes. |
 | `src/world/provider/watch.rs` | The watch over the word of a reply while its model writes it, which finds the first statement that cannot be python. |

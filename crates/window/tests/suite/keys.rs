@@ -74,10 +74,11 @@ fn the_command_status_says_the_machine_the_project_the_model_and_the_build() {
 }
 
 #[test]
-fn the_command_login_opens_the_sign_in_of_codex() {
+fn the_command_login_opens_the_sign_in_of_each_provider() {
   let (app, _daemon) = opened();
-  ran(&app, "sign in to the models of Codex");
-  shows(&app, "Sign in with ChatGPT");
+  ran(&app, "sign in to the models of a provider");
+  let frame = shows(&app, "Sign in with ChatGPT");
+  assert!(frame.contains("Sign in with a key"), "the sign-in of OpenRouter: {frame}");
 }
 
 #[test]

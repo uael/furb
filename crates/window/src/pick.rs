@@ -14,8 +14,10 @@ use opentui::{
   style::{Color, Span, Style},
 };
 
-use furb_client::{Aim, Client, Control, Link, Matched, Target, Told, ranked};
-use furb_host::protocol::Model as Offered;
+use furb_client::{
+  Aim, Client, Control, LOGINS, Link, Matched, Target, Told, provider_named, provider_of, ranked,
+};
+use furb_host::protocol::{Login, Model as Offered};
 
 use crate::{
   input::named,
@@ -113,10 +115,10 @@ pub(crate) enum Choice {
   Skill(usize),
   /// A kit, by its place among the skills, turned on or off in its view.
   Turn(usize),
-  /// The sign-in of Codex on the machine that the input sends to, in the browser of this computer
-  /// or from any device with a code.
-  SignIn(bool),
-  /// The sign-in of Codex that runs, canceled.
+  /// The sign-in of a provider on the machine that the input sends to, in the browser of this
+  /// computer or, for Codex, from any device with a code.
+  SignIn(Login, bool),
+  /// The sign-in that runs, canceled.
   CancelSignIn,
   /// An address, which opens in the browser.
   Link(String),
@@ -344,7 +346,7 @@ impl Model {
       Pick::Machines => self.machines(),
       Pick::Projects => self.projects(),
       Pick::Models => self.models(),
-      Pick::SignIn => self.sign_in_rows(),
+      Pick::SignIn => self.sign_in_rows(&LOGINS),
       Pick::Efforts => self.efforts(),
       Pick::History => self.sent(),
       Pick::Session => self.session_choices(),
@@ -654,9 +656,12 @@ impl Model {
       }
     };
     let mut entries: Vec<Entry> = offered.into_iter().flatten().map(entry).collect();
-    if !entries.iter().any(|one| one.part == "Codex") {
-      entries.extend(self.sign_in_rows());
-    }
+    let named = |login: &Login| provider_named(provider_of(*login));
+    let unoffered: Vec<Login> = LOGINS
+      .into_iter()
+      .filter(|login| !entries.iter().any(|one| one.part == named(login)))
+      .collect();
+    entries.extend(self.sign_in_rows(&unoffered));
     entries
   }
 
@@ -761,23 +766,36 @@ impl Model {
   /// page, the code to enter there in the hue of the choices when the machine gave one, and its
   /// cancel. The page of a sign-in in the browser calls back the machine that runs it, so another
   /// machine offers only the code.
-  fn sign_in_rows(&self) -> Vec<Entry> {
-    let row = |left: &str, says: &str, choice| Entry {
-      part: "Codex".into(),
+  fn sign_in_rows(&self, logins: &[Login]) -> Vec<Entry> {
+    let row = |login: Login, left: &str, says: &str, choice| Entry {
+      part: provider_named(provider_of(login)).into(),
       left: left.to_owned(),
       says: if says.is_empty() { String::new() } else { format!("  {says}") },
       choice,
       ..Entry::default()
     };
     let Some(signing) = self.client.signing.as_ref() else {
+      let here = self.client.target().machine() == 0;
       // What each sign-in says stands in one column, as what each model holds.
-      let code = row("Sign in with a code ", "from any device", Choice::SignIn(true));
-      if self.client.target().machine() != 0 {
-        return vec![code];
-      }
-      let browser = row("Sign in with ChatGPT", "your ChatGPT plan, no key", Choice::SignIn(false));
-      return vec![browser, code];
+      let offered = |login: &Login| match login {
+        Login::Codex => {
+          let code =
+            row(*login, "Sign in with a code ", "from any device", Choice::SignIn(*login, true));
+          let says = "your ChatGPT plan, no key";
+          let browser =
+            here.then(|| row(*login, "Sign in with ChatGPT", says, Choice::SignIn(*login, false)));
+          browser.into_iter().chain([code]).collect()
+        }
+        Login::OpenRouter => {
+          let says = "a key of your account";
+          let key =
+            here.then(|| row(*login, "Sign in with a key  ", says, Choice::SignIn(*login, false)));
+          key.into_iter().collect::<Vec<_>>()
+        }
+      };
+      return logins.iter().flat_map(offered).collect();
     };
+    let row = |left: &str, says: &str, choice| row(signing.provider, left, says, choice);
     let mut rows = match (&signing.url, &signing.code, signing.state.as_deref()) {
       (Some(url), Some(code), _) => {
         let page = url.split_once("://").map_or(url.as_str(), |(_, page)| page);
@@ -791,7 +809,7 @@ impl Model {
       (Some(url), None, _) => {
         vec![row("Open the sign-in page again", "sign in there", Choice::Link(url.clone()))]
       }
-      (None, _, Some("connecting")) => vec![row("Connecting to ChatGPT", "", Choice::None)],
+      (None, _, Some("connecting")) => vec![row("Connecting", "", Choice::None)],
       (None, ..) => vec![row("Starting the sign-in", "", Choice::None)],
     };
     rows.push(row("Cancel the sign-in", "keep the models as they are", Choice::CancelSignIn));
@@ -867,8 +885,8 @@ impl Model {
         self.client.turn_skill(place);
         self.opened_skill(place);
       }
-      Choice::SignIn(device) => {
-        self.client.sign_in(device);
+      Choice::SignIn(login, device) => {
+        self.client.sign_in(login, device);
         self.sign_in_shown(of);
       }
       Choice::CancelSignIn => {
@@ -928,22 +946,26 @@ impl Model {
     }
   }
 
-  /// The sign-in of Codex, as the command login opens it: the models at its rows while the machine
-  /// offers no model of Codex, else its rows alone.
+  /// The sign-in of each provider, as the command login opens it: its rows alone, so the operator
+  /// can sign in again to a provider whose models the list holds. The list of the models offers
+  /// the rows of each provider that it holds no model of.
   pub(crate) fn login(&mut self) {
-    let offered = self.client.machines.get(self.client.target().machine());
-    let mut models = offered.and_then(|told| told.models.as_ref()).into_iter().flatten();
-    let codex = models.any(|one| one.name.starts_with("codex:"));
-    self.sign_in_shown(if codex { Pick::SignIn } else { Pick::Models });
+    self.sign_in_shown(Pick::SignIn);
   }
 
-  /// The part open again on the rows of the sign-in of Codex, which change as it goes, so no
-  /// filter hides them, with its first row chosen: the page of the sign-in once the machine gives
-  /// it, and never its cancel, which an enter would take.
+  /// The part open again on the rows of the sign-in, which change as it goes, so no filter hides
+  /// them, with its first row chosen: the page of the sign-in once the machine gives it, and never
+  /// its cancel, which an enter would take.
   fn sign_in_shown(&mut self, of: Pick) {
     self.picker =
       Some(Picker { of, filter: String::new(), at: 0, effort: None, tab: String::new() });
-    let at = self.entries().iter().position(|one| one.part == "Codex").unwrap_or_default();
+    let entries = self.entries();
+    let running = self.client.signing.as_ref().map(|one| provider_named(provider_of(one.provider)));
+    let at = entries
+      .iter()
+      .position(|one| matches!(one.choice, Choice::SignIn(..) | Choice::Link(_)))
+      .or_else(|| entries.iter().position(|one| running.is_some_and(|name| one.part == name)))
+      .unwrap_or_default();
     self.picker = Some(Picker { of, filter: String::new(), at, effort: None, tab: String::new() });
   }
 
@@ -1316,17 +1338,6 @@ fn place(card: &Card) -> String {
 }
 
 /// The name of a provider as a head of the models says it.
-fn provider_named(provider: &str) -> &'static str {
-  match provider {
-    "claude-cli" => "Claude",
-    "codex" => "Codex",
-    "anthropic" => "Anthropic",
-    "openai" => "OpenAI",
-    "local" => "Local",
-    _ => "Other",
-  }
-}
-
 /// The name of a record with no name: its file, with no extension.
 fn stem(life: &str) -> String {
   let name = life.rsplit(['/', '\\']).next().unwrap_or(life);

@@ -13,7 +13,7 @@ use crate::{
   yard,
 };
 
-use std::net::TcpListener;
+use std::net::{TcpListener, TcpStream};
 use yard::Yard;
 
 use std::{
@@ -45,9 +45,9 @@ use furb_host::{
   TransportError,
   access::{Access, Ports, Roles},
   protocol::{
-    Answer, Axis, Card, Config, Dispose, Draft, Effect, Frame, Gesture, Hello, Kind, Listed, Mount,
-    Node, PROTOCOL, Present, Project, Request, Role, Shape, Slot, Tree, Verb, ViewEffect,
-    ViewEvent,
+    Answer, Axis, Card, Config, Dispose, Draft, Effect, Frame, Gesture, Hello, Kind, Listed, Login,
+    Model, Mount, Node, PROTOCOL, Present, Project, Request, Role, Shape, Slot, Tree, Verb,
+    ViewEffect, ViewEvent,
   },
   run,
   transport::{Accepted, Dialer, Identity, Local, LocalApi, Tailscale, Who},
@@ -3029,7 +3029,7 @@ async fn a_sign_in_of_codex_that_the_operator_cancels_is_pushed_and_refuses_its_
   let id = signing(&mut window).await;
   let Frame::SignIn { url, .. } = window.until(signed_in("waiting")).await else { unreachable!() };
   assert!(url.is_some_and(|one| one.starts_with("https://")), "the frame holds the address");
-  let cancel = Verb::CancelSignIn;
+  let cancel = Verb::CancelSignIn { provider: Login::Codex };
   assert_eq!(window.ask(cancel).await, Ok(Answer::Done));
   window.until(signed_in("canceled")).await;
   let answer =
@@ -3077,7 +3077,92 @@ async fn refused_alone() {
   let Frame::SignIn { url, .. } = window.until(signed_in("waiting")).await else { unreachable!() };
   let issuer = env::var("FURB_OPENAI_URL").unwrap();
   assert!(url.is_some_and(|one| one.starts_with(&issuer)), "a new sign-in waits in the browser");
-  assert_eq!(window.ask(Verb::CancelSignIn).await, Ok(Answer::Done));
+  assert_eq!(window.ask(Verb::CancelSignIn { provider: Login::Codex }).await, Ok(Answer::Done));
+}
+
+#[test]
+fn a_sign_in_of_openrouter_keeps_the_key_of_its_page_and_each_project_offers_its_models() {
+  // The host that stands in for `OpenRouter` gives a key for the code `granted` alone.
+  let issuer = TcpListener::bind(("127.0.0.1", 0)).unwrap();
+  let url = format!("http://{}", issuer.local_addr().unwrap());
+  thread::spawn(move || {
+    for mut stream in issuer.incoming().flatten() {
+      let asked = requested(&mut stream);
+      let granted =
+        asked.starts_with("POST /api/v1/auth/keys") && asked.contains(r#""code":"granted""#);
+      let (status, body) =
+        if granted { ("200 OK", r#"{"key":"sk-or-test"}"#) } else { ("400 Bad Request", "") };
+      let answer = format!(
+        "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
+        body.len()
+      );
+      stream.write_all(answer.as_bytes()).ok();
+    }
+  });
+  apart::run(&["daemon::openrouter_alone"], &[("FURB_OPENROUTER_URL", &url)]);
+}
+
+/// The head and the body of a request, read until its body holds its content length.
+fn requested(stream: &mut TcpStream) -> String {
+  let mut bytes = Vec::new();
+  let mut read = [0; 4096];
+  loop {
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    if let Some((head, body)) = text.split_once("\r\n\r\n") {
+      let length = head
+        .lines()
+        .find_map(|line| line.to_lowercase().strip_prefix("content-length: ")?.parse().ok());
+      if body.len() >= length.unwrap_or(0) {
+        return text;
+      }
+    }
+    match stream.read(&mut read) {
+      Ok(0) | Err(_) => return text,
+      Ok(count) => bytes.extend(read.iter().take(count)),
+    }
+  }
+}
+
+#[tokio::test]
+#[ignore = "a child of the suite runs it alone, with the host that stands in for OpenRouter"]
+async fn openrouter_alone() {
+  if !apart::alone("daemon::openrouter_alone") {
+    return;
+  }
+  let at = place();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let mut window = Window::dialed(&local).await;
+  let models = Verb::Models { cwd: None, config: None, claude: None };
+  let offers = |models: &[Model]| models.iter().any(|one| one.name.starts_with("openrouter:"));
+  let Ok(Answer::Models(before)) = window.ask(models.clone()).await else { panic!("no models") };
+  assert!(!offers(&before), "no model of OpenRouter before the sign-in");
+  let id = window.next;
+  window.next += 1;
+  let verb = Verb::SignIn { provider: Login::OpenRouter, cwd: None, device: false };
+  window.lines.send(serde_json::to_string(&Request { id, verb }).unwrap()).await.unwrap();
+  let Frame::SignIn { provider, url, .. } = window.until(signed_in("waiting")).await else {
+    unreachable!()
+  };
+  assert_eq!(provider, Login::OpenRouter);
+  let page = url.unwrap();
+  let issuer = env::var("FURB_OPENROUTER_URL").unwrap();
+  assert!(page.starts_with(&format!("{issuer}/auth?")), "the page of the stand-in: {page}");
+  // The browser calls back the port of furb with the code that the page of `OpenRouter` gives.
+  let (_, back) = page.split_once("callback_url=").unwrap();
+  let back = back.split('&').next().unwrap().replace("%3A", ":").replace("%2F", "/");
+  let (place, path) = back.trim_start_matches("http://").split_once('/').unwrap();
+  let mut browser = TcpStream::connect(place).unwrap();
+  write!(browser, "GET /{path}?code=granted HTTP/1.1\r\nhost: {place}\r\n\r\n").unwrap();
+  let answered =
+    window.until(move |frame| matches!(frame, Frame::Reply { id: got, .. } if *got == id)).await;
+  let Frame::Reply { answer: Answer::Models(offered), .. } = answered else {
+    panic!("{answered:?}")
+  };
+  assert!(offers(&offered), "the answer gives the models of OpenRouter");
+  let held = fs::read_to_string(at.join("config").join("auth").join("openrouter.json")).unwrap();
+  assert_eq!(serde_json::from_str::<Value>(&held).unwrap()["key"], json!("sk-or-test"));
+  let Ok(Answer::Models(after)) = window.ask(models).await else { panic!("no models") };
+  assert!(offers(&after), "the catalog offers the models of the key");
 }
 
 /// A folder of configs whose credential of codex serves and whose list of the models of its
@@ -3109,7 +3194,7 @@ async fn a_sign_in_of_the_machine_turns_codex_on_for_its_user_and_each_project_o
     other => panic!("no models: {other:?}"),
   };
   assert!(!codex(window.ask(models.clone()).await), "codex is off before the sign-in");
-  let sign_in = Verb::SignIn { cwd: None, device: false };
+  let sign_in = Verb::SignIn { provider: Login::Codex, cwd: None, device: false };
   assert!(codex(window.ask(sign_in).await), "the answer gives the models of the account");
   window.until(signed_in("connected")).await;
   let user = fs::read_to_string(at.join("config").join("config.json")).unwrap();
@@ -3127,7 +3212,8 @@ async fn a_sign_in_turns_codex_on_again_in_the_project_that_turned_it_off() {
   fs::write(at.join(".furb").join("config.json"), off).unwrap();
   let (local, _daemon) = started(&at, GRACE).await;
   let mut window = Window::dialed(&local).await;
-  let sign_in = Verb::SignIn { cwd: Some(at.display().to_string()), device: false };
+  let sign_in =
+    Verb::SignIn { provider: Login::Codex, cwd: Some(at.display().to_string()), device: false };
   let Ok(Answer::Models(models)) = window.ask(sign_in).await else { panic!("no models") };
   assert!(models.iter().any(|one| one.name == "codex:gpt-test"), "the project offers codex");
   let project = fs::read_to_string(at.join(".furb").join("config.json")).unwrap();

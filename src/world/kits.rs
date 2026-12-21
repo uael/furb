@@ -52,6 +52,7 @@ use tokio::{
   time::{Duration, timeout},
 };
 
+use super::login;
 use super::{
   Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted, skills::Kit, spawn,
 };
@@ -317,14 +318,13 @@ impl Kits {
   fn started(life: &str, places: &Places, co: &mut Co<Worked>, played: &Played) -> Running {
     let Played { name, kit, .. } = played;
     let program = kit.as_ref().map(|one| one.program.clone()).unwrap_or_default();
-    let python = program.extension().is_some_and(|one| one == "py");
-    let client = python.then(|| skill::client(places)).flatten();
+    let places = places.clone();
     let (stdin, lines) = mpsc::unbounded_channel();
     let (stop, stopped) = oneshot::channel();
     let (life, name, stopped) = (life.to_owned(), name.clone(), stopped.shared());
     let ending = stopped.clone();
     let work = stream::once(async move {
-      match spawned(Some(&life), &name, &program, client)
+      match spawned(Some(&life), &name, &program, &places)
         .await
         .and_then(|child| Ok((runtime().map_err(Unborn::Start)?, child)))
       {
@@ -546,14 +546,18 @@ fn attached(line: &str) -> bool {
 /// stdout, which carry the frames: a module of Python whose header
 /// names what it needs, as PEP 723 says, runs on [`uv`], which makes that environment; another
 /// module of Python on [`python`]; a module of TypeScript or of JavaScript on bun; any other
-/// program as it stands. A module of Python finds the client of this build, the folder given,
-/// first on its [`PYTHONPATH`], so it imports `furb.skill` whatever environment runs it.
+/// program as it stands. A module of Python finds the client of this build first on its
+/// [`PYTHONPATH`], so it imports `furb.skill` whatever environment runs it. The process reads the
+/// key of each sign-in that furb keeps under the variable of its provider, unless the life holds
+/// one, so a kit reads a key as furb does.
 pub(crate) async fn spawned(
   life: Option<&str>,
   name: &str,
   program: &Path,
-  client: Option<PathBuf>,
+  places: &Places,
 ) -> Result<(Child, Group), Unstarted> {
+  let scripted = program.extension().is_some_and(|one| one == "py");
+  let client = scripted.then(|| skill::client(places)).flatten();
   let runner: Option<(PathBuf, &[&str])> = match program.extension().and_then(OsStr::to_str) {
     Some(one) if SCRIPTS.contains(&one) => Some((PathBuf::from("bun"), &[])),
     Some("py") if headed(program) => Some((uv().await?, &["run", "--quiet", "--script"])),
@@ -573,6 +577,9 @@ pub(crate) async fn spawned(
     .kill_on_drop(true);
   if let Some(life) = life {
     command.env(LIFE, life);
+  }
+  for (variable, key) in login::variables(Some(&places.config)) {
+    command.env(variable, key);
   }
   Ok(spawn(&mut command)?)
 }

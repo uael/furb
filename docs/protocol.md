@@ -197,8 +197,8 @@ daemon answers requests in any order.
 | `close` | `life`, `act`, `value` (a value as the record writes it) | write |
 | `names` | `life`, `on` | read |
 | `roster` | `life`, `roster` (names of models) | write |
-| `sign_in` | `cwd`, `device` | write |
-| `cancel_sign_in` | | write |
+| `sign_in` | `provider` (`codex` when unsaid, or `openrouter`), `cwd`, `device` | write |
+| `cancel_sign_in` | `provider` | write |
 | `config` | `life`, `config`: `{"action": "get"}`, `{"action": "set", "key", "value", "layer"}` | read for get, else write |
 | `picture` | `life`, `source`: the uri `furb-image://…` of an image of the gallery of the life, or the absolute path of an image file. It answers `{media, data}`, the media type and the bytes in base64, and refuses what is no image | read |
 | `image` | `life`, `name`, `data` (the bytes of a PNG, a JPEG, a GIF or a WebP, in base64): the life keeps it beside its record and answers the text `![name](furb-image://…)` by which a message names it | write |
@@ -249,14 +249,16 @@ daemon answers requests in any order.
   set comes when the sign-in ends: the act of the stand when it connects, and a refusal when the operator cancels it
   or it fails. A set to `false` cancels a sign-in that runs. A window keeps no state of the sign-in beside these
   frames and asks for none.
-- `sign_in` signs the user of the machine in to codex, with no life, so a window signs in before its first session.
-  The daemon pushes the frame `sign_in` as for a set of the config. A sign-in from a `device` gives in the frame the page
-  of `OpenAI` where the operator enters the `code` in the browser of any device; else the page of the sign-in calls
-  back port 1455 of the machine of the daemon, so a window on another machine asks a sign-in from a device. Once it connects,
-  the user config turns codex on, checked against the catalog of the folder `cwd`, and each life of the daemon
-  stands again, so each project offers the models of the account. The answer comes when the sign-in ends: the
-  `models` that the catalog of `cwd` offers then, as `models` gives them, or a refusal when the operator cancels it or
-  it fails. `cancel_sign_in` cancels the sign-in that runs on the machine
+- `sign_in` signs the user of the machine in to the models of a `provider`, with no life, so a window signs in before
+  its first session. The daemon pushes the frame `sign_in` as for a set of the config, with its `provider`. A sign-in
+  of codex from a `device` gives in the frame the page of `OpenAI` where the operator enters the `code` in the browser
+  of any device; else the page of the sign-in calls back port 1455 of the machine of the daemon, so a window on another
+  machine asks a sign-in from a device. A sign-in of `openrouter` takes no `device`: its page calls back a free port of
+  the machine of the daemon, and the key that it gives stays in the folder `auth` of the user config. Once a sign-in of
+  codex connects, the user config turns codex on, checked against the catalog of the folder `cwd`. Once a sign-in
+  connects, each life of the daemon stands again, so each project offers the models of the account. The answer comes
+  when the sign-in ends: the `models` that the catalog of `cwd` offers then, as `models` gives them, or a refusal when
+  the operator cancels it or it fails. `cancel_sign_in` cancels the sign-in of its `provider` that runs on the machine
   and writes no config, so the verb that asked it is refused.
 - `list` gives each record of the machine as `lives`: each record of the sessions of each project that
   `workspaces.json` in the folder `config` names, the config folder of the daemon when the peer names none, in the

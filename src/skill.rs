@@ -833,9 +833,7 @@ pub struct Running {
 /// Error: the runner or the program does not start, which the fault says.
 pub async fn opened(part: &Part, places: &Places) -> Result<Running, Fault> {
   let Part { name, program } = part;
-  let python = program.extension().is_some_and(|one| one == "py");
-  let client = python.then(|| client(places)).flatten();
-  let started = kits::spawned(None, name, program, client).await;
+  let started = kits::spawned(None, name, program, places).await;
   let (child, group) = started.map_err(|no| {
     Fault::refused(format!("The window part {} of the kit {name} {no}", program.display()))
   })?;

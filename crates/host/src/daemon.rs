@@ -52,11 +52,11 @@ use furb::{
   wire::parsed,
   world::{
     self, Members, Roster, catalog,
-    codex::{self, SignIn},
     config::{Change, Layers},
+    login::{self, Provider, SignIn},
   },
 };
-use furb_wire::Layer;
+use furb_wire::{Layer, protocol::Login};
 use futures::{FutureExt, SinkExt, Stream, StreamExt, future};
 use ignore::WalkBuilder;
 use serde_json::Value;
@@ -1073,24 +1073,26 @@ async fn signed(
     return Ok(());
   }
   match change.value {
-    Some(Value::Bool(false)) => codex::cancel(config),
-    Some(Value::Bool(true)) => return signing(config, outbox, false).await,
+    Some(Value::Bool(false)) => login::cancel(Provider::Codex, config),
+    Some(Value::Bool(true)) => return signing(config, outbox, Login::Codex, false).await,
     _ => {}
   }
   Ok(())
 }
 
-/// The sign-in of codex of the user of the machine that a peer asked, answered once it ends: once
-/// it connects, the config that gives the key of codex, else the user config, turns codex on,
-/// checked against the catalog of the folder of an opening, each life stands again, so each
-/// project offers its models, and the answer gives the models that the catalog of the opening
-/// offers now.
+/// The sign-in of a provider of the user of the machine that a peer asked, answered once it ends:
+/// once it connects, each life stands again, so each project offers its models, and the answer
+/// gives the models that the catalog of the opening offers now. A sign-in of codex also turns codex
+/// on in the config that gives its key, else in the user config, checked against the catalog of the
+/// folder of the opening, since codex serves no project that turns it off. A key of `OpenRouter`
+/// turns its provider on by itself.
 #[expect(
   clippy::too_many_arguments,
-  reason = "the sign-in takes the opening whose catalog it checks, the kind of sign-in, the outbox that tells its steps, the asks of the daemon that stand each life again, and the reply"
+  reason = "the sign-in takes the opening whose catalog it checks, its provider, the kind of sign-in, the outbox that tells its steps, the asks of the daemon that stand each life again, and the reply"
 )]
 async fn signed_in(
   opening: Opening,
+  asked: Login,
   device: bool,
   outbox: Outbox,
   asks: mpsc::WeakUnboundedSender<Asked>,
@@ -1098,15 +1100,17 @@ async fn signed_in(
 ) {
   let answer = async {
     let config = opening.config.clone().map(PathBuf::from);
-    signing(config.as_deref(), &outbox, device).await?;
-    let key = vec!["providers".to_owned(), "codex".to_owned()];
-    let layers = Layers::new(changes::homed(&opening.directory), config);
-    let refused = |no: world::config::Error| ProtocolError::Refused { why: no.to_string() };
-    // A project that turned codex off turns it on again, since its layer wins over the user.
-    let given = layers.get().map_err(refused)?.into_iter().find(|one| one.key == key);
-    let layer = given.and_then(|one| one.layer).unwrap_or(Layer::User);
-    let change = Change { key, value: Some(Value::Bool(true)), layer: Some(layer) };
-    layers.set(change).await.map_err(refused)?;
+    signing(config.as_deref(), &outbox, asked, device).await?;
+    if asked == Login::Codex {
+      let key = vec!["providers".to_owned(), "codex".to_owned()];
+      let layers = Layers::new(changes::homed(&opening.directory), config);
+      let refused = |no: world::config::Error| ProtocolError::Refused { why: no.to_string() };
+      // A project that turned codex off turns it on again, since its layer wins over the user.
+      let given = layers.get().map_err(refused)?.into_iter().find(|one| one.key == key);
+      let layer = given.and_then(|one| one.layer).unwrap_or(Layer::User);
+      let change = Change { key, value: Some(Value::Bool(true)), layer: Some(layer) };
+      layers.set(change).await.map_err(refused)?;
+    }
     if let Some(asks) = asks.upgrade() {
       asks.send(Asked::Restand).ok();
     }
@@ -1115,17 +1119,19 @@ async fn signed_in(
   reply.send(answer.await).ok();
 }
 
-/// A sign-in of codex, started unless one runs or the account is connected, from a device when
-/// the person is not at this machine, told to the window from the state that it shows now until
-/// the state ends it.
+/// A sign-in of a provider, started unless one runs or the account is connected, from a device
+/// when the person is not at this machine, told to the window from the state that it shows now
+/// until the state ends it.
 async fn signing(
   config: Option<&Path>,
   outbox: &Outbox,
+  asked: Login,
   device: bool,
 ) -> Result<(), ProtocolError> {
   let refused = |why: &str| ProtocolError::Refused { why: why.to_owned() };
   let told = |state: &SignIn| {
     let frame = Frame::SignIn {
+      provider: asked,
       state: state.state().to_owned(),
       url: state.url().map(str::to_owned),
       code: state.code().map(str::to_owned),
@@ -1133,17 +1139,17 @@ async fn signing(
     };
     outbox.send(frame).ok();
   };
-  let mut states = codex::subscribe(config);
+  let mut states = login::subscribe(provider(asked), config);
   // A start that fails publishes its failure in the watch, which the loop below reads.
-  codex::refresh(config)
+  login::refresh(provider(asked), config)
     .and_then(|state| match state {
       SignIn::Disconnected | SignIn::NeedsLogin(_) | SignIn::Failed(_) | SignIn::Canceled => {
-        codex::begin(config, device)
+        login::begin(provider(asked), config, device)
       }
       running => Ok(running),
     })
     .ok();
-  // A held credential that `OpenAI` refuses asks for a new sign-in, which starts at once, once.
+  // A held credential that its provider refuses asks for a new sign-in, which starts at once, once.
   let mut paged = false;
   loop {
     let state = states.borrow_and_update().clone();
@@ -1156,12 +1162,20 @@ async fn signing(
       }
       SignIn::NeedsLogin(_) if !paged => {
         paged = true;
-        codex::begin(config, device).ok();
+        login::begin(provider(asked), config, device).ok();
       }
-      SignIn::Canceled => return Err(refused("the sign-in of codex was canceled")),
+      SignIn::Canceled => return Err(refused("the sign-in was canceled")),
       SignIn::NeedsLogin(why) | SignIn::Failed(why) => return Err(refused(&why)),
-      SignIn::Disconnected => return Err(refused("the sign-in of codex ended with no account")),
+      SignIn::Disconnected => return Err(refused("the sign-in ended with no account")),
     }
+  }
+}
+
+/// The provider of the World that a sign-in of the wire names.
+fn provider(asked: Login) -> Provider {
+  match asked {
+    Login::Codex => Provider::Codex,
+    Login::OpenRouter => Provider::OpenRouter,
   }
 }
 
@@ -1333,13 +1347,14 @@ impl Lives {
         let wrote = |one: &Answerer| one.wrote(outbox, ask, &text, &thinking);
         self.answerer(&life).and_then(wrote).map(|()| Answer::Done)
       }
-      Verb::SignIn { cwd, device } => {
+      Verb::SignIn { provider: asked, cwd, device } => {
         let opening = self.offering(cwd, None, None);
-        tokio::spawn(signed_in(opening, device, outbox.clone(), self.asks.clone(), reply));
+        let asks = self.asks.clone();
+        tokio::spawn(signed_in(opening, asked, device, outbox.clone(), asks, reply));
         return;
       }
-      Verb::CancelSignIn => {
-        codex::cancel(self.settings.opening.config.as_deref().map(Path::new));
+      Verb::CancelSignIn { provider: asked } => {
+        login::cancel(provider(asked), self.settings.opening.config.as_deref().map(Path::new));
         Ok(Answer::Done)
       }
       Verb::ViewMount(mount) => self.mount(mount, &peer, outbox),

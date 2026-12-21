@@ -232,11 +232,13 @@ export type Request1 =
     }
   | {
       verb: "sign_in";
+      provider?: Login & string;
       cwd?: string | null;
       device?: boolean;
     }
   | {
       verb: "cancel_sign_in";
+      provider?: Login & string;
     }
   | {
       verb: "seen";
@@ -399,6 +401,11 @@ export type Config =
  * A layer of the configs, from the one that wins least to the one that wins most.
  */
 export type Layer = "user" | "project" | "local";
+/**
+ * A provider whose models need a sign-in that its machine keeps for its user, outside each
+ * project. A peer that names none asks codex, as each peer did before `openrouter` came.
+ */
+export type Login = "codex" | "openrouter";
 /**
  * Where a window shows a view. The dock follows the chain that it names, and the row, the detail
  * and the mark follow the chain of the act that they name. The sidebar, the footer, a screen and
@@ -604,6 +611,7 @@ export type Frame =
     }
   | {
       frame: "sign_in";
+      provider?: Login & string;
       state: string;
       url?: string | null;
       code?: string | null;
@@ -1930,4 +1938,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 80;
+export const PROTOCOL = 81;

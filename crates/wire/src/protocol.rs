@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 80;
+pub const PROTOCOL: u32 = 81;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -398,13 +398,18 @@ pub enum Verb {
   /// asks a sign-in from a device.
   SignIn {
     #[serde(default)]
+    provider: Login,
+    #[serde(default)]
     cwd: Option<String>,
     #[serde(default)]
     device: bool,
   },
-  /// A cancel of the sign-in of codex that runs on the machine, which refuses the sign-in or the
-  /// config that asked it. It writes no config.
-  CancelSignIn,
+  /// A cancel of the sign-in of a provider that runs on the machine, which refuses the sign-in or
+  /// the config that asked it. It writes no config.
+  CancelSignIn {
+    #[serde(default)]
+    provider: Login,
+  },
   /// The fact that the operator read a chain or a thread up to now, which each window and each
   /// later life reads in the record.
   Seen {
@@ -615,7 +620,7 @@ impl Verb {
       | Self::Projects { .. }
       | Self::Models { .. }
       | Self::SignIn { .. }
-      | Self::CancelSignIn
+      | Self::CancelSignIn { .. }
       | Self::Files { .. }
       | Self::Changes { .. }
       | Self::Cards
@@ -701,6 +706,21 @@ pub enum Config {
 
 pub use crate::config::Layer;
 
+/// A provider whose models need a sign-in that its machine keeps for its user, outside each
+/// project. A peer that names none asks codex, as each peer did before `openrouter` came.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Login {
+  /// The models of `OpenAI` on a `ChatGPT` plan, with no key. Its sign-in can give a code that
+  /// the operator enters in the browser of any device.
+  #[default]
+  Codex,
+  /// The models of `OpenRouter`, on a key that its sign-in gives. Its page calls back the
+  /// machine of the daemon alone, so it takes no code.
+  #[serde(rename = "openrouter")]
+  OpenRouter,
+}
+
 /// What the daemon says to a peer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "frame", rename_all = "snake_case")]
@@ -758,6 +778,8 @@ pub enum Frame {
   /// code to enter there for a sign-in from a device, and what to tell the operator when it needs
   /// him or failed.
   SignIn {
+    #[serde(default)]
+    provider: Login,
     state: String,
     url: Option<String>,
     #[serde(default)]

@@ -248,7 +248,7 @@ const INPUT: &[Bound] = &[
     &[&[alt(KeyCode::Char('e'))]],
   ),
   bound(Does::Status, "what the input runs on", Some("status"), &[&[LEADER, ctrl('w')]]),
-  bound(Does::Login, "sign in to the models of Codex", Some("login"), &[&[LEADER, ctrl('l')]]),
+  bound(Does::Login, "sign in to the models of a provider", Some("login"), &[&[LEADER, ctrl('l')]]),
   bound(Does::Delete, "move a session to the trash", Some("delete"), &[&[LEADER, ctrl('t')]]),
   bound(Does::Views, "reach the views of the session with the keys", Some("view"), &[&led('v')]),
   bound(Does::Python, "a word of Python, and back to a message", Some("python"), &[&led('y')]),

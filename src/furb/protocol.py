@@ -510,33 +510,6 @@ class Request43(TypedDict):
   data: str
 
 
-class Request44(TypedDict):
-  """
-  The sign-in of codex of the user of the machine, which the daemon answers once it ends: its
-  state is pushed at each change, and once it connects the user config turns codex on, checked
-  against the catalog of the folder `cwd`, each life stands again, so each project offers its
-  models, and the answer gives the models that the catalog of `cwd` offers then. A sign-in from
-  a `device` gives a code that the operator enters on a page in the browser of any device; else
-  the page of the sign-in calls back the machine of the daemon, so a window on another machine
-  asks a sign-in from a device.
-  """
-
-  id: int
-  verb: Literal["sign_in"]
-  cwd: NotRequired[str | None]
-  device: NotRequired[bool]
-
-
-class Request45(TypedDict):
-  """
-  A cancel of the sign-in of codex that runs on the machine, which refuses the sign-in or the
-  config that asked it. It writes no config.
-  """
-
-  id: int
-  verb: Literal["cancel_sign_in"]
-
-
 class Request46(TypedDict):
   """
   The fact that the operator read a chain or a thread up to now, which each window and each
@@ -805,6 +778,13 @@ class Config1(TypedDict):
 type Layer = Literal["user", "project", "local"]
 """
 A layer of the configs, from the one that wins least to the one that wins most.
+"""
+
+
+type Login = Literal["codex", "openrouter"]
+"""
+A provider whose models need a sign-in that its machine keeps for its user, outside each
+project. A peer that names none asks codex, as each peer did before `openrouter` came.
 """
 
 
@@ -1102,6 +1082,7 @@ class Frame11(TypedDict):
   """
 
   frame: Literal["sign_in"]
+  provider: NotRequired[Login]
   state: str
   url: NotRequired[str | None]
   code: NotRequired[str | None]
@@ -2305,6 +2286,35 @@ class Request19(TypedDict):
   draft: NotRequired[Draft | None]
 
 
+class Request44(TypedDict):
+  """
+  The sign-in of codex of the user of the machine, which the daemon answers once it ends: its
+  state is pushed at each change, and once it connects the user config turns codex on, checked
+  against the catalog of the folder `cwd`, each life stands again, so each project offers its
+  models, and the answer gives the models that the catalog of `cwd` offers then. A sign-in from
+  a `device` gives a code that the operator enters on a page in the browser of any device; else
+  the page of the sign-in calls back the machine of the daemon, so a window on another machine
+  asks a sign-in from a device.
+  """
+
+  id: int
+  verb: Literal["sign_in"]
+  provider: NotRequired[Login]
+  cwd: NotRequired[str | None]
+  device: NotRequired[bool]
+
+
+class Request45(TypedDict):
+  """
+  A cancel of the sign-in of a provider that runs on the machine, which refuses the sign-in or
+  the config that asked it. It writes no config.
+  """
+
+  id: int
+  verb: Literal["cancel_sign_in"]
+  provider: NotRequired[Login]
+
+
 class Request55(TypedDict):
   """
   The ladder of a chain, now or as it stood just after a moment: the steps that show and the
@@ -3496,4 +3506,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 80
+PROTOCOL = 81

@@ -16,7 +16,8 @@ use super::clients::{Amend, Amended};
 
 mod auth;
 
-pub use auth::{AuthError, NAME, SignIn, begin, cancel, refresh, status, subscribe};
+pub use auth::NAME;
+pub(super) use auth::{begin, refresh, settled};
 
 #[derive(Clone)]
 pub(super) struct Codex {
@@ -139,7 +140,7 @@ pub(super) fn offered(
   if settings.model_context_window == Some(0) {
     return Err(catalog::Error::CodexWindow);
   }
-  let directory = auth::directory(config);
+  let directory = super::login::directory(config);
   Ok(
     auth::models(config)
       .into_iter()

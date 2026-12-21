@@ -16,7 +16,7 @@ use std::{
 use base64::{Engine as _, engine::general_purpose::URL_SAFE_NO_PAD};
 use furb::{
   life::Opening,
-  world::codex::{self, SignIn},
+  world::login::{self, Provider, SignIn},
 };
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -121,7 +121,7 @@ fn models() -> String {
 /// Each state of the sign-in of a folder that a subscriber sees from now, until one that no
 /// sign-in runs toward, which comes within ten seconds.
 fn settled(config: &Path) -> Vec<SignIn> {
-  let mut seen = codex::subscribe(Some(config));
+  let mut seen = login::subscribe(Provider::Codex, Some(config));
   let mut states = vec![seen.borrow_and_update().clone()];
   let start = Instant::now();
   loop {
@@ -185,7 +185,7 @@ fn an_account_offers_its_models_with_their_window_and_efforts_once_a_config_turn
     project(&at, &json!({"model_context_window": 1_000_000}));
     let wider = offered("codex:account-model").map(|one| one.0);
     assert_eq!(wider, Some(828_400), "a window of the config under the most of the account");
-    assert_eq!(codex::status(Some(&config(&at))), SignIn::Connected);
+    assert_eq!(login::status(Provider::Codex, Some(&config(&at))), SignIn::Connected);
     return;
   }
   let at = signed("codex-offered", u64::MAX / 2, ACCOUNT, &json!(false));
@@ -197,7 +197,7 @@ fn a_list_of_the_models_of_another_account_is_not_offered_and_the_sign_in_reads_
   if let Some(at) = child() {
     let catalog = opened(&at).catalog().expect("the catalog");
     assert!(catalog.find("codex:account-model").unwrap().is_none());
-    assert_eq!(codex::status(Some(&config(&at))), SignIn::Disconnected);
+    assert_eq!(login::status(Provider::Codex, Some(&config(&at))), SignIn::Disconnected);
     return;
   }
   let at = signed("codex-another", u64::MAX / 2, "previous", &json!(true));
@@ -226,14 +226,21 @@ fn a_sign_in_from_a_device_shows_its_code_asks_its_end_until_the_person_entered_
  {
   if let Some(at) = child() {
     let folder = config(&at);
-    assert_eq!(codex::begin(Some(&folder), true).expect("the sign-in starts"), SignIn::Connecting);
+    assert_eq!(
+      login::begin(Provider::Codex, Some(&folder), true).expect("the sign-in starts"),
+      SignIn::Connecting
+    );
     let states = settled(&folder);
     let page = format!("{}/codex/device", stand_in());
     let waiting = SignIn::Waiting { url: page, code: Some("ABCD-1234".to_owned()) };
     let shown: Vec<_> = states.into_iter().filter(|one| *one != SignIn::Connecting).collect();
     assert_eq!(shown, [waiting, SignIn::Connected]);
-    assert_eq!(*codex::subscribe(Some(&folder)).borrow(), SignIn::Connected, "a late subscriber");
-    assert_eq!(codex::status(Some(&folder)), SignIn::Connected);
+    assert_eq!(
+      *login::subscribe(Provider::Codex, Some(&folder)).borrow(),
+      SignIn::Connected,
+      "a late subscriber"
+    );
+    assert_eq!(login::status(Provider::Codex, Some(&folder)), SignIn::Connected);
     #[cfg(unix)]
     {
       use std::os::unix::fs::PermissionsExt;
@@ -305,7 +312,9 @@ fn a_sign_in_in_the_browser_refuses_a_callback_of_another_state_and_reads_one_th
   if let Some(at) = child() {
     let _port = port();
     let folder = config(&at);
-    let Ok(SignIn::Waiting { url, code: None }) = codex::begin(Some(&folder), false) else {
+    let Ok(SignIn::Waiting { url, code: None }) =
+      login::begin(Provider::Codex, Some(&folder), false)
+    else {
       panic!("the sign-in waits for the browser")
     };
     let url = Url::parse(&url).expect("an address");
@@ -351,7 +360,10 @@ fn a_refusal_asks_for_a_new_sign_in_only_when_the_account_is_at_fault() {
     let mut ends = Vec::new();
     for case in ["refused", "down", "unlisted", "broken"] {
       let folder = at.join(case);
-      assert_eq!(codex::begin(Some(&folder), false).expect("a renewal"), SignIn::Connecting);
+      assert_eq!(
+        login::begin(Provider::Codex, Some(&folder), false).expect("a renewal"),
+        SignIn::Connecting
+      );
       ends.push(settled(&folder).pop().expect("an end"));
     }
     let again = |text: &str| SignIn::NeedsLogin(text.to_owned());
@@ -453,7 +465,7 @@ fn a_turn_of_codex_streams_with_no_type_of_content_and_a_refusal_of_its_credenti
     let refused = turn();
     assert!(refused.contains("Sign in to codex again from Providers."), "{refused}");
     let again = SignIn::NeedsLogin("Sign in to Codex again from Providers.".to_owned());
-    assert_eq!(codex::status(Some(&config(&at))), again);
+    assert_eq!(login::status(Provider::Codex, Some(&config(&at))), again);
     let catalog = opened(&at).catalog().expect("the catalog");
     assert!(
       catalog.find("codex:account-model").unwrap().is_none(),
