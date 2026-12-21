@@ -6,7 +6,7 @@
 //! a test finds each value of the protocol of now that no line here maps.
 
 use crate::{
-  Agent, Answered, Exchange, Line, Mark, Page, Reply, Saying,
+  Agent, Answered, Card, Exchange, Line, Mark, Page, Reply, Saying, Standing,
   protocol::{Answer, Frame},
 };
 
@@ -21,6 +21,8 @@ const WITHDRAWN: u32 = 54;
 const WAITS: u32 = 66;
 /// The version that added the saying `resolved`, which said `answer`.
 const RESOLVED: u32 = 68;
+/// The version that added the standing `waits`, which said `runs`.
+const WAITING: u32 = 82;
 
 impl Frame {
   /// The frame as a peer of a version reads it, or none for a frame that the version did not have.
@@ -29,8 +31,16 @@ impl Frame {
     if matches!(self, Self::Granted { .. }) && version < GRANTED {
       return None;
     }
-    if let Self::Reply { answer: Answer::Page(page), .. } | Self::Thread { page, .. } = &mut self {
-      page.told_to(version);
+    match &mut self {
+      Self::Reply { answer: Answer::Page(page), .. } | Self::Thread { page, .. } => {
+        page.told_to(version);
+      }
+      Self::Reply { answer: Answer::Cards(cards), .. } | Self::Cards { changed: cards, .. } => {
+        for card in cards {
+          card.thread.told_to(version);
+        }
+      }
+      _ => {}
     }
     Some(self)
   }
@@ -64,8 +74,17 @@ impl Exchange {
 
 impl Agent {
   fn told_to(&mut self, version: u32) {
+    self.card.told_to(version);
     if let Some(line) = &mut self.line {
       line.told_to(version);
+    }
+  }
+}
+
+impl Card {
+  fn told_to(&mut self, version: u32) {
+    if self.standing == Standing::Waits && version < WAITING {
+      self.standing = Standing::Runs;
     }
   }
 }

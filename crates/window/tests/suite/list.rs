@@ -92,6 +92,17 @@ fn the_keys_step_through_the_cards_and_to_each_thread_that_needs_the_operator() 
 }
 
 #[test]
+fn a_thread_that_waits_says_it_in_its_row_apart_from_one_that_rests() {
+  let cards = vec![card("timer", Standing::Waits, 60), card("idle", Standing::Rests, 50)];
+  let (app, _daemon) = kept(cards);
+  // Neither works, so both rest in the list, and only the one that waits says a state. A card that
+  // the list kept from before its machine answers says its word muted, with no mark.
+  let frame = shows(&app, "Resting 2");
+  assert_eq!(frame.matches("Waits as of").count(), 1, "{frame}");
+  assert!(!frame.contains("Resolved") && !frame.contains("Working"), "{frame}");
+}
+
+#[test]
 fn the_list_shows_its_rows_whatever_the_count_of_the_cards() {
   let cards = (0..600).map(|n| card(&format!("thread{n:03}"), Standing::Rests, 600 + n));
   let (app, _daemon) = kept(cards.collect());

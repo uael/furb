@@ -1,7 +1,7 @@
-use super::{GRANTED, RESOLVED, WAITS, WITHDRAWN};
+use super::{GRANTED, RESOLVED, WAITING, WAITS, WITHDRAWN};
 use crate::{
-  Answered, Block, Exchange, Line, Maker, Mark, Page, Reply, Said, Saying,
-  protocol::{Answer, Frame, PROTOCOL, Role},
+  Answered, Block, Card, Exchange, Line, Maker, Mark, Page, Reply, Said, Saying, Standing,
+  protocol::{self, Answer, Frame, PROTOCOL, Role},
 };
 
 /// A page of one exchange: a line that waits, a question that a cancel withdrew, and a message
@@ -60,6 +60,37 @@ fn a_peer_older_than_a_value_reads_it_as_its_version_said_it() {
   assert_eq!(seen(WAITS - 1), (Mark::Ran, Reply::Withdrawn(None), Saying::Answer));
   assert_eq!(seen(RESOLVED - 1), (Mark::Waits, Reply::Withdrawn(None), Saying::Answer));
   assert_eq!(seen(RESOLVED), (Mark::Waits, Reply::Withdrawn(None), resolved));
+}
+
+#[test]
+fn a_peer_older_than_the_standing_waits_reads_a_card_that_waits_as_one_that_runs() {
+  let thread = Card {
+    prompt: "prompt1".into(),
+    title: "a thread".to_owned(),
+    standing: Standing::Waits,
+    model: None,
+    agents: 0,
+    readers: vec![],
+  };
+  let card = protocol::Card {
+    life: "life".to_owned(),
+    session: None,
+    project: None,
+    refused: None,
+    held: true,
+    viewers: vec![],
+    pins: vec![],
+    since: 0,
+    thread,
+  };
+  let stands = |version| {
+    let frame = Frame::Cards { life: "life".to_owned(), changed: vec![card.clone()], gone: vec![] };
+    match frame.told_to(version) {
+      Some(Frame::Cards { changed, .. }) => changed[0].thread.standing.clone(),
+      other => panic!("a change of cards stays a change of cards: {other:?}"),
+    }
+  };
+  assert_eq!((stands(WAITING - 1), stands(WAITING)), (Standing::Runs, Standing::Waits));
 }
 
 #[test]

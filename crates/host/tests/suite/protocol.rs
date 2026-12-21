@@ -560,6 +560,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "093b5e0c6ddeb652653e4d3c29598ac1dbce331a2e9d4e4db4471c34ac12ea7f",
   "08a766cf8e9b21e6ca4c0aea2d26ce50909f220b021f7e996e960d957fae9758",
   "656a0e2b7232dfb79deda0cff42c665272dcdb31728b7e495c9559e6cf9696f9",
+  "605e15165431297b6a288104fc6930d8bcd11c354e9a1b1e83590f01011babc0",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,
@@ -848,8 +849,9 @@ async fn an_answer_past_the_bound_goes_as_its_refusal_and_the_peer_stays() {
 /// Each value of the protocol of now that a kit of the first version did not know, with what the
 /// daemon does for that kit: `Frame::told_to` maps each value that a kit can read, and the rest
 /// never reaches a kit of that version.
-const NEW: [(&str, &str); 8] = [
+const NEW: [(&str, &str); 9] = [
   ("Mark|is=waits", "mapped: a kit before 66 reads ran"),
+  ("Standing|is=waits", "mapped: a kit before 82 reads runs"),
   ("Reply|is=withdrawn", "mapped: a kit before 54 reads refused"),
   ("Saying|resolved", "mapped: a kit before 68 reads answer"),
   ("Frame|frame=granted", "mapped: a kit before 60 hears no change of its role"),

@@ -782,7 +782,9 @@ export type Change = ("added" | "modified" | "deleted" | "renamed") | "untracked
 /**
  * How the thread of a card stands. It asks one member by his login, or each operator. A pause
  * names who said it and the act or the chain that it holds, which a wake names. A thread whose
- * model closed its prompt is resolved, and one that a cancel ended is stopped.
+ * model closed its prompt is resolved, and one that a cancel ended is stopped. An open thread
+ * waits while a timed wait of it runs with no other work, and rests while nothing of it runs, so
+ * only a new fact for it, such as a message, asks its model again.
  */
 export type Standing =
   | {
@@ -804,6 +806,9 @@ export type Standing =
       is: "runs";
     }
   | {
+      is: "waits";
+    }
+  | {
       is: "delegates";
     }
   | {
@@ -817,12 +822,23 @@ export type Standing =
     };
 /**
  * The state of work: it asks the operator, it ended while the operator looked away, it failed, a
- * pause holds it, its model thinks or writes its word, a word or a command of it runs, its word
- * awaits a prompt on another chain, it ended well, a cancel ended it, or it rests. The order is
- * the order of the roll-up. Only a window says unread, since only it knows what its operator saw.
+ * pause holds it, its model thinks or writes its word, a word or a command of it runs, it waits
+ * for a timed wait alone, its word awaits a prompt on another chain, it ended well, a cancel ended
+ * it, or it rests. The order is the order of the roll-up. Only a window says unread, since only
+ * it knows what its operator saw.
  */
 export type State =
-  "asks" | "unread" | "failed" | "paused" | "thinks" | "runs" | "delegates" | "done" | "cancelled" | "idle";
+  | "asks"
+  | "unread"
+  | "failed"
+  | "paused"
+  | "thinks"
+  | "runs"
+  | "waits"
+  | "delegates"
+  | "done"
+  | "cancelled"
+  | "idle";
 /**
  * Who made the prompt of a thread: the operator, a rung of a word, or an ear.
  */
@@ -1938,4 +1954,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 81;
+export const PROTOCOL = 82;

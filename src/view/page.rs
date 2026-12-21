@@ -760,7 +760,10 @@ impl<'a> Reader<'a> {
     let asks = work.iter().chain(&prompts).any(|act| act.asks_operator() && act.owed());
     let state = match State::of(now) {
       _ if asks => State::Asks,
-      State::Runs if working(&work, &[]) == State::Thinks => State::Thinks,
+      State::Runs => match working(&work, &[]) {
+        state @ (State::Thinks | State::Waits) => state,
+        _ => State::Runs,
+      },
       state => state,
     };
     let model = rungs.iter().rev().find_map(|rung| match &rung.maker {

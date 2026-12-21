@@ -185,6 +185,7 @@ fn kind(card: &view::Card) -> u8 {
     Standing::Stopped => 4,
     Standing::Rests => 5,
     Standing::Resolved => 6,
+    Standing::Waits => 7,
   }
 }
 

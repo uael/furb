@@ -117,7 +117,7 @@ fn up_until(app: &TestApp, wanted: impl Fn(&str) -> bool) -> bool {
 #[test]
 fn a_thread_that_works_rolls_its_block_in_seven_rows_and_only_its_loaders_move() {
   let message = format!("where does the time of a resume go\n{LONG}");
-  let (app, _daemon, _peer) = opened(&message, "await wait(600, chain)");
+  let (app, _daemon, _peer) = opened(&message, "await bash('sleep 600')");
   let frame = app.text();
   // Nine lines and more to come: the fold of the four first, five lines, the line that runs, and
   // the row of what comes.
@@ -128,7 +128,7 @@ fn a_thread_that_works_rolls_its_block_in_seven_rows_and_only_its_loaders_move()
   };
   let numbers: Vec<String> = block.iter().filter_map(first).collect();
   assert_eq!(numbers[..5], ["…", "5", "6", "7", "8"], "{frame}");
-  assert!(block[5].contains("await wait(600, chain)") && block[6].trim() == "…", "{frame}");
+  assert!(block[5].contains("await bash('sleep 600')") && block[6].trim() == "…", "{frame}");
   screen("thread-works", &app);
 
   // A step of the loaders draws their cells alone: the line that runs, the state of the hints, and
@@ -390,7 +390,8 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
   shows(&app, "✓ Resolved");
   // Each agent stands in the box under the line of the block that made it, at the column of its
   // code, with the line where it stands while it lives, the value that it gave once it rests, and
-  // else its title, then its state and its model. The card counts the agents that work.
+  // else its title, then its state and its model: an agent whose word only waits for a timed wait
+  // says that it waits, not that it works. The card counts the agents that work.
   let frame = app.text();
   let agents: Vec<String> = frame
     .lines()
@@ -402,7 +403,7 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
     agents,
     [
       "    1  bench = prompt(str, 'Run the bench of the repl…+42",
-      "       └ await wait(600, chain)           ◐ Working  opus",
+      "       └ await wait(600, chain)             ◷ Waits  opus",
       "    2  boot = prompt(str, 'Read the boot of the host\\…+44",
       "       └ Read the boot of the host        ⠋ Working  opus",
       "    3  lines = await prompt(str, 'Count the lines of…+52",

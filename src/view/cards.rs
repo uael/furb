@@ -131,6 +131,15 @@ fn standing(node: &ThreadNode, rows: &Rows<'_>) -> Standing {
     || [&thread.prompt].into_iter().chain(&thread.messages).filter_map(|id| rows.get(id.as_ref()));
   match node.state {
     State::Asks => Standing::Asks { of: asked(node, rows) },
+    // A thread whose own work is a timed wait runs while an agent of it works.
+    State::Waits
+      if node
+        .agents
+        .iter()
+        .any(|one| matches!(one.state, State::Thinks | State::Runs | State::Delegates)) =>
+    {
+      Standing::Runs
+    }
     state => Standing::of(state, thread.over, acts().find_map(|act| act.pause.as_ref())),
   }
 }

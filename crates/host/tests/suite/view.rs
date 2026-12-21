@@ -142,14 +142,13 @@ fn each_act_takes_one_state_of_the_one_set() {
 }
 
 #[test]
-fn a_state_that_thinks_runs_or_delegates_is_work_that_is_not_done() {
-  let busy: Vec<bool> =
-    [State::Thinks, State::Runs, State::Delegates, State::Done].map(State::busy).to_vec();
-  assert_eq!(busy, [true, true, true, false]);
+fn a_state_that_thinks_runs_waits_or_delegates_is_work_that_is_not_done() {
+  let states = [State::Thinks, State::Runs, State::Waits, State::Delegates, State::Done];
+  assert_eq!(states.map(State::busy), [true, true, true, true, false]);
 }
 
 #[test]
-fn the_work_of_a_chain_thinks_runs_or_delegates() {
+fn the_work_of_a_chain_thinks_runs_waits_or_delegates() {
   let thinking = stated(Act { asking: true, ..act("rung1", "rung", "chain1", "prompt1", 1, None) });
   let running = Act {
     word: Some("await bash1".to_owned()),
@@ -161,6 +160,11 @@ fn the_work_of_a_chain_thinks_runs_or_delegates() {
   assert_eq!(working(&[&running, &command], &[&prompt]), State::Runs);
   assert_eq!(working(&[&running], &[&prompt]), State::Delegates);
   assert_eq!(working(&[&running], &[]), State::Runs);
+  // A timed wait alone waits, and a command or an agent beside it runs.
+  let wait = act("wait1", "wait", "chain1", "rung2", 5, None);
+  assert_eq!(working(&[&running, &wait], &[]), State::Waits);
+  assert_eq!(working(&[&running, &wait, &command], &[]), State::Runs);
+  assert_eq!(working(&[&running, &wait], &[&prompt]), State::Runs);
 }
 
 #[test]

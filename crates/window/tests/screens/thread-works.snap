@@ -12,7 +12,7 @@ source: crates/window/tests/suite/screens.rs
     6  for stage in stages:
     7    cost = cost + len(stage)
     8  total = cost * 2
-    ◐  await wait(600, chain)
+    ◐  await bash('sleep 600')
     …
 
 

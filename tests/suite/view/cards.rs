@@ -31,6 +31,8 @@ fn a_card_stands_in_the_part_that_its_standing_and_its_reader_give() {
     (card(Standing::Delegates, &[]), (Part::Working, 0)),
     (card(Standing::Stopped, &[]), (Part::Resting, 0)),
     (card(Standing::Rests, &[]), (Part::Resting, 0)),
+    // A thread that waits for a timed wait does not work.
+    (card(Standing::Waits, &[]), (Part::Resting, 0)),
     // An end that he did not read rests, with its mark.
     (card(Standing::Resolved, &[]), (Part::Resting, 0)),
     // What another member read is not read, and what the operator with no login read is.
@@ -45,11 +47,23 @@ fn a_card_stands_in_the_part_that_its_standing_and_its_reader_give() {
 
 #[test]
 fn a_thread_that_worked_rests_once_no_life_holds_its_record() {
-  let stood =
-    [Standing::Thinks, Standing::Runs, Standing::Delegates, Standing::Failed, Standing::Resolved];
+  let stood = [
+    Standing::Thinks,
+    Standing::Runs,
+    Standing::Waits,
+    Standing::Delegates,
+    Standing::Failed,
+    Standing::Resolved,
+  ];
   let rests = stood.map(|standing| card(standing, &[]).at_rest().standing);
-  let wanted =
-    [Standing::Rests, Standing::Rests, Standing::Rests, Standing::Failed, Standing::Resolved];
+  let wanted = [
+    Standing::Rests,
+    Standing::Rests,
+    Standing::Rests,
+    Standing::Rests,
+    Standing::Failed,
+    Standing::Resolved,
+  ];
   assert_eq!(rests, wanted);
   // No agent works there either.
   let delegates = Card { agents: 3, ..card(Standing::Delegates, &[]) };

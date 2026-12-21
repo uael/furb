@@ -375,8 +375,8 @@ daemon answers requests in any order.
   - `prompt`, the name of the prompt of the thread, and `title`, the first line of its message;
   - `standing`, how the thread stands, as `{"is": ...}`: `asks` with `of`, the login of the one operator that its
     question waits for, or null when it waits for each operator; `failed`; `paused` with `by`, who said the pause;
-    `thinks`, `runs` or `delegates` while it works; `stopped` after a cancel; `rests` while it is open and nothing
-    works; and `resolved` once its model closed its prompt;
+    `thinks`, `runs` or `delegates` while it works; `waits` while its work is a timed wait alone; `stopped` after a
+    cancel; `rests` while it is open and nothing works; and `resolved` once its model closed its prompt;
   - `since`, the second of the epoch since which the thread stands so. A thread that works keeps the time of the
     start of its work while its model and its commands take turns;
   - `model`, the model that wrote its last word, and `agents`, how many threads work under it;

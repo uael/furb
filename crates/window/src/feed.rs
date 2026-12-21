@@ -1406,8 +1406,10 @@ impl<'a> Feed<'a> {
       Standing::Thinks => working(Loader::Model),
       Standing::Runs => working(Loader::Command),
       Standing::Delegates => working(Loader::Agent),
+      Standing::Waits => (None, "◷ Waits", t.muted),
       Standing::Stopped => (None, "Stopped", t.muted),
-      Standing::Rests | Standing::Resolved => (None, "✓ Resolved", t.muted),
+      Standing::Rests => (None, "○ Rests", t.muted),
+      Standing::Resolved => (None, "✓ Resolved", t.muted),
     };
     let model = card.model.as_deref().and_then(|one| one.rsplit(':').next()).unwrap_or_default();
     // A mark that moves stands in the two cells before its word.

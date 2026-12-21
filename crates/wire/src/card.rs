@@ -63,7 +63,9 @@ pub struct Skill {
 
 /// How the thread of a card stands. It asks one member by his login, or each operator. A pause
 /// names who said it and the act or the chain that it holds, which a wake names. A thread whose
-/// model closed its prompt is resolved, and one that a cancel ended is stopped.
+/// model closed its prompt is resolved, and one that a cancel ended is stopped. An open thread
+/// waits while a timed wait of it runs with no other work, and rests while nothing of it runs, so
+/// only a new fact for it, such as a message, asks its model again.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum Standing {
@@ -78,6 +80,7 @@ pub enum Standing {
   },
   Thinks,
   Runs,
+  Waits,
   Delegates,
   Stopped,
   Rests,
@@ -94,7 +97,8 @@ pub enum Part {
 }
 
 impl Standing {
-  /// Whether a thread that stands so works: a model thinks, a command runs, or agents work.
+  /// Whether a thread that stands so works: a model thinks, a command runs, or agents work. A
+  /// thread that waits for a timed wait alone does not work, so nothing says that it does.
   pub fn works(&self) -> bool {
     matches!(self, Self::Thinks | Self::Runs | Self::Delegates)
   }
@@ -111,6 +115,7 @@ impl Standing {
       }
       State::Thinks => Self::Thinks,
       State::Runs => Self::Runs,
+      State::Waits => Self::Waits,
       State::Delegates => Self::Delegates,
       State::Cancelled => Self::Stopped,
       State::Done | State::Unread | State::Idle if over => Self::Resolved,
@@ -144,7 +149,7 @@ impl Card {
   /// rests, and no agent of it works.
   #[must_use]
   pub fn at_rest(mut self) -> Self {
-    if self.works() {
+    if self.works() || self.standing == Standing::Waits {
       self.standing = Standing::Rests;
     }
     self.agents = 0;

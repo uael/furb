@@ -1352,25 +1352,30 @@ Standing4 = TypedDict("Standing4", {"is": Literal["thinks"]})
 Standing5 = TypedDict("Standing5", {"is": Literal["runs"]})
 
 
-Standing6 = TypedDict("Standing6", {"is": Literal["delegates"]})
+Standing6 = TypedDict("Standing6", {"is": Literal["waits"]})
 
 
-Standing7 = TypedDict("Standing7", {"is": Literal["stopped"]})
+Standing7 = TypedDict("Standing7", {"is": Literal["delegates"]})
 
 
-Standing8 = TypedDict("Standing8", {"is": Literal["rests"]})
+Standing8 = TypedDict("Standing8", {"is": Literal["stopped"]})
 
 
-Standing9 = TypedDict("Standing9", {"is": Literal["resolved"]})
+Standing9 = TypedDict("Standing9", {"is": Literal["rests"]})
+
+
+Standing10 = TypedDict("Standing10", {"is": Literal["resolved"]})
 
 
 type Standing = (
-  Standing1 | Standing2 | Standing3 | Standing4 | Standing5 | Standing6 | Standing7 | Standing8 | Standing9
+  Standing1 | Standing2 | Standing3 | Standing4 | Standing5 | Standing6 | Standing7 | Standing8 | Standing9 | Standing10
 )
 """
 How the thread of a card stands. It asks one member by his login, or each operator. A pause
 names who said it and the act or the chain that it holds, which a wake names. A thread whose
-model closed its prompt is resolved, and one that a cancel ended is stopped.
+model closed its prompt is resolved, and one that a cancel ended is stopped. An open thread
+waits while a timed wait of it runs with no other work, and rests while nothing of it runs, so
+only a new fact for it, such as a message, asks its model again.
 """
 
 
@@ -1431,12 +1436,15 @@ class Tick(TypedDict):
   json: str
 
 
-type State = Literal["asks", "unread", "failed", "paused", "thinks", "runs", "delegates", "done", "cancelled", "idle"]
+type State = Literal[
+  "asks", "unread", "failed", "paused", "thinks", "runs", "waits", "delegates", "done", "cancelled", "idle"
+]
 """
 The state of work: it asks the operator, it ended while the operator looked away, it failed, a
-pause holds it, its model thinks or writes its word, a word or a command of it runs, its word
-awaits a prompt on another chain, it ended well, a cancel ended it, or it rests. The order is
-the order of the roll-up. Only a window says unread, since only it knows what its operator saw.
+pause holds it, its model thinks or writes its word, a word or a command of it runs, it waits
+for a timed wait alone, its word awaits a prompt on another chain, it ended well, a cancel ended
+it, or it rests. The order is the order of the roll-up. Only a window says unread, since only
+it knows what its operator saw.
 """
 
 
@@ -3506,4 +3514,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 81
+PROTOCOL = 82

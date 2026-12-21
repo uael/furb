@@ -379,6 +379,8 @@ impl Model {
       Standing::Paused { .. } if needs => ("‖", "Paused".into(), Some(t.attention), None),
       Standing::Paused { .. } => ("‖", "Paused".into(), None, age.clone()),
       Standing::Stopped => ("", "Stopped".into(), None, age.clone()),
+      // A thread that waits for a timed wait says it, apart from the threads that rest beside it.
+      Standing::Waits => ("◷", "Waits".into(), None, since()),
       // A new answer takes the small dot of an unread mail, apart from the dot of a live session.
       Standing::Resolved
         if self.client.machines.get(key.0).is_some_and(|one| card.thread.unread(&one.login)) =>

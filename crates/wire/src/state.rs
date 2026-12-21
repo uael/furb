@@ -9,9 +9,10 @@ use serde::{Deserialize, Serialize};
 use crate::act::{Act, Kind, RunState};
 
 /// The state of work: it asks the operator, it ended while the operator looked away, it failed, a
-/// pause holds it, its model thinks or writes its word, a word or a command of it runs, its word
-/// awaits a prompt on another chain, it ended well, a cancel ended it, or it rests. The order is
-/// the order of the roll-up. Only a window says unread, since only it knows what its operator saw.
+/// pause holds it, its model thinks or writes its word, a word or a command of it runs, it waits
+/// for a timed wait alone, its word awaits a prompt on another chain, it ended well, a cancel ended
+/// it, or it rests. The order is the order of the roll-up. Only a window says unread, since only
+/// it knows what its operator saw.
 #[derive(
   Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
 )]
@@ -23,6 +24,7 @@ pub enum State {
   Paused,
   Thinks,
   Runs,
+  Waits,
   Delegates,
   Done,
   Cancelled,
@@ -31,9 +33,9 @@ pub enum State {
 
 impl State {
   /// Whether the state is work that is not done: a model that thinks, a word or a command that
-  /// runs, or a word that awaits another chain.
+  /// runs, a timed wait, or a word that awaits another chain.
   pub fn busy(self) -> bool {
-    matches!(self, Self::Thinks | Self::Runs | Self::Delegates)
+    matches!(self, Self::Thinks | Self::Runs | Self::Waits | Self::Delegates)
   }
 
   /// The state of one act. A rung whose word has not come yet is its model that thinks while a
@@ -55,6 +57,8 @@ impl State {
       Self::Done
     } else if act.kind == Kind::Rung && !done && act.word.is_none() {
       if act.asking { Self::Thinks } else { Self::Idle }
+    } else if act.kind == Kind::Wait && !done {
+      Self::Waits
     } else {
       Self::Runs
     }
@@ -62,17 +66,25 @@ impl State {
 }
 
 /// What the work of a chain that is not done does, from its own acts and the prompts that its words
-/// made on other chains: a model that writes a word of it thinks, a command or a wait of it runs, a
-/// word of it that awaits only another chain delegates, and a chain whose open rungs only wait for
-/// their turn rests.
+/// made on other chains: a model that writes a word of it thinks, a command of it runs, a timed
+/// wait of it with no other live work waits, a word of it that awaits only another chain delegates,
+/// and a chain whose open rungs only wait for their turn rests.
 pub fn working(local: &[&Act], remote: &[&Act]) -> State {
   let open: Vec<&Act> = local.iter().copied().filter(|act| !act.done()).collect();
   let turn = |act: &Act| act.kind == Kind::Rung && act.word.is_none();
   let rungs = || open.iter().filter(|act| act.kind == Kind::Rung);
   if open.iter().any(|act| turn(act) && act.asking) {
     State::Thinks
-  } else if open.iter().any(|act| matches!(act.kind, Kind::Bash | Kind::Wait)) {
+  } else if open.iter().any(|act| act.kind == Kind::Bash) {
     State::Runs
+  } else if open.iter().any(|act| act.kind == Kind::Wait) {
+    // A wait beside an agent that a rung of the work made, or a prompt on another chain, runs with
+    // that work: only a wait with no other live work waits.
+    let agent = open.iter().any(|act| {
+      act.kind == Kind::Prompt
+        && open.iter().any(|one| one.kind == Kind::Rung && *one.id == *act.by)
+    });
+    if agent || remote.iter().any(|act| !act.done()) { State::Runs } else { State::Waits }
   } else if remote.iter().any(|act| !act.done()) {
     State::Delegates
   } else if rungs().any(|act| turn(act)) && rungs().all(|act| turn(act)) {

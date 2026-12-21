@@ -324,12 +324,12 @@ fn sorted<'a>(on: &[&'a Act], rows: &Rows<'a>) -> (Vec<ChainThread>, Vec<ChainAs
     thread.state = match open.or_else(last).copied() {
       _ if !thread.asks.is_empty() => State::Asks,
       Some(act) => match State::of(act) {
-        // A model that writes a word for the thread thinks, as the chain and the session say.
-        State::Runs
-          if act.kind == Kind::Prompt && working(&work_of(&act.id, on), &[]) == State::Thinks =>
-        {
-          State::Thinks
-        }
+        // A model that writes a word for the thread thinks, and a thread whose work is only a timed
+        // wait waits, as the chain and the session say.
+        State::Runs if act.kind == Kind::Prompt => match working(&work_of(&act.id, on), &[]) {
+          state @ (State::Thinks | State::Waits) => state,
+          _ => State::Runs,
+        },
         state => state,
       },
       None => State::Idle,
