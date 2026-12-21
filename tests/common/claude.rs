@@ -8,18 +8,14 @@
 use std::{
   fs, io,
   os::unix::fs::PermissionsExt,
-  path::PathBuf,
+  path::{Path, PathBuf},
   process::{self as std_process, Command, Stdio},
-  sync::{
-    Arc, Mutex, PoisonError, Weak,
-    atomic::{AtomicUsize, Ordering},
-  },
   time::Duration,
 };
 
 use rustix::process;
 
-use super::{Base, pause};
+use super::{Base, pause, program};
 use furb::world::claude::{Account, Claude, Switch};
 
 /// The fake command line, which the tests of the command line of furb run too.
@@ -28,8 +24,6 @@ pub(crate) const FAKE: &str = include_str!("../../src/world/provider/claude/fake
 /// A yard of the test that holds the fake command line and what it wrote.
 pub(crate) struct Yard {
   pub(crate) at: Base,
-  /// The folder of the fake that the yard links to, which goes with the last yard that holds it.
-  _fake: Arc<Fake>,
 }
 
 impl Yard {
@@ -38,9 +32,9 @@ impl Yard {
     // of the suite at once, as a hook and a check in two checkouts, would otherwise remove the
     // files of each other.
     let at = Base::new(format!("furb-claude-{name}-{}", std_process::id()));
-    let fake = ran();
-    fs::hard_link(&fake.bin, at.join("claude")).expect("the fake is linked");
-    Self { at, _fake: fake }
+    let bin = at.join("claude");
+    ran(&program(&bin, FAKE));
+    Self { at }
   }
 
   /// The fake as the command line, with a stall of these milliseconds.
@@ -101,47 +95,20 @@ impl Yard {
   }
 }
 
-/// The folder of the fake and the fake in it, which the yards that stand at once share.
-struct Fake {
-  _at: Base,
-  bin: PathBuf,
-}
-
-/// The fake, written once for the yards that stand at once, after it ran once, in a folder that the
-/// last of them removes. The system examines a new program the first time it runs it. On macOS
-/// this takes more than a tenth of a second when the machine is idle, and much more when many tests
-/// start new programs at the same time. The result holds for the file, so each yard links to this
-/// file, and no clock of a test includes that examination.
-fn ran() -> Arc<Fake> {
-  static RAN: Mutex<Weak<Fake>> = Mutex::new(Weak::new());
-  static MADE: AtomicUsize = AtomicUsize::new(0);
-  let mut held = RAN.lock().unwrap_or_else(PoisonError::into_inner);
-  if let Some(fake) = held.upgrade() {
-    return fake;
-  }
-  // Each folder has a name of its own, so the removal of an earlier one, which its last yard runs,
-  // meets none later.
-  let n = MADE.fetch_add(1, Ordering::Relaxed);
-  let fake = {
-    let at = Base::new(format!("furb-claude-fake-{}-{n}", std_process::id()));
-    let bin = at.join("claude");
-    fs::write(&bin, FAKE).expect("the fake is written");
-    fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).expect("the fake runs");
-    // A new program is busy for a moment while the fork of another thread holds it open to write.
-    // The crate starts its programs in the same way.
-    let mut tries = 0;
-    let status = loop {
-      match Command::new(&bin).stdin(Stdio::null()).stdout(Stdio::null()).status() {
-        Err(no) if no.kind() == io::ErrorKind::ExecutableFileBusy && tries < 50 => tries += 1,
-        got => break got,
-      }
-      pause(Duration::from_millis(10));
-    };
-    assert!(status.expect("the fake starts").success(), "the fake ran once");
-    Arc::new(Fake { _at: at, bin })
+/// The fake run once, so the system examines the new file before the clock of any test starts: a
+/// test of a stall would count that examination.
+fn ran(bin: &Path) {
+  // A new program is busy for a moment while the fork of another thread holds it open to write.
+  // The crate starts its programs in the same way.
+  let mut tries = 0;
+  let status = loop {
+    match Command::new(bin).stdin(Stdio::null()).stdout(Stdio::null()).status() {
+      Err(no) if no.kind() == io::ErrorKind::ExecutableFileBusy && tries < 50 => tries += 1,
+      got => break got,
+    }
+    pause(Duration::from_millis(10));
   };
-  *held = Arc::downgrade(&fake);
-  fake
+  assert!(status.expect("the fake starts").success(), "the fake ran once");
 }
 
 /// The word after a flag among the words of a process.

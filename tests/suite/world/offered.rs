@@ -30,6 +30,8 @@ use super::{
 };
 #[cfg(unix)]
 use crate::claude::Yard as Fake;
+#[cfg(unix)]
+use crate::yard;
 use crate::{
   child::{child, here, ran},
   drive::park,
@@ -682,7 +684,6 @@ fn a_first_run_checks_the_claude_command_line_each_provider_and_the_local_server
 #[cfg(unix)]
 #[test]
 fn a_first_run_reads_whether_the_claude_command_line_is_signed_in() {
-  use std::os::unix::fs::PermissionsExt;
   if let Some(at) = child() {
     let signed = |name: &str| {
       Catalog::load(None)
@@ -707,8 +708,7 @@ fn a_first_run_reads_whether_the_claude_command_line_is_signed_in() {
     ("old", "echo 'unknown command: auth' >&2; exit 1"),
   ] {
     let bin = at.join(name);
-    fs::write(&bin, format!("#!/bin/sh\n{script}\n")).expect("the program");
-    fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).expect("its mode");
+    yard::program(&bin, &format!("#!/bin/sh\n{script}\n"));
   }
   run(here!(), at, &[]);
 }
@@ -1261,14 +1261,12 @@ fn commands(at: &Path) {
 /// was started with, then `---`, then what it read.
 #[cfg(unix)]
 fn searcher(at: &Path, says: &str) -> PathBuf {
-  use std::os::unix::fs::PermissionsExt;
   let bin = at.join("search");
   // A process that asks for the models ends at once, as one of a command line that lists none:
   // else the discovery waits for its answer until its deadline.
   let script =
     format!("#!/bin/sh\n[ -n \"$FURB_CLAUDE_DISCOVER\" ] && exit 0\n{says}\necho ---\ncat\n");
-  fs::write(&bin, script).expect("the search");
-  fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).expect("the search runs");
+  yard::program(&bin, &script);
   bin
 }
 

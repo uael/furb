@@ -4,9 +4,10 @@
 #![expect(clippy::panic, reason = "a panic is how a test fails")]
 #![cfg(unix)]
 
+use crate::yard::program;
 use std::{
   env, fs,
-  os::unix::{fs::PermissionsExt, process::ExitStatusExt},
+  os::unix::process::ExitStatusExt,
   path::{Path, PathBuf},
   process::{self, Child, Command, Output},
   time::{Duration, SystemTime, UNIX_EPOCH},
@@ -79,10 +80,9 @@ fn me() -> u64 {
 /// of the machine of that name.
 fn shim(yard: &Path, name: &str, script: &str) {
   let path = yard.join("shim").join(name);
-  let made = fs::create_dir_all(yard.join("shim"))
-    .and_then(|()| fs::write(&path, format!("#!/bin/sh\n{script}")))
-    .and_then(|()| fs::set_permissions(&path, fs::Permissions::from_mode(0o755)));
-  made.unwrap_or_else(|no| panic!("the shim {name} was not made: {no}"));
+  fs::create_dir_all(yard.join("shim"))
+    .unwrap_or_else(|no| panic!("the shim {name} was not made: {no}"));
+  program(&path, &format!("#!/bin/sh\n{script}"));
 }
 
 /// A fake machine: ps lists the given processes as pid, size in KB, command and user, with no

@@ -157,10 +157,8 @@ fn mute(at: &Path) -> Opening {
   let opening = opening(at);
   #[cfg(unix)]
   let opening = {
-    use std::os::unix::fs::PermissionsExt;
     let program = at.join("claude");
-    fs::write(&program, "#!/bin/sh\nexit 0\n").unwrap();
-    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+    yard::program(&program, "#!/bin/sh\nexit 0\n");
     Opening { claude: Some(program.display().to_string()), ..opening }
   };
   opening
@@ -881,16 +879,13 @@ async fn a_session_with_no_project_opens_in_a_folder_of_its_own_and_stands_in_no
 #[cfg(unix)]
 #[tokio::test]
 async fn the_models_are_those_that_the_catalog_offers_with_no_life() {
-  use std::os::unix::fs::PermissionsExt;
-
   use furb_host::protocol::Model;
   let at = place();
   let (local, _daemon) = started(&at, GRACE).await;
   let mut window = Window::dialed(&local).await;
   // A claude command line that says nothing offers the models of its own catalog.
   let claude = at.join("claude");
-  fs::write(&claude, "#!/bin/sh\n").unwrap();
-  fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&claude, "#!/bin/sh\n");
   let claude = Some(claude.display().to_string());
   let models = Verb::Models { cwd: Some(at.display().to_string()), config: None, claude };
   let Ok(Answer::Models(models)) = window.ask(models).await else { panic!("no models") };
@@ -1067,13 +1062,14 @@ async fn a_window_of_a_life_that_opens_from_its_image_hears_its_stages_then_its_
 /// catalog, after the scan of its record, until the test makes the file.
 #[cfg(unix)]
 fn waiting(at: &Path) -> (String, PathBuf) {
-  use std::os::unix::fs::PermissionsExt;
   let (program, go) = (at.join("claude"), at.join("go"));
-  let waits = format!("#!/bin/sh\nuntil [ -e '{}' ]; do sleep 0.02; done\n", go.display());
-  fs::write(&program, waits).unwrap();
-  fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&program, WAITS);
   (program.display().to_string(), go)
 }
+
+/// A claude command line that waits until the file `go` stands beside it.
+#[cfg(unix)]
+const WAITS: &str = "#!/bin/sh\nuntil [ -e \"$(dirname \"$0\")/go\" ]; do sleep 0.02; done\n";
 
 #[cfg(unix)]
 #[tokio::test]
@@ -3739,7 +3735,6 @@ async fn the_cards_of_a_record_stay_the_same_through_each_birth_across_a_crossin
 #[cfg(unix)]
 #[tokio::test]
 async fn a_life_that_opens_keeps_the_cards_of_an_older_index_until_it_tells_its_own() {
-  use std::os::unix::fs::PermissionsExt;
   let at = place();
   let (_, sessions) = project(&at);
   let (local, _daemon) = started(&at, Duration::ZERO).await;
@@ -3757,9 +3752,7 @@ async fn a_life_that_opens_keeps_the_cards_of_an_older_index_until_it_tells_its_
   // The open waits at the catalog of its models, after the read of its record, until the test
   // makes the file `go`: its claude command line waits for it.
   let (waits, go) = (at.join("waits"), at.join("go"));
-  let script = format!("#!/bin/sh\nuntil [ -e '{}' ]; do sleep 0.02; done\n", go.display());
-  fs::write(&waits, script).unwrap();
-  fs::set_permissions(&waits, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&waits, WAITS);
   let verb = Verb::Open {
     life: life.clone(),
     cwd: Some(sessions.display().to_string()),

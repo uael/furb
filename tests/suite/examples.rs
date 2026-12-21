@@ -10,7 +10,6 @@ use crate::yard;
 use std::{
   env, fs,
   io::Write,
-  os::unix::fs::PermissionsExt,
   path::PathBuf,
   process,
   process::{Command, Stdio},
@@ -44,9 +43,7 @@ impl Yard {
     fs::create_dir_all(root.join("config")).expect("the config directory");
     fs::write(root.join("config").join("config.json"), r#"{"skills": {"naming": false}}"#)
       .expect("the config");
-    fs::write(fake.join("claude"), FAKE).expect("the fake");
-    fs::set_permissions(fake.join("claude"), fs::Permissions::from_mode(0o755))
-      .expect("the fake runs");
+    yard::program(&fake.join("claude"), FAKE);
     let yard = Self { at, fake, _base: base };
     yard.words(words);
     yard

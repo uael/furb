@@ -80,9 +80,7 @@ impl Yard {
       fs::create_dir_all(root.join(folder)).unwrap();
     }
     fs::write(root.join("config/config.json"), r#"{"skills": {"naming": false}}"#).unwrap();
-    let claude = root.join("fake/claude");
-    fs::write(&claude, FAKE).unwrap();
-    fs::set_permissions(&claude, fs::Permissions::from_mode(0o755)).unwrap();
+    yard::program(&root.join("fake/claude"), FAKE);
     Self { root, _base: base }
   }
 

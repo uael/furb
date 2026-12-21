@@ -6,6 +6,7 @@
   reason = "the test blocks on the runtime that tokio starts for it"
 )]
 
+use crate::yard;
 use crate::yard::Yard;
 
 #[cfg(unix)]
@@ -106,10 +107,8 @@ async fn older(local: Local) {
 /// before it stands at its path, as a build writes it.
 #[cfg(unix)]
 fn window_of(path: &Path, protocol: u32) {
-  use std::os::unix::fs::PermissionsExt;
   let written = path.with_extension("new");
-  fs::write(&written, format!("#!/bin/sh\necho {protocol}\n")).unwrap();
-  fs::set_permissions(&written, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&written, &format!("#!/bin/sh\necho {protocol}\n"));
   fs::rename(&written, path).unwrap();
 }
 

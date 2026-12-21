@@ -15,7 +15,7 @@ use rig_core::{
 use serde_json::{Value, json};
 
 use super::{Account, Completion, Source, Switch};
-use crate::testing::{Yard as Base, on_reactor, pause};
+use crate::testing::{Yard as Base, on_reactor, pause, program};
 
 #[path = "../../../../tests/common/claude.rs"]
 mod fake;

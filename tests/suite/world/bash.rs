@@ -1,9 +1,11 @@
 //! The commands of a life, through the verb bash of the engine.
 
-use std::{env, fs, os::unix::fs::PermissionsExt, path::Path, process, thread, time::Duration};
+use std::{env, fs, path::Path, process, thread, time::Duration};
 
 use furb::{Exit, life::Opening, verbs};
 
+#[cfg(unix)]
+use crate::yard;
 use crate::{
   child::{child, here, ran},
   drive::{block_on, park},
@@ -34,10 +36,7 @@ fn the_first_command_runs_on_the_path_of_the_login_shell_and_a_later_life_reads_
   }
   let at = Yard::new(format!("furb-bash-login-{}", process::id()));
   let marks = |name: &str| at.join(name).display().to_string();
-  let program = |path: &Path, text: String| {
-    fs::write(path, text).expect("a program is written");
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).expect("a program runs");
-  };
+  let program = |path: &Path, text: String| yard::program(path, &text);
   fs::create_dir_all(at.join("bin")).expect("the folder of the profile is made");
   program(&at.join("bin").join("furb-login-probe"), "#!/bin/sh\necho login\n".to_owned());
   let shell = at.join("sh");
@@ -96,8 +95,7 @@ fn on_login(test: &str, name: &str, body: &str, want: &str) {
   let at = Yard::new(format!("furb-bash-{name}-{}", process::id()));
   let shell = at.join("sh");
   let body = body.replace("{release}", &at.join("release").display().to_string());
-  fs::write(&shell, format!("#!/bin/sh\n{body}\n")).expect("the login shell is written");
-  fs::set_permissions(&shell, fs::Permissions::from_mode(0o755)).expect("the login shell runs");
+  yard::program(&shell, &format!("#!/bin/sh\n{body}\n"));
   let shell = shell.display().to_string();
   let shell = if name == "missing" { "/no/such/shell" } else { shell.as_str() };
   ran(test, &at, &[("SHELL", shell), ("PATH", CURRENT), (WANT, want)]);

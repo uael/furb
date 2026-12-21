@@ -3,7 +3,6 @@
 
 use std::{
   env, fs,
-  os::unix::fs::PermissionsExt,
   process::{self, Command},
   slice, thread,
   time::{Duration, SystemTime},
@@ -22,6 +21,8 @@ use rig_core::{
 use serde_json::{Value, json};
 use tokio::time;
 
+#[cfg(unix)]
+use crate::yard;
 use crate::{
   child::{child, here, ran},
   claude::{Yard, after, gone},
@@ -1111,8 +1112,7 @@ fn the_command_line_is_signed_in_when_any_of_its_accounts_is() {
   let script = yard.at.join("status");
   let says = "#!/bin/sh\nif [ \"$CLAUDE_CODE_OAUTH_TOKEN\" = tok-b ]; then echo '{\"loggedIn\": true}'; \
     else echo '{\"loggedIn\": false}'; exit 1; fi\n";
-  fs::write(&script, says).unwrap();
-  fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&script, says);
   let claude = |names: &[&str]| {
     let accounts = listed(&yard, names);
     Claude::with_accounts(Some(script.clone()), Vec::new(), accounts, Switch::Failover, None)
@@ -1279,8 +1279,7 @@ fn an_account_gives_its_token_or_its_config_dir_and_takes_away_each_other_creden
   let keyed = yard.at.join("keyed");
   let script = "#!/bin/sh\nprintf '%s' \"${ANTHROPIC_API_KEY-unset}\" > \"$0.$$\"\n\
                 exec \"$(dirname \"$0\")/claude\" \"$@\"\n";
-  fs::write(&keyed, script).unwrap();
-  fs::set_permissions(&keyed, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&keyed, script);
   let file = yard.at.join("token");
   fs::write(&file, "  tok-file \n").unwrap();
   let dir = yard.at.join("dir");

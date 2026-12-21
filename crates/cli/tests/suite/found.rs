@@ -5,12 +5,12 @@
 #![expect(clippy::panic, reason = "a panic is how a test fails")]
 #![cfg(unix)]
 
+use crate::yard;
 use crate::yard::Yard;
 
 use std::{
   fs,
   io::ErrorKind,
-  os::unix::fs::PermissionsExt,
   path::{Path, PathBuf},
   process::{self, Command},
   thread,
@@ -23,11 +23,8 @@ const BUSY: Duration = Duration::from_secs(10);
 /// A program in place of the window in a folder, which says its name.
 fn window(folder: &Path, name: &str) -> PathBuf {
   let at = folder.join("furb-window");
-  let made =
-    fs::create_dir_all(folder).and_then(|()| fs::write(&at, format!("#!/bin/sh\necho {name}\n")));
-  made
-    .and_then(|()| fs::set_permissions(&at, fs::Permissions::from_mode(0o755)))
-    .unwrap_or_else(|no| panic!("{name}: {no}"));
+  fs::create_dir_all(folder).unwrap_or_else(|no| panic!("{name}: {no}"));
+  yard::program(&at, &format!("#!/bin/sh\necho {name}\n"));
   at
 }
 

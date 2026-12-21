@@ -5,7 +5,8 @@
 #![cfg(test)]
 #![cfg(unix)]
 
-use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf, time::Duration};
+use crate::yard;
+use std::{fs, path::PathBuf, time::Duration};
 
 use furb_host::protocol::{
   Answer, Effect, Frame, Gesture, Mount, Node, Shape, Tree, Verb, ViewEffect, ViewEvent,
@@ -62,8 +63,7 @@ fn listened_to(says: &str) -> (TestApp, Daemon) {
   daemon.project("furb");
   daemon.served();
   let listen = daemon.file("listen");
-  fs::write(&listen, says).unwrap();
-  fs::set_permissions(&listen, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&listen, says);
   let options = Options { listen: Some(listen), ..options(&daemon.file("cards.json")) };
   open(&app, vec![daemon.machine("mac")], options);
   shows(&app, "opus  high");
@@ -231,8 +231,7 @@ fn held_by_a_view(app: &TestApp) -> (Daemon, Peer, String) {
   fs::create_dir_all(&folder).unwrap();
   let sessions = folder.join(".furb").join("sessions");
   let listen = daemon.file("listen");
-  fs::write(&listen, SAYS).unwrap();
-  fs::set_permissions(&listen, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&listen, SAYS);
   let home = folder.parent().map(PathBuf::from);
   let options =
     Options { folder, home, listen: Some(listen), ..options(&daemon.file("cards.json")) };
@@ -386,8 +385,7 @@ fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
   fs::write(kit.join("SKILL.md"), MANIFEST_KEYS).unwrap();
   fs::write(kit.join("keys.json"), KEYS).unwrap();
   let program = kit.join("part.sh");
-  fs::write(&program, part).unwrap();
-  fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&program, part);
   let config = daemon.file("furb-try").join(".furb");
   fs::create_dir_all(&config).unwrap();
   let skills = format!(r#"{{"skills":{{"dictation":"{}"}}}}"#, kit.display());
@@ -474,8 +472,7 @@ fn a_window_part_reads_the_settings_of_its_kit_and_the_turns_of_the_open_thread(
   fs::write(kit.join("SKILL.md"), MANIFEST_KEYS).unwrap();
   fs::write(kit.join("keys.json"), KEYS).unwrap();
   let part = kit.join("part.sh");
-  fs::write(&part, PART_ASKS).unwrap();
-  fs::set_permissions(&part, fs::Permissions::from_mode(0o755)).unwrap();
+  yard::program(&part, PART_ASKS);
   let folder = daemon.file("furb-try");
   let config = folder.join(".furb");
   fs::create_dir_all(&config).unwrap();

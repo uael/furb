@@ -19,7 +19,6 @@ use std::{
   env, fs,
   io::{BufRead, BufReader, Read, Write},
   net::TcpListener,
-  os::unix::fs::PermissionsExt,
   path::{Path, PathBuf},
   process::{Child, Command, Output, Stdio},
   sync::mpsc,
@@ -128,8 +127,7 @@ impl Yard {
 
 /// A program of the test, written and made to run.
 fn program(at: &Path, script: &str) {
-  fs::write(at, script).expect("the program is written");
-  fs::set_permissions(at, fs::Permissions::from_mode(0o755)).expect("the program runs");
+  yard::program(at, script);
 }
 
 /// A local server of models on a port of this machine, which lists one model, `m`, and answers each

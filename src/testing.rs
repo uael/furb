@@ -10,6 +10,8 @@ pub(crate) use drive::{block_on, on_reactor, park, pause, waker};
 #[path = "../tests/common/yard.rs"]
 mod yard;
 pub(crate) use yard::Yard;
+#[cfg(unix)]
+pub(crate) use yard::program;
 
 /// The bound of a turn for the words that a test does not cut: a step that a loaded machine
 /// runs in a minute still holds under it.

@@ -21,6 +21,8 @@ use drive::pause;
 use yard::Yard;
 #[cfg(unix)]
 use yard::Yard as Base;
+#[cfg(unix)]
+use yard::program;
 
 /// The script of a life of the suite takes each word under the bound of a turn of the engine.
 fn answered(_nth: usize) {}
