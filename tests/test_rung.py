@@ -220,7 +220,7 @@ async def test_a_rung_may_await_at_its_top_level() -> None:
 
 async def test_a_rung_answers_the_prompt_of_its_chain_with_close() -> None:
   """A rung answers the prompt of its chain with close, wherever in its word the close is said."""
-  _, _, root = born("def answer():\n  close(21)\n\nanswer()\nclose(0)", "x = wait(0, __name__)\nawait x\nclose(22)")
+  _, _, root = born("def answer():\n  close(21)\n\nanswer()", "x = wait(0, __name__)\nawait x\nclose(22)")
   assert await engine.rung("close(20)", on=root) == 20
   assert await engine.prompt(int, "close from a function", on=root) == 21
   assert await engine.prompt(int, "close after an await", on=root) == 22

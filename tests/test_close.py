@@ -334,6 +334,16 @@ async def test_a_close_that_a_word_says_goes_past_the_rung_of_that_word() -> Non
   assert wrote[1] == "close(21)\nk = 1\nm = (await bash('echo hi')).code"
 
 
+async def test_a_word_that_closes_its_own_prompt_and_then_raises_gets_a_notice_on_that_prompt() -> None:
+  """A word that closes its own prompt and then raises makes its chain ask a prompt of None on that prompt, so its model reads the raise, and the asker keeps the value of the close."""
+  _, log, root = born("close(5)\nraise ValueError('late')", "close(None)")
+  one = engine.prompt(int, "count", on=root)
+  for _ in range(12):
+    await settle()
+  (notice,) = [p[1] for p in said(log, "prompt") if p[3] == one]
+  assert (len(said(log, "reply")), engine.peek(one), engine.peek(notice)) == (2, 5, None)
+
+
 async def test_a_close_of_a_name_of_no_act_raises_refused_that_names_it() -> None:
   """A close of a name of no act of the life raises Refused, which names it, and says nothing, so a caller that names a wrong act learns it."""
   _, log, _ = born()

@@ -1829,7 +1829,6 @@ async def test_the_third_barren_step_in_a_row_asks_the_operator_on_its_thread_an
     await settle()
   assert (len(said(log, "reply")), engine.peek(one)) == (4, 5)
 
-
 async def test_a_refusal_of_the_question_of_the_third_barren_step_leaves_its_thread_at_rest() -> None:
   """A refusal of the question of the third barren step, as in a life where no ear takes it, leaves the thread at rest, so the chain asks it no more reply."""
   _, log, root = born("pass", "pass", "pass", "close(5)")
