@@ -178,7 +178,7 @@ async def test_a_close_that_answers_a_prompt_with_a_value_that_does_not_have_the
 
 
 async def test_a_close_in_the_wrong_shape_is_a_raise_of_its_step_which_is_barren() -> None:
-  """A close in the wrong shape is a raise of its step, which is barren, so the third such step in a row rests the thread until a fact makes it due."""
+  """A close in the wrong shape is a raise of its step, which is barren unless the step made an act before it, so the third such step in a row rests the thread until a fact makes it due."""
   _, log, root = born(*["close('bad')"] * 3, "close(5)", auto=False)
   act = engine.prompt(int, "count", on=root)
   await settle()
@@ -186,10 +186,10 @@ async def test_a_close_in_the_wrong_shape_is_a_raise_of_its_step_which_is_barren
   assert said(log, "pause") == []
   engine.prompt(None, "an int", on=act)
   assert await act == 5
-  sand, log, root = born("x = bash('slow')\nclose('bad')", "close('bad')", "close('bad')", "close(4)", auto=False)
+  sand, log, root = born("x = bash('slow')\nclose('bad')", *["close('bad')"] * 3, "close(4)", auto=False)
   act = engine.prompt(int, "count", on=root)
   await settle()
-  assert len([a for a in said(log, "rung") if a[2] == act]) == 3 and not engine.paused(act)
+  assert len([a for a in said(log, "rung") if a[2] == act]) == 4 and not engine.paused(act)
   sand.exits(said(log, "bash")[0][1], 0)
   assert await act == 4
 

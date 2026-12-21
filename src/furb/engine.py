@@ -464,7 +464,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           broke, waited, word = isinstance(a[3], Exception), "wants" in (acted := did[name]), ladder.get(name)
           written = wrote.setdefault(maker, [])
           barren[maker] = (barren[maker] + 1) * (
-            broke
+            "ready" not in acted
             or (
               not waited
               and (
@@ -476,7 +476,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             )
           )
           written.append(word)
-          if broke and "ready" not in acted and get(maker)[6]:
+          if "ready" not in acted and get(maker)[6]:
             close(a[3], maker)
           elif not barren[maker] // 3 and ((news := broke or waited or "tell" in acted) or maker not in held.values()):
             due[maker] = not news and barren[maker]

@@ -1733,7 +1733,7 @@ async def test_a_statement_that_the_model_of_a_rung_writes_runs_after_the_told_r
 
 
 async def test_a_step_is_barren_when_it_raises_makes_nothing_or_repeats_a_word() -> None:
-  """A step is barren when it raises, when it made no act but waits, closed no prompt, changed no name of the module of its chain and no act but a wait that it awaited ended, as a step that only passes, debugs or waits, and when it repeats a word that its thread wrote since the last fact that made the thread due and no act that it awaited ended."""
+  """A step is barren when it made no act but waits, closed no prompt, changed no name of the module of its chain and no act but a wait that it awaited ended, as a step that only passes, debugs, waits or raises, and when it repeats a word that its thread wrote since the last fact that made the thread due and no act that it awaited ended."""
   for word in ("raise ValueError('x')", "1/0", "The answer.", "close('a')", "debug(t'{1}')"):
     assert await looped(word) == (3, 3, False), word
   assert await looped("pass") == (3, 3, False)
@@ -1763,6 +1763,16 @@ async def test_a_step_is_barren_when_it_raises_makes_nothing_or_repeats_a_word()
   for _ in range(12):
     await settle()
   assert (len(said(log, "reply")), engine.paused(one), said(log, "pause")) == (3, False, [])
+
+
+async def test_a_step_that_made_an_act_and_then_raised_is_no_barren_step() -> None:
+  """A step that made an act and then raised is no barren step, since its next step reads what that act did, so steps in a row that each run a command and then raise never rest their thread."""
+  _, log, root = born("pass", "x1 = await bash('ls')\n1/0", "x2 = await bash('ls')\n1/0", "close(5)")
+  one = engine.prompt(int, "count", on=root)
+  for _ in range(12):
+    await settle()
+  asked = [x for x in said(log, "prompt") if x[3] == one and x[6:7] == (engine.OPERATOR,)]
+  assert (len(said(log, "reply")), engine.peek(one), asked) == (4, 5, [])
 
 
 async def test_the_third_barren_step_in_a_row_rests_the_thread_until_a_fact_makes_it_due() -> None:
