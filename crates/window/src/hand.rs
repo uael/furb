@@ -183,8 +183,10 @@ enum Input {
   Found(Machine),
   /// The machines kept the window waiting for a moment.
   Slow,
-  /// A moment of the clocks: a step of the loaders, or the ages of the cards.
+  /// A step of the loaders, which their one timer alone sends.
   Tick,
+  /// A moment of the ages of the cards.
+  Age,
   /// A look at the program of the window, which a build replaces.
   Watch,
   /// The hand was away from the list for long enough.
@@ -894,6 +896,7 @@ impl Window {
       }
       Input::Slow => self.tell(app, |model| model.slow = true),
       Input::Tick => self.tick(app),
+      Input::Age => self.steadily(app, |_| ()),
       Input::Watch => self.watched(app),
       Input::Settle => {
         self.settles = None;
@@ -1001,7 +1004,7 @@ impl Window {
     self.area.on_cursor_change(move |cx, _, _| hand.send(cx.app(), Input::Moved));
     self.after(app, PATIENCE, Input::Slow);
     let hand = self.hand.clone();
-    app.set_interval(AGES, move |cx| hand.send(cx.app(), Input::Tick));
+    app.set_interval(AGES, move |cx| hand.send(cx.app(), Input::Age));
     if self.program.is_some() {
       let hand = self.hand.clone();
       app.set_interval(WATCH, move |cx| hand.send(cx.app(), Input::Watch));
@@ -1161,7 +1164,7 @@ impl Window {
     given
   }
 
-  /// A moment of the clocks with no other change: the loaders and the ages move, and the next step
+  /// A step of the loaders with no other change: the timer that sent it has fired, so the next step
   /// is set.
   fn tick(&mut self, app: &App) {
     self.moves = None;

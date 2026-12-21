@@ -17,7 +17,7 @@ use opentui::testing::TestApp;
 use crate::{
   cards::{app, options, row, shows},
   counted::Counted,
-  daemon::{ANSWERS, Daemon, MARKDOWN, PATIENCE, Peer, STREAMED, STREAMS},
+  daemon::{ANSWERS, Daemon, MARKDOWN, PATIENCE, PONDERS, Peer, STREAMED, STREAMS},
   here::Here,
 };
 
@@ -312,4 +312,44 @@ fn a_step_of_the_wheel_on_a_long_thread_stays_in_its_bound() {
   let step = steps.iter().copied().min().unwrap_or_default();
   println!("a step of the wheel makes {step} allocations");
   bounded(step, PER_STEP, "a step of the wheel");
+}
+
+/// How long the clock of the window runs in the test of a window that shows work: nine times the
+/// interval at which the cards tell their age, and a second more.
+const WORKS: Duration = Duration::from_secs(181);
+
+/// The least allocations of one second of the clock of the window, in steps of 40 ms, over three
+/// seconds: a message of the daemon that the window takes in costs its own second alone.
+fn second(app: &TestApp) -> usize {
+  (0..3)
+    .map(|_| {
+      let calls = Here::calls();
+      for _ in 0..25 {
+        app.advance(Duration::from_millis(40));
+      }
+      Here::calls() - calls
+    })
+    .min()
+    .unwrap_or_default()
+}
+
+#[test]
+fn a_window_that_shows_work_for_minutes_costs_each_second_what_its_first_seconds_cost() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("works.jsonl"), false);
+  peer.said(&life, &format!("why is the seed slow\n{PONDERS}"));
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "why is the seed slow"));
+  shows(&app, "thinks ·");
+  let first = second(&app);
+  for _ in 0..WORKS.as_millis() / 40 {
+    app.advance(Duration::from_millis(40));
+  }
+  let later = second(&app);
+  println!("a second of a window that shows work makes {first} allocations, and {later} three minutes later");
+  assert!(later <= first + first / 4, "a second costs {later} allocations three minutes later, {first} at first");
 }
