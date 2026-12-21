@@ -307,7 +307,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
       went = (
         given[1] * (prior[1:2] != given[1:2]) * all(get(x[2]) and all(get(x[2])[4::2]) for x in transcript(id, "cd"))
       )
-      return "stand()" + (went and f"\ncd({went!r})")
+      taught = [*given[3:4], ""][0] if prior[3:4] and prior[3:4] != given[3:4] else ""
+      return "stand()" + (went and f"\ncd({went!r})") + (taught and f"\nread({taught!r})")
 
     def setup(given):
       e = given[4:] and given[4]

@@ -22,7 +22,7 @@ from conftest import (
 )
 from furb import checkpoint, engine
 from furb.engine import OPERATOR, Refused
-from test_chain import TAUGHT_FILES
+from test_chain import TAUGHT, TAUGHT_FILES
 
 
 def restanding(*chains: str) -> World:
@@ -244,3 +244,17 @@ async def test_a_cd_whose_maker_is_no_act_of_the_life_as_a_cd_that_a_checkpoint_
   assert (engine.peek(root), engine.over(word), engine.module(root).get("x")) == (None, True, 1)
   assert [x[4] for x in said(log, "rung") if x[3] == root and x[4].startswith("stand()")] == ["stand()"]
   assert engine.cwd(root) == "/x"
+
+
+async def test_a_stand_that_gives_another_path_of_the_doctrine_plays_a_read_of_the_new_doctrine() -> None:
+  """A stand that gives another path of the doctrine than the standing before it plays in that rung, after the stand and the cd, a read of the new doctrine, so the model of each chain reads the doctrine that the World gives now, which a catch-up of the paths that the chain read never brings."""
+  sand = sown(stands=TAUGHT, files={**TAUGHT_FILES, "/w/NEW.md": "Await it.\n"})
+  _, root = life(sand)
+  await settle()
+  sand.stands = [*TAUGHT[:3], "/w/NEW.md", TAUGHT[4]]
+  engine.stand(root)
+  await settle()
+  turns = engine.turns(on=root)
+  played = [n for n, one in enumerate(turns) if one[0] == "assistant" and one[1].startswith("stand()")]
+  assert turns[played[-1]][1] == "stand()\nread('/w/NEW.md')"
+  assert "#read3\nread3_path = '/w/NEW.md'\nread3_text = 'Await it.'" in turns[played[-1] + 1][1]

@@ -31,7 +31,7 @@ meanings. The entry of such a name here gives only its form in the engine.
   the one before it, each chain whose standing names a doctrine plays `stand()` on itself, as a rung with that word
   and its default actor, and `cd('<directory>')` after it in the same word when the directory changed and no rung
   with no actor, as a word of a model or of the operator, ran a cd on it: a cd that a stand of a chain made is no cd
-  of its own.
+  of its own. When the path of the doctrine changed, the same word reads the new doctrine after them.
 - tip: the point of a later life where the journal has said the record again whole, at which boot stands the life
   again, and after which the life goes on past it.
 - catch-up: what the official kit catchup does for each chain at each stand, which `.agents/skills/catchup/catchup.pyi`
