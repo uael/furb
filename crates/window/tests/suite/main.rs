@@ -32,6 +32,7 @@ mod question;
 mod screens;
 mod settings;
 mod skills;
+mod status;
 mod system;
 mod text;
 mod thread;

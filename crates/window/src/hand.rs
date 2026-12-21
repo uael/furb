@@ -18,7 +18,7 @@ use crate::cells::Cells;
 use opentui::{
   App,
   input::{Event, KeyEventKind, Keymap},
-  native::{CapabilityFlags, ClipboardOutcome, ProgramKind, ProgramState, ProgramStatus},
+  native::{CapabilityFlags, ClipboardOutcome},
   prelude::{
     AppProxy, Container, Diff, DiffView, Edge, EditorAction, ExtmarkOptions, ImageView, KeyCode,
     KeyEvent, Modifiers, MouseButton, MouseEvent, MouseEventKind, ScrollBox, Span, Text, Textarea,
@@ -41,9 +41,7 @@ use furb::world::{
   config::{KEY_PROGRAM_STATUS, KEY_VOICE, Layers},
   images,
 };
-use furb_client::{
-  APP, ASIDE, Anchor, Asked, CD, Folded, Light, Pasted, Picture, Where, mentioned,
-};
+use furb_client::{ASIDE, Anchor, Asked, CD, Folded, Pasted, Picture, Where, mentioned};
 
 use crate::{
   Machine, Options, Screen, cells,
@@ -61,6 +59,7 @@ use crate::{
   question::Keyed,
   reload::{self, Seen, Stood, Watch},
   review::{MARKS, NEXT, PREVIOUS},
+  status,
   thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
   voice::{self, Ear, RELEASED, Record, Run, Said, Space, Stage, Voice},
@@ -1222,20 +1221,17 @@ impl Window {
       app.set_title(&title);
       self.title = title;
     }
-    for notice in attention.notices {
-      // A terminal that cannot show a notice shows none of the others either.
-      if !app.notify(&notice.title, Some(&format!("furb · {}", notice.why))) {
     if self.reporting() {
       return self.report(app);
     }
+    for notice in attention.notices {
+      // A terminal that cannot show a notice shows none of the others either.
+      if !app.notify(&notice.title, Some(&format!("furb · {}", notice.why))) {
         break;
       }
     }
   }
 
-  /// The list settled: now when the hand is away from it, else once the hand was away for long
-  /// enough.
-  fn rest(&mut self, app: &App) {
   /// Whether the terminal shows program status, which it tells by its answer to the query of the
   /// protocol, and the configs let the window tell it.
   fn reporting(&self) -> bool {
@@ -1245,23 +1241,7 @@ impl Window {
   /// The records that the terminal lacks, until one is not taken: the next change gives it again.
   fn report(&mut self, app: &App) {
     for record in self.screen.model.client.status() {
-      let state = match record.light {
-        None => ProgramState::Clear,
-        Some(Light::Idle) => ProgramState::Idle,
-        Some(Light::Working) => ProgramState::Working,
-        Some(Light::Done) => ProgramState::Done,
-        Some(Light::Paused) => ProgramState::Blocked(None),
-        Some(Light::Failed) => ProgramState::Error,
-        Some(Light::Asks) => ProgramState::Blocked(Some(ProgramKind::Question)),
-      };
-      let status = ProgramStatus {
-        state,
-        id: &record.id,
-        app: APP,
-        title: &record.title,
-        message: &record.message,
-        progress: None,
-      };
+      let status = status::program(&record);
       if !app.set_program_status(status) {
         break;
       }
@@ -1272,15 +1252,14 @@ impl Window {
   /// The window ends: the terminal drops each record of it.
   fn leave(&self, app: &App) {
     if self.reporting() {
-      app.set_program_status(ProgramStatus {
-        state: ProgramState::Clear,
-        app: APP,
-        ..ProgramStatus::default()
-      });
+      app.set_program_status(status::clear());
     }
     app.quit();
   }
 
+  /// The list settled: now when the hand is away from it, else once the hand was away for long
+  /// enough.
+  fn rest(&mut self, app: &App) {
     let away = self.touched.map_or(AWAY, |at| app.now().saturating_duration_since(at));
     if away >= AWAY {
       self.tell(app, Model::settle);

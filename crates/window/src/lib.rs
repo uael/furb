@@ -42,6 +42,7 @@ mod review;
 mod running;
 mod screen;
 mod settings;
+mod status;
 mod thread;
 pub mod tokens;
 mod transcript;
@@ -68,6 +69,7 @@ pub use machine::{Machine, Reach, Tailnet};
 use reload::RELOADED;
 pub use reload::{Seen, Stood};
 use screen::Screen;
+pub use status::{clear, program};
 use voice::LISTEN;
 
 impl Stood {
