@@ -29,6 +29,7 @@ mod operator;
 mod provider;
 mod reader;
 mod scratch;
+pub(crate) mod secrets;
 pub mod skills;
 mod store;
 mod time;

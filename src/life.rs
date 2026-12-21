@@ -24,6 +24,7 @@ use tokio::task;
 
 pub use furb_wire::Stage;
 
+use crate::world::secrets::Secrets;
 use crate::{
   Ear, Engine, Fault, Object, ObjectRef, checkpoint,
   ear::{hear, lasting, observing},
@@ -66,6 +67,9 @@ struct Waited {
   /// The line that tells why each kit that the configs turn on does not play.
   refused: Vec<String>,
   provider: world::Provider,
+  /// The secrets of the configs, which each ear masks in what it says and which the provider
+  /// renews.
+  secrets: Secrets,
 }
 
 /// How a host takes a life, which says whether it opens by its image and whether it first moves to
@@ -323,7 +327,7 @@ impl Opening {
   fn eared(&self, waited: Waited, record: Option<&[Object]>, stood: bool) -> Result<Ears, Fault> {
     let works = self.works();
     let keeps = self.keeps != Some(false) && works;
-    let Waited { places, played, refused, provider } = waited;
+    let Waited { places, played, refused, provider, secrets } = waited;
     let told = |line: &str| self.logged(line);
     let scratch = works
       .then(|| -> Result<Scratch, Fault> {
@@ -377,7 +381,10 @@ impl Opening {
       ),
       ("time", working(works.then(|| lasting(world::time(), world::time)))),
     ];
-    Ok(ears.into_iter().map(|(name, ear)| (name.to_owned(), ear)).collect())
+    // Each ear says through the mask, so no secret of the configs enters the life.
+    let masked =
+      ears.into_iter().map(|(name, ear)| (name.to_owned(), world::secrets::masking(ear, &secrets)));
+    Ok(masked.collect())
   }
 
   /// What the life waits for before it boots: the kits that the configs turn on, and the
@@ -439,13 +446,14 @@ impl Opening {
     };
     let (actor, roster) = stood.as_ref().map_or((None, None), |one| offered(one.as_ref()));
     let actor = self.actor.clone().or(actor);
-    let provider =
-      self.provider(advertised, actor, roster)?.places(places.clone()).systems(systems);
+    let (provider, secrets) = self.provider(advertised, actor, roster)?;
+    let provider = provider.places(places.clone()).systems(systems);
     let provider = match system {
       Some(one) => provider.system(one.into()),
       None => provider,
     };
-    Ok(Prepared { waited: Waited { places, played, refused, provider }, last, carry, image, lease })
+    let waited = Waited { places, played, refused, provider, secrets };
+    Ok(Prepared { waited, last, carry, image, lease })
   }
 
   /// The entries of the record, with each byte that the read passes told to `passed`, and none
@@ -660,7 +668,7 @@ impl Opening {
     advertised: Vec<world::Advertised>,
     actor: Option<String>,
     stood: Option<Vec<String>>,
-  ) -> Result<world::Provider, Fault> {
+  ) -> Result<(world::Provider, Secrets), Fault> {
     let home = self.roster.clone().unwrap_or_default();
     let roster = move || home.get().or_else(|| stood.clone());
     let works = self.works();
@@ -681,10 +689,13 @@ impl Opening {
       .provider(directory.clone(), &kept, answer.clone())
       .map_err(|no| Fault::refused(no.to_string()))?
       .gone(kept.left);
-    let preferred = actor;
+    // The secrets of the configs, which the provider reads again with its catalog.
+    let secrets = Secrets::of(Path::new(&directory), config.as_deref());
+    let (preferred, renewed) = (actor, secrets.clone());
     provider = provider.refreshing(Arc::new(move || {
       let (claude, config, directory) = (claude.clone(), config.clone(), directory.clone());
       let (names, preferred, answer) = (roster(), preferred.clone(), answer.clone());
+      let secrets = renewed.clone();
       Box::pin(async move {
         world::claude::refresh(claude.as_deref());
         let fresh = Catalog::loaded(claude.clone())
@@ -693,6 +704,8 @@ impl Opening {
           .await
           .configure(Path::new(&directory), config.as_deref())
           .await?;
+        // The secrets follow the configs that the catalog just read.
+        secrets.renew(Path::new(&directory), config.as_deref());
         let kept = fresh.keeping(names.as_deref(), preferred.as_deref()).await;
         let candidate = fresh.provided(directory, &kept, answer).await?;
         Ok(candidate.into_settings())
@@ -709,7 +722,7 @@ impl Opening {
     if let Some(retrying) = &self.retrying {
       provider = provider.retries(Arc::clone(&retrying.0));
     }
-    Ok(provider)
+    Ok((provider, secrets))
   }
 
   /// The life, booted on the ears of the host and then on the ears of the crate, and the record it

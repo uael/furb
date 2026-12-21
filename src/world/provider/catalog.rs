@@ -30,6 +30,7 @@
 //!
 //! [`local`]: super::local
 mod config;
+pub(crate) use config::secrets;
 mod error;
 mod update;
 

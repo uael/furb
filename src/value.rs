@@ -371,6 +371,32 @@ pub(crate) fn carried(value: Object) -> Object {
   unstable::object_from_graph(cut.into, root).unwrap_or_else(|_| Object::repr(NESTED))
 }
 
+/// A value with each secret of its texts in the place of its mark, by pairs of a secret and its
+/// mark, the longest secret first. A value that holds no secret stays as it stands, with no copy.
+pub(crate) fn masked<'a>(said: &'a Object, secrets: &[(String, String)]) -> Cow<'a, Object> {
+  let (graph, root) = unstable::graph_parts(said);
+  let hides = |text: &str| secrets.iter().any(|(one, _)| text.contains(one.as_str()));
+  if !graph.nodes().iter().any(|node| matches!(node, MontyNode::String(text) if hides(text))) {
+    return Cow::Borrowed(said);
+  }
+  let mut into = MontyGraph::new();
+  // The arena holds each part after the parts it holds, so each part pushed in its turn keeps its
+  // id.
+  for node in graph.nodes() {
+    into.push(match node {
+      MontyNode::String(text) if hides(text) => MontyNode::String(
+        secrets.iter().fold(text.clone(), |text, (one, mark)| text.replace(one.as_str(), mark)),
+      ),
+      node => node.clone(),
+    });
+  }
+  Cow::Owned(unstable::object_from_graph(into, root).unwrap_or_else(|_| Object::repr(MASKED)))
+}
+
+/// What a value is given as when its mask cannot be made again from its parts, so no secret goes
+/// through.
+pub(crate) const MASKED: &str = "<masked>";
+
 /// The cut that `carried` makes of a value: the arena of the value, the arena of the cut, and what
 /// is left of the bound of its parts.
 struct Cut<'a> {

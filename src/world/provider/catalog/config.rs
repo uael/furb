@@ -356,6 +356,35 @@ fn signed(
   }
 }
 
+/// The fewest characters of a secret: a shorter value is no key, and a mask of it would take
+/// letters out of each text.
+const SHORTEST_SECRET: usize = 8;
+
+/// Each secret that the configs of a directory give a life, with the mark that stands for it, the
+/// longest first: the key of each provider entry, by `key` or by the variable of `key_env`, the
+/// value of each variable of the environment that the catalog names for a provider, and the key of
+/// each sign-in.
+pub(crate) fn secrets(directory: &Path, config: Option<&Path>) -> Vec<(String, String)> {
+  let places = skill::Places::here();
+  let entries =
+    merged(skill::configs(config.unwrap_or(&places.config), directory)).unwrap_or_default();
+  let defaults = listed(cache().map(|at| at.join(MODELS)).as_ref());
+  let variable = |name: &str| env::var(name).ok().map(|one| (one, name.to_owned()));
+  let mut found: Vec<(String, String)> = Vec::new();
+  for (name, form) in &entries {
+    found.extend(
+      form.get("key").and_then(Value::as_str).map(|key| (key.to_owned(), format!("key of {name}"))),
+    );
+    found.extend(form.get("key_env").and_then(Value::as_str).and_then(variable));
+  }
+  found.extend(defaults.values().flat_map(|one| one.env.iter().filter_map(|name| variable(name))));
+  found.extend(login::keys(config).into_iter().map(|(name, key)| (key, format!("key of {name}"))));
+  found.retain(|(one, _)| one.chars().count() >= SHORTEST_SECRET);
+  found.sort_by(|one, other| other.0.len().cmp(&one.0.len()).then_with(|| one.0.cmp(&other.0)));
+  found.dedup_by(|one, other| one.0 == other.0);
+  found.into_iter().map(|(one, name)| (one, format!("[secret {name}]"))).collect()
+}
+
 fn valid_name(name: &str) -> Result<(), Error> {
   if name.is_empty() || name.contains([':', '/']) || name.chars().any(char::is_whitespace) {
     return Err(Error::ProviderName);

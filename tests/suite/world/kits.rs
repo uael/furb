@@ -276,7 +276,7 @@ for line in sys.stdin:
   fact = json.loads(line).get("event", {}).get("data") or [""]
   if fact[0] == "note_add":
     key = os.environ.get("OPENROUTER_API_KEY", "none")
-    say({"id": n, "verb": "close", "life": "", "act": fact[1], "value": json.dumps(key)})
+    say({"id": n, "verb": "close", "life": "", "act": fact[1], "value": json.dumps(key == "sk-or-kit")})
     n += 1
 "#;
 
@@ -293,7 +293,8 @@ fn a_process_of_a_kit_reads_the_key_of_a_sign_in_as_furb_does() {
   written.unwrap_or_else(|no| panic!("{no}"));
   let mut engine = life(&at);
   let got = closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
-  assert_eq!(got.as_ref().as_str(), Some("sk-or-kit"));
+  // The kit says whether it read the key, since the World masks a key in what a kit says.
+  assert_eq!(got.as_ref().as_bool(), Some(true));
 }
 
 /// A kit that says its hello and its attach, and answers each ask of a model of its provider with

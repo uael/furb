@@ -20,5 +20,6 @@ mod reader;
 mod schema;
 mod scratch;
 mod search;
+mod secrets;
 mod skills;
 mod store;
