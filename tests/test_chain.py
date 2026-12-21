@@ -1816,6 +1816,20 @@ async def test_the_third_barren_step_in_a_row_rests_the_thread_until_a_fact_make
   assert (asked, engine.peek(one), len(said(log, "reply")), engine.paused(two)) == (2, 1, 4, False)
 
 
+async def test_the_third_barren_step_in_a_row_asks_the_operator_on_its_thread_and_his_answer_makes_it_due() -> None:
+  """The third barren step in a row also asks the operator on its thread, as prompt(str, "three steps changed nothing", to=OPERATOR, on=thread), so a thread that rests shows why and never rests in silence; his answer makes the thread due, and each other fact that makes the thread due cancels that question, since the thread works again."""
+  _, log, root = born("pass", "pass", "pass", "close(5)")
+  one = engine.prompt(int, "count", on=root)
+  for _ in range(12):
+    await settle()
+  asked = [x[1] for x in said(log, "prompt") if x[3] == one and x[6:7] == (engine.OPERATOR,)]
+  assert (len(said(log, "reply")), len(asked)) == (3, 1)
+  engine.close("go on", asked[0])
+  for _ in range(12):
+    await settle()
+  assert (len(said(log, "reply")), engine.peek(one)) == (4, 5)
+
+
 async def test_a_root_that_holds_no_fact_setup_after_its_paragraph_chain_or_no_stand_before_its_fact_setup_gives_no_setup_to_such_a_chain_so_the_chain_holds_no_open_rung_of_the_root_and_its_own_rungs_run() -> (
   None
 ):

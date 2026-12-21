@@ -289,7 +289,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     else [one[1] for one in filter([x for x in transcript(source or ROOT) if question(x)])]
   )
 
-  held, due, barren, wrote, awaited, did = {}, {}, {}, {}, {}, {}
+  held, due, barren, wrote, awaited, did, asked = {}, {}, {}, {}, {}, {}, {}
 
   def ear(id):
     parent, *selection = get(id)[5:]
@@ -342,6 +342,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
       if of in barren:
         due[of] = barren[of] = 0
         wrote.pop(of, 0)
+        over(q := asked.pop(of, "")) or (q and cancel(q))
 
     def heard(x):
       return x[0] == "tell" and (x[2] != x[1] or (x[3][0].startswith("#" + x[1]) and x[3] != [*(get(x[1]) or ())[4:5]]))
@@ -432,6 +433,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             heed(thread(maker))
           case ("close" | "cancel", about, by, *_) if maker in running or thread(by) == held.get(about):
             held.pop(about, 0)
+          case ("done", about, *_) if asked.get(r[3]) == about:
+            heed(r[3])
           case ("done", about, _, value) if (
             about in held
             and scope(maker) == id
@@ -477,6 +480,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             close(a[3], maker)
           elif not barren[maker] // 3 and ((news := broke or waited or "tell" in acted) or maker not in held.values()):
             due[maker] = not news and barren[maker]
+          elif barren[maker] == 3:  # noqa: PLR2004
+            asked[maker] = prompt(str, "three steps changed nothing", to=OPERATOR, on=maker)
         match a:
           case ("jump", leap, _, _, list(out), str()):
             leaps.append(leap)
@@ -515,7 +520,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           case ("done", _, "", Refused() as why) if verb == "reply":
             pause(id, why)
           case ("done", about, *_) if about in barren:
-            for fold in (due, barren, wrote, seen):
+            for fold in (due, barren, wrote, seen, asked):
               fold.pop(about, None)
             thread(maker) != r[3] and heed(r[3])
         if verb == "wants" and (rid := get(maker)[4]) in did:
