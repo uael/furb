@@ -147,12 +147,13 @@ pub(crate) fn hints(frame: &str) -> usize {
 }
 
 /// The text of an input of one row, which stands above a blank row of its box, the launcher, the
-/// last row of its box and the hints, once it shows a text: the window draws the text that the
-/// editor takes at its next frame. The box of the context stands at its right.
+/// last row of its box, the blank row under the box and the hints, once it shows a text: the window
+/// draws the text that the editor takes at its next frame. The box of the context stands at its
+/// right.
 pub(crate) fn typed(app: &TestApp, text: &str) -> String {
   let row = || {
     let frame = app.text();
-    let at = hints(&frame).saturating_sub(4);
+    let at = hints(&frame).saturating_sub(5);
     let input: String = frame.lines().nth(at).unwrap_or_default().chars().take(LEFT).collect();
     input.trim_start_matches(['┃', ' ']).trim_end().to_owned()
   };
@@ -245,7 +246,7 @@ fn the_input_shows_in_grey_the_rest_of_what_he_sent_and_the_right_arrow_takes_it
   app.paste("fi");
   typed(&app, &first);
   let frame = app.render();
-  let row = hints(&app.text()).saturating_sub(4) * frame.width as usize;
+  let row = hints(&app.text()).saturating_sub(5) * frame.width as usize;
   let (written, rest) = (&frame.cells[row + 4], &frame.cells[row + 6]);
   assert_ne!(written.fg, rest.fg, "the rest is grey and what he wrote is not");
   screen("input-suggested", &app);

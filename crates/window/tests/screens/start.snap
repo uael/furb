@@ -11,24 +11,24 @@ assertion_line: 34
 
                                                                 ● Debug stuck TUI…       ✗ Failed
                                                                   FU furb                    opus
+  2 threads need you.                        ⌥A goes to one
+  1 answer is new.                                             Working 2
+  ● 3 sessions run, 1 with no window.
+                                                                  run the…    Working as of 09:12
+  While no window was open                                        FC furb-cloud@studio     opus ◌
+  ◌ which key sends the queue…            works since 22:10
+  ‖ Ground the branch on the carrier        paused at 22:10     ● which key sends…  ⠋ Working 11h
+                                                                  PH photowroom            opus ◌
+  studio is offline: the daemon closed the connection. The
+  window dials it again.                                       Resting 3
 
-  2 threads need you.                        ⌥A goes to one    Working 2
-  1 answer is new.
-  ● 3 sessions run, 1 with no window.                             run the…    Working as of 09:12
-                                                                  FC furb-cloud@studio     opus ◌
-  While no window was open
-  ◌ which key sends the queue…            works since 22:10     ● which key sends…  ⠋ Working 11h
-  ‖ Ground the branch on the carrier        paused at 22:10       PH photowroom            opus ◌
+  ⌃P          go to anything, or run a command                    remove the gate from the…  • 5h
+  ⌃X ?        each key                                            FU furb                    opus
 
-  studio is offline: the daemon closed the connection. The     Resting 3
-  window dials it again.
-                                                                  remove the gate from the…  • 5h
-  ⌃P          go to anything, or run a command                    FU furb                    opus
-  ⌃X ?        each key
-                                                                  where does the time go      11h
-  ┃                                                               FU furb                    opus
-  ┃ Ask for a change, a review or an answer
-  ┃                                                               Ground the…        ‖ Paused 11h
-  ┃  Message  Python    This… ▾   FT furb-… ▾  opus  high         FU furb                    opus
+  ┃                                                               where does the time go      11h
+  ┃ Ask for a change, a review or an answer                       FU furb                    opus
   ┃
+  ┃  Message  Python    This… ▾   FT furb-… ▾  opus  high         Ground the…        ‖ Paused 11h
+  ┃                                                               FU furb                    opus
+
   ~/furb-try                                      ⌃P find      Resolved 1 ▸

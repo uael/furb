@@ -21,7 +21,6 @@ assertion_line: 34
 
     ↑↓ move · ⏎ open the page · ⎋ close
 
-  with opus at high effort.
 
   ⌃P          go to anything, or run a command
   ⌃X ?        each key
@@ -31,4 +30,5 @@ assertion_line: 34
   ┃
   ┃  Message  Python    This… ▾   FT furb-… ▾  opus  high
   ┃
+
   ~/furb-try                                      ⌃P find

@@ -535,7 +535,7 @@ impl Model {
   /// How many rows the input, the launcher, the hints and the bar of the time take at the bottom of
   /// the left side, with no row of them made.
   pub(crate) fn input_rows(&self) -> usize {
-    usize::from(self.preview().is_some()) + self.box_rows() + 1
+    usize::from(self.preview().is_some()) + self.box_rows() + 2
   }
 
   fn preview(&self) -> Option<&str> {
@@ -565,7 +565,8 @@ impl Model {
       .is_some_and(|one| self.client.fault_of(one.thread.key.0, &one.thread.key.1).is_some());
     let ended = self.client.thread.as_ref().and_then(|one| self.client.card(&one.thread.key));
     let ended = ended.is_some_and(|card| card.thread.ended());
-    let top = usize::from(self.size.1).saturating_sub(self.box_rows() + 1);
+    // The box stands over the blank row under it and the row of hints.
+    let top = usize::from(self.size.1).saturating_sub(self.box_rows() + 2);
     let (x, row, height, placeholder) = match (self.form(), self.form_rows(self.grown()).1) {
       (Some(_), None) => (BARRED, 0, 1, String::new()),
       (Some((_, question)), Some(at)) if question.offers_line() => {
@@ -623,9 +624,10 @@ impl Model {
   }
 
   /// The rows of the input: the form of a question of the open thread, or its box under the row
-  /// that says that a question waits; then the row of hints. The box is the box of a message of the
-  /// feed, with a bar in the color of its target: a blank row, a band for each row of its text,
-  /// which the editor covers, a blank row, the row of its controls, and a blank row.
+  /// that says that a question waits; then a blank row, as the gap above the box, and the row of
+  /// hints. The box is the box of a message of the feed, with a bar in the color of its target: a
+  /// blank row, a band for each row of its text, which the editor covers, a blank row, the row of
+  /// its controls, and a blank row.
   pub(crate) fn input(&self) -> Vec<Row> {
     let mut rows = self.input_box();
     if let Some(text) = self.preview() {
@@ -633,7 +635,7 @@ impl Model {
       let preview = run(latest(text, room), self.tokens.style(Role::Muted).bg(self.tokens.raised));
       rows.insert(0, self.band(vec![preview], None));
     }
-    rows.push(self.hints());
+    rows.extend([Row::default(), self.hints()]);
     rows
   }
 

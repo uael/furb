@@ -18,7 +18,6 @@ assertion_line: 34
 
 
 
-
   Write below to start a thread.
   It runs in a new session of furb-try on this computer,
   with opus at high effort.
@@ -31,4 +30,5 @@ assertion_line: 34
   ┃
   ┃  Message  Python    This… ▾   FT furb-… ▾  opus  high
   ┃
+
   ~/furb-try                                      ⌃P find

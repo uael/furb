@@ -27,7 +27,7 @@ source: crates/window/tests/suite/screens.rs
      Esc Esc             stop the work of the thread
 
     ↑↓ move · Enter run · Esc close
-
-  ┃  Message  Python    → which keys… ▾   opus   + Ctrl+N      Context
+                                                               Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ↑↓ choose · Space tick · Enter answer     Ctrl+C refuse      No answer yet
+                                                               No answer yet
+  ↑↓ choose · Space tick · Enter answer     Ctrl+C refuse

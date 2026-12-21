@@ -19,7 +19,6 @@ source: crates/window/tests/suite/screens.rs
 
 
 
-
   ┃
   ┃ ◆ opus/high asks
   ┃ Where does the list of cards stand?
@@ -30,4 +29,5 @@ source: crates/window/tests/suite/screens.rs
   ┃
   ┃  Message  Python    → where… ▾      opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ↑↓ choose · ⏎ answer                          ⌃C refuse      No answer yet
+                                                               No answer yet
+  ↑↓ choose · ⏎ answer                          ⌃C refuse

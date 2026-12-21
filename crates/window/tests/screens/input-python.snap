@@ -24,10 +24,10 @@ source: crates/window/tests/suite/screens.rs
 
 
 
-
   ┃
   ┃ >>> answer = 41 + 1
   ┃
   ┃  Message  Python    → how long… ▾   opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ⏎ run · ⌃X Y a message                          ⌃P find      No answer yet
+                                                               No answer yet
+  ⏎ run · ⌃X Y a message                          ⌃P find

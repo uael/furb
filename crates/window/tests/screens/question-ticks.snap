@@ -18,7 +18,6 @@ source: crates/window/tests/suite/screens.rs
 
 
 
-
   ┃
   ┃ ◆ opus/high asks
   ┃ Which keys does the form take?
@@ -30,4 +29,5 @@ source: crates/window/tests/suite/screens.rs
   ┃
   ┃  Message  Python    → which… ▾      opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ↑↓ choose · Space tick · ⏎ answer             ⌃C refuse      No answer yet
+                                                               No answer yet
+  ↑↓ choose · Space tick · ⏎ answer             ⌃C refuse

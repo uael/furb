@@ -24,10 +24,10 @@ source: crates/window/tests/suite/screens.rs
 
 
 
-
   ┃
   ┃ Ask in a new thread
   ┃
   ┃  Message  Python    + furb-try… ▾   opus  high   ↩ ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  ⠋ Working · ⎋ stop                              ⌃P find      No answer yet
+                                                               No answer yet
+  ⠋ Working · ⎋ stop                              ⌃P find

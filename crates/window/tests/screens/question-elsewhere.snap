@@ -24,10 +24,10 @@ source: crates/window/tests/suite/screens.rs
 
 
 
-
   ┃
   ┃ A reply opens this thread again
   ┃
   ┃  Message  Python    → how long… ▾   opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  This computer · ~/furb  ◆ 1 other thread asks   ⌃P find      No answer yet
+                                                               No answer yet
+  This computer · ~/furb  ◆ 1 other thread asks   ⌃P find

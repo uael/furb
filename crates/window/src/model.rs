@@ -55,10 +55,11 @@ pub(crate) struct Foot {
 }
 
 impl Foot {
-  /// The rows that the foot takes, with the blank row above it, as the input has one above it.
+  /// The rows that the foot takes, with the blank row above it and the one under it, as the box of
+  /// the input has one above it and one under it.
   fn boxed(self) -> usize {
     let rows = self.changes + self.context;
-    if rows == 0 { 0 } else { rows + 1 }
+    if rows == 0 { 0 } else { rows + 2 }
   }
 }
 
@@ -700,7 +701,7 @@ impl Model {
     if y >= top {
       let at = (y - top).saturating_sub(1);
       return Some(match () {
-        () if y == top => Row::Blank,
+        () if y == top || y + 1 == bottom => Row::Blank,
         () if at < foot.changes => Row::Changes(at),
         () => Row::Context(at - foot.changes),
       });
@@ -722,6 +723,7 @@ impl Model {
       scrolled.push(Row::Blank);
       scrolled.extend((0..foot.changes).map(Row::Changes));
       scrolled.extend((0..foot.context).map(Row::Context));
+      scrolled.push(Row::Blank);
     }
     rows.into_iter().take(pinned).chain(scrolled)
   }

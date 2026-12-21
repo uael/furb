@@ -530,5 +530,7 @@ fn a_sign_in_that_connects_starts_each_window_part_again_so_that_it_reads_the_ne
   app.type_text("chatgpt");
   app.press("enter");
   shows(&app, "Codex is connected");
+  // The picker covers the views above the input until it closes.
+  escape(&app);
   shows(&app, "Dictate 2");
 }

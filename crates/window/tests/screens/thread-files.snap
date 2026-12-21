@@ -2,13 +2,12 @@
 source: crates/window/tests/suite/screens.rs
 ---
   ● furb · edit the notes of the day           ✓ Resolved      All projects ▾        This computer
-  ┃ edit the notes of the day
-  ┃ (the model edits a file)                                   Resting 1
-  ┃                                                           ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-                                                opus/high     ▐ ● edit the notes of the day   now ▌
-    1  write(Text('notes.md', 'a\nb\nc\n'))                   ▐   FU furb                    opus ▌
-       └ notes.md  wrote 3 lines                              ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
-         + a
+  ┃ (the model edits a file)
+  ┃                                                            Resting 1
+                                                opus/high     ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
+    1  write(Text('notes.md', 'a\nb\nc\n'))                   ▐ ● edit the notes of the day   now ▌
+       └ notes.md  wrote 3 lines                              ▐   FU furb                    opus ▌
+         + a                                                  ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
          + b
          + c
     2  m = read('notes.md')
@@ -30,4 +29,5 @@ source: crates/window/tests/suite/screens.rs
   ┃
   ┃  Message  Python    → edit the… ▾   opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-  This computer · ~/furb                          ⌃P find      No answer yet
+                                                               No answer yet
+  This computer · ~/furb                          ⌃P find

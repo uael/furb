@@ -1050,8 +1050,9 @@ impl Model {
     rows.push(Row::of(padded(vec![self.foot(picker, chosen, room)])));
     rows.push(Row::default());
     if rises {
-      // Its foot stands on the last row of the input, over the row of hints.
-      let y = self.size.1.saturating_sub(1).saturating_sub(u16::try_from(rows.len()).ok()?);
+      // Its foot stands on the last row of the input, over the blank row under it and the row of
+      // hints.
+      let y = self.size.1.saturating_sub(2).saturating_sub(u16::try_from(rows.len()).ok()?);
       return Some(Over { x: 0, y, width, rows });
     }
     let x = columns.saturating_sub(width) / 2;

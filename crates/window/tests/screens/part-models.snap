@@ -24,11 +24,11 @@ assertion_line: 34
 
     ←→ effort · ⏎ take it for the new session · ⎋ close
 
-  ⌃X ?        each key
 
   ┃
   ┃ Ask for a change, a review or an answer
   ┃
   ┃  Message  Python    This… ▾   FT fur… ▾  sonnet  high
   ┃
+
   ~/furb-try                                      ⌃P find

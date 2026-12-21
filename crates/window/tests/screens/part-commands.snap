@@ -19,7 +19,6 @@ assertion_line: 34
 
 
 
-
   Nothing needs you.
   ● 1 session runs.
 
@@ -31,4 +30,5 @@ assertion_line: 34
   ┃
   ┃  Message  Python    This… ▾   FT furb-… ▾  opus  high
   ┃
+
   ~/furb-try                                      ⌃P find
