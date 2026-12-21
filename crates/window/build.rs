@@ -59,6 +59,7 @@ enum Fault {
 }
 
 fn main() -> ExitCode {
+  revision();
   match linked().and_then(|()| listener()) {
     Ok(()) => ExitCode::SUCCESS,
     Err(fault) => {
@@ -66,6 +67,28 @@ fn main() -> ExitCode {
       ExitCode::FAILURE
     }
   }
+}
+
+/// The revision of git of the checkout that builds the window, which `furb-window --version` says
+/// as `FURB_WINDOW_REVISION`, or `unknown` outside a checkout. The script runs again when HEAD, the
+/// branch that it names or the packed refs change, so a commit or a checkout names its own.
+fn revision() {
+  let git = |words: &[&str]| {
+    let said =
+      Command::new("git").args(words).output().ok().filter(|said| said.status.success())?;
+    Some(String::from_utf8(said.stdout).ok()?.trim().to_owned())
+  };
+  let branch = git(&["symbolic-ref", "-q", "HEAD"]);
+  for one in ["HEAD".to_owned(), "packed-refs".to_owned()].into_iter().chain(branch) {
+    // Cargo runs a script again at each build while a path that it watches is missing.
+    if let Some(path) =
+      git(&["rev-parse", "--git-path", &one]).filter(|path| Path::new(path).exists())
+    {
+      println!("cargo::rerun-if-changed={path}");
+    }
+  }
+  let revision = git(&["rev-parse", "--short=12", "HEAD"]).unwrap_or_else(|| "unknown".to_owned());
+  println!("cargo::rustc-env=FURB_WINDOW_REVISION={revision}");
 }
 
 /// The library of the pin, built when the target holds none, and the link of each program of the

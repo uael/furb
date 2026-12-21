@@ -49,14 +49,14 @@ mod transcript;
 mod voice;
 
 use std::{
-  env, io,
+  env, fs, io,
   path::{Path, PathBuf},
   process::{self, Command},
   time::{SystemTime, UNIX_EPOCH},
 };
 
 use furb::{skill::Places, world};
-use jiff::tz::TimeZone;
+use jiff::{Timestamp, tz::TimeZone};
 use opentui::{
   App, AppOptions,
   host::HostOptions,
@@ -71,6 +71,25 @@ pub use reload::{Seen, Stood};
 use screen::Screen;
 pub use status::{clear, program};
 use voice::LISTEN;
+
+/// The revision of git that this build of the window was made from, as its build script read it
+/// from the checkout, or `unknown` for a build outside a checkout.
+pub const REVISION: &str = env!("FURB_WINDOW_REVISION");
+
+/// What `furb-window --version` says: the version, the revision of [`REVISION`] and the time at
+/// which the build wrote this program, in the zone of this computer. A reload takes the place of
+/// the process and keeps its id and its start time, so the start that `ps` gives names no build.
+#[must_use]
+pub fn version() -> String {
+  let written =
+    env::current_exe().ok().and_then(|program| fs::metadata(program).ok()?.modified().ok());
+  let at = written.and_then(|written| Timestamp::try_from(written).ok());
+  let built = at.map_or_else(
+    || "unknown".to_owned(),
+    |at| at.to_zoned_datetime(TimeZone::system()).strftime("%Y-%m-%d %H:%M:%S").to_string(),
+  );
+  format!("furb-window {} {REVISION} built {built}", env!("CARGO_PKG_VERSION"))
+}
 
 impl Stood {
   /// The file beside the cards where one window gives its place to its next build. Two windows

@@ -516,6 +516,31 @@ fn a_long_draft_comes_back_whole_in_the_window_of_the_new_build() {
   assert!(whole, "{}", said());
 }
 
+#[test]
+fn the_window_names_the_revision_and_the_time_of_its_build() {
+  let said = Command::new(env!("CARGO_BIN_EXE_furb-window")).arg("--version").output().unwrap();
+  assert!(said.status.success(), "{said:?}");
+  let line = String::from_utf8(said.stdout).unwrap();
+  let git = Command::new("git")
+    .args(["rev-parse", "--short=12", "HEAD"])
+    .current_dir(env!("CARGO_MANIFEST_DIR"))
+    .output()
+    .unwrap();
+  let revision = if git.status.success() {
+    String::from_utf8(git.stdout).unwrap().trim().to_owned()
+  } else {
+    "unknown".to_owned()
+  };
+  let words: Vec<&str> = line.split_whitespace().collect();
+  assert_eq!(
+    words[..4],
+    ["furb-window", env!("CARGO_PKG_VERSION"), revision.as_str(), "built"],
+    "{line}"
+  );
+  // The date and the time at which the build wrote the program.
+  assert_eq!(words[4..].iter().map(|one| one.len()).collect::<Vec<_>>(), [10, 8], "{line}");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_window_keeps_its_build_while_the_new_one_speaks_another_protocol_than_its_daemon() {
