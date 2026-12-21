@@ -44,11 +44,17 @@ runs:
     # Windows Defender scans each file that the job reads or writes. With these folders excluded, the steps that touch
     # many files took less time: in three runs the job of the bindings took 227 to 232 s, against a median of 328 to
     # 364 s on main.
+    # Some runners start with the Defender service stopped, where Add-MpPreference fails with 0x800106ba: a Defender
+    # that does not run scans nothing, so the step adds no exclusion there.
     - if: runner.os == 'Windows'
       shell: pwsh
       run: |
-        Add-MpPreference -ExclusionPath "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP
-        Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
+        if ((Get-Service WinDefend -ErrorAction SilentlyContinue).Status -eq 'Running') {
+          Add-MpPreference -ExclusionPath "$env:USERPROFILE\.cargo", "$env:USERPROFILE\.rustup", $env:GITHUB_WORKSPACE, $env:RUNNER_TEMP
+          Get-MpPreference | Select-Object -ExpandProperty ExclusionPath
+        } else {
+          Write-Output "Defender does not run on this runner, so it scans nothing and needs no exclusion."
+        }
     # uv keeps no cache, as no-cache of pyproject.toml says, so the action has nothing to restore or to save: with
     # its cache on, its post step fails on a cache path that does not exist, and each job that sets python up is red.
     - if: inputs.python != 'none'
