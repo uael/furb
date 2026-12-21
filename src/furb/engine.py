@@ -519,7 +519,9 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             running.add(rid)
           case ("done", _, "", Refused() as why) if verb == "reply":
             pause(id, why)
-          case ("done", _, _, Exception()) if verb == "rung" and prompted(maker) and over(maker) and maker not in barren:
+          case ("done", _, _, Exception()) if (
+            verb == "rung" and prompted(maker) and over(maker) and maker not in barren
+          ):
             prompt(None, on=maker)
           case ("done", about, *_) if about in barren:
             for fold in (due, barren, wrote, seen, asked):
