@@ -210,6 +210,20 @@ async def test_a_close_of_a_prompt_that_a_word_says_raises_refused_while_an_act_
   assert not engine.over(act) and not engine.over(command)
 
 
+async def test_a_command_or_a_prompt_under_the_prompt_that_stands_on_another_chain_neither_refuses_the_close_nor_is_cancelled_by_it() -> (
+  None
+):
+  """A command or a prompt under the prompt that stands on another chain is work that the prompt gave away: it neither refuses the close nor is cancelled by it, and the chain of the prompt tells its end, so a message closes at once with its answer while the work that it started goes on."""
+  sand, log, root = born("x = bash('slow', on=chain('away'))\nclose(1)", auto=False)
+  act = engine.prompt(int, "count", on=root)
+  assert await act == 1
+  (command,) = [a[1] for a in said(log, "bash")]
+  assert not engine.over(command)
+  sand.exits(command, 0)
+  await settle()
+  assert f"#{command} done" in heads(engine.turns(on=root))
+
+
 async def test_a_wait_under_the_prompt_neither_refuses_its_close_nor_is_cancelled_by_it() -> None:
   """A wait under the prompt neither refuses its close nor is cancelled by it, since a wait does no work: each act that it waits for counts by itself, and the close ends the word that awaits it."""
   _, log, root = born("w = wait(600, __name__)\nclose(1)", auto=False)

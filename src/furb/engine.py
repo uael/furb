@@ -184,6 +184,7 @@ def close(value: object, id=""):
     and x != id
     and covers(("cancel", id), x)
     and get(x)[0] in ("bash", "prompt")
+    and scope(x) == scope(id)
     and not (over(x) or any(covers(c, x) for c in transcript(x, "cancel") + transcript(x, "close")))
   ]
   if left and question(("rung", who)):

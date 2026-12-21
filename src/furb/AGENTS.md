@@ -130,7 +130,7 @@ meanings. The entry of such a name here gives only its form in the engine.
 - response: what a prompt completes with.
 - end notice: the prompt of nothing that a chain makes on a prompt that is over when the word that closed it raises
   after that close, so its model reads the raise. An earlier build made one too when an act that a rung of a thread
-  made failed after the thread was over; a thread now closes only once no command, wait or prompt under it runs, and
+  made failed after the thread was over; a thread now closes only once no command, wait or prompt under it runs on its chain, and
   the view of the crate still reads those prompts in an older record.
 - due: the state of an open thread that a model answers once its step ended, or once a new fact for it came that no
   reply read, as a notice on it, the end of an act of it that no word awaits, or the answer of a question on it; the

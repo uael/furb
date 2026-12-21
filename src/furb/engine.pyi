@@ -372,6 +372,7 @@ def close(value: object, id: str = "") -> None:
   A close that answers a prompt with a value that does not have the shape of the prompt raises Refused in the word that said it, so the prompt asks again.
   A close in the wrong shape is a raise of its step, which is barren unless the step made an act before it, so the third such step in a row rests the thread until a fact makes it due.
   A close of a prompt that a word says raises Refused in that word while a command or a prompt under the prompt is not over and no cancel or close was said over it, and the refusal names each such act, so the prompt stays open and the word answers, awaits or cancels each, whether it runs under the prompt or not.
+  A command or a prompt under the prompt that stands on another chain is work that the prompt gave away: it neither refuses the close nor is cancelled by it, and the chain of the prompt tells its end, so a message closes at once with its answer while the work that it started goes on.
   A wait under the prompt neither refuses its close nor is cancelled by it, since a wait does no work: each act that it waits for counts by itself, and the close ends the word that awaits it.
   A close of a prompt that the operator or an ear says first cancels each command and each prompt under the prompt that is not over, so the transcript shows the cancel of each, and then ends the prompt.
   For a close, a question on a prompt is under that prompt, with what is under that question, so a word cannot close a thread while a question on the thread waits for its answer.
