@@ -3,8 +3,8 @@
 //! - the moment that a usage limit of the claude command line ends, which reads the clock and the
 //!   zone of the machine;
 //! - the id of a conversation, which reads the random bytes of the machine;
-//! - a failed sign in, a switched account and a refresh that waits, which only the claude command
-//!   line makes, from its words or as it starts, and whose fake runs on unix alone;
+//! - a usage limit, a failed sign in, a switched account and a refresh that waits, which only the
+//!   claude command line makes, from its words or as it starts, and whose fake runs on unix alone;
 //! - the parts of a reply that the door shows only mixed with the others: the cleaners of a word,
 //!   the end of a thought that the provider cut, and the share of thought at each effort, of which
 //!   a model of a local server takes only some levels;
@@ -531,6 +531,64 @@ fn a_call_that_a_failed_sign_in_refuses_waits_for_a_stand_and_the_chain_is_told_
     .collect();
   assert_eq!(notes.len(), 1);
   assert!(notes[0].2.contains(&format!("#{root} waits on m/high: signed out, sign in again")));
+}
+
+/// The words of the claude command line at a usage limit that ends in 2100.
+const LIMITED: &str = "Claude AI usage limit reached|4102444800";
+
+/// A life on two models, each called through a function of the host that counts its calls: `m`,
+/// the actor of the life, whose first call meets a usage limit, and `n`, which answers `close(7)`.
+fn limited(name: &str) -> (Engine, Arc<AtomicUsize>, Arc<AtomicUsize>) {
+  let ((limit, limits), (other, others)) = (failing(&[LIMITED]), failing(&[]));
+  let mock = MockCompletionModel::default();
+  let n = Model::new("n", 1000, mock.clone()).effort("high", json!({"thinking": 8192}));
+  let models = vec![spoken(scripted(&mock).hosted(limit)), n.hosted(other)];
+  (lived(Provider::new(yard(name).display().to_string(), models)), limits, others)
+}
+
+/// A word of the operator on a chain, run to its end.
+fn ran(engine: &mut Engine, chain: &str, word: &str) {
+  let on = Some(chain.to_owned());
+  let with = verbs::Rung { word: Some(word.to_owned()), on: on.clone(), ..Default::default() };
+  let id = engine.rung(with).expect("the word is said").id().to_owned();
+  let ended = move |engine: &mut Engine| {
+    let facts = engine.transcript(verbs::Transcript { on: on.clone(), of: None, at: None });
+    facts.expect("the chain has a transcript").iter().any(|a| a.kind() == "done" && a.about() == id)
+  };
+  assert!(until(engine, ended), "the word {word:?} ends");
+}
+
+/// Whether an act is done with 7.
+fn seven(id: String) -> impl Fn(&mut Engine) -> bool {
+  move |engine| {
+    engine.peek(&id, verbs::Peek::default()).is_ok_and(|one| one.as_ref().as_int() == Some(7))
+  }
+}
+
+#[test]
+fn a_reply_that_waits_at_a_usage_limit_asks_at_a_wake_the_actor_that_its_chain_names_now() {
+  let (mut engine, limits, others) = limited("woken");
+  let id = asked(&mut engine);
+  let root = engine.root().to_owned();
+  let waits = |engine: &mut Engine| {
+    said(engine).iter().any(|(kind, _, note)| kind == "tell" && note.contains("waits on m/high"))
+  };
+  assert!(until(&mut engine, waits), "{:?}", said(&mut engine));
+  ran(&mut engine, &root, &format!("actor = 'n/high'\nwake({root:?})"));
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!((limits.load(Ordering::SeqCst), others.load(Ordering::SeqCst)), (1, 1));
+}
+
+#[test]
+fn a_reply_whose_own_target_meets_a_usage_limit_asks_at_once_the_actor_that_its_chain_names() {
+  let (mut engine, limits, others) = limited("targeted");
+  let root = engine.root().to_owned();
+  ran(&mut engine, &root, "actor = 'n/high'");
+  let (message, to) = (Some("count".to_owned()), Some("m/high".to_owned()));
+  let with = verbs::Prompt { message, to, on: Some(root) };
+  let id = engine.prompt(Object::string("int"), with).expect("a prompt is made").id().to_owned();
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!((limits.load(Ordering::SeqCst), others.load(Ordering::SeqCst)), (1, 1));
 }
 
 /// A moment in Paris.

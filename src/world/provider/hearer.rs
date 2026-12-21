@@ -34,7 +34,7 @@ use crate::{
   ear::{Co, say, spawned},
   engine::OPERATOR,
   fact::Fact,
-  value::{Fault, Object, entry, items},
+  value::{Fault, Object, entry, field, items},
 };
 use std::fmt;
 use std::mem;
@@ -151,6 +151,8 @@ impl Hearer {
         self.held(co).await;
         if a.kind() == "pause" {
           self.sleep(co, a.about()).await;
+        } else {
+          self.unlimited(co).await?;
         }
       }
       _ => {}
@@ -244,7 +246,7 @@ impl Hearer {
       .replies
       .taken
       .iter()
-      .filter(|(_, reply)| reply.waits)
+      .filter(|(_, reply)| reply.waits != Waits::No)
       .map(|(id, _)| id.clone())
       .collect();
     for id in waiting {
@@ -253,7 +255,7 @@ impl Hearer {
       let asking = Asking { about: &id, chain: &chain, actor: &actor, again: true };
       let call = self.asking(co, asking).await?;
       if let Some(reply) = self.replies.taken.get_mut(&id) {
-        reply.waits = false;
+        reply.waits = Waits::No;
         reply.call = call;
       }
     }
@@ -284,7 +286,7 @@ impl Hearer {
     let asking = Asking { about: &about, chain: &chain, actor: &actor, again: false };
     let call = self.asking(co, asking).await?;
     let again = self.replies.mute.get(&chain) == Some(&actor);
-    let reply = Reply { chain, actor, rung, again, waits: false, noted: None, call };
+    let reply = Reply { chain, actor, rung, again, waits: Waits::No, noted: None, call };
     self.replies.taken.insert(about, reply);
     Ok(())
   }
@@ -342,7 +344,7 @@ impl Hearer {
   pub(super) async fn wrote(&mut self, co: &mut Co<Replied>, wrote: Wrote) {
     let Wrote { id, text, thinking } = wrote;
     let Some(reply) = self.replies.taken.get_mut(&id) else { return };
-    reply.waits = false;
+    reply.waits = Waits::No;
     if let Some(writes) = &self.writes {
       writes(&reply.rung, &reply.chain, &text, &thinking);
     }
@@ -409,9 +411,13 @@ impl Hearer {
 
   /// A retry of the call of the model of a reply that still stands, told to the host under its
   /// rung.
-  pub(super) async fn retried(&mut self, co: &mut Co<Replied>, retried: Retried) {
+  pub(super) async fn retried(
+    &mut self,
+    co: &mut Co<Replied>,
+    retried: Retried,
+  ) -> Result<(), Fault> {
     let Retried { id, retry, limit } = retried;
-    let Some(reply) = self.replies.taken.get_mut(&id) else { return };
+    let Some(reply) = self.replies.taken.get_mut(&id) else { return Ok(()) };
     // A model asked again writes another word, and a part of this one ran, so the reply ends with
     // the word that ran, and the model is not asked again. The call failed, so the provider gives
     // The reply pays the request of the call that failed.
@@ -419,9 +425,10 @@ impl Hearer {
       && let Ok(turn) = cut(&ran, Bill::usage(reply.call.bill.as_ref()))
     {
       let note = Some((STOPPED, [("why", retry.why.clone()), ("ran", ending(&ran))]));
-      return self.replies.end(co, &id, Ending { turn, note }).await;
+      self.replies.end(co, &id, Ending { turn, note }).await;
+      return Ok(());
     }
-    reply.waits = true;
+    reply.waits = if limit { Waits::Limit } else { Waits::Retry };
     // The next turn of the chain pays the request of the call that failed.
     let failed = reply.call.bill.take().map_or(0.0, |bill| bill.dollars);
     owe(&mut self.replies.owed, &reply.chain, failed);
@@ -433,9 +440,10 @@ impl Hearer {
     }
     // A wait for the end of a limit lasts hours, so the chain is told once, before it. A stand
     // asks the call again, and a call that meets the same wait tells nothing more.
-    if !limit {
-      return;
+    if !limit || self.switched(co, &id).await? {
+      return Ok(());
     }
+    let Some(reply) = self.replies.taken.get_mut(&id) else { return Ok(()) };
     let chain = &reply.chain;
     let other = if retry.why.starts_with("usage limit") {
       format!(
@@ -449,6 +457,55 @@ impl Hearer {
       told(co, &reply.chain, &note);
       reply.noted = Some(note);
     }
+    Ok(())
+  }
+
+  /// Each reply that waits at a limit goes on with the actor that its chain names now, as at a
+  /// wake, which a word gives after it binds another actor.
+  async fn unlimited(&mut self, co: &mut Co<Replied>) -> Result<(), Fault> {
+    let limited: Vec<String> = self
+      .replies
+      .taken
+      .iter()
+      .filter(|(_, reply)| reply.waits == Waits::Limit)
+      .map(|(id, _)| id.clone())
+      .collect();
+    for id in limited {
+      self.switched(co, &id).await?;
+    }
+    Ok(())
+  }
+
+  /// A reply that waits at a limit asks at once the actor that its chain names now, when that actor
+  /// is another, so the limit of one actor never holds a chain that names another, as a prompt
+  /// whose own target is that actor: whether it asked.
+  async fn switched(&mut self, co: &mut Co<Replied>, id: &str) -> Result<bool, Fault> {
+    let Some(chain) = self.replies.taken.get(id).map(|reply| reply.chain.clone()) else {
+      return Ok(false);
+    };
+    let module = co.call("module", vec![], vec![("on", Object::string(&chain))]).await?;
+    let named = field(&module.as_ref(), "actor").and_then(|one| one.as_str().map(str::to_owned));
+    let Some(actor) = named.filter(|actor| !actor.is_empty() && actor != OPERATOR) else {
+      return Ok(false);
+    };
+    if !self
+      .replies
+      .taken
+      .get(id)
+      .is_some_and(|reply| reply.waits == Waits::Limit && reply.actor != actor)
+    {
+      return Ok(false);
+    }
+    let asking = Asking { about: id, chain: &chain, actor: &actor, again: true };
+    let call = self.asking(co, asking).await?;
+    let Some(reply) = self.replies.taken.get_mut(id) else { return Ok(false) };
+    told(co, &chain, &format!("#{chain} asks {actor}, since {} waits at its limit", reply.actor));
+    reply.again = self.replies.mute.get(&chain) == Some(&actor);
+    reply.actor = actor;
+    reply.waits = Waits::No;
+    reply.noted = None;
+    reply.call = call;
+    Ok(true)
   }
 
   /// The backoff of a chain that a pause of the provider holds. The record says how many wakes the
@@ -685,11 +742,20 @@ pub(super) struct Reply {
   actor: String,
   pub(super) rung: String,
   again: bool,
-  waits: bool,
+  waits: Waits,
   /// The last note that told the chain of a wait, so the same wait asked again after a stand is
   /// told once.
   noted: Option<String>,
   pub(super) call: Call,
+}
+
+/// What the call of a reply waits for before it is made again: nothing, the end of a failure that
+/// passes, or the end of a limit, which can last days and which the actor of its chain can end.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Waits {
+  No,
+  Retry,
+  Limit,
 }
 
 /// A call of the model of a reply that the ear makes: the id of the reply, its chain, its actor,
