@@ -124,7 +124,7 @@ async def test_the_headers_of_the_file() -> None:
 
 async def test_a_statement_that_a_paragraph_shows_binds_the_name_of_an_act_in_the_chain() -> None:
   """A statement or a quote that a paragraph shows binds its name in the chain, and a comment binds nothing."""
-  sand, log, root = born("x = bash('echo hi')", "close((await bash1).code)", auto=False)
+  sand, log, root = born("x = bash('echo hi')\nawait x", "close((await bash1).code)", auto=False)
   asking = engine.prompt(int, "run it\nnow", on=root)
   while "bash1" not in [a[1] for a in said(log, "bash")]:
     await settle()

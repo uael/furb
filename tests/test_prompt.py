@@ -186,7 +186,7 @@ async def test_a_rung_need_not_wait_for_a_prompt_of_shape_none() -> None:
   sand.script[root] = [f"prompt(None, 'look at this', on={two!r})"]
   act = engine.prompt(int, "tell them", on=root)
   await settle()
-  (step,) = [a[1] for a in said(log, "rung") if a[2] == act]
+  step = next(a[1] for a in said(log, "rung") if a[2] == act)
   theirs = said(log, "prompt")[-1]
   assert engine.peek(step) is None and theirs[3] == two and engine.peek(theirs[1], ...) is ...
 
@@ -618,7 +618,7 @@ async def test_a_later_life_makes_each_prompt_on_a_thread_again_at_its_place() -
 
 async def test_a_prompt_that_a_rung_of_a_thread_makes_is_a_thread_under_it() -> None:
   """A prompt that a rung of a thread makes is a thread under it, by its lineage."""
-  _, log, root = born("x = prompt(str, 'which?', to=OPERATOR)", "close(1)")
+  _, log, root = born("x = await prompt(str, 'which?', to=OPERATOR)", "close(1)")
   first = engine.prompt(int, "ask", on=root)
   await settle()
   (sub,) = [a[1] for a in said(log, "prompt") if a[5] == "which?"]

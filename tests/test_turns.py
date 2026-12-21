@@ -115,7 +115,7 @@ async def test_a_turn_once_phrased_is_phrased_the_same_on_every_later_reply() ->
 
 async def test_the_turns_are_folded_whole_at_each_reply() -> None:
   """The turns are folded whole at each reply, and a user turn holds every paragraph told before its reply and since the reply before it, so a paragraph told while a reply is in flight goes to the turn after the answer."""
-  sand, log, root = born("x = bash('slow')", "y = 2\ndebug(t'go')", "close(3)")
+  sand, log, root = born("x = bash('slow')\nawait x", "y = 2\ndebug(t'go')", "close(3)")
   assert await engine.prompt(int, "count", on=root) == 3
   await settle()
   asks = list(sand.turns.values())

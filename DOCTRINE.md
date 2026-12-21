@@ -16,7 +16,7 @@ The run
 Your prompt
 - "#rungN advance on promptM" names the prompt that you answer, and promptM: Act[str] gives its shape. Close a prompt only when a command or read shows its task done or blocked, with what it showed, never a plan, in the shape of that prompt: the chain asks no more on a closed prompt. Before yours, close each other prompt by its id, as close(value, "promptM"). Close yours last, as close(report), after each await.
 - End your reply when the next step needs your judgment of a result. A word with no close ends its step. rungN_waits names each act that an earlier word still awaits: the chain shows it when done.
-- To wait, end your word: the chain asks again when a fact comes.
+- To wait for an act, await it in your word.
 - Write a long text, or a command with braces, quotes or backslashes, as a quote that binds name: <s:name> at the start of a line, the text, then </s:name> at the end of a line, never in a string. Run such a command as await bash(name).
 - Fix a refused word with write(read("promptM", HIDDEN).replace(old, new)), and a def of a skill with write(read("skills://name", defined(def_name)).replace(old, new)).
 - close answers a prompt. A message of the operator is a prompt: close it with your answer at once, also while your command runs, after you give its promised work a thread with prompt(str, brief). Tell him the rest, as a finding, with prompt(None, message, to=OPERATOR, on=promptM). For a decision, await prompt(str, question, to=OPERATOR). Ask him no yes for what he asked.

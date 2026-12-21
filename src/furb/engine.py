@@ -338,9 +338,9 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     def thread(of):
       return next((g for g in lineage(of) if prompted(g)), "")
 
-    def heed(of):
+    def heed(of, then=0):
       if of in barren:
-        due[of] = barren[of] = 0
+        due[of], barren[of] = then, 0
         wrote.pop(of, 0)
         over(q := asked.pop(of, "")) or (q and cancel(q))
 
@@ -426,7 +426,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             and scope(caller := (get(p := get(maker)[2]) or a)[2]) == id
           ):
             yield "tell", caller, [headed(p, "paused", why=why)]
-            heed(thread(caller))
+            heed(thread(caller), True)
           case ("prompt", _, by, p, "None", *_) if thread(by) != p:
             heed(p)
           case ("pause", about, by, _) if scope(by) != id == scope(about):
@@ -445,7 +445,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
               value is None or did[maker].add("tell")
             else:
               scope(about) != id and (yield "tell", maker, [headed(about, "done", value=value)])
-              heed(held[about])
+              heed(held[about], True)
         kind == "wake" and [heed(x) for x in barren if covers(a, x)]
         if by in did:
           did[by].add(kind)
@@ -461,7 +461,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
         if kind == "rung":
           did[name] = set()
         if kind == "done" and name in did and maker in barren and not isinstance(a[3], CancelledError):
-          broke, waited, word = isinstance(a[3], Exception), "wants" in (acted := did[name]), ladder.get(name)
+          waited, word = "wants" in (acted := did[name]), ladder.get(name)
           written = wrote.setdefault(maker, [])
           barren[maker] = (barren[maker] + 1) * (
             "ready" not in acted
@@ -478,8 +478,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           written.append(word)
           if "ready" not in acted and get(maker)[6]:
             close(a[3], maker)
-          elif not barren[maker] // 3 and ((news := broke or waited or "tell" in acted) or maker not in held.values()):
-            due[maker] = not news and barren[maker]
+          elif not barren[maker] // 3:
+            due[maker] = not isinstance(a[3], Exception)
           elif barren[maker] == 3:  # noqa: PLR2004
             asked[maker] = prompt(str, "three steps changed nothing", to=OPERATOR, on=maker)
         match a:
@@ -566,7 +566,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           maker, to = get(step := got)[2::4]
           note = yield told(step, "advance on " + maker, share=filled(reply) or None, waits=[*awaited] or None)
         for lone in [
-          x for x in due if not (over(x) or paused(x) or (due[x] and awaited) or x in {get(y)[2] for y in waiting})
+          x for x in due if not (over(x) or paused(x) or x in {get(y)[2] for y in (did if due[x] else waiting)})
         ]:
           del due[lone]
           with site.set(lone):

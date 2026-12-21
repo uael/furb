@@ -154,8 +154,7 @@ async def test_each_open_thread_of_the_chain_is_asked_again_on_the_chain_that_it
   assert (await one, await two) == (1, 2)
   waited = [a[1] for a in said(log, "rung") if a[2] == two and engine.get(a[1])[3] == root]
   assert [type(engine.peek(x)) for x in waited] == [CancelledError]
-  # A thread that rests at the jump, on a wait that its word left open, is not asked there, and a message on it asks its model again.
-  sand, log, root = born("w = wait(600, __name__)", "jump()")
+  sand, log, root = born("await bash('slow')", "jump()", auto=False)
   sand.script["chain2"] = ["close(2)", "close(1)"]
   one = engine.prompt(int, "one", on=root)
   two = engine.prompt(int, "two", on=root)
@@ -163,24 +162,22 @@ async def test_each_open_thread_of_the_chain_is_asked_again_on_the_chain_that_it
   assert engine.peek(two, ...) == 2
   assert not engine.over(one)
   assert [engine.get(a[1])[3] for a in said(log, "rung") if a[2] == one] == [root]
-  engine.prompt(None, "go on", on=one)
+  sand.exits(said(log, "bash")[0][1], 0)
   await settle()
   assert engine.peek(one, ...) == 1
-  sand, log, root = born("await bash('slow')", "w = wait(600, __name__)", auto=False)
+  assert [engine.get(a[1])[3] for a in said(log, "rung") if a[2] == one] == [root, "chain2"]
+  sand, log, root = born("x = bash('slow')", "pass", "pass", "pass", auto=False)
   one = engine.prompt(int, "run", on=root)
-  two = engine.prompt(int, "other", on=root)
-  await settle()
-  command = said(log, "bash")[0][1]
-  sand.script["chain2"] = ["close(2)", "close(1)"]
+  for _ in range(4):
+    await settle()
+  assert len(said(log, "reply")) == 4
+  sand.script["chain2"] = ["close(1)"]
   await engine.jump(on=root)
   await settle()
-  assert len(said(log, "reply")) == 2
-  engine.prompt(None, "go on", on=two)
+  assert len(said(log, "reply")) == 4
+  sand.exits(said(log, "bash")[0][1], 0)
   await settle()
-  assert (engine.peek(two, ...), engine.over(command), engine.over(one)) == (2, False, False)
-  sand.exits(command, 0)
-  await settle()
-  assert (engine.peek(one, ...), len(said(log, "reply"))) == (1, 4)
+  assert (engine.peek(one, ...), len(said(log, "reply"))) == (1, 5)
 
 
 async def test_the_reading_and_the_transcript_of_a_chain_that_jumped_stay_their_own() -> None:
