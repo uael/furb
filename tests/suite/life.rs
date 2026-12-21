@@ -1501,9 +1501,9 @@ fn a_word_that_ran_at_a_crossing_is_cut_with_the_prompt_that_it_awaited() {
   );
   assert_eq!(
     closed(&mut later, &again).as_ref().py_repr(),
-    "['fresh', [], 'chain4']",
+    "['fresh', ['prompt2'], 'chain4']",
     "the model starts the cut word again in a new turn, no word runs again to make a chain, and the prompt that the \
-     cut word awaited at the crossing is not carried"
+     cut word gave to another chain stays open across the crossing, as work that goes on with no word"
   );
 }
 
