@@ -7,6 +7,7 @@ from furb.engine import (
   act,
   controlled,
   get,
+  peek,
   question,
   read,
   scope,
@@ -132,11 +133,16 @@ def minded(path: str, on: str, seen: dict[str, Text | None]) -> list[Text]:
 
 
 def carried(on: str) -> dict[str, str]:
-  """The text of each path that a tell of the chain shows whole while no act of the life holds that tell, as the turns
-  that a checkpoint carries, so a file that the model of the chain read before a crossing is known after it."""
+  """The text of each path that a tell of a read or a write of the chain shows, as the turns that a jump keeps with no
+  done of their act, or that a checkpoint carries with no act of the life, so a file that the model of the chain read
+  before a compaction or a crossing is known after it."""
   found: dict[str, str] = {}
   for x in transcript(on):
     match x:
+      case ("tell", about, _, [str(), *_]) if (question(("read", about)) or question(("write", about))) and isinstance(
+        got := peek(about), Text
+      ):
+        found[got.path] = got.content
       case ("tell", about, _, [str() as note, *_]) if (
         (question(("read", about)) or question(("write", about)))
         and get(about) is None

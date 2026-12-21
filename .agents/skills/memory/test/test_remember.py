@@ -221,3 +221,16 @@ async def test_a_memory_file_that_a_carried_turn_shows_whole_enters_the_chain_no
   engine.say("prefix", root, [("tell", "read99", "journal", [note])])
   await engine.rung("close(remember())", on=root)
   assert recalled(root, tmp_path) == [memorized(top, "one\ntwo\n")]
+
+
+async def test_a_memory_file_that_a_kept_turn_shows_enters_the_chain_no_more(tmp_path: Path) -> None:
+  """A memory file that a kept turn of the chain shows, as a jump keeps the tell of a read whose done stays on the chain
+  that made it, enters the chain no more, since its model read it."""
+  top = noted(tmp_path / "work", "one\ntwo\n")
+  _, root = extended("memory", tmp_path)
+  word = f"read({tilded(top)!r})"
+  other = await engine.rung(f"c = chain('other')\nawait rung({word!r}, on=c)\nclose(str(c))", on=root)
+  kept = [x for x in engine.transcript(on=str(other)) if x[0] == "tell" and x[1].startswith("read")]
+  engine.say("prefix", root, kept)
+  await engine.rung("close(remember())", on=root)
+  assert recalled(root, tmp_path) == [memorized(top, "one\ntwo\n")]
