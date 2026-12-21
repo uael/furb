@@ -191,7 +191,11 @@ def gathered(names, define, floor):
 
   asked = [*map(get, chains)] + [x for h in chains for x in transcript(h) if x is get(x[1])]
   cut = sorted((x[1] for x in asked if x[0] == "run" and not over(x[1]) and get(x[4])), key=number)
-  gone = {x[4] for x in asked if x[0] == "wants" and x[2] in cut and prompted(x[4]) and not over(x[1])}
+  gone = {
+    x[4]
+    for x in asked
+    if x[0] == "wants" and x[2] in cut and prompted(x[4]) and scope(x[4]) == scope(x[2]) and not over(x[1])
+  }
   named = {x[1] for x in asked if x[0] in ("prompt", "bash")}
 
   def kept(held):
