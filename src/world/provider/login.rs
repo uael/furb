@@ -1,6 +1,6 @@
 //! The sign-ins of the providers that furb keeps for the user of a machine, outside each project:
-//! the account of a `ChatGPT` plan for Codex, and a key of `OpenRouter`. Each runs in the browser and
-//! tells each change of its state to each subscriber.
+//! the account of a `ChatGPT` plan for Codex, and a key of `OpenRouter`. Each runs in the browser
+//! and tells each change of its state to each subscriber.
 
 use std::{
   collections::HashMap,
@@ -64,7 +64,8 @@ impl Provider {
   }
 }
 
-/// The current state of the sign-in of a provider. This view starts no sign-in and makes no request.
+/// The current state of the sign-in of a provider. This view starts no sign-in and makes no
+/// request.
 pub fn status(provider: Provider, config: Option<&Path>) -> SignIn {
   let folder = directory(config);
   if let Some(flow) = flows().get(&provider.place(&folder)) {

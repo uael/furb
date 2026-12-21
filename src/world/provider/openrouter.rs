@@ -14,8 +14,8 @@ use super::login::{AuthError, random, read, save};
 
 /// The provider of the catalog whose key this sign-in gives.
 pub(super) const NAME: &str = "openrouter";
-/// The variable of the environment where furb and a kit read the key of `OpenRouter`, as the catalog
-/// names it.
+/// The variable of the environment where furb and a kit read the key of `OpenRouter`, as the
+/// catalog names it.
 pub(super) const VARIABLE: &str = "OPENROUTER_API_KEY";
 const SITE: &str = "https://openrouter.ai";
 /// The address of a host that stands in for `OpenRouter`, as a test serves: its page of the sign-in
