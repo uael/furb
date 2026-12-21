@@ -350,6 +350,11 @@ fn a_window_that_shows_work_for_minutes_costs_each_second_what_its_first_seconds
     app.advance(Duration::from_millis(40));
   }
   let later = second(&app);
-  println!("a second of a window that shows work makes {first} allocations, and {later} three minutes later");
-  assert!(later <= first + first / 4, "a second costs {later} allocations three minutes later, {first} at first");
+  println!(
+    "a second of a window that shows work makes {first} allocations, and {later} three minutes later"
+  );
+  assert!(
+    later <= first + first / 4,
+    "a second costs {later} allocations three minutes later, {first} at first"
+  );
 }
