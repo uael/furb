@@ -80,6 +80,7 @@ impl Client {
     let name = provider_named(provider_of(signing.provider));
     self.notice = Some(match heard {
       Some(Frame::Reply { answer, .. }) => {
+        self.signed |= signing.at == 0;
         if let (Some(told), Answer::Models(models)) = (self.machines.get_mut(signing.at), answer) {
           told.models = Some(models);
         }

@@ -101,7 +101,7 @@ fn own() -> Vec<Named> {
     one(
       KEY_VOICE,
       Kind::Object,
-      json!({"language": "auto", "task": "transcribe"}),
+      json!({"language": "auto", "task": "translate"}),
       "The voice of the operator in the window: the language that he speaks, auto to find it in \
        each record or a code as fr or en, and the task, transcribe to write in that language or \
        translate to write in English.",

@@ -341,3 +341,23 @@ fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
   let actors = fs::read_to_string(folder.join("asked")).unwrap_or_else(|no| panic!("{no}"));
   assert_eq!(actors, "note:echo\n", "the process of the kit got the request of its model");
 }
+
+#[test]
+fn a_kit_that_a_sign_in_made_stale_starts_again_at_its_next_act_and_reads_the_key() {
+  let (at, folder) = place("signed");
+  // Each start of the kit also marks whether its environment holds the variable of the key.
+  let marks = ADDS.replace("{child.pid}\\n", "{child.pid} {'OPENROUTER_API_KEY' in os.environ}\\n");
+  noted(&folder, &marks);
+  let mut engine = life(&at);
+  closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
+  // A sign-in keeps its key in the folder of the sign-ins of the config of the life.
+  let auth = at.join("config").join("auth");
+  let signed = fs::create_dir_all(&auth)
+    .and_then(|()| fs::write(auth.join("openrouter.json"), r#"{"key": "a key of a test"}"#));
+  signed.unwrap_or_else(|no| panic!("the sign-in was not written: {no}"));
+  for _ in 0..2 {
+    closed(&mut engine, ADD).unwrap_or_else(|no| panic!("{no}"));
+  }
+  let keyed: Vec<String> = started(&folder).iter().filter_map(|one| one.get(2).cloned()).collect();
+  assert_eq!(keyed, ["False", "True"], "the sign-in starts the kit again once, with its key");
+}

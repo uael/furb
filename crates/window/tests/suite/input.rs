@@ -1091,6 +1091,25 @@ fn port() -> File {
 fn codex(serves: bool) -> (TestApp, Daemon, PathBuf) {
   let app = app();
   let mut daemon = Daemon::bound(&app);
+  credential(&daemon, serves);
+  daemon.served();
+  let folder = daemon.file("furb-try");
+  fs::create_dir_all(&folder).unwrap();
+  let home = folder.parent().map(PathBuf::from);
+  let browse = |address: &str| {
+    BROWSED.lock().unwrap().push(address.to_owned());
+    Ok(())
+  };
+  let options = Options { folder: folder.clone(), home, browse, ..options(&daemon.file("k.json")) };
+  open(&app, vec![daemon.machine("mac")], options);
+  // The models of the machine came, so the rows of the list stand where they stay.
+  shows(&app, "with opus at high effort");
+  (app, daemon, folder)
+}
+
+/// The credential of Codex of a daemon, which serves or which ended, and the list of the models of
+/// its account, new, so neither sends a request out.
+pub(crate) fn credential(daemon: &Daemon, serves: bool) {
   let auth = daemon.file("config").join("auth");
   fs::create_dir_all(&auth).unwrap();
   // The account of a credential is a claim of its access token, which is no signed token here.
@@ -1106,19 +1125,6 @@ fn codex(serves: bool) -> (TestApp, Daemon, PathBuf) {
   let model = r#"{"slug":"gpt-test","context_window":200000,"visibility":"list"}"#;
   let listed = format!(r#"{{"account":"acct","fetched":{now},"models":[{model}]}}"#);
   fs::write(auth.join("codex.models.json"), listed).unwrap();
-  daemon.served();
-  let folder = daemon.file("furb-try");
-  fs::create_dir_all(&folder).unwrap();
-  let home = folder.parent().map(PathBuf::from);
-  let browse = |address: &str| {
-    BROWSED.lock().unwrap().push(address.to_owned());
-    Ok(())
-  };
-  let options = Options { folder: folder.clone(), home, browse, ..options(&daemon.file("k.json")) };
-  open(&app, vec![daemon.machine("mac")], options);
-  // The models of the machine came, so the rows of the list stand where they stay.
-  shows(&app, "with opus at high effort");
-  (app, daemon, folder)
 }
 
 #[test]

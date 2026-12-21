@@ -114,11 +114,12 @@ struct Played {
   running: Option<Running>,
 }
 
-/// The process of a kit that runs: what writes its stdin, the frames that wait for its attach, and
-/// what ends it.
+/// The process of a kit that runs: what writes its stdin, the frames that wait for its attach, the
+/// keys that it read as it started, and what ends it.
 struct Running {
   stdin: mpsc::UnboundedSender<String>,
   waiting: Option<Vec<String>>,
+  keys: Vec<(&'static str, String)>,
   _stop: oneshot::Sender<()>,
 }
 
@@ -285,13 +286,12 @@ impl Kits {
   fn heard(&mut self, co: &mut Co<Worked>, a: &Fact) {
     if a.question()
       && a.by() != JOURNAL
-      && let Some(one) = self.answering(a.kind()).and_then(|at| self.played.get_mut(at))
+      && let Some(at) = self.answering(a.kind())
     {
       say(co, Fact::says("started", a.about(), []));
-      self.held.insert(a.about().to_owned(), one.name.clone());
-      if one.running.is_none() {
-        let running = Self::started(&self.life, &self.places, co, one);
-        one.running = Some(running);
+      self.run(co, at);
+      if let Some(one) = self.played.get(at) {
+        self.held.insert(a.about().to_owned(), one.name.clone());
       }
     }
     if a.kind() == "done" {
@@ -316,6 +316,7 @@ impl Kits {
   /// The process of a kit of a life, started, or its process that ends at once with why it did not
   /// start.
   fn started(life: &str, places: &Places, co: &mut Co<Worked>, played: &Played) -> Running {
+    let keys = login::variables(Some(&places.config));
     let Played { name, kit, .. } = played;
     let program = kit.as_ref().map(|one| one.program.clone()).unwrap_or_default();
     let places = places.clone();
@@ -339,7 +340,23 @@ impl Kits {
       }
     });
     co.work(work.flatten().take_until(stopped));
-    Running { stdin, waiting: Some(Vec::new()), _stop: stop }
+    Running { stdin, waiting: Some(Vec::new()), keys, _stop: stop }
+  }
+
+  /// The process of the kit at a place of the list, started when none runs. A process reads the
+  /// keys of the sign-ins as it starts, so one that a sign-in made stale ends once its kit holds no
+  /// act and no ask, and a new one starts in its place. A drop ends it with no refusal.
+  fn run(&mut self, co: &mut Co<Worked>, at: usize) {
+    let Some(one) = self.played.get_mut(at) else { return };
+    let busy = self.held.values().any(|kit| *kit == one.name)
+      || self.waiting.values().any(|ask| ask.kit == one.name);
+    let keys = || login::variables(Some(&self.places.config));
+    if !busy && one.running.as_ref().is_some_and(|running| running.keys != keys()) {
+      one.running = None;
+    }
+    if one.running.is_none() {
+      one.running = Some(Self::started(&self.life, &self.places, co, one));
+    }
   }
 
   /// The process of the kit at a place of the list, while it runs.
@@ -476,17 +493,14 @@ impl Kits {
   fn asked(&mut self, co: &mut Co<Worked>, asked: Asked) {
     let Asked { kit, request, told, turn } = asked;
     self.waiting.retain(|_, one| !one.turn.is_closed());
-    let Some(one) = self.played.iter_mut().find(|one| one.name == kit && one.kit.is_some()) else {
+    let Some(at) = self.played.iter().position(|one| one.name == kit && one.kit.is_some()) else {
       drop(turn.send(Err(format!("The life plays no process of the kit {kit}."))));
       return;
     };
-    if one.running.is_none() {
-      let running = Self::started(&self.life, &self.places, co, one);
-      one.running = Some(running);
-    }
+    self.run(co, at);
     self.asks += 1;
     let frame = Frame::Ask { life: self.life.to_string(), ask: self.asks, request };
-    if let Some(running) = one.running.as_mut() {
+    if let Some(running) = self.running(at) {
       running.tell(&frame);
     }
     self.waiting.insert(self.asks, Waiting { kit, told, turn });

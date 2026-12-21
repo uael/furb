@@ -150,6 +150,9 @@ pub struct Client {
   pub controls: Vec<(usize, Verb)>,
   /// What the last thing that the operator did did not do, and why, until the next one.
   pub notice: Option<String>,
+  /// Whether a sign-in connected on the machine of the window since the window last looked: each
+  /// window part reads the keys of that machine as it starts, so the window starts each again.
+  pub signed: bool,
   /// The millisecond of the clock of the machine of the client.
   pub now: u64,
   /// How long the client ran, on the clock of its loaders.

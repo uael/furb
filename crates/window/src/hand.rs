@@ -153,6 +153,8 @@ struct Window {
   listen: Option<PathBuf>,
   /// The window part of each kit of this machine that runs, in the order that each started.
   parts: Vec<Part>,
+  /// The places of this machine, whose configs turn on each window part.
+  places: Places,
   /// What each callback of the app holds of the window.
   hand: Hand,
   /// What the callbacks sent, which the window hears in the order sent.
@@ -331,6 +333,7 @@ fn windowed(
     voice: Voice::default(),
     listen: options.listen,
     parts: Vec::new(),
+    places: options.places.clone(),
     hand: Hand { inputs, proxy: app.proxy() },
     inputs: heard,
   };
@@ -1175,6 +1178,9 @@ impl Window {
   /// is away.
   fn framed(&mut self, app: &App, at: usize, heard: Heard) {
     let changed = self.tell(app, |model| model.hear(at, heard));
+    if mem::take(&mut self.screen.model.client.signed) {
+      self.parts_again(app);
+    }
     // A leave that chose what each session that works does waits until each choice went.
     let model = &self.screen.model;
     if model.acts == Some(Acts::Leaving) && !model.client.controlling() {
@@ -2096,7 +2102,7 @@ impl Window {
     let said = |key: &str, unsaid: &str| {
       voice.as_ref().and_then(|one| one.get(key)?.as_str()).unwrap_or(unsaid).to_owned()
     };
-    let (language, task) = (said("language", "auto"), said("task", "transcribe"));
+    let (language, task) = (said("language", "auto"), said("task", "translate"));
     let program = voice::program(named.as_deref(), &folder)
       .map_err(|no| format!("The program of the speech cannot be written: {no}"))?
       .ok_or_else(|| "This window has no speech on this system yet.".to_owned())?;
@@ -2201,6 +2207,18 @@ impl Window {
         hand.send(cx.app(), Input::Part(Parted::Opened(Box::new(opened))));
       }));
     }
+  }
+
+  /// The window parts started again, as after a sign-in on this machine: a part reads its keys as
+  /// it starts, so a part that started before the sign-in holds none of its key. A part that drops
+  /// ends its program, and its view goes with it.
+  fn parts_again(&mut self, app: &App) {
+    for part in mem::take(&mut self.parts) {
+      let gone = Frame::ViewDispose(Dispose { viewer: part.viewer });
+      self.tell(app, |model| model.client.drew(&gone));
+    }
+    let places = self.places.clone();
+    self.parts_opened(app, &places);
   }
 
   /// What a window part tells, which the window takes in turn.

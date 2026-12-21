@@ -20,7 +20,7 @@ use opentui::{
 use crate::{
   cards::{app, options, shows},
   daemon::{ANSWERS, Daemon, Peer},
-  input::{sent, typed},
+  input::{credential, sent, typed},
 };
 
 /// What the program of a test says: that it is ready, then for each record a level of the
@@ -482,4 +482,38 @@ fn a_window_part_reads_the_settings_of_its_kit_and_the_turns_of_the_open_thread(
   hold(&app);
   escape(&app);
   shows(&app, "the turns hold the thread");
+}
+
+/// A window part that counts its starts in the file `starts` beside it, and serves one hold node
+/// whose label holds that count.
+const STARTS: &str = r#"#!/bin/sh
+here=$(dirname "$0")
+echo start >> "$here/starts"
+n=$(wc -l < "$here/starts" | tr -d ' ')
+while read -r line; do
+  case $line in
+    *'"frame":"view.mount"'*)
+      viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
+      echo "{\"id\":1,\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"footer\"},\"version\":1,\"tree\":{\"id\":\"bar\",\"node\":\"hold\",\"label\":\"Dictate $n\",\"inert\":false}}" ;;
+  esac
+done
+"#;
+
+#[test]
+fn a_sign_in_that_connects_starts_each_window_part_again_so_that_it_reads_the_new_key() {
+  // A window part reads the keys of the sign-ins of its machine as it starts, so one that started
+  // before a sign-in holds none of the key that the sign-in gives.
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  credential(&daemon, true);
+  parted(&app, &mut daemon, STARTS);
+  shows(&app, "Dictate 1");
+  shows(&app, "with opus at high effort");
+  app.press("ctrl+x");
+  app.press("m");
+  shows(&app, "Sign in with ChatGPT");
+  app.type_text("chatgpt");
+  app.press("enter");
+  shows(&app, "Codex is connected");
+  shows(&app, "Dictate 2");
 }
