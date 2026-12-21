@@ -7,7 +7,9 @@ use crate::attention::{card, client, told_now};
 /// `root`, a thread as `card`. The client tells the terminal took each.
 fn heard(client: &mut Client) -> Vec<(&'static str, Option<Light>, String, String)> {
   let reports: Vec<Report> = client.status();
-  reports.iter().for_each(|one| client.reported(one));
+  for one in &reports {
+    client.reported(one);
+  }
   let kind = |one: &Report| if one.id.is_empty() { "root" } else { "card" };
   reports.iter().map(|one| (kind(one), one.light, one.title.clone(), one.message.clone())).collect()
 }
@@ -25,7 +27,7 @@ fn says(
 fn the_terminal_hears_the_root_and_each_thread_that_is_not_idle_and_only_what_changes() {
   let asks = card("which one", Standing::Asks { of: None });
   let builds = card("the build", Standing::Runs);
-  let mut client = client(&[builds.clone(), asks.clone()]);
+  let mut client = client(&[builds, asks.clone()]);
   assert_eq!(
     heard(&mut client),
     vec![
