@@ -15,9 +15,14 @@ A schema names the keys, as the settings of VS Code do. Each key has a property:
 change of it writes when the change names none: `user`, `project`, the default, or `local`. A name in an object of
 furb takes the scope of its object, and `skills` takes `local`, so a person turns a kit on or off for this
 machine, in the config that git ignores. furb names the keys that it reads:
-`max_thinking_tokens`, `automatic`, `classes`, `providers` and `skills`. A change of a key through
+`max_thinking_tokens`, `automatic`, `classes`, `providers`, `skills` and `program_status`. A change of a key through
 `/config` or the protocol refuses a value that its property does not take, and writes nothing. A key that no schema
 names stays as the config gives it.
+
+The key `program_status` is for the window: a terminal that shows the state of programs, as Rex does, answers
+the query of the Program Status Protocol, and the window then tells it the state of the session and of each thread
+that is not idle, and sends it no desktop notice. A config sets it to `false` to turn that off, and the window
+reads it as it starts.
 
 A kit adds keys of its own: its manifest names a JSON file under `furb-config`, whose `properties` give each
 key by its name, as the `configuration` of an extension of VS Code does:

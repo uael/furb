@@ -4,7 +4,7 @@ use furb_client::{Attention, Client, LONG, Notice, Told};
 use furb_wire::{Card as Thread, Part, Standing, protocol::Card};
 
 /// A card of the machine of the client, whose thread stands so.
-fn card(title: &str, standing: Standing) -> Card {
+pub(crate) fn card(title: &str, standing: Standing) -> Card {
   let thread = Thread {
     prompt: "prompt1".into(),
     title: title.to_owned(),
@@ -27,7 +27,7 @@ fn card(title: &str, standing: Standing) -> Card {
 }
 
 /// A client of one machine where the operator is ada, whose list holds the cards.
-fn client(cards: &[Card]) -> Client {
+pub(crate) fn client(cards: &[Card]) -> Client {
   let told = Told { name: "mac".to_owned(), login: "ada".to_owned(), ..Told::default() };
   let mut client = Client::new(vec![told], "/w".to_owned());
   told_now(&mut client, cards);
@@ -35,7 +35,7 @@ fn client(cards: &[Card]) -> Client {
 }
 
 /// The cards as the machine tells them now.
-fn told_now(client: &mut Client, cards: &[Card]) {
+pub(crate) fn told_now(client: &mut Client, cards: &[Card]) {
   client.settled = cards
     .iter()
     .map(|one| (Part::Working, (0, one.life.clone(), "prompt1".to_owned()), one.clone()))

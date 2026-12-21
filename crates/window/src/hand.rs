@@ -18,7 +18,7 @@ use crate::cells::Cells;
 use opentui::{
   App,
   input::{Event, KeyEventKind, Keymap},
-  native::ClipboardOutcome,
+  native::{CapabilityFlags, ClipboardOutcome, ProgramKind, ProgramState, ProgramStatus},
   prelude::{
     AppProxy, Container, Diff, DiffView, Edge, EditorAction, ExtmarkOptions, ImageView, KeyCode,
     KeyEvent, Modifiers, MouseButton, MouseEvent, MouseEventKind, ScrollBox, Span, Text, Textarea,
@@ -38,10 +38,12 @@ use tokio_util::codec::{FramedRead, LinesCodec, LinesCodecError};
 
 use furb::skill::{self, Places, Running};
 use furb::world::{
-  config::{KEY_VOICE, Layers},
+  config::{KEY_PROGRAM_STATUS, KEY_VOICE, Layers},
   images,
 };
-use furb_client::{ASIDE, Anchor, Asked, CD, Folded, Pasted, Picture, Where, mentioned};
+use furb_client::{
+  APP, ASIDE, Anchor, Asked, CD, Folded, Light, Pasted, Picture, Where, mentioned,
+};
 
 use crate::{
   Machine, Options, Screen, cells,
@@ -63,6 +65,16 @@ use crate::{
   tokens::{AWAY, Role, Tokens},
   voice::{self, Ear, RELEASED, Record, Run, Said, Space, Stage, Voice},
 };
+
+/// Whether the configs let the window tell a terminal the state of its threads: the key
+/// `program_status`, on unless a config turns it off.
+fn reports(project: &Path) -> bool {
+  let all = Layers::new(project, None).values().ok();
+  all
+    .and_then(|mut all| all.remove(KEY_PROGRAM_STATUS))
+    .and_then(|one| one.as_bool())
+    .unwrap_or(true)
+}
 
 /// How long the window waits for a machine before it says that it waits.
 const PATIENCE: Duration = Duration::from_millis(400);
@@ -137,6 +149,9 @@ struct Window {
   askers: Vec<Asker>,
   /// The title of the terminal, which counts what needs the operator.
   title: String,
+  /// Whether the configs let the window tell a terminal that shows program status the state of its
+  /// threads.
+  reports: bool,
   /// The box of the diff of the review of the changes, which the keys of a page scroll.
   scroll: ScrollBox,
   /// The diff of the review, whose changes the keys of a change scroll to.
@@ -325,6 +340,7 @@ fn windowed(
     wheel: None,
     askers: Vec::new(),
     title: String::new(),
+    reports: reports(&options.folder),
     scroll,
     diff,
     pages,
@@ -1035,7 +1051,7 @@ impl Window {
     }
     // A run that no longer waits for the window takes no new build: the window ends all the same.
     self.reloads.send(()).ok();
-    app.quit();
+    self.leave(app);
   }
 
   /// A key while the transcript stands: the keys of a page scroll it, its own key and escape close
@@ -1184,7 +1200,7 @@ impl Window {
     // A leave that chose what each session that works does waits until each choice went.
     let model = &self.screen.model;
     if model.acts == Some(Acts::Leaving) && !model.client.controlling() {
-      return app.quit();
+      return self.leave(app);
     }
     if changed {
       self.rest(app);
@@ -1194,7 +1210,8 @@ impl Window {
   }
 
   /// The title of the terminal counts the cards that need the operator, and each card that comes
-  /// to need him while the terminal has no focus goes to the desktop as a notice.
+  /// to need him while the terminal has no focus goes to the desktop as a notice, unless the
+  /// terminal shows program status: it then hears the records of the window and notices from them.
   fn attend(&mut self, app: &App) {
     let attention = self.screen.model.client.attention();
     let title = match attention.count {
@@ -1208,6 +1225,9 @@ impl Window {
     for notice in attention.notices {
       // A terminal that cannot show a notice shows none of the others either.
       if !app.notify(&notice.title, Some(&format!("furb · {}", notice.why))) {
+    if self.reporting() {
+      return self.report(app);
+    }
         break;
       }
     }
@@ -1216,6 +1236,51 @@ impl Window {
   /// The list settled: now when the hand is away from it, else once the hand was away for long
   /// enough.
   fn rest(&mut self, app: &App) {
+  /// Whether the terminal shows program status, which it tells by its answer to the query of the
+  /// protocol, and the configs let the window tell it.
+  fn reporting(&self) -> bool {
+    self.reports && self.screen.model.speaks.contains(CapabilityFlags::PROGRAM_STATUS)
+  }
+
+  /// The records that the terminal lacks, until one is not taken: the next change gives it again.
+  fn report(&mut self, app: &App) {
+    for record in self.screen.model.client.status() {
+      let state = match record.light {
+        None => ProgramState::Clear,
+        Some(Light::Idle) => ProgramState::Idle,
+        Some(Light::Working) => ProgramState::Working,
+        Some(Light::Done) => ProgramState::Done,
+        Some(Light::Paused) => ProgramState::Blocked(None),
+        Some(Light::Failed) => ProgramState::Error,
+        Some(Light::Asks) => ProgramState::Blocked(Some(ProgramKind::Question)),
+      };
+      let status = ProgramStatus {
+        state,
+        id: &record.id,
+        app: APP,
+        title: &record.title,
+        message: &record.message,
+        progress: None,
+      };
+      if !app.set_program_status(status) {
+        break;
+      }
+      self.screen.model.client.reported(&record);
+    }
+  }
+
+  /// The window ends: the terminal drops each record of it.
+  fn leave(&self, app: &App) {
+    if self.reporting() {
+      app.set_program_status(ProgramStatus {
+        state: ProgramState::Clear,
+        app: APP,
+        ..ProgramStatus::default()
+      });
+    }
+    app.quit();
+  }
+
     let away = self.touched.map_or(AWAY, |at| app.now().saturating_duration_since(at));
     if away >= AWAY {
       self.tell(app, Model::settle);
@@ -1837,7 +1902,7 @@ impl Window {
       model.armed.replace(Armed::Leave) == Some(Armed::Leave) && model.leaves_now()
     });
     if leaves {
-      app.quit();
+      self.leave(app);
     }
   }
 

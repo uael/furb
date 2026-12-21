@@ -24,6 +24,7 @@ mod question;
 mod running;
 mod settings;
 mod sign_in;
+mod status;
 mod talks;
 mod thread;
 mod trail;
@@ -59,6 +60,7 @@ pub use question::{Form, HOLD};
 pub use running::{BACKGROUND, Control, Live, Running};
 pub use settings::Settings;
 pub use sign_in::{LOGINS, SignIn, provider_named, provider_of};
+pub use status::{APP, Light, Report};
 pub use talks::Talk;
 pub use thread::{ENDS, Fold, Opened, PAGE, Pending, Place, Thread, rests};
 pub use trail::Trail;
@@ -128,6 +130,9 @@ pub struct Client {
   pub aimed: Option<usize>,
   /// The settings of a session, while the operator reads them.
   pub settings: Option<Settings>,
+  /// The kit whose keys a view asked the window to show, by an open of `settings://<kit>`, until
+  /// the window shows them.
+  pub configure: Option<String>,
   /// The sign-in of Codex, while it runs.
   pub signing: Option<SignIn>,
   /// The name of the code of a thread that the pointer is on, and what its machine told of it.
@@ -165,6 +170,8 @@ pub struct Client {
   pub away: bool,
   /// What [`Client::attention`] told last.
   attended: attention::Attended,
+  /// The records of the Program Status Protocol that the terminal took.
+  lit: status::Lit,
   pub outgoing: VecDeque<Outgoing>,
   /// The actor that the operator chose last, for its target.
   pub chosen: Option<Chosen>,

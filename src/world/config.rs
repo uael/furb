@@ -63,6 +63,10 @@ pub(crate) fn furb_key(name: &str) -> bool {
 /// The key of the voice of the operator, which the window reads at each start of its speech.
 pub const KEY_VOICE: &str = "voice";
 
+/// The key that lets the window tell a terminal the state of its threads, which the window reads at
+/// its start.
+pub const KEY_PROGRAM_STATUS: &str = "program_status";
+
 fn own() -> Vec<Named> {
   let one = |name: &str, kind, default, description: &str| Named {
     key: vec![name.to_owned()],
@@ -105,6 +109,13 @@ fn own() -> Vec<Named> {
       "The voice of the operator in the window: the language that he speaks, auto to find it in \
        each record or a code as fr or en, and the task, transcribe to write in that language or \
        translate to write in English.",
+    ),
+    one(
+      KEY_PROGRAM_STATUS,
+      Kind::Boolean,
+      json!(true),
+      "Whether the window tells a terminal that shows the state of programs, as Rex does, the state \
+       of each thread, and sends it no desktop notice.",
     ),
     one(PROVIDERS, Kind::Object, json!({}), "The providers of models, each by its name."),
     // A person turns a kit on or off for this machine, in the local config of the project,
