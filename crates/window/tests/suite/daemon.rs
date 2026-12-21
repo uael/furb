@@ -3,6 +3,7 @@
 #![cfg(test)]
 #![expect(clippy::disallowed_methods, reason = "a test blocks on the runtime of its app")]
 
+#[cfg(unix)]
 use crate::yard;
 use std::{
   fs::{self, File},

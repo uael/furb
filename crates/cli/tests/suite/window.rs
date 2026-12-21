@@ -6,6 +6,7 @@
   reason = "the test blocks on the runtime that tokio starts for it"
 )]
 
+#[cfg(unix)]
 use crate::yard;
 use crate::yard::Yard;
 
