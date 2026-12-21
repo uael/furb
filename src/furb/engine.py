@@ -433,7 +433,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             heed(thread(maker))
           case ("close" | "cancel", about, by, *_) if maker in running or thread(by) == held.get(about):
             held.pop(about, 0)
-          case ("done", about, *_) if asked.get(r[3]) == about:
+          case ("done", about, _, str()) if asked.get(r[3]) == about:
             heed(r[3])
           case ("done", about, _, value) if (
             about in held
