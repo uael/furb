@@ -1766,7 +1766,7 @@ async def test_a_step_is_barren_when_it_raises_makes_nothing_or_repeats_a_word()
 
 
 async def test_the_third_barren_step_in_a_row_rests_the_thread_until_a_fact_makes_it_due() -> None:
-  """The third barren step in a row rests the thread with no pause until a fact makes it due, as a message of a person does, and a barren step that raised nothing and told nothing rests it at once only while an act of the thread is open, since the end of that act makes the thread due, so no open thread rests with nothing to wake it; so a loop of passes and a loop of one word that tells nothing end at their third barren step, a loop of waits on an act that runs ends at its first, two words in turn that each only debug end at the third step, and two words in turn that each read a file end at the fifth, while a loop whose each step awaits an act that ends, but a wait, has no bound here: the time of each act bounds it, and a grant bounds its spend."""
+  """The third barren step in a row rests the thread with no pause until a fact makes it due, as a message of a person does, and a barren step that raised nothing and told nothing rests it at once only while an act of the thread is open, since the end of that act makes the thread due, or while a word of its chain awaits an act that is not over, since the thread is due again once no word of the chain awaits an act and no step runs, so no open thread rests with nothing to wake it, and a thread that needs the act of another word is asked at its end and not at each fact before it; so a loop of passes and a loop of one word that tells nothing end at their third barren step, a loop of waits on an act that runs ends at its first, two words in turn that each only debug end at the third step, and two words in turn that each read a file end at the fifth, while a loop whose each step awaits an act that ends, but a wait, has no bound here: the time of each act bounds it, and a grant bounds its spend."""
   assert await looped("('a', 1)") == (3, 3, False)
   assert await looped("debug(t'a')", "debug(t'b')") == (3, 3, False)
   assert await looped("x = read('a.txt')", "y = read('a.txt')") == (5, 5, False)
@@ -1803,6 +1803,17 @@ async def test_the_third_barren_step_in_a_row_rests_the_thread_until_a_fact_make
     sand.exits(command[1], 0)
     await settle()
   assert (len(said(log, "reply")), engine.paused(one)) == (4, False)
+  sand, log, root = born("x = bash('slow')\nawait x\nclose(1)", *["pass"] * 6, auto=False)
+  one = engine.prompt(int, "one", on=root)
+  await settle()
+  two = engine.prompt(int, "two", on=root)
+  for _ in range(8):
+    await settle()
+  asked = len(said(log, "reply"))
+  sand.exits(said(log, "bash")[0][1], 0)
+  for _ in range(8):
+    await settle()
+  assert (asked, engine.peek(one), len(said(log, "reply")), engine.paused(two)) == (2, 1, 4, False)
 
 
 async def test_a_root_that_holds_no_fact_setup_after_its_paragraph_chain_or_no_stand_before_its_fact_setup_gives_no_setup_to_such_a_chain_so_the_chain_holds_no_open_rung_of_the_root_and_its_own_rungs_run() -> (

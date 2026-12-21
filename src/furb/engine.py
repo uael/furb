@@ -340,8 +340,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
 
     def heed(of):
       if of in barren:
-        due[of] = None
-        barren[of] = 0
+        due[of] = barren[of] = 0
         wrote.pop(of, 0)
 
     def heard(x):
@@ -461,7 +460,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
         if kind == "done" and name in did and maker in barren and not isinstance(a[3], CancelledError):
           broke, waited, word = isinstance(a[3], Exception), "wants" in (acted := did[name]), ladder.get(name)
           written = wrote.setdefault(maker, [])
-          barren[maker] = (barren[maker] + 1) * bool(
+          barren[maker] = (barren[maker] + 1) * (
             broke
             or (
               not waited
@@ -476,8 +475,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           written.append(word)
           if broke and "ready" not in acted and get(maker)[6]:
             close(a[3], maker)
-          elif not barren[maker] // 3 and (broke or waited or "tell" in acted or maker not in held.values()):
-            due[maker] = None
+          elif not barren[maker] // 3 and ((news := broke or waited or "tell" in acted) or maker not in held.values()):
+            due[maker] = not news and barren[maker]
         match a:
           case ("jump", leap, _, _, list(out), str()):
             leaps.append(leap)
@@ -550,16 +549,17 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             yield "done", leap, j
           for rid in waiting:
             cancel(rid)
-            if (p := get(rid)[2]) in barren:
-              due[p] = None
+            heed(get(rid)[2])
           return
         if (step not in waiting or paused(step)) and (
           got := next((x for x in waiting if not (paused(x) or over(x) or waiting[x])), "")
         ):
           maker, to = get(step := got)[2::4]
           note = yield told(step, "advance on " + maker, share=filled(reply) or None, waits=[*awaited] or None)
-        for lone in [x for x in due if not (over(x) or paused(x) or x in {get(y)[2] for y in waiting})]:
-          due.pop(lone, None)
+        for lone in [
+          x for x in due if not (over(x) or paused(x) or (due[x] and awaited) or x in {get(y)[2] for y in waiting})
+        ]:
+          del due[lone]
           with site.set(lone):
             waiting[rung(to=get(lone)[6])] = ""
       except Exception as fault:
