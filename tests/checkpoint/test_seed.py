@@ -160,7 +160,7 @@ async def test_each_module_that_a_born_chain_makes_again_and_the_module_of_each_
 async def test_each_chain_with_an_open_prompt_opens_paused_while_the_journal_binds_it_and_wakes_after_it_unless_the_data_says_it_was_paused_so_an_open_prompt_asks_its_model_again_at_once() -> (
   None
 ):
-  """Each chain with an open prompt opens paused while birth binds it, and wakes after it unless the data says it was paused, so an open prompt asks its model again at once."""
+  """Each chain with an open prompt opens paused while birth binds it, and wakes after it unless the data says it was paused, so an open prompt that does not rest asks its model again at once."""
   life(sown())
   data = {**DATA, "chains": [chain("chain1", "", "root"), chain("chain3", "chain1", "work")]}
   entries = checkpoint.seed(vars(engine), data)
@@ -214,7 +214,7 @@ async def test_the_journal_binds_the_definitions_and_the_values_of_each_chain_be
 async def test_the_fact_carried_of_a_chain_holds_its_turns_the_text_of_each_value_and_each_word_of_its_definitions_which_the_journal_binds_in_that_order() -> (
   None
 ):
-  """The fact carried of a chain holds its turns, the text of each value of the chain, each word of its definitions, and after its makers each name that it may lose and each act that it cut, then the kits of the chain when the data holds them, and birth binds each value from its text, then each word of the definitions, then each value again."""
+  """The fact carried of a chain holds its turns, the text of each value of the chain, each word of its definitions, and after its makers each name that it may lose and each act that it cut, then the kits of the chain when the data holds them, then each open prompt on it that the data says rests, and birth binds each value from its text, then each word of the definitions, then each value again."""
   life(sown())
   root = chain("chain1", "", "root", definitions=["def f():\n  return SIZE", "SIZE = SIZE + 1"], values={"SIZE": "6"})
   kits = {"definitions": ["K = 1"], "values": {}, "shared": []}
@@ -232,8 +232,9 @@ async def test_the_fact_carried_of_a_chain_holds_its_turns_the_text_of_each_valu
       {},
       ["SIZE"],
       [],
+      [],
     ),
-    ("carried", "chain3", "journal", [], {}, [], {}, [], [], kits),
+    ("carried", "chain3", "journal", [], {}, [], {}, [], [], kits, []),
   ]
   life(sown(), entries)
   await settle()
@@ -618,3 +619,27 @@ async def test_birth_makes_the_module_of_the_skills_of_a_chain_from_its_fact_car
   await engine.rung("got = first(['a'])\nsame = held is __kits__['held']\nbound = 'first' in __kits__", on="chain1")
   held = engine.module("chain1")
   assert (held["picked"], held["got"], held["same"], held["bound"]) == ("x", [1], True, True)
+
+
+async def test_the_wake_of_a_chain_asks_no_model_of_an_open_prompt_on_it_that_the_data_says_rests() -> None:
+  """The wake of a chain asks no model of an open prompt on it that the data says rests, since its fact carried names that prompt."""
+  life(sown())
+  resting = {
+    "kind": "prompt",
+    "id": "prompt1",
+    "on": "chain3",
+    "shape": "str",
+    "message": "Wait.",
+    "to": "",
+    "held": "",
+  }
+  acts = [{**resting, "rests": True}, {"kind": "stand", "id": "stand1", "on": "chain1", "value": STANDS}]
+  data = {**DATA, "chains": [chain("chain1", "", "root"), chain("chain3", "chain1", "work")], "acts": acts}
+  entries = checkpoint.seed(vars(engine), data)
+  assert [x[0][-1] for x in entries if x[0][:2] == ("carried", "chain3")] == [["prompt1"]]
+  log, _ = life(sown(script={"chain3": ["close('on')"]}), entries)
+  await settle()
+  assert (said(log, "reply"), engine.over("prompt1")) == ([], False)
+  engine.prompt(None, "Go on.", on="prompt1")
+  await until(lambda: engine.over("prompt1"))
+  assert engine.peek("prompt1") == "on"

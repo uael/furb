@@ -301,7 +301,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     copied = "stand" in h[lo:hi]
     running, waiting, last, bound, seen = set(), {}, standing(), 0, {}
     step = reply = note = to = ""
-    leaps, dropped, plan = [], [], []
+    leaps, dropped, plan, rests = [], [], [], []
     stood = module(parent or get(id)[3]).get("actor", last and last[2])
 
     def stands(prior, given):
@@ -489,7 +489,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             leaps.append(leap)
             dropped += out
             yield "started", leap
-          case ("carried", *_):
+          case ("carried", *_, rests):
             plan = None
           case ("read", about, by, _, path) if prompted(path) and scope(path) == id:
             yield "done", about, Text(path, "\n".join(w for x, w in ladder.items() if x != by and under(x, path)))
@@ -499,6 +499,12 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             yield "done", about, text
           case ("done", *_) if plan and verb == "rung":
             yield from staged()
+          case ("rung", rid, by, _, "", *_) if by in rests and by not in barren:
+            barren[by] = 3
+            asked[by] = next(
+              (x[1] for x in transcript(id, "prompt") if x[3] == by and x[6] == OPERATOR and not over(x[1])), ""
+            )
+            cancel(rid)
           case ("rung", rid, by, _, "", *_):
             waiting[rid] = ""
             prompted(by) and not over(by) and barren.setdefault(by, 0)

@@ -43,6 +43,7 @@ from conftest import (
   settle,
   sown,
   stood,
+  until,
   waiting,
   world_says,
   wrote,
@@ -2481,3 +2482,57 @@ async def test_the_ear_of_a_chain_that_raises_refuses_the_act_it_heard_and_hears
   _, over = await relived(Sand(), plain(sand.record))
   assert engine.module(over)["why"] == raised and engine.peek(prompt) == 3
   assert await asyncio.wait_for(engine.rung("close(4)", on=over), 2) == 4
+
+
+async def test_a_thread_that_the_fact_carried_of_its_chain_names_rests_as_after_its_third_barren_step_until_a_fact_makes_it_due() -> (
+  None
+):
+  """A thread that the fact carried of its chain names rests as after its third barren step: the chain cancels the rung that its prompt makes when a checkpoint makes it again, so a crossing asks no model of a thread that rested at its tip, and a message, a wake of the thread or the answer of its question to the operator makes it due."""
+  life(sown())
+
+  def held(i: str, on: str, label: str) -> dict[str, object]:
+    return {
+      "id": i,
+      "on": on,
+      "label": label,
+      "source": "",
+      "turns": [],
+      "definitions": [],
+      "values": {},
+      "lost": [],
+      "cut": [],
+      "paused": False,
+    }
+
+  thread = {
+    "kind": "prompt",
+    "id": "prompt1",
+    "on": "chain3",
+    "shape": "str",
+    "message": "Work.",
+    "to": "",
+    "held": "",
+    "rests": True,
+  }
+  asked = {
+    "kind": "prompt",
+    "id": "prompt2",
+    "on": "prompt1",
+    "shape": "str",
+    "message": "three steps changed nothing",
+    "to": OPERATOR,
+    "held": "world",
+  }
+  stand = {"kind": "stand", "id": "stand1", "on": "chain1", "value": STANDS}
+  data = {
+    "taken": {"chain": 3, "prompt": 2, "stand": 1},
+    "chains": [held("chain1", "", "root"), held("chain3", "chain1", "work")],
+    "acts": [thread, asked, stand],
+  }
+  log, _ = life(sown(script={"chain3": ["close('on')"]}), checkpoint.seed(vars(engine), data))
+  await settle()
+  (rung,) = [x[1] for x in said(log, "rung") if x[2] == "prompt1"]
+  assert (said(log, "reply"), engine.peek(rung).__class__) == ([], CancelledError)
+  engine.close("Go on.", "prompt2")
+  await until(lambda: engine.over("prompt1"))
+  assert engine.peek("prompt1") == "on"

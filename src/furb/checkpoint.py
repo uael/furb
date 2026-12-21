@@ -57,7 +57,8 @@ def seed(names, data):
     ]
     lost = [*c["lost"], *c["values"]]
     extended = [c["extensions"]] if "extensions" in c else []
-    carried = ("carried", i, "journal", c["turns"], c["values"], definitions, made[i], lost, c["cut"], *extended)
+    rests = [a["id"] for a in data["acts"] if a.get("rests") and home.get(a["id"]) == i]
+    carried = ("carried", i, "journal", c["turns"], c["values"], definitions, made[i], lost, c["cut"], *extended, rests)
     entries += [(carried,), (("prefix", i, "journal", kept),)]
     (c["paused"] or i in asking) and entries.append((("pause", i, operator),))
   for x in data["acts"]:
@@ -91,7 +92,7 @@ def birth(names):
     match (yield {"carried", "module", "prefix", "jumped"}):
       case ("jumped", about, _, to):
         names["jumped"][about] = to
-      case ("carried", about, _, _, values, definitions, _, lost, cut, *extended):
+      case ("carried", about, _, _, values, definitions, _, lost, cut, *extended, _):
         bind(module(about), about, values, definitions, names, *extended)
         lost = [n for n in lost if n not in module(about)]
         note = f"The life goes on from a checkpoint. It lost {lost or 'no name'}, and it cut {cut or 'no act'}."
@@ -105,7 +106,7 @@ def birth(names):
         while not transcript(born, "carried") and get(born)[5]:
           born = get(born)[5]
         for x in transcript(born, "carried")[-1:]:
-          x[5:] and bind(held, about, x[4], x[5], names, *x[9:10])
+          x[5:] and bind(held, about, x[4], x[5], names, *x[9:-1])
 
 
 def bind(module, about, values, definitions, names, extended=None):
@@ -226,7 +227,11 @@ def gathered(names, define, floor):
       w for r, w in program(c).items() if get(r) and (isinstance(get(r)[4], names["Text"]) or define(w) in kits)
     ]
     definitions = [
-      *[d for x in last for d in (x[9]["definitions"] if x[9:] else [d for d in x[5] if d in kits])],
+      *[
+        d
+        for x in last
+        for d in (x[9]["definitions"] if isinstance([*x[9:], 0][0], dict) else [d for d in x[5] if d in kits])
+      ],
       *filter(None, map(define, played)),
     ]
     # An engine before the word kit held the module of the kits under __extensions__.
@@ -277,6 +282,7 @@ def gathered(names, define, floor):
     a = get(one)
     d = {"kind": a[0], "id": one, "on": a[3], "by": maker(one)}
     if prompted(one) and not over(one):
+      ran = [x[1] for x in transcript(scope(one), "rung") if x[2] == one]
       acts.append(
         {
           **d,
@@ -284,6 +290,7 @@ def gathered(names, define, floor):
           "message": a[5],
           "to": a[6],
           "held": next((x[2] for x in transcript(scope(one), "started") if x[1] == one and get(x[2]) is None), ""),
+          "rests": bool(ran) and all(map(over, ran)) and not paused(one),
         }
       )
     elif over(one):

@@ -4,7 +4,7 @@ import builtins
 
 import pytest
 
-from conftest import HELD, HELD_FILES, STANDS, born, definitions, life, paragraphs, settle, sown, world_says
+from conftest import HELD, HELD_FILES, STANDS, born, definitions, life, paragraphs, settle, sown, until, world_says
 from furb import checkpoint, engine
 from furb.engine import LARGEST, OPERATOR, Refused, Text
 
@@ -420,3 +420,24 @@ async def test_an_open_prompt_that_a_word_awaited_when_the_checkpoint_cut_that_w
   await settle()
   data = checkpoint.gathered(vars(engine), definitions, {})
   assert [a["message"] for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == ["There?"]
+
+
+async def test_an_open_prompt_rests_when_it_ran_a_step_no_pause_holds_it_and_no_rung_that_it_made_is_open_at_the_tip() -> (
+  None
+):
+  """An open prompt rests when it ran a step, no pause holds it and no rung that it made is open at the tip, as a thread after its third barren step, and acts says that it rests, so a later life asks its model nothing until a fact makes it due."""
+  sand, _, root = born("pass", "pass", "pass")
+  resting = engine.prompt(str, "Rest.", on=root)
+  await until(lambda: not sand.script[root])
+  await settle()
+  working = engine.prompt(str, "Work.", on=root)
+  await settle()
+
+  def rests() -> dict[str, bool]:
+    return {
+      a["id"]: a["rests"] for a in checkpoint.gathered(vars(engine), lambda word: word, {})["acts"] if "rests" in a
+    }
+
+  assert (rests()[resting], rests()[working]) == (True, False)
+  engine.pause(resting)
+  assert rests()[resting] is False
