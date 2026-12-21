@@ -112,11 +112,14 @@ impl Model {
       }
       Reading::Estimated(read) => format!("{mark}{}{of} · {NONE}", tokens(read)),
     };
-    rows.push(row(
-      inner,
-      vec![run(numbers, muted)],
-      vec![run(format!("${:.2}", context.dollars), prose)],
-    ));
+    // A compaction takes minutes: the counts row says that it runs, in place of the counts that it
+    // changes.
+    let counts = if context.compacting {
+      run("Compacting…", Style::new().fg(t.accent))
+    } else {
+      run(numbers, muted)
+    };
+    rows.push(row(inner, vec![counts], vec![run(format!("${:.2}", context.dollars), prose)]));
     rows
   }
 

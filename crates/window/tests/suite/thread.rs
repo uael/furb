@@ -660,6 +660,28 @@ fn the_box_of_the_context_estimates_a_chain_that_jumped_until_the_new_chain_answ
 }
 
 #[test]
+fn the_box_of_the_context_says_that_a_compaction_runs_in_place_of_its_counts_until_it_ends() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("time.jsonl"), true);
+  peer.said(&life, &format!("read the trace of the open\n{READS}"));
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "read the trace"));
+  shows(&app, "124k of 1M");
+  // A choice of the kit compaction runs on the chain until the model chose what it keeps.
+  let word = "def ear(id):\n  yield 'started', id\n  while True:\n    yield {id}\nheld = act('choice', '', controlled(ear))";
+  peer.ask(Verb::Run { life: life.clone(), word: word.to_owned(), on: None });
+  shows(&app, "Compacting…");
+  assert!(!app.text().contains("124k of 1M"), "{}", app.text());
+  peer.ask(Verb::Run { life, word: "cancel(held)".to_owned(), on: None });
+  shows(&app, "124k of 1M · 98k cached");
+  assert!(!app.text().contains("Compacting…"), "{}", app.text());
+}
+
+#[test]
 fn another_operator_on_the_session_shows_in_the_head_of_the_thread_and_where_he_writes() {
   let app = app();
   let mut daemon = Daemon::bound(&app);

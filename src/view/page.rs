@@ -376,6 +376,9 @@ impl<'a> Reader<'a> {
       read: landed.and_then(|one| one.read),
       window: self.held.window(self.next_actor(&line).unwrap_or(actor)),
       dollars: line.iter().filter_map(spend).map(|one| one.dollars).sum(),
+      compacting: line.iter().flat_map(|chain| self.held.on_chain(chain)).any(|act| {
+        !act.done() && matches!(&act.kind, Kind::Other(kind) if kind == "choice" || kind == "jump")
+      }),
     })
   }
 

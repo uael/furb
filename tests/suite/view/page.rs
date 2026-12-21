@@ -862,7 +862,10 @@ fn a_page_gives_the_context_of_its_chain_at_its_last_answer_with_the_window_of_i
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
   let read = Some(Read { tokens: 124_000, cached: 98_000, written: 8_400 });
-  assert_eq!(page.context, Some(Context { read, window: Some(200_000), dollars: 0.75 }));
+  assert_eq!(
+    page.context,
+    Some(Context { read, window: Some(200_000), dollars: 0.75, compacting: false })
+  );
 }
 
 #[test]
@@ -887,7 +890,10 @@ fn a_page_measures_the_read_of_the_last_answer_against_the_window_of_the_actor_t
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
   let read = Some(Read { tokens: 124_000, cached: 98_000, written: 8_400 });
-  assert_eq!(page.context, Some(Context { read, window: Some(1_000_000), dollars: 0.5 }));
+  assert_eq!(
+    page.context,
+    Some(Context { read, window: Some(1_000_000), dollars: 0.5, compacting: false })
+  );
 }
 
 #[test]
@@ -911,7 +917,10 @@ fn a_page_gives_the_read_of_the_chain_that_its_chain_jumped_to_and_the_dollars_o
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
   let read = Some(Read { tokens: 96_000, cached: 90_000, written: 1_000 });
-  assert_eq!(page.context, Some(Context { read, window: Some(200_000), dollars: 0.75 }));
+  assert_eq!(
+    page.context,
+    Some(Context { read, window: Some(200_000), dollars: 0.75, compacting: false })
+  );
 }
 
 #[test]
@@ -938,7 +947,10 @@ fn a_page_follows_the_jumps_of_a_checkpoint_and_the_next_jump_of_the_live_chain(
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
   let read = Some(Read { tokens: 96_000, cached: 90_000, written: 1_000 });
-  assert_eq!(page.context, Some(Context { read, window: Some(200_000), dollars: 0.75 }));
+  assert_eq!(
+    page.context,
+    Some(Context { read, window: Some(200_000), dollars: 0.75, compacting: false })
+  );
 }
 
 #[test]
@@ -961,7 +973,44 @@ fn a_page_reads_nothing_of_a_chain_that_jumped_until_the_new_chain_answers() {
   let mut streams = Streamed::default();
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 1 });
-  assert_eq!(page.context, Some(Context { read: None, window: Some(200_000), dollars: 0.5 }));
+  assert_eq!(
+    page.context,
+    Some(Context { read: None, window: Some(200_000), dollars: 0.5, compacting: false })
+  );
+}
+
+#[test]
+fn a_page_says_that_a_compaction_runs_from_its_choice_until_its_jump_is_done() {
+  let roster = json!([["claude-cli:opus", ["low", "high"], 200_000], ["operator", ["uael"], 0]]);
+  let mut facts = vec![
+    json!(["stand", "stand1", "operator", "chain1"]),
+    json!(["done", "stand1", "journal", [roster, "/tmp", "claude-cli:opus/high"]]),
+  ];
+  facts.extend(thread());
+  facts.extend([
+    json!(["reply", "reply1", "rung2", "chain1", "claude-cli:opus/high"]),
+    json!(["done", "reply1", "journal", ["assistant", "x", [140_000, 30, 98_000, 8_400, 0.5], []]]),
+  ]);
+  let compacting = |facts: &[Value]| {
+    let mut streams = Streamed::default();
+    let held = held(facts.to_vec(), &mut streams);
+    held
+      .page(&streams, "prompt1", Reach { before: None, limit: 1 })
+      .context
+      .map(|one| one.compacting)
+  };
+  let mut seen = vec![compacting(&facts)];
+  for fact in [
+    json!(["choice", "choice1", "rung2", "chain1"]),
+    json!(["done", "choice1", "chain1", null]),
+    json!(["jump", "jump1", "rung2", "chain1", [], ""]),
+    json!(["chain", "chain2", "chain1", "chain1", "root", "chain1", []]),
+    json!(["done", "jump1", "chain1", "chain2"]),
+  ] {
+    facts.push(fact);
+    seen.push(compacting(&facts));
+  }
+  assert_eq!(seen, [false, true, false, true, true, false].map(Some));
 }
 
 #[test]
@@ -1139,7 +1188,7 @@ fn a_block_whose_word_came_whole_rolls_to_the_line_that_runs_and_says_the_lines_
 #[test]
 fn a_context_parts_its_read_in_the_order_of_a_bar_and_leaves_the_rest_of_its_window() {
   let read = Read { tokens: 1_000, cached: 600, written: 100 };
-  let context = Context { read: Some(read), window: Some(10_000), dollars: 0.0 };
+  let context = Context { read: Some(read), window: Some(10_000), dollars: 0.0, compacting: false };
   let parts =
     [(Portion::Cached, 600), (Portion::Written, 100), (Portion::New, 300), (Portion::Free, 9_000)];
   assert_eq!((context.portions(&read), context.whole(read.tokens)), (parts.to_vec(), 10_000));

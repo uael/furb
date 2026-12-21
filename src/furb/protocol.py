@@ -1915,12 +1915,14 @@ class Context(TypedDict):
   the chain that it stands as now, as after a compaction, the window that the roster of the
   standing offers the actor of its last answer, none when the roster holds no such actor, and the
   dollars of each answer on the chain and on each chain that it jumped from, so a compaction keeps
-  what the thread cost.
+  what the thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or
+  a jump that is not done.
   """
 
   read: NotRequired[Read | None]
   window: NotRequired[int | None]
   dollars: float
+  compacting: NotRequired[bool]
 
 
 class ProtocolError1(TypedDict):
