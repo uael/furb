@@ -226,7 +226,7 @@ impl Claude {
       let seconds = env::var("FURB_CLAUDE_STALL").ok().and_then(|one| one.parse::<f64>().ok());
       seconds.and_then(|one| Duration::try_from_secs_f64(one).ok()).unwrap_or(STALL)
     });
-    let accounts = Arc::new(Accounts::new(accounts, switch));
+    let accounts = Arc::new(Accounts::new(accounts, switch, conversation::folder().join("config")));
     let kept: Option<Arc<Path>> = keeper::folder(&bin, &args).map(Arc::from);
     let (keeper, asked) = mpsc::unbounded_channel();
     let keeper = runtime()
@@ -325,7 +325,11 @@ pub(super) struct Program {
 impl Program {
   #[cfg(all(test, unix))]
   pub(super) fn new(bin: PathBuf, args: Vec<String>) -> Self {
-    Self::with(bin, args, Arc::new(Accounts::new(Vec::new(), Switch::default())))
+    Self::with(
+      bin,
+      args,
+      Arc::new(Accounts::new(Vec::new(), Switch::default(), conversation::folder().join("config"))),
+    )
   }
 
   fn with(bin: PathBuf, args: Vec<String>, accounts: Arc<Accounts>) -> Self {

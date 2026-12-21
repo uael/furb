@@ -1322,7 +1322,12 @@ fn an_account_gives_its_token_or_its_config_dir_and_takes_away_each_other_creden
     .iter()
     .map(|pid| fs::read_to_string(yard.at.join(format!("configdir.{pid}"))).unwrap())
     .collect();
-  assert_eq!(dirs, ["dir-env", "dir-env", &dir.display().to_string(), "dir-env"]);
+  let furb = env::temp_dir().join("furb-claude").join("config").display().to_string();
+  assert_eq!(
+    dirs,
+    [furb.as_str(), &furb, &dir.display().to_string(), "dir-env"],
+    "an account of a token runs in the config dir of furb"
+  );
 }
 
 #[test]

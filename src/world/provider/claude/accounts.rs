@@ -4,6 +4,9 @@
 //! refreshes, or from a config dir where the account logged in. With one account or none, nothing is parked and the
 //! command line runs as it did. With several, a turn that meets a usage limit or a failed sign in parks its account,
 //! and the next turn takes another: a limit parks it until its reset, and a failed sign in until a reload.
+//!
+//! An account of a token runs in a config dir of furb, never in the config dir of the person, whose
+//! login gives the command line an email that it adds to each conversation as context.
 
 use std::sync;
 use std::{
@@ -75,15 +78,17 @@ struct State {
 /// environment of furb gives the command line.
 pub(super) struct Accounts {
   list: Vec<Account>,
+  /// The config dir of each account of a token, where its conversations stay.
+  tokens: PathBuf,
   switch: Switch,
   state: Mutex<State>,
 }
 
 impl Accounts {
-  pub(super) fn new(list: Vec<Account>, switch: Switch) -> Self {
+  pub(super) fn new(list: Vec<Account>, switch: Switch, tokens: PathBuf) -> Self {
     let count = list.len().max(1);
     let state = State { parked: vec![Park::Free; count], given: vec![0; count], tick: 0 };
-    Self { list, switch, state: Mutex::new(state) }
+    Self { list, tokens, switch, state: Mutex::new(state) }
   }
 
   fn state(&self) -> MutexGuard<'_, State> {
@@ -105,11 +110,12 @@ impl Accounts {
     self.list.get(at).map_or("", |one| one.name.as_str())
   }
 
-  /// The config dir an account keeps its conversations in, none when it uses the default one.
+  /// The config dir an account keeps its conversations in, none for the login of the environment,
+  /// which uses the default one.
   pub(super) fn store(&self, at: Option<usize>) -> Option<&Path> {
     match &self.list.get(at?)?.source {
       Source::ConfigDir(dir) => Some(dir.as_path()),
-      _ => None,
+      Source::TokenFile(_) | Source::TokenEnv(_) => Some(self.tokens.as_path()),
     }
   }
 
@@ -206,7 +212,7 @@ impl Accounts {
     if token.is_empty() {
       return Err(empty);
     }
-    command.env(TOKEN, token);
+    command.env(TOKEN, token).env(CONFIG, &self.tokens);
     Ok(())
   }
 }

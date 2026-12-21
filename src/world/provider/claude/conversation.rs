@@ -39,10 +39,16 @@ use tokio::time;
 /// The flag by which the command line records its system prompt once for a conversation.
 const SNAPSHOT: &str = "--system-prompt-snapshot";
 
+/// The folder of furb in the temporary directory, which holds the directory that each process runs
+/// in, the system prompts, the kept conversations and the config dir of each account of a token.
+pub(super) fn folder() -> PathBuf {
+  env::temp_dir().join("furb-claude")
+}
+
 /// The directory that each process runs in: a folder of furb, where the command line finds the
 /// memory of no project, and keeps the conversations of furb under one name.
 pub(super) fn home() -> Result<PathBuf, CompletionError> {
-  let folder = env::temp_dir().join("furb-claude");
+  let folder = folder();
   fs::create_dir_all(&folder)
     .and_then(|()| fs::canonicalize(&folder))
     .map_err(|no| failed(format!("{} was not made: {no}", folder.display())))
@@ -53,7 +59,7 @@ pub(super) fn home() -> Result<PathBuf, CompletionError> {
 /// temporary directory under the digest of the prompt, so every process of one prompt reads the one
 /// file, and a new file lands whole by a rename.
 fn prompt_file(system: &str) -> Result<PathBuf, CompletionError> {
-  let folder = env::temp_dir().join("furb-claude");
+  let folder = folder();
   let file =
     folder.join(format!("{}.md", lower::encode_string(&Sha256::digest(system.as_bytes()))));
   if !file.is_file() {
