@@ -656,6 +656,34 @@ async def test_a_chain_born_after_a_stand_that_moved_the_life_stands_where_the_l
   assert engine.cwd(on=two) == "/z" and heads(engine.turns(on=two))[-1] == f"#{two}"
 
 
+async def test_a_cd_that_a_rung_with_no_actor_makes_while_the_stand_of_a_chain_waits_to_run_keeps_the_chain_where_it_moved_it() -> (
+  None
+):
+  """A cd that a rung with no actor makes on a chain while a rung of stand() with a cd that the chain plays on itself waits to run, as the cd of the maker of a new chain before its first reply, keeps the chain where it moved it: once that stand ran, the chain plays on itself the rung of a cd to the folder that the first cd gave, before the life words of its setup and before its open, so the memory of a folder loads in the folder where the chain works."""
+  sand, _, root = await taught()
+  sand.stands = [STANDS[0], "/z", *TAUGHT[2:]]
+  engine.stand(root)
+  await settle()
+  await engine.rung("late = chain('late')\ncd('/deep', on=late)", on=root)
+  await settle()
+  late = engine.module(root)["late"]
+  turns = engine.turns(on=late)
+  assert [one[1] for one in turns[10:] if one[0] == "assistant"] == ["stand()\ncd('/z')", "cd('/deep')"]
+  assert engine.cwd(on=late) == "/deep" and heads(turns)[-1] == f"#{late}"
+  recall = ["recall", "/w/recall.py", "here = cwd()", False]
+  files, stands = {**TAUGHT_FILES, "/w/recall.py": "x = 1\n"}, [*TAUGHT[:4], [*TAUGHT[4], recall]]
+  born(stands=stands, files=files)
+  await settle()
+  _, root = life(
+    sown(stands=stands, files=files), checkpoint.seed(vars(engine), checkpoint.gathered(vars(engine), definitions, {}))
+  )
+  await settle()
+  await engine.rung("kid = chain('kid')\ncd('/deep', on=kid)", on=root)
+  await settle()
+  kid = engine.module(root)["kid"]
+  assert (engine.cwd(on=kid), engine.module(kid).get("here")) == ("/deep", "/deep")
+
+
 async def test_a_chain_that_holds_a_fact_carried_tells_no_open_of_its_own() -> None:
   """A chain that holds a fact carried tells no open of its own and plays no stand at its birth, since the turns that the fact carried holds hold them."""
   # A record as a checkpoint lays it: the chains, each with the fact carried of its turns, then the stand.

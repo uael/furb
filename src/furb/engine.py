@@ -304,10 +304,11 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     leaps, dropped, plan, rests = [], [], [], []
     stood = module(parent or get(id)[3]).get("actor", last and last[2])
 
+    def own(x):
+      return get(x[2]) and all(get(x[2])[4::2])
+
     def stands(prior, given):
-      went = (
-        given[1] * (prior[1:2] != given[1:2]) * all(get(x[2]) and all(get(x[2])[4::2]) for x in transcript(id, "cd"))
-      )
+      went = given[1] * (prior[1:2] != given[1:2]) * all(map(own, transcript(id, "cd")))
       taught = [*given[3:4], ""][0] if prior[3:4] and prior[3:4] != given[3:4] else ""
       return "stand()" + (went and f"\ncd({went!r})") + (taught and f"\nread({taught!r})")
 
@@ -316,8 +317,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
       files = [[f"rung(read({x[1]!r}, HIDDEN))" for x in e if x[1] and x[3] == k] for k in (0, 1)]
       lives = [[x[2] for x in e if x[2] and x[3] == k] for k in (0, 1)]
       return [
-        ['debug(t"{standing()[4]=}")'] * bool(given[4:])
-        + [f"read({given[3]!r})", *files[0], stands([], given), *lives[0]],
+        ['debug(t"{standing()[4]=}")'] * bool(given[4:]) + [f"read({given[3]!r})", *files[0], stands([], given)],
+        lives[0],
         *[("setup", id), files[1] + lives[1]] * (id == ROOT),
         None,
       ]
@@ -421,6 +422,17 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
               last[3:] and (yield "tell", id, ["chain()"])
               plan = made
               yield from staged()
+          case ("done", _, _, str()) if (
+            verb == "cd"
+            and scope(r[3]) == id
+            and (m := get(r[2]))
+            and m[2] == id
+            and all(m[4::2])
+            and (moved := [x for x in transcript(id, "cd") if x is not r][-1:])
+            and not own(moved[0])
+            and peek(moved[0][1]) != a[3]
+          ):
+            plan = [[f"cd({peek(moved[0][1])!r})"], *(plan or [])]
           case ("done", _, by, Refused() as why) if (
             verb == "reply"
             and r[3] != id
