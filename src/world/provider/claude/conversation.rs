@@ -3,6 +3,7 @@
 //! only what the command line has not heard and settles what that turn came to.
 use base16ct::lower;
 use std::{
+  borrow::Cow,
   env,
   path::{Path, PathBuf},
   time::{Duration, Instant},
@@ -20,7 +21,7 @@ use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
 use super::{
-  Deltas, Error, Program, discover, error, failed,
+  Deltas, Error, Program, discover, error, failed, keeper,
   process::{GRACE, Line, Process, Spend, absent, exited, last, stalled},
   protocol::{Event, Finished, Reply, Spent, unexplained},
   refused, worded,
@@ -98,17 +99,13 @@ pub(super) struct Conversation {
   /// The messages the command line heard, as their meaning alone, the reply of the last turn among
   /// them.
   pub(super) chain: Vec<String>,
-  /// The last message the command line heard while no reply follows it: the message of a turn that
-  /// came to no reply, which the next request may give again grown at its end.
-  #[serde(skip)]
+  /// The message of a turn that came to no reply, in the blocks that its line held, which the next
+  /// request may give again, whole or grown at its end.
+  #[serde(default)]
   asked: Option<Message>,
   /// The messages of the last request, which a request that follows it continues.
   #[serde(skip)]
   requested: Vec<String>,
-  /// Whether the command line heard the last message given again, whole or grown, and came to no
-  /// reply again, so the next time begins anew.
-  #[serde(skip)]
-  again: bool,
   #[serde(skip)]
   pub(super) process: Option<Process>,
   #[serde(skip, default = "Instant::now")]
@@ -166,7 +163,6 @@ impl Conversation {
       chain: Vec::new(),
       asked: None,
       requested: Vec::new(),
-      again: false,
       process: None,
       used: Instant::now(),
       marked: false,
@@ -177,13 +173,14 @@ impl Conversation {
   }
 
   /// A new conversation under a new id, on the same account and in the same config dir, which knows
-  /// what the command line held of the one that it replaces.
-  pub(super) fn renew(&mut self) -> Result<(), CompletionError> {
+  /// what the command line held of the one that it replaces, and its message that has no reply.
+  fn renew(&mut self) -> Result<(), CompletionError> {
     let id = uuid()?;
     let (account, store, said) = (self.account, self.store.take(), mem::take(&mut self.said));
-    let unpaid = mem::take(&mut self.unpaid);
+    let (unpaid, asked) = (mem::take(&mut self.unpaid), self.asked.take());
     *self = Self::new(&self.name, &self.system, id);
     self.unpaid = unpaid;
+    self.asked = asked;
     self.account = account;
     self.store = store;
     self.said = said;
@@ -200,7 +197,7 @@ impl Conversation {
     let name: String =
       cwd.chars().map(|one| if one.is_ascii_alphanumeric() { one } else { '-' }).collect();
     let now = jiff::Timestamp::now().to_string();
-    self.resumes(past)?;
+    let meaning = self.resumes(past)?;
     if self.said.iter().all(|one| one.content.is_empty()) {
       return Ok(false);
     }
@@ -248,6 +245,7 @@ impl Conversation {
     let file = folder.join(format!("{}.jsonl", self.id));
     disk::write(&file, &lines, Access::Shared).map_err(|no| failed(no.to_string()))?;
     self.resumed = true;
+    self.chain = meaning;
     Ok(true)
   }
 
@@ -266,8 +264,9 @@ impl Conversation {
   /// What the command line holds of this conversation once it resumes the turns before the last
   /// message: the entries of the conversation that it replaces as far as the two share their turns,
   /// as the command line held them, with the thought and the text that the model wrote, so the API
-  /// reads them again from its cache, then each turn after them as the chain gives it.
-  fn resumes(&mut self, past: &[Message]) -> Result<(), CompletionError> {
+  /// reads them again from its cache, then each turn after them as the chain gives it. It gives the
+  /// meaning of each of those turns.
+  fn resumes(&mut self, past: &[Message]) -> Result<Vec<String>, CompletionError> {
     let meaning: Vec<String> = past.iter().map(canonical).collect();
     let (kept, covered) = shared(&self.said, &meaning);
     self.said.truncate(kept);
@@ -308,7 +307,7 @@ impl Conversation {
       let meaning = meaning.get(at).cloned().into_iter().collect();
       self.said.push(Said { start: at, meaning, role, content, model: None });
     }
-    Ok(())
+    Ok(meaning)
   }
 
   /// One turn at what it spends: the messages that the command line has not heard, written as one
@@ -319,11 +318,13 @@ impl Conversation {
   /// write, as the word of a reply that ended before its result, or a turn that a caller wrote. The
   /// command line takes no such turn on its input: it would read the word as a text of the user,
   /// after a reply of its own in place of the one that it lacks. The new conversation resumes each
-  /// turn under its own role. A request that gives again a turn that came to no reply sends its
-  /// last message again, since a turn that failed is asked again whole, or, when that message grew
-  /// at its end by what was told since, what it gained alone, as a new message of the same
-  /// conversation, which keeps its cache. It does so once: when the command line heard that and
-  /// came to no reply again, the next time begins a new conversation.
+  /// turn under its own role.
+  ///
+  /// The turn after one that came to no reply begins a new conversation too, since a process that
+  /// resumes a message with no reply writes in its place that no response was requested, and a
+  /// model that reads that reply writes it again. The new conversation gives that message once, in
+  /// the blocks that the command line heard and then what it gained since, so the API reads the
+  /// blocks that it heard from its cache.
   ///
   /// When the command line holds no conversation under the id that a process resumes, as when its
   /// file is gone, the turn rebuilds it once: a new conversation that resumes the messages of the
@@ -336,35 +337,33 @@ impl Conversation {
   ) -> Result<CompletionResponse, CompletionError> {
     let incoming: Vec<String> = messages.iter().map(canonical).collect();
     let last = incoming.len().saturating_sub(1);
-    let grown = self.grown(&incoming, messages.last());
-    let continues = |held: &[String]| incoming.starts_with(held);
-    let start = if grown.is_some() {
-      Some(last)
-    } else if continues(&self.chain) {
+    let mut given = Cow::Borrowed(messages);
+    if let Some(grown) = self.grown(&incoming, messages.last())
+      && let Some(one) = given.to_mut().last_mut()
+    {
+      *one = grown;
+    }
+    let continues = |held: &[String]| !held.is_empty() && incoming.starts_with(held);
+    let start = if self.chain.is_empty() || continues(&self.chain) {
       Some(self.chain.len())
     } else {
       continues(&self.requested).then_some(self.requested.len())
     };
-    let again = grown.is_some() || start.is_some_and(|at| at > 0 && at == incoming.len());
     let unheard = start
       .filter(|&at| at > 0)
       .and_then(|at| messages.get(at..))
       .is_some_and(|rest| rest.iter().any(|one| matches!(one, Message::Assistant { .. })));
-    let anew = start.is_none() || unheard || again && self.again;
-    let from = |at: usize| messages.get(if again { last } else { at }..).unwrap_or_default();
-    let mut delta = match (start, &grown) {
-      (Some(_), Some(one)) if !anew => slice::from_ref(one),
-      (Some(at), None) if !anew => from(at),
+    let mut delta: &[Message] = match start {
+      // A request that gives again a turn that has a reply sends its last message once more.
+      Some(at) if !unheard && !self.unanswered() => given.get(at.min(last)..).unwrap_or_default(),
       _ => {
         self.renew()?;
-        messages
+        &given
       }
     };
-    let asked = messages.last();
-    let mut again = again && !anew;
     let mut vanished = None;
     loop {
-      let mut outcome = Outcome::new(&incoming, asked, again);
+      let mut outcome = Outcome::new(&incoming, given.last());
       let got = self.flight(delta, &spend, run, &mut outcome).await.map_err(worded);
       let got = got.map(|(response, process)| {
         let reply = Message::Assistant { id: None, content: response.choice.clone() };
@@ -377,7 +376,7 @@ impl Conversation {
         (Err(no), None) if matches!(error(&no), Some(Error::Lost(_))) => {
           vanished = Some(self.id.clone());
           self.renew()?;
-          (delta, again) = (messages, false);
+          delta = &given;
         }
         (Err(no), Some(old)) => {
           let n = messages.len();
@@ -391,13 +390,20 @@ impl Conversation {
     }
   }
 
-  /// What the last message of a request gained since the turn that asked it came to no reply, when
-  /// each message before it is the same.
+  /// Whether the last message that the command line holds has no reply, as after a turn that
+  /// failed, that its reader dropped, or whose host ended in it.
+  fn unanswered(&self) -> bool {
+    self.said.last().is_some_and(|one| matches!(one.role, Role::User))
+  }
+
+  /// The last message of a request in the blocks that the command line heard of it, then what it
+  /// gained since, when the turn that asked it came to no reply and each message before it is the
+  /// same.
   fn grown(&self, incoming: &[String], now: Option<&Message>) -> Option<Message> {
     let last = incoming.len().saturating_sub(1);
     let (asked, now) = self.asked.as_ref().zip(now)?;
-    let same = self.chain.len() == incoming.len() && incoming.get(..last) == self.chain.get(..last);
-    same.then(|| gained(asked, now)).flatten()
+    let same = incoming.get(..last) == self.chain.get(..last);
+    same.then(|| joined(asked, now)).flatten()
   }
 
   /// A process of the conversation at what it spends: a new one, a resumed one, or the fork of its
@@ -441,6 +447,9 @@ impl Conversation {
     command.env("CLAUDE_CODE_DISABLE_ATTACHMENTS", "1");
     // Else the command line adds the CLAUDE.md files of the project and of the user to the context.
     command.env("CLAUDE_CODE_DISABLE_CLAUDE_MDS", "1");
+    // Else the command line tells the model, after its first message, the directory, the system and
+    // the shell that it runs in and that it has no tool, which are not those of the chain.
+    command.env("CLAUDE_CODE_DISABLE_ENVIRONMENT_INFO", "1");
     pinned(&mut command);
     let process = Process::spawn(command, program, spend.clone(), gone).await?;
     self.resumed = true;
@@ -466,7 +475,6 @@ impl Conversation {
       self.said.push(Said { start, meaning, role: Role::Assistant, content, model });
       self.chain.push(reply);
       self.asked = None;
-      self.again = false;
       self.process = Some(process);
     }
     self.used = Instant::now();
@@ -484,7 +492,6 @@ impl Conversation {
       said,
       chain: mem::replace(&mut self.chain, outcome.incoming.to_vec()),
       asked: mem::replace(&mut self.asked, outcome.asked.cloned()),
-      again: mem::replace(&mut self.again, outcome.again),
     }
   }
 
@@ -504,7 +511,6 @@ impl Conversation {
     outcome: &mut Outcome<'_>,
   ) -> Result<(CompletionResponse, Process), CompletionError> {
     let held = self.process.take();
-    let before = self.resumed;
     // The command line takes no turn of the model on its input: it drops one, or reads it as text
     // of the user. So a first process resumes the turns before the last message from a conversation
     // that furb writes.
@@ -514,6 +520,7 @@ impl Conversation {
       }
       _ => delta,
     };
+    let before = self.resumed;
     let content = input(delta, &mut self.marked)?;
     // The client composed the turn, so the command line delivers its text as written: no file
     // mention, no slash command and no attachment pass at the start of the turn.
@@ -555,6 +562,9 @@ impl Conversation {
     }
     let was = self.heard(outcome, line_said);
     outcome.unheard = Some(was);
+    // When the host ends in this turn, the file tells a later keeper that the message has no
+    // reply.
+    keeper::write(run.file, self).await;
     self.listened(process, run, outcome, before).await
   }
 
@@ -617,7 +627,6 @@ impl Conversation {
     outcome: &mut Outcome<'_>,
     before: bool,
   ) -> Result<(CompletionResponse, Process), CompletionError> {
-    let stall = run.stall;
     let mut reply = Reply::new(run.deltas);
     let mut odd = String::new();
     // Whether the process wrote a line, as a process that found no program to run writes none.
@@ -625,7 +634,7 @@ impl Conversation {
     // The code of a process that ended. A process that it started may hold its stdout open, so the
     // turn sees the end of the process itself, and then reads what its stdout holds for a grace.
     let mut ended = None;
-    let mut due = time::Instant::now() + stall;
+    let mut due = time::Instant::now() + run.stall;
     let code = loop {
       let heard = tokio::select! {
         line = process.tail.beside(process.out.line()) => line,
@@ -635,7 +644,7 @@ impl Conversation {
           continue;
         }
         () = time::sleep_until(due) => {
-          let Some(code) = ended else { return Err(stalled(stall, &odd)) };
+          let Some(code) = ended else { return Err(stalled(run.stall, &odd)) };
           break code;
         }
       };
@@ -651,13 +660,13 @@ impl Conversation {
           break if let Some(code) = ended {
             code
           } else {
-            Self::ended_by(&mut process, due, stall, &odd).await?
+            Self::ended_by(&mut process, due, run.stall, &odd).await?
           };
         }
       };
       spoke = true;
       if !matches!(event, Event::Other | Event::System { .. }) {
-        due = time::Instant::now() + stall;
+        due = time::Instant::now() + run.stall;
       }
       match event {
         Event::Stream { event } => reply.streamed(&event),
@@ -673,7 +682,7 @@ impl Conversation {
     let (no, missing) = exited(code, &mut process.tail, run.program, spoke).await;
     if missing {
       if let Some(was) = outcome.unheard.take() {
-        (self.chain, self.asked, self.again) = (was.chain, was.asked, was.again);
+        (self.chain, self.asked) = (was.chain, was.asked);
         self.said.truncate(was.said);
       }
       outcome.restored = Some(before);
@@ -714,12 +723,16 @@ fn context(folder: &Path, name: &str) -> Vec<Value> {
 
 /// The last entry of each kind of [`CONTEXT`] in the conversation of a file, none when the model
 /// that it names is not `name`, since the command line adds a model that differs after the last
-/// message.
+/// message. Each goes without the text that the command line rendered of it, which a build that let
+/// it tell its environment kept there, so the command line renders each as its process does now.
 fn told(file: &Path, name: &str) -> Vec<Value> {
   let Ok(text) = fs::read_to_string(file) else { return Vec::new() };
   let mut last: [Option<Value>; CONTEXT.len()] = Default::default();
   for line in text.lines().filter(|line| line.contains(r#""type":"attachment""#)) {
-    let Ok(entry) = serde_json::from_str::<Value>(line) else { continue };
+    let Ok(mut entry) = serde_json::from_str::<Value>(line) else { continue };
+    if let Some(fields) = entry.as_object_mut() {
+      fields.remove("rendered");
+    }
     let kind = entry.pointer("/attachment/type").and_then(Value::as_str);
     if let Some(slot) =
       CONTEXT.iter().position(|one| Some(*one) == kind).and_then(|at| last.get_mut(at))
@@ -736,12 +749,14 @@ fn told(file: &Path, name: &str) -> Vec<Value> {
 
 /// What a turn runs with: the program as the account of the turn, how long each wait of the turn
 /// may go with no progress, how long a process waits for a program that is missing or does not run,
-/// and where the parts of the reply go as the command line writes them.
+/// where the parts of the reply go as the command line writes them, and the file that keeps the
+/// conversation for a later keeper.
 pub(super) struct Run<'a> {
   pub(super) program: &'a Program,
   pub(super) stall: Duration,
   pub(super) gone: Duration,
   pub(super) deltas: Option<&'a Deltas>,
+  pub(super) file: Option<&'a Path>,
 }
 
 /// What one flight of a turn came to, which [`Conversation::settle`] applies however the flight
@@ -749,10 +764,8 @@ pub(super) struct Run<'a> {
 struct Outcome<'a> {
   /// The messages of the request, as their meaning alone.
   incoming: &'a [String],
-  /// The last message of the request.
+  /// The last message of the request, in the blocks that its line holds.
   asked: Option<&'a Message>,
-  /// Whether the turn gives again the last message of a turn that came to no reply, whole or grown.
-  again: bool,
   /// What the conversation held before the command line heard the line of the turn, once it heard
   /// it.
   unheard: Option<Heard>,
@@ -767,8 +780,8 @@ struct Outcome<'a> {
 
 impl<'a> Outcome<'a> {
   /// A flight of these messages that came to nothing yet.
-  fn new(incoming: &'a [String], asked: Option<&'a Message>, again: bool) -> Self {
-    Self { incoming, asked, again, unheard: None, restored: None, replied: None, read: None }
+  fn new(incoming: &'a [String], asked: Option<&'a Message>) -> Self {
+    Self { incoming, asked, unheard: None, restored: None, replied: None, read: None }
   }
 }
 
@@ -847,13 +860,12 @@ fn shared(said: &[Said], meaning: &[String]) -> (usize, usize) {
   (kept, covered)
 }
 
-/// What a conversation held of what the command line heard: the messages, the last message that
-/// came to no reply, and whether it was given again.
+/// What a conversation held of what the command line heard: the messages, and the last message that
+/// came to no reply.
 struct Heard {
   said: usize,
   chain: Vec<String>,
   asked: Option<Message>,
-  again: bool,
 }
 
 /// The blocks of the one line of input that holds every message the command line has not heard: an
@@ -886,22 +898,30 @@ fn input(messages: &[Message], marked: &mut bool) -> Result<Vec<Value>, Completi
   Ok(content)
 }
 
-/// What the last message of a request gained over the message the command line heard at its place,
-/// as a message of its own: the text after the text it heard, and the blocks after the blocks it
-/// heard. It is none when the message changed other than at its end, or gained nothing.
-fn gained(heard: &Message, now: &Message) -> Option<Message> {
+/// The blocks of a message that the command line heard, then what the message that a request gives
+/// at its place gained at its end: the text after the text that it heard, and the blocks after the
+/// blocks that it heard. It is none when the message changed other than at its end.
+fn joined(heard: &Message, now: &Message) -> Option<Message> {
   let (Message::User { content: heard }, Message::User { content: now }) = (heard, now) else {
     return None;
   };
-  let (Some(UserContent::Text(was)), Some(UserContent::Text(is))) = (heard.first(), now.first())
-  else {
-    return None;
-  };
-  let text = is.text.strip_prefix(was.text.as_str())?.trim_start();
-  let blocks = now.get(1..)?.strip_prefix(heard.get(1..)?)?;
-  let text = (!text.is_empty()).then(|| UserContent::text(text));
-  let content: Vec<UserContent> = text.into_iter().chain(blocks.iter().cloned()).collect();
-  (!content.is_empty()).then_some(Message::User { content })
+  let (mut rest, mut left) = (now.iter(), "");
+  for one in heard {
+    let UserContent::Text(was) = one else {
+      if rest.next() != Some(one) {
+        return None;
+      }
+      continue;
+    };
+    if left.is_empty() {
+      let Some(UserContent::Text(next)) = rest.next() else { return None };
+      left = &next.text;
+    }
+    left = left.strip_prefix(was.text.as_str())?.trim_start();
+  }
+  let text = (!left.is_empty()).then(|| UserContent::text(left));
+  let content = heard.iter().cloned().chain(text).chain(rest.cloned()).collect();
+  Some(Message::User { content })
 }
 
 /// The life of each mark of the cache in a request of the command line: an hour, or five minutes

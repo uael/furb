@@ -7,12 +7,14 @@
 
 use std::{fs, os::unix::fs::PermissionsExt, time::Duration};
 
+use futures::future::{Either, select};
 use rig_core::{
   completion,
   completion::{CompletionError, CompletionModel, CompletionRequest},
   message::{Message, Text, UserContent},
 };
 use serde_json::{Value, json};
+use tokio::time;
 
 use super::{Account, Completion, Failed, Failure, Source, Switch};
 use crate::testing::{Yard as Base, on_reactor, pause, program};
@@ -29,13 +31,9 @@ fn user(text: &str) -> Message {
   Message::User { content: vec![UserContent::Text(Text::new(text))] }
 }
 
-/// One whole turn of a model.
-fn asked(
-  model: &Completion,
-  messages: &[Message],
-  settings: Value,
-) -> Result<completion::CompletionResponse, CompletionError> {
-  let request = CompletionRequest {
+/// A request of these messages, with settings.
+fn request(messages: &[Message], settings: Value) -> CompletionRequest {
+  CompletionRequest {
     model: None,
     preamble: Some("ENGINE ONLY".to_owned()),
     chat_history: messages.to_vec(),
@@ -47,8 +45,16 @@ fn asked(
     additional_params: Some(settings),
     output_schema: None,
     record_telemetry_content: false,
-  };
-  on_reactor(model.completion(request))
+  }
+}
+
+/// One whole turn of a model.
+fn asked(
+  model: &Completion,
+  messages: &[Message],
+  settings: Value,
+) -> Result<completion::CompletionResponse, CompletionError> {
+  on_reactor(model.completion(request(messages, settings)))
 }
 
 #[test]
@@ -72,31 +78,81 @@ fn a_message_that_the_command_line_did_not_hear_goes_whole_at_the_next_turn() {
   // The turn after the one that did not go gives the message grown again, or the same message
   // whole.
   let cases = [
-    ("unheard", "second FAIL\n\nthird\n\nfourth", "third\n\nfourth"),
-    ("unsent", "second FAIL\n\nthird", "third"),
+    ("unheard", "second LIMIT\n\nthird\n\nfourth", "third\n\nfourth"),
+    ("unsent", "second LIMIT\n\nthird", "third"),
   ];
-  for (name, last, sent) in cases {
+  for (name, last, gained) in cases {
     let yard = Yard::new(name);
-    let model = yard.claude(10_000).waiting(Duration::ZERO).completion_model("sonnet");
+    let source = Source::ConfigDir(yard.at.join("dir"));
+    let claude = yard.claude_as(vec![Account { name: "a".to_owned(), source }], Switch::default());
+    let model = claude.waiting(Duration::ZERO).completion_model("sonnet");
     let settings = json!({"session": "chain"});
     let one = asked(&model, &[user("first")], settings.clone()).unwrap();
     let answer = Message::Assistant { id: None, content: one.choice };
     let turn =
       |last: &str| asked(&model, &[user("first"), answer.clone(), user(last)], settings.clone());
-    turn("second FAIL").unwrap_err();
+    turn("second LIMIT").unwrap_err();
     let bin = yard.at.join("claude");
     fs::remove_file(&bin).unwrap();
-    turn("second FAIL\n\nthird").unwrap_err();
+    turn("second LIMIT\n\nthird").unwrap_err();
     fs::write(&bin, FAKE).unwrap();
     fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
     turn(last).unwrap();
     let pids = yard.pids();
     assert_eq!(pids.len(), 2, "{name}");
-    let first = after(&yard.args(&pids[0]), "--session-id");
-    assert_eq!(after(&yard.args(&pids[1]), "--resume"), first, "the same conversation goes on");
+    assert!(after(&yard.args(&pids[1]), "--resume").is_some(), "the turns before it are resumed");
     let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
-    assert_eq!(line["message"]["content"], json!([{"type": "text", "text": sent}]), "{name}");
+    let blocks = ["second LIMIT", gained].map(|text| json!({"type": "text", "text": text}));
+    assert_eq!(line["message"]["content"], json!(blocks), "{name}");
   }
+}
+
+#[test]
+fn a_host_that_ended_in_a_turn_leaves_the_next_one_to_give_its_message_in_a_new_conversation() {
+  // The command line holds the message of that turn with no reply, and a process that resumes it
+  // writes in its place that no response was requested.
+  let yard = Yard::new("endedin");
+  let kept =
+    super::keeper::folder(&yard.at.join("claude"), &[]).expect("the system gives a folder");
+  let settings = json!({"session": "chain"});
+  let source = Source::ConfigDir(yard.at.join("dir"));
+  let accounts = vec![Account { name: "a".to_owned(), source }];
+  let before = yard.claude_as(accounts.clone(), Switch::default()).completion_model("sonnet");
+  let one = asked(&before, &[user("first")], settings.clone()).unwrap();
+  let answer = Message::Assistant { id: None, content: one.choice };
+  fs::write(yard.at.join("hold"), "").unwrap();
+  let messages = [user("first"), answer.clone(), user("second HOLD")];
+  let turn = before.completion(request(&messages, settings.clone()));
+  let written = || {
+    let files = fs::read_dir(&kept).into_iter().flatten().flatten();
+    files.filter_map(|one| fs::read_to_string(one.path()).ok()).any(|one| one.contains("HOLD"))
+  };
+  let wrote = async {
+    while !written() {
+      time::sleep(Duration::from_millis(10)).await;
+    }
+  };
+  {
+    let raced = on_reactor(async {
+      time::timeout(Duration::from_secs(10), select(Box::pin(turn), Box::pin(wrote))).await
+    });
+    let flies = matches!(raced, Ok(Either::Right(_)));
+    assert!(flies, "the turn was still in flight when its conversation was kept");
+  }
+  drop(before);
+  fs::remove_file(yard.at.join("hold")).unwrap();
+  let again = yard.claude_as(accounts, Switch::default()).completion_model("sonnet");
+  let grown = [user("first"), answer, user("second HOLD\n\nthird")];
+  asked(&again, &grown, settings).unwrap();
+  fs::remove_dir_all(&kept).ok();
+  let pids = yard.pids();
+  assert_eq!(pids.len(), 2);
+  let first = after(&yard.args(&pids[0]), "--session-id");
+  let next = after(&yard.args(&pids[1]), "--resume");
+  assert!(next.is_some() && next != first, "a new conversation resumes the turns before");
+  let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
+  let blocks = ["second HOLD", "third"].map(|text| json!({"type": "text", "text": text}));
+  assert_eq!(line["message"]["content"], json!(blocks));
 }
 
 #[test]

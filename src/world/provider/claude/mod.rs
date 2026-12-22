@@ -474,6 +474,16 @@ impl CompletionModel for Completion {
   }
 }
 
+/// The response with the account that served it in its raw record, when that account has a name.
+fn served_by(mut response: CompletionResponse, account: &str) -> CompletionResponse {
+  if !account.is_empty()
+    && let Some(raw) = response.raw.as_object_mut()
+  {
+    raw.insert("account".to_owned(), json!(account));
+  }
+  response
+}
+
 impl Claude {
   /// One turn of a model: the conversation it continues, which the keeper lends it alone until the
   /// turn is over, and what it came to.
@@ -512,6 +522,7 @@ impl Claude {
     let key = json!([name, system, session]).to_string();
     let fresh = Box::new(Conversation::new(&name, &system, uuid()?));
     let mut lent = keeper::borrow(&self.keeper, key, fresh, messages.clone()).await?;
+    let file = lent.file.clone();
     let accounts = &self.program.accounts;
     let now = SystemTime::now();
     let held = lent.conversation();
@@ -528,20 +539,11 @@ impl Claude {
     };
     held.store = accounts.store(Some(at)).map(Path::to_path_buf);
     let program = self.program.under(at);
-    let run = Run { program: &program, stall: self.stall, gone: self.gone, deltas };
+    let run =
+      Run { program: &program, stall: self.stall, gone: self.gone, deltas, file: file.as_deref() };
     let got = held.turn(&messages, spend, &run).await;
     lent.keep().await;
-    let name = accounts.name(at).to_owned();
-    got
-      .map(|mut response| {
-        if !name.is_empty()
-          && let Some(raw) = response.raw.as_object_mut()
-        {
-          raw.insert("account".to_owned(), json!(name));
-        }
-        response
-      })
-      .map_err(|no| self.switched(at, no))
+    got.map(|one| served_by(one, accounts.name(at))).map_err(|no| self.switched(at, no))
   }
 
   /// The failure of a turn that finds every account parked: the wait for the first reset of a

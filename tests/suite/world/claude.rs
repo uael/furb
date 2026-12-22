@@ -230,52 +230,71 @@ fn the_next_turn_of_a_conversation_writes_to_its_process_only_what_it_has_not_he
 }
 
 #[test]
-fn a_turn_asked_again_after_it_failed_resumes_its_conversation_once_and_then_begins_anew() {
-  let yard = Yard::new("again");
-  let model = yard.claude(10_000).completion_model("sonnet");
-  for _ in 0..3 {
-    asked(&model, &[user("FAIL")], json!({"session": "chain"})).unwrap_err();
-  }
-  let pids = yard.pids();
-  let args: Vec<_> = pids.iter().map(|pid| yard.args(pid)).collect();
-  let first = after(&args[0], "--session-id");
-  assert_eq!(after(&args[1], "--resume"), first, "the second try resumes the conversation");
-  assert!(after(&args[2], "--session-id").is_some_and(|one| Some(&one) != first.as_ref()));
-}
-
-#[test]
-fn a_turn_given_again_with_its_last_message_grown_after_it_failed_sends_what_it_gained_on_its_conversation()
+fn a_turn_given_again_after_it_came_to_no_reply_goes_once_with_what_it_gained_in_a_new_conversation()
  {
-  let yard = Yard::new("grown");
-  let model = yard.claude(10_000).completion_model("sonnet");
+  // A process that resumes a message with no reply writes in its place that no response was
+  // requested, so no process resumes a conversation that ends with one.
+  let yard = Yard::new("again");
+  let dir = yard.at.join("dir");
+  let accounts = vec![Account { name: "a".to_owned(), source: Source::ConfigDir(dir.clone()) }];
+  let model = yard.claude_as(accounts, Switch::Failover).completion_model("sonnet");
   let settings = json!({"session": "chain"});
   let one = asked(&model, &[user("first")], settings.clone()).unwrap();
   let answer = Message::Assistant { id: None, content: one.choice };
-  asked(&model, &[user("first"), answer.clone(), user("second FAIL")], settings.clone())
-    .unwrap_err();
-  let grown = [user("first"), answer, user("second FAIL\n\n# third")];
-  let got = asked(&model, &grown, settings).unwrap();
+  let turn =
+    |last: &str| asked(&model, &[user("first"), answer.clone(), user(last)], settings.clone());
+  let limited = yard.at.join("limited.unset");
+  fs::write(&limited, "600").unwrap();
+  turn("second").unwrap_err();
+  turn("second").unwrap_err();
+  turn("second\n\nthird").unwrap_err();
+  fs::remove_file(&limited).unwrap();
+  let got = turn("second\n\nthird\n\nfourth").unwrap();
   assert_eq!(got.choice, [AssistantContent::text("close(\"reply 1\")")]);
+  // The blocks that the command line heard stay as they were, so the API reads them from its cache.
+  let sent: Vec<Vec<String>> = yard
+    .heard()
+    .iter()
+    .map(|line| serde_json::from_str::<Value>(line).unwrap()["message"]["content"].clone())
+    .map(|blocks| {
+      let text = |one: &Value| one["text"].as_str().unwrap_or_default().to_owned();
+      blocks.as_array().unwrap().iter().map(text).collect()
+    })
+    .collect();
+  let expected: [&[&str]; 5] =
+    [&["first"], &["second"], &["second"], &["second", "third"], &["second", "third", "fourth"]];
+  assert_eq!(sent, expected);
   let pids = yard.pids();
-  assert_eq!(pids.len(), 2);
-  let first = after(&yard.args(&pids[0]), "--session-id");
-  assert_eq!(after(&yard.args(&pids[1]), "--resume"), first, "the same conversation goes on");
-  let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
-  assert_eq!(line["message"]["content"], json!([{"type": "text", "text": "# third"}]));
+  let mut ids: Vec<String> = pids[1..]
+    .iter()
+    .map(|pid| after(&yard.args(pid), "--resume").expect("the process resumes a conversation"))
+    .collect();
+  let projects: Vec<_> = fs::read_dir(dir.join("projects")).unwrap().flatten().collect();
+  for id in &ids {
+    let seeded = fs::read_to_string(projects[0].path().join(format!("{id}.jsonl"))).unwrap();
+    let last: Value = serde_json::from_str(seeded.lines().last().unwrap()).unwrap();
+    assert_eq!(last["message"]["role"], "assistant", "each message that it resumes has its reply");
+  }
+  ids.extend(after(&yard.args(&pids[0]), "--session-id"));
+  ids.sort();
+  ids.dedup();
+  assert_eq!(ids.len(), 4, "each try begins a new conversation");
 }
 
 #[test]
-fn a_turn_dropped_after_the_command_line_heard_it_leaves_the_next_turn_to_send_only_what_it_gained()
-{
+fn a_turn_dropped_after_the_command_line_heard_it_goes_once_with_what_it_gained_at_the_next_turn() {
   let yard = Yard::new("droppedheard");
-  let model = yard.claude(10_000).completion_model("sonnet");
+  fs::write(yard.at.join("hold"), "").unwrap();
+  let source = Source::ConfigDir(yard.at.join("dir"));
+  let accounts = vec![Account { name: "a".to_owned(), source }];
+  let model = yard.claude_as(accounts, Switch::Failover).completion_model("sonnet");
   let settings = json!({"session": "chain"});
   let one = asked(&model, &[user("first")], settings.clone()).unwrap();
   let answer = Message::Assistant { id: None, content: one.choice };
-  let dropped = [user("first"), answer.clone(), user("second WAIT")];
+  let dropped = [user("first"), answer.clone(), user("second HOLD")];
   let turn = model.completion(request("ENGINE ONLY", &dropped, settings.clone()));
   let heard = async {
-    while !yard.heard().iter().any(|one| one.contains("WAIT")) {
+    while !yard.heard().iter().any(|one| one.contains("HOLD")) {
       time::sleep(Duration::from_millis(10)).await;
     }
   };
@@ -286,10 +305,12 @@ fn a_turn_dropped_after_the_command_line_heard_it_leaves_the_next_turn_to_send_o
     panic!("the turn was still in flight when the fake heard its line")
   };
   drop(turn);
-  let grown = [user("first"), answer, user("second WAIT\n\nthird")];
+  fs::remove_file(yard.at.join("hold")).unwrap();
+  let grown = [user("first"), answer, user("second HOLD\n\nthird")];
   asked(&model, &grown, settings).unwrap();
   let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
-  assert_eq!(line["message"]["content"], json!([{"type": "text", "text": "third"}]));
+  let blocks = ["second HOLD", "third"].map(|text| json!({"type": "text", "text": text}));
+  assert_eq!(line["message"]["content"], json!(blocks));
 }
 
 #[test]
@@ -329,30 +350,6 @@ fn the_word_of_a_reply_that_ended_before_its_result_goes_on_as_a_turn_of_the_mod
     .map(|one| json!([one["role"], one["content"][0]["text"]]))
     .collect();
   assert_eq!(said, [json!(["user", "first WAIT"]), json!(["assistant", "read(\"x\")"])]);
-}
-
-#[test]
-fn a_turn_given_again_grown_that_comes_to_no_reply_again_begins_a_new_conversation_at_the_next_turn()
- {
-  let yard = Yard::new("regrown");
-  let model = yard.claude(10_000).completion_model("sonnet");
-  let settings = json!({"session": "chain"});
-  let one = asked(&model, &[user("first")], settings.clone()).unwrap();
-  let answer = Message::Assistant { id: None, content: one.choice };
-  let turn =
-    |last: &str| asked(&model, &[user("first"), answer.clone(), user(last)], settings.clone());
-  turn("second FAIL").unwrap_err();
-  turn("second FAIL\n\nthird FAIL").unwrap_err();
-  turn("second FAIL\n\nthird FAIL\n\nfourth").unwrap_err();
-  let pids = yard.pids();
-  assert_eq!(pids.len(), 3);
-  let first = after(&yard.args(&pids[0]), "--session-id");
-  assert_eq!(after(&yard.args(&pids[1]), "--resume"), first, "the grown message goes once");
-  let anew = after(&yard.args(&pids[2]), "--resume");
-  assert!(anew.is_some() && anew != first, "the next time, a new conversation begins");
-  let heard = yard.heard();
-  assert!(heard[2].contains("third FAIL") && !heard[2].contains("second"), "{}", heard[2]);
-  assert!(heard[3].contains("fourth") && !heard[3].contains("first"), "{}", heard[3]);
 }
 
 #[test]
@@ -397,7 +394,7 @@ fn a_seed_begins_with_the_context_that_the_command_line_told_a_conversation_of_i
   let projects: Vec<_> = fs::read_dir(dir.join("projects")).unwrap().flatten().collect();
   let folder = projects[0].path();
   let told = [
-    json!({"type": "attachment", "attachment": {"type": "environment", "snapshot": {}}}),
+    json!({"type": "attachment", "attachment": {"type": "environment", "snapshot": {}}, "rendered": [{"content": "You run in /x"}]}),
     json!({"type": "attachment", "attachment": {"type": "model", "identity": {"modelId": "x-sonnet-1"}}}),
     json!({"type": "attachment", "attachment": {"type": "date", "date": "2026-12-21"}}),
   ];
@@ -434,6 +431,8 @@ fn a_seed_begins_with_the_context_that_the_command_line_told_a_conversation_of_i
     entries.windows(2).map(|pair| pair[1]["parentUuid"] == pair[0]["uuid"]).collect();
   assert_eq!(chained, [true; 4]);
   assert!(entries.iter().all(|one| one["sessionId"] == json!(id)));
+  let rendered = entries.iter().any(|one| one.get("rendered").is_some());
+  assert!(!rendered, "the command line renders the context as its process tells it now");
 }
 
 #[test]
@@ -1336,14 +1335,18 @@ fn no_request_of_the_command_line_puts_a_mark_of_an_hour_after_one_of_minutes() 
 }
 
 #[test]
-fn a_turn_is_written_as_composed_by_the_client_and_its_process_loads_no_claude_md() {
+fn a_turn_is_written_as_composed_by_the_client_and_its_process_adds_no_claude_md_and_no_environment()
+ {
   let yard = Yard::new("composed");
   let model = yard.claude(10_000).completion_model("sonnet");
   asked(&model, &[user("first @file /compact")], json!({"session": "chain"})).unwrap();
   let line: Value = serde_json::from_str(&yard.heard()[0]).unwrap();
   assert_eq!(line["client_composed"], json!(true));
-  let mds = fs::read_to_string(yard.at.join(format!("mds.{}", yard.pids()[0]))).unwrap();
-  assert_eq!(mds, "1");
+  let pid = yard.pids().remove(0);
+  for off in ["mds", "place"] {
+    let said = fs::read_to_string(yard.at.join(format!("{off}.{pid}"))).unwrap();
+    assert_eq!(said, "1", "{off}");
+  }
 }
 
 #[test]

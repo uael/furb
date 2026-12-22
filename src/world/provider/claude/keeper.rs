@@ -71,7 +71,7 @@ pub(super) struct Lent {
   conversation: Option<Box<Conversation>>,
   keeper: mpsc::WeakUnboundedSender<Kept>,
   /// The file that keeps the conversation for a later keeper, none with no folder.
-  file: Option<PathBuf>,
+  pub(super) file: Option<PathBuf>,
 }
 
 impl Lent {
@@ -87,7 +87,7 @@ impl Lent {
   /// says.
   pub(super) async fn keep(&self) {
     if let Some(conversation) = &self.conversation {
-      write(self.file.clone(), conversation).await;
+      write(self.file.as_deref(), conversation).await;
     }
   }
 
@@ -174,13 +174,11 @@ impl Keeper {
     self.handed(key, conversation, VecDeque::from([lent]));
   }
 
-  /// The conversation of a key that the keeper holds no longer. The one that a turn kept in its
-  /// file goes on when the request grows out of it by messages of the user alone; else the command
-  /// line holds a reply that the file does not, as after a host that ended in a turn, and it goes
-  /// on renewed, so its first process resumes what the two share as the command line held it. With
-  /// none, a new conversation forks the idle conversation it grows out of when there is one, so it
-  /// takes all that conversation holds. It takes the account that the policy gives, and forks only
-  /// a conversation that stands in the same config dir. A kept one goes on only in its own.
+  /// The conversation of a key that the keeper holds no longer: the one that a turn kept in its
+  /// file, which its next turn goes on with or renews, as [`Conversation::turn`] says. With none, a
+  /// new conversation forks the idle conversation it grows out of when there is one, so it takes
+  /// all that conversation holds. It takes the account that the policy gives, and forks only a
+  /// conversation that stands in the same config dir. A kept one goes on only in its own.
   fn made(
     &self,
     mut made: Box<Conversation>,
@@ -195,9 +193,7 @@ impl Keeper {
         && messages.iter().skip(chain.len()).all(|one| !matches!(one, Message::Assistant { .. }))
     };
     let stands = |one: &Conversation| self.accounts.store(one.account) == one.store.as_deref();
-    if let Some(mut restored) = restored.filter(stands)
-      && (grows(&restored.chain) || restored.renew().is_ok())
-    {
+    if let Some(mut restored) = restored.filter(stands) {
       restored.name = mem::take(&mut made.name);
       restored.system = mem::take(&mut made.system);
       return Box::new(restored);
@@ -348,11 +344,13 @@ fn file(folder: &Path, key: &str) -> PathBuf {
 }
 
 /// The conversation that a turn holds, written to its file once a process of it stood, since the
-/// command line holds nothing of it before. The keeper lends a conversation to one turn at a time
-/// and reads a file only for a key that no turn holds, so each read finds the last write. A write
-/// that fails leaves the file before it or none, and a later keeper then goes on renewed or anew.
-async fn write(file: Option<PathBuf>, conversation: &Conversation) {
+/// command line holds nothing of it before: when the command line heard the line of the turn, and
+/// when the turn is over. The keeper lends a conversation to one turn at a time and reads a file
+/// only for a key that no turn holds, so each read finds the last write. A write that fails leaves
+/// the file before it or none, and a later keeper then goes on renewed or anew.
+pub(super) async fn write(file: Option<&Path>, conversation: &Conversation) {
   let Some(file) = file.filter(|_| conversation.resumed) else { return };
+  let file = file.to_path_buf();
   // A conversation holds strings, numbers and values of JSON alone, which serialize with no fault.
   let Ok(bytes) = serde_json::to_vec(conversation) else { return };
   drop(task::spawn_blocking(move || disk::write(&file, &bytes, Access::Owner)).await);
