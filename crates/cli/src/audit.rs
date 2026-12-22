@@ -108,6 +108,7 @@ fn checked(
     directory: folder.display().to_string(),
     record: Some(copy.display().to_string()),
     keeps: Some(false),
+    entries: Some(false),
     inspecting: Some(true),
     skills: Some(false),
     roster: Some(Vec::<String>::new().into()),

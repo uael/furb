@@ -1309,6 +1309,8 @@ async fn lives(
   told: &UnboundedSender<Event>,
   journal: Option<&Journal>,
 ) -> End {
+  // The host reads the entries of the record itself, one at a time.
+  let opening = Opening { entries: Some(false), ..opening };
   let record = opening.record.clone().filter(|_| opening.keeps());
   let progress = life.opens.progress();
   life.opens.born();

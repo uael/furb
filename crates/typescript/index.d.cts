@@ -470,6 +470,12 @@ export interface Opening {
    */
   keeps?: boolean
   /**
+   * Whether the open gives its host the entries that the life booted on; true when unsaid. The
+   * boot then holds each entry a second time until it ends, so a host that reads none of them
+   * says false and is given an empty list.
+   */
+  entries?: boolean
+  /**
    * Whether the life only inspects its record; false when unsaid. Such a life keeps nothing,
    * enables no new kit, asks no model and says no new stand, so its standing is the one its
    * record holds, and the ears that do work, the files, the commands and time, are silent under

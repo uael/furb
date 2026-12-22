@@ -179,6 +179,11 @@ pub struct Opening {
   /// record.
   #[cfg_attr(feature = "python", pyo3(default))]
   pub keeps: Option<bool>,
+  /// Whether the open gives its host the entries that the life booted on; true when unsaid. The
+  /// boot then holds each entry a second time until it ends, so a host that reads none of them
+  /// says false and is given an empty list.
+  #[cfg_attr(feature = "python", pyo3(default))]
+  pub entries: Option<bool>,
   /// Whether the life only inspects its record; false when unsaid. Such a life keeps nothing,
   /// enables no new kit, asks no model and says no new stand, so its standing is the one its
   /// record holds, and the ears that do work, the files, the commands and time, are silent under
@@ -798,10 +803,11 @@ impl Opening {
     Ok((provider, secrets))
   }
 
-  /// The life, booted on the ears of the host and then on the ears of the crate, and the record it
-  /// opened on: the carry of its last engine, when the record crossed, and the entries of its last
-  /// segment, as [`Opening::carried`] says. A life whose record drifted is refused, since it would
-  /// keep nothing more.
+  /// The life, booted on the ears of the host and then on the ears of the crate, and the entries it
+  /// booted on: the carry of its last engine, when the record crossed, and the entries of its last
+  /// segment, as [`Opening::carried`] says. The list is empty when [`Opening::entries`] is false,
+  /// and for a life that opens from its image, which boots on none. A life whose record drifted is
+  /// refused, since it would keep nothing more.
   /// A life that does work then puts the work that an earlier life left to the outside again, as
   /// [`Engine::resume`] says, so no act of the record stays running with no process.
   pub fn boot<N: Into<String>>(
@@ -934,11 +940,13 @@ impl Opening {
     let host = hosted(host);
     let works = self.works();
     let kept = self.record.as_ref().filter(|_| self.keeps()).map(PathBuf::from);
+    let unread = self.entries == Some(false);
     let (record, ears) = self.parted(prepared, told)?;
+    let given = if unread { Vec::new() } else { record.clone() };
     (told.0)(Stage::Seed, 0, 0);
     let boots = told.clone();
     let replayed = Box::new(move |done, of| (boots.0)(Stage::Boot, done, of));
-    let mut engine = Engine::booting(record.clone(), host.into_iter().chain(ears), replayed)?;
+    let mut engine = Engine::booting(record, host.into_iter().chain(ears), replayed)?;
     if let Some(no) = engine.raised() {
       return Err(no.clone());
     }
@@ -952,7 +960,7 @@ impl Opening {
     if works {
       engine.resume()?;
     }
-    Ok((engine, record))
+    Ok((engine, given))
   }
 
   /// The life that the image of its record holds, on the ears of the host and then on fresh ears

@@ -115,6 +115,7 @@ class Opening(TypedDict):
   directory: str
   record: NotRequired[str | None]
   keeps: NotRequired[bool | None]
+  entries: NotRequired[bool | None]
   inspecting: NotRequired[bool | None]
   skills: NotRequired[bool | None]
   config: NotRequired[str | None]

@@ -52,6 +52,7 @@ impl Life {
   /// crossing. A crossing that this build refuses leaves the life on the texts of its record,
   /// and the operator is told why.
   pub(crate) async fn lived(opening: Opening) -> Result<Self, CliError> {
+    let opening = Opening { entries: Some(false), ..opening };
     let record = opening.record.as_ref().filter(|_| opening.keeps()).map(PathBuf::from);
     let lease = record.as_deref().map(world::Lease::of).transpose()?;
     let again = opening.clone();

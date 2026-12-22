@@ -44,6 +44,8 @@ The words of `opened`, each of which can be left out:
   [Models](https://github.com/uael/furb/blob/main/docs/models.md) says how a model is named.
 - `keeps` false keeps nothing in the record, and `inspecting` true opens a life that keeps nothing, enables nothing
   new, and asks no model.
+- `entries` false gives the program no copy of the entries that the life opened on, so the open of a long record takes
+  less memory, and the `record` of the engine is empty.
 - `skills` false enables no new skill, and `config` names the config directory of the user.
 - `answer`, a function, answers each request in place of the models, as the suite of furb does.
 - `stream`, a function, hears what a model writes as it writes it, and `retrying` each retry of a call of a model.

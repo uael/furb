@@ -33,7 +33,7 @@ use serde::Serialize;
 use serde_json::{Value, value::to_raw_value};
 use tokio::runtime;
 
-use crate::yard::Yard;
+use crate::{peak, yard::Yard};
 use furb::life::{Answer, Opening, Progress, Stage};
 use furb::{
   Act, Ear, Engine, Fact, Object, Text,
@@ -68,6 +68,40 @@ fn a_life_enables_what_the_configs_turn_on_and_a_later_life_runs_what_its_record
     names(&mut fresh),
     ["catchup", "memory", "compaction", "naming"],
     "a life on a new record enables what the configs turn on"
+  );
+}
+
+#[test]
+fn a_host_that_asks_for_no_entries_boots_a_life_with_no_second_copy_of_its_record() {
+  let at = yard("entries");
+  let life = |entries, keeps| Opening { entries, skills: Some(false), ..opening(&at, keeps) };
+  let (mut first, _) = life(None, true).boot::<String>([]).unwrap();
+  let word = format!("close('{}')", "a".repeat(1 << 20));
+  for _ in 0..4 {
+    closed(&mut first, &word);
+  }
+  drop(first);
+  let booted = |entries| {
+    let before = peak::mark();
+    let (engine, given) = life(entries, false).boot::<String>([]).unwrap();
+    let most = peak::most() - before;
+    let with = peak::held();
+    let count = given.len();
+    drop(given);
+    let size = with - peak::held();
+    drop(engine);
+    (most, count, size)
+  };
+  // The boot that is given none comes first, so what the first boot of the thread keeps counts
+  // against it.
+  let (alone, none, _) = booted(Some(false));
+  let (both, count, size) = booted(None);
+  assert_eq!(none, 0);
+  assert_eq!(count, world::kept(at.join("record.jsonl")).unwrap().len());
+  assert!(size > 4 << 20, "the entries hold the words of the life");
+  assert!(
+    4 * alone + 3 * size < 4 * both,
+    "a boot that gives no entry held {alone} bytes at once, and one that gives {size} bytes {both}"
   );
 }
 
