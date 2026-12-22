@@ -340,9 +340,12 @@ class Compacting:
     return None, ""
 
   def due(self) -> bool:
+    here, made = self.here(), get(self.last)
     match peek(self.last):
-      case (_, _, (int() as tokens, *_), _) if tokens >= IDLE_TOKENS and not self.refused:
-        here = self.here()
+      # A reply on the chain that a jump left says nothing of the size of this one.
+      case (_, _, (int() as tokens, *_), _) if (
+        tokens >= IDLE_TOKENS and not self.refused and made is not None and made[3] == here
+      ):
         # A word that awaits an act runs no step, and a jump lets it go on, so it keeps no chain from its compaction.
         waits = {str(x[2]) for x in transcript(here, "wants") if not over(x[1])}
         acts = [x[1] for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:]]

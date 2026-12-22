@@ -229,6 +229,26 @@ async def test_when_the_chain_waits_idle_seconds_it_compacts_at_once(tmp_path: P
   assert await act == 7
 
 
+async def test_after_a_jump_it_compacts_a_chain_that_waits_only_after_a_reply_on_the_new_chain(tmp_path: Path) -> None:
+  """After a jump, it does so only after a reply on the new chain."""
+  sand, root, _ = compacting(tmp_path)
+  await engine.rung("compacted()", on=root)
+  sand.cost = FULL
+  sand.script[root] = ["x = 1\ndebug(t'{x}')", GIST, "close(x)", "close(2)"]
+  assert await engine.prompt(int, "go", on=root) == 1
+  await until(lambda: compacted_on(root))
+  second = engine.scope(root)
+  ring(root)
+  await settle()
+  assert (second != root, choices(second), len(jumps("compacted1"))) == (True, [], 1)
+  assert await engine.prompt(int, "more", on=root) == 2
+  await engine.rung("clear()", on=root)
+  await until(lambda: engine.scope(root) != second)
+  ring(second)
+  await settle()
+  assert (choices(engine.scope(root)), len(jumps("compacted1"))) == ([], 1)
+
+
 async def test_it_waits_on_one_act_wait_at_a_time_and_on_none_while_the_last_reply_read_less_than_idle_tokens(
   tmp_path: Path,
 ) -> None:

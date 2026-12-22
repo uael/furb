@@ -16,11 +16,11 @@ commit = "58645eb148587853da5c1875675d7555b24991c1"
 
 [compaction]
 source = "https://github.com/uael/furb-compaction"
-commit = "883057893611465f62cd8dadfe6a8e1664bacfd2"
+commit = "5c1a71e7f620ea56ed7fee440dd8f9fdcba85bdb"
 
 [compaction.files]
-"compaction.py" = "5b159f445fd779905830de808e15d7d3c301f03b55292eac759fa9deb241462e"
-"compaction.pyi" = "cfb70afb21a3ac79ca5f304e4ed6163e9b6934af3600049a51fc4965d5801cb6"
+"compaction.py" = "57f420a168436848dcbfdf082c22c7529b67468d5542a1aa1e573f2ede636559"
+"compaction.pyi" = "d7a04a774f022093e6e0b26469beaa093b7aba6904c85dd608409d3a9abae762"
 "furb.toml" = "1afb4843b13668222c88ee41cb8aa741e8ca9d83082d0543e5d356f4dea032b4"
 "test/test_again.py" = "3f0989da4fd8654ebe2ab68bb14f8e65198e9c30d16cb4245248e0b05e35d61d"
 "test/test_brief.py" = "83364d5e8266de480172fc22a8ebe0f8ac507870f20de8b7db9cab008b14767a"
@@ -29,7 +29,7 @@ commit = "883057893611465f62cd8dadfe6a8e1664bacfd2"
 "test/test_chosen.py" = "f90c3a06ee0e800301d3c630ec49639bfebce24b4848b2cb4fab31c16a20b987"
 "test/test_clear.py" = "12d40aa782857a1e6634b28b1d86997f788ceafb7e76b614ecc28e518e363a2b"
 "test/test_compact.py" = "749b7b10965a419506eb38a72e631eac0027c8b981a47a35f165532b3a6ce5ae"
-"test/test_compacted.py" = "d766bc76f67728975e75d43456e4aa2e19c3ba3567a941e64f9e0081f11d848d"
+"test/test_compacted.py" = "15fbc5657c8fa7e67c852155100166864d3763291ee6d0da16d272d4aea4ad45"
 "test/test_compaction.py" = "fb2d6139ae848a02e8699244f54b581423ab29862b74cc586e6bedc3619c96ea"
 "test/test_condense.py" = "717a721a9af8fff9dba26e77e4984c002237df16a45479900cc881d1d730c9b0"
 "test/test_definitions.py" = "ddc07238213868ec21bbedb5b331ccbf1353e507d6296a03d5b1a8ee20f24459"
