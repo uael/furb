@@ -3,10 +3,14 @@
 
 #![cfg(test)]
 
-use std::fs;
+use std::{
+  fs,
+  path::{Path, PathBuf},
+};
 
 use furb_window::open;
 use opentui::testing::TestApp;
+use serde_json::{Value, json};
 
 use crate::{
   cards::{app, options, row, shows},
@@ -169,4 +173,119 @@ fn the_settings_keep_their_columns_while_he_types_a_search_and_changes_the_group
   let found = app.wait_until(PATIENCE, || app.text().contains("1 / 1"));
   assert!(found, "{}", app.text());
   assert_eq!(left(&app.text()), opened, "{}", app.text());
+}
+
+/// A window on the settings of a session of a project whose user has a config, with the daemon that
+/// serves it and the file of that config.
+fn settled(app: &TestApp, config: &str) -> (Daemon, PathBuf) {
+  let mut daemon = Daemon::bound(app);
+  let sessions = daemon.project("furb");
+  let user = daemon.file("config").join("config.json");
+  fs::write(&user, config).unwrap();
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("settings.jsonl"), true);
+  peer.said(&life, "which settings hold here");
+  open(app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(app, "which settings h"));
+  shows(app, "which settings hold here");
+  app.press("ctrl+x");
+  app.press(",");
+  shows(app, "max_thinking_tokens");
+  (daemon, user)
+}
+
+/// The value that a config holds, or null while it is no JSON on the disk.
+fn held(config: &Path) -> Value {
+  let text = fs::read_to_string(config).unwrap_or_default();
+  serde_json::from_str(&text).unwrap_or_default()
+}
+
+/// A text that filters the open list part typed, and its first row taken.
+fn takes(app: &TestApp, text: &str) {
+  app.type_text(text);
+  app.press("enter");
+}
+
+#[test]
+fn a_list_of_the_settings_changes_value_by_value_and_goes_to_the_config_that_gives_it_once_saved() {
+  let app = app();
+  let before = json!({"fallbacks": ["claude-cli:opus/high", "codex:gpt-5"]});
+  let (_daemon, user) = settled(&app, &before.to_string());
+  takes(&app, "fallbacks");
+  let frame = shows(&app, "Add a value");
+  assert!(frame.contains("1  claude-cli:opus/high"), "{frame}");
+  assert!(frame.contains("order") && !frame.contains("Save it"), "{frame}");
+  // The right arrow moves the chosen value one place down.
+  app.press("right");
+  shows(&app, "2  claude-cli:opus/high");
+  app.press("down");
+  takes(&app, "");
+  // A value that he did not write yet says so and stays.
+  shows(&app, "Write the value");
+  app.press("enter");
+  shows(&app, "Write the value first.");
+  takes(&app, "local:qwen3");
+  let frame = shows(&app, "3  local:qwen3");
+  assert!(frame.contains("Save it in the user config"), "{frame}");
+  assert_eq!(held(&user), before, "no config holds a draft");
+  takes(&app, "save");
+  let after = json!({"fallbacks": ["codex:gpt-5", "claude-cli:opus/high", "local:qwen3"]});
+  assert!(app.wait_until(PATIENCE, || held(&user) == after), "{}\n{}", held(&user), app.text());
+  shows(&app, "codex:gpt-5, claude-cli:opus/high");
+}
+
+#[test]
+fn a_part_deep_in_a_setting_stays_in_a_draft_that_the_machine_refused_until_he_drops_it() {
+  let app = app();
+  let office = json!({"url": "http://127.0.0.1:9/v1", "models": {"qwen": {"window": 4096}}});
+  let before = json!({"providers": {"office": office}});
+  let (_daemon, user) = settled(&app, &before.to_string());
+  takes(&app, "providers.office");
+  shows(&app, "http://127.0.0.1:9/v1");
+  takes(&app, "models");
+  shows(&app, "Providers · office · models");
+  takes(&app, "qwen");
+  shows(&app, "Providers · office · models · qwen");
+  takes(&app, "window");
+  shows(&app, "▌4096");
+  for _ in "4096".chars() {
+    app.press("backspace");
+  }
+  takes(&app, "wide");
+  shows(&app, "Save it in the user config");
+  takes(&app, "save");
+  let frame = shows(&app, "The change was not kept");
+  assert!(frame.contains("not saved"), "{frame}");
+  assert_eq!(held(&user), before);
+  // The setting opens again on what he changed, and drops it when he says so.
+  takes(&app, "providers.office");
+  takes(&app, "drop");
+  let dropped = app.wait_until(PATIENCE, || {
+    let frame = app.text();
+    frame.contains("Search a setting") && !frame.contains("not saved")
+  });
+  assert!(dropped, "{}", app.text());
+}
+
+#[test]
+fn a_name_added_to_the_classes_is_a_setting_that_he_takes_out_again() {
+  let app = app();
+  let (daemon, _) = settled(&app, "{}");
+  let project = daemon.file("furb").join(".furb/config.json");
+  takes(&app, "classes");
+  shows(&app, "Write the name");
+  takes(&app, "codex:gpt-5");
+  shows(&app, "Classes · codex:gpt-5");
+  takes(&app, "cheap");
+  let added = json!({"classes": {"codex:gpt-5": "cheap"}});
+  let kept = app.wait_until(PATIENCE, || held(&project) == added);
+  assert!(kept, "{}\n{}", held(&project), app.text());
+  shows(&app, "cheap  project");
+  takes(&app, "classes.codex");
+  shows(&app, "Take it out of the project config");
+  app.press("down");
+  app.press("enter");
+  let gone = app.wait_until(PATIENCE, || held(&project) == json!({"classes": {}}));
+  assert!(gone, "{}\n{}", held(&project), app.text());
 }

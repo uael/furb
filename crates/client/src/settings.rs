@@ -5,22 +5,23 @@
 
 use furb_wire::{
   card::Skill,
-  config::{Kind, SKILLS, Setting},
+  config::{Layer, SKILLS, Setting},
   protocol::{Answer, Config, Frame, Verb},
 };
-use std::mem;
+use std::{collections::HashMap, mem};
 
 use serde_json::Value;
 
 use crate::{
-  Aim, Asked, Client, Link,
+  Aim, Asked, Client, Editor, Link,
   outbox::{ONLY_READS, unread},
 };
 
 /// The settings of a session while the operator reads them: its machine and its record, whether
 /// he reads its skills in place of its keys, whether they changed since its machine gave them, the
-/// keys or the skills once it gave them, or why it gave none, and the change of one that the client
-/// did not ask yet.
+/// keys or the skills once it gave them, or why it gave none, the change of one that the client did
+/// not ask yet, the editor of one while he edits it, and by its key each value that he changed and
+/// that the machine did not take yet.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Settings {
   pub life: (usize, String),
@@ -29,11 +30,14 @@ pub struct Settings {
   pub read: Option<Result<Vec<Setting>, String>>,
   pub played: Option<Result<Vec<Skill>, String>>,
   pub change: Option<Config>,
+  pub editor: Option<Editor>,
+  pub drafts: HashMap<Vec<String>, Value>,
 }
 
 impl Client {
   /// The settings of the session that the input sends to, or its skills, read again, or why none
-  /// shows: a new session has no life to read them from yet.
+  /// shows: a new session has no life to read them from yet. What he changed in the settings of the
+  /// same session and did not save stays.
   pub fn read_settings(&mut self, skills: bool) -> Result<(), String> {
     let life = match self.target() {
       Aim::Thread(key) => (key.0, key.1.clone()),
@@ -42,7 +46,9 @@ impl Client {
         return Err("Send a first message: the settings are those of a session.".to_owned());
       }
     };
-    self.settings = Some(Settings { life, skills, stale: true, ..Settings::default() });
+    let before = self.settings.take().filter(|one| one.life == life);
+    let drafts = before.map(|one| one.drafts).unwrap_or_default();
+    self.settings = Some(Settings { life, skills, stale: true, drafts, ..Settings::default() });
     Ok(())
   }
 
@@ -57,7 +63,8 @@ impl Client {
     }
     let settings = self.settings.as_mut()?;
     if let Some(config) = settings.change.take() {
-      return Some((at, Verb::Config { life, config }, Asked::Setting));
+      let key = if let Config::Set { key, .. } = &config { key.clone() } else { Vec::new() };
+      return Some((at, Verb::Config { life, config }, Asked::Setting(key)));
     }
     if !mem::take(&mut settings.stale) {
       return None;
@@ -94,11 +101,14 @@ impl Client {
       (Asked::Plays, Some(frame)) if !matches!(settings.played, Some(Ok(_))) => {
         settings.played = Some(Err(unread(&frame)));
       }
-      (Asked::Setting, Some(Frame::Reply { .. })) => (settings.stale, self.set) = (true, true),
+      (Asked::Setting(key), Some(Frame::Reply { .. })) => {
+        settings.drafts.remove(key);
+        (settings.stale, self.set) = (true, true);
+      }
       (_, Some(frame)) => self.notice = Some(unread(&frame)),
       (_, None) => {
         settings.stale = true;
-        if *asked == Asked::Setting {
+        if matches!(asked, Asked::Setting(_)) {
           let why =
             "The machine went away before it said that it took the change. Look at it again.";
           self.notice = Some(why.to_owned());
@@ -126,7 +136,7 @@ impl Client {
     let Some(one) = self.skill_at(at).filter(|one| !one.turned_by.is_null()) else { return false };
     let key = vec![SKILLS.to_owned(), one.name.clone()];
     let value = if one.on { Value::Bool(false) } else { one.turned_by.clone() };
-    self.change(key, value);
+    self.change(key, Some(value), None);
     true
   }
 
@@ -135,60 +145,29 @@ impl Client {
     self.settings.as_ref()?.read.as_ref()?.as_ref().ok()?.get(at)
   }
 
-  /// A setting changed by one step, by its place among the settings, in the layer of the scope of
-  /// its key: a boolean flips, and a key that takes some values only takes the next one. Whether
-  /// it stepped: a key of another kind takes a value that he writes.
+  /// A setting changed by one step, by its place among the settings, in the layer that a change of
+  /// its key writes: a boolean flips, and a key that takes some values only takes the next one.
+  /// Whether it stepped: a key of another kind takes a value that he writes.
   pub fn step_setting(&mut self, at: usize) -> bool {
-    let Some(value) = self.setting(at).and_then(next) else { return false };
-    self.change_setting(at, value);
+    let Some((key, value)) = self.setting(at).and_then(|one| Some((one.key.clone(), next(one)?)))
+    else {
+      return false;
+    };
+    let layer = self.layer_of(&key);
+    self.change(key, Some(value), Some(layer));
     true
   }
 
-  /// A setting given the value that he wrote, as JSON, or as the text itself for a key of text or
-  /// a text that is no JSON. The machine refuses a value that the property of its key does not
-  /// take, and the client says why.
-  pub fn write_setting(&mut self, at: usize, text: &str) {
-    if let Some(value) = self.setting_value(at, text) {
-      self.change_setting(at, value);
-    }
-  }
-
-  /// The value that a text writes for a setting: JSON, but a text for a key that takes a text, and
-  /// a text that is no JSON as it stands.
-  pub fn setting_value(&self, at: usize, text: &str) -> Option<Value> {
-    let setting = self.setting(at)?;
-    let text = text.trim();
-    let string = setting.property.as_ref().is_some_and(|one| one.kind == Kind::String);
-    let value = serde_json::from_str(text).ok().filter(|_| !string);
-    Some(value.unwrap_or_else(|| Value::String(text.to_owned())))
-  }
-
-  /// The text that the value of a setting is written as: a text as it stands, any other value as
-  /// JSON.
-  pub fn setting_text(&self, at: usize) -> String {
-    match self.setting(at).map(|one| &one.value) {
-      Some(Value::String(text)) => text.clone(),
-      Some(value) => value.to_string(),
-      None => String::new(),
-    }
-  }
-
-  /// The change of a setting to a value, by its place among the settings.
-  fn change_setting(&mut self, at: usize, value: Value) {
-    if let Some(key) = self.setting(at).map(|one| one.key.clone()) {
-      self.change(key, value);
-    }
-  }
-
-  /// The change of a key to a value, which the client asks next, in the layer of the scope of the
-  /// key. One that cannot go now says why and waits for nothing.
-  fn change(&mut self, key: Vec<String>, value: Value) {
+  /// The change of a key to a value, or a key taken out of its layer when it has none, which the
+  /// client asks next, in a layer, or in that of the scope of the key when none is named. One that
+  /// cannot go now says why and waits for nothing.
+  pub(crate) fn change(&mut self, key: Vec<String>, value: Option<Value>, layer: Option<Layer>) {
     let Some(at) = self.settings.as_ref().map(|one| one.life.0) else { return };
     let reads = || self.only_reads(at).then(|| ONLY_READS.to_owned());
     if let Some(why) = self.away(at).or_else(reads) {
       self.notice = Some(why);
     } else if let Some(settings) = self.settings.as_mut() {
-      settings.change = Some(Config::Set { key, value: Some(value), layer: None });
+      settings.change = Some(Config::Set { key, value, layer });
     }
   }
 }

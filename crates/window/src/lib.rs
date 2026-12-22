@@ -15,6 +15,7 @@ mod cells;
 mod code;
 mod complete;
 mod context;
+mod edit;
 mod error;
 mod feed;
 mod hand;

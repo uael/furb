@@ -348,7 +348,7 @@ impl Model {
     for one in &gone {
       match one {
         Asked::Back(text) => self.client.restore = Some(self.before_draft(text.clone())),
-        Asked::Settings | Asked::Plays | Asked::Setting => self.client.configured(one, None),
+        Asked::Settings | Asked::Plays | Asked::Setting(_) => self.client.configured(one, None),
         _ => {}
       }
     }
@@ -426,7 +426,7 @@ impl Model {
       }
       (Asked::Say, Ok(Frame::Reply { answer, .. })) => self.replied(answer),
       (Asked::Parts(key, read), heard) => self.client.parted(&key, read, replied(heard)),
-      (asked @ (Asked::Settings | Asked::Setting | Asked::Plays | Asked::SignIn), heard) => {
+      (asked @ (Asked::Settings | Asked::Setting(_) | Asked::Plays | Asked::SignIn), heard) => {
         self.client.configured(&asked, heard.ok());
         self.chose(0);
       }

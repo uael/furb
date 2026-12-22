@@ -10,7 +10,9 @@ use serde_json::Value;
 pub const SKILLS: &str = "skills";
 
 /// A layer of the configs, from the one that wins least to the one that wins most.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(
+  Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Layer {
   User,
@@ -37,6 +39,14 @@ pub struct Setting {
   /// The kit whose schema names the key, or none for a key of furb or of no schema.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub skill: Option<String>,
+}
+
+impl Setting {
+  /// Whether the setting is an object of furb, whose names are settings of their own after it.
+  pub fn spreads(&self) -> bool {
+    let object = |one: &Property| one.kind == Kind::Object;
+    self.skill.is_none() && self.property.as_ref().is_some_and(object)
+  }
 }
 
 /// A key that a schema names, in the form of a setting of VS Code: the kind of its value, the

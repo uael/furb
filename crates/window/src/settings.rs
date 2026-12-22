@@ -1,9 +1,10 @@
 //! The settings of the session of the input, as a list part: each key in words with what it does,
 //! the value that wins for it as a person says it, and the layer that gives it, which a default
-//! has none of. The chosen row names its key as a config writes it. Enter flips a boolean or takes
-//! the next of the values of a key that takes some values only. Its skills and kits, as a list part
-//! too: enter opens the view of a kit, where he turns it on or off and reloads it, and adds the
-//! mention of a skill with no code to the draft.
+//! has none of, or that he did not save what he changed. The chosen row names its key as a config
+//! writes it. Enter flips a boolean, takes the next of the values of a key that takes some values
+//! only, or opens the editor of any other value. Its skills and kits, as a list part too: enter
+//! opens the view of a kit, where he turns it on or off and reloads it, and adds the mention of a
+//! skill with no code to the draft.
 
 use std::borrow::Cow;
 
@@ -20,18 +21,15 @@ use crate::{
 };
 
 impl Model {
-  /// The rows of the settings, once their machine gave them, one for each key that holds a value:
-  /// an object of furb whose names come from the keys under it, as the skills, stands as those
-  /// keys, each of which says what the object says.
+  /// The rows of the settings, once their machine gave them, one for each key: an object of furb
+  /// whose names are keys under it, as the skills, says how many it holds and takes the name of
+  /// one more, and each of those keys stands after it and says what the object says.
   pub(crate) fn settings(&self) -> Vec<Entry> {
     let settings = self.client.settings.as_ref();
     let Some(Ok(read)) = settings.and_then(|one| one.read.as_ref()) else { return Vec::new() };
     let under = |one: &[String]| read.iter().find(|two| two.key == one && two.property.is_some());
-    let over = |one: &Setting| {
-      read.iter().any(|two| two.key.len() > one.key.len() && two.key.starts_with(&one.key))
-    };
     // The layers take the room of the widest, so the values and the layers each end in one column.
-    let layers = read.iter().map(|one| layer(one).len()).max().unwrap_or_default();
+    let layers = read.iter().map(|one| self.gives(one).len()).max().unwrap_or_default();
     let row = |(place, one): (usize, &Setting)| {
       let property = one.property.as_ref().or_else(|| under(one.key.get(..1)?)?.property.as_ref());
       let says = property.map(|one| format!("  {}", one.description));
@@ -42,19 +40,36 @@ impl Model {
         None if property.is_some() => Cow::Borrowed("furb"),
         None => Cow::Borrowed("No schema"),
       };
+      let draft = self.client.setting_draft(&one.key);
+      let inner = |two: &&Setting| two.key.len() > one.key.len() && two.key.starts_with(&one.key);
+      let value = match read.iter().filter(inner).count() {
+        0 => cut(&shown(draft.unwrap_or(&one.value), one.property.as_ref()), VALUE),
+        names => format!("{names} set"),
+      };
+      // A value that a config gives reads bright, and one that he did not save takes the accent, so
+      // the eye finds what he changed.
+      let given = one.layer.is_some().then_some(self.tokens.text);
       Entry {
         part,
         left: named(one),
         says: says.unwrap_or_default(),
-        right: stands(one, layers),
-        // A value that a config gives reads bright, so the eye finds what he changed.
-        tone: one.layer.is_some().then_some(self.tokens.text),
+        right: format!("{value}  {:>layers$}", self.gives(one)),
+        tone: draft.map(|_| self.tokens.accent).or(given),
         key: one.key.join("."),
         choice: Choice::Setting(place),
         ..Entry::default()
       }
     };
-    read.iter().enumerate().filter(|(_, one)| !over(one)).map(row).collect()
+    read.iter().enumerate().map(row).collect()
+  }
+
+  /// The layer that gives the value of a setting, nothing for a default, or that what he changed of
+  /// it waits for him to save it.
+  fn gives(&self, one: &Setting) -> &'static str {
+    match self.client.setting_draft(&one.key) {
+      Some(_) => "not saved",
+      None => one.layer.map_or("", word),
+    }
   }
 
   /// The rows of the skills, once their machine gave them: the kits that play first, then
@@ -104,61 +119,36 @@ impl Model {
     rows.sort_by_key(order);
     rows
   }
-
-  /// The row of the setting whose value he writes: its key, what it does and what it takes, and
-  /// at its right the value that he writes as it would stand, as he writes it, else in the hue of a
-  /// fault that its key does not take it, so he reads the refusal before he sends it.
-  pub(crate) fn value(&self, place: usize) -> Vec<Entry> {
-    let Some(one) = self.client.setting(place) else { return Vec::new() };
-    let property = one.property.as_ref();
-    let takes = property.map_or_else(|| "any value of JSON".to_owned(), Property::wanted);
-    let says = property.map_or_else(String::new, |one| format!("{} ", one.description));
-    let written =
-      self.picker.as_ref().and_then(|one| self.client.setting_value(place, &one.filter));
-    let fits = written.filter(|value| property.is_none_or(|one| one.takes(value)));
-    let (right, tone) = match fits {
-      Some(value) => (stands(&Setting { value, ..one.clone() }, 0), None),
-      None => (format!("not {takes}"), Some(self.tokens.danger)),
-    };
-    vec![Entry {
-      left: named(one),
-      says: format!("  {says}It takes {takes}."),
-      right,
-      tone,
-      key: one.key.join("."),
-      choice: Choice::Value(place),
-      ..Entry::default()
-    }]
-  }
 }
 
 /// The key of a setting in words, as `Max thinking tokens` and `Naming · actor`. A key that no
 /// schema names stands as the config writes it.
-fn named(one: &Setting) -> String {
+pub(crate) fn named(one: &Setting) -> String {
   if one.property.is_none() && one.key.len() == 1 {
     return one.key.concat();
   }
-  capital(&one.key.join(" · ").replace('_', " "))
+  worded(&one.key)
 }
 
-/// The value that wins for a setting and the layer that gives it at the right of a count of
-/// columns at least, as `7  user`, and the value alone when no config gives one. Each value
-/// stands as the control that an enter is on it: a truth as a box that it ticks, as `[x] on`, and
+/// The names of a key in words.
+pub(crate) fn worded(key: &[String]) -> String {
+  capital(&key.join(" · ").replace('_', " "))
+}
+
+/// A value as the control that an enter is on it: a truth as a box that it ticks, as `[x] on`, and
 /// a value of a key that takes some values only with the sign that an enter takes the next.
-fn stands(one: &Setting, layers: usize) -> String {
-  let value = match (&one.value, one.property.as_ref()) {
-    (Value::Bool(true), _) => "[x] on".to_owned(),
-    (Value::Bool(false), _) => "[ ] off".to_owned(),
-    (value, Some(property)) if !property.values.is_empty() => format!("{} ›", said(value)),
-    (value, _) => said(value),
-  };
-  let value = cut(&value, VALUE);
-  if layers == 0 { value } else { format!("{value}  {:>layers$}", layer(one)) }
+pub(crate) fn shown(value: &Value, property: Option<&Property>) -> String {
+  match value {
+    Value::Bool(true) => "[x] on".to_owned(),
+    Value::Bool(false) => "[ ] off".to_owned(),
+    value if property.is_some_and(|one| !one.values.is_empty()) => format!("{} ›", said(value)),
+    value => said(value),
+  }
 }
 
 /// A value as a person says it: a text with no quotes, the items of a list, each name of an
 /// object with its value, and `none` for one that holds nothing.
-fn said(value: &Value) -> String {
+pub(crate) fn said(value: &Value) -> String {
   let said = match value {
     Value::Null => String::new(),
     Value::String(text) => text.clone(),
@@ -177,18 +167,17 @@ fn said(value: &Value) -> String {
 }
 
 /// The most columns of a value in its row, so a long one never takes the room of the name.
-const VALUE: usize = 40;
+pub(crate) const VALUE: usize = 40;
 
 /// The most columns of where a skill comes from in its row.
 const FROM: usize = 12;
 
-/// The layer that gives the value of a setting, and nothing for a default.
-const fn layer(one: &Setting) -> &'static str {
-  match one.layer {
-    Some(Layer::User) => "user",
-    Some(Layer::Project) => "project",
-    Some(Layer::Local) => "local",
-    None => "",
+/// A layer of the configs in one word.
+pub(crate) const fn word(layer: Layer) -> &'static str {
+  match layer {
+    Layer::User => "user",
+    Layer::Project => "project",
+    Layer::Local => "local",
   }
 }
 

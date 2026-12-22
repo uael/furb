@@ -937,7 +937,11 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The arrows show the group of the keys of furb, which a tab names beside each kit.
         step("x-group", &[Act::Key("Left")], "max_thinking_tokens"),
         // The chosen key says what it does whole, wrapped, where each other says one row of it.
-        step("x-whole", &[Act::Key("Down"), Act::Key("Down")], "again from the writes"),
+        step(
+          "x-whole",
+          &[Act::Key("Down"), Act::Key("Down"), Act::Key("Down")],
+          "again from the writes",
+        ),
         // A value that the property of its key does not take says so as he writes it, before he
         // sends it, and the machine refuses it, with what it takes.
         step(
@@ -953,6 +957,14 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "not an integer",
         ),
         step("f", &[Act::Key("Enter")], "\"32768x\" is not"),
+        // A list opens as a form of its values, which stands in a draft until he saves it.
+        step("x-form", &[Act::Type("fallbacks"), Act::Key("Enter")], "Add a value"),
+        step(
+          "x-item",
+          &[Act::Key("Enter"), Act::Type("claude-cli:opus"), Act::Key("Enter")],
+          "Save it in the project config",
+        ),
+        step("x-saved", &[Act::Type("save"), Act::Key("Enter")], "claude-cli:opus    project"),
       ],
     }),
   },

@@ -3,7 +3,11 @@
 //! whose reason it keeps.
 
 use furb_client::{Asked, Client, Link, Target, Told};
-use furb_wire::{ProtocolError, config::Setting, protocol::Frame};
+use furb_wire::{
+  ProtocolError,
+  config::{Layer, Setting},
+  protocol::{Config, Frame, Verb},
+};
 use serde_json::Value;
 
 /// The record of the session that the input sends to.
@@ -68,7 +72,32 @@ fn a_change_of_a_setting_for_a_machine_that_is_away_says_so_and_never_goes_later
   let notice = client.notice.clone().unwrap_or_default();
   assert!(notice.starts_with("mac is away, so nothing went."), "{notice}");
   client.machines[0].link = Link::Listed;
-  assert_eq!(asks(&mut client, &Asked::Setting), 0);
+  assert_eq!(asks(&mut client, &Asked::Setting(vec!["automatic".to_owned()])), 0);
+}
+
+#[test]
+fn a_change_of_a_setting_goes_to_the_layer_that_gives_it_when_the_scope_of_its_key_would_lose() {
+  let mut client = client(Link::Listed);
+  client.read_settings(false).unwrap();
+  asks(&mut client, &Asked::Settings);
+  let setting = |layer| Setting {
+    key: vec!["program_status".to_owned()],
+    value: Value::Bool(true),
+    layer: Some(layer),
+    property: None,
+    skill: None,
+  };
+  for (gives, writes) in [(Layer::User, Layer::Project), (Layer::Local, Layer::Local)] {
+    client.settings.as_mut().unwrap().read = Some(Ok(vec![setting(gives)]));
+    assert!(client.step_setting(0));
+    let due = client.asks_due(false).into_iter().map(|one| one.1);
+    let sent: Vec<Config> = due
+      .filter_map(|verb| if let Verb::Config { config, .. } = verb { Some(config) } else { None })
+      .collect();
+    let key = vec!["program_status".to_owned()];
+    let value = Some(Value::Bool(false));
+    assert_eq!(sent, [Config::Set { key, value, layer: Some(writes) }]);
+  }
 }
 
 #[test]

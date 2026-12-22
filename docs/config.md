@@ -53,8 +53,14 @@ kit carries its file of keys in the crate, as `naming` does for its key `actor`,
 session. `/config` in the window lists the keys of each kit under its name, each in words with what it does and its
 value, and names the layer of a value that a config gives. The chosen row names its key as a config writes it. It flips a
 boolean, takes the next of the values of a key that takes some values only, and takes any other value as he writes
-it. A kit
-that takes a name of a key of furb does not load, and the root is told why, so it names no key and no read of
+it. A list or an object opens as a form: a row for each value of the list, or for each name of the object, one that
+adds, and rows that move a value of a list, remove a part or write the part as JSON. Each part opens in turn, and the
+changes stand in a draft that no config holds until he saves it, so a value that furb takes only whole, as an account
+with its name and its token, is never written in part. A draft that a config refuses stays, and its row says that it is
+not saved. `providers`, `classes` and `skills` ask for a name, then open the value of that name. A change in the window
+goes to the layer of the scope of the key, but to the layer that gives the value when that layer wins over the scope,
+or when the value is a list or an object: the row that saves names that layer, and another row takes the key out of
+it. A kit that takes a name of a key of furb does not load, and the root is told why, so it names no key and no read of
 the configs fails. Its word reads its keys as `read("settings://notes")`, a JSON object of each key
 with the value that a config gives, else its default, as `{"folder": "journal"}`; it reads them where it runs, so a
 change through `/config` holds from the next read. `read("settings://")` gives each key of the configs, and the name

@@ -185,8 +185,8 @@ pub enum Asked {
   Plays,
   /// The follow-ups of a thread, by its life and its prompt.
   Queued(String, String),
-  /// A change of a setting of a session.
-  Setting,
+  /// A change of a setting of a session, by its key.
+  Setting(Vec<String>),
   /// The sign-in of Codex of the user of a machine, which the machine answers once it ends.
   SignIn,
   /// Where the operator writes, which each other window of the life shows.

@@ -15,7 +15,8 @@ use opentui::{
 };
 
 use furb_client::{
-  Aim, Client, Control, LOGINS, Link, Matched, Target, Told, provider_named, provider_of, ranked,
+  Aim, Client, Control, Edit, LOGINS, Link, Matched, Target, Told, provider_named, provider_of,
+  ranked,
 };
 use furb_host::protocol::{Login, Model as Offered};
 
@@ -64,8 +65,12 @@ pub(crate) enum Pick {
   Leave,
   /// The settings of the session that the input sends to.
   Settings,
-  /// The value of a setting, by its place among the settings, which he writes in the filter.
-  Value(usize),
+  /// The values of a list or the names of an object in a setting that he edits.
+  Parts,
+  /// The value of a setting, or of a part of one, which he writes in the filter.
+  Value,
+  /// The name of a value of an object in a setting, which he writes in the filter.
+  Name,
   /// The skills of the session that the input sends to, with how each plays.
   Skills,
   /// One skill, by its place among the skills: what it is, how it plays, and what he does to it.
@@ -113,8 +118,8 @@ pub(crate) enum Choice {
   Leave(Option<Control>),
   /// A setting, by its place among the settings, which takes one step, or the value that he writes.
   Setting(usize),
-  /// The value that he wrote for a setting, by its place among the settings.
-  Value(usize),
+  /// One step of the editor of a setting.
+  Edit(Edit),
   /// A skill, by its place among the skills of the session: one with code turns on or off, and the
   /// draft adds the mention of one with none.
   Skill(usize),
@@ -209,7 +214,7 @@ impl Pick {
   /// Whether each entry of the list is a thing that says what it does, as a setting or an
   /// kit, so what it says stands whole under its name, as a page of settings shows it.
   fn describes(self) -> bool {
-    matches!(self, Self::Settings | Self::Value(_) | Self::Skills)
+    matches!(self, Self::Settings | Self::Value | Self::Name | Self::Skills)
   }
 
   fn title(self) -> &'static str {
@@ -225,7 +230,7 @@ impl Pick {
       Self::History => "History",
       Self::Session => "The session",
       Self::Leave => "Leave the window",
-      Self::Settings | Self::Value(_) => "Settings",
+      Self::Settings | Self::Parts | Self::Value | Self::Name => "Settings",
       Self::Skills => "Skills",
       Self::Skill(_) => "Skill",
     }
@@ -243,7 +248,9 @@ impl Pick {
       Self::History => "Search what you sent here",
       Self::Session | Self::Leave | Self::SignIn => "Search a choice",
       Self::Settings => "Search a setting",
-      Self::Value(_) => "Write the value",
+      Self::Parts => "Search a value or what to do",
+      Self::Value => "Write the value",
+      Self::Name => "Write the name",
       Self::Skills => "Search a skill",
       Self::Skill(_) => "Search what to do",
     }
@@ -259,8 +266,8 @@ impl Pick {
       Self::History => "write it",
       Self::Session | Self::Leave | Self::Skill(_) | Self::SignIn => "do it",
       Self::Settings => "change it",
-      Self::Value(_) => "set it",
-      Self::Skills => "open it",
+      Self::Value | Self::Name => "set it",
+      Self::Skills | Self::Parts => "open it",
     }
   }
 }
@@ -326,7 +333,8 @@ impl Model {
     }
     let all = match picker.of {
       // The filter is the value that he writes, so it hides no row.
-      Pick::Value(place) => return self.value(place),
+      Pick::Value | Pick::Name => return self.edited(),
+      Pick::Parts => self.edited(),
       Pick::Settings if picker.filter.is_empty() => {
         let tab = self.tab();
         let group: Vec<Entry> = self.settings().into_iter().filter(|one| one.part == tab).collect();
@@ -453,8 +461,10 @@ impl Model {
       Pick::Settings => self.settings(),
       Pick::Skills => self.played(),
       Pick::Skill(place) => self.skill(place),
-      // The part that writes a value stands in the columns of the settings that it came from.
-      Pick::Value(place) => self.settings().into_iter().chain(self.value(place)).collect(),
+      // The editor of a setting stands in the columns of the settings that it came from.
+      Pick::Parts | Pick::Value | Pick::Name => {
+        self.settings().into_iter().chain(self.edited()).collect()
+      }
     }
   }
 
@@ -764,6 +774,9 @@ impl Model {
   /// catalog of its machine gives, which its row then shows and takes. Whether the list took the
   /// key: a row of another list leaves it to the input.
   pub(crate) fn leaned(&mut self, by: isize) -> bool {
+    if self.ordered(by) {
+      return true;
+    }
     if self.picker.as_ref().is_some_and(|one| one.of == Pick::Settings && one.filter.is_empty()) {
       let tabs = self.tabs();
       let now = tabs.iter().position(|one| *one == self.tab()).unwrap_or_default();
@@ -822,7 +835,7 @@ impl Model {
   }
 
   /// The settings again after he wrote the value of a key, on its group and on its row.
-  fn set_back(&mut self, place: usize) {
+  pub(crate) fn set_back(&mut self, place: usize) {
     let tab = self.settings().into_iter().find(|one| one.choice == Choice::Setting(place));
     let tab = tab.map(|one| one.part.into_owned()).unwrap_or_default();
     self.picker =
@@ -936,22 +949,9 @@ impl Model {
       Choice::Control(control) => self.controlled(control),
       Choice::Leave(control) => self.left_with(control),
       Choice::Setting(place) => {
-        self.picker = Some(if self.client.step_setting(place) {
-          Picker { of, filter, at, effort: None, tab }
-        } else {
-          Picker {
-            of: Pick::Value(place),
-            filter: self.client.setting_text(place),
-            at: 0,
-            effort: None,
-            tab: String::new(),
-          }
-        });
+        self.took_setting(place, Picker { of, filter, at, effort: None, tab });
       }
-      Choice::Value(place) => {
-        self.client.write_setting(place, &filter);
-        self.set_back(place);
-      }
+      Choice::Edit(edit) => self.took_edit(edit, Picker { of, filter, at, effort: None, tab }),
       Choice::Again => self.read_again(Picker { of, filter, at: 0, effort: None, tab }),
       Choice::Skill(place) => self.took_skill(place),
       Choice::Turn(place) => {
@@ -1000,11 +1000,16 @@ impl Model {
     self.chose(0);
   }
 
-  /// The list part closed, or, from the view of a kit, back to the kits on its row.
+  /// The list part closed, or, from the view of a kit, back to the kits on its row, and from the
+  /// editor of a setting back to what holds the part that it shows.
   pub(crate) fn closed_part(&mut self) {
-    let Some(Pick::Skill(place)) = self.picker.as_ref().map(|one| one.of) else {
-      self.picker = None;
-      return;
+    let place = match self.picker.as_ref().map(|one| one.of) {
+      Some(Pick::Skill(place)) => place,
+      Some(Pick::Parts | Pick::Value | Pick::Name) => return self.edit_back(),
+      _ => {
+        self.picker = None;
+        return;
+      }
     };
     self.picker = Some(Picker {
       of: Pick::Skills,
@@ -1130,7 +1135,7 @@ impl Model {
     let takes = entries.iter().enumerate().filter(|(_, one)| one.choice != Choice::None);
     let takes: Vec<usize> = takes.map(|(at, _)| at).collect();
     let count = match takes.len() {
-      _ if matches!(picker.of, Pick::Value(_)) => String::new(),
+      _ if matches!(picker.of, Pick::Value | Pick::Name) => String::new(),
       0 => "nothing".to_owned(),
       many => format!("{} / {many}", takes.partition_point(|at| *at < picker.at) + 1),
     };
@@ -1219,10 +1224,9 @@ impl Model {
   }
 
   /// The keys that the foot of a list part names, in its room: to move, to change the effort of a
-  /// chosen model that takes one, to change the group of the settings, to take the chosen row, to
-  /// close. A model is taken for what the
-  /// input sends to: its session, or the new session. The key to move, which each list shares,
-  /// gives way first.
+  /// chosen model that takes one, to change the group of the settings or the order of a list that
+  /// he edits, to take the chosen row, to close. A model is taken for what the input sends to: its
+  /// session, or the new session. The key to move, which each list shares, gives way first.
   fn foot(&self, picker: &Picker, chosen: Option<&Entry>, room: usize) -> Span<'static> {
     let t = &self.tokens;
     // The part can cover the row of hints, so its foot says what that row would say first: a fault,
@@ -1241,20 +1245,26 @@ impl Model {
     let moves = format!("{} move", [Does::Up, Does::Down].map(|one| self.key(one)).join(""));
     let effort = chosen.filter(|one| model && !one.right.is_empty());
     let effort = effort.map(|_| format!("{} effort", keys::drawn_each(Does::Lean, self.system)));
-    let tabbed = picker.of == Pick::Settings && picker.filter.is_empty();
-    let groups = tabbed.then(|| format!("{} group", keys::drawn_each(Does::Lean, self.system)));
+    let leans = match chosen.map(|one| &one.choice) {
+      _ if picker.of == Pick::Settings && picker.filter.is_empty() => Some("group"),
+      Some(Choice::Edit(Edit::Open(_))) if self.orders() => Some("order"),
+      _ => None,
+    };
+    let groups = leans.map(|one| format!("{} {one}", keys::drawn_each(Does::Lean, self.system)));
     let takes = match chosen.map(|one| &one.choice) {
       Some(Choice::Link(_)) => "open the page",
       Some(Choice::Again) => "read it again",
+      Some(Choice::Edit(edit)) if !matches!(edit, Edit::Open(_) | Edit::Write) => "do it",
       _ => picker.of.takes(),
     };
     let takes = format!("{} {takes}{scope}", self.key(Does::Send));
     let close = format!("{} close", self.key(Does::Close));
     let rest =
       effort.into_iter().chain(groups).chain([takes, close]).collect::<Vec<_>>().join(" · ");
-    // The editor of a value holds one row, which no move leaves.
+    // An editor that holds one row has none to move to.
     let whole = format!("{moves} · {rest}");
-    let one = matches!(picker.of, Pick::Value(_));
+    let writes = matches!(picker.of, Pick::Value | Pick::Name);
+    let one = writes && self.edited().len() == 1;
     run(if !one && whole.width() <= room { whole } else { rest }, t.style(Role::Muted))
   }
 
