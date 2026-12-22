@@ -245,6 +245,25 @@ fn the_gateway_of_cloudflare_takes_the_credential_of_cloudflare_alone_at_the_add
   assert_eq!(credentials, (Some("Bearer cf"), None));
 }
 
+/// The first model of a provider of the snapshot that takes this effort: a refresh of the snapshot
+/// can drop any name, so a test that needs a model of a provider reads its name there.
+pub(super) fn snapshot_model(provider: &str, effort: &str) -> String {
+  first_model(provider, |model| {
+    let options = model["reasoning_options"].as_array().into_iter().flatten();
+    options.filter_map(|one| one["values"].as_array()).flatten().any(|one| one == effort)
+  })
+}
+
+/// The first model of a provider of the snapshot that the catalog keeps, as no deprecated one, and
+/// whose entry this rule takes.
+fn first_model(provider: &str, rule: impl Fn(&Value) -> bool) -> String {
+  let snapshot = include_str!("../../../src/world/provider/catalog.json");
+  let snapshot: Value = serde_json::from_str(snapshot).expect("the snapshot is JSON");
+  let models = snapshot[provider]["models"].as_object().expect("the models of the provider");
+  let found = models.iter().find(|(_, model)| model["status"] != "deprecated" && rule(model));
+  found.map(|(name, _)| name.clone()).expect("the snapshot holds such a model of the provider")
+}
+
 /// The yard of a test whose config names the gateway radius at a port of this machine.
 fn radius(name: &str, port: u16) -> Yard {
   configured(name, &json!({"radius": {"url": format!("http://127.0.0.1:{port}/v1")}}))
@@ -259,7 +278,7 @@ fn a_gateway_of_pi_ai_gets_an_image_in_the_middle_of_a_message_and_reads_a_lette
     let kept = images::attach(&gallery, &at.join("a.png")).expect("the image is attached");
     let message = format!("before {} after", images::reference("a.png", &kept.uri));
     let opening = Opening {
-      actor: Some("radius:balanced/high".to_owned()),
+      actor: Some(format!("radius:{}/high", snapshot_model("radius", "high"))),
       images: Some(gallery.display().to_string()),
       ..opened(&at)
     };
@@ -303,7 +322,8 @@ fn a_gateway_of_pi_ai_gets_an_image_in_the_middle_of_a_message_and_reads_a_lette
 #[test]
 fn an_event_of_pi_ai_that_lacks_a_field_its_protocol_gives_fails_the_reply() {
   if let Some(at) = child() {
-    let (_, got) = prompted(&at, "radius:balanced/high", None);
+    let actor = format!("radius:{}/high", snapshot_model("radius", "high"));
+    let (_, got) = prompted(&at, &actor, None);
     assert_eq!(got.as_ref().as_int(), Some(2), "the reply that failed is asked again: {got:?}");
     return;
   }
@@ -323,7 +343,8 @@ fn an_event_of_pi_ai_that_lacks_a_field_its_protocol_gives_fails_the_reply() {
 #[test]
 fn a_gateway_of_the_protocol_of_pi_ai_streams_the_turn_of_its_model_and_what_it_cost() {
   if let Some(at) = child() {
-    let (mut engine, got) = prompted(&at, "radius:balanced/high", None);
+    let actor = format!("radius:{}/high", snapshot_model("radius", "high"));
+    let (mut engine, got) = prompted(&at, &actor, None);
     assert_eq!(got.as_ref().as_int(), Some(2));
     let expected = "('assistant', 'close(2)', (14, 2, 4, 0, 0.25), [";
     assert!(said(&mut engine)[1].2.starts_with(expected), "{:?}", said(&mut engine)[1]);
@@ -353,7 +374,8 @@ fn a_gateway_of_the_protocol_of_pi_ai_streams_the_turn_of_its_model_and_what_it_
   assert!(request.starts_with("POST /v1/messages "), "{request}");
   assert_eq!(header(request, "authorization"), Some("Bearer r"));
   let body = body(request);
-  assert_eq!((&body["model"], &body["options"]["reasoning"]), (&json!("balanced"), &json!("high")));
+  let model = json!(snapshot_model("radius", "high"));
+  assert_eq!((&body["model"], &body["options"]["reasoning"]), (&model, &json!("high")));
   assert_eq!(body["context"]["systemPrompt"], SYSTEM);
   assert!(body["options"]["sessionId"].is_string(), "the conversation of a chain is its session");
 }
@@ -560,6 +582,22 @@ fn a_turn_whose_stream_stops_before_its_end_is_refused_and_no_part_of_its_word_r
   }
   let part = chunk(&json!({"role": "assistant", "content": "x = 1"}), &Value::Null);
   let (at, url, asked_of) = local("cut", None, vec![part]);
+  ran(here!(), &at, &[("FURB_LOCAL_URL", &url)]);
+  asked_of.join().expect("the server read the requests");
+}
+
+#[test]
+fn a_turn_that_a_safety_check_stopped_is_refused_with_why_and_no_part_of_its_word_runs() {
+  if let Some(at) = child() {
+    let (mut engine, _) = on_local(&at, "high");
+    let word = replied(&mut engine);
+    let why = "a safety check of the provider stopped the turn of local:qwen: it wrote";
+    assert!(word.contains(why), "{word}");
+    assert!(!ran_word(&mut engine, "x = 1"), "no part of the word runs");
+    return;
+  }
+  let part = chunk(&json!({"role": "assistant", "content": "x = 1"}), &json!("content_filter"));
+  let (at, url, asked_of) = local("unsafe", None, vec![[part, ended(5, None)].concat()]);
   ran(here!(), &at, &[("FURB_LOCAL_URL", &url)]);
   asked_of.join().expect("the server read the requests");
 }
@@ -810,13 +848,15 @@ fn priced(input: f64) -> Value {
 
 #[test]
 fn a_model_takes_the_class_of_the_catalog_else_the_one_of_its_price_else_dear() {
+  let of_codex = |class: &str| first_model("codex", |model| model["class"] == class);
+  let (cheap, dear) = (of_codex("cheap"), of_codex("dear"));
   if let Some(at) = child() {
     let catalog = opened(&at).catalog().expect("the catalog");
     let class = |name: &str| catalog.find(name).unwrap().map(|one| one.class());
     assert_eq!(class("claude-cli:haiku"), Some(Class::Cheap));
     assert_eq!(class("claude-cli:opus"), Some(Class::Dear));
-    assert_eq!(class("codex:gpt-5-mini"), Some(Class::Cheap));
-    assert_eq!(class("codex:gpt-5"), Some(Class::Dear));
+    assert_eq!(class(&format!("codex:{cheap}")), Some(Class::Cheap));
+    assert_eq!(class(&format!("codex:{dear}")), Some(Class::Dear));
     assert_eq!(
       class("codex:ghost"),
       Some(Class::Dear),
@@ -831,7 +871,7 @@ fn a_model_takes_the_class_of_the_catalog_else_the_one_of_its_price_else_dear() 
   }
   let expires = 4_102_444_800_000_u64;
   let listing = |slug: &str| json!({"slug": slug, "context_window": 1000, "visibility": "list"});
-  let models = ["gpt-5-mini", "gpt-5", "ghost"].map(listing);
+  let models = [cheap.as_str(), dear.as_str(), "ghost"].map(listing);
   let p = json!({"protocol": "chat", "url": "http://127.0.0.1:9/v1", "key": "k",
     "models": {"under": priced(0.25), "even": priced(1.0), "over": priced(3.0),
       "free": {"window": 1000}}});

@@ -132,10 +132,26 @@ pub(super) enum Streamed {
   /// The end of a message, with what its request spent in all. The usage of the assistant events
   /// before it is the usage of the start of the message.
   MessageDelta {
+    #[serde(default)]
+    delta: Ended,
     usage: Spent,
   },
   #[serde(other)]
   Other,
+}
+
+/// Why a message ended, as its stream says it.
+#[derive(Default, Deserialize)]
+#[serde(default)]
+pub(super) struct Ended {
+  stop_reason: Option<Stop>,
+  stop_details: Option<Check>,
+}
+
+/// The safety check that stopped a message, with the category of its policy when the API names one.
+#[derive(Clone, Default, Deserialize)]
+pub(super) struct Check {
+  category: Option<String>,
 }
 
 /// The message that a stream starts, as far as it says the model that writes it and what its
@@ -285,6 +301,9 @@ pub(super) struct Reply<'a> {
   /// How many blocks of the current message the command line has settled, which is the index of the
   /// next one.
   settled: u64,
+  /// The safety check that stopped the current message. A message that follows it, as when the
+  /// command line asks another model, starts with none.
+  refused: Option<Check>,
   /// The usage of the last message the command line settled, which is the one request of the turn
   /// whose answer the reply holds.
   pub(super) spent: Option<Spent>,
@@ -445,11 +464,15 @@ impl<'a> Reply<'a> {
           self.closed(at);
         }
       }
-      Streamed::MessageDelta { usage } => {
+      Streamed::MessageDelta { delta, usage } => {
+        if matches!(delta.stop_reason, Some(Stop::Refusal)) {
+          self.refused = Some(delta.stop_details.clone().unwrap_or_default());
+        }
         self.spent.get_or_insert_default().grow(usage);
         self.counted = true;
       }
       Streamed::MessageStart { message } => {
+        self.refused = None;
         self.model.clone_from(&message.model);
         if let Some(usage) = &message.usage {
           self.spent = Some(usage.clone());
@@ -545,14 +568,19 @@ impl<'a> Reply<'a> {
     let finish = match result.stop_reason {
       Some(Stop::MaxTokens) => FinishReason::Length,
       Some(Stop::Refusal) => FinishReason::ContentFilter,
+      Some(Stop::Other) | None if self.refused.is_some() => FinishReason::ContentFilter,
       Some(Stop::Other) | None => FinishReason::Stop,
+    };
+    let raw = match self.refused.and_then(|one| one.category) {
+      Some(category) => json!({"cost": cost, "category": category}),
+      None => json!({"cost": cost}),
     };
     let choice = self.blocks.iter().map(Block::content).collect();
     CompletionResponse::new(choice, usage, CLAUDE)
       .with_finish_reason(finish)
       .with_model(name)
       .with_response_id(id)
-      .with_raw(json!({"cost": cost}))
+      .with_raw(raw)
   }
 }
 

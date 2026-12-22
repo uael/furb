@@ -90,7 +90,10 @@ pub(super) async fn streamed(
       })
       .collect();
   }
-  let ended = !matches!(response.finish_reason(), None | Some(FinishReason::Length));
+  let ended = !matches!(
+    response.finish_reason(),
+    None | Some(FinishReason::Length | FinishReason::ContentFilter)
+  );
   if !ended || thinking.trim().is_empty() || !texts(&blocks).trim().is_empty() {
     return Ok(response);
   }
@@ -371,13 +374,20 @@ pub(super) struct Served {
 /// what it wrote is the rest of its total, its thought among it. A model that says why each turn
 /// ended, and says nothing of the end of this one or says that the most it writes ended it, was
 /// cut, so its turn is refused, and no more of its word runs than the parts that ran as it wrote
-/// them, whose word the ear gives in place of the refusal. The thought that a model writes in its
-/// text, before its word, is a block of reasoning of its turn.
+/// them, whose word the ear gives in place of the refusal. A turn that a safety check of its
+/// provider stopped is refused as a cut one is, and no model is asked for it again, since the same
+/// turns meet the same check. The thought that a model writes in its text, before its word, is a
+/// block of reasoning of its turn.
 pub(super) fn turn(
   model: &Model,
   response: &CompletionResponse,
 ) -> Result<Served, CompletionError> {
   let cut = match response.finish_reason() {
+    Some(FinishReason::ContentFilter) => {
+      let category = response.raw.get("category").and_then(Value::as_str);
+      let category = category.map(|one| format!(" for {one}")).unwrap_or_default();
+      Some(format!("a safety check of the provider stopped the turn of {}{category}", model.name))
+    }
     _ if !model.ends => None,
     None => Some(format!("the stream of {} stopped before its end", model.name)),
     Some(FinishReason::Length) => {

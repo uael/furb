@@ -135,7 +135,7 @@ pub(crate) fn refresh(root: &Path) -> Result<ExitCode, Fault> {
   for (name, served) in pis.as_object().into_iter().flatten() {
     let mut models = Map::new();
     for one in data(&package, name)? {
-      let model = pi(&one);
+      let Some(model) = pi(&one) else { continue };
       models.insert(
         one.get("id").and_then(Value::as_str).unwrap_or_default().to_owned(),
         classed(model),
@@ -235,8 +235,11 @@ fn placed(api: Option<&str>) -> Result<BTreeSet<String>, Fault> {
   Ok(found)
 }
 
-/// A model of the data of pi-ai in the words of models.dev.
-fn pi(listing: &Value) -> Value {
+/// A model of the data of pi-ai in the words of models.dev, none for a model with no window or no
+/// limit of its output, as one that makes images, which no chain can ask and a life leaves out too.
+fn pi(listing: &Value) -> Option<Value> {
+  let context = listing["contextWindow"].as_u64()?;
+  let output = listing["maxTokens"].as_u64()?;
   let levels: Vec<&str> = listing["thinkingLevelMap"]
     .as_object()
     .into_iter()
@@ -247,13 +250,13 @@ fn pi(listing: &Value) -> Value {
   let options =
     if levels.is_empty() { json!([]) } else { json!([{"type": "effort", "values": levels}]) };
   let cost = |key: &str| listing["cost"].get(key).cloned().unwrap_or(json!(0));
-  json!({
+  Some(json!({
     "reasoning": listing.get("reasoning").cloned().unwrap_or(json!(false)),
     "reasoning_options": options,
-    "limit": {"context": listing["contextWindow"], "output": listing["maxTokens"]},
+    "limit": {"context": context, "output": output},
     "cost": {"input": cost("input"), "output": cost("output"), "cache_read": cost("cacheRead"), "cache_write": cost("cacheWrite")},
     "modalities": {"input": listing.get("input").cloned().unwrap_or(json!(["text"])), "output": ["text"]}
-  })
+  }))
 }
 
 /// A model with its class, from the price of a million tokens that it reads: cheap at `CHEAP` or

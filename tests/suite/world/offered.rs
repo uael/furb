@@ -25,7 +25,7 @@ use serde_json::{Value, json};
 #[cfg(unix)]
 use super::provider::closed;
 use super::{
-  catalog::{answered, body, chunk, ended, last, opened, replied, served, six},
+  catalog::{answered, body, chunk, ended, last, opened, replied, served, six, snapshot_model},
   provider::{asked, yard},
 };
 #[cfg(unix)]
@@ -253,14 +253,19 @@ fn a_catalog_keeps_the_names_it_finds_and_names_each_one_that_left_once() {
 fn the_cache_holds_the_models_of_the_providers_of_the_snapshot_and_nothing_more() {
   if let Some(at) = child() {
     let catalog = Catalog::load(None).unwrap();
-    let held = ["openai:gpt-6", "openai:gpt-4o", "anthropic:claude-haiku-4-5", "stranger:m"];
+    let held = [
+      "openai:gpt-cached".to_owned(),
+      format!("openai:{}", snapshot_model("openai", "high")),
+      format!("anthropic:{}", snapshot_model("anthropic", "high")),
+      "stranger:m".to_owned(),
+    ];
     let found: Vec<bool> = held.iter().map(|name| catalog.find(name).unwrap().is_some()).collect();
     say(&at, &json!(found));
     return;
   }
   let test = here!();
   let cached = r#"{
-    "openai": {"id": "openai", "models": {"gpt-6": {"reasoning": false, "limit": {"context": 9}, "modalities": {"input": ["text"], "output": ["text"]}, "last_updated": "2999-01-01"}}},
+    "openai": {"id": "openai", "models": {"gpt-cached": {"reasoning": false, "limit": {"context": 9}, "modalities": {"input": ["text"], "output": ["text"]}, "last_updated": "2999-01-01"}}},
     "stranger": {"models": {"m": {"modalities": {"input": ["text"], "output": ["text"]}, "last_updated": "2999-01-01"}}}
   }"#;
   assert_eq!(
@@ -366,7 +371,7 @@ fn the_snapshot_that_the_crate_carries_names_a_client_of_rig_for_each_provider()
     let opus = catalog.find("anthropic:claude-opus-5").unwrap().expect("the snapshot holds opus");
     assert!(opus.window() >= 200_000 && opus.sees() && opus.priced().is_some());
     let radius = catalog
-      .find("radius:balanced")
+      .find(&format!("radius:{}", snapshot_model("radius", "high")))
       .unwrap()
       .expect("the data of pi-ai gives the models of Radius");
     assert!(radius.efforts().contains(&"high"));
@@ -1404,7 +1409,7 @@ fn a_copy_of_pi_ai_as_new_as_the_snapshot_replaces_the_models_of_its_provider_an
     let catalog = Catalog::load(None).unwrap();
     let held = (
       catalog.find("radius:new").unwrap().is_some(),
-      catalog.find("radius:balanced").unwrap().is_some(),
+      catalog.find(&format!("radius:{}", snapshot_model("radius", "high"))).unwrap().is_some(),
     );
     let renewed = fs::read_to_string(at.join("renewed")).is_ok();
     assert_eq!(held, (renewed, !renewed), "{}", at.display());

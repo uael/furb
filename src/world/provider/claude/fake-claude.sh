@@ -134,6 +134,14 @@ while IFS= read -r line; do
       say '{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}'
       say '{"type":"content_block_delta","index":0,"delta":{"type":"thinking_delta","thinking":"The boot reads the record.\nThen it stands the image of the life."}}'
       continue ;;
+    # A line that holds UNSAFE gets a message that a safety check stopped, as the API streams its end.
+    *UNSAFE*)
+      say '{"type":"message_start"}'
+      say '{"type":"content_block_start","index":0,"content_block":{"type":"text","text":"x = 1"}}'
+      say '{"type":"content_block_stop","index":0}'
+      say '{"type":"message_delta","delta":{"stop_reason":"refusal","stop_details":{"type":"refusal","category":"cyber"}},"usage":{"output_tokens":3}}'
+      echo '{"type":"result","total_cost_usd":0.01,"usage":{}}'
+      continue ;;
     *LOUD*) exec 1>&-; head -c 262144 /dev/zero | tr '\0' e >&2; exit 3 ;;
     *MUTE*) exec 1>&-; exec sleep 60 ;;
     *ORPHAN*) sleep 60 & echo $! > "$here/orphan"; echo "orphan left" >&2; exit 4 ;;

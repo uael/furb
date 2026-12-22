@@ -14,7 +14,7 @@ use futures::{
 };
 use rig_core::{
   completion,
-  completion::{CompletionError, CompletionModel, CompletionRequest},
+  completion::{CompletionError, CompletionModel, CompletionRequest, FinishReason},
   message::{AssistantContent, Message, Reasoning, Text, UserContent},
   streaming::StreamedAssistantContent,
 };
@@ -632,6 +632,15 @@ fn a_result_is_the_text_of_a_reply_that_streamed_no_block_and_fails_the_turn_whe
   let no = asked(&model, &[user("DETAIL")], json!({})).unwrap_err();
   let why = "Claude reported an error (subtype error_during_execution, api_error_status 401): Invalid API key; Please run /login.";
   assert!(no.to_string().contains(why), "{no}");
+}
+
+#[test]
+fn a_turn_that_a_safety_check_stopped_ends_as_its_refusal_with_the_category_of_the_check() {
+  let yard = Yard::new("unsafe");
+  let model = yard.claude(10_000).completion_model("sonnet");
+  let got = asked(&model, &[user("UNSAFE")], json!({})).unwrap();
+  assert_eq!(got.finish_reason(), Some(FinishReason::ContentFilter));
+  assert_eq!(got.raw, json!({"cost": 0.01, "category": "cyber"}));
 }
 
 #[test]
