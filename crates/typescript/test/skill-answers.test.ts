@@ -195,3 +195,39 @@ test("a kit says the bill of a request of its model to a life that takes it", as
     skill.close();
   }
 });
+
+test("a request that ends before its turn aborts its asking, and one that waits is never asked", async () => {
+  // The life refuses each write and each turn of a request that ended, as a life of the crate does.
+  const ended = new Set([1, 2]);
+  const double = life((verb) =>
+    verb.verb === "hello"
+      ? welcome
+      : verb.verb === "answered" && ended.has(verb.ask as number)
+        ? { frame: "refused", error: { error: "refused" }, why: "No ask waits." }
+        : done,
+  );
+  const skill = await Skill.attach({ env, link: double.link });
+  const push = (frame: string, ask: number, more: object = {}) =>
+    double.push({ frame, life: "a.jsonl", ask, ...more });
+  push("ask", 1, { request: "first" });
+  push("unasked", 1);
+  await Bun.sleep(20);
+  const asked: unknown[] = [];
+  skill.asks(async (request, write, signal) => {
+    asked.push(request);
+    if (request === "third") return "close(3)";
+    await new Promise((resolve) => signal.addEventListener("abort", resolve));
+    await write("late", "");
+    return "close(2)";
+  });
+  push("ask", 2, { request: "second" });
+  for (let tries = 0; asked.length < 1 && tries < 500; tries++) await Bun.sleep(10);
+  push("unasked", 2);
+  push("ask", 3, { request: "third" });
+  const turns = () => double.said.filter((verb) => verb.verb === "answered" || verb.verb === "wrote");
+  for (let tries = 0; turns().length < 1 && tries < 500; tries++) await Bun.sleep(10);
+  await Bun.sleep(20);
+  expect(asked).toEqual(["second", "third"]);
+  expect(turns().map((verb) => [verb.verb, verb.ask])).toEqual([["answered", 3]]);
+  skill.close();
+});

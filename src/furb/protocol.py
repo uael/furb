@@ -1143,7 +1143,7 @@ class Frame11(TypedDict):
 class Frame12(TypedDict):
   """
   A request of a model of a life that the peer answers: its number, and the request with the
-  actor, the chain, the messages and the settings.
+  actor, the chain, the system prompt, the messages and the settings.
   """
 
   frame: Literal["ask"]
@@ -1154,6 +1154,17 @@ class Frame12(TypedDict):
 
 class Frame13(TypedDict):
   """
+  A request that the peer answers, by its number, ended before its turn, as at a line that is no
+  Python or by a cancel: the life takes no more of it, so the peer ends its work.
+  """
+
+  frame: Literal["unasked"]
+  life: str
+  ask: int
+
+
+class Frame14(TypedDict):
+  """
   The skills attached to a life, each by its name, which a window mounts a view of: pushed to
   each window of the life when it attaches, and after each attach and each end of a skill.
   """
@@ -1163,7 +1174,7 @@ class Frame13(TypedDict):
   skills: list[str]
 
 
-class Frame14(TypedDict):
+class Frame15(TypedDict):
   """
   A view that a window mounts in a slot of a life, which the process of a skill serves.
   """
@@ -1175,7 +1186,7 @@ class Frame14(TypedDict):
   skill: str
 
 
-class Frame16(TypedDict):
+class Frame17(TypedDict):
   """
   What a person did to a node of a view, with the value of an input.
   """
@@ -1187,7 +1198,7 @@ class Frame16(TypedDict):
   value: NotRequired[str | None]
 
 
-class Frame17(TypedDict):
+class Frame18(TypedDict):
   """
   What a skill asks of the one window of a view.
   """
@@ -1197,7 +1208,7 @@ class Frame17(TypedDict):
   effect: Effect
 
 
-class Frame18(TypedDict):
+class Frame19(TypedDict):
   """
   The end of a view in its window.
   """
@@ -3454,7 +3465,7 @@ class Frame8(TypedDict):
   page: Page
 
 
-class Frame15(TypedDict):
+class Frame16(TypedDict):
   """
   The tree of a view, which takes the place of each tree of a lower version.
   """
@@ -3485,6 +3496,7 @@ type Frame = (
   | Frame16
   | Frame17
   | Frame18
+  | Frame19
 )
 """
 What the daemon says to a peer.
@@ -3664,8 +3676,8 @@ answer is what a person or a model did to one of its nodes, as
 replay draws it again.
 """
 
-type Mount = Frame14
-type ViewEvent = Frame16
-type Dispose = Frame18
+type Mount = Frame15
+type ViewEvent = Frame17
+type Dispose = Frame19
 
-PROTOCOL = 89
+PROTOCOL = 90

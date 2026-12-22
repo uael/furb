@@ -1145,6 +1145,7 @@ fn a_function_of_the_host_answers_a_request_with_a_turn_in_place_of_the_model() 
   let root = engine.root().to_owned();
   let request = requests.lock().expect("the requests")[0].clone();
   assert_eq!((&request["actor"], &request["chain"]), (&json!("m/high"), &json!(root)));
+  assert!(request["system"] == SYSTEM, "the function reads the system prompt");
   assert_eq!(request["settings"], json!({"thinking": 8192}));
   let last = request["messages"]
     .as_array()

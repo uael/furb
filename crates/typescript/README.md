@@ -93,15 +93,15 @@ await session.dispose();
 ## The operator and the answers
 
 Pass `answer` to replace only model requests, or `operator` to supply operator answers. `answer` gets the actor, the
-chain, the messages and the settings of the request as the provider would send them, its effort, its conversation and
-the most tokens of thought of a claude model among them, and a `write` that tells what it writes as it writes it, and
-gives a turn. The host still names the models that `answer` stands in for. With no `operator`, questions stand in
-`session.console.prompts`; call `session.console.answer(id, text)` to read an answer by the rules that every console of
-the crate reads a line by, which `answered(shape, line)` gives, for each shape that `answers(shape)` holds for: the
-`shapes()` that the operator offers, and a `Literal` of values that a line names, as `Literal['a', 'b']`. A prompt of
-`None` asks nothing: the console closes it with `None` as it takes it, so no word waits for the operator, and gives it
-to `operator` when one is given. The record holds it, and `session.activity.seen` gives the place up to which the
-operator read each chain or thread, from the facts `seen` that a host says with `engine.say("seen", id, [])`.
+chain, the system prompt, the messages and the settings of the request as the provider would send them, its effort, its
+conversation and the most tokens of thought of a claude model among them, and a `write` that tells what it writes as it
+writes it, and gives a turn. The host still names the models that `answer` stands in for. With no `operator`, questions
+stand in `session.console.prompts`; call `session.console.answer(id, text)` to read an answer by the rules that every
+console of the crate reads a line by, which `answered(shape, line)` gives, for each shape that `answers(shape)` holds
+for: the `shapes()` that the operator offers, and a `Literal` of values that a line names, as `Literal['a', 'b']`. A
+prompt of `None` asks nothing: the console closes it with `None` as it takes it, so no word waits for the operator, and
+gives it to `operator` when one is given. The record holds it, and `session.activity.seen` gives the place up to which
+the operator read each chain or thread, from the facts `seen` that a host says with `engine.say("seen", id, [])`.
 `session` emits `change` and `facts`, and `fault` tells what the life refused when the console said what an act came to.
 `session.streams` holds what a model writes for each rung, until the done of its reply. When the call of a model fails
 for a cause that passes, the provider asks the model again after a wait, and the stream of its rung holds the `retry`:

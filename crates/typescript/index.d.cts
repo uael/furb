@@ -534,7 +534,7 @@ export interface Opening {
    */
   images?: string
   /** A function of the host that answers each request in place of the models. */
-  answer?: (request: { actor: string; chain: string; messages: unknown[]; settings: Record<string, unknown> }, write: (delta: { text?: string; thinking?: string }) => void) => Promise<unknown>
+  answer?: (request: { actor: string; chain: string; system: string; messages: unknown[]; settings: Record<string, unknown> }, write: (delta: { text?: string; thinking?: string }) => void) => Promise<unknown>
   /** A function of the host that is told what a model writes, as it writes it. */
   stream?: (rung: string, chain: string, text: string, thinking: string) => void
   /** A function of the host that is told each retry of a call of a model, before its wait. */

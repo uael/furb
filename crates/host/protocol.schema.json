@@ -2898,7 +2898,30 @@
             "ask",
             "request"
           ],
-          "description": "A request of a model of a life that the peer answers: its number, and the request with the\nactor, the chain, the messages and the settings."
+          "description": "A request of a model of a life that the peer answers: its number, and the request with the\nactor, the chain, the system prompt, the messages and the settings."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "frame": {
+              "type": "string",
+              "const": "unasked"
+            },
+            "life": {
+              "type": "string"
+            },
+            "ask": {
+              "type": "integer",
+              "format": "uint64",
+              "minimum": 0
+            }
+          },
+          "required": [
+            "frame",
+            "life",
+            "ask"
+          ],
+          "description": "A request that the peer answers, by its number, ended before its turn, as at a line that is no\nPython or by a cancel: the life takes no more of it, so the peer ends its work."
         },
         {
           "type": "object",
@@ -7090,5 +7113,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 89
+  "x-protocol": 90
 }

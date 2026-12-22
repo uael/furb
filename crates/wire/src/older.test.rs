@@ -1,4 +1,4 @@
-use super::{GRANTED, RESOLVED, WAITING, WAITS, WITHDRAWN};
+use super::{GRANTED, RESOLVED, UNASKED, WAITING, WAITS, WITHDRAWN};
 use crate::{
   Answered, Block, Card, Exchange, Line, Maker, Mark, Page, Reply, Said, Saying, Standing,
   protocol::{self, Answer, Frame, PROTOCOL, Role},
@@ -99,4 +99,7 @@ fn a_frame_that_a_version_did_not_have_reaches_no_peer_of_that_version() {
   let granted = || Frame::Granted { role: Role::Read };
   assert_eq!(granted().told_to(GRANTED - 1), None);
   assert_eq!(granted().told_to(GRANTED), Some(granted()));
+  let unasked = || Frame::Unasked { life: "life".to_owned(), ask: 1 };
+  assert_eq!(unasked().told_to(UNASKED - 1), None);
+  assert_eq!(unasked().told_to(UNASKED), Some(unasked()));
 }

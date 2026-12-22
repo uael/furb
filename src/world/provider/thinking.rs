@@ -58,7 +58,8 @@ pub(super) enum Thought {
   /// request.
   Off(Map<String, Value>),
   /// It takes the most as the setting `max_thinking_tokens`, which the provider gives it unless the
-  /// environment of furb gave the most, which it then inherits.
+  /// environment of furb gave the most, which the command line of claude then inherits. A model of
+  /// a kit takes it always, so its process reads the most at one place.
   Told,
 }
 
@@ -100,7 +101,7 @@ pub(super) fn thinks((model, mut asked): (Model, Asked), thinking: Thinking) -> 
       None
     }
     Some(Thought::Off(off)) => Some((budgeted(thinking.most, effort), off.clone())),
-    Some(Thought::Told) if !thinking.inherited => {
+    Some(Thought::Told) if !thinking.inherited || model.kit.is_some() => {
       settings.insert(KEY_THINKING.to_owned(), Value::from(thinking.most));
       None
     }

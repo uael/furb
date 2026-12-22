@@ -316,16 +316,19 @@ daemon answers requests in any order.
   Schema cannot close the fields of a request that flattens its verb.
 - An `open` with `answers` makes its peer answer the models of the life in their place, as a demo or a test does. The
   daemon pushes each request of a model to that peer as a frame `ask`, with the `life`, the number `ask` and the
-  `request`: its `actor`, `chain`, `messages` and `settings`. The peer tells what it writes with `wrote`, and gives the
-  turn, written as the record writes a value, or `why` it gives none, with `answered`, and the kind of that failure in
-  `failure` when it knows it: `{"kind": "limit", "until"}`, `transient`, `signed_out` or `overflow`. A `wrote` can hold
-  the `bill` of the request so far: its `usage`, in the form of the one of a turn, the name of the `account` that serves
-  it and whether a `subscription` pays it. Each bill takes the place of the one before it. The life pays the last one
-  when it ends the reply before its turn, and names the account and the subscription of each turn by it. That peer alone
-  speaks for each request of the life, by its connection, for the whole life: the daemon refuses a `wrote` or an
-  `answered` of any other peer with `foreign`, and the request still waits for its peer. Once that peer is gone, a later `open` with `answers` of the life makes its peer answer each later request; while it lives, such an `open` is refused with `answering`. A
-  request ends at its turn, when the life drops it, or when the connection of its peer ends, and fails in the last
-  case. A `wrote` or an `answered` after its end is refused with `unasked`.
+  `request`: its `actor`, `chain`, `system` prompt, `messages` and `settings`. The peer tells what it writes with
+  `wrote`, and gives the turn, written as the record writes a value, or `why` it gives none, with `answered`, and the
+  kind of that failure in `failure` when it knows it: `{"kind": "limit", "until"}`, `transient`, `signed_out` or
+  `overflow`. A `wrote` can hold the `bill` of the request so far: its `usage`, in the form of the one of a turn, the
+  name of the `account` that serves it and whether a `subscription` pays it. Each bill takes the place of the one before
+  it. The life pays the last one when it ends the reply before its turn, and names the account and the subscription of
+  each turn by it. That peer alone speaks for each request of the life, by its connection, for the whole life: the
+  daemon refuses a `wrote` or an `answered` of any other peer with `foreign`, and the request still waits for its peer.
+  Once that peer is gone, a later `open` with `answers` of the life makes its peer answer each later request; while it
+  lives, such an `open` is refused with `answering`. A request ends at its turn, when the life drops it, or when the
+  connection of its peer ends, and fails in the last case. When the life drops it before its turn, the daemon tells the
+  peer with the frame `unasked`, which holds the `life` and the number `ask`, so the peer ends its work. A `wrote` or an
+  `answered` after its end is refused with the error `unasked`.
 - An `open` with `attach` attaches its peer in the same step, from that place in the log, as `attach` does. The life
   then has a holder before its grace can pass, even a grace of none.
 - `resolve` resolves a `thread` of the operator, as its model does when it closes its prompt: it closes each act that
@@ -640,7 +643,11 @@ once it listens. A second daemon refuses to start there.
 A life that names the capability `ask` in its welcome gives the process of a kit whose manifest names `models` each
 request of one of its models as a frame `ask`, as the daemon gives one to the peer that answers the models of a life,
 and takes the verbs `wrote` and `answered` of that process for it. A life that names `failure` takes the field
-`failure` of `answered`, and one that names `bill` the field `bill` of `wrote`, which an older life refuses.
+`failure` of `answered`, and one that names `bill` the field `bill` of `wrote`, which an older life refuses. The
+`settings` of such a request hold `session`, which names the life and the chain, and `max_thinking_tokens`, the most
+tokens of thought of the turn. When the reply of a request ends before its turn, the life tells the process with the
+frame `unasked`, as the daemon does, and refuses each later `wrote` and `answered` of that request. A kit whose hello
+names a protocol before 90 hears no such frame.
 
 ## Views
 

@@ -21,8 +21,10 @@
 //! manifest names `furb-models` provides models, whose requests the provider sends the ear: the ear
 //! gives each to the process of the kit as a frame ask, as the daemon gives one to the peer that
 //! answers the models of a life, and the process tells what the model writes with the verb wrote
-//! and gives its turn with the verb answered. The end of the life ends
-//! each process with each process that it started.
+//! and gives its turn with the verb answered. A request whose reply ends before its turn, as at a
+//! line that is no Python or by a cancel, leaves the ear at that end, and the frame unasked tells
+//! the process, which ends its work. The end of the life ends each process with each process that
+//! it started.
 
 use std::{
   collections::{HashMap, VecDeque},
@@ -107,6 +109,8 @@ enum Worked {
   Ended(String, String),
   /// A request of a model of the provider of a kit, which the provider sent.
   Asked(Asked),
+  /// The end of the reply of a request, by the number of its ask, whether its turn came or not.
+  Unasked(u64),
 }
 
 /// A kit that the life plays: its name, the program of its fact enable, and its World part, once
@@ -117,22 +121,38 @@ struct Played {
   running: Option<Running>,
 }
 
-/// The process of a kit that runs: what writes its stdin, the frames that wait for its attach, the
-/// keys that it read as it started, and what ends it.
+/// The process of a kit that runs: what writes its stdin, the version of the protocol that its
+/// hello names, the frames that wait for its attach, the keys that it read as it started, and what
+/// ends it.
 struct Running {
   stdin: mpsc::UnboundedSender<String>,
-  waiting: Option<Vec<String>>,
+  protocol: u32,
+  waiting: Option<Vec<Frame>>,
   keys: Vec<(&'static str, String)>,
   _stop: oneshot::Sender<()>,
 }
 
 impl Running {
   /// A frame for the process: written at once once it attached, else kept until it attaches.
-  fn tell(&mut self, frame: &Frame) {
-    let line = serde_json::to_string(frame).unwrap_or_default();
+  fn tell(&mut self, frame: Frame) {
     match &mut self.waiting {
-      Some(waiting) => waiting.push(line),
-      None => drop(self.stdin.send(line)),
+      Some(waiting) => waiting.push(frame),
+      None => self.send(frame),
+    }
+  }
+
+  /// The process attached, so each frame that waited for it is written, in order.
+  fn attach(&mut self) {
+    for frame in self.waiting.take().unwrap_or_default() {
+      self.send(frame);
+    }
+  }
+
+  /// A frame written in the form of the version of the process, unless that version did not have
+  /// it.
+  fn send(&self, frame: Frame) {
+    if let Some(frame) = frame.told_to(self.protocol) {
+      drop(self.stdin.send(serde_json::to_string(&frame).unwrap_or_default()));
     }
   }
 
@@ -153,14 +173,15 @@ impl Running {
 const CAPABILITIES: [&str; 5] = ["fact", "config", "ask", "failure", "bill"];
 
 /// A request of a model of the provider of a kit, as the provider sends it to the ear: the kit, the
-/// request as JSON, what the process tells as the model writes and of its bill, and where its turn
-/// goes.
+/// request as JSON, what the process tells as the model writes and of its bill, where its turn
+/// goes, and what resolves once its reply ends.
 pub(crate) struct Asked {
   kit: String,
   request: Value,
   told: Telling,
   billed: Billed,
   turn: oneshot::Sender<Result<Object, Failed>>,
+  ended: oneshot::Receiver<()>,
 }
 
 /// Where the provider sends each request of a model of the provider of a kit.
@@ -171,12 +192,14 @@ const GONE: &str = "the ear of the kits of the life is gone";
 
 /// The function that stands in for the models of the provider of a kit: it sends each request to
 /// the ear of the kits, and waits for the turn that the process of the kit gives, or for why it
-/// gives none.
+/// gives none. The end of the wait, with the turn or with none, tells the ear that the reply ended.
 pub(crate) fn hosted(asks: Asks, kit: String) -> Hosted {
   Arc::new(move |request: Value, told: Telling, billed: Billed| {
     let (turn, given) = oneshot::channel();
-    let sent = asks.send(Asked { kit: kit.clone(), request, told, billed, turn }).is_ok();
+    let (reply, ended) = oneshot::channel();
+    let sent = asks.send(Asked { kit: kit.clone(), request, told, billed, turn, ended }).is_ok();
     Box::pin(async move {
+      let _reply: oneshot::Sender<()> = reply;
       if !sent {
         return Err(GONE.into());
       }
@@ -258,6 +281,7 @@ pub(crate) fn kits(
         Next::Worked(Worked::Line(kit, said)) => kits.said(&mut co, &kit, &said).await,
         Next::Worked(Worked::Ended(kit, why)) => kits.ended(&mut co, &kit, why).await?,
         Next::Worked(Worked::Asked(asked)) => kits.asked(&mut co, asked),
+        Next::Worked(Worked::Unasked(ask)) => kits.unasked(ask),
       }
     }
   });
@@ -334,7 +358,7 @@ impl Kits {
       event: Arc::new(Told::Fact(outward(a.object().as_ref()))),
     };
     for one in running {
-      one.tell(&frame);
+      one.tell(frame.clone());
     }
   }
 
@@ -365,7 +389,7 @@ impl Kits {
       }
     });
     co.work(work.flatten().take_until(stopped));
-    Running { stdin, waiting: Some(Vec::new()), keys, _stop: stop }
+    Running { stdin, protocol: KITS, waiting: Some(Vec::new()), keys, _stop: stop }
   }
 
   /// The process of the kit at a place of the list, started when none runs. A process reads the
@@ -403,6 +427,11 @@ impl Kits {
         return;
       }
     };
+    if let Verb::Hello(hello) = &request.verb
+      && let Some(running) = self.running(at)
+    {
+      running.protocol = hello.protocol;
+    }
     let answer = match request.verb {
       Verb::Answered { ask, turn, why, failure, .. } => {
         self.spoke(name, ask, Spoke::Answered(turn, why, failure))
@@ -415,9 +444,7 @@ impl Kits {
     if let Some(running) = self.running(at) {
       running.reply(request.id, answer);
       if running.waiting.is_some() && attached(line) {
-        for line in running.waiting.take().unwrap_or_default() {
-          drop(running.stdin.send(line));
-        }
+        running.attach();
       }
     }
   }
@@ -515,22 +542,38 @@ impl Kits {
   }
 
   /// A request of a model of the provider of a kit: the process of the kit, started at its first
-  /// request, hears it as an ask under the next number, and the ear holds it until its turn. A
-  /// request whose call ended leaves the ear at the next one.
+  /// request, hears it as an ask under the next number, and the ear holds it until its turn, or
+  /// until its reply ends.
   fn asked(&mut self, co: &mut Co<Worked>, asked: Asked) {
-    let Asked { kit, request, told, billed, turn } = asked;
-    self.waiting.retain(|_, one| !one.turn.is_closed());
+    let Asked { kit, request, told, billed, turn, ended } = asked;
     let Some(at) = self.played.iter().position(|one| one.name == kit && one.kit.is_some()) else {
       drop(turn.send(Err(format!("The life plays no process of the kit {kit}.").into())));
       return;
     };
     self.run(co, at);
     self.asks += 1;
-    let frame = Frame::Ask { life: self.life.to_string(), ask: self.asks, request };
+    let number = self.asks;
+    let frame = Frame::Ask { life: self.life.to_string(), ask: number, request };
     if let Some(running) = self.running(at) {
-      running.tell(&frame);
+      running.tell(frame);
     }
-    self.waiting.insert(self.asks, Waiting { kit, told, billed, turn });
+    self.waiting.insert(number, Waiting { kit, told, billed, turn });
+    co.work(stream::once(async move {
+      // The reply drops its end and sends nothing, so the wait ends with an error always.
+      ended.await.ok();
+      Worked::Unasked(number)
+    }));
+  }
+
+  /// The reply of an ask ended. An ask that still waits for its turn then gets none, so the process
+  /// of its kit hears that the life no longer asks it.
+  fn unasked(&mut self, ask: u64) {
+    let Some(Waiting { kit, .. }) = self.waiting.remove(&ask) else { return };
+    let frame = Frame::Unasked { life: self.life.to_string(), ask };
+    let mut played = self.played.iter_mut().filter(|one| one.name == kit);
+    if let Some(running) = played.find_map(|one| one.running.as_mut()) {
+      running.tell(frame);
+    }
   }
 
   /// What the process of a kit said of one of its asks, which waits for the turn of its model.

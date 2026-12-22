@@ -579,6 +579,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "f3ed82e5b3d3a353c82736647b90d5a0880e951c42daaedb0b167ebb7c735b7a",
   "eab31b19f0214344bc9a55761eb3e614bf2300f6fc35366fc8a4fd546ccb157f",
   "047755c1b1b872a3a7d4d5e50a2bf32583b913d60c7b10e87baff1d91468007e",
+  "eddcb2a8eb6016344cc0e7d38785d74dc671dae2f438411c28207d0fa61ba250",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,
@@ -867,12 +868,13 @@ async fn an_answer_past_the_bound_goes_as_its_refusal_and_the_peer_stays() {
 /// Each value of the protocol of now that a kit of the first version did not know, with what the
 /// daemon does for that kit: `Frame::told_to` maps each value that a kit can read, and the rest
 /// never reaches a kit of that version.
-const NEW: [(&str, &str); 10] = [
+const NEW: [(&str, &str); 11] = [
   ("Mark|is=waits", "mapped: a kit before 66 reads ran"),
   ("Standing|is=waits", "mapped: a kit before 82 reads runs"),
   ("Reply|is=withdrawn", "mapped: a kit before 54 reads refused"),
   ("Saying|resolved", "mapped: a kit before 68 reads answer"),
   ("Frame|frame=granted", "mapped: a kit before 60 hears no change of its role"),
+  ("Frame|frame=unasked", "mapped: a kit before 90 hears no early end of a request"),
   ("Frame|frame=served", "only a window hears which kits serve views"),
   ("Answer|answer=tracks", "only the verb tracks of 56 gives it, which no kit of 44 says"),
   ("Answer|answer=accounts", "only the verb accounts of 87 gives it, which no kit of 44 says"),

@@ -201,6 +201,36 @@ async def test_a_kit_answers_each_ask_of_its_models_once_it_asks_and_an_ask_that
   assert wrote == [(1, "close("), (3, "close(")]
 
 
+async def test_a_request_that_ends_before_its_turn_cancels_its_asking_and_one_that_waits_is_never_asked(
+  life: Life,
+) -> None:
+  skill = await life.attach(kinds=[])
+  life.push({"frame": "ask", "life": "a.jsonl", "ask": 1, "request": {"chain": "chain1"}})
+  life.push({"frame": "unasked", "life": "a.jsonl", "ask": 1})
+  await asyncio.sleep(0.05)
+  asked: list[object] = []
+  cancelled = asyncio.Event()
+
+  async def asking(request: Mapping[str, object], _write: client.Write) -> object:
+    asked.append(request["chain"])
+    try:
+      await asyncio.sleep(0.2 if request["chain"] == "chain3" else 60)
+    except asyncio.CancelledError:
+      cancelled.set()
+      raise
+    return "close(3)"
+
+  skill.asks(asking)
+  for ask in (2, 3):
+    life.push({"frame": "ask", "life": "a.jsonl", "ask": ask, "request": {"chain": f"chain{ask}"}})
+  await until(lambda: asked == ["chain2", "chain3"])
+  life.push({"frame": "unasked", "life": "b.jsonl", "ask": 3})
+  life.push({"frame": "unasked", "life": "a.jsonl", "ask": 2})
+  await asyncio.wait_for(cancelled.wait(), 5)
+  await until(lambda: life.said[-1]["verb"] == "answered")
+  assert [verb["ask"] for verb in life.said if verb["verb"] == "answered"] == [3]
+
+
 @pytest.mark.parametrize("capabilities", [["failure"], []])
 async def test_a_kit_says_the_kind_of_a_failure_of_its_model_to_a_life_that_takes_it(
   life: Life, capabilities: list[str]

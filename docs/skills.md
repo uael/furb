@@ -273,8 +273,9 @@ themes = "themes"
   `{"say": {"window": 200000, "efforts": ["low", "high"]}}`. Each is the model `<name>:<id>` of the provider named
   after the kit, which the roster offers once a config turns the kit on. The process of the kit answers
   each turn of it: the life gives it each request of such a model as a frame `ask`, with the actor, the chain, the
-  messages and the settings, the process tells what the model writes with the verb `wrote`, which runs as the word
-  of a model runs, and gives the turn with the verb `answered`. It can be absent.
+  system prompt, the messages and the settings, the process tells what the model writes with the verb `wrote`, which
+  runs as the word of a model runs, and gives the turn with the verb `answered`. The frame `unasked` tells the process
+  that the reply of a request ended before its turn. The field can be absent.
 
 The client `@uael/furb/skill` gives a process of TypeScript what it needs: it attaches the life on its stdin and its
 stdout, answers the acts of its kinds, hears the facts of the kinds that it asks, and says verbs that the life takes.
@@ -338,6 +339,15 @@ pays it, as `{"usage": [3000, 7, 0, 2000, 0.25], "account": "work", "subscriptio
 among them, the tokens written, those read from and written to the cache, and the dollars at list price. Each bill takes
 the place of the one before it. The life can end a reply before its turn, as at a line that is no Python, and then the
 reply pays the last bill. The window shows the account and the subscription of the last bill with the turn.
+
+The request holds the `actor`, which names the effort, as `notes:say/high`, the `chain`, the `system` prompt, the
+`messages` and the `settings`. In the `settings`, `session` names the life and the chain, so a model can keep a
+conversation or a cache by it, and `max_thinking_tokens` gives the most tokens that the model can think in the turn,
+where 0 turns its thought off, as [the page of models](models.md#thinking) says.
+
+When a reply ends before its turn, the life takes nothing more of the request. The client of Python then cancels the
+task that awaits `asking`, and the client of TypeScript aborts the `signal` that `asking` takes after `write`. End the
+request to your model there, so it writes and costs no more. The client says no turn after that end.
 
 An `asking` that raises gives no turn. It raises `Failed(why, failure)` of the client to say what the life does of the
 failure, as `Failed("the week is spent", {"kind": "limit", "until": 1760000000})`:

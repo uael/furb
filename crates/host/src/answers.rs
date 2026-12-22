@@ -6,9 +6,9 @@
 //! with `answers` answers each later request in its place, and an open with `answers` is refused
 //! while it lives. Each request of the peer that is gone fails at that change, so the new peer
 //! never speaks for a request that it was not asked. A request leaves the broker when its turn
-//! comes, when
-//! the life drops it, or when the connection of its peer ends; a turn or a write that comes after
-//! is refused, and the peer is not told that the life dropped the request.
+//! comes, when the life drops it, or when the connection of its peer ends; a turn or a write that
+//! comes after is refused. The frame `unasked` tells the peer that the life dropped the request, so
+//! the peer ends its work.
 
 use std::sync::MutexGuard;
 use std::{
@@ -94,7 +94,8 @@ impl Answerer {
         let mut waiting = answerer.lock();
         (waiting.put(Asked { reply, told, billed }), waiting.outbox.clone())
       };
-      let pending = Pending { ask, waiting: Arc::clone(&answerer.waiting) };
+      let life = answerer.life.clone();
+      let pending = Pending { life, ask, waiting: Arc::clone(&answerer.waiting) };
       let frame = Frame::Ask { life: answerer.life.clone(), ask, request };
       let sent = outbox.send(frame).is_ok();
       Box::pin(async move {
@@ -168,15 +169,22 @@ impl Answerer {
   }
 }
 
-/// A request that waits, which leaves the broker when its future ends or is dropped.
+/// A request that waits, which leaves the broker when its future ends or is dropped, and whose peer
+/// hears that end when its turn did not come.
 struct Pending {
+  life: String,
   ask: u64,
   waiting: Arc<Mutex<Waiting>>,
 }
 
 impl Drop for Pending {
   fn drop(&mut self) {
-    self.waiting.lock().unwrap_or_else(PoisonError::into_inner).asks.remove(&self.ask);
+    let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+    if waiting.asks.remove(&self.ask).is_some() {
+      let frame = Frame::Unasked { life: self.life.clone(), ask: self.ask };
+      // A peer that is gone hears nothing.
+      waiting.outbox.send(frame).ok();
+    }
   }
 }
 
@@ -239,6 +247,7 @@ mod tests {
     let waiting = answerer.hosted()(json!({}), told, unbilled());
     let ask = asked(pushed.recv().await);
     drop(waiting);
+    assert_eq!(pushed.try_recv(), Ok(Frame::Unasked { life: LIFE.to_owned(), ask }));
     assert_eq!(answerer.wrote(&outbox, ask, "late", ""), unasked(ask));
     assert_eq!(answerer.answered(&outbox, ask, Err("late".into())), unasked(ask));
     assert_eq!(count.load(Ordering::SeqCst), 0);
@@ -254,6 +263,7 @@ mod tests {
     let ask = asked(pushed.recv().await);
     assert_eq!(answerer.answered(&outbox, ask, Err("given".into())), Ok(()));
     assert_eq!(waiting.await, Err("given".into()));
+    assert!(pushed.try_recv().is_err(), "a request that got its turn ends with no frame");
     assert_eq!(answerer.wrote(&outbox, ask, "late", ""), unasked(ask));
     assert_eq!(answerer.answered(&outbox, ask, Err("again".into())), unasked(ask));
     assert_eq!(count.load(Ordering::SeqCst), 0);

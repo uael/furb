@@ -245,11 +245,15 @@ impl Model {
 
   /// A model of the provider of a kit, under a name, with the window that it reads: in a life that
   /// runs the kit, the process of the kit answers each of its turns, which [`Model::answered`]
-  /// gives it, and what it writes streams as its word; elsewhere it gives no turn.
+  /// gives it, and what it writes streams as its word; elsewhere it gives no turn. Its settings
+  /// give that process the conversation of the reply as `session` and the most tokens of thought of
+  /// the turn, as they give both to the command line of claude.
   pub(super) fn kit(name: impl Into<String>, window: u64, kit: &str) -> Self {
     let why = format!("The kit {kit} answers its models in a life that runs it.");
     let unanswered = move || Err(CompletionError::ProviderError(why.clone()));
-    Self { kit: Some(kit.to_owned()), ..Self::lazy(name, window, unanswered) }
+    let thought = Some(Thought::Told);
+    Self { kit: Some(kit.to_owned()), thought, ..Self::lazy(name, window, unanswered) }
+      .conversation("session")
   }
 
   /// One effort the model spends, and the settings that it adds to the request, a map of rig's
@@ -296,7 +300,7 @@ impl Model {
   }
 
   /// The same model, whose turns a function answers in place of the model, given the request as
-  /// JSON: the actor, the chain, the messages and the settings.
+  /// JSON: the actor, the chain, the system prompt, the messages and the settings.
   #[must_use]
   pub(super) fn answered(mut self, host: Hosted) -> Self {
     self.answers = Arc::new(move |asked| {
@@ -305,6 +309,7 @@ impl Model {
       let request = json!({
         "actor": actor,
         "chain": chain,
+        "system": request.preamble,
         "messages": request.chat_history,
         "settings": settings,
       });

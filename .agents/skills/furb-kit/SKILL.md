@@ -117,13 +117,15 @@ turns a kit on, or `.furb/config.local.json` beside it, which git ignores, for a
 A kit provides models with `models`, a JSON file of each model by its id, with the `window` that it reads, its `efforts`
 from least to most and whether it reads `images`, as `{"say": {"window": 200000}}`. Each is the model `notes:say` of the
 roster once a config turns the kit on by its folder, and a `stand()` picks it as any other. The life gives the process
-each turn of such a model as a frame `ask`, with the actor, the chain, the messages and the settings; the process tells
-what the model writes with the verb `wrote`, which runs as the word of a model runs, and gives the turn with `answered`.
+each turn of such a model as a frame `ask`, with the actor, the chain, the system prompt, the messages and the settings,
+which hold the `session` of the chain and the `max_thinking_tokens` of the turn; the process tells what the model writes
+with the verb `wrote`, which runs as the word of a model runs, and gives the turn with `answered`.
 The clients of a kit in Python and TypeScript answer them with `asks`, whose function raises `Failed(why, {"kind":
 ...})` for a usage limit (`limit`, with `until`), a cause that passes (`transient`), a failed sign in (`signed_out`) or
 a request past the window (`overflow`), so the life waits as each one asks. Give each `write` the `bill` of the request
 so far, as `{"usage": [3000, 7, 0, 2000, 0.25], "account": "work"}`, since the life can end a reply before its turn and
-then pays the last bill.
+then pays the last bill. At that end the client of Python cancels the task of the function, and the one of TypeScript
+aborts the `signal` that the function takes after `write`, so end the request to your model there.
 
 [The page of themes](https://github.com/uael/furb/blob/main/docs/themes.md) says each color of a theme, and
 [the guide of the kits](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.

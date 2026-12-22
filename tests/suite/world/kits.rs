@@ -18,10 +18,11 @@ use crate::{
   yard::Yard,
 };
 use furb::{
-  Engine, Object,
+  Engine, Object, SYSTEM,
   life::{Opening, Retrying},
   verbs, world,
 };
+use serde_json::Value;
 
 /// A project of its own for one test, whose config turns on the kit `note` of its folder
 /// `.furb/skills/note`, and the folder of the kit.
@@ -357,13 +358,18 @@ fn provided(folder: &Path, module: &str, models: &str) {
   written.unwrap_or_else(|no| panic!("{no}"));
 }
 
+/// A life that a host opens on a project, whose roster is one model of its kit `note`.
+fn modeled(at: &Path, model: &str) -> Engine {
+  let roster = Some(vec![format!("note:{model}")].into());
+  let booted = Opening { roster, ..opening(at, true) }.boot::<String>([]);
+  booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0
+}
+
 #[test]
 fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
   let (at, folder) = place("models");
   provided(&folder, ANSWERS, r#"{"echo": {"window": 1000}}"#);
-  let opening = Opening { roster: Some(vec!["note:echo".to_owned()].into()), ..opening(&at, true) };
-  let booted = opening.boot::<String>([]);
-  let mut engine = booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0;
+  let mut engine = modeled(&at, "echo");
   let on = Some(engine.root().to_owned());
   let to = Some("note:echo".to_owned());
   let with = verbs::Prompt { message: Some("seven".to_owned()), to, on };
@@ -372,6 +378,81 @@ fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
   assert_eq!(got.as_ref().as_int(), Some(7));
   let actors = fs::read_to_string(folder.join("asked")).unwrap_or_else(|no| panic!("{no}"));
   assert_eq!(actors, "note:echo\n", "the process of the kit got the request of its model");
+}
+
+#[test]
+fn a_kit_reads_the_system_prompt_the_session_and_the_most_of_thought_of_each_request_of_its_model()
+{
+  let (at, folder) = place("requests");
+  // The kit writes each whole request in its file `asked`, in place of its actor alone.
+  let whole = ANSWERS.replace(r#"frame["request"]["actor"]"#, r#"json.dumps(frame["request"])"#);
+  provided(&folder, &whole, r#"{"echo": {"window": 1000}}"#);
+  let config = r#"{"skills": {"note": "skills/note"}, "max_thinking_tokens": 5000}"#;
+  fs::write(at.join(".furb").join("config.json"), config).unwrap_or_else(|no| panic!("{no}"));
+  let mut engine = modeled(&at, "echo");
+  let word = "on = chain('asked')\n\
+              for _ in range(2):\n  \
+                await prompt(int, 'seven', to='note:echo', on=on)\n\
+              close(str(on))";
+  let on = closed(&mut engine, word).unwrap_or_else(|no| panic!("{no}"));
+  let chain = on.as_ref().as_str().unwrap_or_default().to_owned();
+  let read = fs::read_to_string(folder.join("asked")).unwrap_or_else(|no| panic!("{no}"));
+  let requests: Vec<Value> = read
+    .lines()
+    .map(|line| serde_json::from_str(line).unwrap_or_else(|no| panic!("{no}: {line}")))
+    .collect();
+  assert_eq!(requests.len(), 2);
+  // The environment of the test wins over the config of the project, as it does for each model.
+  let given = env::var("MAX_THINKING_TOKENS").ok().and_then(|most| most.trim().parse::<u64>().ok());
+  for request in &requests {
+    assert_eq!(request["chain"], chain.as_str());
+    assert!(request["system"] == SYSTEM, "the kit reads the system prompt of the life");
+    assert_eq!(request["settings"]["max_thinking_tokens"], given.unwrap_or(5000));
+  }
+  let sessions = [&requests[0], &requests[1]].map(|one| one["settings"]["session"].as_str());
+  assert!(sessions[0].is_some_and(|one| one.ends_with(&format!("/{chain}"))), "{sessions:?}");
+  assert_eq!(sessions[0], sessions[1], "each turn of a chain names the same session");
+}
+
+/// A kit that says its hello and its attach, writes at its first ask a word that is no python and
+/// gives no turn for it, and answers each later ask with the number of each ask that ended early,
+/// once it heard one end so.
+const UNASKED: &str = r#"import json, sys
+def say(verb):
+  sys.stdout.write(json.dumps(verb) + "\n")
+  sys.stdout.flush()
+say({"id": 0, "verb": "hello", "protocol": 90, "kind": "skill", "name": "note"})
+say({"id": 1, "verb": "attach", "life": "", "from": 0})
+n, asks, waits, ended = 2, 0, [], []
+for line in sys.stdin:
+  frame = json.loads(line)
+  if frame.get("frame") == "ask":
+    asks += 1
+    if asks == 1:
+      text = "Here is the code:\nfoo()\n"
+      say({"id": n, "verb": "wrote", "life": "", "ask": frame["ask"], "text": text, "thinking": ""})
+      n += 1
+    else:
+      waits.append(frame["ask"])
+  if frame.get("frame") == "unasked":
+    ended.append(frame["ask"])
+  while ended and waits:
+    turn = ["assistant", f"close({str(ended)!r})", None, None]
+    say({"id": n, "verb": "answered", "life": "", "ask": waits.pop(0), "turn": turn})
+    n += 1
+"#;
+
+#[test]
+fn a_kit_hears_that_a_reply_ended_before_its_turn_and_hears_no_end_of_a_request_that_it_answered() {
+  let (at, folder) = place("unasked");
+  provided(&folder, UNASKED, r#"{"cut": {"window": 1000}}"#);
+  let mut engine = modeled(&at, "cut");
+  let word = "on = chain('cut')\n\
+              heard = [await prompt(str, 'which', to='note:cut', on=on)]\n\
+              heard.append(await prompt(str, 'which', to='note:cut', on=on))\n\
+              close(str(heard))";
+  let got = closed(&mut engine, word).unwrap_or_else(|no| panic!("{no}"));
+  assert_eq!(got.as_ref().as_str(), Some("['[1]', '[1]']"));
 }
 
 #[test]
@@ -499,9 +580,7 @@ for line in sys.stdin:
 fn a_reply_of_the_model_of_a_kit_pays_the_last_bill_of_its_process_and_names_who_pays_it() {
   let (at, folder) = place("bills");
   provided(&folder, BILLS, r#"{"bills": {"window": 1000}}"#);
-  let roster = Some(vec!["note:bills".to_owned()].into());
-  let booted = Opening { roster, ..opening(&at, true) }.boot::<String>([]);
-  let mut engine = booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0;
+  let mut engine = modeled(&at, "bills");
   let word = "on = chain('billed')\n\
               await prompt(int, 'seven', to='note:bills', on=on)\n\
               facts = transcript(on)\n\

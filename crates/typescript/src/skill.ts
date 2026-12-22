@@ -339,9 +339,11 @@ export class Connection extends EventEmitter {
 /** A fact of the life as the daemon tells it: its kind, the act that it is about, who said it, and its words. */
 export type Fact = [kind: string, about: string, by: string, ...words: unknown[]];
 
-/** The answer of a kit to a request of one of its models, with the actor, the chain, the messages and the settings:
- * the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is a promise. */
-export type Asking = (request: unknown, write: Write) => unknown;
+/** The answer of a kit to a request of one of its models, with the `actor`, the `chain`, the `system` prompt, the
+ * `messages` and the `settings`, which hold the `session` of the chain and the `max_thinking_tokens` of the turn: the
+ * word of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is a promise. A life
+ * that ends the reply before its turn aborts the signal, and takes no turn of it. */
+export type Asking = (request: unknown, write: Write, signal: AbortSignal) => unknown;
 
 /** What a kit tells as one of its models writes: the text and the thought that the model added, and the bill of the
  * request so far, `{ usage: [read, wrote, cached, kept, dollars] }` with the `account` that serves it and whether a
@@ -380,7 +382,8 @@ export class Skill {
   private readonly answering = new Map<string, (fact: Fact, signal: AbortSignal) => unknown>();
   private readonly running = new Map<string, AbortController>();
   private asking: Asking | undefined;
-  private readonly held: [ask: number, request: unknown][] = [];
+  private held: [ask: number, request: unknown][] = [];
+  private readonly turns = new Map<number, AbortController>();
   private constructor(
     readonly connection: Connection,
     readonly name: string,
@@ -497,14 +500,17 @@ export class Skill {
   }
 
   private async asked(ask: number, request: unknown): Promise<void> {
+    const ended = new AbortController();
+    this.turns.set(ask, ended);
     const write: Write = async (text, thinking, bill) => {
+      if (ended.signal.aborted) return;
       // An older life refuses a field that it does not know.
       const bills = bill && this.connection.welcome.capabilities?.includes("bill");
       await this.say({ verb: "wrote", ask, text, thinking, ...(bills ? { bill } : {}) });
     };
     let verb: Said;
     try {
-      const got = await this.asking?.(request, write);
+      const got = await this.asking?.(request, write, ended.signal);
       verb = { verb: "answered", ask, turn: typeof got === "string" ? ["assistant", got, null, null] : got };
     } catch (no) {
       const why = no instanceof Error ? no.message : String(no);
@@ -512,13 +518,25 @@ export class Skill {
       const kinds = no instanceof Failed && this.connection.welcome.capabilities?.includes("failure");
       verb = { verb: "answered", ask, why, ...(kinds ? { failure: no.failure } : {}) };
     }
-    await this.say(verb);
+    try {
+      if (!ended.signal.aborted) await this.say(verb);
+    } catch (no) {
+      // A life that ends the reply as the turn goes to it refuses the turn.
+      if (!ended.signal.aborted) throw no;
+    } finally {
+      this.turns.delete(ask);
+    }
   }
 
   private pushed(frame: Frame): void {
     if (frame.frame === "ask" && frame.life === this.life) {
       if (this.asking) void this.asked(frame.ask, frame.request);
       else this.held.push([frame.ask, frame.request]);
+      return;
+    }
+    if (frame.frame === "unasked" && frame.life === this.life) {
+      this.held = this.held.filter(([ask]) => ask !== frame.ask);
+      this.turns.get(frame.ask)?.abort();
       return;
     }
     if (frame.frame !== "event" || frame.life !== this.life || frame.event.event !== "fact") return;

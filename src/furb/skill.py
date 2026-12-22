@@ -50,8 +50,9 @@ class Write(Protocol):
 
 
 type Asking = Callable[[Mapping[str, object], Write], object]
-"""The answer of a kit to a request of one of its models, with the actor, the chain, the messages and the settings:
-the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is awaitable."""
+"""The answer of a kit to a request of one of its models, with the `actor`, the `chain`, the `system` prompt, the
+`messages` and the `settings`, which hold the `session` of the chain and the `max_thinking_tokens` of the turn: the word
+of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is awaitable."""
 
 
 class Refused(Exception):
@@ -198,7 +199,7 @@ class Skill:
     self.running: dict[str, asyncio.Task[None]] = {}
     self.asking: Asking | None = None
     self.held: list[tuple[int, Mapping[str, object]]] = []
-    self.turns: set[asyncio.Task[None]] = set()
+    self.turns: dict[int, asyncio.Task[None]] = {}
     connection.pushed(self.pushed)
 
   @classmethod
@@ -265,16 +266,16 @@ class Skill:
   def asks(self, asking: Asking) -> None:
     """Each request of a model that the kit provides answered from now on with what `asking` gives for it, and its
     `write` tells the life what the model adds to its text and to its thought as it writes. An `asking` that raises
-    gives no turn, and a `Failed` says what the life does of it. A request that came before waits for it."""
+    gives no turn, and a `Failed` says what the life does of it. A request that came before waits for it. A life that
+    ends a reply before its turn cancels its `asking`, and takes no turn of it."""
     self.asking = asking
     held, self.held = self.held, []
     for ask, request in held:
       self.taken(ask, request, asking)
 
   def taken(self, ask: int, request: Mapping[str, object], asking: Asking) -> None:
-    task = asyncio.ensure_future(self.asked(ask, request, asking))
-    self.turns.add(task)
-    task.add_done_callback(self.turns.discard)
+    task = self.turns[ask] = asyncio.ensure_future(self.asked(ask, request, asking))
+    task.add_done_callback(lambda _: self.turns.pop(ask, None))
 
   async def asked(self, ask: int, request: Mapping[str, object], asking: Asking) -> None:
     async def write(text: str, thinking: str, bill: Bill | None = None) -> None:
@@ -336,6 +337,10 @@ class Skill:
           self.held.append((ask, request))
         else:
           self.taken(ask, request, self.asking)
+      case {"frame": "unasked", "life": self.life, "ask": int(ask)}:
+        self.held = [one for one in self.held if one[0] != ask]
+        if (turn := self.turns.get(ask)) is not None:
+          turn.cancel()
       case {"frame": "event", "life": self.life, "seq": int(seq), "event": {"event": "fact", "data": list(fact)}}:
         if (answer := self.answering.get(str(fact[0]))) is not None:
           task = self.running[str(fact[1])] = asyncio.ensure_future(self.answered(fact, answer))

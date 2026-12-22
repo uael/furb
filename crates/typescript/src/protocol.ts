@@ -648,6 +648,11 @@ export type Frame =
       request: unknown;
     }
   | {
+      frame: "unasked";
+      life: string;
+      ask: number;
+    }
+  | {
       frame: "served";
       life: string;
       skills: string[];
@@ -2058,4 +2063,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 89;
+export const PROTOCOL = 90;

@@ -243,7 +243,7 @@ pub struct Opening {
   #[cfg_attr(
     feature = "typescript",
     napi(
-      ts_type = "(request: { actor: string; chain: string; messages: unknown[]; settings: Record<string, unknown> }, write: (delta: { text?: string; thinking?: string }) => void) => Promise<unknown>"
+      ts_type = "(request: { actor: string; chain: string; system: string; messages: unknown[]; settings: Record<string, unknown> }, write: (delta: { text?: string; thinking?: string }) => void) => Promise<unknown>"
     )
   )]
   #[cfg_attr(feature = "python", pyo3(default))]

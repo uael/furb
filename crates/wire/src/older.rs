@@ -23,15 +23,16 @@ const WAITS: u32 = 66;
 const RESOLVED: u32 = 68;
 /// The version that added the standing `waits`, which said `runs`.
 const WAITING: u32 = 82;
+/// The version that added the frame `unasked`, which tells a peer that a request ended early.
+const UNASKED: u32 = 90;
 
 impl Frame {
   /// The frame as a peer of a version reads it, or none for a frame that the version did not have.
   #[must_use]
   pub fn told_to(mut self, version: u32) -> Option<Self> {
-    if matches!(self, Self::Granted { .. }) && version < GRANTED {
-      return None;
-    }
     match &mut self {
+      Self::Granted { .. } if version < GRANTED => return None,
+      Self::Unasked { .. } if version < UNASKED => return None,
       Self::Reply { answer: Answer::Page(page), .. } | Self::Thread { page, .. } => {
         page.told_to(version);
       }

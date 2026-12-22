@@ -16,6 +16,7 @@ import {
   leveled,
   ROOT,
   Session,
+  SYSTEM,
   saveFile,
 } from "../src/index.ts";
 
@@ -248,6 +249,7 @@ test("what a model writes streams into the session under its rung until its repl
       {
         actor: "claude-cli:sonnet/high",
         chain: engine.root,
+        system: SYSTEM,
         // The setup of the root as turns of the default actor whose words furb writes: the bare paragraph chain(), the
         // debug of the kits of the standing, whose user turn holds them, the read of the doctrine, the word and
         // the interface of each official kit that plays on each chain, then the stand and the cd, whose user turn
