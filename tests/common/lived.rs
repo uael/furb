@@ -126,6 +126,7 @@ impl Lived {
   }
 
   /// The end of a fresh life, and its folder, for a later life on what the store kept there.
+  #[must_use]
   pub(crate) fn end(mut self) -> Yard {
     self.yard.take().unwrap_or_else(|| panic!("a fresh life holds its yard"))
   }

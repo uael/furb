@@ -91,13 +91,17 @@ def seed(names, data):
     put("prompt", one, operator, x["id"], "None", note, "")
   # Each life word plays in a rung that the rung of the birth makes before it awaits any, so a life word that never
   # ends, or that a crash cut, holds no life word after it.
-  for c in data["chains"]:
+  # The numbers of these rungs are taken before the first plays, since its word makes rungs of its own at once, and a
+  # rung of a later chain whose number one of them took would never play.
+  lives, last = [c for c in data["chains"] if c.get("lives")], numbers["rung"]
+  put("rung", f"rung{last + len(lives) + 1}")
+  for n, c in enumerate(lives, last + 1):
     word = (
-      f"if not get(acting())[5]:\n for __part in [rung(__part) for __part in {c.get('lives', [])!r}]:\n"
+      f"if not get(acting())[5]:\n for __part in [rung(__part) for __part in {c['lives']!r}]:\n"
       "  try: await __part\n  except Exception as __raised: debug(t'{__raised!r}')\n"
       " del __part"
     )
-    c.get("lives") and put("rung", f"rung{numbers['rung'] + 1}", operator, c["id"], word, "", "")
+    entries.append((("rung", f"rung{n}", operator, c["id"], word, "", ""),))
   return entries + [(("wake", y["id"], operator),) for y in data["chains"] if y["id"] in asking and not y["paused"]]
 
 
@@ -244,7 +248,8 @@ def gathered(names, define, floor):
 
   # The word of each kit that the life enabled, as its definitions: an engine before the module of the
   # kits ran it in the module of the chain, and a later life moves it to the module of the kits.
-  enabled = [x[4] for c in {root, scope(root)} for x in transcript(c, "enable") if isinstance(x[4:5] and x[4], str)]
+  given = [x for c in {root, scope(root)} for x in transcript(c, "enable")]
+  enabled = [x[4] for x in given if isinstance(x[4:5] and x[4], str)]
   kits = {d for d in map(define, enabled) if d}
 
   values, lost, extended = {}, {}, {}
@@ -302,7 +307,8 @@ def gathered(names, define, floor):
   taken = dict(floor)
   for one in asked:
     taken[one[0]] = max(taken.get(one[0], 0), number(one[1]))
-  words = {y[2] for y in (standing()[4:5] or [()])[0]}
+  # A kit that a word loaded, as skill() loads one, stands in no standing: its fact enable gives its life word.
+  words = {y[2] for y in (standing()[4:5] or [()])[0]} | {x[5] for x in given if x[5:]}
   borne = sorted(
     (
       x
@@ -312,9 +318,10 @@ def gathered(names, define, floor):
     key=lambda r: (get(r)[0], number(r)),
   )
   acts = []
+  # The chain that the root jumped to holds each stand and clock that a birth made again, and the root itself none.
   for one in [
-    *[x[1] for x in transcript(root, "stand") if over(x[1])][-1:],
-    *[x[1] for x in transcript(root, "clock") if isinstance(peek(x[1]), float)][-1:],
+    *[x[1] for c in (root, scope(root)) for x in transcript(c, "stand") if over(x[1])][-1:],
+    *[x[1] for c in (root, scope(root)) for x in transcript(c, "clock") if isinstance(peek(x[1]), float)][-1:],
     *borne,
   ]:
     a = get(one)

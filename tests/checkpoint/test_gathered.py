@@ -62,7 +62,7 @@ async def test_taken_gives_the_highest_number_of_each_kind_that_an_act_of_a_chai
 async def test_chains_holds_each_chain_of_the_life_a_chain_at_rest_among_them_each_with_its_parent_its_label_its_source_whether_it_is_paused_its_turns_but_the_facts_made_what_define_gives_of_each_word_that_ran_on_it_as_one_string_for_each_word_that_defines_a_name_in_order_the_text_that_binds_each_plain_value_of_its_module_again_the_names_of_the_other_values_and_the_acts_that_it_cut_each_word_that_ran_on_it_among_them() -> (
   None
 ):
-  """chains holds each chain of the life, a chain at rest among them, each with its parent, its label, its source, whether it is paused, its turns but the facts made, what define gives of each word of the definitions of its last fact carried, then of each word that ran on it, as one string for each word that defines a name, in order, the text that binds each plain value of its module again, the names of the other values, the acts that it cut, each word that ran on it among them, and each life word of the standing whose rung, alone or after the word of its kit, stands in the lineage of an act whose ear still hears on it at the tip, an open act or a done act with a lasting ear, as lives."""
+  """chains holds each chain of the life, a chain at rest among them, each with its parent, its label, its source, whether it is paused, its turns but the facts made, what define gives of each word of the definitions of its last fact carried, then of each word that ran on it, as one string for each word that defines a name, in order, the text that binds each plain value of its module again, the names of the other values, the acts that it cut, each word that ran on it among them, and each life word of the standing, or of a kit that the life enabled, whose rung, alone or after the word of its kit, stands in the lineage of an act whose ear still hears on it at the tip, an open act or a done act with a lasting ear, as lives."""
   root, _ = await gather()
   # A verb with no words makes an act that makes an open prompt, as name_session makes the prompt of its chain.
   await engine.rung("with site.set(act('named', ROOT, None)):\n  named = prompt(str, 'Name?', to=OPERATOR)", on=root)
@@ -102,6 +102,12 @@ async def test_chains_holds_each_chain_of_the_life_a_chain_at_rest_among_them_ea
   [setup] = [a[1] for a in engine.transcript("chain1") if a[0] == "held"]
   engine.cancel(setup)
   await engine.rung("def two():\n  return 2\n\nheld()", on="chain1")
+  assert [x["lives"] for x in checkpoint.gathered(vars(engine), lambda word: word, {})["chains"]] == [["held()"]]
+  # A kit that a word loaded stands in no standing: its fact enable alone gives its life word.
+  _, _, root = born()
+  world_says("enable", root, "held", HELD_FILES["/w/held.py"], "held()")
+  await engine.rung(HELD_FILES["/w/held.py"], on=root)
+  await engine.rung("held()", on=root)
   assert [x["lives"] for x in checkpoint.gathered(vars(engine), lambda word: word, {})["chains"]] == [["held()"]]
 
 
@@ -163,6 +169,14 @@ async def test_acts_holds_the_last_stand_the_last_clock_each_prompt_and_each_com
   assert engine.cwd(on=root) == "/x/sub"
   went = engine.prompt(None, "Go on.", on=thread)
   assert engine.get(went)[3] == thread
+  # A root that jumped holds none of the stands that a birth made again, and the chain that it went on as holds them.
+  _, _, root = born()
+  await engine.jump(on=root)
+  for _ in (1, 2):
+    data = checkpoint.gathered(vars(engine), lambda word: word, {})
+    assert [x["value"] for x in data["acts"] if x["kind"] == "stand"] == [engine.standing()]
+    life(sown(), checkpoint.seed(vars(engine), data))
+    await settle()
 
 
 async def test_each_chain_and_each_act_of_the_data_names_who_made_it_as_by_the_maker_that_a_fact_carried_names_for_it_since_a_birth_made_it_again_else_the_maker_that_its_question_says() -> (

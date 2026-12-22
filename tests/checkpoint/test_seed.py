@@ -16,17 +16,18 @@ def chain(i: str, on: str, label: str, **fields: object) -> dict[str, object]:
   return {"id": i, "on": on, "label": label, "source": "", **held, **fields}
 
 
+ACTS = [
+  {"kind": "prompt", "id": "prompt1", "on": "chain3", "shape": "str", "message": "Wait.", "to": "", "held": ""},
+  {"kind": "stand", "id": "stand1", "on": "chain1", "value": STANDS},
+  {"kind": "bash", "id": "bash2", "on": "chain1", "words": ["echo one"], "value": SHELL},
+]
 DATA = {
   "taken": {"chain": 3, "bash": 2, "prompt": 1, "stand": 1},
   "chains": [
     chain("chain1", "", "root", definitions=["def f():\n  return SIZE"], values={"SIZE": "6", "shell": "Act('bash2')"}),
     chain("chain3", "chain1", "work", paused=True, lost=["gone"], cut=["rung9"]),
   ],
-  "acts": [
-    {"kind": "prompt", "id": "prompt1", "on": "chain3", "shape": "str", "message": "Wait.", "to": "", "held": ""},
-    {"kind": "stand", "id": "stand1", "on": "chain1", "value": STANDS},
-    {"kind": "bash", "id": "bash2", "on": "chain1", "words": ["echo one"], "value": SHELL},
-  ],
+  "acts": ACTS,
 }
 """The data of a checkpoint: the root and a chain under it that a prompt waits on, paused, the last standing, and a
 command that a value of the root names."""
@@ -492,6 +493,11 @@ async def test_a_birth_makes_again_each_life_word_whose_act_left_an_act_of_its_o
   await settle()
   inner = [a for a in engine.transcript("chain1") if a[0] == "inner" and not engine.over(a[1])]
   assert [engine.get(engine.get(a[2])[2])[4] for a in inner] == ["deep()"]
+  # The rungs that the word of one chain makes take no number of the rung of the next chain.
+  chains = [chain("chain1", "", "root", lives=["a = 1", "b = 2"]), chain("chain3", "chain1", "work", lives=["c = 3"])]
+  life(sown(), checkpoint.seed(vars(engine), {**DATA, "chains": chains, "acts": ACTS[1:]}))
+  await settle()
+  assert [engine.module(on).get(name) for on, name in (("chain1", "a"), ("chain1", "b"), ("chain3", "c"))] == [1, 2, 3]
 
 
 async def test_a_done_prompt_that_a_module_names_pauses_no_chain_at_a_birth_so_a_word_on_it_runs_with_no_wake() -> None:
