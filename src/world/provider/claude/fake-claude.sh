@@ -23,7 +23,9 @@
 # MAX_THINKING_TOKENS of each process beside it too, or unset. It writes the
 # CLAUDE_CODE_OAUTH_TOKEN and the CLAUDE_CONFIG_DIR of each process beside it too, in token.N and
 # configdir.N, or unset. When the file limited.TOKEN stands beside it, each turn of a process whose token is TOKEN gets
-# a result that says the usage limit ends in as many seconds as the file holds, and when the file signedout.TOKEN
+# a result that says the usage limit ends in as many seconds as the file holds, when the file told.TOKEN
+# stands beside it, each turn of such a process gets its lines before its answer, as the limits that the
+# real one tells, and when the file signedout.TOKEN
 # stands beside it, a result that says the account is signed out. When the file lost stands beside it, a process
 # that resumes a conversation says on the stderr that it holds no such conversation and ends with a failure before it
 # reads any input, as many times as the file holds, or once when it holds nothing. It lists the flag
@@ -113,6 +115,7 @@ n=0
 while IFS= read -r line; do
   printf '%s\n' "$line" >> "$here/in"
   if [ -f "$here/events" ]; then cat "$here/events"; fi
+  if [ -f "$here/told.$who" ]; then cat "$here/told.$who"; fi
   if [ -f "$here/limited.$who" ]; then
     echo "{\"type\":\"result\",\"is_error\":true,\"result\":\"Claude AI usage limit reached|$(( $(date +%s) + $(cat "$here/limited.$who") ))\"}"
     continue

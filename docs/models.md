@@ -191,11 +191,22 @@ A path is absolute or starts with `~`. furb never writes a token in a config, a 
 `claude setup-token` lives one year and never refreshes, so it cannot lose its sign in as a refreshed login can. The
 user runs `claude setup-token` once for each account, since it opens a browser and shows the token once.
 
-`switch` is `failover` or `spread`. With `failover`, which is the default, a new conversation takes the first account of
-the list that is not parked. With `spread`, it takes the account that a conversation took least recently.
+A new conversation takes the first account that is not parked, and then stays on it. `prefer` gives the accounts to try
+first under a folder, in order, and the longest folder that holds the project applies:
 
-A turn that meets a usage limit parks its account. The park lasts until the reset that the message gives, or for
-5 minutes when the message gives none. A turn whose sign in fails, or whose token cannot be read, parks its account until `/reload`. When
+```json
+{"prefer": {"~": ["perso"], "~/work": ["team", "pro"]}}
+```
+
+The other accounts follow as `switch` says. With `failover`, which is the default, they keep the order of the list. With
+`spread`, the account that used the least of its limits comes first, by the fullest window of its plan that has not reset.
+
+The command line tells the limits of its account at each request. furb keeps them in a file for each account, which each
+furb of the machine reads, so all of them park and order the accounts alike.
+
+A turn that meets a usage limit, or that Claude charges to usage credits beyond the plan, parks its account for each furb
+of the machine. The park lasts until the reset that Claude gives, or for 5 minutes when it gives none. A turn whose sign
+in fails, or whose token cannot be read, parks its account until `/reload`. When
 another account is free, the turn ends as a failure that passes, with the words `Switched account from a to b`. Then
 furb asks again, as the section on a failed call says. The retry runs as the other account, in a new conversation
 with the whole history. When every account is parked, the turn waits for the first reset. With one account or none,
@@ -250,6 +261,19 @@ hold, and for a server that did not answer.
 When a call to a model fails for a cause that passes, such as a lost connection or a provider that is too busy, furb
 asks again after a wait that doubles each time, up to ten attempts.
 A usage limit is no attempt. furb asks again at the reset that the limit names. A failed sign in of the claude command line, or of a kit that provides models, is no attempt too. furb asks again every minute, and a stand asks at once. So the user can sign in again outside furb, and the chain goes on with no pause.
+
+`fallbacks` in a config lists the actors that answer in place of one at its usage limit, of any provider, in order:
+
+```json
+{"fallbacks": ["claude-cli:opus/high", "codex:gpt-5"]}
+```
+
+A reply whose actor meets a usage limit asks at once the first actor of the list that is at no limit, and the chain is
+told. Each reply of the life that wants the limited actor then asks the fallback first, until the reset or `/reload`.
+A fallback that fails gives its place to the next one. When each actor is at its limit, the reply waits for the first
+reset. The accounts of the claude command line come first: a fallback answers once each of them is parked. A later config
+replaces the list of an earlier one, as with `automatic`. With no list, the reply waits as above.
+
 A pause of the chain holds the next call of a reply that waits, and the wake makes it. A call that runs returns.
 
 ## The doctrine

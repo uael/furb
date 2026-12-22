@@ -218,11 +218,16 @@ pub(super) fn ended(provider: &str, response: CompletionResponse) -> StreamFinal
 /// wait is no attempt. A call that a failed sign in refused is made again every minute until it
 /// succeeds or a stand asks it at once, since a sign in outside furb ends the failure.
 pub(super) fn answered(call: Answering) -> impl Stream<Item = Replied> {
-  let Answering { id, asked, backoff, tells, mut told, hold, again } = call;
+  let Answering { id, asked, backoff, tells, mut told, hold, again, after } = call;
   let came = async move {
-    let mut waits = Waits { id, backoff, tells, hold, attempt: 1, limited: false, signed: false };
+    // A call that begins with the wait of a limit follows its end, as a call made again does.
+    let limited = !after.is_zero();
+    let mut waits = Waits { id, backoff, tells, hold, attempt: 1, limited, signed: false };
     let got = match asked {
-      Ok((model, asked)) => waits.attempted(&model, &asked, again).await,
+      Ok((model, asked)) => {
+        time::sleep(after).await;
+        waits.attempted(&model, &asked, again).await
+      }
       Err(no) => Err(no),
     };
     let (got, dropped, account, subscription) = match got {
@@ -245,8 +250,8 @@ pub(super) fn answered(call: Answering) -> impl Stream<Item = Replied> {
 
 /// The work of the call of the model of a reply: the id of the reply, its model and what it asks,
 /// the backoff of its retries, the two ends of the channel through which it tells what the model
-/// writes, whether a pause holds the reply, and whether it asks again a call that waited for a
-/// retry.
+/// writes, whether a pause holds the reply, whether it asks again a call that waited for a retry,
+/// and how long it waits for the end of a usage limit before it asks.
 pub(super) struct Answering {
   pub(super) id: String,
   pub(super) asked: Result<(Model, Asked), CompletionError>,
@@ -255,6 +260,7 @@ pub(super) struct Answering {
   pub(super) told: mpsc::UnboundedReceiver<Replied>,
   pub(super) hold: holding::Receiver<bool>,
   pub(super) again: bool,
+  pub(super) after: Duration,
 }
 
 /// The waits of the call of the model of a reply between its attempts: the id of the reply, the
@@ -295,18 +301,18 @@ impl Waits {
         }
         Err(no) => no,
       };
-      let (retry, limit) = self.retry(no)?;
-      let wait = retry.wait;
-      let retried = Retried { id: self.id.clone(), retry, limit };
+      let retried = self.retry(no)?;
+      let wait = retried.retry.wait;
       self.tells.send(Replied::Retried(retried)).map_err(reply_gone)?;
       time::sleep(wait).await;
       released(&mut self.hold).await?;
     }
   }
 
-  /// The retry after a failed attempt, and whether the chain is told of its wait, which it is of
-  /// the first wait of a usage limit and of a failed sign in; or the failure, which ends the call.
-  fn retry(&mut self, no: CompletionError) -> Result<(Retry, bool), CompletionError> {
+  /// The retry after a failed attempt, whose chain is told of the first wait of a usage limit and
+  /// of a failed sign in; or the failure, which ends the call.
+  fn retry(&mut self, no: CompletionError) -> Result<Retried, CompletionError> {
+    let id = self.id.clone();
     let most = self.backoff.most;
     let now = ZonedDateTime::now();
     if let Some(Limit { until }) = limited(&no, SystemTime::now()) {
@@ -324,17 +330,20 @@ impl Waits {
         reset.map_or(String::new(), |at| at.strftime(" until %Y-%m-%d %H:%M (%Q)").to_string());
       let why = format!("usage limit{until}");
       let retry = Retry { attempt: self.attempt + 1, most, wait, why };
-      return Ok((retry, !mem::replace(&mut self.limited, true)));
+      let limit = !mem::replace(&mut self.limited, true);
+      return Ok(Retried { id, retry, limit, quota: true });
     }
     if let Some(Failed { failure: Some(Failure::SignedOut), .. }) = failed(&no) {
       let why = "signed out, sign in again".to_owned();
       let retry = Retry { attempt: self.attempt + 1, most, wait: SIGN_POLL, why };
-      return Ok((retry, !mem::replace(&mut self.signed, true)));
+      let limit = !mem::replace(&mut self.signed, true);
+      return Ok(Retried { id, retry, limit, quota: false });
     }
     let Some(why) = passing(&no).filter(|_| self.attempt < most) else { return Err(no) };
     self.attempt += 1;
     let wait = self.backoff.wait(self.attempt);
-    Ok((Retry { attempt: self.attempt, most, wait, why: why.to_string() }, false))
+    let retry = Retry { attempt: self.attempt, most, wait, why: why.to_string() };
+    Ok(Retried { id, retry, limit: false, quota: false })
   }
 }
 

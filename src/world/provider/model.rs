@@ -116,18 +116,23 @@ pub(crate) const KEY_CLASSES: &str = "classes";
 /// The key of a config whose list names the models of automatic work, the first first.
 pub(crate) const KEY_AUTOMATIC: &str = "automatic";
 
-/// What the configs say of the models: the class of each model that a config names, and the models
-/// of automatic work.
+/// The key of a config whose list names the actors that answer in place of one at its usage limit,
+/// the first first.
+pub(crate) const KEY_FALLBACKS: &str = "fallbacks";
+
+/// What the configs say of the models: the class of each model that a config names, the models of
+/// automatic work, and the actors that answer in place of one at its usage limit.
 #[derive(Default)]
 pub(super) struct Configured {
   classes: HashMap<String, Class>,
   automatic: Vec<String>,
+  pub(super) fallbacks: Vec<String>,
 }
 
 /// What the configs of the user, in the config directory, and of the project, in a directory, say
 /// of the models, in the order of [`crate::skill::configs`]: a later file gives a model another
-/// class over an earlier one, and its list of automatic work replaces the list of an earlier one. A
-/// word that names no class, and a name of the list that is no string, give nothing.
+/// class over an earlier one, and each of its two lists replaces the same list of an earlier one. A
+/// word that names no class, and a name of a list that is no string, give nothing.
 pub(super) fn configured(user: &Path, directory: &Path) -> Configured {
   let mut given = Configured::default();
   for file in skill::configs(user, directory) {
@@ -138,8 +143,15 @@ pub(super) fn configured(user: &Path, directory: &Path) -> Configured {
         given.classes.insert(name.clone(), class);
       }
     }
-    if let Some(list) = config.get(KEY_AUTOMATIC).and_then(Value::as_array) {
-      given.automatic = list.iter().filter_map(Value::as_str).map(str::to_owned).collect();
+    let list = |key: &str| {
+      let list = config.get(key).and_then(Value::as_array)?;
+      Some(list.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+    };
+    if let Some(names) = list(KEY_AUTOMATIC) {
+      given.automatic = names;
+    }
+    if let Some(names) = list(KEY_FALLBACKS) {
+      given.fallbacks = names;
     }
   }
   given

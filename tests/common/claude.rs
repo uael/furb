@@ -15,7 +15,7 @@ use std::{
 use rustix::process;
 
 use super::{Base, pause, program};
-use furb::world::claude::{Account, Claude, Switch};
+use furb::world::claude::{Account, Claude, Order, Switch};
 
 /// The fake command line, which the tests of the command line of furb run too.
 pub(crate) const FAKE: &str = include_str!("../../src/world/provider/claude/fake-claude.sh");
@@ -44,8 +44,13 @@ impl Yard {
 
   /// The fake as the command line that runs as these accounts.
   pub(crate) fn claude_as(&self, accounts: Vec<Account>, switch: Switch) -> Claude {
+    self.claude_in(Order { accounts, preferred: Vec::new(), switch })
+  }
+
+  /// The fake as the command line that runs as the accounts of this order.
+  pub(crate) fn claude_in(&self, order: Order) -> Claude {
     let stall = Some(Duration::from_millis(10_000));
-    Claude::with_accounts(Some(self.at.join("claude")), Vec::new(), accounts, switch, stall)
+    Claude::with_accounts(Some(self.at.join("claude")), Vec::new(), order, stall)
   }
 
   /// The token each process the fake was started with, in the order they started.

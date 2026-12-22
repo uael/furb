@@ -782,6 +782,9 @@ fn invalid_claude_accounts_are_refused_before_they_start_a_process() {
     json!({"accounts": [{"name": "a", "token_env": "X", "other": 1}]}),
     json!({"accounts": [one], "switch": "random"}),
     json!({"switch": "spread"}),
+    json!({"prefer": {"~": ["a"]}}),
+    json!({"accounts": [one], "prefer": {"~": ["b"]}}),
+    json!({"accounts": [one], "prefer": {"relative": ["a"]}}),
   ];
   let all: Vec<Value> =
     settings.iter().map(|one| json!({"providers": {"claude-cli": one}})).collect();
@@ -1357,6 +1360,32 @@ fn configured_claude_accounts_give_their_token_to_a_turn_and_to_a_search() {
   let at = run(test, commanded("accounts-search", &none, &accounts(&search), "search"), &[]);
   let said = fs::read_to_string(at.join("said")).expect("said");
   assert_eq!(said, json!("token=tok-a\n---\nwhat is rust").to_string());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_project_takes_first_the_accounts_that_the_longest_folder_that_holds_it_prefers() {
+  if let Some(at) = child() {
+    commands(&at);
+    return;
+  }
+  let fake = Fake::new("preferred-accounts");
+  let account = |name: &str| {
+    let token = fake.at.join(format!("{name}.token"));
+    fs::write(&token, format!("tok-{name}\n")).expect("the token");
+    json!({"name": name, "token_file": token})
+  };
+  let accounts = ["a", "b", "c"].map(account);
+  let at = commanded("accounts-preferred", &json!(true), &json!(true), "turn");
+  let mut prefer = serde_json::Map::new();
+  prefer.insert(at.display().to_string(), json!(["c"]));
+  prefer.insert("/".to_owned(), json!(["b"]));
+  prefer.insert(at.join("deeper").display().to_string(), json!(["a"]));
+  let claude = json!({"command": [fake.at.join("claude")], "accounts": accounts, "prefer": prefer});
+  let config = json!({"providers": {"claude-cli": claude}}).to_string();
+  fs::write(at.join(".furb/config.json"), config).expect("the config of the project");
+  run(here!(), at, &[]);
+  assert_eq!(fake.tokens(), ["tok-c"]);
 }
 
 /// A yard whose cache holds a copy of the providers of pi-ai, as an update writes it, of this

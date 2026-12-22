@@ -669,6 +669,7 @@ impl Conversation {
         due = time::Instant::now() + run.stall;
       }
       match event {
+        Event::Limits { rate_limit_info } => run.program.told(&rate_limit_info)?,
         Event::Stream { event } => reply.streamed(&event),
         Event::Assistant { message } => reply.said(&message),
         Event::Result(result) => return self.concluded(&result, reply, process),
@@ -681,13 +682,18 @@ impl Conversation {
     };
     let (no, missing) = exited(code, &mut process.tail, run.program, spoke).await;
     if missing {
-      if let Some(was) = outcome.unheard.take() {
-        (self.chain, self.asked) = (was.chain, was.asked);
-        self.said.truncate(was.said);
-      }
-      outcome.restored = Some(before);
+      self.unhear(outcome, before);
     }
     Err(no)
+  }
+
+  /// Puts the conversation back as it was before a turn that no program heard.
+  fn unhear(&mut self, outcome: &mut Outcome<'_>, before: bool) {
+    if let Some(was) = outcome.unheard.take() {
+      (self.chain, self.asked) = (was.chain, was.asked);
+      self.said.truncate(was.said);
+    }
+    outcome.restored = Some(before);
   }
 }
 

@@ -29,7 +29,7 @@ use crate::{
   drive::{on_reactor, pause},
   yard::Yard as Base,
 };
-use furb::world::claude::{Account, Claude, Completion, Source, Switch, refresh};
+use furb::world::claude::{Account, Claude, Completion, Order, Source, Switch, refresh};
 
 /// A message of the user.
 fn user(text: &str) -> Message {
@@ -103,13 +103,7 @@ fn a_command_prefix_reaches_each_process_of_a_conversation_once_before_its_flags
   let prefix = ["run", "two words", "--again"];
   let words = prefix.map(str::to_owned).to_vec();
   let stall = Some(Duration::from_millis(10_000));
-  let claude = Claude::with_accounts(
-    Some(yard.at.join("claude")),
-    words,
-    Vec::new(),
-    Switch::default(),
-    stall,
-  );
+  let claude = Claude::with_accounts(Some(yard.at.join("claude")), words, Order::default(), stall);
   let model = claude.completion_model("sonnet");
   let mut messages = vec![user("first")];
   let one = asked(&model, &messages, json!({"effort": "low", "session": "chain"})).unwrap();
@@ -152,8 +146,7 @@ fn a_prefix_that_found_no_claude_fails_as_a_missing_program_and_the_next_turn_be
   let claude = Claude::with_accounts(
     Some(prefix.clone()),
     Vec::new(),
-    Vec::new(),
-    Switch::default(),
+    Order::default(),
     Some(Duration::from_secs(10)),
   );
   let model = claude.completion_model("sonnet");
@@ -1200,17 +1193,83 @@ fn every_account_parked_waits_for_the_first_reset_as_the_command_line_says_it() 
   assert_eq!(yard.tokens(), ["tok-a", "tok-b"], "no process starts while every account waits");
 }
 
+/// The limits that claude tells at the start of a request: the share used of the week, and whether
+/// it charges the turn to usage credits. The week of a charged turn is refused until an hour from
+/// now.
+fn told(used: f64, charged: bool) -> String {
+  let end = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() + 3600;
+  let status = if charged { "rejected" } else { "allowed" };
+  let week = json!({"utilization": used, "resetsAt": end, "status": status});
+  let info = json!({
+    "status": "allowed", "isUsingOverage": charged, "unifiedWindows": {"seven_day": week}
+  });
+  json!({"type": "rate_limit_event", "rate_limit_info": info}).to_string() + "\n"
+}
+
 #[test]
-fn spread_gives_each_new_conversation_the_account_that_served_least_recently() {
+fn a_turn_charged_to_usage_credits_moves_to_the_next_account_until_the_window_resets() {
+  let yard = Yard::new("accounts-credits");
+  let claude = yard.claude_as(listed(&yard, &["a", "b"]), Switch::Failover);
+  let model = claude.completion_model("sonnet");
+  for name in ["a", "b"] {
+    fs::write(yard.at.join(format!("told.tok-{name}")), told(1.0, true)).unwrap();
+  }
+  let settings = json!({"session": "chain"});
+  let no = asked(&model, &[user("first")], settings.clone()).unwrap_err();
+  assert_eq!(switched(&no), "from a to b: its usage limit");
+  let no = asked(&model, &[user("first")], settings).unwrap_err();
+  let wait = reset(&no).duration_since(SystemTime::now()).map_or(0, |one| one.as_secs());
+  assert!((3500..=3600).contains(&wait), "the wait ends with the window that refused it: {wait}");
+}
+
+#[test]
+fn a_single_account_charged_to_usage_credits_goes_on() {
+  let yard = Yard::new("accounts-credits-single");
+  let model = yard.claude_as(listed(&yard, &["a"]), Switch::Failover).completion_model("sonnet");
+  fs::write(yard.at.join("told.tok-a"), told(1.0, true)).unwrap();
+  asked(&model, &[user("first")], json!({"session": "chain"})).unwrap();
+}
+
+#[test]
+fn a_limit_parks_its_account_for_each_other_command_line_of_the_machine() {
+  let yard = Yard::new("accounts-shared");
+  let accounts = listed(&yard, &["a", "b"]);
+  let model = |accounts| yard.claude_as(accounts, Switch::Failover).completion_model("sonnet");
+  let (one, other) = (model(accounts.clone()), model(accounts));
+  fs::write(yard.at.join("limited.tok-a"), "600").unwrap();
+  let no = asked(&one, &[user("first")], json!({"session": "one"})).unwrap_err();
+  assert_eq!(switched(&no), "from a to b: its usage limit");
+  let got = asked(&other, &[user("first")], json!({"session": "two"})).unwrap();
+  assert_eq!(got.raw["account"], json!("b"), "the other one starts no turn on the parked account");
+}
+
+#[test]
+fn spread_gives_a_new_conversation_the_account_that_used_the_least_of_its_limits() {
   let yard = Yard::new("accounts-spread");
   let claude = yard.claude_as(listed(&yard, &["a", "b"]), Switch::Spread);
   let model = claude.completion_model("sonnet");
+  fs::write(yard.at.join("told.tok-a"), told(0.8, false)).unwrap();
+  fs::write(yard.at.join("told.tok-b"), told(0.2, false)).unwrap();
   let one = asked(&model, &[user("x")], json!({"session": "s1"})).unwrap();
   asked(&model, &[user("x")], json!({"session": "s2"})).unwrap();
   asked(&model, &[user("x")], json!({"session": "s3"})).unwrap();
   let more = [user("x"), Message::Assistant { id: None, content: one.choice }, user("y")];
-  asked(&model, &more, json!({"session": "s1"})).unwrap();
-  assert_eq!(yard.tokens(), ["tok-a", "tok-b", "tok-a"], "a conversation stays on its account");
+  let again = asked(&model, &more, json!({"session": "s1"})).unwrap();
+  assert_eq!(yard.tokens(), ["tok-a", "tok-b", "tok-b"]);
+  assert_eq!(again.raw["account"], json!("a"), "a conversation stays on its account");
+}
+
+#[test]
+fn a_new_conversation_tries_the_preferred_accounts_first_and_then_the_others() {
+  let yard = Yard::new("accounts-preferred");
+  let accounts = listed(&yard, &["a", "b", "c"]);
+  let order = Order { accounts, preferred: vec![2, 1], switch: Switch::Failover };
+  let model = yard.claude_in(order).completion_model("sonnet");
+  for (parked, said) in [("c", "from c to b"), ("b", "from b to a")] {
+    fs::write(yard.at.join(format!("limited.tok-{parked}")), "600").unwrap();
+    let no = asked(&model, &[user("x")], json!({"session": parked})).unwrap_err();
+    assert_eq!(switched(&no), format!("{said}: its usage limit"));
+  }
 }
 
 #[test]
@@ -1262,7 +1321,12 @@ fn the_command_line_is_signed_in_when_any_of_its_accounts_is() {
   yard::program(&script, says);
   let claude = |names: &[&str]| {
     let accounts = listed(&yard, names);
-    Claude::with_accounts(Some(script.clone()), Vec::new(), accounts, Switch::Failover, None)
+    Claude::with_accounts(
+      Some(script.clone()),
+      Vec::new(),
+      Order { accounts, ..Order::default() },
+      None,
+    )
   };
   assert!(on_reactor(claude(&["a", "b"]).signed()));
   assert!(!on_reactor(claude(&["a"]).signed()));
@@ -1397,19 +1461,6 @@ fn a_missing_token_and_every_account_signed_out_are_failures_of_their_own_with_t
   );
 }
 
-#[test]
-fn spread_counts_no_account_when_a_switch_names_the_next_one() {
-  let yard = Yard::new("accounts-look");
-  let claude = yard.claude_as(listed(&yard, &["a", "b", "c"]), Switch::Spread);
-  let model = claude.completion_model("sonnet");
-  fs::write(yard.at.join("limited.tok-a"), "600").unwrap();
-  let settings = json!({"session": "chain"});
-  let no = asked(&model, &[user("first")], settings.clone()).unwrap_err();
-  assert_eq!(switched(&no), "from a to b: its usage limit");
-  asked(&model, &[user("first")], settings).unwrap();
-  assert_eq!(yard.tokens(), ["tok-a", "tok-b"], "the turn runs on the account that it named");
-}
-
 /// The variable that the command line of a test takes its token from.
 const VARIABLE: &str = "FURB_TEST_TOKEN";
 
@@ -1445,8 +1496,7 @@ fn an_account_gives_its_token_or_its_config_dir_and_takes_away_each_other_creden
     let claude = Claude::with_accounts(
       Some(keyed.clone()),
       Vec::new(),
-      accounts.into_iter().collect(),
-      Switch::Failover,
+      Order { accounts: accounts.into_iter().collect(), ..Order::default() },
       None,
     );
     asked(

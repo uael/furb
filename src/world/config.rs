@@ -21,7 +21,9 @@ use serde_json::{Map, Value, json};
 use super::{
   Catalog, catalog,
   disk::{self, Access},
-  provider::{KEY_AUTOMATIC, KEY_CLASSES, KEY_THINKING, THINKING, catalog::switched},
+  provider::{
+    KEY_AUTOMATIC, KEY_CLASSES, KEY_FALLBACKS, KEY_THINKING, THINKING, catalog::switched,
+  },
   scratch,
 };
 pub use furb_wire::{
@@ -67,8 +69,10 @@ pub const KEY_VOICE: &str = "voice";
 /// its start.
 pub const KEY_PROGRAM_STATUS: &str = "program_status";
 
-fn own() -> Vec<Named> {
-  let one = |name: &str, kind, default, description: &str| Named {
+/// A key of furb of one name, which a change that names no layer writes in the config of the
+/// project.
+fn one(name: &str, kind: Kind, default: Value, description: &str) -> Named {
+  Named {
     key: vec![name.to_owned()],
     property: Property {
       kind,
@@ -78,7 +82,10 @@ fn own() -> Vec<Named> {
       scope: Layer::Project,
     },
     skill: None,
-  };
+  }
+}
+
+fn own() -> Vec<Named> {
   let local = |mut named: Named| {
     named.property.scope = Layer::Local;
     named
@@ -91,6 +98,12 @@ fn own() -> Vec<Named> {
       "The most tokens of thought of a model in one turn, 0 turning the thought off.",
     ),
     one(KEY_AUTOMATIC, Kind::Array, json!([]), "The models of automatic work, the first first."),
+    one(
+      KEY_FALLBACKS,
+      Kind::Array,
+      json!([]),
+      "The actors that answer in place of one at its usage limit, the first first.",
+    ),
     one(
       scratch::KEY,
       Kind::Integer,

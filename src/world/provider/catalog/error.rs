@@ -46,8 +46,12 @@ pub enum Error {
   CommandNull,
   #[error("The claude-cli accounts need at least one account")]
   NoAccounts,
-  #[error("The claude-cli switch needs accounts")]
-  SwitchWithoutAccounts,
+  #[error("The claude-cli switch and prefer need accounts")]
+  OrderWithoutAccounts,
+  #[error("A folder of the claude-cli prefer must be absolute or start with ~: {0}")]
+  PreferFolder(String),
+  #[error("The claude-cli prefer names {0}, which no account of claude-cli is named")]
+  PreferUnknown(String),
   #[error("An account of claude-cli needs a name with no space: {0:?}")]
   AccountName(String),
   #[error("Two accounts of claude-cli are named {0}")]

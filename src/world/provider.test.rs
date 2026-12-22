@@ -52,6 +52,7 @@ use crate::{Act, Ear, Engine, Object, fact, skill::Places, verbs, world};
 use crate::testing::on_reactor;
 use crate::testing::{Yard, block_on, park, waker};
 use std::env;
+use std::fs;
 use std::process;
 use std::sync::mpsc;
 use tokio::task;
@@ -593,6 +594,87 @@ fn a_reply_whose_own_target_meets_a_usage_limit_asks_at_once_the_actor_that_its_
   let id = engine.prompt(Object::string("int"), with).expect("a prompt is made").id().to_owned();
   assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
   assert_eq!((limits.load(Ordering::SeqCst), others.load(Ordering::SeqCst)), (1, 1));
+}
+
+/// A life whose actor is the first of these models, each named with the words that its first calls
+/// fail with as the claude command line words them, and whose project falls back on these names.
+/// It gives the calls of each model, the retries that the host is told, and the project, which
+/// stands as long as the test holds it.
+fn falling(
+  name: &str,
+  models: &[(&str, &[&str])],
+  fallbacks: &Value,
+) -> (Engine, Vec<Arc<AtomicUsize>>, Told, Yard) {
+  let at = yard(name);
+  fs::create_dir_all(at.join(".furb")).expect("the folder of the configs");
+  let config = json!({"fallbacks": fallbacks}).to_string();
+  fs::write(at.join(".furb/config.json"), config).expect("the config is written");
+  let made = models.iter().map(|(name, reasons)| {
+    let (host, calls) = failing(reasons);
+    let model = Model::new(*name, 1000, MockCompletionModel::default());
+    (spoken(model.effort("high", json!({"thinking": 8192})).hosted(host)), calls)
+  });
+  let (models, calls) = made.unzip::<_, _, Vec<_>, Vec<_>>();
+  let (retries, told) = retried();
+  (lived(Provider::new(at.display().to_string(), models).retries(retries)), calls, told, at)
+}
+
+/// How many times each model was called.
+fn counts(calls: &[Arc<AtomicUsize>]) -> Vec<usize> {
+  calls.iter().map(|one| one.load(Ordering::SeqCst)).collect()
+}
+
+/// How many notes of the provider hold these words.
+fn notes(engine: &mut Engine, words: &str) -> usize {
+  said(engine).iter().filter(|(kind, _, note)| kind == "tell" && note.contains(words)).count()
+}
+
+#[test]
+fn an_actor_at_its_usage_limit_gives_each_reply_to_the_first_fallback_until_a_stand() {
+  let models: [(&str, &[&str]); 2] = [("m", &[LIMITED]), ("n", &[])];
+  // A name that no model has is passed over.
+  let (mut engine, calls, _, _at) = falling("fallen", &models, &json!(["ghost/high", "n"]));
+  let falls = "asks n/high, since m/high is at its usage limit";
+  let id = asked(&mut engine);
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!(counts(&calls), [1, 1]);
+  let id = asked(&mut engine);
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!(counts(&calls), [1, 2], "a later reply asks the fallback first");
+  assert_eq!(notes(&mut engine, falls), 1, "{:?}", said(&mut engine));
+  engine.stand(verbs::Stand { on: Some("chain1".to_owned()) }).expect("the life stands");
+  let id = asked(&mut engine);
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!(counts(&calls), [2, 2], "a stand forgets the limit");
+  assert_eq!(notes(&mut engine, "asks m/high again"), 1, "{:?}", said(&mut engine));
+}
+
+#[test]
+fn a_fallback_that_fails_gives_its_place_to_the_next_one() {
+  let models: [(&str, &[&str]); 3] = [("m", &[LIMITED]), ("n", &["boom"]), ("o", &[])];
+  let (mut engine, calls, told, _at) = falling("next", &models, &json!(["n/high", "o/high"]));
+  let id = asked(&mut engine);
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!(counts(&calls), [1, 1, 1]);
+  let last =
+    told.lock().expect("the retries told").last().map(|one| (one.2.wait, one.2.why.clone()));
+  let why = "n/high gave no answer, so o/high answers".to_owned();
+  assert_eq!(last, Some((Duration::ZERO, why)), "the host voids what the failed one wrote");
+}
+
+#[test]
+fn a_reply_whose_every_actor_is_at_its_limit_asks_the_one_that_resets_first() {
+  let soon = ZonedDateTime::now().timestamp().as_second() + 2;
+  let soon = format!("Claude AI usage limit reached|{soon}");
+  let models: [(&str, &[&str]); 2] = [("m", &[soon.as_str()]), ("n", &[LIMITED])];
+  let (mut engine, calls, told, _at) = falling("first", &models, &json!(["n/high"]));
+  let id = asked(&mut engine);
+  assert!(until(&mut engine, seven(id)), "{:?}", said(&mut engine));
+  assert_eq!(counts(&calls), [2, 1]);
+  assert_eq!(notes(&mut engine, "waits on m/high, whose usage limit resets first"), 1);
+  let last = told.lock().expect("the retries told").last().map(|one| one.2.clone()).unwrap();
+  assert_eq!(last.why, "n/high is at its usage limit, so m/high answers");
+  assert!(last.wait <= Duration::from_secs(3), "the host counts the wait of that one: {last:?}");
 }
 
 /// A moment in Paris.

@@ -2,7 +2,7 @@
 //! the types that serde reads. A field that the protocol gives is required here, so an event that
 //! lacks it fails the turn. A kind of event, of block or of delta that this does not read is
 //! `Other`, and it is ignored. The reply of a turn is made of these events as they come.
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use rig_core::{
   completion::{CompletionResponse, FinishReason, Usage},
@@ -36,6 +36,9 @@ pub(super) enum Event {
   },
   /// The answer of a control request, which the probe of the models sends.
   ControlResponse { response: Control },
+  /// The limits of the account of the turn.
+  #[serde(rename = "rate_limit_event")]
+  Limits { rate_limit_info: Told },
   #[serde(other)]
   Other,
 }
@@ -63,6 +66,44 @@ pub(super) enum Control {
   Error {
     request_id: String,
   },
+  #[serde(other)]
+  Other,
+}
+
+/// What claude tells of the limits of the account of a turn, at the start of each request and
+/// whenever they change. Each field may be missing, since a limit that claude cannot read must
+/// not fail the turn.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub(super) struct Told {
+  pub(super) status: Status,
+  /// The second of Unix time when the limit that refused the turn resets.
+  pub(super) resets_at: Option<u64>,
+  /// Whether claude charges the turn to usage credits beyond the plan.
+  pub(super) is_using_overage: bool,
+  /// Each window of the plan by its name, as `five_hour` or `seven_day`.
+  pub(super) unified_windows: BTreeMap<String, Unified>,
+}
+
+/// One window of the plan of an account, as claude tells it.
+#[derive(Default, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub(super) struct Unified {
+  /// The share used: 1 is the whole window, and claude can go past it.
+  pub(super) utilization: f64,
+  /// The second of Unix time when the window resets.
+  pub(super) resets_at: Option<u64>,
+  pub(super) status: Status,
+}
+
+/// Whether a limit lets a turn run.
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum Status {
+  Allowed,
+  AllowedWarning,
+  Rejected,
+  #[default]
   #[serde(other)]
   Other,
 }

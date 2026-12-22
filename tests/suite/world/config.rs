@@ -106,6 +106,7 @@ fn the_keys_of_furb_come_first_with_their_defaults_and_each_object_with_its_name
     vec![
       ("max_thinking_tokens".to_owned(), json!(2), Some(Layer::Project)),
       ("automatic".to_owned(), json!([]), None),
+      ("fallbacks".to_owned(), json!([]), None),
       ("scratch_days".to_owned(), json!(7), None),
       ("classes".to_owned(), json!({}), None),
       ("voice".to_owned(), json!({"language": "auto", "task": "translate"}), None),

@@ -41,7 +41,7 @@ mod locate;
 mod process;
 mod protocol;
 use accounts::Accounts;
-pub use accounts::{Account, Source, Switch, Token};
+pub use accounts::{Account, Order, Source, Switch, Token};
 use conversation::{Conversation, Run};
 use discover::Found;
 pub use discover::refresh;
@@ -50,6 +50,7 @@ use keeper::Kept;
 use locate::PROGRAM;
 pub(super) use locate::located;
 use process::Spend;
+use protocol::Told;
 use std::path;
 use std::process as std_process;
 
@@ -227,24 +228,21 @@ impl Claude {
   /// words: each reaches the program as it stands, with its spaces, once, for a turn and for a
   /// search alike. The stall is the one of [`Claude::with`].
   pub(super) fn with_command(bin: PathBuf, args: Vec<String>, stall: Option<Duration>) -> Self {
-    Self::with_accounts(Some(bin), args, Vec::new(), Switch::default(), stall)
+    Self::with_accounts(Some(bin), args, Order::default(), stall)
   }
 
-  /// The command line that runs as these accounts, in the order of the list. The program and the
-  /// stall are those of [`Claude::with`], and the words come before each flag as
-  /// [`Claude::with_command`] says. A turn that meets a usage limit or a failed sign in parks its
-  /// account and ends as a failure that passes, so the turn that asks again runs as another
-  /// account: a limit parks an account until its reset, and a failed sign in until a new command
-  /// line stands, as after a reload. With one account or none, nothing is parked.
-  #[expect(
-    clippy::too_many_arguments,
-    reason = "the command line takes its program, its words, its accounts, the policy that switches them and its stall, each that a config gives apart"
-  )]
+  /// The command line that runs as the accounts of an order, which a new conversation tries in
+  /// that order. The program and the stall are those of [`Claude::with`], and the words come before
+  /// each flag as [`Claude::with_command`] says. A turn that meets a usage limit, that claude
+  /// charges to usage credits or whose sign in fails parks its account and ends as a failure that
+  /// passes, so the turn that asks again runs as another account: a limit or a charge parks an
+  /// account for every command line of the machine until its reset, and a failed sign in parks it
+  /// for this one until a new command line stands, as after a reload. With one account or none,
+  /// nothing is parked.
   pub fn with_accounts(
     bin: Option<PathBuf>,
     args: Vec<String>,
-    accounts: Vec<Account>,
-    switch: Switch,
+    order: Order,
     stall: Option<Duration>,
   ) -> Self {
     let bin = bin.or_else(located).unwrap_or_else(|| PROGRAM.into());
@@ -252,7 +250,7 @@ impl Claude {
       let seconds = env::var("FURB_CLAUDE_STALL").ok().and_then(|one| one.parse::<f64>().ok());
       seconds.and_then(|one| Duration::try_from_secs_f64(one).ok()).unwrap_or(STALL)
     });
-    let accounts = Arc::new(Accounts::new(accounts, switch, conversation::folder().join("config")));
+    let accounts = Arc::new(Accounts::new(order, &conversation::folder()));
     let kept: Option<Arc<Path>> = keeper::folder(&bin, &args).map(Arc::from);
     let (keeper, asked) = mpsc::unbounded_channel();
     let keeper = runtime()
@@ -355,11 +353,7 @@ pub(super) struct Program {
 impl Program {
   #[cfg(all(test, unix))]
   pub(super) fn new(bin: PathBuf, args: Vec<String>) -> Self {
-    Self::with(
-      bin,
-      args,
-      Arc::new(Accounts::new(Vec::new(), Switch::default(), conversation::folder().join("config"))),
-    )
+    Self::with(bin, args, Arc::new(Accounts::new(Order::default(), &conversation::folder())))
   }
 
   fn with(bin: PathBuf, args: Vec<String>, accounts: Arc<Accounts>) -> Self {
@@ -369,6 +363,16 @@ impl Program {
   /// The same program, whose commands all run as this account.
   fn under(&self, at: usize) -> Self {
     Self { pin: Some(at), ..self.clone() }
+  }
+
+  /// Keep what claude told of the limits of the account of this program. It fails as a usage limit
+  /// when the account parks and another one may take the turn in its place.
+  fn told(&self, told: &Told) -> Result<(), CompletionError> {
+    let Some(at) = self.pin else { return Ok(()) };
+    match self.accounts.told(at, told, SystemTime::now()) {
+      Some(end) if self.accounts.switchable() => Err(refused(Error::Limit { until: Some(end) })),
+      _ => Ok(()),
+    }
   }
 
   /// A command that holds the program and its words, and the credential of its account. It fails
@@ -575,7 +579,7 @@ impl Claude {
       _ => return no,
     };
     accounts.park(at, until);
-    match (accounts.peek(now), accounts.earliest(now)) {
+    match (accounts.pick(now), accounts.earliest(now)) {
       (Some(next), _) => refused(Error::Switched(format!(
         "from {} to {}: {reason}",
         accounts.name(at),

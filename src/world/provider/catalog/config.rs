@@ -3,7 +3,7 @@
 use std::{
   collections::HashMap,
   env, fs, io,
-  path::{Path, PathBuf},
+  path::{self, Path, PathBuf},
 };
 
 use indexmap::IndexMap;
@@ -38,6 +38,8 @@ struct ClaudeConfig {
   command: Option<CommandPrefix>,
   accounts: Option<Vec<AccountConfig>>,
   switch: Option<claude::Switch>,
+  /// The names of the accounts that a new conversation tries first under each folder.
+  prefer: Option<IndexMap<String, Vec<String>>>,
 }
 
 /// An account of the claude command line, which names exactly one place for its credential.
@@ -87,15 +89,18 @@ impl AccountConfig {
   }
 }
 
-/// The accounts of the claude command line and the policy that moves among them.
+/// The accounts of the claude command line, and the order in which a new conversation of the
+/// project in `directory` tries them.
 fn account_list(
   accounts: Option<Vec<AccountConfig>>,
   switch: Option<claude::Switch>,
-) -> Result<(Vec<claude::Account>, claude::Switch), Error> {
+  prefer: Option<IndexMap<String, Vec<String>>>,
+  directory: &Path,
+) -> Result<claude::Order, Error> {
   let Some(list) = accounts else {
-    return match switch {
-      Some(_) => Err(Error::SwitchWithoutAccounts),
-      None => Ok((Vec::new(), claude::Switch::default())),
+    return match (switch, prefer) {
+      (None, None) => Ok(claude::Order::default()),
+      _ => Err(Error::OrderWithoutAccounts),
     };
   };
   if list.is_empty() {
@@ -109,7 +114,37 @@ fn account_list(
     }
     made.push(account);
   }
-  Ok((made, switch.unwrap_or_default()))
+  let preferred = preferred(&made, prefer.unwrap_or_default(), directory)?;
+  Ok(claude::Order { accounts: made, preferred, switch: switch.unwrap_or_default() })
+}
+
+/// The places of the accounts that `prefer` gives the longest of its folders that holds
+/// `directory`, in their order. Each folder is absolute or starts with `~`, and each name is the
+/// name of an account.
+fn preferred(
+  accounts: &[claude::Account],
+  prefer: IndexMap<String, Vec<String>>,
+  directory: &Path,
+) -> Result<Vec<usize>, Error> {
+  // Only an empty path has no absolute form, and it lies under no folder.
+  let here = path::absolute(directory).unwrap_or_else(|_| directory.to_path_buf());
+  let mut best: Option<(usize, Vec<usize>)> = None;
+  for (folder, names) in prefer {
+    let Ok(full) = absolute(&folder, &folder) else { return Err(Error::PreferFolder(folder)) };
+    let mut places = Vec::new();
+    for name in names {
+      let at =
+        accounts.iter().position(|one| one.name == name).ok_or(Error::PreferUnknown(name))?;
+      if !places.contains(&at) {
+        places.push(at);
+      }
+    }
+    let depth = full.components().count();
+    if here.starts_with(&full) && best.as_ref().is_none_or(|(held, _)| depth > *held) {
+      best = Some((depth, places));
+    }
+  }
+  Ok(best.map(|(_, places)| places).unwrap_or_default())
 }
 
 /// A path of an account, with a leading `~` taken for the home of the user.
@@ -415,7 +450,7 @@ impl Catalog {
     signed(&mut entries, config, &defaults);
     for (name, form) in entries {
       valid_name(&name)?;
-      self.apply(name, form, config, &defaults).await?;
+      self.apply(name, form, directory, config, &defaults).await?;
     }
     // A config whose skills do not read turns on no kit, and the life tells its root why.
     let user = config.map_or_else(|| places.clone(), |one| skill::Places::under(one.to_path_buf()));
@@ -427,12 +462,13 @@ impl Catalog {
 
   #[expect(
     clippy::too_many_arguments,
-    reason = "an entry of the providers takes its name and its form, beside the config and the listings that each entry shares"
+    reason = "an entry of the providers takes its name and its form, beside the project, the config and the listings that each entry shares"
   )]
   async fn apply(
     &mut self,
     name: String,
     form: Value,
+    directory: &Path,
     config: Option<&Path>,
     defaults: &IndexMap<String, Listed>,
   ) -> Result<(), Error> {
@@ -452,7 +488,7 @@ impl Catalog {
       return if built_in { Ok(()) } else { Err(Error::Builtin(name)) };
     }
     if name == claude::CLAUDE {
-      return self.set_claude(form).await;
+      return self.set_claude(form, directory).await;
     }
     self.set_custom(&name, form, defaults)
   }
@@ -486,9 +522,11 @@ impl Catalog {
     self.providers.push(Entry { name, env: Vec::new(), enabled: true });
   }
 
-  async fn set_claude(&mut self, form: Value) -> Result<(), Error> {
+  async fn set_claude(&mut self, form: Value, directory: &Path) -> Result<(), Error> {
     let settings: ClaudeConfig = parse(claude::CLAUDE, form)?;
-    if settings.command.is_none() && settings.accounts.is_none() && settings.switch.is_none() {
+    let none =
+      settings.accounts.is_none() && settings.switch.is_none() && settings.prefer.is_none();
+    if settings.command.is_none() && none {
       return Ok(());
     }
     let (bin, args) = match settings.command {
@@ -498,8 +536,8 @@ impl Catalog {
       }
       None => (None, Vec::new()),
     };
-    let (accounts, switch) = account_list(settings.accounts, settings.switch)?;
-    let command = claude::Claude::with_accounts(bin, args, accounts, switch, None);
+    let order = account_list(settings.accounts, settings.switch, settings.prefer, directory)?;
+    let command = claude::Claude::with_accounts(bin, args, order, None);
     let at = self.first_of(claude::CLAUDE).unwrap_or(0);
     self.drop_models(claude::CLAUDE);
     self

@@ -46,7 +46,7 @@ use serde_json::Value;
 
 use self::search::Searches;
 pub(crate) use self::{
-  model::{KEY_AUTOMATIC, KEY_CLASSES},
+  model::{KEY_AUTOMATIC, KEY_CLASSES, KEY_FALLBACKS},
   thinking::{KEY_THINKING, THINKING},
 };
 use super::{interrupted, kits::Asks};
@@ -449,6 +449,11 @@ impl Provider {
   /// and asks its model again at once, on the models that stand then: so a change of the command
   /// line or of its account, or the operator who asks to retry now, ends a wait at once.
   ///
+  /// A reply whose actor meets a usage limit asks at once the first actor of the list `fallbacks`
+  /// of the configs that is at no limit, and tells its chain. Each later reply of that actor asks
+  /// the fallback first, until the reset of the limit or a stand. A fallback that fails gives its
+  /// place to the next one, and when none is left the reply waits for the first reset among them.
+  ///
   /// A pause over the chain of a reply holds the next call of its model: the call that waits for a
   /// retry, or that a stand asks again, is made at the wake, and not at the end of its wait. A call
   /// that runs returns.
@@ -471,7 +476,11 @@ impl Provider {
           Next::Worked(Replied::Wrote(wrote)) => hearer.wrote(&mut co, wrote).await,
           Next::Worked(Replied::Billed(id, bill)) => hearer.billed(&id, bill),
           Next::Worked(Replied::Retried(retried)) => hearer.retried(&mut co, retried).await?,
-          Next::Worked(Replied::Came(came)) => hearer.came(&mut co, came).await,
+          Next::Worked(Replied::Came(came)) => {
+            if let Some(came) = hearer.passed(&mut co, came).await? {
+              hearer.came(&mut co, came).await;
+            }
+          }
           Next::Worked(Replied::Searched { id, got }) => searched(&mut co, &id, got),
           Next::Worked(Replied::Woken { chain }) => hearer.woke(&mut co, &chain).await,
         }
