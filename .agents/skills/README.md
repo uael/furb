@@ -25,9 +25,11 @@ Each folder holds these parts:
 - `<name>.pyi`, the contract: the laws of the kit, one sentence on each line.
 -  `test/`, the suite, with one test for each sentence of the contract. `uv run pytest -q .agents/skills/<name> --no-cov`
   runs it.
+- `process.py`, the World part of `web` and of `mcp`: the process that reaches the network and the servers. The tests of
+  the one of `web` stand in `test/outside/`. The other kits reach the disk through the ears of the crate, in
+  `src/world/`.
 
-The parts of a kit that reach the disk or the network are ears of the crate, in `src/world/`.
-
-The folder of [`compaction`](compaction) is a copy of its repository,
-[uael/furb-compaction](https://github.com/uael/furb-compaction), at the commit that [`pins.toml`](pins.toml) names. To
-change that kit, change its repository, name the new commit in `pins.toml`, and run `cargo xtask pins --fetch`.
+The folder of each kit that [`pins.toml`](pins.toml) names is a copy of a repository of its own, at the commit that the
+file gives: [uael/furb-compaction](https://github.com/uael/furb-compaction) and
+[uael/furb-web](https://github.com/uael/furb-web). To change such a kit, change its repository, name the new commit in
+`pins.toml`, and run `cargo xtask pins --fetch`.

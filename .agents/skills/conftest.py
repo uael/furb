@@ -22,6 +22,7 @@ from conftest import (  # noqa: F401
   STANDS,
   Sand,
   World,
+  cached,
   engine_of,
   life,
   of,

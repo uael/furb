@@ -18,7 +18,8 @@ from furb import engine
 from furb.engine import Refused, Text
 from furb_monty import _monty
 
-ROOT = Path(__file__).resolve().parents[2]
+PROCESS = Path(__file__).resolve().parents[2] / "process.py"
+"""PROCESS is the World part of the kit, whose folder holds this suite."""
 OFF = ("catchup", "memory", "skills", "compaction", "naming", "mcp")
 """OFF is each official kit that the life of a test turns off, so it runs the kit web alone."""
 
@@ -92,8 +93,10 @@ def served() -> Iterator[str]:
 @pytest.fixture
 async def root(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[str]:
   """The root of a life on the ears of the crate, with the kit web alone, whose ears let go at the end of the test."""
-  # The kit runs as on a fresh install: on uv, from the header of its module, and on no Python that the door names.
+  # The kit runs as on a fresh install: on uv, from the header of its module, on no Python that the door names, and with
+  # no furb of a checkout, which PYTHONPATH can name and which needs an extension that uv does not install.
   monkeypatch.delenv("FURB_PYTHON", raising=False)
+  monkeypatch.delenv("PYTHONPATH", raising=False)
   config, project = tmp_path / "config", tmp_path / "project"
   config.mkdir()
   project.mkdir()
@@ -151,7 +154,7 @@ async def test_a_page_that_is_none_or_larger_than_the_bound_is_refused_with_why(
 
 def loaded() -> object:
   """The process of the kit web as a module, read from its file."""
-  spec = importlib.util.spec_from_file_location("web_process", ROOT / ".agents" / "skills" / "web" / "process.py")
+  spec = importlib.util.spec_from_file_location("web_process", PROCESS)
   assert spec is not None
   assert spec.loader is not None
   module = importlib.util.module_from_spec(spec)

@@ -242,6 +242,7 @@ and one test for each sentence.
 | `tests/test_<name>.py` | The tests of one definition of the contract, one test for each sentence. |
 | `tests/test_hygiene.py` | The hygiene laws. |
 | `tests/outside/` | The tests of the World, the Kernel, the door, and the switch, which stand outside the hygiene laws. |
+| `.agents/skills/<name>/test/` | The suite of a kit, one test for each sentence of its contract, and in `outside/` the tests of its process, which stand outside the hygiene laws. |
 | `.agents/skills/conftest.py` | The hooks of the harness for the suite of each kit, and the helpers that only those suites need. |
 
 ## The gates

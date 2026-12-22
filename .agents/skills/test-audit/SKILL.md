@@ -18,7 +18,8 @@ read [CAMPAIGN.md](CAMPAIGN.md) before you start one. The aim is confidence, not
   alone. When its assertions do not prove its sentence, repair them. When the sentence is wrong, the owner decides, and
   the sentence and its test change together.
 - `tests/outside/` proves the World, the Kernel, the door to python, the switch of the package, the harness, the
-  examples and the life as a program. The hygiene laws do not hold these tests, so this gate holds them.
+  examples and the life as a program, and `test/outside/` of a kit proves its process. The hygiene laws do not hold
+  these tests, so this gate holds them.
 
 Each contract has one primary test at its strongest boundary. The contract suite proves a sentence once, on both
 engines. A test of a door proves what the door carries that no sentence says, a test of the crate what the crate adds

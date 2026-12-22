@@ -35,3 +35,18 @@ commit = "9e63c9b2cb19f5e12e9ea8bcdd18fc2e6fe20e97"
 "test/test_share.py" = "3ccc3ddee80809901807e78d37ab019a398e58898642d3feca2ad9d861a831dd"
 "test/test_supersede.py" = "06bcd8f8d0213f2cb1c407ca7addaf9a45c62db1e5ebf14b5500ebd6bb706834"
 "test/test_together.py" = "cd13d2ff6900b9a7d9dc566277555c071c942124600631a2d2cccadd9abf1ce0"
+
+[web]
+source = "https://github.com/uael/furb-web"
+commit = "73c981a31c3da3533310e4942ce2046f181abfb4"
+
+[web.files]
+"furb.toml" = "0e8d72e408264d9ac884e4a0c31c087558b4e2628e0562df70c98eeebdc0bebb"
+"process.py" = "9dc77d029ea166f94e146a004447312c37b3ff1e7d59d968136062d937911b6b"
+"test/outside/test_web.py" = "112f7376e456aba7da27550e4eaa3614dcb5c7f11fedb87b94383986cb5135ae"
+"test/test_text_act.py" = "049e71f82f02eead5c503445389dde488d074f3f399ca4cfb3f5fff1954c84ec"
+"test/test_web.py" = "4f1ef345ff187a9805ef248059fee02354a33e7a8b2be79347c2ac751b7695a6"
+"test/test_web_fetch.py" = "89da3e643efefedf3e57a8cde7d2ee0cc46411c2fb416fc892ea2107769a5ff4"
+"test/test_web_search.py" = "ff522db8d70d0f9e995e04c7d64c69f6e0ce79ee161b068182ed20379381f6a7"
+"web.py" = "ee27cd0baa35c2ebe695e93684776d2411bd078c73f5746d13e376be71abc926"
+"web.pyi" = "473e897f0db67810f553e9da9e5f0ac7c2c87b9e729556ea1135c1b8dc5071b0"
