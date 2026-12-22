@@ -20,6 +20,8 @@ use furb_wire::{
 
 use crate::world::{CONSOLE, catalog::leveled};
 
+use super::texts::Shares;
+
 /// The questions that the engine asks on the way to what an act does, which no person follows: each
 /// is answered for the act that asked it, which shows what it came to. A record of an earlier build
 /// holds the questions of the kind gate.
@@ -96,6 +98,10 @@ struct Reply {
 #[derive(Default, Serialize, Deserialize)]
 pub struct Fold {
   acts: HashMap<Name, Act>,
+  /// The long values of the acts, which an act shares from the first event that tells it. An image
+  /// holds none, so the first fact that the fold hears makes them from its acts.
+  #[serde(skip)]
+  shares: Option<Shares>,
   /// How many facts the fold heard that take a place in time, which is the place of the fact that
   /// it hears.
   clock: u64,
@@ -234,7 +240,7 @@ impl Fold {
       maker,
       on,
       chain,
-      words: rest.get(1..).unwrap_or_default().to_vec(),
+      words: rest.get(1..).unwrap_or_default().to_vec().into(),
       phase: Phase::Asked,
       operator: false,
       pause: born.filter(|_| followed),
@@ -267,7 +273,7 @@ impl Fold {
           .get_mut(rung.as_str())
           .filter(|act| act.kind == Kind::Rung && act.word.is_none())
         {
-          act.word = Some(text(2));
+          act.word = Some(text(2).into());
           self.moved.push(Arc::clone(&act.id));
         }
         self.runs.insert(id.to_string(), rung);
@@ -405,7 +411,7 @@ impl Fold {
         if let Some((act, word)) =
           self.acts.get_mut(about).filter(|act| act.kind == Kind::Rung).zip(word)
         {
-          act.word = Some(word.to_owned());
+          act.word = Some(word.to_owned().into());
           self.moved.push(Arc::clone(&act.id));
         }
       }
@@ -568,7 +574,7 @@ impl Fold {
       held.remote.remove(&began);
     }
     if let Some(act) = self.acts.get_mut(about) {
-      act.phase = Phase::Done(value);
+      act.phase = Phase::Done(value.into());
       act.ended.get_or_insert(self.clock);
       self.moved.push(Arc::clone(&act.id));
     }
@@ -611,6 +617,12 @@ impl Fold {
     let mut seen = HashSet::new();
     moved.retain(|id| seen.insert(Arc::clone(id)));
     let mut chains: Vec<Name> = Vec::new();
+    let shares = self.shares.get_or_insert_with(|| Shares::of(self.acts.values_mut()));
+    for id in &moved {
+      if let Some(act) = self.acts.get_mut(id) {
+        shares.share(act);
+      }
+    }
     for id in &moved {
       let Some(act) = self.acts.get(id) else { continue };
       chains.push(Arc::clone(&act.chain));

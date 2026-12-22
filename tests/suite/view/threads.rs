@@ -195,7 +195,8 @@ fn each_worker_nests_under_the_thread_that_made_it_and_takes_the_label_of_its_ch
   ];
   assert_eq!(agents, labels);
   // The record names no session, so the first thread of the operator keeps its first line.
-  let message = acts.iter().find(|act| *act.id == *"prompt1").and_then(|act| act.words[1].as_str());
+  let message =
+    acts.iter().find(|act| *act.id == *"prompt1").and_then(|act| act.words.get(1)?.as_str());
   assert_eq!(message.and_then(|one| one.lines().next()), Some(got[0].2.as_str()));
 }
 

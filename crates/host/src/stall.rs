@@ -141,7 +141,7 @@ impl Quiet {
       return;
     }
     let done = matches!(act.phase, Phase::Done(_));
-    if let (Kind::Other(kind), Phase::Done(Value::String(to))) = (&act.kind, &act.phase)
+    if let (Kind::Other(kind), Some(Value::String(to))) = (&act.kind, act.value())
       && kind == "jump"
     {
       self.jumped(&act.chain, to);

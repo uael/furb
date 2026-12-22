@@ -578,8 +578,8 @@ impl<'a> Reader<'a> {
 
   /// The folder of a chain: where the last cd of the chain came to.
   fn folder(self, chain: &str) -> Option<String> {
-    let came = |act: &Act| match (&act.kind, &act.phase) {
-      (Kind::Other(kind), Phase::Done(Value::String(path))) if kind == "cd" => Some(path.clone()),
+    let came = |act: &Act| match (&act.kind, act.value()) {
+      (Kind::Other(kind), Some(Value::String(path))) if kind == "cd" => Some(path.clone()),
       _ => None,
     };
     self.held.on_chain(chain).filter_map(came).last()

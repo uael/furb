@@ -335,7 +335,7 @@ fn a_checkpoint_makes_each_act_that_it_carries_and_ends_each_act_that_it_ends() 
   let (went, more) = (of("prompt1"), of("prompt2"));
   assert_eq!((went.by.as_ref(), went.value()), ("operator", Some(&json!("went"))));
   assert_eq!((more.by.as_ref(), more.chain.as_ref(), more.done()), ("journal", "chain1", false));
-  assert_eq!(more.words, [json!("None"), json!("more"), json!("")]);
+  assert_eq!(more.words.iter().collect::<Vec<_>>(), [&json!("None"), &json!("more"), &json!("")]);
   assert!(
     moved.iter().all(|act| *act.id != *"chain1" || *act.by == *"operator"),
     "it makes no act it holds"
@@ -448,4 +448,19 @@ fn a_checkpoint_ends_each_act_that_it_does_not_carry_so_no_view_holds_it_open() 
 #[test]
 fn the_wire_names_the_operator_as_the_engine_does() {
   assert_eq!(furb_wire::OPERATOR, engine::OPERATOR);
+}
+
+#[test]
+fn two_long_values_with_their_fields_in_another_order_each_keep_their_own() {
+  // The acts share each long value that is the same, and a window shows its fields in their order.
+  let long = "z".repeat(100);
+  let mut fold = Fold::default();
+  fold.recorded(&json!(["chain", "chain1", "operator", "", "root", ""]));
+  for (n, value) in [json!({"a": long, "b": 1}), json!({"b": 1, "a": long})].iter().enumerate() {
+    let id = format!("read{n}");
+    fold.recorded(&json!(["read", id, "operator", "chain1", "a.txt"]));
+    let moved = fold.recorded(&json!(["done", id, "world", value]));
+    let told: Vec<String> = moved.iter().filter_map(|act| Some(act.value()?.to_string())).collect();
+    assert_eq!(told, [value.to_string()]);
+  }
 }

@@ -20,7 +20,7 @@ fn act(kind: &str, id: &str, chain: &str, words: &[Value]) -> Act {
     maker: Maker::Engine,
     on: chain.into(),
     chain: chain.into(),
-    words: words.to_vec(),
+    words: words.to_vec().into(),
     phase: Phase::Started,
     operator: false,
     asking: false,
@@ -119,9 +119,9 @@ fn a_chain_that_answered_the_notice_of_its_stall_is_told_no_more_while_nothing_n
   said(&mut quiet, json!(["reply", "reply10", "rung7", "chain2", "claude-cli:opus/high"]));
   let reply = made("rung7", act("reply", "reply10", "chain2", &[]));
   told(&mut quiet, reply.clone(), Phase::Started, State::Idle);
-  told(&mut quiet, reply, Phase::Done(json!([])), State::Idle);
-  told(&mut quiet, rung, Phase::Done(Value::Null), State::Idle);
-  told(&mut quiet, prompt, Phase::Done(Value::Null), State::Idle);
+  told(&mut quiet, reply, Phase::Done(json!([]).into()), State::Idle);
+  told(&mut quiet, rung, Phase::Done(Value::Null.into()), State::Idle);
+  told(&mut quiet, prompt, Phase::Done(Value::Null.into()), State::Idle);
   told(&mut quiet, act("chain", "chain2", "chain2", &[]), Phase::Started, State::Delegates);
   let later = first + Duration::from_mins(20);
   let again: Vec<_> = quiet.stalled(later).into_iter().filter(|one| one.chain.is_some()).collect();
@@ -138,7 +138,7 @@ fn a_later_watch_tells_no_stall_whose_notice_an_earlier_watch_said() {
   let [stall] = stalls.as_slice() else { panic!("one stall of chain2: {}", stalls.len()) };
   let words = [json!("None"), json!(stall.notice), json!("")];
   let notice = made("watch", act("prompt", "prompt5", "chain2", &words));
-  for phase in [Phase::Started, Phase::Done(Value::Null)] {
+  for phase in [Phase::Started, Phase::Done(Value::Null.into())] {
     let mut next = quiet();
     heard(&mut next, act("chain", "chain2", "chain2", &[]));
     heard(&mut next, waiting("chain2"));
@@ -154,7 +154,7 @@ fn an_act_of_a_chain_that_jumped_stalls_the_chain_that_it_went_on_as() {
   heard(&mut quiet, waiting("chain2"));
   heard(&mut quiet, act("chain", "chain3", "chain3", &[]));
   let jump = act("jump", "jump1", "chain2", &[]);
-  told(&mut quiet, jump, Phase::Done(json!("chain3")), State::Idle);
+  told(&mut quiet, jump, Phase::Done(json!("chain3").into()), State::Idle);
   // A later fact of the act names the chain that it was made on.
   heard(&mut quiet, waiting("chain2"));
   let stalls = quiet.stalled(Instant::now() + Duration::from_mins(10));

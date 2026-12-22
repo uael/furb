@@ -166,7 +166,7 @@ async fn a_prompt_is_told_as_its_facts_and_its_acts_in_order_until_the_end() {
       _ => None,
     })
     .collect();
-  assert_eq!(phases, [&Phase::Asked, &Phase::Started, &Phase::Done(json!("ok"))]);
+  assert_eq!(phases, [&Phase::Asked, &Phase::Started, &Phase::Done(json!("ok").into())]);
   let asked =
     got.iter().position(|one| matches!(&*one.1, Event::Fact(fact) if fact[1] == json!(id)));
   let act = got.iter().position(|one| matches!(&*one.1, Event::Act(act) if *act.id == *id));

@@ -9,6 +9,7 @@
 
 use std::{
   path::{self, Path, PathBuf},
+  sync::Arc,
   time::Duration,
 };
 
@@ -95,7 +96,7 @@ pub(crate) async fn said(
   };
   let done = acts.into_iter().find(|one| *one.id == *id).map(|one| one.phase);
   let Some(Phase::Done(value)) = done else { return Err(DaemonError::Unanswered.into()) };
-  Ok(Some(value))
+  Ok(Some(Arc::unwrap_or_clone(value)))
 }
 
 /// The life of a record opened in the daemon of this machine and pinned by the name of a task, so

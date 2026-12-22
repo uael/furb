@@ -8,9 +8,9 @@ use std::sync::Arc;
 
 use furb::view::{
   Act, Answer, Attention, ChainThread, Concern, Held, Kind, Maker, Name, NoteRun, Origin, Pause,
-  Phase, Read, Rows, RunState, Spend, State, ThreadNode, Tick, as_of, attention, chain_notes,
-  chain_threads, choices, concerns, desk, hint, moments_of, nest_threads, open, operator,
-  order_threads, restate, takes_nothing, ticks, wants, working,
+  Phase, Read, Rows, RunState, Spend, State, ThreadNode, Tick, Words, as_of, attention,
+  chain_notes, chain_threads, choices, concerns, desk, hint, moments_of, nest_threads, open,
+  operator, order_threads, restate, takes_nothing, ticks, wants, working,
 };
 use serde_json::{Value, json};
 
@@ -28,8 +28,8 @@ fn act(id: &str, kind: &str, on: &str, by: &str, began: u64, ended: Option<u64>)
     maker: Maker::Engine,
     on: if kind == "chain" { id } else { on }.into(),
     chain: if kind == "chain" { id } else { on }.into(),
-    words: Vec::new(),
-    phase: if ended.is_some() { Phase::Done(Value::Null) } else { Phase::Asked },
+    words: Words::default(),
+    phase: if ended.is_some() { Phase::Done(Value::Null.into()) } else { Phase::Asked },
     operator: false,
     pause: None,
     run: (kind == "rung").then_some(if ended.is_some() {
@@ -53,7 +53,7 @@ fn act(id: &str, kind: &str, on: &str, by: &str, began: u64, ended: Option<u64>)
 /// An act with its words.
 fn worded(act: Act, words: Value) -> Act {
   let Value::Array(words) = words else { panic!("the words of an act are a list") };
-  Act { words, ..act }
+  Act { words: words.into(), ..act }
 }
 
 /// An act in the state that its parts give.
@@ -116,9 +116,9 @@ fn the_operator_is_his_name_or_a_session_under_it() {
 #[test]
 fn each_act_takes_one_state_of_the_one_set() {
   let rung = act("rung1", "rung", "chain1", "prompt1", 1, None);
-  let worded = stated(Act { word: Some("x = 1".to_owned()), ..rung.clone() });
+  let worded = stated(Act { word: Some("x = 1".to_owned().into()), ..rung.clone() });
   let failed = Act {
-    phase: Phase::Done(json!({"is": "ValueError", "args": ["no"]})),
+    phase: Phase::Done(json!({"is": "ValueError", "args": ["no"]}).into()),
     ..act("bash2", "bash", "chain1", "rung1", 1, Some(2))
   };
   let paused = Act {
@@ -151,7 +151,7 @@ fn a_state_that_thinks_runs_waits_or_delegates_is_work_that_is_not_done() {
 fn the_work_of_a_chain_thinks_runs_waits_or_delegates() {
   let thinking = stated(Act { asking: true, ..act("rung1", "rung", "chain1", "prompt1", 1, None) });
   let running = Act {
-    word: Some("await bash1".to_owned()),
+    word: Some("await bash1".to_owned().into()),
     ..act("rung2", "rung", "chain1", "prompt1", 2, None)
   };
   let command = act("bash1", "bash", "chain1", "rung2", 3, None);
@@ -192,7 +192,7 @@ fn a_chain_thinks_while_a_model_writes_runs_while_a_command_runs_and_is_done_onc
     stated(Act { asking: true, ..act("rung2", "rung", "chain2", "prompt1", 7, None) }),
     act("prompt2", "prompt", "chain3", "rung1", 8, None),
     stated(Act {
-      word: Some("await bash(\"make\")".to_owned()),
+      word: Some("await bash(\"make\")".to_owned().into()),
       ..act("rung3", "rung", "chain3", "prompt2", 9, None)
     }),
     act("bash1", "bash", "chain3", "rung3", 10, None),
@@ -235,11 +235,15 @@ fn a_pause_holds_a_chain_over_its_work_and_its_last_act_of_work_says_a_cancel_or
   let running = act("bash2", "bash", "chain1", "rung1", 4, None);
   assert_eq!(state_of(&[chain.clone(), held, running], "chain1"), State::Paused);
   let cancel = json!({"is": "CancelledError", "args": []});
-  let cancelled =
-    Act { phase: Phase::Done(cancel), ..act("bash3", "bash", "chain1", "rung1", 3, Some(4)) };
+  let cancelled = Act {
+    phase: Phase::Done(cancel.into()),
+    ..act("bash3", "bash", "chain1", "rung1", 3, Some(4))
+  };
   let failed = json!({"is": "Refused", "args": ["no"]});
-  let read =
-    Act { phase: Phase::Done(failed), ..act("read1", "read", "chain1", "rung1", 5, Some(5)) };
+  let read = Act {
+    phase: Phase::Done(failed.into()),
+    ..act("read1", "read", "chain1", "rung1", 5, Some(5))
+  };
   assert_eq!(
     state_of(&[chain.clone(), stated(cancelled), stated(read)], "chain1"),
     State::Cancelled
@@ -551,7 +555,7 @@ fn a_failed_thread_of_the_operator_whose_agent_asks_counts_as_asks_and_keeps_fai
 
 #[test]
 fn a_question_concerns_the_operator_in_any_thread_and_a_failure_or_a_pause_only_in_his_own() {
-  let error = Phase::Done(json!({"is": "Refused", "args": ["no"]}));
+  let error = Phase::Done(json!({"is": "Refused", "args": ["no"]}).into());
   let base = [
     prompt("prompt1", 1),
     act("rung1", "rung", "chain1", "operator", 1, None),
@@ -606,7 +610,7 @@ fn the_acts_as_they_stood_at_a_moment_hold_what_began_by_then_and_an_act_that_en
   let acts = [
     act("chain1", "chain", "", "operator", 1, None),
     Act {
-      phase: Phase::Done(json!("this")),
+      phase: Phase::Done(json!("this").into()),
       ..asked(worded(
         act("prompt1", "prompt", "chain1", "rung1", 2, Some(9)),
         json!(["str", "Which?", "operator"]),
@@ -614,7 +618,7 @@ fn the_acts_as_they_stood_at_a_moment_hold_what_began_by_then_and_an_act_that_en
     },
     act("rung2", "rung", "chain1", "operator", 3, Some(5)),
     Act {
-      phase: Phase::Done(json!({"stdout": {"content": "all\n"}, "stderr": {"content": ""}})),
+      phase: Phase::Done(json!({"stdout": {"content": "all\n"}, "stderr": {"content": ""}}).into()),
       ..act("bash1", "bash", "chain1", "rung2", 4, Some(8))
     },
     act("read1", "read", "chain1", "rung2", 7, Some(7)),
@@ -758,13 +762,13 @@ fn a_view_writes_each_long_text_of_its_acts_once_and_reads_each_act_back_whole()
   let file = json!({"is": "Text", "path": "a.py", "content": long});
   let rung = worded(act("rung1", "rung", "chain1", "chain1", 1, Some(4)), json!([long, "", ""]));
   let acts = [
-    Act { word: Some(long.clone()), ..rung },
+    Act { word: Some(long.clone().into()), ..rung },
     worded(act("run1", "run", "chain1", "rung1", 2, Some(4)), json!(["rung1", long, "", null])),
     worded(
       act("read1", "read", "chain1", "rung1", 3, Some(4)),
       json!(["a.py", mark, "\0".repeat(80)]),
     ),
-    Act { phase: Phase::Done(file), ..act("read2", "read", "chain1", "rung1", 4, Some(4)) },
+    Act { phase: Phase::Done(file.into()), ..act("read2", "read", "chain1", "rung1", 4, Some(4)) },
   ];
   let mut held = Held::default();
   for one in &acts {

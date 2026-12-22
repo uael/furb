@@ -269,7 +269,7 @@ async fn a_life_across_a_crossing_ends_each_act_in_flight_that_it_does_not_hold(
     let id = id.as_str().expect("a name");
     let why = format!("{id} was interrupted: the life that ran it ended before it did");
     let act = folded(id).await;
-    assert_eq!(act.phase, Phase::Done(json!({ "is": "Refused", "args": [why] })), "{act:?}");
+    assert_eq!(act.phase, Phase::Done(json!({ "is": "Refused", "args": [why] }).into()), "{act:?}");
   }
   assert!(!matches!(folded(&r).await.phase, Phase::Done(_)), "the carry holds the prompt");
   // The root, which asked its model when the life before ended, asks it again.

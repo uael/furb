@@ -19,8 +19,8 @@ pub mod threads;
 pub mod words;
 
 pub use act::{
-  Act, Answer, Kind, Maker, Name, OPERATOR, Pause, Phase, Read, RunState, Spend, WATCH, fault,
-  interruption, operator, reason,
+  Act, Answer, Kind, Maker, Name, OPERATOR, Pause, Phase, Read, RunState, Spend, WATCH, Word,
+  Words, fault, interruption, operator, reason,
 };
 pub use card::{Awaited, Card, Part, Sent, Skill, Standing};
 pub use config::Layer;

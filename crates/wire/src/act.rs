@@ -1,10 +1,10 @@
 //! An act with its meaning, and what its models cost.
 
-use std::{fmt, sync::Arc};
+use std::{fmt, marker::PhantomData, ops::Deref, sync::Arc};
 
 use schemars::JsonSchema;
 use serde::{
-  Deserialize, Deserializer, Serialize,
+  Deserialize, Deserializer, Serialize, Serializer,
   de::{self, Visitor},
 };
 use serde_json::{Value, json};
@@ -15,20 +15,22 @@ use crate::{page::Viewed, state::State};
 /// holds it holds the same text.
 pub type Name = Arc<str>;
 
-/// A name read from the text that a frame holds, made in one allocation: serde reads an `Arc<str>`
-/// through a `String` that it then copies.
-pub(crate) fn read_name<'de, D: Deserializer<'de>>(from: D) -> Result<Name, D::Error> {
-  struct Text;
-  impl Visitor<'_> for Text {
-    type Value = Name;
+/// A name, or a kind, read from the text that a frame holds with no `String` between: serde reads
+/// an `Arc<str>` through a `String` that it then copies.
+pub(crate) fn read_name<'de, D: Deserializer<'de>, T: for<'a> From<&'a str>>(
+  from: D,
+) -> Result<T, D::Error> {
+  struct Text<T>(PhantomData<T>);
+  impl<T: for<'a> From<&'a str>> Visitor<'_> for Text<T> {
+    type Value = T;
     fn expecting(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
       out.write_str("a name")
     }
-    fn visit_str<E: de::Error>(self, text: &str) -> Result<Name, E> {
-      Ok(Name::from(text))
+    fn visit_str<E: de::Error>(self, text: &str) -> Result<T, E> {
+      Ok(T::from(text))
     }
   }
-  from.deserialize_str(Text)
+  from.deserialize_str(Text(PhantomData))
 }
 
 /// A name in a list or an option, read as [`read_name`] reads it.
@@ -53,8 +55,7 @@ pub(crate) fn read_some_name<'de, D: Deserializer<'de>>(from: D) -> Result<Optio
 
 /// The kind of an act, read once from its fact: each kind that the view reads by name, and any
 /// other as its text. It serializes to that text, so a window reads the string of the fact.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(from = "String", into = "String")]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Kind {
   Chain,
   Rung,
@@ -105,18 +106,15 @@ impl From<&str> for Kind {
   }
 }
 
-impl From<String> for Kind {
-  fn from(kind: String) -> Self {
-    Self::from(kind.as_str())
+impl Serialize for Kind {
+  fn serialize<S: Serializer>(&self, to: S) -> Result<S::Ok, S::Error> {
+    to.serialize_str(self.as_str())
   }
 }
 
-impl From<Kind> for String {
-  fn from(kind: Kind) -> Self {
-    match kind {
-      Kind::Other(kind) => kind,
-      known => known.as_str().to_owned(),
-    }
+impl<'de> Deserialize<'de> for Kind {
+  fn deserialize<D: Deserializer<'de>>(from: D) -> Result<Self, D::Error> {
+    read_name(from)
   }
 }
 
@@ -180,6 +178,54 @@ impl Maker {
   }
 }
 
+/// The words of an act, each a value that it can share with each act that says the same one, as
+/// [`Act::values_mut`] gives it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(from = "Vec<Value>")]
+pub struct Words(Vec<Arc<Value>>);
+
+impl Words {
+  /// The word at a place, counted from 0.
+  pub fn get(&self, at: usize) -> Option<&Value> {
+    self.0.get(at).map(|word| &**word)
+  }
+
+  /// The first word.
+  pub fn first(&self) -> Option<&Value> {
+    self.get(0)
+  }
+
+  /// Each word, in order.
+  pub fn iter(&self) -> impl Iterator<Item = &Value> {
+    self.0.iter().map(|word| &**word)
+  }
+}
+
+impl From<Vec<Value>> for Words {
+  fn from(words: Vec<Value>) -> Self {
+    Self(words.into_iter().map(Arc::new).collect())
+  }
+}
+
+/// The word of a rung: a text, held as a value, so the rung shares it with the words of its run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(from = "String")]
+pub struct Word(Arc<Value>);
+
+impl From<String> for Word {
+  fn from(text: String) -> Self {
+    Self(Arc::new(Value::String(text)))
+  }
+}
+
+impl Deref for Word {
+  type Target = str;
+
+  fn deref(&self) -> &str {
+    self.0.as_str().unwrap_or_default()
+  }
+}
+
 /// One act of a life with its meaning, as it stands after the last fact about it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Act {
@@ -200,7 +246,8 @@ pub struct Act {
   #[serde(deserialize_with = "read_name")]
   pub chain: Name,
   /// The words of the act after its kind, its name, its maker and what it is on.
-  pub words: Vec<Value>,
+  #[schemars(with = "Vec<Value>")]
+  pub words: Words,
   pub phase: Phase,
   /// Whether the console of the operator took the act: a question to him, or a notice.
   pub operator: bool,
@@ -209,7 +256,8 @@ pub struct Act {
   /// How the word of a rung ran, for a rung alone.
   pub run: Option<RunState>,
   /// The word of a rung, once its chain took it to run or to refuse.
-  pub word: Option<String>,
+  #[schemars(with = "Option<String>")]
+  pub word: Option<Word>,
   /// Whether a reply of a rung runs, while its model writes its word. A rung with no word and no
   /// reply that runs waits for its turn.
   #[serde(default)]
@@ -238,7 +286,12 @@ pub struct Act {
 pub enum Phase {
   Asked,
   Started,
-  Done(Value),
+  Done(#[serde(deserialize_with = "read_shared")] Arc<Value>),
+}
+
+/// What an act came to, read in one allocation of its own: serde reads an [`Arc`] through a box.
+fn read_shared<'de, D: Deserializer<'de>>(from: D) -> Result<Arc<Value>, D::Error> {
+  Value::deserialize(from).map(Arc::new)
 }
 
 /// A pause, as its fact holds it: the act or the chain that it names, which a wake names to end it,
@@ -404,7 +457,7 @@ impl Act {
   #[must_use]
   pub fn interrupted(mut self, at: u64) -> Self {
     let why = interruption(&self.id);
-    self.phase = Phase::Done(json!({ "is": "Refused", "args": [why] }));
+    self.phase = Phase::Done(Arc::new(json!({ "is": "Refused", "args": [why] })));
     self.ended.get_or_insert(at);
     self.run.take_if(|run| *run == RunState::Running);
     self
@@ -416,6 +469,14 @@ impl Act {
       Phase::Done(value) => Some(value),
       _ => None,
     }
+  }
+
+  /// Each value that the act holds: its words, what it came to and the word of a rung. Who holds
+  /// many acts puts one value in the place of each that equals it, since a chain that takes a word
+  /// from its source runs it again, and each read of a file gives its text again.
+  pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Arc<Value>> {
+    let done = if let Phase::Done(value) = &mut self.phase { Some(value) } else { None };
+    self.words.0.iter_mut().chain(done).chain(self.word.as_mut().map(|word| &mut word.0))
   }
 
   /// The thread that a prompt on a thread is on: the prompt that it is on.

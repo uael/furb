@@ -1,4 +1,5 @@
-//! The acts of a life in its image, each long text of their words and values once.
+//! The long values of the acts of a life, each held once in memory, and each long text of them
+//! once in its image.
 //!
 //! Each chain that takes a word from its source runs it again as acts of its own, and an act of a
 //! rung, the act of its run and each read of a file hold the same text whole. In the image of a
@@ -8,7 +9,7 @@
 //! such a list, so a read tells it from the list of a build before, which holds each text in full.
 
 use std::{
-  collections::{HashMap, hash_map::Entry},
+  collections::{HashMap, HashSet, hash_map::Entry},
   hash::{Hash, Hasher},
   iter,
   sync::Arc,
@@ -17,7 +18,7 @@ use std::{
 use serde::{Deserialize, Deserializer, Serializer, de};
 use serde_json::Value;
 
-use furb_wire::{Act, Phase};
+use furb_wire::{Act, Phase, Word};
 
 /// How many bytes make a text long: a shorter one is written each time.
 const LONG: usize = 64;
@@ -34,6 +35,87 @@ struct Text<'a>(&'a str);
 impl Hash for Text<'_> {
   fn hash<H: Hasher>(&self, state: &mut H) {
     (self.0.len(), self.0.as_bytes().last_chunk::<LONG>()).hash(state);
+  }
+}
+
+/// The long values of the acts of one holder, each once: an act takes the value of an earlier act
+/// in the place of its own when both are equal. A holder keeps each act for its whole life, so no
+/// value stays here alone.
+#[derive(Default)]
+pub(super) struct Shares(HashSet<Long>);
+
+/// A long value as a key, equal by its whole with its fields in their order, which a window shows.
+struct Long(Arc<Value>);
+
+impl PartialEq for Long {
+  fn eq(&self, other: &Self) -> bool {
+    Arc::ptr_eq(&self.0, &other.0) || same(&self.0, &other.0)
+  }
+}
+
+impl Eq for Long {}
+
+impl Hash for Long {
+  fn hash<H: Hasher>(&self, state: &mut H) {
+    hashed(&self.0, state);
+  }
+}
+
+impl Shares {
+  /// The long values of acts that share none yet, as an image gives them back.
+  pub(super) fn of<'a>(acts: impl Iterator<Item = &'a mut Act>) -> Self {
+    let mut shares = Self::default();
+    acts.for_each(|act| shares.share(act));
+    shares
+  }
+
+  pub(super) fn share(&mut self, act: &mut Act) {
+    for value in act.values_mut().filter(|value| long(value)) {
+      let own = Long(Arc::clone(value));
+      if let Some(held) = self.0.get(&own) {
+        *value = Arc::clone(&held.0);
+      } else {
+        self.0.insert(own);
+      }
+    }
+  }
+}
+
+/// Whether a value holds a long text.
+fn long(value: &Value) -> bool {
+  match value {
+    Value::String(text) => text.len() >= LONG,
+    Value::Array(items) => items.iter().any(long),
+    Value::Object(fields) => fields.values().any(long),
+    Value::Null | Value::Bool(_) | Value::Number(_) => false,
+  }
+}
+
+/// Whether two values are equal with their fields in one order: `serde_json` finds two objects
+/// equal in any order.
+fn same(one: &Value, other: &Value) -> bool {
+  match (one, other) {
+    (Value::Array(left), Value::Array(right)) => {
+      left.len() == right.len() && left.iter().zip(right).all(|(item, twin)| same(item, twin))
+    }
+    (Value::Object(left), Value::Object(right)) => {
+      left.len() == right.len()
+        && left
+          .iter()
+          .zip(right)
+          .all(|((key, value), (name, field))| key == name && same(value, field))
+    }
+    _ => one == other,
+  }
+}
+
+/// Hashes each text of a value in order, as [`Text`] does.
+fn hashed(value: &Value, state: &mut impl Hasher) {
+  match value {
+    Value::String(text) => Text(text).hash(state),
+    Value::Array(items) => items.iter().for_each(|item| hashed(item, state)),
+    Value::Object(fields) => fields.values().for_each(|field| hashed(field, state)),
+    Value::Null | Value::Bool(_) | Value::Number(_) => {}
   }
 }
 
@@ -62,8 +144,8 @@ pub(super) fn serialize<S: Serializer>(acts: &[Arc<Act>], to: S) -> Result<S::Ok
 }
 
 /// The acts that [`serialize`] wrote, each with its texts in full, or the acts of a list with no
-/// null before them as they stand. A mark that names no text before it is of no image that this
-/// build wrote, so the read fails.
+/// null before them as they stand. The acts share their long values. A mark that names no text
+/// before it is of no image that this build wrote, so the read fails.
 pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Arc<Act>>, D::Error> {
   let (mut texts, mut torn) = (Vec::<String>::new(), false);
   let mut full = |text: &str| match text.strip_prefix(MARK) {
@@ -82,7 +164,12 @@ pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Arc<
   };
   let written = Vec::<Option<Act>>::deserialize(from)?;
   let marked = written.first().is_some_and(Option::is_none);
-  let whole = |act: Act| Arc::new(if marked { mapped(&act, &mut full) } else { act });
+  let mut shares = Shares::default();
+  let whole = |act: Act| {
+    let mut act = if marked { mapped(&act, &mut full) } else { act };
+    shares.share(&mut act);
+    Arc::new(act)
+  };
   let acts = written.into_iter().flatten().map(whole).collect();
   if torn {
     Err(de::Error::custom("an act names a text that no act before it holds"))
@@ -95,13 +182,13 @@ pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Arc<
 /// order, which the write and the read share.
 fn mapped<'a>(act: &'a Act, text: &mut impl FnMut(&'a str) -> String) -> Act {
   Act {
-    words: act.words.iter().map(|word| valued(word, text)).collect(),
+    words: act.words.iter().map(|word| valued(word, text)).collect::<Vec<_>>().into(),
     phase: match &act.phase {
-      Phase::Done(value) => Phase::Done(valued(value, text)),
+      Phase::Done(value) => Phase::Done(valued(value, text).into()),
       Phase::Asked => Phase::Asked,
       Phase::Started => Phase::Started,
     },
-    word: act.word.as_deref().map(text),
+    word: act.word.as_deref().map(text).map(Word::from),
     kind: act.kind.clone(),
     id: Arc::clone(&act.id),
     by: Arc::clone(&act.by),

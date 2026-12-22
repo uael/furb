@@ -7,8 +7,9 @@
 //! each fact costs as the life grows, `memory_allocs_per_fact` of the table of the system in the
 //! same file, and `memory_allocs_per_fact_large` for the bench, whose life writes its image as it
 //! goes. The suite also bounds the allocations of one part of a reply that comes alone, as a model
-//! streams each part over the network, `memory_allocs_per_part`. The test counts each byte and each
-//! allocation of the process, so a child of the suite runs it alone, as `apart` says.
+//! streams each part over the network, `memory_allocs_per_part`, and the bytes of a long text that
+//! many acts hold. The test counts each byte and each allocation of the process, so a child of the
+//! suite runs it alone, as `apart` says.
 #![expect(clippy::indexing_slicing, reason = "a panic is how a test fails")]
 #![expect(clippy::panic, reason = "a panic is how a test fails")]
 #![expect(
@@ -32,7 +33,7 @@ use std::{
 use furb::{
   Object,
   life::{Answer as Answered, Opening},
-  view::Phase,
+  view::{Fold, Held, Phase},
   world::Told,
 };
 use furb_host::{
@@ -42,6 +43,7 @@ use furb_host::{
   transport::{Dialer, Local},
 };
 use futures::{SinkExt, Stream, StreamExt};
+use serde_json::{Value, json};
 use std::{cmp::Reverse, env, fs, process};
 use tokio::{
   process::Command as Tool,
@@ -252,6 +254,7 @@ fn bench() {
 #[ignore = "a child of the suite runs it alone"]
 fn heap_alone() {
   if apart::alone("memory::heap_alone") {
+    a_text_that_many_acts_hold_costs_its_bytes_once();
     grown(false);
     runtime().block_on(a_part_that_comes_alone_costs_a_bounded_count_of_allocations());
   }
@@ -272,6 +275,57 @@ fn bench_alone() {
     grown(true);
     windowed(true);
   }
+}
+
+/// How many bytes the long text has that many acts hold, and how many times a life says it.
+const TEXT: usize = 1 << 18;
+const TIMES: usize = 16;
+
+/// A chain runs a word of its source again, and a model reads a file again, so one text stands in
+/// the words of a rung and of its run, in the word of the rung, and in what each read came to. The
+/// fold of a life and the acts that it keeps for its windows hold such a value once between them,
+/// and once each after an image gave them back.
+fn a_text_that_many_acts_hold_costs_its_bytes_once() {
+  let (kept, bytes) = costing(|| {
+    let mut kept = (Fold::default(), Held::default());
+    hear(&mut kept, &json!(["chain", "chain1", "operator", "", "root", ""]));
+    (1..=TIMES).for_each(|n| repeated(&mut kept, n));
+    kept
+  });
+  assert!(bytes < 3 * TEXT, "{TIMES} acts of each kind hold {bytes} bytes of a text of {TEXT}");
+  let image = serde_json::to_vec(&kept).expect("the acts are JSON");
+  drop(kept);
+  let (_kept, bytes) = costing(|| {
+    let mut kept: (Fold, Held) =
+      serde_json::from_slice(&image).expect("the image gives the acts back");
+    repeated(&mut kept, TIMES + 1);
+    kept
+  });
+  assert!(bytes < 5 * TEXT, "after the image they hold {bytes} bytes of a text of {TEXT}");
+}
+
+/// A fact that the fold hears, with each act that it moved kept for the windows, as a host does.
+fn hear((fold, held): &mut (Fold, Held), fact: &Value) {
+  for act in fold.hear(fact, &[], None) {
+    held.took(act);
+  }
+}
+
+/// The long text said once more: by a rung, by its run and by a read.
+fn repeated(kept: &mut (Fold, Held), n: usize) {
+  let text = "z".repeat(TEXT);
+  let [rung, ran, file] = ["rung", "run", "read"].map(|kind| format!("{kind}{n}"));
+  hear(kept, &json!(["rung", rung, "operator", "chain1", text, "", ""]));
+  hear(kept, &json!(["run", ran, "chain1", "chain1", rung, text, ""]));
+  hear(kept, &json!(["read", file, rung, "chain1", "big.txt"]));
+  hear(kept, &json!(["done", file, "world", { "path": "big.txt", "content": text }]));
+}
+
+/// What a step makes, and the bytes by which it grew the heap.
+fn costing<T>(step: impl FnOnce() -> T) -> (T, usize) {
+  let before = furb_heap::live();
+  let made = step();
+  (made, furb_heap::live().saturating_sub(before))
 }
 
 /// The runtime of one part of the test, on the thread of the test.

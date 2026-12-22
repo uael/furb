@@ -115,8 +115,8 @@ impl Held {
     }
     self
       .on_chain(chain)
-      .filter_map(|act| match (&act.kind, &act.phase) {
-        (Kind::Other(kind), Phase::Done(Value::String(to))) if kind == "jump" => Some(to.as_str()),
+      .filter_map(|act| match (&act.kind, act.value()) {
+        (Kind::Other(kind), Some(Value::String(to))) if kind == "jump" => Some(to.as_str()),
         _ => None,
       })
       .last()

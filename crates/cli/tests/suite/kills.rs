@@ -354,7 +354,7 @@ impl Window {
     };
     let Event::Act(act) = self.until(ended).await else { unreachable!() };
     let Phase::Done(value) = &act.phase else { unreachable!() };
-    value.clone()
+    Value::clone(value)
   }
 
   /// That the open that the window heard went on from the image of the life: it seeded, and it
