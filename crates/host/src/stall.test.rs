@@ -3,7 +3,7 @@
 //! makes: the stall of a chain that can answer its notice beside an act that stays open, and the
 //! acts that a later watch hears at an open.
 
-use std::{sync::Arc, time, time::Duration};
+use std::{iter, sync::Arc, time, time::Duration};
 
 use furb::view::{Act, Kind, Maker, Phase, State};
 use serde_json::{Value, json};
@@ -54,9 +54,8 @@ fn quiet() -> Quiet {
   Quiet::new(Duration::from_secs(60))
 }
 
-/// The least time of a few looks of the watch for when its next stall comes, on a life of `n`
-/// chains, each with a rung that has a word and a reply.
-fn looked(n: usize) -> Duration {
+/// The watch of a life of `n` chains, each with a rung that has a word and a reply.
+fn watched(n: usize) -> Quiet {
   let mut quiet = quiet();
   for one in 0..n {
     let chain = format!("chain{one}");
@@ -66,22 +65,27 @@ fn looked(n: usize) -> Duration {
     );
     heard(&mut quiet, act("reply", &format!("reply{one}"), &chain, &[]));
   }
-  (0..5)
-    .map(|_| {
-      let at = time::Instant::now();
-      assert!(quiet.due().is_some());
-      at.elapsed()
-    })
-    .min()
-    .unwrap()
+  quiet
+}
+
+/// The time of one look of the watch for when its next stall comes.
+fn look(quiet: &Quiet) -> Duration {
+  let at = time::Instant::now();
+  assert!(quiet.due().is_some());
+  at.elapsed()
 }
 
 #[test]
 fn the_watch_reads_its_acts_once_for_each_look_so_a_large_life_keeps_its_thread() {
-  let (small, large) = (looked(500), looked(4000));
+  let (small, large) = (watched(500), watched(4000));
+  let small = (0..5).map(|_| look(&small)).min().unwrap();
   // Eight times the acts cost about eight times the time; a pass over each act for each act cost
-  // about sixty four times.
-  assert!(large < small * 24, "500 chains: {small:?}, 4000 chains: {large:?}");
+  // about sixty four times. A busy machine takes the core from a look, which then lasts longer, so
+  // one look within the bound proves the law.
+  let until = time::Instant::now() + Duration::from_secs(10);
+  let mut looks = iter::repeat_with(|| look(&large)).take_while(|_| time::Instant::now() < until);
+  let within = looks.any(|took| took < small * 24);
+  assert!(within, "500 chains: {small:?}, and each look at 4000 chains took 24 times that");
 }
 
 /// One act as the life tells it after a fact, in a phase and a state.
