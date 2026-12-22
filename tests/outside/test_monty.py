@@ -500,7 +500,7 @@ def test_the_door_gives_the_catalog_of_the_crate(tmp_path: Path, monkeypatch: py
   assert opus in _monty.models(str(claude))
   found = _monty.setup(str(claude))
   assert (found["claude"], found["signed"]) == (True, True)
-  claude.write_text("#!/bin/sh\necho 'Not logged in'\nexit 1\n")
+  program(claude, "#!/bin/sh\necho 'Not logged in'\nexit 1\n")
   if sys.platform != "win32":  # Windows does not start a script of sh, so no word of it says that it is signed out
     assert _monty.setup(str(claude))["signed"] is False
   anthropic = next(one for one in found["providers"] if one["provider"] == "anthropic")

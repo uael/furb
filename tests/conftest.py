@@ -8,7 +8,6 @@ hear by, so no name of them stands in the globals of the engine. Every fact is a
 import ast
 import asyncio
 import atexit
-import contextlib
 import hashlib
 import json
 import os
@@ -109,15 +108,13 @@ def program(at: Path, text: str) -> Path:
   macOS and seconds when many tests start new programs at once, and its verdict holds for the file. A script that reads
   a path of its test finds it beside `$0`, which names the link."""
   shared = Path(tempfile.gettempdir()) / f"furb-program-{hashlib.sha256(text.encode()).hexdigest()[:32]}"
-  if not shared.exists():
-    # Each process writes a copy of its own, then links it in place: the first link wins, so no test starts a file that
-    # another process still writes.
+  if not shared.exists() or shared.read_text(encoding="utf-8") != text:
+    # Each process writes a copy of its own, then moves it in place, so no test starts a file that another process still
+    # writes. The file is read-only: a write through the link of one test would change the program of each other test.
     own = shared.with_name(f"{shared.name}-{os.getpid()}")
     own.write_text(text, encoding="utf-8")
-    own.chmod(0o755)
-    with contextlib.suppress(FileExistsError):
-      os.link(own, shared)
-    own.unlink()
+    own.chmod(0o555)
+    own.replace(shared)
   fresh = at.with_name(f".{at.name}.new")
   os.link(shared, fresh)
   fresh.replace(at)
