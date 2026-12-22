@@ -1,15 +1,17 @@
 //! The accounts that the claude command line runs as, and which of them serves a turn.
 //!
-//! An account takes its credential from a token that `claude setup-token` made, which lives a year and never
-//! refreshes, or from a config dir where the account logged in. With one account or none, nothing is parked and the
-//! command line runs as it did. With several, a new conversation takes the first account of its [`Order`] that is not
-//! parked: the accounts that the folder of the project prefers, in their order, then the others, in the order of the
-//! list or, with [`Switch::Spread`], the one that used the least of its limits first.
+//! An account takes its credential from a token that `claude setup-token` made, which lives a year
+//! and never refreshes, or from a config dir where the account logged in. With one account or none,
+//! nothing is parked and the command line runs as it did. With several, a new conversation takes
+//! the first account of its [`Order`] that is not parked: the accounts that the folder of the
+//! project prefers, in their order, then the others, in the order of the list or, with
+//! [`Switch::Spread`], the one that used the least of its limits first.
 //!
-//! claude tells the limits of the account of a turn at the start of each request. furb keeps what it told in a file of
-//! each account, which every process of furb on the machine reads, so each of them orders and parks the accounts alike.
-//! An account parks until the reset of its limit when a turn meets that limit, or when claude charges the turn to
-//! usage credits beyond the plan. A failed sign in parks an account in this process until a new command line stands.
+//! claude tells the limits of the account of a turn at the start of each request. furb keeps what
+//! it told in a file of each account, which every process of furb on the machine reads, so each of
+//! them orders and parks the accounts alike. An account parks until the reset of its limit when a
+//! turn meets that limit, or when claude charges the turn to usage credits beyond the plan. A
+//! failed sign in parks an account in this process until a new command line stands.
 //!
 //! An account of a token runs in a config dir of furb, never in the config dir of the person, whose
 //! login gives the command line an email that it adds to each conversation as context.
@@ -113,6 +115,17 @@ struct Window {
   resets: Option<u64>,
 }
 
+/// What claude last told of the limits of an account, for a person who reads them.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Standing {
+  pub name: String,
+  /// Each window of the plan of the account that has not reset, by the name that claude gives it:
+  /// the share used, where 1 is the whole window, and the second of Unix time when it resets.
+  pub windows: Vec<(String, f64, Option<u64>)>,
+  /// The second of Unix time until which the account serves no turn, while one is to come.
+  pub until: Option<u64>,
+}
+
 impl Limits {
   /// The limits that claude tells. The account parks when claude refused the turn at a limit or
   /// charges it to usage credits: until the last end of a window that refused it, or for
@@ -162,8 +175,8 @@ struct State {
   known: Vec<Limits>,
 }
 
-/// The accounts of one command line, and which of them are parked. An empty list is one account, the login that the
-/// environment of furb gives the command line.
+/// The accounts of one command line, and which of them are parked. An empty list is one account,
+/// the login that the environment of furb gives the command line.
 pub(super) struct Accounts {
   list: Vec<Account>,
   preferred: Vec<usize>,
@@ -281,6 +294,25 @@ impl Accounts {
       rest.sort_by(|one, other| of(one).total_cmp(&of(other)));
     }
     self.preferred.iter().copied().chain(rest).collect()
+  }
+
+  /// What claude last told of each account, in the order that a new conversation tries them. The
+  /// login of the environment keeps no limits, so a command line with no account gives none.
+  pub(super) fn standings(&self, now: SystemTime) -> Vec<Standing> {
+    if self.list.is_empty() {
+      return Vec::new();
+    }
+    let mut state = self.state();
+    let order = self.ordered(&mut state, now);
+    let standing = |at: usize| {
+      let limits = self.limits(&mut state, at);
+      let until = limits.parked(now).map(seconds);
+      let open = |one: &Window| one.resets.is_none_or(|end| end > seconds(now));
+      let windows = limits.windows.into_iter().filter(|(_, one)| open(one));
+      let windows = windows.map(|(name, one)| (name, one.utilization, one.resets)).collect();
+      Standing { name: self.name(at).to_owned(), windows, until }
+    };
+    order.into_iter().map(standing).collect()
   }
 
   /// The account a new conversation takes: the first of the order that is not parked.

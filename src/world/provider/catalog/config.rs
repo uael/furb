@@ -439,6 +439,22 @@ impl Catalog {
     super::blocking(self.configure(directory, config)).map_err(Error::Unread)?
   }
 
+  /// The accounts of the claude command line that the configs of a folder give, with the ones that
+  /// the folder prefers, and none when they turn the command line off or name no account.
+  pub fn accounts(directory: &Path, config: Option<&Path>) -> Result<claude::Order, Error> {
+    let places = skill::Places::here();
+    let mut entries = merged(skill::configs(config.unwrap_or(&places.config), directory))?;
+    let on = |form: &Value| form.is_object() && form.get("enabled") != Some(&Value::Bool(false));
+    let Some(form) = entries.shift_remove(claude::CLAUDE).filter(on) else {
+      return Ok(claude::Order::default());
+    };
+    let settings: ClaudeConfig = parse(claude::CLAUDE, form)?;
+    if settings.accounts.is_none() {
+      return Ok(claude::Order::default());
+    }
+    account_list(settings.accounts, settings.switch, settings.prefer, directory)
+  }
+
   /// The catalog with the provider settings of the configs, as [`Catalog::configured`] gives it,
   /// for a caller that awaits.
   pub async fn configure(mut self, directory: &Path, config: Option<&Path>) -> Result<Self, Error> {

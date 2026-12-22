@@ -375,6 +375,11 @@ export type Request1 =
   | {
       verb: "view.dispose";
       viewer: string;
+    }
+  | {
+      verb: "accounts";
+      cwd?: string | null;
+      config?: string | null;
     };
 /**
  * What a peer is: a window of an operator, the process of a skill, or the daemon of a new build,
@@ -792,6 +797,10 @@ export type Answer =
   | {
       answer: "page";
       data: Page;
+    }
+  | {
+      answer: "accounts";
+      data: Account[];
     };
 /**
  * How a file differs from the last commit.
@@ -1973,6 +1982,25 @@ export interface Context {
   compacting?: boolean;
 }
 /**
+ * An account of the claude command line, as its machine last heard of it: its name, what it used
+ * of each window of its plan that has not reset, none while claude told nothing of it, and the
+ * second of the epoch until which it serves no turn, since it reached a limit.
+ */
+export interface Account {
+  name: string;
+  windows: Used[];
+  until?: number | null;
+}
+/**
+ * What an account used of one window of its plan: the name of the window, as `five_hour`, the
+ * hundredths used, and the second of the epoch when the window resets.
+ */
+export interface Used {
+  window: string;
+  percent: number;
+  resets?: number | null;
+}
+/**
  * One follow-up that waits on a chain: its entry, which the window that queued it chose, the
  * thread that it goes to as a message, none for a new thread of the chain, the shape that its
  * prompt wants, its message, and why its send failed, when it did. A follow-up that failed holds
@@ -2002,4 +2030,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 86;
+export const PROTOCOL = 87;

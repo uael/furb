@@ -51,7 +51,7 @@ use furb::{
   view::{self, Name, Reach, Sent, WATCH},
   wire::parsed,
   world::{
-    self, Failed, Members, Roster, catalog,
+    self, Catalog, Failed, Members, Roster, catalog, claude,
     config::{Change, Layers},
     login::{self, Provider, SignIn},
   },
@@ -82,8 +82,8 @@ use crate::{
   life::{Command, Life, LifeHandle, Reply},
   opens::{self, Heard},
   protocol::{
-    Answer, BOUND, Card, Config, Draft, Files, Frame, Handed, Hello, Kind, Listed, Model, Mount,
-    Open, PROTOCOL, Peer, Project, Request, Verb,
+    Account, Answer, BOUND, Card, Config, Draft, Files, Frame, Handed, Hello, Kind, Listed, Model,
+    Mount, Open, PROTOCOL, Peer, Project, Request, Used, Verb,
   },
   reads::Read,
   records,
@@ -962,6 +962,33 @@ async fn offered(opening: Opening) -> Result<Answer, ProtocolError> {
   }
 }
 
+/// The accounts of the claude command line that the configs of an opening give, with their limits,
+/// read on a thread that may block, since they stand in files, then told to the peer that asked.
+async fn accounts(opening: Opening, reply: Replied) {
+  let read = spawn_blocking(move || {
+    let config = opening.config.as_deref().map(Path::new);
+    Catalog::accounts(Path::new(&opening.directory), config).map(claude::standings)
+  })
+  .await;
+  let answer = match read {
+    Ok(Ok(standings)) => Ok(Answer::Accounts(standings.into_iter().map(account).collect())),
+    Ok(Err(no)) => Err(ProtocolError::Refused { why: no.to_string() }),
+    Err(no) => Err(ProtocolError::Refused { why: format!("the accounts were not read: {no}") }),
+  };
+  reply.send(answer).ok();
+}
+
+/// An account as a peer reads it.
+fn account(one: claude::Standing) -> Account {
+  let used = |(window, share, resets)| Used { window, percent: hundredths(share), resets };
+  Account { name: one.name, windows: one.windows.into_iter().map(used).collect(), until: one.until }
+}
+
+/// The hundredths of a share, rounded to the nearest, 100 at most.
+fn hundredths(share: f64) -> u32 {
+  (0..=100).rev().find(|one| f64::from(*one) <= share.mul_add(100.0, 0.5)).unwrap_or_default()
+}
+
 /// The changes of the checkout that holds a folder, with the diff of a file when the peer named
 /// one, told to the peer that asked, with why git did not give them.
 async fn git_changes(folder: PathBuf, path: Option<String>, reply: Replied) {
@@ -1311,6 +1338,10 @@ impl Lives {
       Verb::Projects { config } => Ok(Answer::Projects(self.projects(config))),
       Verb::Models { cwd, config, claude } => {
         tokio::spawn(models(self.offering(cwd, config, claude), reply));
+        return;
+      }
+      Verb::Accounts { cwd, config } => {
+        tokio::spawn(accounts(self.offering(cwd, config, None), reply));
         return;
       }
       Verb::Files { cwd } => {

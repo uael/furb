@@ -149,6 +149,8 @@ pub enum Asked {
   Skills(String),
   Files(String),
   Changes(String, Option<String>),
+  /// The accounts of the claude command line of a folder, with their limits.
+  Accounts(String),
   /// A verb of a view: its mount, a gesture on one of its nodes, or its end.
   View,
   /// The turns of the chain of the open thread that a window part of this machine asked, by the
@@ -185,7 +187,7 @@ pub enum Asked {
 
 impl Asked {
   /// Whether the client alone reads the answer to the ask: the follow-ups of a thread, a name of
-  /// its code, an image that it shows, and the turns that a window part asked.
+  /// its code, an image that it shows, the turns that a window part asked, and the accounts.
   pub fn read_here(&self) -> bool {
     matches!(
       self,
@@ -196,6 +198,7 @@ impl Asked {
         | Self::Transcript(_)
         | Self::Talk(_)
         | Self::Here(..)
+        | Self::Accounts(_)
     )
   }
 }
@@ -211,6 +214,7 @@ impl Client {
       Asked::Transcript(key) => self.transcribe(&key, heard),
       Asked::Talk(prompt) => self.told_talk(&prompt, heard),
       Asked::Here(viewer, id) => self.replied_here(viewer, id, heard),
+      Asked::Accounts(folder) => self.told_accounts(at, folder, heard),
       _ => {}
     }
   }
@@ -230,14 +234,14 @@ impl Client {
   }
 
   /// Each ask of a list that is due, with its machine and what it asks: a verb of a view, a
-  /// control of a session, the changes of a folder, the turns of the box of the context, the
-  /// sign-in of Codex, the name that the pointer is on, and,
-  /// while the client lists everything that the operator can go to, the files and the skills of
-  /// the target of the input.
+  /// control of a session, the changes and the accounts of a folder, the turns of the box of the
+  /// context, the sign-in of Codex, the name that the pointer is on, and, while the client lists
+  /// everything that the operator can go to, the files and the skills of the target of the input.
   pub fn asks_due(&mut self, listing: bool) -> Vec<(usize, Verb, Asked)> {
     let mut due = self.views_due();
     due.extend(self.controls_due());
     due.extend(self.changes_due());
+    due.extend(self.accounts_due());
     due.extend(self.parts_due());
     due.extend(self.transcript_due());
     due.extend(self.settings_due());

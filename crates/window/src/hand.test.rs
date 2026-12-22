@@ -10,8 +10,8 @@ use furb::{
   skill::Places,
   view::{self, Block, Exchange, Line, Maker, Mark, Standing, Work},
 };
-use furb_client::{Link, Opened, Thread, Told};
-use furb_host::protocol::Card;
+use furb_client::{Limited, Link, Opened, Thread, Told};
+use furb_host::protocol::{Account, Card, Used};
 use jiff::tz::TimeZone;
 use opentui::testing::TestApp;
 
@@ -111,6 +111,43 @@ fn card() -> Card {
       awaits: Vec::new(),
     },
   }
+}
+
+/// The panel of the accounts shows each account in the order that a new conversation tries them,
+/// with how much it used of its fullest window, and a low window shows the next one alone.
+#[test]
+fn the_panel_of_the_accounts_says_what_each_used_and_when_it_resets() {
+  let app = TestApp::new(200, 60);
+  let mut window = window(&app, 1);
+  let used = |window: &str, percent, resets| Used { window: window.to_owned(), percent, resets };
+  let account = |name: &str, windows, until| Account { name: name.to_owned(), windows, until };
+  let accounts = vec![
+    account("team", vec![used("five_hour", 100, Some(3600))], Some(3600)),
+    account(
+      "main",
+      vec![used("five_hour", 12, Some(7200)), used("seven_day", 62, Some(3 * 86400))],
+      None,
+    ),
+    account("spare", Vec::new(), None),
+  ];
+  window.tell(&app, |model| {
+    let thread = model.client.thread.as_mut().unwrap();
+    thread.thread.folder = Some("/furb".to_owned());
+    let limited = Limited { accounts, read: model.client.moved };
+    model.client.machines[0].limited.insert("/furb".to_owned(), limited);
+  });
+  let rows = |window: &Window| -> Vec<String> {
+    let rows = window.screen.model.limits_rows();
+    let text = |row: &Vec<opentui::style::Span<'static>>| {
+      row.iter().map(|one| one.content.as_ref()).collect::<String>().replace('━', "")
+    };
+    let words = |row: String| row.split_whitespace().collect::<Vec<_>>().join(" ");
+    rows.iter().map(text).map(words).collect()
+  };
+  let all = ["Accounts", "team out → 01:00", "main 62% → Sun 04", "spare not told yet", ""];
+  assert_eq!(rows(&window), all);
+  window.tell(&app, |model| model.resized((200, 30)));
+  assert_eq!(rows(&window), ["Accounts", "main 62% → Sun 04", ""]);
 }
 
 fn layouts(window: &Window) -> u64 {

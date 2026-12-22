@@ -47,10 +47,12 @@ const PINNED: usize = 2;
 /// The rows of the left side, with the count of changes and the clock that they show.
 pub(crate) type Laid = ((u64, Duration), Vec<Rc<thread::Row>>);
 
-/// The foot of the list: the rows of the part of the changes and of the box of the context.
+/// The foot of the list: the rows of the part of the changes, of the panel of the accounts and of
+/// the box of the context.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Foot {
   pub(crate) changes: usize,
+  pub(crate) limits: usize,
   pub(crate) context: usize,
 }
 
@@ -58,7 +60,7 @@ impl Foot {
   /// The rows that the foot takes, with the blank row above it and the one under it, as the box of
   /// the input has one above it and one under it.
   fn boxed(self) -> usize {
-    let rows = self.changes + self.context;
+    let rows = self.changes + self.limits + self.context;
     if rows == 0 { 0 } else { rows + 2 }
   }
 }
@@ -698,10 +700,13 @@ impl Model {
     usize::from(self.size.1).saturating_sub(PINNED + foot.boxed())
   }
 
-  /// The foot of the list, by the rows of the part of the changes and of the box of the context,
-  /// which it lays out to count them.
+  /// The foot of the list, by the rows of each of its parts, which it lays out to count them.
   pub(crate) fn list_foot(&self) -> Foot {
-    Foot { changes: self.changes_rows().len(), context: self.context_rows().len() }
+    Foot {
+      changes: self.changes_rows().len(),
+      limits: self.limits_rows().len(),
+      context: self.context_rows().len(),
+    }
   }
 
   /// The row of the list at a row of the window: a row of the box of the context at its foot.
@@ -717,7 +722,8 @@ impl Model {
       return Some(match () {
         () if y == top || y + 1 == bottom => Row::Blank,
         () if at < foot.changes => Row::Changes(at),
-        () => Row::Context(at - foot.changes),
+        () if at < foot.changes + foot.limits => Row::Limits(at - foot.changes),
+        () => Row::Context(at - foot.changes - foot.limits),
       });
     }
     let rows = self.rows();
@@ -736,6 +742,7 @@ impl Model {
       scrolled.resize(room, Row::Blank);
       scrolled.push(Row::Blank);
       scrolled.extend((0..foot.changes).map(Row::Changes));
+      scrolled.extend((0..foot.limits).map(Row::Limits));
       scrolled.extend((0..foot.context).map(Row::Context));
       scrolled.push(Row::Blank);
     }

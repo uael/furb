@@ -1714,6 +1714,33 @@
             "verb",
             "viewer"
           ]
+        },
+        {
+          "type": "object",
+          "description": "The accounts of the claude command line that the configs of the folder `cwd` give, with the\nsettings of the folder `config`, with no life: the ones of the daemon when the peer names\nnone. They stand in the order that a new conversation tries them, each with what claude last\ntold of its limits. Configs that name no account give none.",
+          "properties": {
+            "verb": {
+              "type": "string",
+              "const": "accounts"
+            },
+            "cwd": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            },
+            "config": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "verb"
+          ]
         }
       ],
       "description": "One request of a peer: an id that the reply gives back, and the verb. A verb names an act as\n`act`, since `id` is the key of the request."
@@ -3496,6 +3523,26 @@
             "data"
           ],
           "description": "A page of a thread."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "answer": {
+              "type": "string",
+              "const": "accounts"
+            },
+            "data": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/Account"
+              }
+            }
+          },
+          "required": [
+            "answer",
+            "data"
+          ],
+          "description": "The accounts of the claude command line, with their limits."
         }
       ],
       "description": "What a verb comes to."
@@ -6935,7 +6982,62 @@
         "chain"
       ],
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
+    },
+    "Account": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Used"
+          }
+        },
+        "until": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "windows"
+      ],
+      "description": "An account of the claude command line, as its machine last heard of it: its name, what it used\nof each window of its plan that has not reset, none while claude told nothing of it, and the\nsecond of the epoch until which it serves no turn, since it reached a limit."
+    },
+    "Used": {
+      "type": "object",
+      "properties": {
+        "window": {
+          "type": "string"
+        },
+        "percent": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "resets": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "default": null
+        }
+      },
+      "required": [
+        "window",
+        "percent"
+      ],
+      "description": "What an account used of one window of its plan: the name of the window, as `five_hour`, the\nhundredths used, and the second of the epoch when the window resets."
     }
   },
-  "x-protocol": 86
+  "x-protocol": 87
 }

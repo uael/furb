@@ -29,7 +29,7 @@ use crate::{
   drive::{on_reactor, pause},
   yard::Yard as Base,
 };
-use furb::world::claude::{Account, Claude, Completion, Order, Source, Switch, refresh};
+use furb::world::claude::{Account, Claude, Completion, Order, Source, Switch, refresh, standings};
 
 /// A message of the user.
 fn user(text: &str) -> Message {
@@ -1257,6 +1257,23 @@ fn spread_gives_a_new_conversation_the_account_that_used_the_least_of_its_limits
   let again = asked(&model, &more, json!({"session": "s1"})).unwrap();
   assert_eq!(yard.tokens(), ["tok-a", "tok-b", "tok-b"]);
   assert_eq!(again.raw["account"], json!("a"), "a conversation stays on its account");
+}
+
+#[test]
+fn the_standings_give_each_account_in_the_order_of_its_tries_with_what_it_used() {
+  let yard = Yard::new("accounts-standings");
+  let accounts = listed(&yard, &["a", "b"]);
+  let order = Order { accounts, preferred: vec![1], switch: Switch::Failover };
+  let model = yard.claude_in(order.clone()).completion_model("sonnet");
+  fs::write(yard.at.join("told.tok-b"), told(0.8, false)).unwrap();
+  asked(&model, &[user("x")], json!({"session": "s1"})).unwrap();
+  let got = standings(order);
+  let [used, untold] = got.as_slice() else { panic!("{got:?}") };
+  assert_eq!((used.name.as_str(), untold.name.as_str()), ("b", "a"));
+  let [(window, share, Some(_))] = used.windows.as_slice() else { panic!("{used:?}") };
+  assert_eq!((window.as_str(), *share, used.until), ("seven_day", 0.8, None));
+  assert_eq!((untold.windows.len(), untold.until), (0, None));
+  assert_eq!(standings(Order::default()), []);
 }
 
 #[test]

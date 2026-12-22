@@ -6,6 +6,7 @@
 //! thread that the operator reads and the input, with its target and its history, so each client
 //! maps the same state.
 
+mod accounts;
 mod attention;
 mod changes;
 mod complete;
@@ -42,6 +43,7 @@ use furb_wire::{
   protocol::{Card, Frame, Verb, ViewEffect},
 };
 
+pub use accounts::Limited;
 pub use attention::{Attention, LONG, Notice};
 pub use changes::{Review, Seen};
 pub use complete::{Completed, Completes, Completion, Kind, Offer, mentioned};

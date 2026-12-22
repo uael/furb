@@ -35,6 +35,8 @@ pub(crate) enum Row {
   /// A row of the part of the changes of the open thread, over the box of the context, by its
   /// place.
   Changes(usize),
+  /// A row of the panel of the accounts, over the box of the context, by its place.
+  Limits(usize),
   /// A row of the box of the context of the open thread, at the foot of the list, by its place.
   Context(usize),
 }
@@ -90,9 +92,11 @@ impl Model {
       return Rc::clone(lines);
     }
     // The foot of the list, laid out once for its count and its rows.
-    let (changes, context) = (self.changes_rows(), self.context_rows());
-    let foot = Foot { changes: changes.len(), context: context.len() };
-    let mut foot_rows = (changes.into_iter(), context.into_iter());
+    let changes = self.changes_rows();
+    let (limits, context) = (self.limits_rows(), self.context_rows());
+    let foot = Foot { changes: changes.len(), limits: limits.len(), context: context.len() };
+    // No row of the accounts takes a click, so they read with the rows of the box of the context.
+    let mut foot_rows = (changes.into_iter(), limits.into_iter().chain(context));
     let lines: Rc<[Line]> =
       self.shown(foot).map(|row| self.line(row, pointed, &mut foot_rows)).collect();
     self.kept_list = Some(((shows, on, pointed), Rc::clone(&lines)));
@@ -125,6 +129,7 @@ impl Model {
       Row::Project(card) => self.project_head(card),
       Row::Card(card) => self.card(card, self.ground(card, at(pointed))),
       Row::Changes(_) => self.changes_line(changes.next(), pointed == Some(row)),
+      Row::Limits(_) => context.next().unwrap_or_default(),
       Row::Context(at) => {
         let line = context.next().unwrap_or_default();
         self.context_line(

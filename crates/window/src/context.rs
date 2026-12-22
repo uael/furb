@@ -81,7 +81,7 @@ impl Model {
       let known = opened.thread.above.is_some() || opened.thread.started;
       return waits(known.then_some(NONE));
     };
-    let Some(reading) = self.reading(context) else { return waits(Some("Counting the turns…")) };
+    let Some(reading) = self.counted(context) else { return waits(Some("Counting the turns…")) };
     let open = opened.unfolded.contains(&Fold::Context);
     let fold = if open { " ▾" } else { " ▸" };
     let mut head = vec![run("Context", prose), run(fold, muted)];
@@ -149,7 +149,7 @@ impl Model {
   pub(crate) fn context_hot(&self, at: usize) -> Vec<(Range<usize>, Boxing)> {
     let Some(opened) = self.client.thread.as_ref() else { return Vec::new() };
     let Some(context) = &opened.thread.context else { return Vec::new() };
-    let Some(reading) = self.reading(context) else { return Vec::new() };
+    let Some(reading) = self.counted(context) else { return Vec::new() };
     let inner = usize::from(self.list_width()) - 3;
     if !opened.unfolded.contains(&Fold::Context) {
       return vec![(1..1 + inner, Boxing::Fold)];
@@ -247,7 +247,7 @@ impl Model {
   pub(crate) fn ring(&self) -> Option<String> {
     let context =
       self.client.thread.as_ref().filter(|_| !self.listed())?.thread.context.as_ref()?;
-    let (read, mark) = match self.reading(context)? {
+    let (read, mark) = match self.counted(context)? {
       Reading::Told(read) => (read.tokens, ""),
       Reading::Estimated(read) => (read, ABOUT),
     };
@@ -298,7 +298,7 @@ impl Model {
   /// What the box counts of the chain of the open thread: what its last answer read, or, while no
   /// answer read the chain that it stands as now, its turns that the client counted, and none
   /// until it counted them.
-  fn reading(&self, context: &Context) -> Option<Reading> {
+  fn counted(&self, context: &Context) -> Option<Reading> {
     if let Some(read) = context.read {
       return Some(Reading::Told(read));
     }
@@ -386,8 +386,9 @@ fn shared(tokens: u128, whole: u128, steps: usize) -> usize {
   usize::try_from((tokens * steps as u128 + whole / 2) / whole.max(1)).unwrap_or(steps)
 }
 
-/// A row of the box: its text at its left and its value at its right.
-fn row(inner: usize, left: Line, right: Line) -> Line {
+/// A row of the box, or of the panel of the accounts over it: its text at its left and its value
+/// at its right.
+pub(crate) fn row(inner: usize, left: Line, right: Line) -> Line {
   let mut line = vec![run(" ", Style::new())];
   line.extend(spread(left, right, inner, Style::new()));
   line

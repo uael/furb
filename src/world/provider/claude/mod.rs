@@ -41,7 +41,7 @@ mod locate;
 mod process;
 mod protocol;
 use accounts::Accounts;
-pub use accounts::{Account, Order, Source, Switch, Token};
+pub use accounts::{Account, Order, Source, Standing, Switch, Token};
 use conversation::{Conversation, Run};
 use discover::Found;
 pub use discover::refresh;
@@ -57,6 +57,12 @@ use std::process as std_process;
 /// The name of the command line as a provider: each response of it says this name, and each of its
 /// models is named by it and the alias of its family.
 pub const CLAUDE: &str = "claude-cli";
+
+/// What claude last told of the limits of each account of an order, in the order that a new
+/// conversation tries them, from the files that every process of furb on the machine shares.
+pub fn standings(order: Order) -> Vec<Standing> {
+  Accounts::new(order, &conversation::folder()).standings(SystemTime::now())
+}
 
 /// The efforts the command line spends on a turn, from least to most.
 pub const EFFORTS: [&str; 5] = ["low", "medium", "high", "xhigh", "max"];

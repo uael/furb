@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Client, Seen};
+use crate::{Client, Limited, Seen};
 
 /// What a client hears of a machine: a frame of its daemon, or why the connection ended.
 pub type Heard = Result<Frame, String>;
@@ -73,6 +73,9 @@ pub struct Told {
   /// The changes of the checkout of git of each folder that the client asked, by that folder.
   #[serde(skip)]
   pub changes: HashMap<String, Seen>,
+  /// The accounts of the claude command line of each folder that the client asked, by that folder.
+  #[serde(skip)]
+  pub limited: HashMap<String, Limited>,
   /// The skills attached to each life that the client holds, which serve its views, by its record.
   #[serde(skip)]
   pub served: HashMap<String, Vec<String>>,

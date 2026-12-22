@@ -898,6 +898,27 @@ async fn the_models_are_those_that_the_catalog_offers_with_no_life() {
 }
 
 #[tokio::test]
+async fn the_accounts_of_a_folder_stand_in_the_order_of_their_tries_with_no_life() {
+  use furb_host::protocol::Account;
+  let at = place();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let mut window = Window::dialed(&local).await;
+  let folder = at.join("project");
+  fs::create_dir_all(folder.join(".furb")).unwrap();
+  let asks = Verb::Accounts { cwd: Some(folder.display().to_string()), config: None };
+  assert_eq!(window.ask(asks.clone()).await, Ok(Answer::Accounts(Vec::new())));
+  let named = |name: &str| json!({"name": name, "token_file": folder.join(name)});
+  let prefer = json!({(folder.display().to_string()): ["b"]});
+  let claude = json!({"accounts": [named("a"), named("b")], "prefer": prefer});
+  let config = json!({"providers": {"claude-cli": claude}}).to_string();
+  fs::write(folder.join(".furb").join("config.json"), config).unwrap();
+  // claude told nothing of them yet, so no window of a plan stands.
+  let untold = |name: &str| Account { name: name.to_owned(), windows: Vec::new(), until: None };
+  let wanted = vec![untold("b"), untold("a")];
+  assert_eq!(window.ask(asks).await, Ok(Answer::Accounts(wanted)));
+}
+
+#[tokio::test]
 async fn the_files_of_a_folder_hold_its_dot_files_and_leave_out_what_git_ignores_and_the_records() {
   use furb_host::protocol::Files;
   let at = place();

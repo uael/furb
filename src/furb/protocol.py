@@ -717,6 +717,20 @@ class Request67(TypedDict):
   viewer: str
 
 
+class Request68(TypedDict):
+  """
+  The accounts of the claude command line that the configs of the folder `cwd` give, with the
+  settings of the folder `config`, with no life: the ones of the daemon when the peer names
+  none. They stand in the order that a new conversation tries them, each with what claude last
+  told of its limits. Configs that name no account give none.
+  """
+
+  id: int
+  verb: Literal["accounts"]
+  cwd: NotRequired[str | None]
+  config: NotRequired[str | None]
+
+
 type Kind = Literal["window", "skill", "daemon"]
 """
 What a peer is: a window of an operator, the process of a skill, or the daemon of a new build,
@@ -2319,6 +2333,17 @@ class Open(TypedDict):
   chain: str
 
 
+class Used(TypedDict):
+  """
+  What an account used of one window of its plan: the name of the window, as `five_hour`, the
+  hundredths used, and the second of the epoch when the window resets.
+  """
+
+  window: str
+  percent: int
+  resets: NotRequired[int | None]
+
+
 class Request1(Hello):
   """
   One request of a peer: an id that the reply gives back, and the verb. A verb names an act as
@@ -2844,6 +2869,18 @@ class Event5(TypedDict):
   data: Data4
 
 
+class Account(TypedDict):
+  """
+  An account of the claude command line, as its machine last heard of it: its name, what it used
+  of each window of its plan that has not reset, none while claude told nothing of it, and the
+  second of the epoch until which it serves no turn, since it reached a limit.
+  """
+
+  name: str
+  windows: list[Used]
+  until: NotRequired[int | None]
+
+
 class Request41(TypedDict):
   """
   The configs of the folder of the life, in their layers: what each key holds, a change of a
@@ -2894,6 +2931,15 @@ class Answer23(TypedDict):
 
   answer: Literal["tracks"]
   data: list[ChainTrack]
+
+
+class Answer25(TypedDict):
+  """
+  The accounts of the claude command line, with their limits.
+  """
+
+  answer: Literal["accounts"]
+  data: list[Account]
 
 
 class Changes(TypedDict):
@@ -3308,6 +3354,7 @@ type Request = (
   | Request65
   | Request66
   | Request67
+  | Request68
 )
 """
 One request of a peer: an id that the reply gives back, and the verb. A verb names an act as
@@ -3449,6 +3496,7 @@ type Answer = (
   | Answer22
   | Answer23
   | Answer24
+  | Answer25
 )
 """
 What a verb comes to.
@@ -3591,4 +3639,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 86
+PROTOCOL = 87

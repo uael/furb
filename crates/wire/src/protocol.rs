@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 86;
+pub const PROTOCOL: u32 = 87;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -578,6 +578,16 @@ pub enum Verb {
   ViewEffect(ViewEffect),
   #[serde(rename = "view.dispose")]
   ViewDispose(Dispose),
+  /// The accounts of the claude command line that the configs of the folder `cwd` give, with the
+  /// settings of the folder `config`, with no life: the ones of the daemon when the peer names
+  /// none. They stand in the order that a new conversation tries them, each with what claude last
+  /// told of its limits. Configs that name no account give none.
+  Accounts {
+    #[serde(default)]
+    cwd: Option<String>,
+    #[serde(default)]
+    config: Option<String>,
+  },
 }
 
 impl Verb {
@@ -652,7 +662,8 @@ impl Verb {
       | Self::ViewTree(_)
       | Self::ViewEvent(_)
       | Self::ViewEffect(_)
-      | Self::ViewDispose(_) => None,
+      | Self::ViewDispose(_)
+      | Self::Accounts { .. } => None,
     }
   }
 
@@ -700,6 +711,7 @@ impl Verb {
         | Self::ViewTree(_)
         | Self::ViewEffect(_)
         | Self::ViewDispose(_)
+        | Self::Accounts { .. }
     );
     if reads { Role::Read } else { Role::Write }
   }
@@ -904,6 +916,29 @@ pub enum Answer {
   Tracks(Vec<ChainTrack>),
   /// A page of a thread.
   Page(Page),
+  /// The accounts of the claude command line, with their limits.
+  Accounts(Vec<Account>),
+}
+
+/// An account of the claude command line, as its machine last heard of it: its name, what it used
+/// of each window of its plan that has not reset, none while claude told nothing of it, and the
+/// second of the epoch until which it serves no turn, since it reached a limit.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Account {
+  pub name: String,
+  pub windows: Vec<Used>,
+  #[serde(default)]
+  pub until: Option<u64>,
+}
+
+/// What an account used of one window of its plan: the name of the window, as `five_hour`, the
+/// hundredths used, and the second of the epoch when the window resets.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Used {
+  pub window: String,
+  pub percent: u32,
+  #[serde(default)]
+  pub resets: Option<u64>,
 }
 
 /// An act that stays open in a life that stalled: its name, its kind, and the chain that it stands

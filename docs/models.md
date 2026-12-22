@@ -202,7 +202,8 @@ The other accounts follow as `switch` says. With `failover`, which is the defaul
 `spread`, the account that used the least of its limits comes first, by the fullest window of its plan that has not reset.
 
 The command line tells the limits of its account at each request. furb keeps them in a file for each account, which each
-furb of the machine reads, so all of them park and order the accounts alike.
+furb of the machine reads, so all of them park and order the accounts alike. The window shows them over Context, in
+the order of their tries: how much each used of its fullest window, and when that window resets.
 
 A turn that meets a usage limit, or that Claude charges to usage credits beyond the plan, parks its account for each furb
 of the machine. The park lasts until the reset that Claude gives, or for 5 minutes when it gives none. A turn whose sign
