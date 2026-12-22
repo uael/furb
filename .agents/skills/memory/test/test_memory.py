@@ -85,14 +85,14 @@ async def test_the_memory_files_that_apply_to_a_path(tmp_path: Path) -> None:
 
 
 async def test_memory_finds_the_folders_with_reads_alone(tmp_path: Path) -> None:
-  """memory finds the folders with reads alone: config:// for the config directory, ./ for the working directory, and the path of a folder and the name of an entry of it and / for a folder under it, each with a hidden show, and for a folder above the working directory it reads the memory files by name, never a listing."""
+  """memory finds the folders with reads alone: ~/.agents/ and config:// for the memory of the user, ./ for the working directory, and the path of a folder and the name of an entry of it and / for a folder under it, each with a hidden show, and for a folder above the working directory it reads the memory files by name, never a listing."""
   noted(tmp_path / "work" / "a", "a\n")
   _, root = extended("memory", tmp_path)
   ran = engine.rung('memory("a/b.txt")', on=root)
   await ran
   reads = [a[4] for a in engine.transcript(root) if a[0] == "read" and a[2] == ran]
   work = tilded(tmp_path / "work")
-  assert [one for one in reads if str(one).endswith("/")] == ["./", f"{work}/a/", "config://"]
+  assert [one for one in reads if str(one).endswith("/")] == ["./", f"{work}/a/", "~/.agents/", "config://"]
   assert reads[-1] == f"{tilded(tmp_path / 'work' / 'a')}/AGENTS.md"
   told = {a[1] for a in engine.transcript(root) if a[0] == "tell"}
   assert [a[4] for a in engine.transcript(root) if a[0] == "read" and a[2] == ran and a[1] in told] == [
@@ -167,7 +167,7 @@ async def test_memory_leaves_out_each_folder_and_each_file_whose_read_the_world_
   _, root = life(Dead(stands=STANDS), (), **{"extensions": _monty.played([{**one, "life": ""}])})
   ran = engine.rung("close(memory())", on=root)
   assert await ran == []
-  assert [a[4] for a in engine.transcript(root) if a[0] == "read" and a[2] == ran] == ["./", "config://"]
+  assert [a[4] for a in engine.transcript(root) if a[0] == "read" and a[2] == ran] == ["./", "~/.agents/", "config://"]
 
 
 async def test_a_path_of_a_scheme_adds_no_folder_of_its_own(tmp_path: Path) -> None:
@@ -197,4 +197,4 @@ async def test_the_memory_files_above_the_home_of_the_user_load_from_the_root_do
   kept = [one for one in got if one.startswith((str(home.parents[4]), "~"))]
   assert kept == [str(fifth), str(fourth), str(above), tilded(top), tilded(work)]
   listed = [str(a[4]) for a in engine.transcript(root) if a[0] == "read" and str(a[4]).endswith("/")]
-  assert listed == ["./", "config://"]
+  assert listed == ["./", "~/.agents/", "config://"]

@@ -46,7 +46,7 @@ reads it.
 - **`memory`** tells a chain the memory files of its project. The memory of a folder is its `AGENTS.md`, or its
   `CLAUDE.md` when it has no `AGENTS.md`, then its `AGENTS.local.md`, or its `CLAUDE.local.md` when it has no
   `AGENTS.local.md`. A local file holds what is true on one machine alone, and git ignores it. When a chain starts, it
-  reads the memory of the user, in the config directory that a word reads as `config://`, then the memory of each
+  reads the memory of the user, in `~/.agents` and in the config directory, `config://`, then the memory of each
   folder from the root down to the working directory. It finds each file with reads of folders, in the word alone.
   Each time the chain reads a file in a folder below, it reads the memory of each folder on the way. A memory file
   comes whole the first time, and again only when it changed. Its life word, `await recall()`, reads each memory file
