@@ -6,8 +6,8 @@ description: Use when you make or use a kit, or a word must outlive its chain, s
 # Make a kit
 
 A kit is a folder whose manifest, `furb.toml`, names a word of python, which each chain where it
-plays runs before any other word, so the functions that it defines are there for the model. The record keeps that it
-plays, so a later life runs it again. Extend furb in the smallest of three ways that serves.
+plays runs before any other word, so the functions that it defines are there for the model. Extend furb in the smallest
+of three ways that serves.
 
 - A def in a word lives with its chain: a chain with a source and a later life run it again. Take it for the work of
   this chain.
@@ -25,7 +25,8 @@ again: a function or a class by its definition alone, and a plain value by its r
 ## A kit of the session with a view
 
 A request such as a list of tasks with a view is a kit of the session. Define its state and its functions in one word,
-then give the rung that bound them, which `bound_by()` names, to `extend`, with `view` naming the value of the root that holds the tree of the view:
+then give the rung that bound them, which `bound_by()` names, to `extend`, with `view` naming the value of the root that
+holds the tree of the view:
 
 ```python
 todo_view = {"id": "todo", "node": "list", "items": []}
