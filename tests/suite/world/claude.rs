@@ -959,6 +959,29 @@ fn the_models_are_what_the_command_line_says_of_its_aliases_its_windows_and_its_
 }
 
 #[test]
+fn a_model_that_the_command_line_names_by_its_id_takes_the_class_of_the_model_of_anthropic_with_that_id()
+ {
+  let yard = Yard::new("classes");
+  fs::write(
+    yard.at.join("models"),
+    "opus 400000 low\nclaude-opus-5-5 500000 low\nclaude-haiku-4-5-20251001 200000 -\n",
+  )
+  .unwrap();
+  let got: Vec<_> = on_reactor(yard.claude(10_000).models())
+    .iter()
+    .map(|one| (one.name().to_owned(), one.class().name()))
+    .collect();
+  assert_eq!(
+    got,
+    [
+      ("claude-cli:opus".to_owned(), "dear"),
+      ("claude-cli:claude-opus-5-5".to_owned(), "dear"),
+      ("claude-cli:claude-haiku-4-5-20251001".to_owned(), "cheap"),
+    ]
+  );
+}
+
+#[test]
 fn the_models_are_asked_again_after_a_refresh() {
   let yard = Yard::new("refresh");
   fs::write(yard.at.join("models"), "nova 100 low\n").unwrap();

@@ -296,8 +296,12 @@ impl Claude {
         let mut model = model.searches(search::claude(self.program.clone(), one.alias.clone()));
         model.apart = true;
         model.thought = Some(super::Thought::Told);
-        // The command line says no price, so the catalog gives the class of each of its models.
-        let model = match super::catalog::family(CLAUDE, &one.alias) {
+        // The command line says no price, so the catalog gives the class of each of its models: an
+        // alias, as opus, the class of its family, and a model that it names by its id, as
+        // claude-haiku-4-5-20251001, the class of the model of Anthropic with that id.
+        let class = super::catalog::family(CLAUDE, &one.alias)
+          .or_else(|| super::catalog::family("anthropic", &one.alias));
+        let model = match class {
           Some(class) => model.classed(class),
           None => model,
         };

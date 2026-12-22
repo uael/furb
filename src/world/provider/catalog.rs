@@ -1085,9 +1085,9 @@ impl Listed {
   }
 }
 
-/// The class that the snapshot gives a model of a family that a program of its own serves, by the
-/// name of the family, as `claude-cli` or `codex`, and the name of the model in it, and nothing for
-/// a model that it does not list.
+/// The class that the snapshot gives a model, by the name of a family that a program of its own
+/// serves, as `claude-cli` or `codex`, or of a provider, and the name of the model in it, and
+/// nothing for a model that it does not list.
 pub(super) fn family(name: &str, model: &str) -> Option<Class> {
   snapshot().get(name)?.models.get(model)?.class
 }
