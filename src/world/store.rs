@@ -522,10 +522,11 @@ pub fn stood(entry: &Object) -> Option<Object> {
 /// it, so this is the one home of its shape.
 pub const MADE: &str = "made";
 
-/// The Monty of this build, by the revision of its fork that `Cargo.toml` pins. A word can end
-/// otherwise on another Monty, as one that imports a module that only the later one holds, and its
-/// replay then drifts. So a record crosses where its Monty changes, as where its engine does, and
-/// the carry of that crossing is gathered on the Monty before it.
+/// The Monty of this build, by the revision of its fork that `Cargo.toml` pins, or by its version
+/// in a crate that cargo packed, which names no revision. A word can end otherwise on another
+/// Monty, as one that imports a module that only the later one holds, and its replay then drifts.
+/// So a record crosses where its Monty changes, as where its engine does, and the carry of that
+/// crossing is gathered on the Monty before it.
 pub const MONTY: &str = env!("FURB_MONTY");
 
 /// The name that a life hears the ear of its store by: a life that hears it keeps its record.

@@ -49,7 +49,7 @@ pub(crate) fn crates(root: &Path, work: Option<PathBuf>) -> Result<ExitCode, Fau
   ran(unhacked.args(["hakari", "remove-deps", "--yes"]).current_dir(work.join("furb")))?;
   let mut patches = vec!["[patch.crates-io]".to_owned()];
   for one in &forked {
-    unpacked(&work, &target.join(format!("package/{one}-{fork}.crate")), &mut patches)?;
+    unpacked(&work, one, &fork, &mut patches)?;
   }
   let config = work.join("config.toml");
   let configured = |patches: &[String]| {
@@ -61,7 +61,7 @@ pub(crate) fn crates(root: &Path, work: Option<PathBuf>) -> Result<ExitCode, Fau
     let mut packing = cargo(&target);
     packing.arg("--config").arg(&config).args(["package", "--quiet", "--no-verify", "-p", name]);
     ran(packing.current_dir(work.join("furb")))?;
-    unpacked(&work, &target.join(format!("package/{name}-{version}.crate")), patches)?;
+    unpacked(&work, name, &version, patches)?;
     configured(patches)
   };
   packed("furb-wire", &mut patches)?;
@@ -306,14 +306,25 @@ fn versioned(path: &Path, manifest: &str, fork: &str) -> Result<(), Fault> {
   fs::write(path, made).map_err(|source| Fault::Read { path: path.to_owned(), source })
 }
 
-/// A packed crate, unpacked as a patch of crates.io, and kept in crates/.
-fn unpacked(work: &Path, packed: &Path, patches: &mut Vec<String>) -> Result<(), Fault> {
-  let failed = |source| Fault::Read { path: packed.to_owned(), source };
-  let file = fs::File::open(packed).map_err(failed)?;
-  tar::Archive::new(GzDecoder::new(file)).unpack(work.join("unpacked")).map_err(failed)?;
-  let name = packed.file_stem().map(|one| one.to_string_lossy().into_owned()).unwrap_or_default();
-  fs::copy(packed, work.join("crates").join(format!("{name}.crate"))).map_err(failed)?;
-  let package = name.rsplit_once('-').map_or(name.as_str(), |(package, _)| package);
+/// A crate that cargo packed in the target of the proof, unpacked as a patch of crates.io, and kept
+/// in crates/. A version can hold a `-`, as 1.8.0-beta.2, so the name of the file names no crate.
+fn unpacked(
+  work: &Path,
+  package: &str,
+  version: &str,
+  patches: &mut Vec<String>,
+) -> Result<(), Fault> {
+  let name = format!("{package}-{version}");
+  let packed = work.join(format!("target/package/{name}.crate"));
+  let failed = |source| Fault::Read { path: packed.clone(), source };
+  let file = fs::File::open(&packed).map_err(failed)?;
+  let mut archive = tar::Archive::new(GzDecoder::new(file));
+  // cargo writes one fixed time on each file that it packs, and it builds a file again only when
+  // its time changed: with that time, the target of the proof before would answer for a changed
+  // crate.
+  archive.set_preserve_mtime(false);
+  archive.unpack(work.join("unpacked")).map_err(failed)?;
+  fs::copy(&packed, work.join("crates").join(format!("{name}.crate"))).map_err(failed)?;
   patches
     .push(format!("{package} = {{ path = \"{}\" }}", work.join("unpacked").join(&name).display()));
   Ok(())

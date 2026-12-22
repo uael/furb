@@ -4,8 +4,8 @@
 //! [`verbs`] reads the contract `src/furb/engine.pyi` and writes the methods of the engine, the
 //! structs of the defaults of its verbs, the methods of each door, and the constants. [`minify`]
 //! reads the engine `src/furb/engine.py` and writes its minified text, which is the system prompt
-//! of every model. The revision of monty that `Cargo.toml` pins becomes the name of the Monty of
-//! the build, which each record names.
+//! of every model. The revision of monty that `Cargo.toml` pins, or its version in a packed crate,
+//! becomes the name of the Monty of the build, which each record names.
 #![expect(
   clippy::expect_used,
   reason = "a build script fails the build by a panic, as cargo reports it"
@@ -37,7 +37,7 @@ fn main() {
   println!("cargo::rerun-if-changed=src/furb/engine.py");
   println!("cargo::rerun-if-changed=Cargo.toml");
   let manifest = fs::read_to_string("Cargo.toml").expect("the manifest is beside the build");
-  let monty = pinned(&manifest).expect("a line of Cargo.toml pins a revision of monty");
+  let monty = pinned(&manifest).expect("Cargo.toml pins a Monty");
   println!("cargo::rustc-env=FURB_MONTY={monty}");
   let source =
     fs::read_to_string("src/furb/engine.pyi").expect("the contract is beside the engine");
@@ -58,9 +58,12 @@ fn main() {
   );
 }
 
-/// The revision of monty that a manifest pins, on the one line of that dependency.
+/// The Monty that a manifest pins: the revision on the one line of that dependency, or its version
+/// in the manifest that cargo writes into a packed crate, which keeps no revision.
 fn pinned(manifest: &str) -> Option<&str> {
-  let (_, line) = manifest.split_once("\nmonty = ")?;
-  let (_, pin) = line.lines().next()?.split_once("rev = \"")?;
-  pin.split_once('"').map(|(rev, _)| rev)
+  let (from, key) = match manifest.split_once("\nmonty = ") {
+    Some((_, line)) => (line.lines().next()?, "rev = \""),
+    None => (manifest.split_once("\n[dependencies.monty]\n")?.1, "version = \""),
+  };
+  from.split_once(key)?.1.split_once('"').map(|(pin, _)| pin)
 }
