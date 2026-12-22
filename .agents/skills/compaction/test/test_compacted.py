@@ -190,7 +190,7 @@ async def test_it_keeps_no_act_that_the_choice_made(tmp_path: Path) -> None:
 
 
 async def test_when_the_chain_waits_idle_seconds_it_compacts_at_once(tmp_path: Path) -> None:
-  """When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply, word or jump that runs, it compacts the chain at once to what the model chose, and asks choice() first when it has not."""
+  """When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply or jump that runs and no word that runs a step, it compacts the chain at once to what the model chose, and asks choice() first when it has not, and a word that awaits an act goes on in the chain that it compacts to."""
   sand, root, _ = compacting(tmp_path)
   await engine.rung("compacted()", on=root)
   sand.cost = FULL
@@ -208,6 +208,25 @@ async def test_when_the_chain_waits_idle_seconds_it_compacts_at_once(tmp_path: P
   ring(engine.scope(root))
   await until(lambda: len(jumps("compacted1")) == 2 and all(engine.over(one[1]) for one in jumps("compacted1")))
   assert made() == ["<s:summary>\ngist</s:summary>\nreground()", "<s:summary>\ngist</s:summary>\nreground()"]
+
+  (tmp_path / "awaits").mkdir()
+  sand, root, _ = compacting(tmp_path / "awaits")
+  await engine.rung("compacted()", on=root)
+  sand.cost = (200000, 0, 0, 0, 0.0)
+  sand.script[root] = ["n = await prompt(int, 'n', to=OPERATOR)\ndebug(t'{n}')", GIST, "close(7)"]
+  act = engine.prompt(int, "go", on=root)
+  await until(lambda: opened(root, "n"))
+  await settle()
+  waited = asked(root, "n")
+  ring(root)
+  await until(lambda: engine.scope(root) != root)
+  assert (made(), engine.over(waited), engine.over(act)) == (
+    ["<s:summary>\ngist</s:summary>\nreground()"],
+    False,
+    False,
+  )
+  engine.close(5, waited)
+  assert await act == 7
 
 
 async def test_it_waits_on_one_act_wait_at_a_time_and_on_none_while_the_last_reply_read_less_than_idle_tokens(

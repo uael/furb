@@ -83,7 +83,7 @@ def compacted(on: str = "") -> Act:
   """compacted() wraps a chain: after an answer that reads more than SHARE of the window of the actor that the chain asks next, as its module binds it, it asks choice() of the chain, and at the next reply on the chain once that came, it compacts the chain, which it wraps still.
   The chain keeps the acts that the model chose, each act said on the chain after it asked, and of each path only the last read or write, and the summary of the model.
   It keeps no act that the choice made, such as a capture of the chain, unless the model chose it.
-  When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply, word or jump that runs, it compacts the chain at once to what the model chose, and asks choice() first when it has not.
+  When the chain waits IDLE seconds after a reply that read IDLE_TOKENS or more, with no reply or jump that runs and no word that runs a step, it compacts the chain at once to what the model chose, and asks choice() first when it has not, and a word that awaits an act goes on in the chain that it compacts to.
   It waits on one act wait at a time, and on none while the last reply of the chain read less than IDLE_TOKENS, so a chain that reads less holds no pending act.
   When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model.
   When the choice ends refused, it keeps the chain as it is, tells why, and asks no choice again.

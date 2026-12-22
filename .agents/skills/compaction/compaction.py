@@ -278,7 +278,10 @@ class Compacting:
     match peek(self.last):
       case (_, _, (int() as tokens, *_), _) if tokens >= IDLE_TOKENS and not self.refused:
         here = self.here()
-        return not any(not over(x[1]) for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:])
+        # A word that awaits an act runs no step, and a jump lets it go on, so it keeps no chain from its compaction.
+        waits = {str(x[2]) for x in transcript(here, "wants") if not over(x[1])}
+        acts = [x[1] for kind in ("reply", "run", "jump") for x in transcript(here, kind)[-20:]]
+        return all(over(one) or one in waits for one in acts)
     return False
 
   def arm(self, reply: str) -> None:
