@@ -6,6 +6,7 @@
 #[cfg(unix)]
 use crate::yard;
 use std::{
+  collections::VecDeque,
   fs::{self, File},
   future,
   net::SocketAddr,
@@ -379,6 +380,7 @@ impl Daemon {
     let dialed = self.runtime.block_on(self.local.dial()).expect("the daemon listens");
     let mut peer = Peer {
       lines: Framed::new(dialed, LinesCodec::new()),
+      passed: VecDeque::new(),
       next: 0,
       runtime: self.runtime.clone(),
       claude: self.yard.join("no-claude").display().to_string(),
@@ -456,6 +458,9 @@ impl Identity for Other {
 /// line of each life that it opens.
 pub(crate) struct Peer {
   lines: Framed<<Local as Dialer>::Stream, LinesCodec>,
+  /// Each frame that came before the answer to the last verb. The daemon writes an answer and what
+  /// it pushes in any order, so the change that a verb made can come before its answer.
+  passed: VecDeque<Frame>,
   next: u64,
   runtime: Handle,
   claude: String,
@@ -477,36 +482,39 @@ impl Peer {
   pub(crate) fn tried(&mut self, verb: Verb) -> Result<Answer, String> {
     let id = self.next;
     self.next += 1;
+    self.passed.clear();
     let line = serde_json::to_string(&Request { id, verb }).unwrap();
     self.runtime.block_on(self.lines.send(line)).unwrap();
     loop {
       match self.read() {
         Frame::Reply { id: got, answer } if got == id => return Ok(answer),
         Frame::Refused { id: Some(got), why, .. } if got == id => return Err(why),
-        _ => {}
+        frame => self.passed.push_back(frame),
       }
     }
   }
 
-  /// The first frame that the daemon says from now on and that the test waits for, while the app
-  /// runs its tasks, as a window that must answer a frame of the daemon first.
+  /// The first frame that the daemon says since the last verb and that the test waits for, while
+  /// the app runs its tasks, as a window that must answer a frame of the daemon first.
   pub(crate) fn heard(&mut self, app: &TestApp, wanted: impl Fn(&Frame) -> bool) -> Frame {
     let mut got = None;
     app.wait_until(PATIENCE, || {
-      let next = async { timeout(Duration::from_millis(5), self.lines.next()).await };
-      if let Ok(Some(line)) = self.runtime.block_on(next) {
-        let frame: Frame = serde_json::from_str(&line.unwrap()).unwrap();
-        got = Some(frame).filter(&wanted);
-      }
+      let frame = self.passed.pop_front().or_else(|| {
+        let next = async { timeout(Duration::from_millis(5), self.lines.next()).await };
+        let line = self.runtime.block_on(next).ok().flatten()?;
+        Some(serde_json::from_str(&line.unwrap()).unwrap())
+      });
+      got = frame.filter(&wanted);
       got.is_some()
     });
     got.expect("the daemon said the frame")
   }
 
-  /// The first card that the daemon tells from now on and that the test waits for.
+  /// The first card that the daemon tells since the last verb and that the test waits for.
   pub(crate) fn card(&mut self, wanted: impl Fn(&Card) -> bool) -> Card {
     loop {
-      if let Frame::Cards { changed, .. } = self.read()
+      let frame = self.passed.pop_front().unwrap_or_else(|| self.read());
+      if let Frame::Cards { changed, .. } = frame
         && let Some(card) = changed.into_iter().find(&wanted)
       {
         return card;
