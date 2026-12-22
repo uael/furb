@@ -766,7 +766,8 @@ def over(id):
 
 
 def tells(id):
-  return get(id)[2] != scope(id) or all(get(id)[4::2])
+  retold = question(("rung", word := hearer.get())) and get(word)[5]
+  return not retold and (get(id)[2] != scope(id) or all(get(id)[4::2]))
 
 
 def crafted(id):
@@ -937,7 +938,7 @@ def boot(record=(), **outside):
       ):
         break
       busy.add(id(e))
-      with site.set(by):
+      with site.set(by), hearer.set(by):
         if not question(e):
           tip = n
           due.pop()
@@ -1017,14 +1018,16 @@ def boot(record=(), **outside):
   def act(kind, on, ear, *words):
     nonlocal tip, onward
     speaker = site.get()
+    word = hearer.get()
+    teller = word if question(("rung", word)) else speaker
     on = on or scope(speaker)
     if not isinstance(on, str) or ((home := scope(on)) not in alive and (on or kind != "chain")):
       raise Refused("no chain for " + kind)
     by = (question(("rung", speaker)) and known[speaker][5]) or speaker
     if by and not (get(by) or by in outside or callable((module(on) or globals()).get(kind))):
       raise Refused(f"no verb {kind} on {on}, so a later life cannot make the act again")
-    made[speaker, kind] += 1
-    key, recorded = (kind, by, made[speaker, kind]), False
+    made[teller, kind] += 1
+    key, recorded = (kind, (question(("rung", teller)) and known[teller][5]) or teller, made[teller, kind]), False
     if key not in born:
       play(making=(fact := (kind, by, on, *words))) and dispatch()
       if due and ((e := due[-1][0])[:3:2] == fact[:2] or (*due[-1], None)[1] is not None):

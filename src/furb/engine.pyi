@@ -25,6 +25,7 @@ Work that an ear begins while it speaks keeps the site of that ear, so what the 
 hearer: Final[ContextVar[str]] = ContextVar("hearer", default="")
 """The hearer is the ear that hears a fact now, empty while no ear hears, and the Kernel makes the rung of a word the hearer while it steps that word.
 A fact said under the site of an ear while another ear is the hearer is said by the code that runs there, so the record does not keep it, and a later life says it again when it runs that code again.
+The journal makes the maker of an entry the hearer while it says that entry again, so a word that the Kernel steps then takes no act of another for its own.
 """
 
 type Fact = tuple[str, str, str, *tuple[object, ...]]
@@ -457,6 +458,7 @@ def rung(word: str | Text = "", retells: str = "", to: str = "", on: str = "") -
   What a rung that retells asks is named under the one it retells, so the life answers it with what it answered then and the World is asked nothing twice.
   A rung that awaits an act nobody settles waits until a cancel ends it, and holds nothing else of the chain.
   A rung that retells says each question it makes as the rung it retells, so the question it makes at a place is the one that rung made there.
+  An act that a word makes under another site, as one of its chain, is an act of that word at its place, so a rung that retells the word makes it no second time, whatever chain that site names by then.
   A rung that retells names the rung that the word first ran in and never another rung that retells it, so a second replay makes the same acts and asks the World nothing twice.
   A rung that retells is done with nothing when its word answers, runs to its end or is cancelled, whatever the Kernel makes of the word, and with what that word raised.
   A rung takes its own act, since the engine is the one that runs it.
@@ -1058,6 +1060,7 @@ def tell(on: str, path: str = "", got: object = None, show: Show = HEAD, **words
 
 def tells(id: str) -> bool:
   """Whether an act tells: a rung that its chain made to retell another tells nothing, neither its word nor what its word does, since what it would tell stands told already.
+  No act tells while the Kernel steps a word that retells, so that word tells nothing and controls nothing, under whatever site it speaks.
   The rung of the stand that a chain plays on itself retells no rung, so it tells as any rung, and the stand and the cd of its word tell their paragraphs.
   """
 

@@ -1,6 +1,8 @@
 """hearer, the ear that hears a fact now."""
 
-from conftest import WORLD, born, relived, said, settle
+from collections.abc import Generator
+
+from conftest import WORLD, born, journaled, kernel, plain, relived, said, settle, sown
 from furb import engine
 
 
@@ -54,3 +56,27 @@ async def test_a_fact_said_under_the_site_of_an_ear_while_another_ear_is_the_hea
   assert [a[3] for a in said(log, "note")] == ["world", "kernel"]
   assert engine.peek("bash2") is not None
   assert engine.paused(root)
+
+
+async def test_the_journal_makes_the_maker_of_an_entry_the_hearer_while_it_says_that_entry_again() -> None:
+  """The journal makes the maker of an entry the hearer while it says that entry again, so a word that the Kernel steps then takes no act of another for its own."""
+
+  def helper() -> Generator[None, tuple]:
+    while True:
+      match (yield):
+        case ("bash", _, _, on, "echo a", *_):
+          engine.bash("echo b", on=on)
+
+  sand = sown()
+  root = engine.boot(iter(()), **kernel(), helper=helper(), world=sand.hears())
+  assert await engine.rung("x = bash('echo a')\ny = bash('echo c')", on=root) is None
+  await settle()
+  bound = [engine.module(root)[k] for k in ("x", "y")]
+  later = sown()
+  root = engine.boot(iter(journaled(plain(sand.record))), **kernel(), helper=helper(), world=later.hears())
+  await settle(300)
+  new = await engine.jump(on=root)
+  await settle(300)
+  assert [engine.get(x)[4] for x in bound] == ["echo a", "echo c"]
+  assert [engine.module(new)[k] for k in ("x", "y")] == bound
+  assert [x[4] for x in engine.transcript(new, "bash")] == ["echo a", "echo b", "echo c"]

@@ -31,3 +31,22 @@ async def test_the_rung_of_the_stand_that_a_chain_plays_on_itself_tells_as_any_r
   made = [a[1] for a in said(log, "stand") + said(log, "cd") if a[2] == placed[1]]
   told = [a[3][0].split("\n")[0] for a in said(engine.transcript(root), "tell") if a[1] in made]
   assert told == [f"#{one}" for one in made] and len(made) == 2
+
+
+async def test_no_act_tells_while_the_kernel_steps_a_word_that_retells() -> None:
+  """No act tells while the Kernel steps a word that retells, so that word tells nothing and controls nothing, under whatever site it speaks."""
+  _, log, root = born(auto=False)
+  slow, held, over = (engine.bash("slow", on=root) for _ in range(3))
+  word = (
+    f"with site.set(ROOT):\n  read('a.txt')\n  debug(t'{{1 + 1}}')\n  pause({slow!r})\n  wake({slow!r})\n"
+    f"  cancel({held!r})\n  close(7, {over!r})\nk = 1"
+  )
+  assert await engine.rung(word, on=root) is None
+  await settle()
+  controls = [a for a in log if a[0] in ("pause", "wake", "cancel", "close")]
+  assert [a[:2] for a in controls] == [("pause", slow), ("wake", slow), ("cancel", held), ("close", over)]
+  told = said(log, "tell")
+  twin = await chained("twin", root, 300)
+  assert [a for a in log if a[0] in ("pause", "wake", "cancel", "close")] == controls
+  assert [a for a in said(log, "tell")[len(told) :] if a[1] != twin] == []
+  assert engine.module(twin)["k"] == 1 and engine.peek(slow, ...) is ...

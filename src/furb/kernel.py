@@ -548,11 +548,11 @@ class Running:
   def through(self, job: str | Task, made: str) -> bool:
     """A wants for the act that a job waits for, made as the run of its rung once that run stands, or nothing, so the
     chain knows each act that each job of the run awaits. The wants takes itself as it is made, as the Kernel takes a
-    run, so no other ear answers it."""
+    run, so no other ear answers it, and the run is its hearer, so no wants counts as an act of the word."""
     run = self.standing(job)
     if not run:
       return False
-    with self.site.set(run):
+    with self.site.set(run), self.hearer.set(run):
       wants = verb(self.names, "act")("wants", "", taken, made)
     assert isinstance(wants, str)
     self.waits[wants] = job  # ty: ignore[invalid-assignment]

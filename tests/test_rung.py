@@ -9,6 +9,7 @@ from conftest import (
   ENGINE,
   STANDS,
   WORLD,
+  Dead,
   Py,
   Sand,
   acts,
@@ -514,6 +515,36 @@ async def test_a_rung_that_retells_says_each_question_it_makes_as_the_rung_it_re
   assert [a for a in acts(log).values() if a[0] == "read"] == [("read", "read1", step, root, "a.txt")]
   assert said(log, "bash") == [("bash", "bash1", step, root, "echo hi", "", 120.0, None)]
   assert retold != step and engine.module(twin)["x"] == "bash1"
+
+
+async def test_an_act_that_a_word_makes_under_another_site_is_the_act_of_that_word_at_its_place() -> None:
+  """An act that a word makes under another site, as one of its chain, is an act of that word at its place, so a rung that retells the word makes it no second time, whatever chain that site names by then."""
+  word = (
+    "with site.set(scope(ROOT)):\n"
+    "  task = prompt(int, 'the k', on=chain('work'))\n"
+    "  asked = prompt(str, 'which?', to=OPERATOR, on=ROOT)\n"
+    "mine = bash('echo hi')\n"
+    "with site.set(scope(ROOT)):\n"
+    "  theirs = bash('echo ho', on=ROOT)"
+  )
+  sand, log, root = born()
+  sand.script["chain2"] = ["await wait(600, 'prompt2')"]
+  assert await engine.rung(word, on=root) is None
+  await settle()
+  names = ("task", "asked", "mine", "theirs")
+  bound = [engine.module(root)[k] for k in names]
+  assert [engine.get(x)[2] for x in bound] == [root, root, "rung1", root]
+  count = {k: len(said(log, k)) for k in ("prompt", "bash")}
+  for _ in range(2):
+    new = await engine.jump(on=root)
+    await settle(300)
+    assert [engine.module(new)[k] for k in names] == bound
+  assert {k: len(said(log, k)) for k in count} == count == {"prompt": 2, "bash": 2}
+  assert [x[4] for x in said(log, "chain")] == ["root", "work", "root", "root"]
+  before = engine.turns(on=root)
+  await relived(Dead(), plain(sand.record))
+  assert engine.turns(on=root) == before
+  assert [engine.module(engine.scope(root))[k] for k in names] == bound
 
 
 async def test_what_a_rung_that_retells_asks_is_named_under_the_one_it_retells() -> None:
