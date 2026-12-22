@@ -47,8 +47,10 @@ with the folder `test` beside it.
 3. Every definition has a file of its own and at least one sentence; two definitions never share a file.
 4. The module docstring of each contract is empty.
 5. `engine.py`, minified with its program kept, costs fewer tokens of `o200k_base` than `BUDGET` of
-   `crates/xtask/python/tokens.py`, and `DOCTRINE.md` at most 1000. `o200k_base` is local and the same on each
-   machine, while the tokenizer of Claude is not public; Claude reads about 1.5 tokens for each of the engine.
+   `crates/xtask/python/tokens.py`, `DOCTRINE.md` at most 1000, and the interfaces of the kits that play by default at
+   most `KITS` together. No line of 80 characters or more stands twice in the doctrine and those interfaces, since each
+   chain reads all of them in its setup. `o200k_base` is local and the same on each machine, while the tokenizer of
+   Claude is not public; Claude reads about 1.5 tokens for each of the engine.
 6. The system prompt parses to the same program as `engine.py` on disk.
 7. No name in `engine.py` is bound again beneath a scope that already binds it: a parameter, a local, a loop target or
    an import never takes the spelling of a name of an enclosing function or of the module. Every word keeps one meaning.

@@ -25,7 +25,7 @@ async def test_condense_compacts_the_chain_at_once(tmp_path: Path) -> None:
 
 
 async def test_when_the_model_gives_no_tuple_it_compacts_the_chain_with_filters(tmp_path: Path) -> None:
-  """When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model."""
+  """With no such tuple, it compacts the chain as compacted() does."""
   sand, root, _ = compacting(tmp_path)
   await engine.rung("FILTERS = [lambda acts: []]\nread('a.txt')", on=root)
   (one,) = [a[1] for a in engine.transcript(root) if a[0] == "read" and a[4] == "a.txt"]

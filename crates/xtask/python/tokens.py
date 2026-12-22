@@ -1,4 +1,4 @@
-"""Print the cost of the engine and of the doctrine in tokens of o200k_base, against their walls.
+"""Print the cost of the engine, of the doctrine and of the default kits in tokens of o200k_base, against their walls.
 
 The hygiene laws hold the same count, from the same code: `tests/test_hygiene.py` imports it from here. It builds
 nothing. `--doctrine` and `--engine` print one count, and `--stdin` counts a draft of the doctrine read from
@@ -9,6 +9,7 @@ script looks for the newest copy of it that is the program on disk: the one in t
 
 import ast
 import sys
+import tomllib
 from pathlib import Path
 
 import tiktoken
@@ -23,9 +24,11 @@ ENGINE = ROOT / "src" / "furb" / "engine.py"
 # What the engine may cost the model that reads it, counted with o200k_base as law 5 says: a wall, and a shape that
 # will not fit under it is a shape not found yet. BUDGET is one token over the cost of the engine at its last change,
 # so an engine item that adds tokens raises it by its measured cost. The doctrine of furb, which every chain reads in
-# a turn of its setup, gets one thousand.
+# a turn of its setup, gets one thousand. The setup shows each default kit too, so what all of them say together has
+# its own wall: a kit that grows past it says less, or plays by default no more.
 BUDGET = 9000
 DOCTRINE = 1_000
+KITS = 7_000
 QUOTE = (ROOT / "DOCTRINE.md").read_text(encoding="utf-8")
 
 
@@ -45,6 +48,16 @@ def engine_tokens(system: str) -> int:
 
 def doctrine_tokens(quote: str = QUOTE) -> int:
   return tokens(f"<s:doctrine>\n{quote}</s:doctrine>")
+
+
+def kits_told() -> dict[str, str]:
+  """What the setup shows of each kit that plays by default: its interface, or its word when it names none."""
+  told: dict[str, str] = {}
+  for manifest in sorted((ROOT / ".agents" / "skills").glob("*/furb.toml")):
+    kit = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    if kit.get("default"):
+      told[kit["name"]] = manifest.with_name(kit.get("interface") or kit["word"]).read_text(encoding="utf-8")
+  return told
 
 
 def current(system: str) -> bool:
@@ -87,6 +100,11 @@ def main(args: list[str]) -> int:
   spent = doctrine_tokens()
   over = spent > DOCTRINE
   sys.stdout.write(f"the doctrine costs {spent} tokens, against the wall of {DOCTRINE}{' (over)' if over else ''}\n")
+  kits = {name: tokens(text) for name, text in kits_told().items()}
+  told = sum(kits.values())
+  over |= told > KITS
+  each = ", ".join(f"{name} {spent}" for name, spent in kits.items())
+  sys.stdout.write(f"the default kits tell {told} tokens, against the wall of {KITS}: {each}\n")
   found = engine_count()
   if found is None:
     sys.stderr.write(MISSING)

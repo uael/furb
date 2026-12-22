@@ -7,7 +7,7 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
-from crates.xtask.python.tokens import BUDGET, DOCTRINE, doctrine_tokens, engine_tokens
+from crates.xtask.python.tokens import BUDGET, DOCTRINE, KITS, QUOTE, doctrine_tokens, engine_tokens, kits_told, tokens
 
 from furb import engine
 from furb_monty import _monty
@@ -163,6 +163,22 @@ def test_the_engine_fits_the_window_it_is_meant_to_be_read_in() -> None:
 def test_the_doctrine_fits_the_window_it_is_meant_to_be_read_in() -> None:
   spent = doctrine_tokens()
   assert spent <= DOCTRINE, f"the doctrine costs {spent} tokens, over the {DOCTRINE} budget"
+
+
+def test_the_default_kits_fit_the_window_they_are_meant_to_be_read_in() -> None:
+  spent = {name: tokens(text) for name, text in kits_told().items()}
+  assert sum(spent.values()) <= KITS, f"the default kits tell {spent} tokens, over the {KITS} budget"
+
+
+def test_no_long_line_of_the_setup_stands_in_two_places() -> None:
+  """Each chain reads the doctrine and what each default kit says of itself, so a long line in two of them is read twice."""
+  told = {"the doctrine": QUOTE, **kits_told()}
+  places: dict[str, list[str]] = {}
+  for name, text in told.items():
+    for line in text.splitlines():
+      if len(line) >= 80:
+        places.setdefault(line, []).append(name)
+  assert {line: names for line, names in places.items() if len(names) > 1} == {}
 
 
 def test_the_doctrine_lets_a_word_await_an_act_that_an_earlier_word_made() -> None:

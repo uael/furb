@@ -35,6 +35,8 @@ life runs a kit.
 - Kits load as skills do: an index, progressive disclosure, some by default and the others only when a chain needs them.
   A load shows the interface of a kit, its `.pyi`, when the kit has one, else its source. A verb gives the source of a
   definition as text to edit, and a copy in the project wins over the official kit.
+- The setup shows each default kit to each chain, so the default kits together tell at most `KITS` tokens, a wall of
+  `crates/xtask/python/tokens.py`, and no long line of the setup stands in two places.
 - A chain reads the memory files of a folder when it enters, reads or writes in that folder: a file comes whole the
   first time, and again only when it changed.
 - A chain loads each skill that it needs and drops it when it needs it no more. A compaction keeps each skill that the

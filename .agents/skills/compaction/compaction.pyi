@@ -97,7 +97,7 @@ def compacted(on: str = "") -> Act:
 
 async def condense(on: str = "") -> Act[str]:
   """condense() asks choice() of the chain of the caller, and at once compacts that chain to the acts that the model chose, each act said on the chain after it asked, of each path only the last read or write, and the summary of the model, and gives the jump.
-  When the model gives no tuple of a list and a str, it compacts the chain with FILTERS and no summary of the model.
+  With no such tuple, it compacts the chain as compacted() does.
   It keeps no act that the choice made, unless the model chose it.
   It reads no builtin from the module of the chain when it asks choice(), as a word may bind it to a str.
   """
