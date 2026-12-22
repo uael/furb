@@ -1,3 +1,9 @@
 # A text file keeps LF line ends in a checkout on every system, since the formatters, the generated files and the
 # system prompt read them so. Git reads every other file as binary.
 * text=auto eol=lf
+# The recorded lives and their answers hold lines of many thousands of characters. As binary, a search or a diff names
+# the file and prints none of them: `git grep -a` and `git diff -a` print them.
+/tests/corpus/** -diff
+/tests/mcp-corpus/** -diff
+/tests/image/record.* -diff
+/tests/conductor.jsonl -diff
