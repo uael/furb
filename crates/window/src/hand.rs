@@ -1465,19 +1465,21 @@ impl Window {
   /// whether the window took it. A key that follows the leader never reaches the editor.
   fn key(&mut self, app: &App, key: &KeyEvent) -> bool {
     if key.kind == KeyEventKind::Release {
-      self.released(key);
+      self.released(app, key);
       return false;
     }
+    self.voice.releases |= key.kind == KeyEventKind::Repeat;
     self.voiced(app, key).unwrap_or_else(|| self.keyed(app, key))
   }
 
   /// A release of a key, which says that the terminal tells each one. A space released ends its
-  /// run, so two quick taps never read as a hold.
-  fn released(&mut self, key: &KeyEvent) {
+  /// run, so two quick taps never read as a hold, and it ends the record that the bar holds.
+  fn released(&mut self, app: &App, key: &KeyEvent) {
     self.voice.releases = true;
     if key.code == KeyCode::Char(' ') {
       self.voice.cancelled = false;
       self.voice.other();
+      self.let_go(app);
     }
   }
 
@@ -2178,6 +2180,8 @@ impl Window {
       }
       Ear::Program
     };
+    // A record that still waits for its final text keeps its draft: that text would end this one.
+    self.ended(app);
     let text: Vec<char> = self.area.text().chars().collect();
     let caret = self.caret().min(text.len());
     let typed = text.iter().take(caret).rev().take(spaces).take_while(|one| **one == ' ').count();
@@ -2488,15 +2492,21 @@ impl Window {
     self.after(app, RELEASED, Input::Hold);
   }
 
-  /// The record looked at after a pause of the repeats of the bar: once they stopped, he let the
-  /// bar go, and the program closes the microphone and gives its final text. A program that gives
-  /// no final text never keeps the record: the text so far stays his.
+  /// The record looked at after a pause of the repeats of the bar: once they stopped for the pause
+  /// that this terminal needs, he let the bar go.
   fn holds(&mut self, app: &App) {
-    let now = app.now();
-    let Some(record) = self.voice.record.as_mut().filter(|one| !one.stops) else { return };
-    if now.saturating_duration_since(record.last) < RELEASED {
+    let pause = self.voice.pause();
+    let Some(record) = self.voice.record.as_ref().filter(|one| !one.stops) else { return };
+    if app.now().saturating_duration_since(record.last) < pause {
       return self.held(app);
     }
+    self.let_go(app);
+  }
+
+  /// The bar let go: the program closes the microphone and gives its final text. A program that
+  /// gives no final text never keeps the record: the text so far stays his.
+  fn let_go(&mut self, app: &App) {
+    let Some(record) = self.voice.record.as_mut().filter(|one| !one.stops) else { return };
     record.stops = true;
     let (begun, ear) = (record.last, record.ear.clone());
     let waits = ear.waits();
@@ -2541,7 +2551,10 @@ impl Window {
     if !record.stops {
       self.stop(app, record.ear.clone(), Gesture::Cancel);
     }
-    self.voice.late = app.now().checked_add(record.ear.waits());
+    // A view that hears the cancel says no more of its hold, so no text of it comes late.
+    if record.stops || matches!(record.ear, Ear::Program) {
+      self.voice.late = app.now().checked_add(record.ear.waits());
+    }
     let text = format!("{}{}", record.before, record.after);
     let caret = record.before.chars().count();
     self.area.set_text(&text);

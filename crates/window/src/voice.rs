@@ -41,6 +41,11 @@ const WRITTEN: Duration = Duration::from_secs(60);
 /// How long the repeats of the bar stop before the record ends: he let the bar go.
 pub(crate) const RELEASED: Duration = Duration::from_millis(200);
 
+/// The same pause where the terminal tells the release of the bar, which ends the record itself. A
+/// busy machine gives the repeats late, so this pause ends only a record whose release went to
+/// another window.
+const UNTOLD: Duration = Duration::from_secs(5);
+
 /// The variable that names the program of the speech in the place of the one that the build
 /// carries.
 pub(crate) const LISTEN: &str = "FURB_LISTEN";
@@ -61,8 +66,8 @@ pub(crate) struct Listening {
 #[derive(Default)]
 pub(crate) struct Voice {
   run: Option<Run>,
-  /// Whether the terminal told the release of a key, which a terminal tells only with the keys of
-  /// Kitty that tell each kind of event.
+  /// Whether the terminal told a release or a repeat of a key as such, which a terminal tells only
+  /// with the keys of Kitty that tell each kind of event.
   pub(crate) releases: bool,
   /// Escape ends the recording before the operator lets go of the bar. Its repeats still
   /// belong to that hold, even when another key comes between them.
@@ -203,6 +208,11 @@ impl Voice {
     if let Some(run) = &mut self.run {
       run.form = form;
     }
+  }
+
+  /// How long the repeats of the bar stop before the record ends on this terminal.
+  pub(crate) fn pause(&self) -> Duration {
+    if self.releases { UNTOLD } else { RELEASED }
   }
 
   /// A key that is no space, which ends a run of spaces.

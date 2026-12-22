@@ -298,6 +298,102 @@ fn a_view_that_binds_the_bar_takes_its_hold_and_writes_its_text_at_the_caret() {
   assert!(!app.text().contains("read the"), "{}", app.text());
 }
 
+/// The bar held down as a terminal that tells each kind of event tells it, up to the repeat that
+/// starts the record.
+fn hold_told(app: &TestApp) {
+  space(app, KeyEventKind::Press);
+  app.advance(Duration::from_millis(250));
+  space(app, KeyEventKind::Repeat);
+  app.advance(Duration::from_millis(30));
+  space(app, KeyEventKind::Repeat);
+}
+
+/// A gesture that the view of the test hears on its bar.
+fn gestured(viewer: &str, kind: Gesture) -> Frame {
+  let node = "bar".to_owned();
+  Frame::ViewEvent(ViewEvent { viewer: viewer.to_owned(), node, kind, value: None })
+}
+
+/// A text that the view of the test says of the hold.
+fn says_text(viewer: &str, text: &str, done: bool) -> Verb {
+  let effect = Effect::Spoken { text: text.to_owned(), done };
+  Verb::ViewEffect(ViewEffect { viewer: viewer.to_owned(), effect })
+}
+
+#[test]
+fn a_late_repeat_ends_no_record_of_a_terminal_that_tells_the_release_of_the_bar() {
+  let app = app();
+  let (_daemon, mut skill, viewer) = held_by_a_view(&app);
+  let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
+  app.paste("please");
+  hold_told(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  // A busy machine gives the next repeats late. The hold goes on, so Escape cancels it.
+  app.advance(Duration::from_millis(900));
+  space(&app, KeyEventKind::Repeat);
+  app.advance(Duration::from_millis(30));
+  space(&app, KeyEventKind::Repeat);
+  escape(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Cancel));
+  space(&app, KeyEventKind::Release);
+  // The release ends the hold at once.
+  hold_told(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  space(&app, KeyEventKind::Release);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+  // A release that goes to another window leaves no record open.
+  assert_eq!(skill.ask(says_text(&viewer, "open the kit.", true)), Answer::Done);
+  typed(&app, "please open the kit.");
+  hold_told(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  app.advance(Duration::from_secs(6));
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+}
+
+#[test]
+fn a_hold_after_a_cancelled_one_writes_its_text() {
+  let app = app();
+  let (_daemon, mut skill, viewer) = held_by_a_view(&app);
+  let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
+  app.paste("please");
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  escape(&app);
+  // The view says nothing of a hold that it heard cancelled.
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Cancel));
+  app.advance(Duration::from_millis(400));
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  app.advance(Duration::from_millis(400));
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+  assert_eq!(skill.ask(says_text(&viewer, "open the kit.", true)), Answer::Done);
+  typed(&app, "please open the kit.");
+}
+
+#[test]
+fn a_hold_before_the_final_text_of_the_one_before_keeps_the_draft_and_takes_its_own_text() {
+  let app = app();
+  let (_daemon, mut skill, viewer) = held_by_a_view(&app);
+  let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
+  app.paste("please");
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  assert_eq!(skill.ask(says_text(&viewer, "open the kit", false)), Answer::Done);
+  shows(&app, "open the kit");
+  app.advance(Duration::from_millis(400));
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  // The final text of the first hold comes during the second one, which it does not end.
+  assert_eq!(skill.ask(says_text(&viewer, "open the kit.", true)), Answer::Done);
+  assert_eq!(skill.ask(says_text(&viewer, "and run", false)), Answer::Done);
+  shows(&app, "and run");
+  app.advance(Duration::from_millis(400));
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+  assert_eq!(skill.ask(says_text(&viewer, "and run it.", true)), Answer::Done);
+  typed(&app, "please open the kit and run it.");
+}
+
 /// A window part that serves one hold node, `bar`, at the mount of its view, then says a text of
 /// the hold at its hold and its done text at its release, a notice when he cancels it, and an open
 /// of the settings of its kit when he clicks it.
