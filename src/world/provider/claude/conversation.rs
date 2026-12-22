@@ -124,6 +124,9 @@ pub(super) struct Conversation {
   /// as [`Reply::billed`] says, and the reader pays it.
   #[serde(skip)]
   unpaid: Vec<Unpaid>,
+  /// The model that the API says wrote the reply of the last turn that came to a result.
+  #[serde(skip)]
+  wrote: Option<String>,
 }
 
 /// What a request read as far as its stream said: the model that read it and its usage. The command
@@ -169,6 +172,7 @@ impl Conversation {
       marked: false,
       said: Vec::new(),
       unpaid: Vec::new(),
+      wrote: None,
     }
   }
 
@@ -221,7 +225,7 @@ impl Conversation {
       lines.push(b'\n');
       parent = Some(id);
     }
-    for Said { role, content, .. } in &self.said {
+    for Said { role, content, model, .. } in &self.said {
       if content.is_empty() {
         continue;
       }
@@ -235,7 +239,7 @@ impl Conversation {
         sidechain: false,
         user: "external",
         timestamp: &now,
-        message: Turn { role: *role, content },
+        message: Turn { role: *role, content, model: model.as_deref() },
       };
       // A value writes to a Vec with no fault.
       serde_json::to_writer(&mut lines, &entry).ok();
@@ -291,7 +295,7 @@ impl Conversation {
         }
       };
       let meaning = meaning.get(at).cloned().into_iter().collect();
-      self.said.push(Said { start: at, meaning, role, content });
+      self.said.push(Said { start: at, meaning, role, content, model: None });
     }
     Ok(())
   }
@@ -353,7 +357,7 @@ impl Conversation {
       let got = got.map(|(response, process)| {
         let reply = Message::Assistant { id: None, content: response.choice.clone() };
         let content = response.choice.iter().flat_map(resumed).collect();
-        outcome.replied = Some((canonical(&reply), content, process));
+        outcome.replied = Some((canonical(&reply), content, self.wrote.take(), process));
         response
       });
       self.settle(outcome);
@@ -435,9 +439,10 @@ impl Conversation {
     if let Some(resumed) = outcome.restored {
       self.resumed = resumed;
     }
-    if let Some((reply, content, process)) = outcome.replied {
+    if let Some((reply, content, model, process)) = outcome.replied {
       let start = self.chain.len();
-      self.said.push(Said { start, meaning: vec![reply.clone()], role: Role::Assistant, content });
+      let meaning = vec![reply.clone()];
+      self.said.push(Said { start, meaning, role: Role::Assistant, content, model });
       self.chain.push(reply);
       self.asked = None;
       self.again = false;
@@ -496,7 +501,7 @@ impl Conversation {
       format!("{}\n", json!({"type": "user", "message": message, "client_composed": true}));
     let start = outcome.incoming.len().saturating_sub(delta.len());
     let meaning = outcome.incoming.get(start..).unwrap_or_default().to_vec();
-    let line_said = Said { start, meaning, role: Role::User, content };
+    let line_said = Said { start, meaning, role: Role::User, content, model: None };
     // A process spends what it started at, so a turn at another effort or another most of thought
     // ends it.
     let kept = held.and_then(|mut one| (one.spend == *spend && one.stands()).then_some(one));
@@ -562,6 +567,7 @@ impl Conversation {
       let said = result.result.as_deref().filter(|one| !one.is_empty());
       return Err(failed(said.map_or_else(|| unexplained(result), str::to_owned)));
     }
+    self.wrote.clone_from(&reply.model);
     let mut response = reply.response(result, &self.name, &self.id, &mut process.paid);
     // The cost that the result says holds the request of this turn, and no request of an earlier
     // turn that failed, which this turn pays.
@@ -727,7 +733,7 @@ struct Outcome<'a> {
   /// the turn found no program to run, since the command line then holds nothing of the turn.
   restored: Option<bool>,
   /// The reply of the turn, as its meaning alone, and the process that wrote it.
-  replied: Option<(String, Vec<Value>, Process)>,
+  replied: Option<(String, Vec<Value>, Option<String>, Process)>,
   /// What the request of the turn read as far as its stream said.
   read: Option<Unpaid>,
 }
@@ -759,11 +765,16 @@ struct Entry<'a> {
   message: Turn<'a>,
 }
 
-/// The message of a turn: its role and what it holds.
+/// The message of a turn: its role, what it holds, and the model that wrote a reply. The command
+/// line drops each thought of a reply that names no model, or another model than its own, when it
+/// resumes a conversation, so a seed with no model sends the turns without the thoughts that the
+/// API cached.
 #[derive(Serialize)]
 struct Turn<'a> {
   role: Role,
   content: &'a [Value],
+  #[serde(skip_serializing_if = "Option::is_none")]
+  model: Option<&'a str>,
 }
 
 /// An entry of a conversation as the command line holds it: its role, its blocks, and the messages
@@ -775,6 +786,9 @@ pub(super) struct Said {
   meaning: Vec<String>,
   role: Role,
   content: Vec<Value>,
+  /// The model that wrote a reply, as the API names it, which a seed gives the command line.
+  #[serde(default)]
+  model: Option<String>,
 }
 
 /// Who says an entry, under the name that the command line reads.

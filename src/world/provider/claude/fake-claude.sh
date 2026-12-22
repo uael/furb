@@ -167,7 +167,7 @@ while IFS= read -r line; do
       settle '{"type":"tool_use","id":"t1","name":"Bash","input":{}}' '{"input_tokens":1000,"output_tokens":900,"cache_read_input_tokens":2000,"cache_creation_input_tokens":0}'
       used='{"input_tokens":1010,"output_tokens":905,"cache_read_input_tokens":2020,"cache_creation_input_tokens":3}' ;;
   esac
-  say '{"type":"message_start"}'
+  say '{"type":"message_start","message":{"model":"claude-sonnet-5-5"}}'
   at=0
   case $line in
     *THINK*)

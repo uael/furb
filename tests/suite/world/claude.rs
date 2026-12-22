@@ -452,6 +452,14 @@ fn a_conversation_that_replaces_another_resumes_the_turns_that_they_share_as_the
   assert_eq!(contents[1], json!([thought, {"type": "text", "text": "close(\"reply 1\")"}]));
   assert_eq!(contents[2][0]["text"], "[earlier turn: you]\n", "{}", contents[2]);
   assert_eq!(contents[2][1]["text"], "close(\"reply 1\")", "{}", contents[2]);
+  // The command line drops the thought of each reply that it resumes when the reply names no model.
+  let models: Vec<Value> = fs::read_to_string(&file)
+    .unwrap()
+    .lines()
+    .map(|one| serde_json::from_str::<Value>(one).unwrap()["message"]["model"].clone())
+    .collect();
+  let named = json!("claude-sonnet-5-5");
+  assert_eq!(models, [Value::Null, named.clone(), Value::Null, named]);
 }
 
 /// A model of the fake that keeps its conversations in a config dir of the yard, whose command line
