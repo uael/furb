@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
+import type { Bill } from "../src/protocol.ts";
 import { Failed, LIFE, linked, SKILL, Skill } from "../src/skill.ts";
 
 /** A double of the life of a kit on two streams: it keeps each verb that the kit writes, answers it with `answer`, and
@@ -170,6 +171,27 @@ test("a kit says the kind of a failure of its model to a life that takes it", as
     for (let tries = 0; double.said.at(-1)?.verb !== "answered" && tries < 500; tries++) await Bun.sleep(10);
     const said = { id: 2, verb: "answered", ask: 1, why: "the week is spent", life: "a.jsonl" };
     expect(double.said.at(-1)).toEqual(capabilities.length ? { ...said, failure } : said);
+    skill.close();
+  }
+});
+
+test("a kit says the bill of a request of its model to a life that takes it", async () => {
+  const bill: Bill = { usage: [10, 2, 0, 0, 0.5], account: "work", subscription: true };
+  for (const capabilities of [["bill"], []]) {
+    const double = life((verb) =>
+      verb.verb === "hello"
+        ? { frame: "reply", answer: { answer: "welcome", data: { peer: {}, capabilities } } }
+        : done,
+    );
+    const skill = await Skill.attach({ env, link: double.link });
+    skill.asks(async (_request, write) => {
+      await write("close(", "", bill);
+      return "close(1)";
+    });
+    double.push({ frame: "ask", life: "a.jsonl", ask: 1, request: {} });
+    for (let tries = 0; double.said.at(-1)?.verb !== "answered" && tries < 500; tries++) await Bun.sleep(10);
+    const said = { id: 2, verb: "wrote", ask: 1, text: "close(", thinking: "", life: "a.jsonl" };
+    expect(double.said.at(-2)).toEqual(capabilities.length ? { ...said, bill } : said);
     skill.close();
   }
 });

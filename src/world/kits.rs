@@ -41,7 +41,7 @@ use furb_wire::{
   error::ProtocolError,
   event::Event as Told,
   protocol::{
-    Answer, Config, Failure, Folders, Frame, KITS, Kind, PROTOCOL, Peer, Request, Role, Verb,
+    Answer, Bill, Config, Failure, Folders, Frame, KITS, Kind, PROTOCOL, Peer, Request, Role, Verb,
   },
 };
 use futures::{FutureExt, StreamExt, future::Shared, stream};
@@ -56,8 +56,8 @@ use tokio::{
 
 use super::login;
 use super::{
-  Failed, Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted, skills::Kit,
-  spawn,
+  Billed, Failed, Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted,
+  skills::Kit, spawn,
 };
 use crate::{
   ear::{Co, Ear, Next, observing, runtime, say},
@@ -147,17 +147,19 @@ impl Running {
 }
 
 /// The verbs that a life takes from a kit past those of the protocol [`KITS`], and each field that
-/// it takes in one of them past those of its first, as `failure` of answered, which its welcome
-/// names: a new verb is a capability, never a new version, and a life refuses a field that it does
-/// not know.
-const CAPABILITIES: [&str; 4] = ["fact", "config", "ask", "failure"];
+/// it takes in one of them past those of its first, as `failure` of answered and `bill` of wrote,
+/// which its welcome names: a new verb is a capability, never a new version, and a life refuses a
+/// field that it does not know.
+const CAPABILITIES: [&str; 5] = ["fact", "config", "ask", "failure", "bill"];
 
 /// A request of a model of the provider of a kit, as the provider sends it to the ear: the kit, the
-/// request as JSON, what the process tells as the model writes, and where its turn goes.
+/// request as JSON, what the process tells as the model writes and of its bill, and where its turn
+/// goes.
 pub(crate) struct Asked {
   kit: String,
   request: Value,
   told: Telling,
+  billed: Billed,
   turn: oneshot::Sender<Result<Object, Failed>>,
 }
 
@@ -171,9 +173,9 @@ const GONE: &str = "the ear of the kits of the life is gone";
 /// the ear of the kits, and waits for the turn that the process of the kit gives, or for why it
 /// gives none.
 pub(crate) fn hosted(asks: Asks, kit: String) -> Hosted {
-  Arc::new(move |request: Value, told: Telling| {
+  Arc::new(move |request: Value, told: Telling, billed: Billed| {
     let (turn, given) = oneshot::channel();
-    let sent = asks.send(Asked { kit: kit.clone(), request, told, turn }).is_ok();
+    let sent = asks.send(Asked { kit: kit.clone(), request, told, billed, turn }).is_ok();
     Box::pin(async move {
       if !sent {
         return Err(GONE.into());
@@ -184,18 +186,19 @@ pub(crate) fn hosted(asks: Asks, kit: String) -> Hosted {
 }
 
 /// What the process of a kit says of one of its asks: what its model added to the text and to the
-/// thought of its turn, or the turn, written as the record writes a value, or why it gives none and
-/// the kind of that failure.
+/// thought of its turn with the bill of its request so far, or the turn, written as the record
+/// writes a value, or why it gives none and the kind of that failure.
 enum Spoke {
-  Wrote(String, String),
+  Wrote(String, String, Option<Bill>),
   Answered(Option<Value>, Option<String>, Option<Failure>),
 }
 
 /// A request of a model of a kit that its process holds: the kit, what it tells as the model
-/// writes, and where its turn goes.
+/// writes and of its bill, and where its turn goes.
 struct Waiting {
   kit: String,
   told: Telling,
+  billed: Billed,
   turn: oneshot::Sender<Result<Object, Failed>>,
 }
 
@@ -404,8 +407,8 @@ impl Kits {
       Verb::Answered { ask, turn, why, failure, .. } => {
         self.spoke(name, ask, Spoke::Answered(turn, why, failure))
       }
-      Verb::Wrote { ask, text, thinking, .. } => {
-        self.spoke(name, ask, Spoke::Wrote(text, thinking))
+      Verb::Wrote { ask, text, thinking, bill, .. } => {
+        self.spoke(name, ask, Spoke::Wrote(text, thinking, bill))
       }
       verb => self.answered(co, name, verb).await,
     };
@@ -515,7 +518,7 @@ impl Kits {
   /// request, hears it as an ask under the next number, and the ear holds it until its turn. A
   /// request whose call ended leaves the ear at the next one.
   fn asked(&mut self, co: &mut Co<Worked>, asked: Asked) {
-    let Asked { kit, request, told, turn } = asked;
+    let Asked { kit, request, told, billed, turn } = asked;
     self.waiting.retain(|_, one| !one.turn.is_closed());
     let Some(at) = self.played.iter().position(|one| one.name == kit && one.kit.is_some()) else {
       drop(turn.send(Err(format!("The life plays no process of the kit {kit}.").into())));
@@ -527,7 +530,7 @@ impl Kits {
     if let Some(running) = self.running(at) {
       running.tell(&frame);
     }
-    self.waiting.insert(self.asks, Waiting { kit, told, turn });
+    self.waiting.insert(self.asks, Waiting { kit, told, billed, turn });
   }
 
   /// What the process of a kit said of one of its asks, which waits for the turn of its model.
@@ -536,8 +539,12 @@ impl Kits {
       return Err(format!("No ask {ask} of the kit {name} waits."));
     }
     match spoke {
-      Spoke::Wrote(text, thinking) => {
+      Spoke::Wrote(text, thinking, bill) => {
         if let Some(one) = self.waiting.get(&ask) {
+          // The life may end the reply at this text, so the bill that counts it comes first.
+          if let Some(bill) = bill {
+            (one.billed)(bill.into());
+          }
           (one.told)(&text, &thinking);
         }
       }

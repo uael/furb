@@ -45,8 +45,8 @@ use furb_host::{
   TransportError,
   access::{Access, Ports, Roles},
   protocol::{
-    Answer, Axis, Card, Config, Dispose, Draft, Effect, Frame, Gesture, Hello, Kind, Listed, Login,
-    Model, Mount, Node, PROTOCOL, Present, Project, Request, Role, Shape, Slot, Tree, Verb,
+    Answer, Axis, Bill, Card, Config, Dispose, Draft, Effect, Frame, Gesture, Hello, Kind, Listed,
+    Login, Model, Mount, Node, PROTOCOL, Present, Project, Request, Role, Shape, Slot, Tree, Verb,
     ViewEffect, ViewEvent,
   },
   run,
@@ -127,7 +127,7 @@ fn reaped(folder: &Path, leases: &[File], kept: bool) {
 /// prompt with None.
 fn opening(at: &Path) -> Opening {
   let asked = AtomicUsize::new(0);
-  let answer = Answered(Arc::new(move |_, _| {
+  let answer = Answered(Arc::new(move |_, _, _| {
     asked.fetch_add(1, Ordering::SeqCst);
     let turn = Object::tuple([
       Object::string("assistant"),
@@ -1714,7 +1714,7 @@ async fn a_handover_goes_on_without_a_life_whose_thread_stands_still() {
   // that never returns would.
   let (release, released) = channel::<()>();
   let released = Mutex::new(released);
-  let answer = Answered(Arc::new(move |_, _| {
+  let answer = Answered(Arc::new(move |_, _, _| {
     if let Ok(held) = released.lock() {
       held.recv_timeout(Duration::from_secs(30)).ok();
     }
@@ -1858,7 +1858,7 @@ async fn asked_once_across_a_handover(by_record: bool) {
   // each later ask with a close; the test counts the asks of each.
   let (asks, thinks) = (Arc::new(AtomicUsize::new(0)), Arc::new(AtomicUsize::new(0)));
   let (counted, thought) = (Arc::clone(&asks), Arc::clone(&thinks));
-  let answer = Answered(Arc::new(move |request: Value, _| {
+  let answer = Answered(Arc::new(move |request: Value, _, _| {
     if request["chain"] != "chain1" {
       thought.fetch_add(1, Ordering::SeqCst);
       return Box::pin(future::pending());
@@ -1929,10 +1929,10 @@ fn blocking(at: &Path, log: Arc<Mutex<Vec<String>>>) -> (Opening, Sender<()>, Re
   let (began, entered) = channel::<()>();
   let (gate, began) = (Mutex::new(gate), Mutex::new(began));
   let inner = opening(at).answer.expect("the opening of a test has a model");
-  let answer = Answered(Arc::new(move |kind, message| {
+  let answer = Answered(Arc::new(move |request, told, billed| {
     began.lock().unwrap().send(()).ok();
     gate.lock().unwrap().recv().ok();
-    (inner.0)(kind, message)
+    (inner.0)(request, told, billed)
   }));
   let tell = Log(Arc::new(move |line: &str| log.lock().unwrap().push(line.to_owned())));
   (Opening { answer: Some(answer), log: Some(tell), ..opening(at) }, hold, entered)
@@ -2441,6 +2441,20 @@ async fn a_second_daemon_of_the_machine_refuses_to_start() {
   assert!(matches!(refused, Err(TransportError::Taken { .. })));
 }
 
+/// The bill of a request that an account serves.
+fn served_by(account: &str) -> Bill {
+  let usage = [500_000.0, 2.0, 0.0, 0.0, 0.0];
+  Bill { usage, account: Some(account.to_owned()), subscription: false }
+}
+
+/// The account that each reply of the root of a life names.
+async fn accounts(window: &mut Window, life: &str) -> Vec<Value> {
+  let of = Some("account".to_owned());
+  let verb = Verb::Transcript { life: life.to_owned(), on: None, of };
+  let Ok(Answer::Values(facts)) = window.ask(verb).await else { panic!("no accounts") };
+  facts.iter().map(|fact| fact[3].clone()).collect()
+}
+
 #[tokio::test]
 async fn a_window_that_answers_the_models_of_its_life_gives_each_turn() {
   let at = place();
@@ -2480,6 +2494,7 @@ async fn a_window_that_answers_the_models_of_its_life_gives_each_turn() {
     ask,
     text: "close(".to_owned(),
     thinking: "So.".to_owned(),
+    bill: Some(served_by("work")),
   };
   assert_eq!(window.ask(wrote(ask)).await, Ok(Answer::Done));
   let thought =
@@ -2492,6 +2507,7 @@ async fn a_window_that_answers_the_models_of_its_life_gives_each_turn() {
     panic!("no act")
   };
   assert_eq!(act.value(), Some(&json!("ok")));
+  assert_eq!(accounts(&mut window, &life).await, [json!("work")]);
   let filled = Verb::Filled { life: life.clone(), act: window.replied(&life).await };
   let share = window.ask(filled).await;
   let half = |one: &Value| one.as_f64().is_some_and(|share| share > 0.0 && share <= 1.0);
@@ -2588,6 +2604,7 @@ async fn a_second_writer_cannot_answer_the_request_of_the_peer_that_answers_the_
     ask,
     text: "close('taken')".to_owned(),
     thinking: String::new(),
+    bill: None,
   };
   assert_eq!(other.ask(wrote).await, foreign);
   let turn = Some(json!(["assistant", "close('taken')", [10, 10, 0, 0, 0.0], null]));
@@ -2962,9 +2979,9 @@ async fn a_reply_that_writes_nothing_for_the_bound_stalls_its_chain_and_what_it_
   // nothing; the root closes each prompt at once.
   let wrote = Arc::new(Mutex::new(Instant::now()));
   let (last, root) = (Arc::clone(&wrote), opening(&at).answer.expect("a model"));
-  let answer = Answered(Arc::new(move |request: Value, told| {
+  let answer = Answered(Arc::new(move |request: Value, told, billed| {
     if request["chain"] == "chain1" {
-      return (root.0)(request, told);
+      return (root.0)(request, told, billed);
     }
     let last = Arc::clone(&last);
     Box::pin(async move {
@@ -3643,7 +3660,7 @@ async fn a_new_record_that_a_link_names_keeps_one_key_once_the_daemon_made_its_f
 /// The opening of the lives of a test whose model asks the operator at each prompt, so a thread
 /// waits for him, and closes its prompt once he answers.
 fn asking(at: &Path) -> Opening {
-  let answer = Answered(Arc::new(|_, _| {
+  let answer = Answered(Arc::new(|_, _, _| {
     let word = "await prompt(str, 'Which key sends the queue?', to=OPERATOR)\nclose(None)";
     let turn = ["assistant", word].map(Object::string).into_iter();
     Box::pin(async move { Ok(Object::tuple(turn.chain([Object::none(), Object::none()]))) })

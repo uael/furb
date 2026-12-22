@@ -26,7 +26,7 @@ import threading
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import Protocol
 
-from furb.protocol import PROTOCOL, Answer, Data, Failure, Frame, Kind, Peer
+from furb.protocol import PROTOCOL, Answer, Bill, Data, Failure, Frame, Kind, Peer
 
 LIFE = "FURB_LIFE"
 SKILL = "FURB_SKILL"
@@ -39,8 +39,15 @@ LIMIT = 1 << 30
 type Fact = list[object]
 """A fact of the life as the life tells it: its kind, the act that it is about, who said it, and its words."""
 
-type Write = Callable[[str, str], Awaitable[None]]
-"""What a kit tells as one of its models writes: the text and the thought that the model added."""
+
+class Write(Protocol):
+  """What a kit tells as one of its models writes: the text and the thought that the model added, and the bill of the
+  request so far, `{"usage": [read, wrote, cached, kept, dollars]}` with the `account` that serves it and whether a
+  `subscription` pays it. Each bill takes the place of the one before it, and the life pays the last one when it ends
+  the reply before the turn. An older life takes no bill, so the kit tells it none."""
+
+  def __call__(self, text: str, thinking: str, bill: Bill | None = None) -> Awaitable[None]: ...
+
 
 type Asking = Callable[[Mapping[str, object], Write], object]
 """The answer of a kit to a request of one of its models, with the actor, the chain, the messages and the settings:
@@ -270,8 +277,12 @@ class Skill:
     task.add_done_callback(self.turns.discard)
 
   async def asked(self, ask: int, request: Mapping[str, object], asking: Asking) -> None:
-    async def write(text: str, thinking: str) -> None:
-      await self.say({"verb": "wrote", "ask": ask, "text": text, "thinking": thinking})
+    async def write(text: str, thinking: str, bill: Bill | None = None) -> None:
+      told: dict[str, object] = {"verb": "wrote", "ask": ask, "text": text, "thinking": thinking}
+      # An older life refuses a field that it does not know.
+      if bill is not None and "bill" in self.connection.welcome.get("capabilities", []):
+        told["bill"] = bill
+      await self.say(told)
 
     try:
       got = asking(request, write)

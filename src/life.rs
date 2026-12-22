@@ -125,8 +125,9 @@ async fn blocking<T: Send + 'static>(
   }
 }
 
-/// A function of the host that answers each request in place of the models: it is given the request and a function
-/// that tells what it writes as it writes it, and it gives the turn.
+/// A function of the host that answers each request in place of the models: it is given the
+/// request, a function that tells what it writes as it writes it and one that tells the bill of the
+/// request, and it gives the turn.
 #[derive(Clone)]
 pub struct Answer(pub world::Hosted);
 
@@ -757,7 +758,7 @@ impl Opening {
     let directory = self.directory.clone();
     let catalog = self.catalog()?;
     let asks: world::Hosted =
-      Arc::new(|_, _| Box::pin(async { Err("a life that inspects asks no model".into()) }));
+      Arc::new(|_, _, _| Box::pin(async { Err("a life that inspects asks no model".into()) }));
     let answer =
       if works { self.answer.as_ref().map(|one| Arc::clone(&one.0)) } else { Some(asks) };
     let kept = catalog

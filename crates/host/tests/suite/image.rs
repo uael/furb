@@ -36,7 +36,7 @@ use crate::life::{Logged, birth, crossed, done, facts_of, kept, made, place, run
 /// A life that keeps its record, whose model closes each request with a word, or answers none when
 /// it is given no word, so each reply stays in flight.
 fn answering(at: &Path, word: Option<&'static str>) -> Opening {
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     Box::pin(async move {
       let Some(word) = word else { return future::pending().await };
       let said =
@@ -495,7 +495,7 @@ async fn a_life_that_opens_from_its_image_shows_each_thread_as_the_life_before_i
   // The model answers its first request with a word that waits on a second request, which it
   // never answers, so the line of the word runs and its page says since when.
   let asked = Arc::new(AtomicUsize::new(0));
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     let first = asked.fetch_add(1, Ordering::Relaxed) == 0;
     Box::pin(async move {
       if !first {

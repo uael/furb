@@ -63,6 +63,7 @@ use self::retry::{LIMIT_POLL, resets};
 use self::thinking::{ENV_THINKING, Thought, thinking};
 use self::word::RAN;
 pub use self::{
+  answer::Bill,
   digest::{Checked, Differs, Requests},
   model::{Class, Model},
   retry::{BACKOFF, Backoff, Failed, Retry},
@@ -72,6 +73,10 @@ pub use self::{
 /// What a turn of a model tells as it streams: what it added to its text, and what it added to its
 /// thought.
 pub type Told = Arc<dyn Fn(&str, &str) + Send + Sync>;
+
+/// What a turn tells of each of its requests as it streams: what that request read and wrote so
+/// far, and who pays it. Each bill takes the place of the one before it.
+pub type Billed = Arc<dyn Fn(Bill) + Send + Sync>;
 
 /// What the host is told while a model writes: the rung it writes for, the chain of that rung, and
 /// what it added to its text and to its thought. It is no fact, and the turn that the reply is done
@@ -84,10 +89,11 @@ pub type Writes = Arc<dyn Fn(&str, &str, &str, &str) + Send + Sync>;
 /// it.
 pub type Retries = Arc<dyn Fn(&str, &str, &Retry) + Send + Sync>;
 
-/// A function of the host that stands in for a model: it is given a request, as JSON, and what it
-/// tells as it writes, and it answers with the turn of the model, or with why it gives none.
+/// A function of the host that stands in for a model: it is given a request, as JSON, what it tells
+/// as it writes and what it tells of its bill, and it answers with the turn of the model, or with
+/// why it gives none.
 pub type Hosted =
-  Arc<dyn Fn(Value, Told) -> BoxFuture<'static, Result<Object, Failed>> + Send + Sync>;
+  Arc<dyn Fn(Value, Told, Billed) -> BoxFuture<'static, Result<Object, Failed>> + Send + Sync>;
 
 /// The native search of the web of the model that an actor names, if its provider has one.
 pub type Search = Arc<dyn Fn(&str) -> Option<Searches> + Send + Sync>;

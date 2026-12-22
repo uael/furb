@@ -2113,7 +2113,7 @@ fn a_life_that_opens_on_a_record_that_a_stop_cut_asks_the_reply_again_and_ends_t
   let (asked, heard) = unbounded::<()>();
   let asked = Mutex::new(asked);
   // The first model writes a part of its turn, and the life stops while it writes the rest.
-  let streams = Answer(Arc::new(move |_, told| {
+  let streams = Answer(Arc::new(move |_, told, _| {
     told("x = ", "");
     drop(asked.lock().unwrap().unbounded_send(()));
     Box::pin(future::pending())

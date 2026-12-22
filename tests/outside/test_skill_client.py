@@ -221,6 +221,27 @@ async def test_a_kit_says_the_kind_of_a_failure_of_its_model_to_a_life_that_take
   assert life.said[-1] == {**said, **kind}
 
 
+@pytest.mark.parametrize("capabilities", [["bill"], []])
+async def test_a_kit_says_the_bill_of_a_request_of_its_model_to_a_life_that_takes_it(
+  life: Life, capabilities: list[str]
+) -> None:
+  welcome = {"peer": PEER, "capabilities": capabilities}
+  hello: dict[str, object] = {"frame": "reply", "answer": {"answer": "welcome", "data": welcome}}
+  life.answers = lambda verb: hello if verb["verb"] == "hello" else answered(verb)
+  skill = await life.attach(kinds=[])
+
+  async def asking(_request: Mapping[str, object], write: client.Write) -> object:
+    await write("close(", "", {"usage": [10, 2, 0, 0, 0.5], "account": "work", "subscription": True})
+    return "close(1)"
+
+  skill.asks(asking)
+  life.push({"frame": "ask", "life": "a.jsonl", "ask": 1, "request": {}})
+  await until(lambda: life.said[-1]["verb"] == "answered")
+  bill = {"bill": {"usage": [10, 2, 0, 0, 0.5], "account": "work", "subscription": True}} if capabilities else {}
+  said = {"id": 2, "verb": "wrote", "ask": 1, "text": "close(", "thinking": "", "life": "a.jsonl"}
+  assert life.said[-2] == {**said, **bill}
+
+
 async def test_the_done_of_an_act_that_a_kit_answers_cancels_its_answer(life: Life) -> None:
   skill = await life.attach(kinds=[])
   life.answers = lambda verb: (

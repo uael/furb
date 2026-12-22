@@ -25,9 +25,9 @@ use furb::view::{Act, Fold};
 use furb_host::{
   Host, Outbox, ProtocolError, fixed,
   protocol::{
-    Answer, Axis, BOUND, Config, Dispose, Draft, Effect, Failure, Frame, Gesture, Hello, KITS,
-    Kind, Layer, Mount, Node, PROTOCOL, Peer, Request, Role, Run, Shape, Slot, Tone, Tree, Verb,
-    ViewEffect, ViewEvent, schema,
+    Answer, Axis, BOUND, Bill, Config, Dispose, Draft, Effect, Failure, Frame, Gesture, Hello,
+    KITS, Kind, Layer, Mount, Node, PROTOCOL, Peer, Request, Role, Run, Shape, Slot, Tone, Tree,
+    Verb, ViewEffect, ViewEvent, schema,
   },
   serve,
   transport::{Dialer, Identity, Local, Who},
@@ -152,7 +152,17 @@ fn acts() -> Vec<Verb> {
       why: None,
       failure: Some(Failure::Limit { until: Some(1) }),
     },
-    Verb::Wrote { life: life(), ask: 1, text: "1".to_owned(), thinking: String::new() },
+    Verb::Wrote {
+      life: life(),
+      ask: 1,
+      text: "1".to_owned(),
+      thinking: String::new(),
+      bill: Some(Bill {
+        usage: [10.0, 1.0, 0.0, 0.0, 0.5],
+        account: Some("work".to_owned()),
+        subscription: true,
+      }),
+    },
   ]
 }
 
@@ -568,6 +578,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "1bb96717dfd7122d021c0b13a2faefc2c44c897cab253b1f740ad6f50677f44d",
   "f3ed82e5b3d3a353c82736647b90d5a0880e951c42daaedb0b167ebb7c735b7a",
   "eab31b19f0214344bc9a55761eb3e614bf2300f6fc35366fc8a4fd546ccb157f",
+  "047755c1b1b872a3a7d4d5e50a2bf32583b913d60c7b10e87baff1d91468007e",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,

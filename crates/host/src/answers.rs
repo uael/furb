@@ -18,12 +18,16 @@ use std::{
 
 use furb::{
   Object,
-  world::{Failed, Hosted, Told},
+  world::{Billed, Failed, Hosted, Told},
 };
 use serde_json::Value;
 use tokio::sync::oneshot;
 
-use crate::{error::ProtocolError, protocol::Frame, serve::Outbox};
+use crate::{
+  error::ProtocolError,
+  protocol::{Bill, Frame},
+  serve::Outbox,
+};
 
 /// Why a model of a life gives no turn once the peer that answers it is gone.
 const GONE: &str = "the window that answers the models of this life is gone";
@@ -35,12 +39,19 @@ pub(crate) struct Answerer {
   waiting: Arc<Mutex<Waiting>>,
 }
 
-/// The peer that answers now, and the requests that wait for a turn, by their number, each with
-/// what it tells as the peer writes.
+/// The peer that answers now, and the requests that wait for a turn, by their number.
 struct Waiting {
   outbox: Outbox,
   next: u64,
-  asks: HashMap<u64, (oneshot::Sender<Result<Object, Failed>>, Told)>,
+  asks: HashMap<u64, Asked>,
+}
+
+/// A request that waits for its turn: where the turn goes, and what it tells as the peer writes and
+/// of its bill.
+struct Asked {
+  reply: oneshot::Sender<Result<Object, Failed>>,
+  told: Told,
+  billed: Billed,
 }
 
 impl Answerer {
@@ -62,8 +73,8 @@ impl Answerer {
       return Err(ProtocolError::Answering { life: self.life.clone() });
     }
     waiting.outbox = outbox.clone();
-    for (_, (reply, _)) in waiting.asks.drain() {
-      reply.send(Err(GONE.into())).ok();
+    for (_, asked) in waiting.asks.drain() {
+      asked.reply.send(Err(GONE.into())).ok();
     }
     Ok(())
   }
@@ -77,11 +88,11 @@ impl Answerer {
   /// turn, or for its end.
   pub(crate) fn hosted(&self) -> Hosted {
     let answerer = self.clone();
-    Arc::new(move |request: Value, told: Told| {
+    Arc::new(move |request: Value, told: Told, billed: Billed| {
       let (reply, replied) = oneshot::channel();
       let (ask, outbox) = {
         let mut waiting = answerer.lock();
-        (waiting.put(reply, told), waiting.outbox.clone())
+        (waiting.put(Asked { reply, told, billed }), waiting.outbox.clone())
       };
       let pending = Pending { ask, waiting: Arc::clone(&answerer.waiting) };
       let frame = Frame::Ask { life: answerer.life.clone(), ask, request };
@@ -107,9 +118,17 @@ impl Answerer {
     turn: Result<Object, Failed>,
   ) -> Result<(), ProtocolError> {
     self.owns(by, ask)?;
-    let (reply, _) = self.lock().asks.remove(&ask).ok_or_else(|| self.unasked(ask))?;
+    let asked = self.lock().asks.remove(&ask).ok_or_else(|| self.unasked(ask))?;
     // The waiter drops its receiver only as it ends, and that end removes the request first.
-    reply.send(turn).ok();
+    asked.reply.send(turn).ok();
+    Ok(())
+  }
+
+  /// What the peer of an outbox says that a request read and wrote so far, and who pays it.
+  pub(crate) fn billed(&self, by: &Outbox, ask: u64, bill: Bill) -> Result<(), ProtocolError> {
+    self.owns(by, ask)?;
+    let billed = self.lock().asks.get(&ask).map(|asked| Arc::clone(&asked.billed));
+    billed.ok_or_else(|| self.unasked(ask))?(bill.into());
     Ok(())
   }
 
@@ -126,7 +145,7 @@ impl Answerer {
     thinking: &str,
   ) -> Result<(), ProtocolError> {
     self.owns(by, ask)?;
-    let told = self.lock().asks.get(&ask).map(|(_, told)| Arc::clone(told));
+    let told = self.lock().asks.get(&ask).map(|asked| Arc::clone(&asked.told));
     told.ok_or_else(|| self.unasked(ask))?(text, thinking);
     Ok(())
   }
@@ -163,9 +182,9 @@ impl Drop for Pending {
 
 impl Waiting {
   /// A request that waits, under the next number.
-  fn put(&mut self, reply: oneshot::Sender<Result<Object, Failed>>, told: Told) -> u64 {
+  fn put(&mut self, asked: Asked) -> u64 {
     self.next += 1;
-    self.asks.insert(self.next, (reply, told));
+    self.asks.insert(self.next, asked);
     self.next
   }
 }
@@ -181,7 +200,7 @@ mod tests {
     atomic::{AtomicUsize, Ordering},
   };
 
-  use furb::world::Told;
+  use furb::world::{Billed, Told};
   use serde_json::json;
 
   use super::{Answerer, GONE};
@@ -194,6 +213,11 @@ mod tests {
     let count = Arc::new(AtomicUsize::new(0));
     let counter = Arc::clone(&count);
     (Arc::new(move |_: &str, _: &str| _ = counter.fetch_add(1, Ordering::SeqCst)), count)
+  }
+
+  /// What hears the bill of a request, and keeps none.
+  fn unbilled() -> Billed {
+    Arc::new(drop)
   }
 
   fn unasked(ask: u64) -> Result<(), ProtocolError> {
@@ -212,7 +236,7 @@ mod tests {
     let (outbox, mut pushed) = Outbox::new();
     let answerer = Answerer::new(LIFE.to_owned(), outbox.clone());
     let (told, count) = counted();
-    let waiting = answerer.hosted()(json!({}), told);
+    let waiting = answerer.hosted()(json!({}), told, unbilled());
     let ask = asked(pushed.recv().await);
     drop(waiting);
     assert_eq!(answerer.wrote(&outbox, ask, "late", ""), unasked(ask));
@@ -226,7 +250,7 @@ mod tests {
     let (outbox, mut pushed) = Outbox::new();
     let answerer = Answerer::new(LIFE.to_owned(), outbox.clone());
     let (told, count) = counted();
-    let waiting = answerer.hosted()(json!({}), told);
+    let waiting = answerer.hosted()(json!({}), told, unbilled());
     let ask = asked(pushed.recv().await);
     assert_eq!(answerer.answered(&outbox, ask, Err("given".into())), Ok(()));
     assert_eq!(waiting.await, Err("given".into()));
@@ -239,12 +263,12 @@ mod tests {
   async fn a_request_fails_and_leaves_the_broker_once_its_peer_is_gone() {
     let (outbox, mut pushed) = Outbox::new();
     let answerer = Answerer::new(LIFE.to_owned(), outbox);
-    let waiting = answerer.hosted()(json!({}), counted().0);
+    let waiting = answerer.hosted()(json!({}), counted().0, unbilled());
     asked(pushed.recv().await);
     drop(pushed);
     assert_eq!(waiting.await, Err(GONE.into()));
     assert!(answerer.lock().asks.is_empty());
-    assert_eq!(answerer.hosted()(json!({}), counted().0).await, Err(GONE.into()));
+    assert_eq!(answerer.hosted()(json!({}), counted().0, unbilled()).await, Err(GONE.into()));
     assert!(answerer.lock().asks.is_empty());
   }
 
@@ -253,7 +277,7 @@ mod tests {
     let (gone, mut pushed) = Outbox::new();
     let answerer = Answerer::new(LIFE.to_owned(), gone);
     let (told, count) = counted();
-    let waiting = answerer.hosted()(json!({}), told);
+    let waiting = answerer.hosted()(json!({}), told, unbilled());
     let ask = asked(pushed.recv().await);
     drop(pushed);
     let (next, _heard) = Outbox::new();
@@ -271,7 +295,7 @@ mod tests {
     let (other, _heard) = Outbox::new();
     let answerer = Answerer::new(LIFE.to_owned(), outbox.clone());
     let (told, count) = counted();
-    let waiting = answerer.hosted()(json!({}), told);
+    let waiting = answerer.hosted()(json!({}), told, unbilled());
     let ask = asked(pushed.recv().await);
     let foreign = Err(ProtocolError::Foreign { life: LIFE.to_owned(), ask });
     assert_eq!(answerer.wrote(&other, ask, "taken", ""), foreign);

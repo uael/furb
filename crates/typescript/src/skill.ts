@@ -3,6 +3,7 @@ import { createConnection, type Socket } from "node:net";
 import { Duplex, type Readable, type Writable } from "node:stream";
 import type {
   Answer,
+  Bill,
   Effect,
   Failure,
   Frame,
@@ -340,7 +341,13 @@ export type Fact = [kind: string, about: string, by: string, ...words: unknown[]
 
 /** The answer of a kit to a request of one of its models, with the actor, the chain, the messages and the settings:
  * the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`, awaited when it is a promise. */
-export type Asking = (request: unknown, write: (text: string, thinking: string) => Promise<void>) => unknown;
+export type Asking = (request: unknown, write: Write) => unknown;
+
+/** What a kit tells as one of its models writes: the text and the thought that the model added, and the bill of the
+ * request so far, `{ usage: [read, wrote, cached, kept, dollars] }` with the `account` that serves it and whether a
+ * `subscription` pays it. Each bill takes the place of the one before it, and the life pays the last one when it ends
+ * the reply before the turn. An older life takes no bill, so the kit tells it none. */
+export type Write = (text: string, thinking: string, bill?: Bill) => Promise<void>;
 
 /** A verb that the skill says to its life, with no `life`, which the skill fills in. */
 export type Said = Verb extends infer One
@@ -490,8 +497,10 @@ export class Skill {
   }
 
   private async asked(ask: number, request: unknown): Promise<void> {
-    const write = async (text: string, thinking: string): Promise<void> => {
-      await this.say({ verb: "wrote", ask, text, thinking });
+    const write: Write = async (text, thinking, bill) => {
+      // An older life refuses a field that it does not know.
+      const bills = bill && this.connection.welcome.capabilities?.includes("bill");
+      await this.say({ verb: "wrote", ask, text, thinking, ...(bills ? { bill } : {}) });
     };
     let verb: Said;
     try {

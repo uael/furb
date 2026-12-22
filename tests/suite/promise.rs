@@ -55,7 +55,7 @@ fn place(name: &str) -> yard::Yard {
 fn scripted(at: &Path, kits: bool, script: &[(&str, &str)]) -> Opening {
   let said: Vec<(String, String)> =
     script.iter().map(|(asked, word)| ((*asked).to_owned(), (*word).to_owned())).collect();
-  let answer = Answer(Arc::new(move |request, _| {
+  let answer = Answer(Arc::new(move |request, _, _| {
     let text = request["messages"].as_array().and_then(|all| all.last()).map(ToString::to_string);
     let text = text.unwrap_or_default();
     let last =

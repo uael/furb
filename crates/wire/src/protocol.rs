@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 88;
+pub const PROTOCOL: u32 = 89;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -68,6 +68,21 @@ pub enum Failure {
   /// A request that does not fit the context of the model. The life refuses it as an Overflow, and
   /// does not ask it again.
   Overflow,
+}
+
+/// What a request of a model read and wrote so far, and who pays it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct Bill {
+  /// The usage in the form of the one of a turn: the tokens that the request read, the cache among
+  /// them, those that it wrote, those read from and written to the cache, and its dollars at list
+  /// price.
+  pub usage: [f64; 5],
+  /// The account that serves the request, by its name and never by its token.
+  #[serde(default)]
+  pub account: Option<String>,
+  /// Whether a subscription pays the request, so its dollars bill no one.
+  #[serde(default)]
+  pub subscription: bool,
 }
 
 /// The first frame of a peer: the protocol that it speaks, its kind, its name, which is the name
@@ -557,12 +572,16 @@ pub enum Verb {
     #[serde(default)]
     failure: Option<Failure>,
   },
-  /// What the peer added to the text and to the thought of the turn of a request, as it writes.
+  /// What the peer added to the text and to the thought of the turn of a request, as it writes,
+  /// with the bill of the request so far, which takes the place of the one before it. The life pays
+  /// that bill when the reply ends before its turn, and names who pays the turn.
   Wrote {
     life: String,
     ask: u64,
     text: String,
     thinking: String,
+    #[serde(default)]
+    bill: Option<Bill>,
   },
   /// The place of the daemon given to the daemon of a new build: each life written to its image
   /// and ended, and the lives with their pins in the answer, once the daemon stopped to

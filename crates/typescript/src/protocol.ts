@@ -342,6 +342,7 @@ export type Request1 =
       ask: number;
       text: string;
       thinking: string;
+      bill?: Bill | null;
     }
   | {
       verb: "handover";
@@ -1300,6 +1301,28 @@ export interface Shown {
   rungs: number;
 }
 /**
+ * What a request of a model read and wrote so far, and who pays it.
+ */
+export interface Bill {
+  /**
+   * The usage in the form of the one of a turn: the tokens that the request read, the cache among
+   * them, those that it wrote, those read from and written to the cache, and its dollars at list
+   * price.
+   *
+   * @minItems 5
+   * @maxItems 5
+   */
+  usage: [number, number, number, number, number];
+  /**
+   * The account that serves the request, by its name and never by its token.
+   */
+  account?: string | null;
+  /**
+   * Whether a subscription pays the request, so its dollars bill no one.
+   */
+  subscription?: boolean;
+}
+/**
  * A run of a text, in a tone.
  */
 export interface Run {
@@ -2035,4 +2058,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 88;
+export const PROTOCOL = 89;

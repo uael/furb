@@ -779,7 +779,7 @@ close('The open takes **329 s**. Two stages hold most of it: 181 s to send each 
 fn scripted(at: &Path, claude: &Path) -> Opening {
   let held = at.join("held");
   let failed = Arc::new(AtomicU32::new(0));
-  let answer = Answered(Arc::new(move |request, told| {
+  let answer = Answered(Arc::new(move |request, told, _| {
     let request = request.to_string();
     let held = held.clone();
     let failed = Arc::clone(&failed);

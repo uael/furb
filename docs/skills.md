@@ -332,7 +332,13 @@ asyncio.run(main())
 ```
 
 A kit that provides models answers their requests with `skill.asks(asking)` in both clients: `asking` is a
-function of the request and of `write(text, thinking)` that gives the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`.
+function of the request and of `write(text, thinking, bill)` that gives the word of the turn, or the whole turn as
+`["assistant", word, usage, blocks]`. The `bill` can be absent. It says what the request read and wrote so far, and who
+pays it, as `{"usage": [3000, 7, 0, 2000, 0.25], "account": "work", "subscription": true}`: the tokens read, the cache
+among them, the tokens written, those read from and written to the cache, and the dollars at list price. Each bill takes
+the place of the one before it. The life can end a reply before its turn, as at a line that is no Python, and then the
+reply pays the last bill. The window shows the account and the subscription of the last bill with the turn.
+
 An `asking` that raises gives no turn. It raises `Failed(why, failure)` of the client to say what the life does of the
 failure, as `Failed("the week is spent", {"kind": "limit", "until": 1760000000})`:
 
@@ -344,7 +350,7 @@ failure, as `Failed("the week is spent", {"kind": "limit", "until": 1760000000})
 | `overflow` | refuses the turn as an `Overflow`, which the window of the model gives |
 
 The life reads any other failure by its words, as those of a provider of the network. A life whose welcome names no
-capability `failure` reads each failure so, which the client sees to.
+capability `failure` reads each failure so, and one that names no `bill` gets none, which the client sees to.
 
 The word of the kit makes each act of such a kind as any act of the World, under a kind that starts with the name of
 the kit, so no other kit answers it:

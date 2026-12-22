@@ -227,7 +227,7 @@ impl FromNapiValue for Answer {
         Ok(FnArgs::from((request.raw(), write.raw())))
       })?;
     let called = Arc::new(called);
-    Ok(Self(Arc::new(move |request, told| {
+    Ok(Self(Arc::new(move |request, told, _| {
       let called = Arc::clone(&called);
       let writing = Writing(told);
       Box::pin(async move {

@@ -5,7 +5,7 @@ use std::{
   time::{Duration, SystemTime},
 };
 
-use furb_wire::protocol::Failure;
+use furb_wire::protocol::{self, Failure};
 use futures::{Stream, StreamExt, stream};
 use jiff::{Timestamp, ZonedDateTime};
 use rig_core::{
@@ -416,7 +416,7 @@ pub(super) fn turn(
   let failed = |why: String| CompletionError::ResponseError(why);
   let blocks = serde_json::to_value(&choice).map_err(|no| failed(no.to_string()))?;
   let blocks = wire::inward(&blocks).map_err(|fault| failed(fault.message()))?;
-  let usage = Bill::usage(Some(&Bill { input, output, read, wrote, dollars }));
+  let usage = Bill::usage(Some(&Bill { input, output, read, wrote, dollars, ..Bill::default() }));
   let turn =
     Object::tuple([Object::string("assistant"), Object::string(text.trim()), usage, blocks]);
   let account = response.raw.get("account").and_then(Value::as_str).map(str::to_owned);
@@ -474,14 +474,38 @@ pub(super) fn paying(turn: Object, owed: f64) -> Object {
 /// usage of a turn: what it read is every token of its input, the cache among them, and what it
 /// wrote is an estimate until the stream counts it. A provider tells it as a part of its stream
 /// that rig carries as is, so the reader of a stream that it ends before its end, which no response
-/// follows, pays that request.
-#[derive(Clone, Copy, Default, Debug, PartialEq, Serialize, Deserialize)]
-pub(super) struct Bill {
-  pub(super) input: u64,
-  pub(super) output: u64,
-  pub(super) read: u64,
-  pub(super) wrote: u64,
-  pub(super) dollars: f64,
+/// follows, pays that request. The process of a kit tells it with the parts that its model writes.
+#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bill {
+  pub input: u64,
+  pub output: u64,
+  /// The tokens of the input that the request read from the cache.
+  pub read: u64,
+  /// The tokens of the input that the request wrote to the cache.
+  pub wrote: u64,
+  /// The dollars at list price, which bill no one when a subscription pays.
+  pub dollars: f64,
+  /// The name of the account that serves the request, which is never a token. A part of the stream
+  /// of a provider tells none, nor whether a subscription pays: the response of that provider does.
+  #[serde(skip)]
+  pub account: Option<String>,
+  /// Whether a subscription pays the request.
+  #[serde(skip)]
+  pub subscription: bool,
+}
+
+impl From<protocol::Bill> for Bill {
+  #[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a usage holds each count of tokens, a whole number of at least 0, as a float"
+  )]
+  fn from(bill: protocol::Bill) -> Self {
+    let protocol::Bill { usage, account, subscription } = bill;
+    let [input, output, read, wrote, dollars] = usage;
+    let [input, output, read, wrote] = [input, output, read, wrote].map(|count| count as u64);
+    Self { input, output, read, wrote, dollars, account, subscription }
+  }
 }
 
 impl Bill {
@@ -498,9 +522,10 @@ impl Bill {
   /// The usage of a turn that says this bill, which counts 0 tokens when the stream told none: each
   /// reader takes a read of 0 tokens as untold, since each request reads its system prompt.
   pub(super) fn usage(bill: Option<&Self>) -> Object {
-    let Self { input, output, read, wrote, dollars } = bill.copied().unwrap_or_default();
-    let count = |n: u64| Object::int(i64::try_from(n).unwrap_or(i64::MAX));
-    Object::tuple([count(input), count(output), count(read), count(wrote), Object::float(dollars)])
+    let untold = Self::default();
+    let Self { input, output, read, wrote, dollars, .. } = bill.unwrap_or(&untold);
+    let count = |n: &u64| Object::int(i64::try_from(*n).unwrap_or(i64::MAX));
+    Object::tuple([count(input), count(output), count(read), count(wrote), Object::float(*dollars)])
   }
 }
 

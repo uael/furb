@@ -716,6 +716,9 @@ impl Hearer {
   pub(super) async fn came(&mut self, co: &mut Co<Replied>, came: Came) {
     let Came { id, got, dropped, account, subscription } = came;
     let Some(reply) = self.replies.taken.get(&id) else { return };
+    let bill = reply.call.bill.as_ref();
+    let account = account.or_else(|| bill.and_then(|bill| bill.account.clone()));
+    let subscription = subscription || bill.is_some_and(|bill| bill.subscription);
     let Some(got) = kept(co, reply, got).await else { return };
     // The word that runs is not all the text that the model wrote, so the chain is told what went,
     // before it.
@@ -737,13 +740,8 @@ impl Hearer {
         told(co, &reply.chain, &note);
       }
     }
-    // The account and the subscription are facts of their own before the turn that they served,
-    // which no reader of a usage meets.
-    if let (Ok(_), Some(account)) = (&got, &account) {
-      say(co, Fact::says("account", &id, [Object::string(account)]));
-    }
-    if got.is_ok() && subscription {
-      say(co, Fact::says("subscription", &id, []));
+    if got.is_ok() {
+      paid(co, &id, account.as_deref(), subscription);
     }
     let got = got
       .map_err(|why| {
@@ -905,7 +903,7 @@ impl Replies {
 
   /// The end of a reply that still stands with the word that ran: its chain is told what its model
   /// wrote that the word lost, then why the reply ends there, and the reply is done with its turn,
-  /// which ends the row of refusals on its chain.
+  /// which ends the row of refusals on its chain. The bill of its call names who pays the turn.
   async fn end(&mut self, co: &mut Co<Replied>, id: &str, ending: Ending) {
     let Some(Reply { chain, rung, call, .. }) = self.taken.remove(id) else { return };
     self.mute.remove(&chain);
@@ -914,6 +912,9 @@ impl Replies {
     }
     if let Some((what, fields)) = ending.note {
       noted(co, &rung, what, &fields).await;
+    }
+    if let Some(bill) = &call.bill {
+      paid(co, id, bill.account.as_deref(), bill.subscription);
     }
     let turn = self.paying(&chain, ending.turn);
     say(co, Fact::says("done", id, [turn]));
@@ -1053,6 +1054,17 @@ pub(super) struct Came {
   pub(super) dropped: Option<String>,
   pub(super) account: Option<String>,
   pub(super) subscription: bool,
+}
+
+/// Who pays the turn of a reply, as facts of their own before its done, which no reader of a usage
+/// meets: the account that served it, when it has a name, and that a subscription paid it.
+fn paid(co: &mut Co<Replied>, id: &str, account: Option<&str>, subscription: bool) {
+  if let Some(account) = account {
+    say(co, Fact::says("account", id, [Object::string(account)]));
+  }
+  if subscription {
+    say(co, Fact::says("subscription", id, []));
+  }
 }
 
 /// A note told about a chain, or about a rung of it, whose thread reads it as a fact of its own.

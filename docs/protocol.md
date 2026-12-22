@@ -216,7 +216,7 @@ daemon answers requests in any order.
 | `tracks` | `life` | read |
 | `thread` | `life`, `thread`, `before`, `limit`, `at` | read |
 | `answered` | `life`, `ask`, `turn`, `why`, `failure` | write |
-| `wrote` | `life`, `ask`, `text`, `thinking` | write |
+| `wrote` | `life`, `ask`, `text`, `thinking`, `bill` | write |
 | `handover` | | write |
 | `view.mount`, `view.dispose` | see below | read |
 | `view.event` | see below | write |
@@ -318,7 +318,10 @@ daemon answers requests in any order.
   daemon pushes each request of a model to that peer as a frame `ask`, with the `life`, the number `ask` and the
   `request`: its `actor`, `chain`, `messages` and `settings`. The peer tells what it writes with `wrote`, and gives the
   turn, written as the record writes a value, or `why` it gives none, with `answered`, and the kind of that failure in
-  `failure` when it knows it: `{"kind": "limit", "until"}`, `transient`, `signed_out` or `overflow`. That peer alone
+  `failure` when it knows it: `{"kind": "limit", "until"}`, `transient`, `signed_out` or `overflow`. A `wrote` can hold
+  the `bill` of the request so far: its `usage`, in the form of the one of a turn, the name of the `account` that serves
+  it and whether a `subscription` pays it. Each bill takes the place of the one before it. The life pays the last one
+  when it ends the reply before its turn, and names the account and the subscription of each turn by it. That peer alone
   speaks for each request of the life, by its connection, for the whole life: the daemon refuses a `wrote` or an
   `answered` of any other peer with `foreign`, and the request still waits for its peer. Once that peer is gone, a later `open` with `answers` of the life makes its peer answer each later request; while it lives, such an `open` is refused with `answering`. A
   request ends at its turn, when the life drops it, or when the connection of its peer ends, and fails in the last
@@ -635,7 +638,7 @@ once it listens. A second daemon refuses to start there.
 A life that names the capability `ask` in its welcome gives the process of a kit whose manifest names `models` each
 request of one of its models as a frame `ask`, as the daemon gives one to the peer that answers the models of a life,
 and takes the verbs `wrote` and `answered` of that process for it. A life that names `failure` takes the field
-`failure` of `answered`, which an older life refuses.
+`failure` of `answered`, and one that names `bill` the field `bill` of `wrote`, which an older life refuses.
 
 ## Views
 

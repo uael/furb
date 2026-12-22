@@ -324,7 +324,7 @@ impl<'a, 'py> FromPyObject<'a, 'py> for Answer {
   /// answer, and what it raised the refusal.
   fn extract(value: Borrowed<'a, 'py, PyAny>) -> PyResult<Self> {
     let answer = Arc::new(value.to_owned().unbind());
-    Ok(Self(Arc::new(move |request, told| {
+    Ok(Self(Arc::new(move |request, told, _| {
       let answer = Arc::clone(&answer);
       Box::pin(async move {
         let called = task::spawn_blocking(move || {

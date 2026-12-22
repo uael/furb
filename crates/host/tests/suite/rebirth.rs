@@ -47,7 +47,7 @@ fn place(name: &str) -> yard::Yard {
 /// A life that keeps its record, with no skill, whose model closes each request with None.
 fn opening(at: &Path) -> Opening {
   let asked = AtomicUsize::new(0);
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     asked.fetch_add(1, Ordering::SeqCst);
     let turn = Object::tuple([
       Object::string("assistant"),

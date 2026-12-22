@@ -683,19 +683,6 @@ class Request59(TypedDict):
   life: str
 
 
-class Request61(TypedDict):
-  """
-  What the peer added to the text and to the thought of the turn of a request, as it writes.
-  """
-
-  id: int
-  verb: Literal["wrote"]
-  life: str
-  ask: int
-  text: str
-  thinking: str
-
-
 class Request62(TypedDict):
   """
   The place of the daemon given to the daemon of a new build: each life written to its image
@@ -838,6 +825,27 @@ type Failure = Failure1 | Failure2 | Failure3 | Failure4
 """
 The kind of a failure of a request of a model, which says what the life does of it.
 """
+
+
+class Bill(TypedDict):
+  """
+  What a request of a model read and wrote so far, and who pays it.
+  """
+
+  usage: list[float]
+  """
+    The usage in the form of the one of a turn: the tokens that the request read, the cache among
+    them, those that it wrote, those read from and written to the cache, and its dollars at list
+    price.
+    """
+  account: NotRequired[str | None]
+  """
+    The account that serves the request, by its name and never by its token.
+    """
+  subscription: NotRequired[bool]
+  """
+    Whether a subscription pays the request, so its dollars bill no one.
+    """
 
 
 class Slot1(TypedDict):
@@ -2429,6 +2437,22 @@ class Request60(TypedDict):
   failure: NotRequired[Failure | None]
 
 
+class Request61(TypedDict):
+  """
+  What the peer added to the text and to the thought of the turn of a request, as it writes,
+  with the bill of the request so far, which takes the place of the one before it. The life pays
+  that bill when the reply ends before its turn, and names who pays the turn.
+  """
+
+  id: int
+  verb: Literal["wrote"]
+  life: str
+  ask: int
+  text: str
+  thinking: str
+  bill: NotRequired[Bill | None]
+
+
 class Request63(TypedDict):
   """
   A view that a window mounts in a slot of a life, which the process of a skill serves.
@@ -3644,4 +3668,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 88
+PROTOCOL = 89

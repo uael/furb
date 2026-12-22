@@ -1376,8 +1376,14 @@ impl Lives {
         };
         one.answered(outbox, ask, turn).map(|()| Answer::Done)
       }),
-      Verb::Wrote { life, ask, text, thinking } => {
-        let wrote = |one: &Answerer| one.wrote(outbox, ask, &text, &thinking);
+      Verb::Wrote { life, ask, text, thinking, bill } => {
+        let wrote = |one: &Answerer| {
+          // The life may end the reply at this text, so the bill that counts it comes first.
+          if let Some(bill) = bill {
+            one.billed(outbox, ask, bill)?;
+          }
+          one.wrote(outbox, ask, &text, &thinking)
+        };
         self.answerer(&life).and_then(wrote).map(|()| Answer::Done)
       }
       Verb::SignIn { provider: asked, cwd, device } => {

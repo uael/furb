@@ -11,13 +11,8 @@ use rig_core::{
 use serde_json::{Map, Value, json};
 
 use super::{
-  Advertised, Hosted, Told,
-  answer::{Bill, streamed},
-  catalog,
-  images::Images,
-  messages::messages,
-  search::Searches,
-  thinking::Thought,
+  Advertised, Billed, Hosted, Told, answer::streamed, catalog, images::Images, messages::messages,
+  search::Searches, thinking::Thought,
 };
 use crate::skill;
 use crate::world::files;
@@ -56,10 +51,6 @@ pub(super) struct Asked {
   pub(super) billed: Billed,
   pub(super) thought: Option<(u64, Map<String, Value>)>,
 }
-
-/// What a turn tells of each of its requests as it streams: what that request read and wrote so
-/// far, as [`Bill`] says.
-pub(super) type Billed = Arc<dyn Fn(Bill) + Send + Sync>;
 
 /// Whom a turn tells as it streams: what its model writes, and what each of its requests read.
 pub(super) struct Tells {
@@ -309,7 +300,7 @@ impl Model {
   #[must_use]
   pub(super) fn answered(mut self, host: Hosted) -> Self {
     self.answers = Arc::new(move |asked| {
-      let Asked { actor, chain, request, told, .. } = asked;
+      let Asked { actor, chain, request, told, billed, .. } = asked;
       let settings = request.additional_params.unwrap_or_else(|| json!({}));
       let request = json!({
         "actor": actor,
@@ -317,7 +308,7 @@ impl Model {
         "messages": request.chat_history,
         "settings": settings,
       });
-      let got = host(request, told);
+      let got = host(request, told, billed);
       Box::pin(async move { got.await.map(Answer::Turn).map_err(CompletionError::from) })
     });
     self

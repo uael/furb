@@ -126,7 +126,7 @@ const FILE: usize = 8_000;
 /// A life that keeps its record, with no skill, whose model writes each reply in parts and
 /// closes it with a word.
 fn opening(at: &Path) -> Opening {
-  let answer = Answered(Arc::new(move |_, told: Told| {
+  let answer = Answered(Arc::new(move |_, told: Told, _| {
     let part = "a word ".to_owned();
     for _ in 0..PARTS {
       told(&part, "");

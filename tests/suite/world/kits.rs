@@ -462,3 +462,55 @@ fn a_kit_says_the_kind_of_the_failure_of_its_model_and_the_life_waits_as_that_ki
   );
   assert_eq!(said(&word), "Overflow");
 }
+
+/// A kit that says its hello and its attach, and writes each turn of its model with the bill of its
+/// request: at its first ask a word that is no python, after which it gives no turn, and at each
+/// later one the word `close(7)`, whose turn it gives.
+const BILLS: &str = r#"import json, sys
+def say(verb):
+  sys.stdout.write(json.dumps(verb) + "\n")
+  sys.stdout.flush()
+say({"id": 0, "verb": "hello", "protocol": 44, "kind": "skill", "name": "note"})
+say({"id": 1, "verb": "attach", "life": "", "from": 0})
+n = 2
+asks = 0
+def wrote(ask, text, usage):
+  global n
+  bill = {"usage": usage, "account": "work", "subscription": True}
+  say({"id": n, "verb": "wrote", "life": "", "ask": ask, "text": text, "thinking": "", "bill": bill})
+  n += 1
+for line in sys.stdin:
+  frame = json.loads(line)
+  if frame.get("frame") != "ask":
+    continue
+  asks += 1
+  if asks == 1:
+    wrote(frame["ask"], "", [3000, 0, 0, 2000, 0.2])
+    wrote(frame["ask"], "Here is the code:\nfoo()\n", [3000, 7, 0, 2000, 0.25])
+    continue
+  usage = [10, 5, 0, 0, 0.5]
+  wrote(frame["ask"], "close(7)", usage)
+  turn = ["assistant", "close(7)", usage, None]
+  say({"id": n, "verb": "answered", "life": "", "ask": frame["ask"], "turn": turn})
+  n += 1
+"#;
+
+#[test]
+fn a_reply_of_the_model_of_a_kit_pays_the_last_bill_of_its_process_and_names_who_pays_it() {
+  let (at, folder) = place("bills");
+  provided(&folder, BILLS, r#"{"bills": {"window": 1000}}"#);
+  let roster = Some(vec!["note:bills".to_owned()].into());
+  let booted = Opening { roster, ..opening(&at, true) }.boot::<String>([]);
+  let mut engine = booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0;
+  let word = "on = chain('billed')\n\
+              await prompt(int, 'seven', to='note:bills', on=on)\n\
+              facts = transcript(on)\n\
+              served = [[x[0], *x[3:]] for x in facts if x[0] in ('account', 'subscription')]\n\
+              paid = [[*x[3][2]] for x in facts if x[0] == 'done' and x[1].startswith('reply') and x[3][2]]\n\
+              close(str([served, paid]))";
+  let got = closed(&mut engine, word).unwrap_or_else(|no| panic!("{no}"));
+  // The first reply ends at its first line with no turn of the process, and the second with one.
+  let each = "['account', 'work'], ['subscription']";
+  let paid = "[3000, 7, 0, 2000, 0.25], [10, 5, 0, 0, 0.5]";
+  assert_eq!(got.as_ref().as_str(), Some(format!("[[{each}, {each}], [{paid}]]").as_str()));
+}

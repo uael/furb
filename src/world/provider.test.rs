@@ -271,7 +271,7 @@ fn failing(reasons: &[&str]) -> (Hosted, Arc<AtomicUsize>) {
   let calls = Arc::new(AtomicUsize::new(0));
   let (counted, reasons) =
     (Arc::clone(&calls), reasons.iter().map(ToString::to_string).collect::<Vec<_>>());
-  let host: Hosted = Arc::new(move |_, told| {
+  let host: Hosted = Arc::new(move |_, told, _| {
     let call = counted.fetch_add(1, Ordering::SeqCst);
     if let Some(why) = reasons.get(call).cloned() {
       told("clo", "");

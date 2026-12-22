@@ -397,7 +397,8 @@ impl<'a> Reply<'a> {
     if self.billed.as_ref() != Some(&unpaid.spent) {
       let Spent { input, output, cache_read: read, cache_creation: wrote } = unpaid.spent;
       let input = input + read + wrote;
-      let bill = Bill { input, output, read, wrote, dollars: unpaid.cost() };
+      let dollars = unpaid.cost();
+      let bill = Bill { input, output, read, wrote, dollars, ..Bill::default() };
       self.told(RawStreamingChoice::Unknown(bill.part()));
       self.billed = Some(unpaid.spent);
     }

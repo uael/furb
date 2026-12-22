@@ -148,7 +148,7 @@ pub(crate) fn corpus() -> Vec<PathBuf> {
 pub(crate) fn scripted(at: &Path, words: &[&str]) -> Opening {
   let said: VecDeque<String> = words.iter().map(|one| (*one).to_owned()).collect();
   let said = Arc::new(Mutex::new((said, 0)));
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     let mut said = said.lock().unwrap();
     said.1 += 1;
     answered(said.1);

@@ -331,7 +331,7 @@ fn a_function_of_the_host_that_refuses_later_twice_in_a_row_pauses_the_chain_and
 {
   let calls = Arc::new(AtomicUsize::new(0));
   let counted = Arc::clone(&calls);
-  let host: Hosted = Arc::new(move |_, _| {
+  let host: Hosted = Arc::new(move |_, _, _| {
     counted.fetch_add(1, Ordering::SeqCst);
     // It refuses once the life is driven again, so the ear says so of its own accord.
     async move {
@@ -844,7 +844,7 @@ fn a_reply_ends_where_its_model_writes_the_head_of_the_tell_of_an_act() {
 
 #[test]
 fn what_a_function_of_the_host_tells_is_no_word_that_ends_its_reply() {
-  let host: Hosted = Arc::new(|_, told| {
+  let host: Hosted = Arc::new(|_, told, _| {
     async move {
       told("```python\nthe work goes on\n", "");
       told("it goes on\n", "");
@@ -1128,7 +1128,7 @@ fn the_claude_command_line_sees_each_image_that_a_prompt_names_and_each_image_th
 fn a_function_of_the_host_answers_a_request_with_a_turn_in_place_of_the_model() {
   let requests: Arc<Mutex<Vec<Value>>> = Arc::default();
   let kept = Arc::clone(&requests);
-  let host: Hosted = Arc::new(move |request, told| {
+  let host: Hosted = Arc::new(move |request, told, _| {
     kept.lock().expect("the requests").push(request);
     told("close(7)", "");
     let usage = Object::list([10, 2, 0, 0, 1].map(Object::int));
@@ -1348,7 +1348,7 @@ fn the_host_is_told_nothing_more_of_what_a_model_writes_once_its_reply_is_over()
   // does: here once the test says the reply is over.
   let (go, gone) = mpsc::channel::<()>();
   let gone = Arc::new(Mutex::new(gone));
-  let host: Hosted = Arc::new(move |_, told| {
+  let host: Hosted = Arc::new(move |_, told, _| {
     told("before", "");
     let gone = Arc::clone(&gone);
     thread::spawn(move || {

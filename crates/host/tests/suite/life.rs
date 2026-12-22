@@ -66,7 +66,7 @@ pub(crate) fn told(path: &Path) -> String {
 pub(crate) fn scripted(at: &Path, words: &[&str]) -> Opening {
   let words: Vec<String> = words.iter().map(|one| (*one).to_owned()).collect();
   let next = AtomicUsize::new(0);
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     let at = next.fetch_add(1, Ordering::SeqCst);
     let word = words.get(at).cloned().unwrap_or_else(|| "close(None)".to_owned());
     let turn = Object::tuple([
@@ -207,10 +207,10 @@ async fn a_fact_said_while_a_reply_at_the_tip_waits_is_in_its_events_and_not_in_
   let (began, entered) = channel::<()>();
   let (gate, began) = (Mutex::new(gate), Mutex::new(began));
   let inner = scripted(&at, &[]).answer.unwrap();
-  let answer = Answer(Arc::new(move |kind, message| {
+  let answer = Answer(Arc::new(move |request, told, billed| {
     began.lock().unwrap().send(()).ok();
     gate.lock().unwrap().recv().ok();
-    (inner.0)(kind, message)
+    (inner.0)(request, told, billed)
   }));
   let opening = Opening { answer: Some(answer), ..scripted(&at, &[]) };
   let life = Life::spawn(opening).unwrap();
@@ -1189,7 +1189,7 @@ async fn a_thread_before_a_jump_reads_the_context_of_the_chain_that_answers_afte
       .lines()
       .any(|line| { line.starts_with(r#"["done","jump1","#) })
   );
-  let answer = Answer(Arc::new(|_, _| {
+  let answer = Answer(Arc::new(|_, _, _| {
     let usage = Object::tuple([
       Object::int(42_000),
       Object::int(12),
@@ -1234,7 +1234,7 @@ async fn a_thread_before_a_jump_reads_the_context_of_the_chain_that_answers_afte
 /// An answer of the fake model that reads 33 tokens, 20 of them from its cache, and costs
 /// `dollars`.
 fn costing(dollars: f64) -> Answer {
-  Answer(Arc::new(move |_, _| {
+  Answer(Arc::new(move |_, _, _| {
     let usage = Object::tuple([
       Object::int(33),
       Object::int(12),
@@ -1423,7 +1423,7 @@ async fn a_retry_of_a_model_shows_on_the_line_that_it_writes_and_its_failure_onc
  {
   let at = place("retry");
   let calls = AtomicUsize::new(0);
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     let first = calls.fetch_add(1, Ordering::SeqCst) == 0;
     let why = if first { "the provider is overloaded" } else { "the request is malformed" };
     Box::pin(async move { Err(why.into()) })
@@ -1491,7 +1491,7 @@ async fn a_lone_wake_of_a_chain_that_the_provider_paused_asks_its_model_again_an
   let at = place("lone-wake");
   let calls = Arc::new(AtomicUsize::new(0));
   let counted = Arc::clone(&calls);
-  let answer = Answer(Arc::new(move |_, _| {
+  let answer = Answer(Arc::new(move |_, _, _| {
     counted.fetch_add(1, Ordering::SeqCst);
     Box::pin(async move { Err("the request is malformed".into()) })
   }));
@@ -1517,7 +1517,7 @@ async fn a_lone_wake_of_a_chain_that_the_provider_paused_asks_its_model_again_an
 /// A life that keeps its record at a place, whose model works for ever on each message that says
 /// so, and closes each other request.
 fn working(at: &Path) -> Opening {
-  let answer = Answer(Arc::new(move |request, _| {
+  let answer = Answer(Arc::new(move |request, _, _| {
     let works = request.to_string().contains("(works)");
     Box::pin(async move {
       if works {

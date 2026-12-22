@@ -1544,7 +1544,7 @@
         },
         {
           "type": "object",
-          "description": "What the peer added to the text and to the thought of the turn of a request, as it writes.",
+          "description": "What the peer added to the text and to the thought of the turn of a request, as it writes,\nwith the bill of the request so far, which takes the place of the one before it. The life pays\nthat bill when the reply ends before its turn, and names who pays the turn.",
           "properties": {
             "verb": {
               "type": "string",
@@ -1563,6 +1563,17 @@
             },
             "thinking": {
               "type": "string"
+            },
+            "bill": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Bill"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
             }
           },
           "required": [
@@ -1967,6 +1978,38 @@
         }
       ],
       "description": "The kind of a failure of a request of a model, which says what the life does of it."
+    },
+    "Bill": {
+      "type": "object",
+      "properties": {
+        "usage": {
+          "type": "array",
+          "items": {
+            "type": "number",
+            "format": "double"
+          },
+          "minItems": 5,
+          "maxItems": 5,
+          "description": "The usage in the form of the one of a turn: the tokens that the request read, the cache among\nthem, those that it wrote, those read from and written to the cache, and its dollars at list\nprice."
+        },
+        "account": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The account that serves the request, by its name and never by its token.",
+          "default": null
+        },
+        "subscription": {
+          "type": "boolean",
+          "description": "Whether a subscription pays the request, so its dollars bill no one.",
+          "default": false
+        }
+      },
+      "required": [
+        "usage"
+      ],
+      "description": "What a request of a model read and wrote so far, and who pays it."
     },
     "Slot": {
       "oneOf": [
@@ -7047,5 +7090,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 88
+  "x-protocol": 89
 }
