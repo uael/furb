@@ -1,27 +1,22 @@
 //! `furb-window`: the window of furb on this terminal, which `furb` with no command starts.
 
-use std::{env, process::ExitCode};
+use std::{env, path::PathBuf, process::ExitCode};
 
 use furb_host::protocol::PROTOCOL;
 use furb_window::{Error, run};
 
 fn main() -> ExitCode {
-  // The window starts a session only from its input, so it takes no word but the one that makes
-  // it only read, the one by which a new daemon asks the protocol that it speaks, and the one that
-  // names its build, and ignores none.
-  let mut words = env::args().skip(1);
-  let done = match (words.next(), words.next()) {
-    (None, _) => run(false),
-    (Some(word), None) if word == "--read" => run(true),
-    (Some(word), None) if word == "--protocol" => {
+  let words: Vec<String> = env::args().skip(1).collect();
+  let done = match words.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+    ["--protocol"] => {
       println!("{PROTOCOL}");
       Ok(())
     }
-    (Some(word), None) if word == "--version" => {
+    ["--version"] => {
       println!("{}", furb_window::version());
       Ok(())
     }
-    (Some(word), _) => Err(Error::Word(word)),
+    words => opened(words),
   };
   match done {
     Ok(()) => ExitCode::SUCCESS,
@@ -30,4 +25,23 @@ fn main() -> ExitCode {
       ExitCode::FAILURE
     }
   }
+}
+
+/// The window on the words that start it. It starts a session only from its input, so it takes no
+/// word but the one that makes it only read and the file of a place to open from, which a terminal
+/// gives back to the window that it resumes, and ignores none.
+fn opened(words: &[&str]) -> Result<(), Error> {
+  let (mut reads, mut resume) = (false, None);
+  let mut words = words.iter();
+  while let Some(&word) = words.next() {
+    match word {
+      "--read" if !reads => reads = true,
+      "--resume" if resume.is_none() => {
+        let file = words.next().ok_or_else(|| Error::Word(word.to_owned()))?;
+        resume = Some(PathBuf::from(file));
+      }
+      _ => return Err(Error::Word(word.to_owned())),
+    }
+  }
+  run(reads, resume)
 }

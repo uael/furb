@@ -2,11 +2,15 @@
 //! once a build replaced it, it writes where it stands in a file beside its cards, ends, and starts
 //! the new program, which opens where this one stood: on the same thread, at the same place of its
 //! feed, with the same draft. A person who works on furb from its window sees each build at once.
+//! A terminal that resumes its programs after a restart, as the Program Resume Protocol (OSC 7577)
+//! says, takes the command that opens the window again where it stood, from a file that the window
+//! keeps as it moves, and the window keeps the token of that terminal from each program it starts.
 
 use std::{
   env, fs,
   path::{Path, PathBuf},
   process,
+  time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
 use furb_client::{Key, Opened, Place};
@@ -23,7 +27,7 @@ pub(crate) const RELOADED: &str = "FURB_RELOADED";
 /// thread of it that he read, the place of the feed, the draft, and the moment of the time of the
 /// thread that he held, none for now. A window that gives its place writes it, and so does each
 /// send, as [`Seen`] says.
-#[derive(Debug, Default, Clone, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Stood {
   pub thread: Option<Key>,
   pub agent: Option<String>,
@@ -45,6 +49,62 @@ pub struct Seen {
 /// The file where the window of a process writes what the operator saw, beside its cards.
 pub(crate) fn seen_of(kept: &Path) -> PathBuf {
   kept.with_file_name(format!("seen-{}.json", process::id()))
+}
+
+/// The variable by which a terminal that resumes its programs after a restart gives the token of
+/// their reports, as the Program Resume Protocol (OSC 7577) names it.
+pub(crate) const TOKEN: &str = "OSC7577_TOKEN";
+
+/// How long a place kept for a resume stays once no window wrote it.
+const RESUMES_FOR: Duration = Duration::from_hours(30 * 24);
+
+/// The token of a terminal that resumes its programs, taken from the environment of the window, so
+/// no program that the window starts, as its daemon, the editor or the speech, reports a command in
+/// its place. The window takes it before it starts a thread. An empty token is none.
+#[expect(
+  unsafe_code,
+  reason = "the standard library removes a variable of the environment only in an unsafe call"
+)]
+pub(crate) fn token() -> Option<String> {
+  let token = env::var(TOKEN).ok().filter(|one| !one.is_empty());
+  // SAFETY: the window starts no thread before it takes the token, so no other thread reads or
+  // writes the environment while it goes.
+  unsafe { env::remove_var(TOKEN) };
+  token
+}
+
+/// The file where a window that a terminal can resume keeps where it stands, beside its cards: a
+/// new name for each window that no terminal resumed, so two windows never share one.
+pub(crate) fn resumes(kept: &Path) -> PathBuf {
+  let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default();
+  kept.with_file_name(format!("resume-{}-{}.json", process::id(), since.as_millis()))
+}
+
+/// Each place kept for a resume that no window wrote for [`RESUMES_FOR`] removed: a terminal never
+/// says when it drops the command that names one, and a window writes its place as it opens.
+pub(crate) fn aged(kept: &Path) {
+  let Some(entries) = kept.parent().and_then(|folder| fs::read_dir(folder).ok()) else { return };
+  for entry in entries.flatten() {
+    let name = entry.file_name();
+    let name = name.to_string_lossy();
+    let written = entry.metadata().and_then(|one| one.modified()).ok();
+    let old = written.and_then(|at| at.elapsed().ok()).is_some_and(|age| age > RESUMES_FOR);
+    if old && name.starts_with("resume-") && name.ends_with(".json") {
+      fs::remove_file(entry.path()).ok();
+    }
+  }
+}
+
+/// The command that brings a window back after its terminal restarts: its program, the file where
+/// it keeps where it stands, and whether it only reads. None for a path that is no text, which no
+/// report carries.
+pub(crate) fn resumed(program: &Path, file: &Path, reads: bool) -> Option<Vec<String>> {
+  let mut words = vec![program.to_str()?.to_owned(), "--resume".to_owned()];
+  words.push(file.to_str()?.to_owned());
+  if reads {
+    words.push("--read".to_owned());
+  }
+  Some(words)
 }
 
 /// The process that wrote the file can differ from the one that reads it, as on Windows.

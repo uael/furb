@@ -28,6 +28,7 @@ fn running() -> Model {
     tailnet: None,
     listen: None,
     places: Places { config: PathBuf::from("/furb/config"), home: None },
+    resume: None,
   };
   let mut model = Model::new(vec![Told::default()], (120, 40), Tokens::on(None), &options);
   model.word = Some(word());

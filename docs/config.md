@@ -24,6 +24,20 @@ the query of the Program Status Protocol, and the window then tells it the state
 that is not idle, and sends it no desktop notice. A config sets it to `false` to turn that off, and the window
 reads it as it starts.
 
+A terminal that starts its programs again after a restart, as Rex does, gives the window a token, and the window
+then reports through the Program Resume Protocol (OSC 7577) the command that brings it back:
+`furb-window --resume <file>`, with `--read` at its end for a window that only reads. The window keeps in that file,
+in the folder `window` of the cache of furb, the thread that it shows, its place in the feed and the draft, and it
+opens there again. When he leaves the window, it takes the command back and removes the file. Rex runs only a
+command that a rule of its `init.lua` trusts, so it needs this one, with `~/.cache/furb/window` on Linux:
+
+```lua
+rex.set("resume.trust.furb", {
+  command = { "furb-window", "--resume", rex.match.under("~/Library/Caches/furb/window") },
+  flags = { ["--read"] = "keep" },
+})
+```
+
 A kit adds keys of its own: its manifest names a JSON file under `config`, whose `properties` give each
 key by its name, as the `configuration` of an extension of VS Code does:
 

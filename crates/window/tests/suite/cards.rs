@@ -48,6 +48,7 @@ pub(crate) fn options(kept: &Path) -> Options {
     edit: |_| Ok(()),
     program: None,
     reloaded: false,
+    resume: None,
     tailnet: None,
     listen,
   }

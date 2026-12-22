@@ -139,6 +139,12 @@ struct Window {
   settles: Option<TimerId>,
   /// The timer that writes the cards, while one waits.
   keeps: Option<TimerId>,
+  /// The timer that writes where the window stands for a resume, while one waits.
+  standing: Option<TimerId>,
+  /// The file where the window keeps where it stands for a terminal that resumes it.
+  resume: Option<PathBuf>,
+  /// Where the window stood at its last write to that file.
+  resumed: Option<Stood>,
   /// The timer of the loaders, while a mark moves.
   moves: Option<TimerId>,
   /// The rows that the steps of the wheel over the feed moved since the last change, and where the
@@ -209,6 +215,8 @@ enum Input {
   Settle,
   /// The cards changed a moment ago.
   Keep,
+  /// Where the window stands changed a moment ago.
+  Stand,
   /// The steps of the wheel that came together ended.
   Turned,
   /// What the clipboard held, which goes in the input.
@@ -296,6 +304,30 @@ fn modeled(app: &App, machines: &[Machine], options: &Options) -> Model {
   model
 }
 
+/// The model of a window that stands where the window of before it stood, when a new build or a
+/// terminal that resumed the window gives its place. A terminal that resumes its programs gets the
+/// command that brings the window back.
+fn resuming(app: &App, machines: &[Machine], options: &Options, place: Option<&Path>) -> Model {
+  let mut model = modeled(app, machines, options);
+  if let Some(file) = place.or(options.resume.as_deref()) {
+    model.resume(kept::kept(file));
+  }
+  if place.is_some() {
+    let built = options.program.as_deref().and_then(reload::built_at);
+    model.client.notice = built.map(|at| format!("This window runs the build of {at}."));
+  }
+  let reads = machines.first().is_some_and(|one| one.reads);
+  let resumes = options.program.as_deref().zip(options.resume.as_deref());
+  if let Some(command) = resumes.and_then(|(program, file)| reload::resumed(program, file, reads)) {
+    let words: Vec<&str> = command.iter().map(String::as_str).collect();
+    if let Err(fault) = app.set_program_resume(&words, options.folder.to_str()) {
+      let fault = format!("The terminal takes no command that resumes the window: {fault}");
+      model.fault = Some(fault);
+    }
+  }
+  model
+}
+
 /// The window drawn on an app, with the cards that the window of before kept for each machine, and
 /// where it stood when it gave its place to this one, before it dials a machine.
 fn windowed(
@@ -305,13 +337,8 @@ fn windowed(
   place: Option<PathBuf>,
 ) -> (Window, Receiver<()>) {
   cells::follow(app);
-  let mut model = modeled(app, machines, &options);
+  let model = resuming(app, machines, &options, place.as_deref());
   let tokens = model.tokens;
-  if let Some(file) = &place {
-    model.resume(kept::kept(file));
-    let built = options.program.as_deref().and_then(reload::built_at);
-    model.client.notice = built.map(|at| format!("This window runs the build of {at}."));
-  }
   let widgets = Widgets {
     area: edited(app, &tokens),
     scroll: ScrollBox::new(app),
@@ -335,6 +362,9 @@ fn windowed(
     edited_at: None,
     settles: None,
     keeps: None,
+    standing: None,
+    resume: options.resume,
+    resumed: None,
     moves: None,
     wheel: None,
     askers: Vec::new(),
@@ -865,6 +895,7 @@ impl Window {
       self.heard(app, input);
     }
     self.edited_at = None;
+    self.stands(app);
   }
 
   /// One input heard.
@@ -917,6 +948,7 @@ impl Window {
         self.rest(app);
       }
       Input::Keep => self.kept(app),
+      Input::Stand => self.stood_kept(app),
       Input::Turned => self.turned(app),
       Input::Clipboard(outcome) => self.clipped(app, outcome),
       Input::Wrote(written) => self.wrote(app, written),
@@ -1045,8 +1077,9 @@ impl Window {
       return self.tell(app, |model| model.fault = Some(fault));
     }
     // A run that no longer waits for the window takes no new build: the window ends all the same.
+    // The new build reports the same command to the terminal, so the window clears none.
     self.reloads.send(()).ok();
-    self.leave(app);
+    self.quit(app);
   }
 
   /// A key while the transcript stands: the keys of a page scroll it, its own key and escape close
@@ -1250,8 +1283,43 @@ impl Window {
     }
   }
 
-  /// The window ends: the terminal drops each record of it.
+  /// A change of where the window stands, which it keeps for a resume a moment later, so the
+  /// changes of one moment, as the keys of a draft, are one write.
+  fn stands(&mut self, app: &App) {
+    let moved = self.resume.is_some()
+      && self.standing.is_none()
+      && self.resumed.as_ref() != Some(&self.screen.model.stood());
+    if moved {
+      self.standing = Some(self.after(app, KEEPS, Input::Stand));
+    }
+  }
+
+  /// Where the window stands written to the file that a terminal gives back to the window that it
+  /// resumes. A write that fails leaves a fault that the window shows, until he reads it.
+  fn stood_kept(&mut self, app: &App) {
+    self.standing = None;
+    let Some(file) = &self.resume else { return };
+    let stood = self.screen.model.stood();
+    if let Err(fault) = kept::keep(file, &stood) {
+      let fault = format!("The window cannot keep its place for a resume: {fault}");
+      return self.tell(app, |model| model.fault = Some(fault));
+    }
+    self.resumed = Some(stood);
+  }
+
+  /// The window ends because he left it: the terminal drops each record of it, and keeps no
+  /// command that brings it back.
   fn leave(&self, app: &App) {
+    app.clear_program_resume();
+    self.quit(app);
+  }
+
+  /// The window ends: the terminal drops each record of the state of its threads. The file of its
+  /// place for a resume goes too, since a new build keeps its own.
+  fn quit(&self, app: &App) {
+    if let Some(file) = &self.resume {
+      fs::remove_file(file).ok();
+    }
     if self.reporting() {
       app.set_program_status(status::clear());
     }

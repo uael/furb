@@ -138,6 +138,10 @@ pub struct Options {
   /// lines of JSON: none takes the one that the build carries, the speech of macOS. The program
   /// reads it from `FURB_LISTEN`.
   pub listen: Option<PathBuf>,
+  /// The file where the window keeps where it stands for a terminal that resumes it after a
+  /// restart, as the Program Resume Protocol says, and which it opens from when it holds a place.
+  /// None keeps none.
+  pub resume: Option<PathBuf>,
   /// Where the window reads the configs of its machine: the list of its other machines, and the
   /// kits whose window parts it starts.
   pub places: Places,
@@ -184,6 +188,7 @@ impl Options {
       tailnet,
       listen,
       places,
+      resume: None,
     })
   }
 }
@@ -213,8 +218,13 @@ fn still() -> Option<u64> {
 /// leaves it. The app asks the terminal for its colors, so the window stands on its background,
 /// for each move of the pointer, so what takes a click rises under it, and, where it speaks the
 /// keys of Kitty, for the release of each key, so a tap of the space bar tells itself from a hold.
-pub fn run(reads: bool) -> Result<(), Error> {
-  let options = Options::here()?;
+/// A terminal that resumes its programs gets the command that brings the window back where it
+/// stood, from the file of `resume` when one is given.
+pub fn run(reads: bool, resume: Option<PathBuf>) -> Result<(), Error> {
+  let token = reload::token();
+  let mut options = Options::here()?;
+  reload::aged(&options.kept);
+  options.resume = resume.or_else(|| token.as_ref().map(|_| reload::resumes(&options.kept)));
   let mut machines = vec![Machine { reads, ..Machine::here()? }];
   machines.extend(machine::listed(&options.places.config.join(machine::LISTED), reads)?);
   let terminal =
@@ -223,22 +233,28 @@ pub fn run(reads: bool) -> Result<(), Error> {
   let terminal = TerminalOptions { kitty_keyboard, ..terminal };
   let host = HostOptions { terminal, ..HostOptions::default() };
   let app = App::new(AppOptions { palette_size: 16, host, ..AppOptions::default() })?;
+  if let Some(token) = &token {
+    app.set_program_resume_token(token.clone());
+  }
   let program = options.program.clone();
   let place = reload::previous(&options.kept);
   let reloads = hand::opened(&app, machines, options, place);
   app.run()?;
   match program.filter(|_| reloads.try_recv().is_ok()) {
-    Some(program) => Err(Error::Reload { source: started(&program), program }),
+    Some(program) => Err(Error::Reload { source: started(&program, token.as_deref()), program }),
     None => Ok(()),
   }
 }
 
-/// The new build of the window started in the place of this one, with its words, on the terminal
-/// that this one left: on unix it takes the place of this process, which never returns but with
-/// the fault that stopped it.
-fn started(program: &Path) -> io::Error {
+/// The new build of the window started in the place of this one, with its words and the token of
+/// its terminal, on the terminal that this one left: on unix it takes the place of this process,
+/// which never returns but with the fault that stopped it.
+fn started(program: &Path, token: Option<&str>) -> io::Error {
   let mut command = Command::new(program);
   command.args(env::args_os().skip(1)).env(RELOADED, format!("pid:{}", process::id()));
+  if let Some(token) = token {
+    command.env(reload::TOKEN, token);
+  }
   #[cfg(unix)]
   {
     use std::os::unix::process::CommandExt;

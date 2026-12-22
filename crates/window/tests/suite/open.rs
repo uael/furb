@@ -517,6 +517,89 @@ fn a_long_draft_comes_back_whole_in_the_window_of_the_new_build() {
 }
 
 #[test]
+fn a_window_that_its_terminal_resumes_opens_where_it_stood_until_he_leaves_it() {
+  let (title, draft) = ("remove the gate from the engine", "and the seed?");
+  let (first, host, second) = (app(), app(), app());
+  let mut daemon = Daemon::bound(&host);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  peer.rested(&sessions.join("gate.jsonl"), &message(title), None);
+  let place = daemon.file("resume-1.json");
+  let resumed = || Options { resume: Some(place.clone()), ..homed(&daemon) };
+  open(&first, vec![daemon.machine("mac")], resumed());
+  card(&first, title);
+  shows(&first, "Two stages hold most");
+  first.paste(draft);
+  let kept = || fs::read_to_string(&place).unwrap_or_default().contains(draft);
+  first.advance(Duration::from_secs(1));
+  assert!(first.wait_until(PATIENCE, kept), "the window kept no place");
+  // The terminal ends with no leave of the operator, as at a restart, and its place stays.
+  drop(first);
+  open(&second, vec![daemon.machine("mac")], resumed());
+  shows(&second, "Two stages hold most");
+  shows(&second, draft);
+  // He leaves the window himself, so no later window opens there.
+  second.press("ctrl+c");
+  second.press("ctrl+d");
+  second.press("ctrl+d");
+  assert!(second.wait_until(PATIENCE, || !place.exists()), "{}", second.text());
+}
+
+/// The words of the last report of the Program Resume Protocol in what a program wrote to its
+/// terminal: the keys of its body, none before the first report ends.
+#[cfg(unix)]
+fn reported(wrote: &[u8]) -> Vec<(String, String)> {
+  let wrote = String::from_utf8_lossy(wrote);
+  let Some((_, last)) = wrote.rsplit_once("\u{1b}]7577;") else { return Vec::new() };
+  let Some(end) = last.find(['\u{1b}', '\u{7}']) else { return Vec::new() };
+  let pair = |one: &str| one.split_once('=').map(|(key, value)| (key.into(), value.into()));
+  last[..end].split(':').filter_map(pair).collect()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_window_reports_the_command_that_resumes_it_and_no_program_that_it_starts_gets_the_token() {
+  use opentui::pty::Pty;
+  use std::{io::Write, os::unix::fs::PermissionsExt};
+  const TOKEN: &str = "the-token-of-one-terminal-of-a-test";
+  let app = app();
+  let daemon = Daemon::bound(&app);
+  // The window starts the program furb beside it as its daemon, which here writes what it was
+  // given.
+  let (program, furb) = (daemon.file("furb-window"), daemon.file("furb"));
+  let given = daemon.file("given");
+  fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
+  fs::write(&furb, format!("#!/bin/sh\nenv > '{}'\n", given.display())).unwrap();
+  fs::set_permissions(&furb, fs::Permissions::from_mode(0o755)).unwrap();
+  let home = daemon.file("home");
+  fs::create_dir_all(&home).unwrap();
+  let mut command = Command::new(&program);
+  command.current_dir(&home).env("HOME", &home).env("OSC7577_TOKEN", TOKEN);
+  command.env("XDG_CACHE_HOME", home.join("cache")).env("XDG_CONFIG_HOME", home.join("config"));
+  let wrote = daemon.file("wrote");
+  let heard = File::create(&wrote).unwrap();
+  let pty = Pty::spawn(&app, command, 100, 30).unwrap();
+  pty.on_output(move |_, bytes| (&heard).write_all(bytes).unwrap());
+  let read = || fs::read(&wrote).unwrap();
+  let said = |key: &str| reported(&read()).into_iter().find(|one| one.0 == key).map(|one| one.1);
+  let screen = || String::from_utf8_lossy(&read()).into_owned();
+  assert!(app.wait_until(PATIENCE, || said("argv").is_some()), "no report: {:?}", screen());
+  assert_eq!(said("pid"), Some(pty.pid().to_string()));
+  assert_eq!(said("mac").map(|one| one.len()), Some(64));
+  assert!(!screen().contains(TOKEN), "the window wrote the token to its terminal");
+  assert!(app.wait_until(PATIENCE, || given.exists()), "the window started no daemon");
+  let given = fs::read_to_string(&given).unwrap();
+  assert!(!given.contains("OSC7577"), "the daemon of the window got the token");
+  // He leaves the window himself, so its terminal keeps no command that brings it back.
+  pty.write(b"\x04").unwrap();
+  app.wait_until(Duration::from_millis(300), || false);
+  pty.write(b"\x04").unwrap();
+  assert!(app.wait_until(PATIENCE, || !pty.is_running()), "the window never left: {:?}", screen());
+  assert_eq!(said("clear").as_deref(), Some("1"), "{:?}", screen());
+}
+
+#[test]
 fn the_window_names_the_revision_and_the_time_of_its_build() {
   let said = Command::new(env!("CARGO_BIN_EXE_furb-window")).arg("--version").output().unwrap();
   assert!(said.status.success(), "{said:?}");
