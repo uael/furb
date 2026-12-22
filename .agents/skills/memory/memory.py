@@ -83,8 +83,8 @@ def folders(path: str, on: str, seen: dict[str, Text | None]) -> list[tuple[str,
           break
         found.append((deeper.path, set(deeper.lines)))
         held = deeper
-  users = [one for place in ("~/.agents/", "config://") if (one := looked(place, on, seen)) is not None]
-  return [*((one.path, set(one.lines)) for one in users), *found]
+  users = [looked(place, on, seen) for place in ("~/.agents/", "config://")]
+  return [*((user.path, set(user.lines)) for user in users if user is not None), *found]
 
 
 def memory(path: str = ".", on: str = "") -> list[Text]:

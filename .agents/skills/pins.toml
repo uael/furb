@@ -107,11 +107,11 @@ commit = "c659598350626685799f3ebafeb5e07352dac271"
 
 [memory]
 source = "https://github.com/uael/furb-memory"
-commit = "f28f7da4e9d8270458ddbdbfbd0ee400333f6d4c"
+commit = "1790781a2631afd1fbf7dfd843cbdc07a15828c5"
 
 [memory.files]
 "furb.toml" = "26b1ef3be7b624bf9685eeb201262cd36d41cb8f94843183c391d83c8ea7c46c"
-"memory.py" = "293964ebb5c45adf9180c295710ae2b482734e25ce4599aa0dd49529aaf955d0"
+"memory.py" = "9f5fb91f200af2685631686324b2fb16f13c5514c4246fc27a6b78db763b514a"
 "memory.pyi" = "ef944b304801633dcd57c709a00f8d9e0d93215ebc36577bab1b2f8d559932a3"
 "test/test_memory.py" = "cf6c6a1598922aa1e58fb22c6a0403c47a463a6277fcc8b2411d989cc258317a"
 "test/test_recall.py" = "d674f0ae5789cfd8648f7b9e0bfd459557cbcae7728c410de1163f3ea4c1cb7a"
