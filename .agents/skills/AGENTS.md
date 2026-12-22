@@ -43,8 +43,9 @@ life runs a kit.
   the chain read or wrote, the time since the last life when it is more than one hour, and the head of git.
 - After a crossing, a chain that jumped holds no transcript: a kit that reads the transcript of the source of a chain
   reads it in the life that made the jump.
-- A new word of a kit binds its definitions again on each chain, but a name that the new word drops stays bound, and a
-  jump plays it again: while a definition uses a name of the module of the kits, bind it again and never remove it.
+- A new word of a kit binds the definitions that changed again on each chain, but a name that the new word drops stays
+  bound, and a jump plays it again: while a definition uses a name of the module of the kits, bind it again and never
+  remove it.
 - A life plays the word of each kit as it loaded it at its open or at its last `await reload()`, whatever the build
   serves after. After a change of a kit lands, reload the life that needs it, then check `read("skills://<name>")`
   there.

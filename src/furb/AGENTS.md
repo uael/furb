@@ -13,16 +13,18 @@ query and view. This section holds only the names that stand outside the contrac
   the checkout that holds the directory when it is a worktree of the repository that furb was built from, else of the
   checkout of the build; else the official copy, `~/.furb/DOCTRINE.md`, which furb writes from the doctrine that it
   carries.
-- setup: the turns that the engine crafts on the root of a new record, in `setup()` of `chain` in `engine.py`, which
-  the contract of `chain` describes. The World gives each kit in the standing as `[name, file, life word, root alone]`,
-  the file being `skills://<name>`, which the ear of the skills serves from the word that the life enabled last. The
-  order is measured: the turns before the stand are the same text in each directory and for each roster and actor, so a
-  provider can cache them across records, and the life words, as the memory of a folder, run after the cd that names
-  their folder. The provider ends the prefix that every chain shares with a block that it marks for the cache. No ear
-  makes a rung of the setup. The ear of the kits reads the bare paragraph `chain()` of the root at the first stand to
-  know that the engine seeds it, and says the fact teach, `("teach", "chain1", "kits", actor, doctrine, count)`, so it
-  plays the kits on no chain. A standing that names no doctrine, as that of the World of the suite, seeds no setup, and
-  the kits play as rungs of the ear.
+- setup: the turns that the engine crafts on the root of a new record, in `setup()` of `chain` in `engine.py`, which the
+  contract of `chain` describes. The World gives each kit in the standing as `[name, file, life word, root alone,
+  interface]`: the file is `skills://<name>`, which the ear of the skills serves from the word that the life enabled
+  last, and the interface is the path that shows the kit, `skills://<name>/<name>.pyi`, or its file when its manifest
+  names none. The rung of a kit runs the code of the file in the module of the kits and tells none of it, so the turn
+  after it shows the interface alone. The order is measured: the turns before the stand are the same text in each
+  directory and for each roster and actor, so a provider can cache them across records, and the life words, as the
+  memory of a folder, run after the cd that names their folder. The provider ends the prefix that every chain shares
+  with a block that it marks for the cache. No ear makes a rung of the setup. The ear of the kits reads the bare
+  paragraph `chain()` of the root at the first stand to know that the engine seeds it, and says the fact teach,
+  `("teach", "chain1", "kits", actor, doctrine, count)`, so it plays the kits on no chain. A standing that names no
+  doctrine, as that of the World of the suite, seeds no setup, and the kits play as rungs of the ear.
 - kit: python that extends the engine from a rung of a text: its word, which defines its names, and, for one that a host
   gives a life, its life word, which starts its work; an official one may have an ear of the World that answers the
   questions that its word defines.
@@ -32,13 +34,17 @@ query and view. This section holds only the names that stand outside the contrac
 - enable: the fact by which the World turns a kit on in a life, with its name, its word, its life word and, for a kit
   that plays on the root alone, root, and, for a skill that a chain plays, the program of the process of the folder that
   it played the skill from, by which the life starts that process and no other of the same name. The World says it at
-  the
-  tip, and when a write of the config of the project lands that turns on a kit by its path. A kit plays on every chain,
-  or on the root alone and on each chain whose source had it, and on a new chain before the call that made it returns.
-  The World says it again when the word of a kit that the life runs changed: each chain that has the kit then plays the
-  definitions of the new word and each name of state as `name = globals().setdefault("name", value)`, so a name that the
-  chain holds keeps its value, and the life word does not run again. Each chain then plays again the definitions of each
-  kit that the life enabled after it, in that order. A kit whose word is blank plays no word.
+  the tip, and when a write of the config of the project lands that turns on a kit by its path. A kit plays on every
+  chain, or on the root alone and on each chain whose source had it, and on a new chain before the call that made it
+  returns. Its rung there tells the word `rung(read('skills://<name>', HIDDEN))` and none of the code, so the turns of a
+  chain name each kit that it holds, and a load by `skill()` shows its interface. A kit of a session has no file, so its
+  rung tells its code. The World says the fact again when the word of a kit that the life runs changed: each chain that
+  has the kit then plays the definitions that the new word changed, each definition that reads a changed name as it
+  runs, as a default or a base does, and each name of state that only the new word assigns, as `name =
+  globals().setdefault("name", value)`, so a name that the chain holds keeps its value, and the life word does not run
+  again. Each chain then plays again, of each kit that the life enabled after it, in that order, the definitions that
+  bind or read one of those names. A word that changed no definition plays nothing, so a crossing tells a chain only
+  what the new build changed. A kit whose word is blank plays no word.
 - made: the fact by which the store names in the record the build that made it, the digest of the engine and of the
   Kernel, the schema of the record, the release, and the texts of the engine and of the Kernel. A crossing, of the open
   of a life that ran another engine and keeps its record, writes the fact made of its build alone, which starts a
