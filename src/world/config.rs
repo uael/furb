@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::{
-  Catalog, catalog,
+  Catalog, Class, catalog,
   disk::{self, Access},
   provider::{
     KEY_AUTOMATIC, KEY_CLASSES, KEY_FALLBACKS, KEY_THINKING, THINKING, catalog::switched,
@@ -28,7 +28,7 @@ use super::{
 };
 pub use furb_wire::{
   Layer,
-  config::{Kind, Property, Setting},
+  config::{Format, Kind, Property, Setting},
 };
 
 use crate::{
@@ -55,8 +55,14 @@ impl Named {
   /// A key of furb, which no kit names, whose change goes to the config of the project.
   fn own(name: &str, kind: Kind, default: Value, description: &str) -> Self {
     let (description, scope) = (description.to_owned(), Layer::Project);
-    let property = Property { kind, default, description, values: vec![], scope };
+    let property = Property { kind, default, description, scope, ..Property::default() };
     Self { key: vec![name.to_owned()], property, skill: None }
+  }
+
+  /// The key with the property of each value that its list or its object holds.
+  fn each(mut self, items: Property) -> Self {
+    self.property.items = Some(Box::new(items));
+    self
   }
 
   /// The key with the layer that a change of it writes when the change names none.
@@ -88,6 +94,7 @@ pub const THEME: &str = "furb";
 
 /// The keys that furb reads.
 fn own() -> Vec<Named> {
+  let [automatic, fallbacks, classes] = modeled();
   let mut keys = vec![
     Named::own(
       KEY_THINKING,
@@ -95,18 +102,8 @@ fn own() -> Vec<Named> {
       json!(THINKING),
       "The most tokens of thought of a model in one turn, 0 turning the thought off.",
     ),
-    Named::own(
-      KEY_AUTOMATIC,
-      Kind::Array,
-      json!([]),
-      "The models of automatic work, the first first.",
-    ),
-    Named::own(
-      KEY_FALLBACKS,
-      Kind::Array,
-      json!([]),
-      "The actors that answer in place of one at its usage limit, the first first.",
-    ),
+    automatic,
+    fallbacks,
     Named::own(
       scratch::KEY,
       Kind::Integer,
@@ -117,12 +114,7 @@ fn own() -> Vec<Named> {
        makes it again from the writes that the record holds; the files that commands made in it \
        are lost.",
     ),
-    Named::own(
-      KEY_CLASSES,
-      Kind::Object,
-      json!({}),
-      "The class, cheap or dear, of each model it names.",
-    ),
+    classes,
   ];
   keys.extend(windowed());
   let providers = "The providers of models, each by its name.";
@@ -138,6 +130,43 @@ fn own() -> Vec<Named> {
   );
   keys.push(skills.scoped(Layer::Local));
   keys
+}
+
+/// The keys that say which models do what, each with what its values or its names are.
+fn modeled() -> [Named; 3] {
+  let named = |format: Format, description: &str| {
+    let description = description.to_owned();
+    Property { format: Some(format), description, ..Property::default() }
+  };
+  let automatic = Named::own(
+    KEY_AUTOMATIC,
+    Kind::Array,
+    json!([]),
+    "The models of automatic work, the first first.",
+  );
+  let fallbacks = Named::own(
+    KEY_FALLBACKS,
+    Kind::Array,
+    json!([]),
+    "The actors that answer in place of one at its usage limit, the first first.",
+  );
+  let mut classes = Named::own(
+    KEY_CLASSES,
+    Kind::Object,
+    json!({}),
+    "The class, cheap or dear, of each model it names.",
+  );
+  classes.property.names = Some(Format::Model);
+  let class = "Cheap for the work that no one waits on, dear for the work of a person.";
+  [
+    automatic.each(named(Format::Model, "A model by its name, with no effort.")),
+    fallbacks.each(named(Format::Actor, "A model, with or without an effort after a slash.")),
+    classes.each(Property {
+      values: vec![json!(Class::Cheap.name()), json!(Class::Dear.name())],
+      description: class.to_owned(),
+      ..Property::default()
+    }),
+  ]
 }
 
 /// The keys that the window reads.
@@ -351,11 +380,10 @@ impl Layers {
   /// nothing. A change that the catalog refuses puts the file back as it was, and gives why.
   pub async fn set(&self, change: Change) -> Result<(), Error> {
     let schema = self.schema()?;
-    let named = schema.iter().find(|one| one.key == change.key);
-    if let (Some(value), Some(one)) = (&change.value, named)
-      && !one.property.takes(value)
+    if let (Some(value), Some(one)) = (&change.value, property(&schema, &change.key))
+      && !one.takes(value)
     {
-      let (key, wanted) = (change.key.join("."), one.property.wanted());
+      let (key, wanted) = (change.key.join("."), one.wanted());
       return Err(Error::Value { key, wanted, value: value.clone() });
     }
     // A name in an object of furb takes the scope of its object.
@@ -377,6 +405,13 @@ impl Layers {
       Err(source) => Err(Error::Restore { refused, source }),
     }
   }
+}
+
+/// The property that a schema gives a key: its own, or for a name in an object of furb the one of
+/// each value of that object.
+fn property<'a>(schema: &'a [Named], key: &[String]) -> Option<&'a Property> {
+  let given = |key: &[String]| schema.iter().find(|one| one.key == key).map(|one| &one.property);
+  given(key).or_else(|| given(key.get(..1)?)?.items.as_deref())
 }
 
 /// The default of each key that the file of keys of the kit `name` gives, which holds when

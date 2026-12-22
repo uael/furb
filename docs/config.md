@@ -12,9 +12,13 @@ that gives it, and changes it.
 A schema names the keys, as the settings of VS Code do. Each key has a property: its `type` (`boolean`, `integer`,
 `number`, `string`, `array` or `object`), its `default`, which holds when no config gives the key, its
 `description`, under `enum` the values that it takes when it takes only some, and under `scope` the layer that a
-change of it writes when the change names none: `user`, `project`, the default, or `local`. A name in an object of
-furb takes the scope of its object, and `skills` takes `local`, so a person turns a kit on or off for this
-machine, in the config that git ignores. furb names the keys that it reads:
+change of it writes when the change names none: `user`, `project`, the default, or `local`. Under `items` it gives the
+property of each value that a list or an object holds, as `{"type": "array", "items": {"type": "string"}}`, and a change
+that holds a value of another kind is refused. Under `format` it says what a text names, and under `names` what the
+names of an object are: `model`, a model that the machine offers, or `actor`, a model with or without an effort. A
+client offers them as he writes, and the key takes a text that the machine does not offer now. A format that furb does
+not know says nothing. A name in an object of furb takes the scope of its object, and `skills` takes `local`, so a
+person turns a kit on or off for this machine, in the config that git ignores. furb names the keys that it reads:
 `max_thinking_tokens`, `automatic`, `fallbacks`, `classes`, `providers`, `skills`, `program_status` and `theme`. A
 change of a key through `/config` or the protocol refuses a value that its property does not take, and writes nothing. A
 key that no schema names stays as the config gives it.
@@ -57,10 +61,13 @@ it. A list or an object opens as a form: a row for each value of the list, or fo
 adds, and rows that move a value of a list, remove a part or write the part as JSON. Each part opens in turn, and the
 changes stand in a draft that no config holds until he saves it, so a value that furb takes only whole, as an account
 with its name and its token, is never written in part. A draft that a config refuses stays, and its row says that it is
-not saved. `providers`, `classes` and `skills` ask for a name, then open the value of that name. A change in the window
-goes to the layer of the scope of the key, but to the layer that gives the value when that layer wins over the scope,
-or when the value is a list or an object: the row that saves names that layer, and another row takes the key out of
-it. A kit that takes a name of a key of furb does not load, and the root is told why, so it names no key and no read of
+not saved. `providers`, `classes` and `skills` ask for a name, then open the value of that name. Under the text that he
+writes stands what it can be: the models or the actors of the machine, the values that the key takes, or the names that
+the objects beside a new one hold. The text finds the best one, which enter takes, and the row over it takes the text as
+it stands. A change in the window goes to the layer of the scope of the key, but to the layer that gives the value when
+that layer wins over the scope, or when the value is a list or an object: the row that saves names that layer, and
+another row takes the key out of it. A kit that takes a name of a key of furb does not load, and the root is told why,
+so it names no key and no read of
 the configs fails. Its word reads its keys as `read("settings://notes")`, a JSON object of each key
 with the value that a config gives, else its default, as `{"folder": "journal"}`; it reads them where it runs, so a
 change through `/config` holds from the next read. `read("settings://")` gives each key of the configs, and the name

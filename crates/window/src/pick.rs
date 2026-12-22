@@ -377,7 +377,7 @@ impl Model {
   /// The rows of a list part while its machine gave nothing for it, and none once it did: what the
   /// read waits on, or why nothing came over the row that reads it again. No filter hides them. A
   /// catalog that failed keeps the sign-ins, since a provider that he signs in to can mend it.
-  fn unread(&self, of: Pick) -> Vec<Entry> {
+  pub(crate) fn unread(&self, of: Pick) -> Vec<Entry> {
     let settings = self.client.settings.as_ref();
     let here = self.client.target().machine();
     let life = settings.map(|one| (one.life.0, one.life.1.as_str()));
@@ -920,13 +920,14 @@ impl Model {
     }
   }
 
-  /// The text that filters the open list part changed: the first row that passes it is chosen.
+  /// The text that filters the open list part changed: the first row that passes it is chosen, or
+  /// the first offer that the text of a setting finds.
   pub(crate) fn filtered(&mut self, change: impl FnOnce(&mut String)) {
     if let Some(picker) = self.picker.as_mut() {
       change(&mut picker.filter);
       picker.at = 0;
     }
-    self.chose(0);
+    self.chose(isize::from(self.finds_offer()));
   }
 
   /// The row at a place taken, and the part closed, or kept with a filter for a project. A key
@@ -1254,7 +1255,9 @@ impl Model {
     let takes = match chosen.map(|one| &one.choice) {
       Some(Choice::Link(_)) => "open the page",
       Some(Choice::Again) => "read it again",
-      Some(Choice::Edit(edit)) if !matches!(edit, Edit::Open(_) | Edit::Write) => "do it",
+      Some(Choice::Edit(edit)) if !matches!(edit, Edit::Open(_) | Edit::Write | Edit::Take(_)) => {
+        "do it"
+      }
       _ => picker.of.takes(),
     };
     let takes = format!("{} {takes}{scope}", self.key(Does::Send));

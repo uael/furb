@@ -932,7 +932,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "",
         ),
         // A key of text takes the value that he writes, in the layer of its scope.
-        step("d", &[Act::Type(".actor"), Act::Key("Enter")], "a string"),
+        step("d", &[Act::Type(".actor"), Act::Key("Enter")], "an actor"),
         step("e", &[Act::Type("opus"), Act::Key("Enter")], "opus   user"),
         // The arrows show the group of the keys of furb, which a tab names beside each kit.
         step("x-group", &[Act::Key("Left")], "max_thinking_tokens"),
@@ -957,14 +957,35 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "not an integer",
         ),
         step("f", &[Act::Key("Enter")], "\"32768x\" is not"),
-        // A list opens as a form of its values, which stands in a draft until he saves it.
-        step("x-form", &[Act::Type("fallbacks"), Act::Key("Enter")], "Add a value"),
+        // The models of his account, which a sign-in brings, are what a list of actors can hold.
         step(
-          "x-item",
-          &[Act::Key("Enter"), Act::Type("claude-cli:opus"), Act::Key("Enter")],
-          "Save it in the project config",
+          "x-models",
+          &[
+            Act::Key("Escape"),
+            Act::Key("C-x"),
+            Act::Key("m"),
+            Act::Type("with a code"),
+            Act::Key("Enter"),
+          ],
+          "Enter the code there",
         ),
-        step("x-saved", &[Act::Type("save"), Act::Key("Enter")], "claude-cli:opus    project"),
+        step("x-signed", &[Act::Key("Enter")], "Codex is connected"),
+        // A list opens as a form of its values, which stands in a draft until he saves it.
+        step(
+          "x-form",
+          &[
+            Act::Key("Escape"),
+            Act::Key("C-x"),
+            Act::Key(","),
+            Act::Type("fallbacks"),
+            Act::Key("Enter"),
+          ],
+          "Add a value",
+        ),
+        // The actors of the machine stand under the text that he writes, which finds one.
+        step("x-offer", &[Act::Key("Enter"), Act::Type("gpt")], "codex:gpt-5.5/high"),
+        step("x-item", &[Act::Key("Enter")], "Save it in the project config"),
+        step("x-saved", &[Act::Type("save"), Act::Key("Enter")], "codex:gpt-5.5    project"),
       ],
     }),
   },

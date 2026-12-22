@@ -2,7 +2,7 @@
 //! key, and each setting with the property that a schema gives it.
 
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
 /// The key of a config that turns the skills on and off, each by its name: true, false, or the
@@ -52,8 +52,10 @@ impl Setting {
 /// A key that a schema names, in the form of a setting of VS Code: the kind of its value, the
 /// value that holds when no config gives one, what it does, under `enum` the values that it takes
 /// when it takes only some, and under `scope` the layer that a change of it writes, the project
-/// unless it names another, as the scope of a setting of VS Code says where it applies.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// unless it names another, as the scope of a setting of VS Code says where it applies. Under
+/// `items` it gives the property of each value that a list or an object holds, under `format` what
+/// a text names, and under `names` what the names of an object are, so a client offers them.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Property {
   #[serde(rename = "type")]
   pub kind: Kind,
@@ -65,22 +67,45 @@ pub struct Property {
   pub values: Vec<Value>,
   #[serde(default)]
   pub scope: Layer,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub items: Option<Box<Self>>,
+  #[serde(default, deserialize_with = "known", skip_serializing_if = "Option::is_none")]
+  pub format: Option<Format>,
+  #[serde(default, deserialize_with = "known", skip_serializing_if = "Option::is_none")]
+  pub names: Option<Format>,
+}
+
+/// What a text of the configs names, which a machine offers: a model by its name, or an actor, a
+/// model with or without an effort after a slash. A machine can offer it later, so a property takes
+/// a text that its machine does not offer now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Format {
+  Model,
+  Actor,
+}
+
+/// A format that this build knows, else none, so a schema that names a later one keeps its keys.
+fn known<'de, D: Deserializer<'de>>(given: D) -> Result<Option<Format>, D::Error> {
+  Ok(serde_json::from_value(Value::deserialize(given)?).ok())
 }
 
 /// The kind of the value of a key, as JSON Schema names it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Kind {
   Boolean,
   Integer,
   Number,
+  #[default]
   String,
   Array,
   Object,
 }
 
 impl Property {
-  /// Whether the property takes a value: of its kind, and among its values when it names some.
+  /// Whether the property takes a value: of its kind, among its values when it names some, and with
+  /// each value that it holds taken by the property of its items.
   pub fn takes(&self, value: &Value) -> bool {
     let kind = match self.kind {
       Kind::Boolean => value.is_boolean(),
@@ -90,7 +115,13 @@ impl Property {
       Kind::Array => value.is_array(),
       Kind::Object => value.is_object(),
     };
-    kind && (self.values.is_empty() || self.values.contains(value))
+    let holds = |each: &Self| match value {
+      Value::Array(list) => list.iter().all(|one| each.takes(one)),
+      Value::Object(object) => object.values().all(|one| each.takes(one)),
+      _ => true,
+    };
+    let among = self.values.is_empty() || self.values.contains(value);
+    kind && among && self.items.as_deref().is_none_or(holds)
   }
 
   /// What the property takes, as a person reads it.
@@ -103,10 +134,17 @@ impl Property {
       Kind::Boolean => "a boolean",
       Kind::Integer => "an integer",
       Kind::Number => "a number",
-      Kind::String => "a string",
+      Kind::String => match self.format {
+        Some(Format::Model) => "a model",
+        Some(Format::Actor) => "an actor",
+        None => "a string",
+      },
       Kind::Array => "an array",
       Kind::Object => "an object",
     };
-    kind.to_owned()
+    match &self.items {
+      Some(each) => format!("{kind}, each value {}", each.wanted()),
+      None => kind.to_owned(),
+    }
   }
 }

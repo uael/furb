@@ -6,7 +6,7 @@ use crate::yard::Yard;
 use furb::{
   ear,
   skill::{Places, load, themes},
-  world::config::{Change, Error, Kind, Layer, Layers, Property, Setting},
+  world::config::{Change, Error, Format, Kind, Layer, Layers, Property, Setting},
 };
 
 /// A project and a config directory of a user, each empty, in a folder of the test alone, checked
@@ -130,6 +130,8 @@ fn a_skill_adds_the_keys_of_its_schema_under_its_name() {
   let keys = json!({"properties": {
     "folder": {"type": "string", "default": "notes", "description": "Where notes go."},
     "mode": {"type": "string", "enum": ["a", "b"]},
+    "readers": {"type": "array", "items": {"type": "string", "format": "actor"}},
+    "since": {"type": "string", "format": "date"},
   }});
   keyed(&at, "notes", &keys);
   set(&layers, change(&["notes", "mode"], Some(json!("b")), Layer::Local)).unwrap();
@@ -143,10 +145,17 @@ fn a_skill_adds_the_keys_of_its_schema_under_its_name() {
     kind: Kind::String,
     default: json!("notes"),
     description: "Where notes go.".to_owned(),
-    values: vec![],
-    scope: Layer::Project,
+    ..Property::default()
   };
   assert_eq!(folder.property.as_ref(), Some(&property));
+  // A list says what each of its values is, and a format that furb does not know says nothing.
+  let property = |name: &str| {
+    let one = got.iter().find(|one| one.key == ["notes", name]).unwrap();
+    one.property.clone().unwrap()
+  };
+  let items = Property { format: Some(Format::Actor), ..Property::default() };
+  assert_eq!(property("readers").items.as_deref(), Some(&items));
+  assert_eq!(property("since"), Property::default());
   let mode = got.iter().find(|one| one.key == ["notes", "mode"]).unwrap();
   assert_eq!((&mode.value, mode.layer), (&json!("b"), Some(Layer::Local)));
   fs::remove_dir_all(at).unwrap();
@@ -167,6 +176,14 @@ fn a_value_that_the_property_of_its_key_does_not_take_is_refused_and_writes_noth
     refused.map_err(|no| no.to_string()),
     Err(r#"The key notes.mode takes one of "a", "b", and "c" is not"#.to_owned())
   );
+  // Each value of a list and of an object of furb is of the kind that its key says.
+  let refused = |key: &[&str], value: Value| {
+    set(&layers, change(key, Some(value), Layer::Project)).map_err(|no| no.to_string())
+  };
+  let class = r#"The key classes.m takes one of "cheap", "dear", and "fast" is not"#;
+  assert_eq!(refused(&["classes", "m"], json!("fast")), Err(class.to_owned()));
+  let list = "The key fallbacks takes an array, each value an actor, and [3] is not";
+  assert_eq!(refused(&["fallbacks"], json!([3])), Err(list.to_owned()));
   assert_eq!(fs::read_to_string(at.join("project/.furb/config.json")).unwrap(), before);
   set(&layers, change(&["scratch_days"], None, Layer::Project)).unwrap();
   fs::remove_dir_all(at).unwrap();

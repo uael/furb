@@ -4,10 +4,13 @@
 //! with its name and its token, is never sent half written. A draft lasts until the machine takes
 //! it or he drops it, so a refusal loses nothing.
 
-use std::mem;
+use std::{iter, mem, slice};
 
-use furb_wire::config::{Kind, Layer, Setting};
-use serde_json::{Value, json};
+use furb_wire::{
+  config::{Format, Kind, Layer, Property, Setting},
+  protocol::Model,
+};
+use serde_json::{Map, Value, json};
 
 use crate::Client;
 
@@ -47,6 +50,8 @@ pub enum Edit {
   Make(Value),
   /// The text that he wrote taken, as the value of the part or as the name that he fills.
   Write,
+  /// A value that the editor offers taken in place of the text.
+  Take(Value),
   /// The boolean of the part turned.
   Flip,
   /// The part moved in its list by a count of places.
@@ -129,6 +134,107 @@ impl Client {
     self.whole_setting()?.pointer(&self.editor()?.at).filter(|one| !one.is_null())
   }
 
+  /// The object of furb that holds the setting that he edits as one of its names, if one does.
+  fn holder(&self) -> Option<&Setting> {
+    let [first, _] = self.editor()?.key.as_slice() else { return None };
+    self.setting_of(slice::from_ref(first))
+  }
+
+  /// The property that a schema gives the part that shows: that of its key, or that of each value
+  /// of the list or the object that holds it.
+  pub fn part_property(&self) -> Option<&Property> {
+    let setting = self.edited_setting().and_then(|one| one.property.as_ref());
+    let whole = setting.or_else(|| self.holder()?.property.as_ref()?.items.as_deref());
+    self.editor()?.at.split('/').skip(1).try_fold(whole?, |held, _| held.items.as_deref())
+  }
+
+  /// What the machine offers for the text that he fills, as the property of the part says it.
+  pub fn filled_format(&self) -> Option<Format> {
+    let property = self.part_property()?;
+    match self.editor()?.filling {
+      Filling::Part => property.format,
+      Filling::Name => property.names,
+      Filling::Json => None,
+    }
+  }
+
+  /// What the text that he fills can be, in order: the models or the actors that the machine
+  /// offers, the default one first, or each value that the property takes when it takes only some,
+  /// and for a name those that the objects beside this one hold. What its list or its object holds
+  /// already is none of them.
+  pub fn edit_offers(&self) -> Vec<Value> {
+    let mut offers = self.offered();
+    match self.editor().map(|one| one.filling) {
+      None | Some(Filling::Json) => {}
+      Some(Filling::Name) => {
+        let beside = self.kin().into_iter().filter_map(Value::as_object).flat_map(Map::keys);
+        for name in beside {
+          if !offers.iter().any(|one| one == name) {
+            offers.push(name.as_str().into());
+          }
+        }
+        if let Some(object) = self.part().and_then(Value::as_object) {
+          offers.retain(|one| !object.keys().any(|name| one == name));
+        }
+      }
+      Some(Filling::Part) => {
+        let values = self.part_property().map(|one| one.values.as_slice());
+        offers.extend_from_slice(values.unwrap_or_default());
+        if let Some((list, _)) = self.list_of_part() {
+          offers.retain(|one| self.part() == Some(one) || !list.contains(one));
+        }
+      }
+    }
+    offers
+  }
+
+  /// The models of the machine of the settings, or its actors: each model with no effort, then with
+  /// each effort that it takes.
+  fn offered(&self) -> Vec<Value> {
+    let machine = self.settings.as_ref().and_then(|one| self.machines.get(one.life.0));
+    let models = machine.and_then(|told| told.models.as_deref()).unwrap_or_default();
+    match self.filled_format() {
+      None => Vec::new(),
+      Some(Format::Model) => models.iter().map(|one| one.name.as_str().into()).collect(),
+      Some(Format::Actor) => {
+        let actors = |one: &Model| {
+          let efforts = one.efforts.iter().map(|effort| format!("{}/{effort}", one.name));
+          iter::once(one.name.clone()).chain(efforts).map(Value::from).collect::<Vec<_>>()
+        };
+        models.iter().flat_map(actors).collect()
+      }
+    }
+  }
+
+  /// The values of the list or the object that holds the part at a pointer: an object of furb holds
+  /// a setting that is one of its names.
+  fn within(&self, at: &str) -> Vec<&Value> {
+    let holds = match at.rsplit_once('/') {
+      Some((within, _)) => self.whole_setting().and_then(|one| one.pointer(within)),
+      None => self.holder().map(|one| &one.value),
+    };
+    match holds {
+      Some(Value::Array(list)) => list.iter().collect(),
+      Some(Value::Object(object)) => object.values().collect(),
+      _ => Vec::new(),
+    }
+  }
+
+  /// The values that say what the part is: those that its name has in the objects beside the one
+  /// that holds it, as the token of each other account, else those beside it.
+  fn kin(&self) -> Vec<&Value> {
+    let Some(at) = self.editor().map(|one| one.at.as_str()) else { return Vec::new() };
+    if let Some((within, step)) = at.rsplit_once('/') {
+      let name = plain(step);
+      let beside = self.within(within).into_iter();
+      let alike: Vec<&Value> = beside.filter_map(|one| one.as_object()?.get(&name)).collect();
+      if !alike.is_empty() {
+        return alike;
+      }
+    }
+    self.within(at)
+  }
+
   /// The values of the part while it shows as the list or the object that it is, and none for a
   /// part that he writes.
   pub fn items(&self) -> Option<Vec<Item<'_>>> {
@@ -168,9 +274,14 @@ impl Client {
 
   /// The place of the part in the list that holds it, and how many values that list holds.
   pub fn part_place(&self) -> Option<(usize, usize)> {
-    let (within, step) = self.editor()?.at.rsplit_once('/')?;
-    let list = self.whole_setting()?.pointer(within)?.as_array()?;
+    let (list, step) = self.list_of_part()?;
     Some((step.parse().ok()?, list.len()))
+  }
+
+  /// The list that holds the part, and the step of the pointer that leads to the part in it.
+  fn list_of_part(&self) -> Option<(&[Value], &str)> {
+    let (within, step) = self.editor()?.at.rsplit_once('/')?;
+    Some((self.whole_setting()?.pointer(within)?.as_array()?.as_slice(), step))
   }
 
   /// The text that the editor begins with: a text as it stands, a number, or the part as JSON when
@@ -204,24 +315,20 @@ impl Client {
     }
   }
 
-  /// Whether the part takes a text as it stands: a key of text, a part that is a text, and one that
-  /// he adds beside texts alone.
+  /// Whether the part takes a text as it stands: one whose property is a text, and with no property
+  /// a part that is a text, or one that he adds where the values that say what it is are texts.
   fn takes_text(&self) -> bool {
-    if self.editor().is_some_and(|one| one.at.is_empty()) {
-      let property = self.edited_setting().and_then(|one| one.property.as_ref());
-      return property.is_some_and(|one| one.kind == Kind::String);
+    match self.part_property() {
+      Some(one) => one.kind == Kind::String,
+      None if self.editor().is_none_or(|one| one.at.is_empty()) => false,
+      None => self.part().map_or_else(|| self.beside(Value::is_string), Value::is_string),
     }
-    self.part().map_or_else(|| self.beside(Value::is_string), Value::is_string)
   }
 
-  /// Whether the list or the object that holds the part holds values and each is of a kind.
+  /// Whether some values say what the part is, and each is of a kind.
   fn beside(&self, kind: fn(&Value) -> bool) -> bool {
-    let within = self.editor().and_then(|one| one.at.rsplit_once('/'));
-    match within.and_then(|(within, _)| self.whole_setting()?.pointer(within)) {
-      Some(Value::Array(list)) => !list.is_empty() && list.iter().all(kind),
-      Some(Value::Object(object)) => !object.is_empty() && object.values().all(kind),
-      _ => false,
-    }
+    let kin = self.kin();
+    !kin.is_empty() && kin.into_iter().all(kind)
   }
 
   /// The layer that a change of a key writes: the one that gives its value when that one wins over
@@ -258,11 +365,12 @@ impl Client {
       Edit::Add => self.fills(Filling::Name),
       Edit::Json => self.fills(Filling::Json),
       Edit::Make(value) => self.redraft(|whole, at| put(whole, at, value)),
-      Edit::Write => match self.written(text) {
-        Ok(Value::String(name)) if self.names() => self.open_name(name),
-        Ok(value) => return self.put_part(value),
-        Err(_) => {}
-      },
+      Edit::Write => {
+        if let Ok(value) = self.written(text) {
+          return self.take_value(value);
+        }
+      }
+      Edit::Take(value) => return self.take_value(value),
       Edit::Flip => {
         let on = self.part().and_then(Value::as_bool).unwrap_or_default();
         return self.put_part(Value::Bool(!on));
@@ -307,8 +415,20 @@ impl Client {
     }
   }
 
-  /// The part at a pointer shown. One that he adds beside lists alone, or objects alone, begins as
-  /// an empty one of them.
+  /// A value taken for what he fills: the name of a value, which then shows, or the value of the
+  /// part. Whether the editor stays on the setting.
+  fn take_value(&mut self, value: Value) -> bool {
+    match value {
+      Value::String(name) if self.names() => {
+        self.open_name(name);
+        true
+      }
+      value => self.put_part(value),
+    }
+  }
+
+  /// The part at a pointer shown. One that he adds and that is a list or an object, as its property
+  /// says, else as the values that say what it is are, begins as an empty one.
   fn open_part(&mut self, at: String) {
     if let Some(editor) = self.editor_mut() {
       (editor.at, editor.filling) = (at, Filling::Part);
@@ -316,11 +436,17 @@ impl Client {
     if self.part().is_some() {
       return;
     }
-    if self.beside(Value::is_array) {
-      self.redraft(|whole, at| put(whole, at, json!([])));
-    } else if self.beside(Value::is_object) {
-      self.redraft(|whole, at| put(whole, at, json!({})));
-    }
+    let begins = |kind: Kind, is: fn(&Value) -> bool| {
+      self.part_property().map_or_else(|| self.beside(is), |one| one.kind == kind)
+    };
+    let empty = if begins(Kind::Array, Value::is_array) {
+      json!([])
+    } else if begins(Kind::Object, Value::is_object) {
+      json!({})
+    } else {
+      return;
+    };
+    self.redraft(|whole, at| put(whole, at, empty));
   }
 
   /// The value of a name shown, which he adds when no value has that name: a setting of its own in
@@ -328,13 +454,13 @@ impl Client {
   fn open_name(&mut self, name: String) {
     let spreads = self.edited_setting().is_some_and(Setting::spreads);
     let Some(editor) = self.editor_mut() else { return };
-    if spreads {
+    let at = if spreads {
       editor.key.push(name);
-      editor.filling = Filling::Part;
+      String::new()
     } else {
-      let at = format!("{}/{}", editor.at, escaped(&name));
-      self.open_part(at);
-    }
+      format!("{}/{}", editor.at, escaped(&name))
+    };
+    self.open_part(at);
   }
 
   /// A value put in the part, and the editor gone up from it, or the whole setting saved.

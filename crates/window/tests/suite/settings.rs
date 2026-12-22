@@ -178,7 +178,11 @@ fn the_settings_keep_their_columns_while_he_types_a_search_and_changes_the_group
 /// A window on the settings of a session of a project whose user has a config, with the daemon that
 /// serves it and the file of that config.
 fn settled(app: &TestApp, config: &str) -> (Daemon, PathBuf) {
-  let mut daemon = Daemon::bound(app);
+  settled_on(app, Daemon::bound(app), config)
+}
+
+/// The same window on a daemon that the test made.
+fn settled_on(app: &TestApp, mut daemon: Daemon, config: &str) -> (Daemon, PathBuf) {
   let sessions = daemon.project("furb");
   let user = daemon.file("config").join("config.json");
   fs::write(&user, config).unwrap();
@@ -286,6 +290,12 @@ fn a_name_added_to_the_classes_is_a_setting_that_he_takes_out_again() {
   shows(&app, "Write the name");
   takes(&app, "codex:gpt-5");
   shows(&app, "Classes · codex:gpt-5");
+  // A class that furb does not know says what it takes before he sends it.
+  app.type_text("fast");
+  shows(&app, "not one of \"cheap\", \"dear\"");
+  for _ in "fast".chars() {
+    app.press("backspace");
+  }
   takes(&app, "cheap");
   let added = json!({"classes": {"codex:gpt-5": "cheap"}});
   let kept = app.wait_until(PATIENCE, || held(&project) == added);
@@ -293,8 +303,48 @@ fn a_name_added_to_the_classes_is_a_setting_that_he_takes_out_again() {
   shows(&app, "cheap  project");
   takes(&app, "classes.codex");
   shows(&app, "Take it out of the project config");
-  app.press("down");
+  // The classes that it can be stand between its value and what he does to it.
+  for _ in ["cheap", "dear", "take it out"] {
+    app.press("down");
+  }
   app.press("enter");
   let gone = app.wait_until(PATIENCE, || held(&project) == json!({"classes": {}}));
   assert!(gone, "{}\n{}", held(&project), app.text());
+}
+
+#[cfg(unix)]
+#[test]
+fn what_a_setting_can_be_stands_under_the_text_that_finds_it_and_enter_takes_it() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  daemon.catalog();
+  let (daemon, _) = settled_on(&app, daemon, "{}");
+  let project = daemon.file("furb").join(".furb/config.json");
+  takes(&app, "fallbacks");
+  shows(&app, "Add a value");
+  app.press("enter");
+  // The actors of the machine: each model, and each model at each of its efforts.
+  let frame = shows(&app, "claude-cli:opus/high");
+  assert!(frame.contains("Choose one") && !frame.contains("Make it"), "{frame}");
+  app.type_text("sonnet");
+  let found = app.wait_until(PATIENCE, || !app.text().contains("claude-cli:opus"));
+  assert!(found, "{}", app.text());
+  app.press("enter");
+  shows(&app, "1  claude-cli:sonnet");
+  takes(&app, "save");
+  let saved = json!({"fallbacks": ["claude-cli:sonnet"]});
+  assert!(app.wait_until(PATIENCE, || held(&project) == saved), "{}", app.text());
+  shows(&app, "Search a setting");
+  // The name of a class is a model, with no effort, and its value one of the two classes.
+  takes(&app, "classes");
+  let frame = shows(&app, "claude-cli:haiku");
+  assert!(!frame.contains("claude-cli:haiku/"), "{frame}");
+  takes(&app, "haiku");
+  shows(&app, "Classes · claude-cli:haiku");
+  app.press("down");
+  app.press("down");
+  app.press("enter");
+  let classed =
+    json!({"fallbacks": ["claude-cli:sonnet"], "classes": {"claude-cli:haiku": "dear"}});
+  assert!(app.wait_until(PATIENCE, || held(&project) == classed), "{}", app.text());
 }
