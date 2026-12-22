@@ -10,9 +10,9 @@ and the skill expert names the design skills.
   its defects, such as its file picker, Ctrl+C, Ctrl+D, Ctrl+S and its prompt bar with the Python switch and the model
   buttons. The old window stays in the history of git and on the branch `w/old-tui`: compare the new window with the
   captures of `docs/screenshots` there.
-- Treat the window as a graphical client: bring into it the quality, the features and the UX of graphical clients such
-  as Qoder, T3 Code, Codex, Conductor and Claude Code. Map what they do first. The shared Rust core holds the logic of
-  the views, so another client only maps it.
+- Treat the window as a graphical client: bring into it the quality, the features and the UX of clients such as Qoder,
+  T3 Code, Codex, Conductor and Claude Code, and map what they do first. The shared Rust core holds the logic of the
+  views, so another client only maps it.
 - The window is a bold rethink that takes automation into account, not a copy of a legacy harness. A person who uses an
   agent debugs what it does: code, a debugger and graphs show the direction.
 - Build it around threads first, with many machines over Tailscale, and many projects, sessions and chains.
@@ -32,7 +32,7 @@ and the skill expert names the design skills.
   interaction and animation. Keep spacing, alignment, sizes and colors symmetric and consistent across the screen, and
   the interactions consistent.
 - Judge each screen honestly as a designer, with the design skills that the skill expert names, and search skills.sh for
-  more: a model is no design expert without them.
+  more.
 - Try ideas of interaction and motion past the request, also bold ones: a small try that fails costs little. Keep what
   works and drop the rest.
 - Converge on real captures through the fastest loop: change, judge your own captures and do it again. You and a judge,
@@ -63,8 +63,7 @@ and the skill expert names the design skills.
   project: furb then makes its working folder under its XDG folder. To open a project never resumes an old session.
 - The operator makes and opens a project from the sidebar, and archives and opens chains again. The active session
   stands out, and no question or activity elsewhere gets lost.
-- Draw at once and load other sessions lazily. A configured model names each session from its first message. A name that
-  the operator gave stays across upgrades.
+- A configured model names each session from its first message. A name that the operator gave stays across upgrades.
 - When the host disconnects, the window tries to recover the session at startup. A stale connection never leaves the
   operator unable to act. A daemon that refuses the window, such as after a build that changed the protocol, never
   leaves it on "away": prevent the state, or recover from it with no action of the operator.
@@ -182,3 +181,14 @@ and the skill expert names the design skills.
 - The animation of the README shows why furb differs with a real scenario, made again until each part is polished. Use a
   transparent surround, and prefer the quality of the image to the size of the file. Make it again when something visual
   changes.
+
+## The host and its clients
+
+Local and remote operators share one life, its journal, its World and one protocol, to read or to write, and a window
+writes by default. No window disrupts, ends or takes over the session of another window or terminal, across all builds.
+The host lists each member that it lets in, and a model hears a change of the members, not a connection. A host runs
+sessions, and a client shows them with no runtime of its own; a phone never hosts. The logic of the application is
+shared async Rust, so each view, in a terminal, on a desktop, on the web or in the cloud, stays thin.
+
+A session changes its model with `stand()`, never by opening it again. No operator stays in a session that a host
+disposed of. `furb host upgrade` never waits minutes with nothing to do, and the window repairs a fault when it starts.
