@@ -58,6 +58,8 @@ def gathered(names: dict[str, object], define: Callable[[str], str], floor: dict
   An open prompt that a word awaited when the checkpoint cut that word stays in acts when it stands on another chain, as work that the word gave away, or when it asks the operator, whose answer the chain reads when it comes, and is lost when it stands on the chain of the word and asks a model, whose control flow it served.
   An open prompt that a cut word awaited and did not make stays in acts, whoever it asks.
   An act on a lost prompt stands in acts on what that prompt stood on.
+  An open prompt that watch made, the notice of a host that acts of the life hang, stands in acts done with None, since the checkpoint ends each act that it names, so a later life asks no model of it.
+  The acts that a chain cut hold each open rung whose word never ran, as one that waits for an act, so a later life tells each word that it lost.
   A done prompt that asked a model names as left each open rung of its thread that the checkpoint cut, as a loop that a word goes on with after it closed its prompt, since nothing else asks that model again.
   An open prompt rests when it ran a step, no pause holds it and no rung that it made is open at the tip, as a thread after its third barren step, and acts says that it rests, so a later life asks its model nothing until a fact makes it due.
   paused says whether a pause stands over the chain at the tip, and no prompt of it pauses it, so a later life goes on as the tip left it.

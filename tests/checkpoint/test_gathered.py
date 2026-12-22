@@ -4,7 +4,20 @@ import builtins
 
 import pytest
 
-from conftest import HELD, HELD_FILES, STANDS, born, definitions, life, paragraphs, settle, sown, until, world_says
+from conftest import (
+  HELD,
+  HELD_FILES,
+  STANDS,
+  born,
+  definitions,
+  life,
+  paragraphs,
+  said,
+  settle,
+  sown,
+  until,
+  world_says,
+)
 from furb import checkpoint, engine
 from furb.engine import LARGEST, OPERATOR, Refused, Text
 
@@ -489,6 +502,34 @@ async def test_an_act_on_a_lost_prompt_stands_in_acts_on_what_that_prompt_stood_
   assert [(a["message"], a["on"]) for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == [
     ("Here?", root)
   ]
+
+
+async def test_an_open_notice_of_the_watch_of_a_host_stands_in_acts_done_so_a_later_life_asks_no_model_of_it() -> None:
+  """An open prompt that watch made, the notice of a host that acts of the life hang, stands in acts done with None, since the checkpoint ends each act that it names, so a later life asks no model of it."""
+  _, _, root = born()
+  mine = engine.prompt(None, "Work.", on=root)
+  token = engine.site.set("watch")
+  notice = engine.prompt(None, "The chain chain1 had no change.", on=root)
+  engine.site.reset(token)
+  await settle()
+  data = checkpoint.gathered(vars(engine), definitions, {})
+  acts = {a["id"]: a.get("value", "open") for a in data["acts"] if a["kind"] == "prompt"}
+  assert acts == {mine: "open", notice: None}
+  log, _ = life(sown(), checkpoint.seed(vars(engine), data))
+  await settle()
+  assert (engine.over(mine), engine.over(notice)) == (False, True)
+  assert notice not in {x[2] for x in said(log, "rung")}
+
+
+async def test_the_acts_that_a_chain_cut_hold_each_open_rung_whose_word_never_ran() -> None:
+  """The acts that a chain cut hold each open rung whose word never ran, as one that waits for an act, so a later life tells each word that it lost."""
+  _, _, root = born()
+  waits = engine.wait(600, root, on=root)
+  await engine.rung("ran = 1", on=root)
+  late = engine.rung("late = 1", waits, on=root)
+  await settle()
+  [one] = checkpoint.gathered(vars(engine), definitions, {})["chains"]
+  assert one["cut"] == [late]
 
 
 async def test_a_done_prompt_whose_word_the_checkpoint_cut_says_left_unless_it_asked_the_operator() -> None:

@@ -229,6 +229,10 @@ def gathered(names, define, floor):
     thread = next((g for g in lineage(one) if prompted(g)), "")
     if thread and over(thread) and not get(one)[5] and paused(one) == paused(scope(one)):
       operated(get(thread)[6] or module(thread).get("actor", "")) or left.setdefault(thread, []).append(one)
+  # A rung that waits, as for an act, never ran its word, and no later life makes that rung again.
+  ran = {x[4] for x in asked if x[0] == "run"}
+  waits = (x[1] for x in asked if x[0] == "rung" and x[4] and x[1] not in ran and not over(x[1]))
+  cut += sorted(waits, key=number)
   named = {*left, *(x[1] for x in asked if x[0] in ("prompt", "bash"))}
 
   def kept(held):
@@ -329,8 +333,8 @@ def gathered(names, define, floor):
     while on in gone:
       on = get(on)[3]
     d = {"kind": a[0], "id": one, "on": on, "by": maker(one)}
-    if prompted(one) and not over(one):
-      ran = [x[1] for x in transcript(scope(one), "rung") if x[2] == one]
+    if prompted(one) and not over(one) and d["by"] != "watch":
+      steps = [x[1] for x in transcript(scope(one), "rung") if x[2] == one]
       acts.append(
         {
           **d,
@@ -338,13 +342,16 @@ def gathered(names, define, floor):
           "message": a[5],
           "to": a[6],
           "held": next((x[2] for x in transcript(scope(one), "started") if x[1] == one and get(x[2]) is None), ""),
-          "rests": bool(ran) and all(map(over, ran)) and not paused(one),
+          "rests": bool(steps) and all(map(over, steps)) and not paused(one),
         }
       )
     elif over(one):
       literal(peek(one), set()) and acts.append(
         {**d, "words": a[4:], "value": peek(one), **({"left": left[one]} if one in left else {})}
       )
+    elif prompted(one):
+      # The watch of a host tells the acts that hang in its life, each of which this checkpoint ends.
+      acts.append({**d, "words": a[4:], "value": None})
     else:
       cut.append(one)
       acts.append({**d, "value": refused(one + " was interrupted: the life that ran it ended before it did")})

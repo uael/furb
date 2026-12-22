@@ -2830,6 +2830,31 @@ async fn a_rung_that_waits_with_no_reply_is_told_to_its_chain_after_the_bound() 
 }
 
 #[tokio::test]
+async fn an_act_of_a_chain_that_jumped_is_told_on_the_chain_that_it_went_on_as() {
+  let at = place();
+  let local = watched(&at, opening(&at), QUIET).await;
+  let mut window = Window::dialed(&local).await;
+  let life = opened(&mut window, &at, "a.jsonl").await;
+  window.attach(&life).await;
+  let word = "long = bash(\"for i in $(seq 100); do echo $i; sleep 0.1; done\")\nside = chain(\"side\")\n\
+              rung(\"x = 1\", long, on=side)\njump(on=side)";
+  let verb = Verb::Run { life: life.clone(), word: word.to_owned(), on: None };
+  let Ok(Answer::Act(_)) = window.ask(verb).await else { panic!("no rung") };
+  let jumped = |frame: &Frame| {
+    matches!(event_of(frame), Some(Event::Fact(fact))
+      if fact[0] == "done" && fact[1].as_str().is_some_and(|act| act.starts_with("jump")))
+  };
+  let Some(Event::Fact(fact)) = event_of(&window.until(jumped).await).cloned() else {
+    unreachable!()
+  };
+  let next = fact[3].as_str().expect("the jump gives the chain that goes on");
+  let rung = |frame: &Frame| matches!(frame, Frame::Stalled { acts, .. } if acts.iter().any(|one| one.kind == "rung"));
+  let Frame::Stalled { acts, .. } = window.until(rung).await else { unreachable!() };
+  assert!(acts.iter().all(|one| one.chain == next), "{next} went on: {acts:?}");
+  window.left(&life).await;
+}
+
+#[tokio::test]
 async fn a_chain_stuck_beside_a_chain_that_works_is_told_alone_and_takes_the_notice() {
   let at = place();
   let local = watched(&at, opening(&at), QUIET).await;

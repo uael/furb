@@ -51,3 +51,18 @@ async fn a_window_hears_each_stage_that_moved_at_once_and_a_stage_that_goes_on_a
   (progress.0)(Stage::Find, 1, 3);
   assert_eq!(after.frames("a"), [frame(Stage::Find, 1, 3)], "a rebirth tells its stages again");
 }
+
+#[tokio::test]
+async fn a_reader_hears_the_end_of_each_open_once() {
+  let (told, opens) = Told::new();
+  let progress = told.progress();
+  let mut heard = Heard::new(opens);
+  let at_once = Duration::ZERO;
+  for _ in 0..2 {
+    told.born();
+    assert!(timeout(at_once, heard.stands()).await.is_err(), "an open that goes on has no end");
+    (progress.0)(Stage::Log, 0, 0);
+    assert!(timeout(at_once, heard.stands()).await.is_ok(), "the open ended");
+    assert!(timeout(at_once, heard.stands()).await.is_err(), "an end comes once");
+  }
+}

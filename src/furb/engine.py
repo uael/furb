@@ -405,6 +405,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
         )[3]
       )
     ladder = {x: w for x, w in program(parent or id).items() if over(x) or not get(x)}
+    ran = len(transcript(id, "ready"))
     yield "started", id
 
     if last:
@@ -417,6 +418,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     while (a := (yield {id, "stand", "reply"})) and id not in jumped:
       kind, name, by = a[:3]
       r = get(name) or a
+      ran += kind == "ready" and scope(name) == id
       verb, _, maker = r[:3]
       if a in transcript(id, "", -1) and not question(a) and verb != "run":
         running.clear()
@@ -538,6 +540,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             bound = len(transcript(id)) - next(
               (n for n, x in enumerate(reversed(a[3])) if x[0] == "reply" or (x[0] == "tell" and not heard(x))), 0
             )
+            ran += sum(x[0] == "ready" for x in a[3])
           case ("done", about, *_) if about == note and not over(step):
             if (p := get(step)[2]) in barren:
               due.pop(p, None)
@@ -569,7 +572,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           did.pop(name, None)
         if running:
           continue
-        if leaps and not any(waiting.values()):
+        if leaps and not any(waiting.values()) and ran == len(transcript(id, "ready")):
           j = act(
             "chain",
             id,

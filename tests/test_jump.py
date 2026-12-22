@@ -4,7 +4,7 @@ from asyncio import CancelledError
 
 import pytest
 
-from conftest import Dead, born, paragraphs, plain, relived, said, settle, world_says
+from conftest import STANDS, Dead, born, paragraphs, plain, relived, said, settle, world_says
 from furb import engine
 
 
@@ -62,6 +62,27 @@ async def test_jump_makes_at_rest_a_chain_with_the_chain_as_its_source() -> None
   new = await engine.jump(on=root)
   assert [a[1] for a in said(log, "chain")] == [root, new]
   sand.script[new] = ["close(7)"]
+  asked = engine.prompt(int, "the k", on=root)
+  await settle()
+  assert engine.peek(asked) == 7
+
+
+async def test_a_jump_waits_until_the_chain_ran_each_word_that_is_ready_on_it() -> None:
+  """A jump waits until the chain ran each word that is ready on it, as the stand() that a new standing makes, so no word is lost, and the chain that it makes waits for none of them."""
+  stands = [*STANDS, "/w/DOCTRINE.md", []]
+  sand, log, root = born(stands=stands, files={"/w/DOCTRINE.md": "Work well."})
+  await settle()
+  # A chain hears a jump at once, ahead of the facts that wait for it. The chain makes the rung of its new standing, and
+  # an ear of the chain jumps it at the same fact, before the chain hears that the word of that rung is ready.
+  leaps = "def leaps(on=''):\n  def ear(id):\n    yield 'started', id\n    while (yield {'stand'})[0] != 'done':\n      pass\n    jump()\n  return act('leaps', on, controlled(ear))"
+  assert await engine.rung(f"{leaps}\nk = 7\nleaps()", on=root) is None
+  sand.stands = [*STANDS[:2], "m/high", *stands[3:]]
+  engine.stand(root)
+  await settle()
+  new = engine.scope(root)
+  assert (new, engine.module(new)["k"], engine.module(new)["actor"]) == ("chain2", 7, "m/high")
+  assert [x[1] for x in said(log, "rung") if not engine.over(x[1])] == []
+  sand.script[new] = ["close(k)"]
   asked = engine.prompt(int, "the k", on=root)
   await settle()
   assert engine.peek(asked) == 7

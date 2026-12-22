@@ -126,6 +126,15 @@ impl Heard {
     }
   }
 
+  /// Once an open ends that this reader did not hear end, which it then heard. It waits for ever
+  /// once the thread of the life is gone.
+  pub(crate) async fn stands(&mut self) {
+    let sent = &self.sent;
+    let ended = self.opens.wait_for(|opens| opens.whole() && opens != sent).await;
+    let Ok(now) = ended.map(|opens| opens.clone()) else { return future::pending().await };
+    self.sent = now;
+  }
+
   /// Whether the open ended, so each frame of it goes before the next event of the life.
   pub(crate) fn ended(&self) -> bool {
     self.opens.borrow().whole()

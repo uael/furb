@@ -12,6 +12,8 @@
 //! on purpose, and the watch never wakes it. Work that waits for the operator waits on purpose
 //! and never stalls: a paused act, a prompt to him, an act on a chain that asks him, and a rung
 //! or a run whose word awaits such a prompt.
+//! An act of a chain that jumped is an act of the chain that it went on as, as the engine reads
+//! each name of it, so the watch names no chain that jumped.
 
 use std::{
   collections::{HashMap, HashSet},
@@ -22,7 +24,7 @@ use std::{
 use serde_json::Value;
 use tokio::time::Instant;
 
-use furb::view::{Act, Kind, Name, Phase, State, operator};
+use furb::view::{Act, Kind, Name, Phase, State, WATCH, operator};
 
 use crate::{event::Event, protocol::Open};
 
@@ -39,16 +41,22 @@ pub const HUNG: Duration = Duration::from_secs(60);
 /// the life caps it.
 pub(crate) const THINK: Duration = Duration::from_mins(5);
 
+/// How the notice of a stall of the whole life starts, by which a later watch knows it from the
+/// notice of a chain.
+const LIFE: &str = "The life said no fact for";
+
 /// What the watch holds of a life: when it said its last fact, each act that lives and that the
 /// watch reads, whether it told the stall of the life that stands, each act of a message of the
-/// watch that lives, and what it holds of each chain that lives.
+/// watch that lives, what it holds of each chain that lives, and the chain that each chain that
+/// jumped went on as.
 pub(crate) struct Quiet {
   bound: Duration,
   last: Instant,
   acts: Vec<Act>,
   told: Told,
-  ours: HashSet<String>,
+  ours: HashSet<Name>,
   chains: HashMap<Name, Chain>,
+  went: HashMap<Name, Name>,
 }
 
 /// What the watch holds of one chain: when an act of it changed or a model wrote for it last,
@@ -78,21 +86,30 @@ pub(crate) struct Stall {
 /// say yet, or with the prompt of that message open on its chain, or with that prompt done.
 enum Told {
   No,
-  Sent(String),
-  Asking { prompt: String, chain: String },
+  Sent,
+  Asking { prompt: Name, chain: Name },
   Said,
 }
 
 impl Quiet {
   pub(crate) fn new(bound: Duration) -> Self {
     let (last, acts, ours, chains) = (Instant::now(), Vec::new(), HashSet::new(), HashMap::new());
-    Self { bound, last, acts, told: Told::No, ours, chains }
+    Self { bound, last, acts, told: Told::No, ours, chains, went: HashMap::new() }
+  }
+
+  /// The life stands after an open: each bound runs from then, since a life says nothing of its
+  /// work while it opens or crosses, and ends the acts that it does not hold as its open ends.
+  pub(crate) fn stood(&mut self, now: Instant) {
+    self.last = now;
+    for chain in self.chains.values_mut() {
+      chain.last = now;
+    }
   }
 
   /// One event of the life. After the event of a birth, the open tells again each act that lives.
   pub(crate) fn heard(&mut self, event: &Event) {
     match event {
-      Event::Fact(fact) => self.fact(fact),
+      Event::Fact(_) => self.last = Instant::now(),
       Event::Act(act) => self.act(act),
       Event::Text { chain, .. } | Event::Retried { chain, .. } => self.wrote(chain),
       Event::Reborn(_) => {
@@ -101,29 +118,6 @@ impl Quiet {
         self.chains.clear();
       }
       _ => {}
-    }
-  }
-
-  /// One fact, which shows that the life lives. The fact of the prompt of a message of the watch
-  /// names that prompt, and each act that an act of a message made is of the message too, as is
-  /// the run of the word of a rung of a message, which its chain makes.
-  fn fact(&mut self, fact: &Value) {
-    let word = |at: usize| fact.get(at).and_then(Value::as_str).unwrap_or_default();
-    let (kind, about, by) = (word(0), word(1), word(2));
-    let sent =
-      |told: &Told| kind == "prompt" && matches!(told, Told::Sent(message) if word(5) == message);
-    let asking = || Told::Asking { prompt: about.to_owned(), chain: word(3).to_owned() };
-    self.last = Instant::now();
-    if sent(&self.told) {
-      self.told = asking();
-      self.ours.insert(about.to_owned());
-    } else if let Some(chain) = self.chains.values_mut().find(|one| sent(&one.told)) {
-      chain.told = asking();
-      self.ours.insert(about.to_owned());
-    } else if question(kind, about)
-      && (self.ours.contains(by) || kind == "run" && self.ours.contains(word(4)))
-    {
-      self.ours.insert(about.to_owned());
     }
   }
 
@@ -143,18 +137,80 @@ impl Quiet {
   /// fact is a fact of an act on it that no message of the watch made. The move of the state of a
   /// chain is no new fact. A chain that ends, and an act of a message that ends, leave the watch.
   fn act(&mut self, act: &Act) {
+    if act.kind == Kind::Chain && self.went.contains_key(&*act.id) {
+      return;
+    }
     let done = matches!(act.phase, Phase::Done(_));
-    // An act that asked the operator ends: each act that waited on it stops waiting now, so the
-    // bound of its chain runs from now, and not from the last change of that chain before the
-    // answer.
+    if let (Kind::Other(kind), Phase::Done(Value::String(to))) = (&act.kind, &act.phase)
+      && kind == "jump"
+    {
+      self.jumped(&act.chain, to);
+    }
+    let at = Arc::clone(self.home(&act.chain));
+    let now = Instant::now();
+    self.held(act, &at, now);
+    let known = self.chains.contains_key(&*act.id);
+    self.chains.entry(Arc::clone(&at)).or_insert_with(|| Chain::new(now));
+    // A chain moves only as the acts on it move, each of which the watch hears for itself, so the
+    // move of its state is no fact of its own.
+    let moved = act.kind == Kind::Chain && !done && known;
+    let ours = moved || self.ours(act, &at);
+    match &self.told {
+      Told::Asking { prompt, .. } if *prompt == act.id && done => self.told = Told::Said,
+      _ if ours => {}
+      Told::Asking { chain, .. } if *chain == at => {}
+      _ => self.told = Told::No,
+    }
+    if let Some(chain) = self.chains.get_mut(&at) {
+      match &chain.told {
+        Told::Asking { prompt, .. } if *prompt == act.id && done => chain.told = Told::Said,
+        _ if ours => {}
+        _ => (chain.last, chain.told) = (now, Told::No),
+      }
+    }
+    if act.kind == Kind::Chain && done {
+      self.chains.remove(&*act.id);
+    } else if act.kind == Kind::Chain
+      && let Some(chain) = self.chains.get_mut(&*act.id)
+    {
+      chain.state = act.state;
+    }
+    if done {
+      self.ours.remove(&*act.id);
+    }
+  }
+
+  /// The chain that a chain went on as by its last jump, or the chain itself.
+  fn home<'a>(&'a self, mut chain: &'a Name) -> &'a Name {
+    while let Some(next) = self.went.get(chain) {
+      chain = next;
+    }
+    chain
+  }
+
+  /// A chain goes on as another: each act that lives on it lives there. A jump that the watch heard
+  /// before, as an open tells it again, moves nothing.
+  fn jumped(&mut self, chain: &Name, to: &str) {
+    let from = Arc::clone(self.home(chain));
+    if *from == *to || self.went.contains_key(to) {
+      return;
+    }
+    let to = Name::from(to);
+    for one in self.acts.iter_mut().filter(|one| one.chain == from) {
+      one.chain = Arc::clone(&to);
+    }
+    self.chains.remove(&from);
+    self.went.insert(from, to);
+  }
+
+  /// An act in the place of its last one while it lives, on the chain that it is on now. When an
+  /// act that asked the operator ends, each act that waited on it stops waiting now, so the bound
+  /// of its chain runs from now, and not from the last change of that chain before the answer.
+  fn held(&mut self, act: &Act, at: &Name, now: Instant) {
+    let done = matches!(act.phase, Phase::Done(_));
     if done && self.asks(act) {
-      let now = Instant::now();
-      let waited: Vec<Name> = self
-        .acts
-        .iter()
-        .filter(|one| waited_on(one, act))
-        .map(|one| Arc::clone(&one.chain))
-        .collect();
+      let waited = self.acts.iter().filter(|one| waited_on(one, act));
+      let waited: Vec<Name> = waited.map(|one| Arc::clone(&one.chain)).collect();
       for name in waited {
         if let Some(chain) = self.chains.get_mut(&name) {
           chain.last = now;
@@ -167,38 +223,39 @@ impl Quiet {
     ) {
       self.acts.retain(|one| one.id != act.id);
       if !done {
-        self.acts.push(act.clone());
+        self.acts.push(Act { chain: Arc::clone(at), ..act.clone() });
       }
     }
-    // A chain moves only as the acts on it move, each of which the watch hears for itself, so the
-    // move of its state is no fact of its own.
-    let moved = act.kind == Kind::Chain && !done && self.chains.contains_key(&*act.id);
-    let ours = self.ours.contains(&*act.id) || moved;
-    match &self.told {
-      Told::Asking { prompt, .. } if *prompt == *act.id && done => self.told = Told::Said,
-      _ if ours => {}
-      Told::Asking { chain, .. } if *chain == *act.chain => {}
-      _ => self.told = Told::No,
+  }
+
+  /// Whether an act is of a message of the watch: its prompt, each act that an act of the message
+  /// made, and the run of the word of a rung of it, which its chain makes. The prompt says that its
+  /// stall was told, by this watch or by the one of an earlier birth or daemon, whose life went on,
+  /// so a stall that stands through a restart is told once.
+  fn ours(&mut self, act: &Act, at: &Name) -> bool {
+    if self.ours.contains(&*act.id) {
+      return true;
     }
-    let now = Instant::now();
-    let chain = self.chains.entry(Arc::clone(&act.chain)).or_insert_with(|| Chain::new(now));
-    match &chain.told {
-      Told::Asking { prompt, .. } if *prompt == *act.id && done => chain.told = Told::Said,
-      _ if ours => {}
-      _ => (chain.last, chain.told) = (now, Told::No),
+    let word = |nth: usize| act.words.get(nth).and_then(Value::as_str).unwrap_or_default();
+    let notice = act.kind == Kind::Prompt && *act.by == *WATCH;
+    let run = act.kind == Kind::Run && self.ours.contains(word(0));
+    if !notice && !run && !self.ours.contains(&*act.by) {
+      return false;
     }
-    if act.kind == Kind::Chain && done {
-      self.chains.remove(&*act.id);
-    } else if act.kind == Kind::Chain {
-      if let Some(chain) = self.chains.get_mut(&*act.id) {
-        chain.state = act.state;
+    self.ours.insert(Arc::clone(&act.id));
+    if notice {
+      let told = if matches!(act.phase, Phase::Done(_)) {
+        Told::Said
       } else {
-        self.chains.insert(Arc::clone(&act.id), Chain { state: act.state, ..Chain::new(now) });
+        Told::Asking { prompt: Arc::clone(&act.id), chain: Arc::clone(at) }
+      };
+      if word(1).starts_with(LIFE) {
+        self.told = told;
+      } else if let Some(chain) = self.chains.get_mut(at) {
+        chain.told = told;
       }
     }
-    if done {
-      self.ours.remove(&*act.id);
-    }
+    true
   }
 
   /// What the watch reads of its acts at one look, with one pass over them.
@@ -223,7 +280,7 @@ impl Quiet {
   /// is a prompt to him, or it stands on a chain that asks him or that a pause holds.
   fn asks(&self, one: &Act) -> bool {
     let to = one.words.get(2).and_then(Value::as_str).unwrap_or_default();
-    let chain = self.chains.get(&*one.chain).map(|chain| chain.state);
+    let chain = self.chains.get(self.home(&one.chain)).map(|chain| chain.state);
     one.pause.is_some()
       || one.owed()
       || one.kind == Kind::Prompt && operator(to)
@@ -277,12 +334,12 @@ impl Quiet {
       self.acts.iter().filter_map(|one| Some((open(one), self.hung(one, &look)?))).collect();
     if matches!(self.told, Told::No) && self.last + self.bound <= now && !lasting.is_empty() {
       let notice = format!(
-        "The life said no fact for {}, and these acts stay open: {}. The watch of the daemon, \
+        "{LIFE} {}, and these acts stay open: {}. The watch of the daemon, \
          which no word of the life runs, tells this once until a new fact.",
         spoken(self.bound),
         named(&lasting),
       );
-      self.told = Told::Sent(notice.clone());
+      self.told = Told::Sent;
       stalls.push(Stall { acts: lasting, notice, chain: None });
     }
     while let Some((first, _)) = hung.first() {
@@ -304,7 +361,7 @@ impl Quiet {
         spoken(wait),
         named(&acts),
       );
-      chain.told = Told::Sent(notice.clone());
+      chain.told = Told::Sent;
       stalls.push(Stall { acts, notice, chain: Some(name) });
     }
     stalls
@@ -360,11 +417,6 @@ fn named(open: &[Open]) -> String {
   let named: Vec<String> =
     open.iter().map(|one| format!("{} {} on {}", one.kind, one.act, one.chain)).collect();
   named.join(", ")
-}
-
-/// Whether a fact is the question that makes its act, whose name is its kind and a number.
-fn question(kind: &str, about: &str) -> bool {
-  about.strip_prefix(kind).is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
 }
 
 /// A bound as a person reads it: in whole minutes when it is, and else in seconds.

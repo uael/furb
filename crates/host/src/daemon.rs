@@ -2114,10 +2114,13 @@ impl Watch {
   /// tells each window, and as a message of None to the chain that stalled, or to the root chain
   /// for a stall of the life, so the actor of that chain wakes.
   /// A life whose thread hangs takes the message late or never, and the watch goes on.
+  /// The watch tells no stall while the life opens or crosses, since the life then still tells acts
+  /// that its next birth does not hold.
   async fn watched(self, asks: mpsc::WeakUnboundedSender<Asked>) {
     // The watch holds the acts that live, which the log keeps, and reads no fact of the past.
     let mut events = pin!(self.life.held(0));
     let mut quiet = Quiet::new(self.stall);
+    let mut opens = self.life.opens();
     let mut end = None;
     'watch: loop {
       tokio::select! {
@@ -2138,7 +2141,12 @@ impl Watch {
             }
           }
         }
-        () = until(quiet.due()) => {
+        () = opens.stands() => quiet.stood(Instant::now()),
+        () = until(quiet.due()), if opens.ended() => {
+          // A crossing can begin while the watch waits for the stall.
+          if !opens.ended() {
+            continue;
+          }
           for Stall { acts, notice, chain } in quiet.stalled(Instant::now()) {
             let (life, born) = (self.record.clone(), self.born);
             if let Some(asks) = asks.upgrade() {

@@ -348,6 +348,7 @@ def cancel(id: str, why: object = None) -> None:
 def jump(drop: list[str] = [], word: str = "", on: str = "") -> Act[str]:
   """A jump: the chain goes on as another chain, and keeps each fact that it held, so the turns of a chain never change.
   jump makes, once no step of a word of the chain runs and no reply of it is on the way, a chain with the chain as its source that keeps each act of its transcript but those that drop names, runs word there first as a rung of the jump, and is done with that chain, while a word or a task that awaits an act goes on.
+  A jump waits until the chain ran each word that is ready on it, as the stand() that a new standing makes, so no word is lost, and the chain that it makes waits for none of them.
   If the new chain fails to start, each jump is refused and the source chain keeps its open threads.
   Each jump of a chain that comes before the chain jumps makes that one chain, which keeps no act that one of them drops, and runs their words in the order of the jumps.
   The chain that a jump makes keeps each stand and each cd of the chain whatever drop names, so it stands where the chain stood and works in its directory.
