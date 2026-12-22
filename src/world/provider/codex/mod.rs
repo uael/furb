@@ -128,9 +128,12 @@ struct Settings {
   model_context_window: Option<u64>,
 }
 
+/// The models of the account of the sign-in, with these settings, each at the price that the
+/// provider `openai` lists for it.
 pub(super) fn offered(
   config: Option<&Path>,
   form: &Value,
+  openai: Option<&catalog::Listed>,
 ) -> Result<Vec<super::Model>, catalog::Error> {
   let settings: Settings = if *form == Value::Bool(true) {
     Settings::default()
@@ -153,8 +156,10 @@ pub(super) fn offered(
           .unwrap_or_default()
           .saturating_mul(one.effective_context_window_percent.unwrap_or(95).min(100))
           / 100;
-        // Codex says no price, so the catalog gives the class of each model of its account.
+        // Codex says no price: the catalog gives the class of each model of its account, and the
+        // list of `openai` its price, since the snapshot misses each model newer than the build.
         let class = catalog::family(NAME, &one.slug);
+        let price = openai.and_then(|listed| listed.price(&one.slug));
         let mut model = super::Model::new(
           format!("{NAME}:{}", one.slug),
           window.max(1),
@@ -164,6 +169,8 @@ pub(super) fn offered(
         if let Some(class) = class {
           model = model.classed(class);
         }
+        model.price = price;
+        model.subscription = true;
         model.images = one.input_modalities.iter().any(|one| one == "image");
         for effort in one.supported_reasoning_levels {
           if catalog::LEVELS.contains(&effort.effort.as_str()) {

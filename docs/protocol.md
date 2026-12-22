@@ -480,8 +480,9 @@ daemon answers requests in any order.
     its line and how it stands, since no card does; it is absent on each other page;
   - `context`, null before the first answer on the chain of the thread: what its last answer `read`, its `tokens` in
     all, of which it read `cached` from the cache and `written` to it, the `window` that the roster of the standing
-    gives the actor of that answer, null when the roster names no such actor, and the `dollars` of each answer on the
-    chain.
+    gives the actor of that answer, null when the roster names no such actor, the `dollars` of each answer on the
+    chain, at the list price of its model, and `unbilled`, the part of them that a subscription paid, so no one bills
+    it. A client marks the dollars "subscription" when `unbilled` holds them all.
 
   The page of the end of now also makes the peer hear a frame `thread` with the `life`, the `thread` and a `page` at
   each change of that thread, until it reads the end of another thread or leaves: a peer reads one thread at a time. The

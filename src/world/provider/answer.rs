@@ -225,14 +225,16 @@ pub(super) fn answered(call: Answering) -> impl Stream<Item = Replied> {
       Ok((model, asked)) => waits.attempted(&model, &asked, again).await,
       Err(no) => Err(no),
     };
-    let (got, dropped, account) = match got {
-      Ok(Served { turn, dropped, account }) => (Ok(turn), dropped, account),
-      Err(no) => (Err(no), None, None),
+    let (got, dropped, account, subscription) = match got {
+      Ok(Served { turn, dropped, account, subscription }) => {
+        (Ok(turn), dropped, account, subscription)
+      }
+      Err(no) => (Err(no), None, None, false),
     };
     let Waits { id, tells, .. } = waits;
     // The stream holds the receiver, so a send that fails means the stream is going.
     // The stream then gives the reply itself.
-    tells.send(Replied::Came(Came { id, got, dropped, account })).err().map(|no| no.0)
+    tells.send(Replied::Came(Came { id, got, dropped, account, subscription })).err().map(|no| no.0)
   };
   // The reply comes through the channel alone, so it comes after all that its model wrote before
   // it.
@@ -284,7 +286,12 @@ impl Waits {
       let no = match (model.answers)(asked.clone()).await {
         Ok(Answer::Response(response)) => return turn(model, &response),
         Ok(Answer::Turn(turn)) => {
-          return hosted(turn.as_ref()).map(|turn| Served { turn, dropped: None, account: None });
+          return hosted(turn.as_ref()).map(|turn| Served {
+            turn,
+            dropped: None,
+            account: None,
+            subscription: false,
+          });
         }
         Err(no) => no,
       };
@@ -333,11 +340,13 @@ impl Waits {
 
 /// What a call of a model gave: its turn, the note of the marks that the turn lost, and the name of
 /// the account that served it when the provider names one, which is never a token. The name stands
-/// beside the turn and not in its usage, whose items are numbers, the last of them the cost.
+/// beside the turn and not in its usage, whose items are numbers, the last of them the cost at list
+/// price, and so does whether a subscription paid the turn, so that cost bills no one.
 pub(super) struct Served {
   pub(super) turn: Object,
   pub(super) dropped: Option<String>,
   pub(super) account: Option<String>,
+  pub(super) subscription: bool,
 }
 
 /// The turn of a model: its text, which is the word of the rung, what it read and wrote, and the
@@ -402,7 +411,9 @@ pub(super) fn turn(
   let turn =
     Object::tuple([Object::string("assistant"), Object::string(text.trim()), usage, blocks]);
   let account = response.raw.get("account").and_then(Value::as_str).map(str::to_owned);
-  Ok(Served { turn, dropped, account })
+  let subscription = model.subscription
+    || response.raw.get("subscription").and_then(Value::as_bool).unwrap_or_default();
+  Ok(Served { turn, dropped, account, subscription })
 }
 
 /// These blocks with the word as their one text, at the place of their first text.

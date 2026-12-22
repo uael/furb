@@ -75,14 +75,17 @@ impl Viewed {
 /// The context of a chain at its last answer: what that answer read, none while no answer read the
 /// chain that it stands as now, as after a compaction, the window that the roster of the standing
 /// offers the actor of its last answer, none when the roster holds no such actor, and the dollars
-/// of each answer on the chain and on each chain that it jumped from, so a compaction keeps what
-/// the thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or a
-/// jump that is not done.
+/// of each answer on the chain and on each chain that it jumped from, each at the list price of its
+/// model, so a compaction keeps what the thread cost, with the part that no one bills, and whether
+/// a compaction of the chain runs: a choice of the kit compaction or a jump that is not done.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Context {
   pub read: Option<Read>,
   pub window: Option<u64>,
   pub dollars: f64,
+  /// The part of the dollars that a subscription paid, so no one bills it.
+  #[serde(default)]
+  pub unbilled: f64,
   #[serde(default)]
   pub compacting: bool,
 }
@@ -97,6 +100,11 @@ pub enum Portion {
 }
 
 impl Context {
+  /// Whether the dollars bill no one: a subscription paid each answer that cost some.
+  pub fn subscription(&self) -> bool {
+    self.dollars > 0.0 && self.unbilled >= self.dollars
+  }
+
   /// The whole that a share of the context counts from: the window, or what the chain reads when
   /// no window is known.
   pub fn whole(&self, read: u64) -> u64 {

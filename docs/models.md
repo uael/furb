@@ -71,6 +71,12 @@ the key of the sign-in in that variable when the environment does not set it, so
 `codex` uses the limits of the ChatGPT subscription. `openai` remains the provider for an OpenAI API key.
 Connecting Codex does not change a running model call.
 
+A turn that a subscription pays still counts its dollars at the list price of its model, so the cost of each model
+compares, and the window marks that cost "subscription", since no one bills it. A turn of `codex` counts the price of
+the same model of `openai`. A turn of `claude-cli` counts the price that the command line gives, and is of a
+subscription when Anthropic serves it with a login or a token of a subscription: a key of the API, a cloud or a gateway
+bills its turns.
+
 The account service supplies the model list, the input window, image support and the supported reasoning efforts.
 furb reserves the input headroom that the service specifies, or 5% when it leaves that value unsaid. For a model
 with a 500,000-token default window and 5% headroom, the picker shows 475,000 input tokens.

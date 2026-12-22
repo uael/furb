@@ -268,6 +268,9 @@ pub enum RunState {
 pub struct Answer {
   pub actor: String,
   pub usage: [f64; 5],
+  /// Whether a subscription paid the reply, so its dollars, at list price, bill no one.
+  #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+  pub subscription: bool,
   /// The account that served the reply, by its name alone, when the provider names one.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub account: Option<String>,
@@ -278,6 +281,9 @@ pub struct Answer {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize, JsonSchema)]
 pub struct Spend {
   pub dollars: f64,
+  /// The part of the dollars that a subscription paid, so no one bills it.
+  #[serde(default)]
+  pub unbilled: f64,
   pub answers: u32,
   pub actor: Option<String>,
   /// The account of the last answer, none when that answer named none.
@@ -314,6 +320,7 @@ impl Spend {
     let Some(later) = later.filter(|one| one.answers > 0) else { return self.clone() };
     Self {
       dollars: self.dollars + later.dollars,
+      unbilled: self.unbilled + later.unbilled,
       answers: self.answers + later.answers,
       actor: later.actor.clone(),
       account: later.account.clone(),
@@ -325,6 +332,9 @@ impl Spend {
   /// it keeps the read of the answer before it: each request reads its system prompt at least.
   pub fn add(&mut self, answer: &Answer) {
     self.dollars += answer.usage[4];
+    if answer.subscription {
+      self.unbilled += answer.usage[4];
+    }
     self.answers += 1;
     self.actor = Some(answer.actor.clone());
     self.account.clone_from(&answer.account);

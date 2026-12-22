@@ -1144,6 +1144,31 @@ fn a_reply_names_its_account_and_a_stand_with_the_order_swapped_makes_the_other_
 }
 
 #[test]
+fn a_reply_says_that_a_subscription_pays_it_when_its_turn_has_no_key_and_anthropic_serves_it() {
+  let yard = Yard::new("subscription");
+  let model = yard.claude_as(listed(&yard, &["a"]), Switch::Failover).completion_model("sonnet");
+  let start = |key: &str, served: Value| {
+    let start = json!({"type": "system", "subtype": "init", "apiKeySource": key,
+      "served_by_anthropic": served});
+    format!("{start}\n")
+  };
+  let status = json!({"type": "system", "subtype": "status"});
+  let cases = [
+    ("a login", start("none", json!(true)), true),
+    ("a command line that says no server", start("none", json!(null)), true),
+    ("a later event with no key", format!("{}{status}\n", start("none", json!(true))), true),
+    ("a key of the API", start("ANTHROPIC_API_KEY", json!(true)), false),
+    ("a cloud or a gateway", start("none", json!(false)), false),
+    ("a command line that says nothing", String::new(), false),
+  ];
+  for (case, events, paid) in cases {
+    fs::write(yard.at.join("events"), events).unwrap();
+    let got = asked(&model, &[user("first")], json!({"session": case})).unwrap();
+    assert_eq!(got.raw["subscription"].as_bool().unwrap_or_default(), paid, "{case}");
+  }
+}
+
+#[test]
 fn a_failed_sign_in_parks_its_account_until_the_command_line_stands_again() {
   let yard = Yard::new("accounts-signed-out");
   let accounts = listed(&yard, &["a", "b"]);

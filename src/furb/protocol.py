@@ -1955,14 +1955,18 @@ class Context(TypedDict):
   The context of a chain at its last answer: what that answer read, none while no answer read the
   chain that it stands as now, as after a compaction, the window that the roster of the standing
   offers the actor of its last answer, none when the roster holds no such actor, and the dollars
-  of each answer on the chain and on each chain that it jumped from, so a compaction keeps what
-  the thread cost, and whether a compaction of the chain runs: a choice of the kit compaction or a
-  jump that is not done.
+  of each answer on the chain and on each chain that it jumped from, each at the list price of its
+  model, so a compaction keeps what the thread cost, with the part that no one bills, and whether
+  a compaction of the chain runs: a choice of the kit compaction or a jump that is not done.
   """
 
   read: NotRequired[Read | None]
   window: NotRequired[int | None]
   dollars: float
+  unbilled: NotRequired[float]
+  """
+    The part of the dollars that a subscription paid, so no one bills it.
+    """
   compacting: NotRequired[bool]
 
 
@@ -2758,6 +2762,10 @@ class Spend(TypedDict):
   """
 
   dollars: float
+  unbilled: NotRequired[float]
+  """
+    The part of the dollars that a subscription paid, so no one bills it.
+    """
   answers: int
   actor: NotRequired[str | None]
   account: NotRequired[str | None]
@@ -3583,4 +3591,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 85
+PROTOCOL = 86

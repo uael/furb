@@ -74,6 +74,8 @@ pub(super) struct Process {
   pub(super) out: Out,
   pub(super) tail: Tail,
   pub(super) paid: f64,
+  /// Whether a subscription pays its turns, as the start of its last turn said.
+  pub(super) subscription: bool,
 }
 
 impl Process {
@@ -122,7 +124,7 @@ impl Process {
     };
     let out = Out { reader: BufReader::new(stdout), read: Vec::new() };
     let tail = Tail { stderr: Some(stderr), kept: String::new() };
-    Ok(Self { spend, child, _group: group, stdin, out, tail, paid: 0.0 })
+    Ok(Self { spend, child, _group: group, stdin, out, tail, paid: 0.0, subscription: false })
   }
 
   /// Whether the process still stands: what an earlier turn left unread goes, and an end among it

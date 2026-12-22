@@ -239,6 +239,13 @@ struct Cost {
   cache_write: f64,
 }
 
+impl Cost {
+  /// The four prices, in the order of [`Model::priced`].
+  fn prices(self) -> [f64; 4] {
+    [self.input, self.output, self.cache_read, self.cache_write]
+  }
+}
+
 #[derive(Clone, Deserialize, Default)]
 #[serde(default)]
 struct Modalities {
@@ -982,8 +989,7 @@ fn model(
     }
   }
   model.images = listing.modalities.input.iter().any(|one| one == "image");
-  model.price =
-    listing.cost.map(|cost| [cost.input, cost.output, cost.cache_read, cost.cache_write]);
+  model.price = listing.cost.map(Cost::prices);
   if let Some(class) = listing.class {
     model = model.classed(class);
   }
@@ -1083,6 +1089,12 @@ impl Listed {
     }
     self.models = models;
   }
+
+  /// The list price of a model of the provider, in the order of [`Model::priced`], and nothing for
+  /// a model that it does not list or lists with no price.
+  pub(super) fn price(&self, model: &str) -> Option<[f64; 4]> {
+    self.models.get(model)?.cost.map(Cost::prices)
+  }
 }
 
 /// The class that the snapshot gives a model, by the name of a family that a program of its own
@@ -1095,8 +1107,7 @@ pub(super) fn family(name: &str, model: &str) -> Option<Class> {
 /// The price that the snapshot gives a model of a provider, in dollars for a million tokens: what
 /// it reads fresh, what it writes, what it reads from the cache and what it writes to it.
 pub(super) fn priced(name: &str, model: &str) -> Option<[f64; 4]> {
-  let cost = snapshot().get(name)?.models.get(model)?.cost.as_ref()?;
-  Some([cost.input, cost.output, cost.cache_read, cost.cache_write])
+  Some(snapshot().get(name)?.models.get(model)?.cost?.prices())
 }
 
 /// The models of each provider and of each family of the snapshot, by its name.

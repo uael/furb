@@ -28,6 +28,9 @@ const GAP: usize = 3;
 /// What the box says while no answer read the chain that it stands as now.
 const NONE: &str = "No answer yet";
 
+/// The mark of a count that the client made while no answer told one.
+const ABOUT: &str = "≈ ";
+
 /// What a click on a target of the box does: it folds or opens the box, it shows the kinds or the
 /// cache, or it takes a part of the kinds, by its place.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,7 +94,7 @@ impl Model {
     }
     let (read, mark) = match reading {
       Reading::Told(read) => (read.tokens, ""),
-      Reading::Estimated(read) => (read, "≈ "),
+      Reading::Estimated(read) => (read, ABOUT),
     };
     let whole = context.whole(read);
     let used = context.window.map_or_else(|| tokens(read), |_| share(read, whole));
@@ -105,13 +108,31 @@ impl Model {
         row(inner, left, vec![run(format!("{}  {share:>4}", tokens(kind.tokens)), muted)])
       }));
     }
+    rows.push(self.context_counts(inner, context, reading));
+    rows
+  }
+
+  /// The row of the counts of the box: what the last answer read of its window, and what the chain
+  /// cost, with a mark when no one bills it.
+  fn context_counts(&self, inner: usize, context: &Context, reading: Reading) -> Line {
+    let t = &self.tokens;
+    let (prose, muted) = (t.style(Role::Prose), t.style(Role::Muted));
     let of = context.window.map(|window| format!(" of {}", tokens(window))).unwrap_or_default();
-    let numbers = match reading {
+    let (mut numbers, more) = match reading {
       Reading::Told(read) => {
-        format!("{}{of} · {} cached", tokens(read.tokens), tokens(read.cached))
+        (format!("{}{of}", tokens(read.tokens)), format!(" · {} cached", tokens(read.cached)))
       }
-      Reading::Estimated(read) => format!("{mark}{}{of} · {NONE}", tokens(read)),
+      Reading::Estimated(read) => (format!("{ABOUT}{}{of}", tokens(read)), format!(" · {NONE}")),
     };
+    let dollars = format!("${:.2}", context.dollars);
+    let bill = if context.subscription() { " subscription" } else { "" };
+    // The mark of the cost takes the room of the second count where the box is narrow: the tab of
+    // the cache says what came from it, and `≈` says that no answer came.
+    let texts = [numbers.as_str(), &more, &dollars, bill];
+    let taken = texts.iter().map(|one| one.chars().count()).sum::<usize>();
+    if taken + 2 <= inner {
+      numbers.push_str(&more);
+    }
     // A compaction takes minutes: the counts row says that it runs, in place of the counts that it
     // changes.
     let counts = if context.compacting {
@@ -119,8 +140,7 @@ impl Model {
     } else {
       run(numbers, muted)
     };
-    rows.push(row(inner, vec![counts], vec![run(format!("${:.2}", context.dollars), prose)]));
-    rows
+    row(inner, vec![counts], vec![run(dollars, prose), run(bill, muted)])
   }
 
   /// The targets of a row of the box, by their columns in the list: the folded box is one target
@@ -229,7 +249,7 @@ impl Model {
       self.client.thread.as_ref().filter(|_| !self.listed())?.thread.context.as_ref()?;
     let (read, mark) = match self.reading(context)? {
       Reading::Told(read) => (read.tokens, ""),
-      Reading::Estimated(read) => (read, "≈ "),
+      Reading::Estimated(read) => (read, ABOUT),
     };
     let Some(window) = context.window else { return Some(format!("{mark}{}", tokens(read))) };
     let share = percent(read, window);

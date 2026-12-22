@@ -85,6 +85,9 @@ struct Reply {
   maker: Name,
   /// The account that served it, once a fact says so.
   account: Option<String>,
+  /// Whether a subscription paid it, once a fact says so.
+  #[serde(default)]
+  subscription: bool,
 }
 
 /// The acts of a life, folded from its facts in the order of its log. It reads from each fact what
@@ -270,8 +273,13 @@ impl Fold {
         self.runs.insert(id.to_string(), rung);
       }
       Kind::Reply => {
-        let reply =
-          Reply { chain: Arc::clone(on), actor: text(1), maker: Arc::clone(by), account: None };
+        let reply = Reply {
+          chain: Arc::clone(on),
+          actor: text(1),
+          maker: Arc::clone(by),
+          account: None,
+          subscription: false,
+        };
         if let Some(maker) = self.acts.get_mut(by).filter(|act| act.kind == Kind::Rung) {
           maker.asking = true;
           self.moved.push(Arc::clone(by));
@@ -381,12 +389,7 @@ impl Fold {
           self.moved.push(Arc::clone(&act.id));
         }
       }
-      "account" => {
-        let name = fact.get(3).and_then(Value::as_str);
-        if let Some(reply) = self.replies.get_mut(about) {
-          reply.account = name.map(str::to_owned);
-        }
-      }
+      "account" | "subscription" => self.served(kind, about, fact),
       "done" => self.done(about, fact.get(3).cloned().unwrap_or_default()),
       // The done that a close or a cancel makes tells the act with its closer, so the close moves
       // nothing. A cancel that names a prompt under the act, as a stop of its thread, names no
@@ -424,6 +427,17 @@ impl Fold {
       }
       "checkpoint" => self.checkpointed(fact.get(3).unwrap_or(&Value::Null)),
       _ => {}
+    }
+  }
+
+  /// What a fact says of a reply before its done: the account that served it, or that a
+  /// subscription paid it.
+  fn served(&mut self, kind: &str, about: &str, fact: &Value) {
+    let Some(reply) = self.replies.get_mut(about) else { return };
+    if kind == "account" {
+      reply.account = fact.get(3).and_then(Value::as_str).map(str::to_owned);
+    } else {
+      reply.subscription = true;
     }
   }
 
@@ -524,7 +538,8 @@ impl Fold {
         let legacy = || usage.get(5).and_then(Value::as_str).map(str::to_owned);
         let account = reply.account.or_else(legacy);
         let usage = [part(0), part(1), part(2), part(3), part(4)];
-        let answer = Answer { actor: reply.actor, usage, account };
+        let answer =
+          Answer { actor: reply.actor, usage, account, subscription: reply.subscription };
         for id in [reply.chain, reply.maker] {
           if let Some(act) =
             self.acts.get_mut(&id).filter(|act| matches!(act.kind, Kind::Chain | Kind::Rung))

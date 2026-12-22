@@ -684,6 +684,34 @@ fn the_transcript_stands_beside_the_list_and_a_step_back_closes_it_and_a_step_fo
 }
 
 #[test]
+fn the_box_of_the_context_marks_the_cost_of_a_chain_whose_answers_a_subscription_paid() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("time.jsonl"), true);
+  // The model of the test says nothing of who pays, so an ear of the life says it of each reply.
+  let word = "def payer(id):\n  while True:\n    match (yield {'reply'}):\n      case ('reply', about, *_):\n        yield 'subscription', about\nact('payer', '', payer)".to_owned();
+  let Answer::Act(rung) = peer.ask(Verb::Run { life: life.clone(), word, on: None }) else {
+    panic!("the word made no rung")
+  };
+  let ended = peer.ask(Verb::Ended { life: life.clone(), act: rung });
+  assert!(matches!(ended, Answer::Acts(_)), "{ended:?}");
+  peer.said(&life, &format!("read the trace of the open\n{READS}"));
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "read the trace"));
+  shows(&app, "124k of 1M");
+  // The mark takes the room of the count of the cache, which the tab of the cache says.
+  let rows = boxed(&app);
+  assert_eq!(
+    rows.last().map(String::as_str),
+    Some("124k of 1M       $0.75 subscription"),
+    "{rows:?}"
+  );
+}
+
+#[test]
 fn the_box_of_the_context_estimates_a_chain_that_jumped_until_the_new_chain_answers() {
   let app = app();
   let mut daemon = Daemon::bound(&app);

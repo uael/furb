@@ -2539,6 +2539,27 @@ fn a_reply_of_a_named_account_has_numbers_alone_in_its_usage_and_a_fact_that_nam
   assert!(usage.clone().all(|one| one.as_str().is_none()), "the usage holds numbers alone");
 }
 
+#[cfg(unix)]
+#[test]
+fn a_fact_says_each_reply_that_a_subscription_pays_and_none_says_a_reply_that_a_key_pays() {
+  let (mut engine, yard) = on_claude("subscription");
+  let root = engine.root().to_owned();
+  let starts = |key: &str| {
+    let start = json!({"type": "system", "subtype": "init", "apiKeySource": key});
+    fs::write(yard.at.join("events"), format!("{start}\n")).expect("the events");
+  };
+  let paid = |engine: &mut Engine| {
+    let of = Some("subscription".to_owned());
+    engine.transcript(verbs::Transcript { on: Some(root.clone()), of, at: None }).unwrap().len()
+  };
+  starts("ANTHROPIC_API_KEY");
+  answer(&mut engine, "first");
+  assert_eq!(paid(&mut engine), 0);
+  starts("none");
+  answer(&mut engine, "second");
+  assert_eq!(paid(&mut engine), 1);
+}
+
 #[test]
 fn a_model_of_rig_reads_the_thought_of_each_earlier_turn_whole_and_one_that_forgets_reads_none() {
   // A model that forgets is a model of a local server, whose earlier turns

@@ -451,6 +451,36 @@ fn successive_requests_of_a_chain_keep_the_same_codex_session_and_input_prefix()
 }
 
 #[test]
+fn a_turn_of_codex_costs_the_list_price_of_its_model_and_says_that_a_subscription_pays_it() {
+  if let Some(at) = child() {
+    let opening = Opening { actor: Some("codex:account-model".to_owned()), ..opened(&at) };
+    let mut life = opening.boot::<String>([]).expect("the life opens").0;
+    let id = asked(&mut life);
+    assert!(until(&mut life, |engine| engine.outcome(&id).is_ok_and(|got| got.is_some())));
+    let said = said(&mut life);
+    // 512 fresh tokens at 2 dollars for a million, 3584 of the cache at 0.5 and 5 written at 8.
+    let costs = |turn: &str| turn.contains("(4096, 5, 3584, 0, 0.002856");
+    assert!(
+      said.iter().any(|(kind, name, turn)| kind == "done" && name == "reply1" && costs(turn)),
+      "{said:?}"
+    );
+    let paid = said.iter().filter(|(kind, name, _)| kind == "subscription" && name == "reply1");
+    assert_eq!(paid.count(), 1, "{said:?}");
+    return;
+  }
+  let at = signed("codex-price", u64::MAX / 2, ACCOUNT, &json!(true));
+  // The copy of models.dev lists a model that is newer than the snapshot of the build.
+  let cost = json!({"input": 2, "output": 8, "cache_read": 0.5});
+  let model = json!({"cost": cost, "last_updated": "2999-01-01"});
+  let copy = json!({"openai": {"models": {"account-model": model}}});
+  fs::create_dir_all(at.join("cache/furb")).expect("the cache of furb");
+  fs::write(at.join("cache/furb/models.json"), copy.to_string()).expect("the copy of models.dev");
+  let (port, heard) = served(vec![untyped("close(3)", 3584)]);
+  child_of(here!(), &at, Some(port));
+  assert_eq!(heard.join().expect("the host ends").len(), 1);
+}
+
+#[test]
 fn a_turn_of_codex_streams_with_no_type_of_content_and_a_refusal_of_its_credential_asks_for_a_new_sign_in()
  {
   if let Some(at) = child() {

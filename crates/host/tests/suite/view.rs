@@ -639,15 +639,18 @@ fn the_spend_counts_the_answers_sums_their_dollars_and_names_the_actor_of_the_la
       actor: "claude-cli:sonnet/high".to_owned(),
       usage: [100.0, 10.0, 0.0, 0.0, 0.25],
       account: None,
+      subscription: false,
     },
     Answer {
       actor: "claude-cli:opus/high".to_owned(),
       usage: [200.0, 20.0, 0.0, 0.0, 0.5],
       account: None,
+      subscription: true,
     },
   ];
   let want = Spend {
     dollars: 0.75,
+    unbilled: 0.5,
     answers: 2,
     actor: Some("claude-cli:opus/high".to_owned()),
     account: None,
@@ -660,11 +663,22 @@ fn the_spend_counts_the_answers_sums_their_dollars_and_names_the_actor_of_the_la
 fn an_answer_that_told_no_usage_keeps_the_read_of_the_answer_before_it() {
   let actor = "codex:gpt/high".to_owned();
   let answers = [
-    Answer { actor: actor.clone(), usage: [200.0, 20.0, 150.0, 0.0, 0.5], account: None },
-    Answer { actor: actor.clone(), usage: [0.0, 0.0, 0.0, 0.0, 0.0], account: None },
+    Answer {
+      actor: actor.clone(),
+      usage: [200.0, 20.0, 150.0, 0.0, 0.5],
+      account: None,
+      subscription: false,
+    },
+    Answer {
+      actor: actor.clone(),
+      usage: [0.0, 0.0, 0.0, 0.0, 0.0],
+      account: None,
+      subscription: false,
+    },
   ];
   let want = Spend {
     dollars: 0.5,
+    unbilled: 0.0,
     answers: 2,
     actor: Some(actor),
     account: None,

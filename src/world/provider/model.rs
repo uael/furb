@@ -167,6 +167,9 @@ pub struct Model {
   /// Whether it counts what it read of the cache apart from the rest of what it read, as Anthropic
   /// does.
   pub(super) apart: bool,
+  /// Whether a subscription pays each of its turns, so its price bills no one. A model that a
+  /// subscription pays at some turns alone says it as `subscription` of the raw record of each.
+  pub(super) subscription: bool,
   /// The most it writes in one turn, which a provider that asks for it is told.
   pub(super) tokens: Option<u64>,
   /// Whether it says why each of its turns ended, so a turn that says nothing of its end, or that
@@ -222,6 +225,7 @@ impl Model {
       price: None,
       images: false,
       apart: false,
+      subscription: false,
       tokens: None,
       ends: false,
       tagged: false,

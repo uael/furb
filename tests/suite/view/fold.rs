@@ -292,6 +292,30 @@ fn the_account_that_a_fact_names_stands_in_the_spend_of_its_rung_and_its_chain()
 }
 
 #[test]
+fn the_spend_counts_apart_the_dollars_of_a_reply_that_a_subscription_paid() {
+  let mut fold = Fold::default();
+  let facts = [
+    json!(["chain", "chain1", "operator", "", "root", ""]),
+    json!(["rung", "rung1", "chain1", "chain1", "", "", "claude-cli:opus"]),
+    json!(["reply", "reply1", "rung1", "chain1", "claude-cli:opus"]),
+    json!(["subscription", "reply1", "claude-cli"]),
+    json!(["done", "reply1", "journal", ["assistant", "x = 1", [10, 2, 0, 0, 0.5], []]]),
+    json!(["reply", "reply2", "rung1", "chain1", "anthropic:opus"]),
+    json!(["done", "reply2", "journal", ["assistant", "x = 2", [10, 2, 0, 0, 0.25], []]]),
+  ];
+  let mut spends = HashMap::new();
+  for fact in &facts {
+    for act in fold.recorded(fact) {
+      spends.insert(act.id, act.spend);
+    }
+  }
+  for id in ["chain1", "rung1"] {
+    let spend = spends.get(id).cloned().flatten().expect("a spend");
+    assert_eq!((spend.dollars, spend.unbilled), (0.75, 0.5), "{id}");
+  }
+}
+
+#[test]
 fn a_checkpoint_makes_each_act_that_it_carries_and_ends_each_act_that_it_ends() {
   let mut fold = Fold::default();
   let words = |all: Value| json!({"is": "tuple", "args": [all]});

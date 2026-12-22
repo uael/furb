@@ -596,6 +596,9 @@ impl Conversation {
     if let Some(raw) = response.raw.as_object_mut() {
       let cost = raw.get("cost").and_then(Value::as_f64).unwrap_or_default();
       raw.insert("cost".to_owned(), json!(cost + owed));
+      if process.subscription {
+        raw.insert("subscription".to_owned(), json!(true));
+      }
     }
     Ok((response, process))
   }
@@ -653,14 +656,17 @@ impl Conversation {
         }
       };
       spoke = true;
-      if !matches!(event, Event::Other) {
+      if !matches!(event, Event::Other | Event::System { .. }) {
         due = time::Instant::now() + stall;
       }
       match event {
         Event::Stream { event } => reply.streamed(&event),
         Event::Assistant { message } => reply.said(&message),
         Event::Result(result) => return self.concluded(&result, reply, process),
-        Event::ControlResponse { .. } | Event::Other => {}
+        Event::System { key: Some(key), served_by_anthropic } => {
+          process.subscription = key == "none" && served_by_anthropic != Some(false);
+        }
+        Event::System { .. } | Event::ControlResponse { .. } | Event::Other => {}
       }
       outcome.read = reply.billed();
     };

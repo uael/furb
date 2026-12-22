@@ -26,6 +26,14 @@ pub(super) enum Event {
   Assistant { message: Said },
   /// The end of the turn.
   Result(Finished),
+  /// What the command line says of its session. At the start of each turn it says where its key of
+  /// the API comes from, `none` for a login or a token of a subscription, and whether Anthropic
+  /// serves it, which a cloud or a gateway that bills its own turns denies.
+  System {
+    #[serde(rename = "apiKeySource")]
+    key: Option<String>,
+    served_by_anthropic: Option<bool>,
+  },
   /// The answer of a control request, which the probe of the models sends.
   ControlResponse { response: Control },
   #[serde(other)]

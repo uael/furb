@@ -195,8 +195,7 @@ const CHAT_LEVELS: [&str; 4] = ["off", "low", "medium", "high"];
 impl ConfiguredModel {
   /// The listing of the model `id` of the provider `provider`, whose protocol is chat or not.
   fn listing(self, provider: &str, id: &str, chat: bool) -> Result<Listing, Error> {
-    let prices = |cost: Cost| [cost.input, cost.output, cost.cache_read, cost.cache_write];
-    if self.cost.is_some_and(|cost| prices(cost).iter().any(|price| *price < 0.0)) {
+    if self.cost.is_some_and(|cost| cost.prices().iter().any(|price| *price < 0.0)) {
       return Err(Error::Prices(provider.to_owned()));
     }
     if let Some(levels) = &self.efforts
@@ -444,7 +443,9 @@ impl Catalog {
       return Ok(());
     }
     if name == codex::NAME {
-      return self.set_codex(name, config, &form);
+      let models = codex::offered(config, &form, defaults.get("openai"))?;
+      self.set_codex(name, models);
+      return Ok(());
     }
     if form == Value::Bool(true) {
       let built_in = defaults.contains_key(&name) || name == LOCAL || name == claude::CLAUDE;
@@ -478,13 +479,11 @@ impl Catalog {
     }
   }
 
-  fn set_codex(&mut self, name: String, config: Option<&Path>, form: &Value) -> Result<(), Error> {
-    let models = codex::offered(config, form)?;
+  fn set_codex(&mut self, name: String, models: Vec<Model>) {
     self.drop_models(&name);
     self.models.extend(models.into_iter().map(|model| Offer::new(model, true)));
     self.providers.retain(|held| held.name != name);
     self.providers.push(Entry { name, env: Vec::new(), enabled: true });
-    Ok(())
   }
 
   async fn set_claude(&mut self, form: Value) -> Result<(), Error> {
