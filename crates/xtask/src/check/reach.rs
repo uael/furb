@@ -6,7 +6,7 @@
 //! crate that depends on it, and a manifest of cargo reaches the workspace. Every file, as `--all`
 //! gives it, reaches the whole of each lane.
 
-use std::{collections::BTreeSet, fs, path::Path, process::Command as Process};
+use std::{collections::BTreeSet, fs, path::Path};
 
 use fancy_regex::Regex;
 
@@ -162,42 +162,68 @@ pub(super) fn packages(
   Ok(Some(words))
 }
 
-/// Each package of the workspace: its name, its folder from the root, and the packages it uses.
+/// Each package of the workspace: its name, its folder from the root, and the packages it uses, as
+/// the manifests say them, so a plan needs no cargo: the tests of an archive run where none is.
 fn metadata(root: &Path) -> Result<Vec<(String, String, Vec<String>)>, Fault> {
-  let args = ["metadata", "--no-deps", "--format-version=1", "--offline"];
-  let out = Process::new("cargo")
-    .args(args)
-    .current_dir(root)
-    .output()
-    .map_err(|source| Fault::Spawn { program: "cargo".to_owned(), source })?;
-  if !out.status.success() {
-    let stderr = String::from_utf8_lossy(&out.stderr).trim().to_owned();
-    return Err(Fault::Cargo { args: args.join(" "), stderr });
-  }
-  let data: serde_json::Value = serde_json::from_slice(&out.stdout)
-    .map_err(|source| Fault::Cargo { args: args.join(" "), stderr: source.to_string() })?;
-  let top = crate::field(&data, "workspace_root").as_str().unwrap_or("").to_owned() + "/";
-  let packages = crate::field(&data, "packages").as_array().cloned().unwrap_or_default();
-  Ok(
-    packages
-      .iter()
-      .map(|one| {
-        let name = crate::field(one, "name").as_str().unwrap_or("").to_owned();
-        let manifest = crate::field(one, "manifest_path").as_str().unwrap_or("");
-        let home = manifest
-          .strip_prefix(&top)
-          .unwrap_or(manifest)
-          .rsplit_once('/')
-          .map_or("", |(folder, _)| folder);
-        let uses = crate::field(one, "dependencies").as_array().cloned().unwrap_or_default();
-        let uses = uses
-          .iter()
-          .filter_map(|dep| crate::field(dep, "name").as_str().map(str::to_owned))
+  let top = manifest(root, "")?;
+  let workspace = crate::field(&top, "workspace");
+  let listed = |key: &str| -> Vec<String> {
+    crate::field(workspace, key)
+      .as_array()
+      .map(|all| all.iter().filter_map(|one| one.as_str().map(str::to_owned)).collect())
+      .unwrap_or_default()
+  };
+  let excluded = listed("exclude");
+  let mut homes = vec![String::new()];
+  for member in listed("members") {
+    match member.strip_suffix("/*") {
+      Some(folder) => {
+        let entries = fs::read_dir(root.join(folder))
+          .map_err(|source| Fault::Read { path: root.join(folder), source })?;
+        let mut found: Vec<String> = entries
+          .flatten()
+          .filter(|one| one.path().join("Cargo.toml").is_file())
+          .map(|one| format!("{folder}/{}", one.file_name().to_string_lossy()))
           .collect();
-        (name, home.to_owned(), uses)
+        found.sort();
+        homes.extend(found);
+      }
+      None => homes.push(member),
+    }
+  }
+  homes.retain(|home| !excluded.contains(home));
+  let mut packages = Vec::new();
+  for home in homes {
+    let data = if home.is_empty() { top.clone() } else { manifest(root, &home)? };
+    let Some(name) = crate::field(crate::field(&data, "package"), "name").as_str() else {
+      continue;
+    };
+    let mut tables = vec![&data];
+    if let Some(targets) = crate::field(&data, "target").as_object() {
+      tables.extend(targets.values());
+    }
+    let uses = tables
+      .iter()
+      .flat_map(|table| {
+        ["dependencies", "dev-dependencies", "build-dependencies"]
+          .map(|kind| crate::field(table, kind))
       })
-      .collect(),
-  )
+      .filter_map(serde_json::Value::as_object)
+      .flat_map(|deps| deps.iter())
+      .map(|(key, dep)| crate::field(dep, "package").as_str().unwrap_or(key).to_owned())
+      .collect();
+    packages.push((name.to_owned(), home, uses));
+  }
+  Ok(packages)
+}
+
+/// The manifest of the package in a folder from the root, as JSON.
+fn manifest(root: &Path, home: &str) -> Result<serde_json::Value, Fault> {
+  let path = root.join(home).join("Cargo.toml");
+  let text =
+    fs::read_to_string(&path).map_err(|source| Fault::Read { path: path.clone(), source })?;
+  toml::from_str(&text)
+    .map_err(|no| Fault::Cargo { args: format!("read {}", path.display()), stderr: no.to_string() })
 }
 
 /// Whether the files reach the bindings of TypeScript.

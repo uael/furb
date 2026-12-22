@@ -26,6 +26,21 @@ fn command(files: &[&str], lane: &str) -> String {
 }
 
 #[test]
+fn a_plan_of_a_file_of_rust_needs_no_cargo() {
+  // The tests of an archive run where no cargo and no rust stand, so the plan reads the manifests:
+  // a PATH that holds git alone finds no cargo, and a cargo of rustup would install its toolchain.
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let path = env::var_os("PATH").unwrap_or_default();
+  let git = env::split_paths(&path)
+    .find(|one| one.join("git").is_file() || one.join("git.exe").is_file())
+    .expect("a git in the PATH");
+  let mut planned = xtask(&root, ["check", "--plan", "--files", "crates/window/src/model.rs"]);
+  let (code, out, err) = ended(planned.env("PATH", &git));
+  assert_eq!(code, Some(0), "{err}");
+  assert!(out.contains("-p furb-window"), "{out}");
+}
+
+#[test]
 fn a_line_of_prose_reaches_the_hooks_of_a_commit_alone() {
   assert_eq!(plan(&["docs/develop.md"]), ["form"]);
 }
