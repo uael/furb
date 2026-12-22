@@ -205,18 +205,49 @@ fn a_check_builds_the_crates_with_no_optimization_and_a_tree_builds_them_as_a_re
   }
 }
 
+/// A workspace of one crate, whose change reaches the lanes of the crates, with the folder of the
+/// programs that stand in for those of the machine.
+#[cfg(unix)]
+const CRATE: [(&str, &str); 5] = [
+  ("crates/xtask/budgets.toml", "[local]\n"),
+  ("Cargo.toml", "[workspace]\nmembers = [\"crates/[a-z]*\"]\n"),
+  ("crates/one/Cargo.toml", "[package]\nname = \"one\"\n"),
+  ("crates/one/src/lib.rs", ""),
+  ("shim/kept", ""),
+];
+
+#[cfg(unix)]
+#[test]
+fn each_test_program_starts_while_the_build_goes_on_and_no_other_program_of_the_build_starts() {
+  let yard = Yard::new(format!("xtask-check-scan-{}", process::id()));
+  held(&yard, &CRATE);
+  // Each program tells the words of its start in a file beside it, which stands whole at once.
+  let told = "#!/bin/sh\necho \"$*\" > \"$0.new\" && mv \"$0.new\" \"$0.told\"\n";
+  for name in ["suite", "example"] {
+    yard::program(&yard.join(name), told);
+  }
+  // This cargo ends two programs, then builds on until the first start of the tests, or fails.
+  let cargo = r#"#!/bin/sh
+built() { printf '{"profile":{"test":%s},"executable":"%s"}\n' "$2" "$PWD/$1"; }
+built example false
+built suite true
+for _ in $(seq 200); do [ -e suite.told ] && break; sleep 0.05; done
+cat suite.told
+"#;
+  yard::program(&yard.join("shim/cargo"), cargo);
+  let mut task = xtask(&yard, ["check", "--lane", "rust", "--files", "crates/one/src/lib.rs"]);
+  let (code, out, err) = ended(task.env("PATH", shimmed(&yard)).env_remove("CARGO_TARGET_DIR"));
+  assert_eq!(code, Some(0), "{out}{err}");
+  let log = fs::read_to_string(yard.join("target/check/rust.log")).unwrap_or_default();
+  assert_eq!(log, "--list --format terse\n", "the log holds each line but the messages of cargo");
+  assert!(!yard.join("example.told").exists(), "an example is no test program");
+}
+
 #[cfg(unix)]
 #[test]
 fn the_build_of_the_tests_takes_each_core_in_a_shell_that_gives_each_other_build_fewer_jobs() {
   let yard = Yard::new(format!("xtask-check-jobs-{}", process::id()));
-  let files = [
-    ("crates/xtask/budgets.toml", "[local]\n"),
-    ("Cargo.toml", "[workspace]\nmembers = [\"crates/[a-z]*\"]\n"),
-    ("crates/one/Cargo.toml", "[package]\nname = \"one\"\n"),
-    ("crates/one/src/lib.rs", ""),
-    ("shim/kept", ""),
-  ];
-  held(&yard, &files);
+  held(&yard, &CRATE);
   yard::program(&yard.join("shim/cargo"), "#!/bin/sh\necho \"$1 $CARGO_BUILD_JOBS\"\n");
   let words = ["check", "--lane", "lint", "--lane", "rust", "--files", "crates/one/src/lib.rs"];
   let mut task = xtask(&yard, words);

@@ -9,16 +9,18 @@
 
 use std::{
   collections::BTreeSet,
-  env, fs, io,
+  env, fs,
+  io::{self, BufRead as _, BufReader, Write as _},
   num::NonZero,
   path::{Path, PathBuf},
-  process::{self, Command as Process, ExitCode, Stdio},
+  process::{self, Child, ChildStdout, Command as Process, ExitCode, ExitStatus, Stdio},
   thread,
   time::Instant,
 };
 
 use clap::ValueEnum;
 use fancy_regex::Regex;
+use serde::Deserialize;
 use sha2::{Digest as _, Sha256};
 
 use crate::{Fault, budget, git, room};
@@ -325,7 +327,9 @@ impl Lane {
           command.env("TMPDIR", "/tmp");
         }
       }
-      passed = command.status().map_err(failed)?.success();
+      let ended =
+        if self.name == Name::Rust { tested(&mut command, &file) } else { command.status() };
+      passed = ended.map_err(failed)?.success();
       if !passed {
         break;
       }
@@ -360,6 +364,51 @@ fn cache(root: &Path) -> PathBuf {
   let short = hash.iter().take(4).fold(0_u32, |head, byte| head << 8 | u32::from(*byte));
   let folder = if cfg!(windows) { env::temp_dir() } else { PathBuf::from("/tmp") };
   folder.join(format!("furb-cache-{short:08x}"))
+}
+
+/// Runs the tests of the crates, and starts each test program once as soon as cargo ends it, to
+/// list its tests: macOS scans a program of 100 MB for about 1 s at its first start, one program at
+/// a time, and the runner starts none before the last is built, so it would wait for each scan.
+fn tested(command: &mut Process, log: &fs::File) -> io::Result<ExitStatus> {
+  let words = ["--cargo-message-format", "json-render-diagnostics"];
+  let mut runner = command.args(words).stdout(Stdio::piped()).spawn()?;
+  let listed = runner.stdout.take().map(|out| started(out, log)).transpose();
+  let ended = runner.wait()?;
+  for mut program in listed?.into_iter().flatten() {
+    program.wait()?;
+  }
+  Ok(ended)
+}
+
+/// Starts each test program that a message of cargo names, to list its tests, and writes each line
+/// that is no message to the log.
+fn started(out: ChildStdout, mut log: &fs::File) -> io::Result<Vec<Child>> {
+  /// A message of cargo, which names a program where cargo built one.
+  #[derive(Deserialize)]
+  struct Message {
+    executable: Option<PathBuf>,
+    profile: Option<Profile>,
+  }
+  /// Whether the program runs the tests of its target: a start of any other runs the target itself.
+  #[derive(Deserialize)]
+  struct Profile {
+    test: bool,
+  }
+  let mut listed = Vec::new();
+  for line in BufReader::new(out).lines() {
+    let line = line?;
+    match serde_json::from_str::<Message>(&line) {
+      Ok(Message { executable: Some(program), profile: Some(Profile { test: true }) }) => {
+        let mut program = Process::new(program);
+        program.args(["--list", "--format", "terse"]).stdout(Stdio::null()).stderr(Stdio::null());
+        // The runner starts it again with these words, and names a program that does not start.
+        listed.extend(program.spawn());
+      }
+      Ok(_) => {}
+      Err(_) => writeln!(log, "{line}")?,
+    }
+  }
+  Ok(listed)
 }
 
 /// The scratch directories of the records in a cache of furb.

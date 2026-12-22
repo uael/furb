@@ -122,10 +122,10 @@ Faults that come back on this machine:
 - `gh run view --log-failed` refuses while the run runs: take a job id from `gh run view <run> --json jobs`, then
   `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`.
 - macOS scans each new program at its first start, one program at a time, about a second for each 100 MB. The lane
-  `rust` makes about 18 programs of that size, so its tests start 14 to 22 s after its build ends, and each other lane
-  that starts a new program waits in the same queue. To turn the scan off for the programs that a terminal starts, turn
-  that terminal on in System Settings, Privacy & Security, Developer Tools, then start it again, as [nextest
-  says](https://nexte.st/docs/installation/macos/).
+  `rust` makes about 18 programs of that size: it starts each test program to list its tests as soon as cargo ends it,
+  so most of the scans pass while the others build, and each other lane that starts a new program waits in the same
+  queue. To turn the scan off for the programs that a terminal starts, turn that terminal on in System Settings, Privacy
+  & Security, Developer Tools, then start it again, as [nextest says](https://nexte.st/docs/installation/macos/).
 - macOS has no `timeout` and no `flock`, and its `sed` needs `sed -i ''`.
 - Every worktree shares one git stash and one set of ref locks. Run no `git stash`: to check the old code, run
   `git diff > $TMPDIR/p.patch`, `git checkout -- <file>`, the check, then `git apply $TMPDIR/p.patch`. A `cannot lock
