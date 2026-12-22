@@ -40,21 +40,25 @@ own:
   state and the words for a time, a size and a count, stand in `crates/wire` (`furb-wire`), which a client links with
   no engine and no daemon.
 - `src/checkpoint.rs` holds the carry of a life across builds: an entry with each living chain, its turns, its module
-  and its open prompts, from which a life on another engine goes on, and which no record keeps; `gathered` and `seed`
-  of the checkpointer write and read its data. A record crosses where a fact made names texts that differ from those
-  before it, which only a crossing writes. An open by the record replays each segment on the texts of its fact made,
-  in a life that inspects, gathers the carry of its tip with the checkpointer that the next fact made names, and boots
-  the next engine on that carry and the next segment's entries, up to the last segment, which it replays word by word,
-  so it opens at the exact state of its tip. A life that keeps its record keeps the carry of its last crossing beside
-  it, `<record>.carry`, a cache as the image is: its key names each entry up to that crossing and what a replay takes
-  from the build besides the record's texts, not the texts the build runs, so each later open, of this or a later
-  build, boots on it while it agrees and replays those segments again when not, and each segment before the last
-  crossing replays on its old engine once. A life that crosses as `Engine::cross` keeps there the carry gathered at
-  its own tip, so the next open replays no segment. A tail that a build cannot replay with no drift is a defect,
-  tracked by #988: the record then opens read only, and nothing forks it into a new life. An entry holds the count of
-  the facts that waited for their ears as the life said it, by which a replay says each answer of the outside where
-  the life said it; texts of the major from before that count, which `src/engine/order.rs` lists by digest, replay
-  with a dispatch and a checkpointer that it gives them.
+  and its open prompts, from which a life on another engine goes on, and which no record keeps; `gathered` and `seed` of
+  the checkpointer write and read its data. A record crosses where a fact made names texts or a Monty that differ from
+  those before it, which only a crossing writes. The name of a Monty is the revision that `Cargo.toml` pins. An open by
+  the record replays each segment on the texts of its fact made, in a life that inspects, gathers the carry of its tip
+  with the checkpointer that the next fact made names, and boots the next engine on that carry and the next segment's
+  entries, up to the last segment, which it replays word by word, so it opens at the exact state of its tip. A life that
+  keeps its record keeps the carry of its last crossing beside it, `<record>.carry`, a cache as the image is: its key
+  names each entry up to that crossing and what a replay takes from the build besides the record's texts, not the texts
+  the build runs, so each later open, of this or a later build, boots on it while it agrees and replays those segments
+  again when not, and each segment before the last crossing replays on its old engine once. A life that crosses as
+  `Engine::cross` keeps there the carry gathered at its own tip, so the next open replays no segment. A Monty can end a
+  word otherwise than the one before it, so a life crosses to a new Monty on the old one: at a handover the daemon that
+  runs asks `Engine::leave` of each life, which goes on with its own texts and the name of the new Monty. Past such a
+  crossing no replay stands in for the carry, so it lands whole before the record names the crossing, and a build whose
+  replay takes other texts reads it too. A tail that a build cannot replay with no drift is a defect, tracked by #988:
+  the record then opens read only, and nothing forks it into a new life. An entry holds the count of the facts that
+  waited for their ears as the life said it, by which a replay says each answer of the outside where the life said it;
+  texts of the major from before that count, which `src/engine/order.rs` lists by digest, replay with a dispatch and a
+  checkpointer that it gives them.
 - `src/image.rs` holds the image of a life, `<record>.image` beside its record: the session that monty dumps between
   two runs, the host half from `src/engine/image.rs` with what each ear gives a fresh ear of its make (`Ear::image`,
   `Ear::imaged`), and the part of the life's host, which it gives and takes back before the life loads the image. It
@@ -111,7 +115,8 @@ own:
   of facts that no image holds writes its image and goes on, so an open after a crash feeds only what follows. At its
   end the thread writes the image with what the life keeps of the events it told, so the next life reads no fact of the
   record and its first screen is the last screen before. A handover asks each life for its image first, so a life ends
-  with no other when it said few facts after it. The acts in the image hold each long text once. A life with no image
+  with no other when it said few facts after it. A handover to a build of another Monty, which reads no such image, asks
+  each life to cross to that Monty in its place. The acts in the image hold each long text once. A life with no image
   tells its record's past first, then opens by the record. A fault that stops the sandbox ends the life, whose record
   keeps each fact up to it. The crate holds the one list of the host's ears that each life hears: the operator's
   console, and the ear that tells each fact as events, each act with the meaning that `furb::view` folds, which the

@@ -65,11 +65,12 @@ pub(crate) fn closed(engine: &mut Engine, word: &str) -> Object {
   executor::block_on(rung).unwrap()
 }
 
-/// The fact made of a build of an engine, with no version, the schema of the record and the release
+/// The fact made of a build of an engine, with the Monty, the schema of the record and the release
 /// of this build, as a line of the record holds it.
 pub(crate) fn made_of(engine: &str) -> String {
   format!(
-    "[\"made\",\"chain1\",\"store\",\"{engine}\",null,\"{}\",\"{}\"]",
+    "[\"made\",\"chain1\",\"store\",\"{engine}\",\"{}\",\"{}\",\"{}\"]",
+    world::MONTY,
     world::RECORD_SCHEMA,
     env!("CARGO_PKG_VERSION")
   )

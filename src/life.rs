@@ -422,6 +422,7 @@ impl Opening {
       _ => None,
     };
     let (image, last, carry) = self.tip(told, taken, lease.as_ref())?;
+    (told.0)(Stage::Models, 0, 0);
     // The models of a life read the engine that the life runs: the one that its image holds, or
     // the one that the last segment of its record holds; and each chain that read another engine
     // first reads that one, as the image or the carry says.
@@ -573,10 +574,10 @@ impl Opening {
 
   /// The image of the record when one agrees with it, else the entries of the record, which the
   /// open reads in the stage find, with the carry that its last engine boots on. A life that keeps
-  /// its record and runs another engine, Kernel or checkpointer than this build crosses first,
-  /// under the lease that it holds, as [`checkpoint::moved`] says, and then opens by its record,
-  /// but for a life that is [`Taken::Open`]: it opens on those texts, by its image or by its
-  /// record, and its host moves it to this build after, by [`Engine::crossing`]. A record of a
+  /// its record and runs another engine, Kernel, checkpointer or Monty than this build crosses
+  /// first, under the lease that it holds, as [`checkpoint::moved`] says, and then opens by its
+  /// record, but for a life that is [`Taken::Open`]: it opens on those texts, by its image or by
+  /// its record, and its host moves it to this build after, by [`Engine::crossing`]. A record of a
   /// schema that this build does not open, as one from before the stable cut, is refused, by its
   /// image too.
   fn tip(&self, told: &Progress, taken: Taken, lease: Option<&world::Lease>) -> Result<Tip, Fault> {
@@ -594,11 +595,10 @@ impl Opening {
     if let Some(image) = &image {
       world::readable(slice::from_ref(&image.half.made))?;
     }
-    let texts = Self::texts(image.as_ref(), last.as_ref())?;
+    let ours = world::ours(Self::runs(image.as_ref(), last.as_ref()))?;
     // Only a life that keeps its record holds its lease, so only such a life crosses.
     let crossing = lease.filter(|_| matches!(taken, Taken::Parts | Taken::Boot));
-    let build = Self::texts(None, None)?;
-    let Some(lease) = crossing.filter(|_| texts != build) else {
+    let (false, Some(lease)) = (ours, crossing) else {
       let carry = last.as_ref().map(|last| self.carried(last, None, taken)).transpose()?.flatten();
       return Ok((image, last, carry));
     };
@@ -638,10 +638,16 @@ impl Opening {
     image: Option<&Image>,
     last: Option<&world::Last>,
   ) -> Result<(String, String, String), Fault> {
+    world::texts(Self::runs(image, last))
+  }
+
+  /// The entries whose last fact made names what a life runs: the one of its image, or those of
+  /// the last segment of its record, or none for a life of this build.
+  fn runs<'a>(image: Option<&'a Image>, last: Option<&'a world::Last>) -> &'a [Object] {
     match (image, last) {
-      (Some(image), _) => world::texts(slice::from_ref(&image.half.made)),
-      (None, Some(last)) => world::texts(&last.entries),
-      (None, None) => world::texts(&[]),
+      (Some(image), _) => slice::from_ref(&image.half.made),
+      (None, Some(last)) => &last.entries,
+      (None, None) => &[],
     }
   }
 

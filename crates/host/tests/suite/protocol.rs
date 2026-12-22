@@ -102,7 +102,7 @@ fn verbs() -> Vec<Verb> {
     Verb::Wake { life: life(), act: id() },
     Verb::Cancel { life: life(), act: id(), why: None },
     Verb::Run { life: life(), word: "1 + 1".to_owned(), on: on() },
-    Verb::Handover,
+    Verb::Handover { monty: Some("5c274506".to_owned()) },
   ]
   .into_iter()
   .chain(acts())
@@ -580,6 +580,7 @@ const SCHEMAS: [&str; PROTOCOL as usize] = [
   "eab31b19f0214344bc9a55761eb3e614bf2300f6fc35366fc8a4fd546ccb157f",
   "047755c1b1b872a3a7d4d5e50a2bf32583b913d60c7b10e87baff1d91468007e",
   "eddcb2a8eb6016344cc0e7d38785d74dc671dae2f438411c28207d0fa61ba250",
+  "deecb0aff8a6d7700cdf65f21e2afaa31a1827d7de5660f17d1115f26660a5de",
 ];
 
 /// A schema with no word that never crosses the wire: each `description` and `title` of a schema,

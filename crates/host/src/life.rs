@@ -209,6 +209,12 @@ pub enum Command {
   /// while it goes on: the reply comes once the write ended. An end soon after it writes no other
   /// image, so a handover asks it first. A life that keeps no record writes none and replies.
   Keep,
+  /// The move of the life to the Monty of the next build, by its name, as [`Engine::leave`] says,
+  /// once its record holds each fact that it said: a handover to a build of another Monty asks it
+  /// in place of the image, which that build cannot read. The reply comes once the life moved, or
+  /// once it cannot, which a notice says, and it then goes on. A life that moved says no fact more:
+  /// it answers the views of its windows until its end, and each other command waits for that end.
+  Leave { monty: String },
   /// The end of the life, which replies and then ends the life. A life whose record does not hold
   /// each fact that it said yet, as on a full disk, keeps the end, tells why in a notice, and ends
   /// once the record holds them: the reply comes then.
@@ -1361,7 +1367,7 @@ async fn lives(
   }
   let crosses = record.is_some() && engine.crosses();
   let (mut engine, held) = if crosses {
-    match moved(engine, again, lease, life, told, journal, &progress, received).await {
+    match moved(engine, again.clone(), lease, life, told, journal, &progress, received).await {
       Ok(moved) => moved,
       Err(fault) => return End { fault: Some(fault.to_string()), asked: Vec::new(), stood: true },
     }
@@ -1372,7 +1378,7 @@ async fn lives(
     return End { fault: Some(fault.to_string()), asked: Vec::new(), stood: true };
   }
   let inbox = Inbox { held: held.into(), received };
-  let (fault, asked) = driven(engine, life, inbox, record.as_deref()).await;
+  let (fault, asked) = driven(engine, life, inbox, &again).await;
   End { fault: fault.map(|one| one.to_string()), asked, stood: true }
 }
 
@@ -1534,18 +1540,20 @@ async fn driven(
   mut engine: Engine,
   life: &mut Life,
   mut inbox: Inbox<'_>,
-  record: Option<&str>,
+  opening: &Opening,
 ) -> (Option<Fault>, Vec<Replier>) {
-  let (mut gone, mut asked) = (false, Vec::new());
+  let record = if opening.keeps() { opening.record.as_deref() } else { None };
+  let mut asks = Asks { opening, ended: Vec::new(), leaves: None };
+  let mut gone = false;
   let mut imaging = Imaging::default();
   life.kept.streams.lined(engine.lines());
   // A life that opened on no image may owe one before anything wakes it.
   owed_image(&mut engine, life, record, &mut imaging);
   loop {
-    let ends = gone || !asked.is_empty();
+    let ends = gone || !asks.ended.is_empty();
     let owed = imaging.asked() || life.kept.watch.images(life.kept.said);
-    let waits =
-      (ends || life.kept.backlog.holds() || record.is_some() && owed) && engine.unkept() > 0;
+    let holds = ends || asks.leaves.is_some() || life.kept.backlog.holds();
+    let waits = (holds || record.is_some() && owed) && engine.unkept() > 0;
     let woke = tokio::select! {
       biased;
       Some(event) = life.heard.recv() => Woke::Told(event),
@@ -1560,25 +1568,15 @@ async fn driven(
       Woke::Imaged(Err(no)) => life.put(unimaged(&no)),
       Woke::Stopped(fault) => {
         drop(engine);
-        return (Some(fault), asked);
+        return (Some(fault), asks.ended);
       }
-      Woke::Said(None) if engine.unkept() > 0 => gone = true,
-      Woke::Said(None) => return (ended(engine, life, imaging).await, asked),
-      Woke::Said(Some(Message::Read(read))) => read.answered(Some(&mut engine), life).await,
+      Woke::Said(None) => gone = true,
       Woke::Said(Some(Message::Command(Command::Keep, reply))) => imaging.ask(reply, record),
-      Woke::Said(Some(Message::Command(Command::End, reply))) => {
-        asked.push(reply);
-        if engine.unkept() == 0 {
-          return (ended(engine, life, imaging).await, asked);
-        }
-        life.put(Event::Notice(backlog::unkept(engine.unkept())));
-      }
-      Woke::Said(Some(Message::Command(command, reply))) => {
-        let replied = commanded(&mut engine, life, command);
-        reply.send(replied.await).ok();
+      Woke::Said(Some(message)) => {
+        said(message, &mut engine, life, &mut asks).await;
         if let Some(fault) = engine.stopped().cloned() {
           drop(engine);
-          return (Some(fault), asked);
+          return (Some(fault), asks.ended);
         }
       }
     }
@@ -1587,13 +1585,101 @@ async fn driven(
     weighed(&mut engine, life, record);
     if let Some(fault) = engine.stopped().cloned() {
       drop(engine);
-      return (Some(fault), asked);
+      return (Some(fault), asks.ended);
     }
-    if (gone || !asked.is_empty()) && engine.unkept() == 0 {
-      return (ended(engine, life, imaging).await, asked);
+    if (gone || !asks.ended.is_empty()) && engine.unkept() == 0 {
+      return (ended(engine, life, imaging).await, asks.ended);
+    }
+    if engine.unkept() == 0
+      && let Some(leaves) = asks.leaves.take()
+      && let Some(clients) = left(&mut engine, life, &mut inbox, leaves).await
+    {
+      return (None, clients);
     }
     owed_image(&mut engine, life, record, &mut imaging);
   }
+}
+
+/// What the clients of a life asked that waits until the record holds each fact: how the life
+/// opened, the clients that ended it, and its move to another Monty.
+struct Asks<'a> {
+  opening: &'a Opening,
+  ended: Vec<Replier>,
+  leaves: Option<Leaves<'a>>,
+}
+
+/// One message of a client that the life hears as it goes: a read of its log, a command, or an ask
+/// that waits.
+async fn said(message: Message, engine: &mut Engine, life: &mut Life, asks: &mut Asks<'_>) {
+  match message {
+    Message::Read(read) => read.answered(Some(engine), life).await,
+    Message::Command(Command::End, reply) => {
+      asks.ended.push(reply);
+      if engine.unkept() > 0 {
+        life.put(Event::Notice(backlog::unkept(engine.unkept())));
+      }
+    }
+    Message::Command(Command::Leave { monty }, reply) => {
+      asks.leaves = Some(Leaves { opening: asks.opening, monty, reply });
+    }
+    Message::Command(command, reply) => {
+      let replied = commanded(engine, life, command);
+      reply.send(replied.await).ok();
+    }
+  }
+}
+
+/// The ask of a life to move to the Monty of the next build: how the life opened, the name of that
+/// Monty, and the peer that hears once it moved.
+struct Leaves<'a> {
+  opening: &'a Opening,
+  monty: String,
+  reply: Replier,
+}
+
+/// The life moved to another Monty, as [`Command::Leave`] says, then held for its windows until its
+/// end: each client that ended it, or nothing when it cannot move and goes on. The gather of the
+/// carry holds the thread, so each view asked before it is answered first, and the stage `cross`
+/// tells each window what it waits for. No image is written: the record goes past each of them.
+async fn left(
+  engine: &mut Engine,
+  life: &mut Life,
+  inbox: &mut Inbox<'_>,
+  Leaves { opening, monty, reply }: Leaves<'_>,
+) -> Option<Vec<Replier>> {
+  life.told(None);
+  life.opens.born();
+  let progress = life.opens.progress();
+  (progress.0)(Stage::Cross, 0, 0);
+  let mut held = Vec::new();
+  let mut leaving = pin!(engine.leave(opening, &monty));
+  let moved = loop {
+    tokio::select! {
+      biased;
+      Some(message) = inbox.next() => crossing(message, life, &mut held),
+      moved = &mut leaving => break moved,
+    }
+  };
+  inbox.held.extend(held);
+  if let Err(no) = &moved {
+    life.put(Event::Notice(format!(
+      "The life does not cross to the Monty of the next build, which opens it by its record: {no}"
+    )));
+    (progress.0)(Stage::Log, 0, 0);
+  }
+  reply.send(Ok(Reply::Done)).ok();
+  moved.ok()?;
+  let mut waiting = Vec::new();
+  while let Some(message) = inbox.next().await {
+    match message {
+      Message::Command(Command::End, ended) => return Some(vec![ended]),
+      Message::Command(Command::Keep | Command::Leave { .. }, again) => {
+        again.send(Ok(Reply::Done)).ok();
+      }
+      other => crossing(other, life, &mut waiting),
+    }
+  }
+  Some(Vec::new())
 }
 
 /// The engine of a life dropped at the end of the life, as [`rebirth::ended`] says, with what the
@@ -1940,7 +2026,7 @@ fn answered_by(engine: &mut Engine, command: Command) -> Result<Reply, LifeError
     control @ (Command::Pause { .. } | Command::Wake { .. } | Command::Cancel { .. }) => {
       controlled(engine, control)?
     }
-    Command::Keep | Command::End => Reply::Done,
+    Command::Keep | Command::Leave { .. } | Command::End => Reply::Done,
     query => queried(engine, query, &root)?,
   })
 }

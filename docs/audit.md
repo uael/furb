@@ -42,13 +42,15 @@ ran, from those answers alone.
 ## Run it
 
 The record names the build that made it in its fact `made`: the engine, as a digest of `src/furb/engine.py` and
-`src/furb/kernel.py`, the schema of the record, the release of furb that made it, as `0.4.2`, and the texts of that
-engine and of its Kernel. A build replays each segment of the record on the texts that its fact `made` holds. A build
-refuses before any replay only a record of another major of the schema, and the audit says so. A record of a build
-before the texts holds no texts. It replays on the engine of the build that audits it, and the replay stops at the
-first act that does not agree with the record. So install the release that the fact `made` names, in a clean virtual
-environment. A record from a build before the release was in the fact names no release: then install the latest
-release first, and an older one when the replay stops:
+`src/furb/kernel.py`, the schema of the record, the release of furb that made it, as `0.4.2`, the texts of that engine
+and of its Kernel, and the Monty that ran them, as the revision that `Cargo.toml` of furb pins. An audit replays each
+segment on the Monty of the build that audits it, so a word that another Monty ran can end otherwise there: audit such a
+segment with the build of the Monty that the fact names. A build replays each segment of the record on the texts that
+its fact `made` holds. A build refuses before any replay only a record of another major of the schema, and the audit
+says so. A record of a build before the texts holds no texts. It replays on the engine of the build that audits it, and
+the replay stops at the first act that does not agree with the record. So install the release that the fact `made`
+names, in a clean virtual environment. A record from a build before the release was in the fact names no release: then
+install the latest release first, and an older one when the replay stops:
 
 ```sh
 python3.14 -m venv clean

@@ -85,7 +85,7 @@ pub(crate) fn record(daemon: &Daemon, at: usize) -> PathBuf {
 fn read_whole(app: &TestApp) {
   let whole = || {
     let text = app.text();
-    text.contains("Opening · reads the record") && !text.contains('%')
+    text.contains("Opening · asks for the models") && !text.contains('%')
   };
   assert!(app.wait_until(PATIENCE, whole), "{}", app.text());
 }
@@ -246,7 +246,7 @@ fn the_head_names_the_stage_of_an_open_and_counts_its_seconds_then_shows_each_st
   card(&app, title);
   shows(&app, &format!("┃ {title}"));
   app.advance(Duration::from_millis(400));
-  shows(&app, "Opening · reads the record");
+  shows(&app, "Opening · asks for the models");
   app.advance(Duration::from_millis(600));
   shows(&app, "1.0 s");
   // The record is read whole, and the open waits for the catalog: the card says that it opens,
@@ -256,14 +256,19 @@ fn the_head_names_the_stage_of_an_open_and_counts_its_seconds_then_shows_each_st
   screen("open-bar", &app);
   app.advance(Duration::from_secs(4));
   let frame = shows(&app, "5.0 s");
-  // The row of the open, then the row of its one stage, which counts the bytes of the record. The
-  // record holds the paths of the folder of the test, so its size differs on each system, and the
-  // rows stand here in place of a capture.
+  // The row of the open, then the row of each stage: the read, which counts the bytes of the
+  // record, and the wait for the catalog. The record holds the paths of the folder of the test, so
+  // its size differs on each system, and the rows stand here in place of a capture. The machine
+  // tells the second stage before or after the clock of the test moves, so no time of it stands
+  // here.
   let bytes = fs::metadata(record(&daemon, 0)).unwrap().len();
-  let rows: Vec<String> = left(&app)[1..3].iter().map(|row| row.trim_end().to_owned()).collect();
-  let size = format!("{} KB", (bytes + 500) / 1000);
-  let stage = format!("    ⠹ reads the record{size:>27}     5.0 s");
-  assert_eq!(rows, [format!("  Opening · reads the record{:>31}", "5.0 s"), stage], "{frame}");
+  let rows: Vec<String> = left(&app)[1..4].iter().map(|row| row.trim_end().to_owned()).collect();
+  let read = format!("    ✓ reads the record{:>27}", format!("{} KB", (bytes + 500) / 1000));
+  assert_eq!(rows[0], format!("  Opening · asks for the models{:>28}", "5.0 s"), "{frame}");
+  assert!(
+    rows[1].starts_with(&read) && rows[2].starts_with("    ⠹ asks for the models"),
+    "{frame}"
+  );
   // Past its bound of 15 seconds, the row of the open takes the color of attention.
   app.advance(Duration::from_secs(11));
   let frame = shows(&app, "16 s, over 15 s");
@@ -275,6 +280,28 @@ fn the_head_names_the_stage_of_an_open_and_counts_its_seconds_then_shows_each_st
   File::create(&go).unwrap();
   let frame = shows(&app, "Two stages hold most");
   assert!(!frame.contains("Opening"), "{frame}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_first_message_says_how_far_the_open_of_its_session_stands_until_its_model_works() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  daemon.project("furb");
+  let go = daemon.holding();
+  daemon.served();
+  open(&app, vec![daemon.machine("mac")], homed(&daemon));
+  shows(&app, "Ask for a change");
+  app.paste(&message("where does the time go"));
+  app.press("enter");
+  // The row of hints says at once what the message waits for, then for how long.
+  shows(&app, " Opening · asks for the models");
+  app.advance(Duration::from_secs(3));
+  shows(&app, " Opening 3 s · asks for the models");
+  screen("open-message", &app);
+  File::create(&go).unwrap();
+  let frame = shows(&app, "A reply opens this thread again");
+  assert!(frame.contains("Two stages hold most"), "{frame}");
 }
 
 #[cfg(unix)]

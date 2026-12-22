@@ -30,11 +30,17 @@
 //! not the texts that the build runs, so a new build replays no segment before that crossing. A
 //! reader takes none that does not agree, and the open then replays those segments again, to the
 //! same carry.
+//!
+//! A word can end otherwise on another Monty, so no build replays the segments of another Monty to
+//! the state that they reached. A life that a build of another Monty takes crosses to it first, as
+//! [`Engine::leave`] says, on the Monty that ran it. The carry of that crossing stands beside the
+//! record before the record names the crossing, and a later build takes it whatever a replay takes
+//! from that build, since no replay gives it again.
 
 use std::{
   fs::{self, File},
   io::{BufReader, BufWriter, Write},
-  path::Path,
+  path::{Path, PathBuf},
   slice,
 };
 
@@ -206,24 +212,69 @@ impl Engine {
     carried(self, &world::running(&[])).map(Crossing)
   }
 
-  /// Whether the life runs the texts of another engine, Kernel or checkpointer than this build, as
-  /// a life that opened on the image of another build does until it crosses.
+  /// The move of a life at its tip to the Monty of another build, which takes the life after it,
+  /// with the texts that the life runs. A later Monty can end a word otherwise, and it reads no
+  /// image of this one, so its replay of the record drifts: the next open boots on the carry that
+  /// this life gathers on its own Monty, and replays no word. The life ends with it. The next
+  /// build then moves the life to its own texts, as [`Engine::crossing`] says.
+  /// It refuses what [`Engine::crossing`] refuses, and leaves the record as it was. The carry lands
+  /// before the record names the crossing, beside the carry of the crossing before it, so a
+  /// process that ends between the two leaves a record that opens on one of them.
+  pub async fn leave(&mut self, opening: &Opening, monty: &str) -> Result<(), Fault> {
+    let path = match &opening.record {
+      Some(path) if self.records() && self.unkept() == 0 => PathBuf::from(path),
+      _ => {
+        return Err(Fault::refused("a life whose record does not keep each entry does not cross"));
+      }
+    };
+    let made = world::remade(self.running(), monty);
+    let carry = carried(self, &made)?;
+    let [kept, next] = CARRIES.map(|end| world::beside(&path, end));
+    let (to, last, proof) = (next.clone(), made.clone(), opening.clone());
+    // The proof takes the carry, so the carry lands first.
+    blocking(move || {
+      left(&path, &to, &last, &carry)?;
+      proof.proved(carry, &last).inspect_err(|_| drop(fs::remove_file(&to)))
+    })
+    .await??;
+    if let Err(no) = self.moves(made) {
+      fs::remove_file(&next).ok();
+      return Err(no);
+    }
+    // A carry that keeps its first name is read there, as [`kept`] says.
+    fs::rename(&next, &kept).ok();
+    Ok(())
+  }
+
+  /// The fact made of a crossing said to the store of the life, which must keep it.
+  fn moves(&mut self, made: Object) -> Result<(), Fault> {
+    // A keep is no fact of the life, so it waits in the log: the feed of no entry hands it on.
+    self.word("say('keep', '', __made), feed(())", vec![("__made", made)])?;
+    if self.unkept() != 0 {
+      return Err(Fault::refused("a life whose record did not keep each entry does not cross"));
+    }
+    Ok(())
+  }
+
+  /// Whether the life runs the texts of another engine, Kernel or checkpointer than this build, or
+  /// its record names another Monty, as a life that opened on the image or on the carry of another
+  /// build does until it crosses.
   pub fn crosses(&self) -> bool {
-    world::texts(slice::from_ref(self.running())).ok() != world::texts(&[]).ok()
+    !world::ours(slice::from_ref(self.running())).unwrap_or_default()
   }
 }
 
-/// Where a record crosses: each fact made whose engine differs from the one of the fact made before
-/// it. The entries before the first such place replay on the texts of the first fact made, and the
-/// entries from each such place on the texts that its fact names.
+/// Where a record crosses: each fact made whose engine or whose Monty differs from the one of the
+/// fact made before it. The entries before the first such place replay on the texts of the first
+/// fact made, and the entries from each such place on the texts that its fact names.
 pub(crate) fn crossings(record: &[Object]) -> Vec<usize> {
   let (mut at, mut was) = (Vec::new(), None);
   for (n, one) in record.iter().enumerate() {
-    let Some(engine) = world::made(slice::from_ref(one)) else { continue };
-    if was.as_ref().is_some_and(|was| *was != engine) {
+    let Some(runs) = world::Runs::of(one) else { continue };
+    if was.as_ref().is_some_and(|was| *was != runs) {
       at.push(n);
     }
-    was = Some(engine);
+    was = Some(runs);
   }
   at
 }
@@ -317,21 +368,23 @@ struct Kept<C> {
 }
 
 /// The carry kept beside the record at a path, with the place of its crossing, when its key agrees
-/// with the entries of the record that a read gave. A process that ended once the record took the
-/// fact made of a crossing can leave its carry under its second name, beside the carry of an
-/// earlier crossing, which agrees too: the later crossing counts.
+/// with the entries of the record that a read gave. A process that ended as its life left for
+/// another Monty can leave that carry under its first name, beside the carry of an earlier
+/// crossing, which agrees too: the later crossing counts.
 pub(crate) fn kept(path: &Path, record: &world::Last) -> Option<(usize, Object)> {
   let agree = CARRIES.into_iter().filter_map(|end| agreed(&world::beside(path, end), record));
   agree.max_by_key(|(at, _)| *at)
 }
 
 /// The carry of a file, when its key agrees with the record. It is parsed as its file streams, with
-/// no copy of its text: it can hold each turn of a long life.
+/// no copy of its text: it can hold each turn of a long life. What a replay takes from the build
+/// counts only while this build can replay each segment before the carry: past a crossing to
+/// another Monty no build can, so the carry stands.
 fn agreed(file: &Path, record: &world::Last) -> Option<(usize, Object)> {
   let file = BufReader::new(File::open(file).ok()?);
   let kept: Kept<Object> = serde_json::from_reader(file).ok()?;
   let agrees = kept.version == KEPT
-    && kept.replays == engine::replays()
+    && (kept.replays == engine::replays() || record.moved.is_some_and(|at| at <= kept.at))
     && record.digest(kept.at, None).is_some_and(|one| one == kept.entries);
   agrees.then_some((kept.at, kept.carry))
 }
@@ -352,6 +405,21 @@ fn landed(file: &Path, kept: &Kept<&Object>) -> Result<(), disk::Error> {
     serde_json::to_writer(&mut out, kept)?;
     out.flush()
   })
+}
+
+/// The carry of a life that leaves for another Monty, written to a file under the key of the
+/// crossing that its record names next: each entry that the record at a path holds, read one at a
+/// time, then the fact made of that crossing.
+fn left(path: &Path, to: &Path, made: &Object, carry: &Object) -> Result<(), Fault> {
+  let (mut hashed, mut at) = (world::Hashed::default(), 0);
+  world::each_before(path, usize::MAX, &mut |_, one| {
+    hashed.take(&one);
+    at += 1;
+  })?;
+  hashed.take(made);
+  let entries = hashed.digest().ok_or_else(|| Fault::refused("an entry has no JSON"))?;
+  let kept = Kept { version: KEPT, replays: engine::replays(), at, entries, carry };
+  landed(to, &kept).map_err(|no| Fault::refused(no.to_string()))
 }
 
 /// The highest number that each kind took in the entries that a life boots on, as a map. A later

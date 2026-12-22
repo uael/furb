@@ -14,6 +14,8 @@ use crate::{found::copied, yard};
 use std::{fs, path::Path};
 use std::{process, time::Duration};
 
+#[cfg(unix)]
+use furb::world;
 use furb_host::{
   protocol::{Answer, Frame, Hello, Kind, PROTOCOL, Request, Verb},
   transport::{Dialer, Local},
@@ -96,7 +98,8 @@ async fn older(local: Local) {
     let welcome = Frame::Reply { id: 0, answer: Answer::Done };
     lines.send(serde_json::to_string(&welcome).unwrap()).await.unwrap();
     let line = lines.next().await.unwrap().unwrap();
-    assert_eq!(serde_json::from_str::<Request>(&line).unwrap().verb, Verb::Handover);
+    let asked = serde_json::from_str::<Request>(&line).unwrap().verb;
+    assert_eq!(asked, Verb::Handover { monty: Some(world::MONTY.to_owned()) });
     drop(listener);
     let handed = Frame::Reply { id: 1, answer: Answer::Handed(Vec::new()) };
     lines.send(serde_json::to_string(&handed).unwrap()).await.unwrap();

@@ -1586,16 +1586,24 @@
         },
         {
           "type": "object",
+          "description": "The place of the daemon given to the daemon of a new build: each life written to its image\nand ended, and the lives with their pins in the answer, once the daemon stopped to\nlisten.",
           "properties": {
             "verb": {
               "type": "string",
               "const": "handover"
+            },
+            "monty": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The Monty of the new build, as a record names it: each life of a daemon on another one\nfirst crosses to it. None from a build that names none.",
+              "default": null
             }
           },
           "required": [
             "verb"
-          ],
-          "description": "The place of the daemon given to the daemon of a new build: each life written to its image\nand ended, and the lives with their pins in the answer, once the daemon stopped to\nlisten."
+          ]
         },
         {
           "type": "object",
@@ -7062,12 +7070,17 @@
         {
           "type": "string",
           "const": "find",
-          "description": "The record is read whole, for the build of its last life: the bytes passed, of the bytes of\nthe record. It is the first\nstage that the crate furb tells, at once, and the life then reads its settings and the catalog\nof its models in it. A life that opens from its image reads no entry, and tells each byte\npassed once the image agrees with the record."
+          "description": "The record is read whole, for the build of its last life: the bytes passed, of the bytes of\nthe record. It is the first stage that the crate furb tells, at once. A life that opens from\nits image reads no entry, and tells each byte passed once the image agrees with the record."
         },
         {
           "type": "string",
           "const": "cross",
           "description": "A life that ran another engine of the major is carried across to this build: the open\nreplays the record in lives that inspect it, and writes the fact made of this build at its\ntip. It counts nothing."
+        },
+        {
+          "type": "string",
+          "const": "models",
+          "description": "The life reads its settings and asks the catalog for its models, which waits for a provider\nthat no life asked before, as a command line that changed. It counts nothing."
         },
         {
           "type": "string",
@@ -7113,5 +7126,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 90
+  "x-protocol": 91
 }

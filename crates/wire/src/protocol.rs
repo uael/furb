@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 90;
+pub const PROTOCOL: u32 = 91;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -586,7 +586,12 @@ pub enum Verb {
   /// The place of the daemon given to the daemon of a new build: each life written to its image
   /// and ended, and the lives with their pins in the answer, once the daemon stopped to
   /// listen.
-  Handover,
+  Handover {
+    /// The Monty of the new build, as a record names it: each life of a daemon on another one
+    /// first crosses to it. None from a build that names none.
+    #[serde(default)]
+    monty: Option<String>,
+  },
   #[serde(rename = "view.mount")]
   ViewMount(Mount),
   #[serde(rename = "view.tree")]
@@ -677,7 +682,7 @@ impl Verb {
       | Self::Files { .. }
       | Self::Changes { .. }
       | Self::Cards
-      | Self::Handover
+      | Self::Handover { .. }
       | Self::ViewTree(_)
       | Self::ViewEvent(_)
       | Self::ViewEffect(_)

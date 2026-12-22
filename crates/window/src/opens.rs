@@ -50,6 +50,7 @@ fn said(stage: Stage) -> (&'static str, Unit) {
     Stage::Recall => ("reads what the record told", Unit::Thousandths),
     Stage::Find => ("reads the record", Unit::Bytes),
     Stage::Cross => ("moves the life to this build", Unit::Nothing),
+    Stage::Models => ("asks for the models", Unit::Nothing),
     Stage::Read => ("reads the record again", Unit::Bytes),
     Stage::Seed => ("loads the engine", Unit::Nothing),
     Stage::Boot => ("replays the record", Unit::Entries),

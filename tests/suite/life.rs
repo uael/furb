@@ -1697,7 +1697,7 @@ fn an_open_tells_each_stage_in_order_and_ends_with_each_entry_of_its_boot_counte
   let mut stages: Vec<Stage> = told.iter().map(|one| one.0).collect();
   stages.dedup();
   // The boot takes the entries that the stage find read, so no stage reads the record again.
-  assert_eq!(stages, [Stage::Find, Stage::Seed, Stage::Boot]);
+  assert_eq!(stages, [Stage::Find, Stage::Models, Stage::Seed, Stage::Boot]);
   let back = |pair: &[(Stage, u64, u64)]| {
     pair[0].0 == pair[1].0 && (pair[1].1 < pair[0].1 || pair[1].2 < pair[0].2)
   };
@@ -1875,6 +1875,31 @@ fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_no
   // before it.
   let mut later = open().expect("the open boots on the kept carry and replays nothing before it");
   assert_eq!(closed(&mut later.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
+}
+
+/// A life that leaves for another Monty at its tip opens there again with no replay of a word that
+/// drifts, also by a build whose replay takes something else, and when its process ended before the
+/// carry took its first name.
+#[test]
+fn a_life_that_left_for_another_monty_opens_at_its_tip_and_replays_no_word() {
+  let (at, reactor, mut shown) = shown_from_image("image-left");
+  let record = at.join("record.jsonl");
+  let fresh = || Opening { skills: Some(false), ..opening(&at, true) };
+  reactor.block_on(shown.leave(&fresh(), "another Monty")).expect("the life leaves at its tip");
+  drop(shown);
+  let carry = beside(&record, ".carry");
+  let mut held: Value = serde_json::from_slice(&fs::read(&carry).unwrap()).unwrap();
+  held["replays"] = Value::from("another build");
+  fs::write(beside(&record, ".carry.next"), held.to_string()).unwrap();
+  fs::remove_file(&carry).unwrap();
+  let mut later = fresh().boot::<String>([]).expect("the open boots on the carry of the leave").0;
+  assert!(!later.crosses(), "the life runs this build");
+  assert_eq!(closed(&mut later, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
+}
+
+/// The file that a record keeps beside it under a suffix.
+fn beside(record: &Path, suffix: &str) -> PathBuf {
+  PathBuf::from(format!("{}{suffix}", record.display()))
 }
 
 /// The line of an earlier engine whose root reads as over to a gather, which runs at the site of

@@ -167,7 +167,7 @@ fn woke(engine: &mut Engine) {
 fn crossed(record: &Path) {
   static ENGINES: AtomicUsize = AtomicUsize::new(0);
   let text = fs::read_to_string(record).unwrap();
-  let made = |engine: &str| format!("[\"made\",\"chain1\",\"store\",\"{engine}\",null");
+  let made = |engine: &str| format!("[\"made\",\"chain1\",\"store\",\"{engine}\",");
   let cut = text
     .rfind(&made(&world::engine()))
     .map_or(0, |at| text[..at].rfind('\n').map_or(0, |end| end + 1));

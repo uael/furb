@@ -17,15 +17,16 @@ pub enum Stage {
   /// The crate furb never tells this stage.
   Recall,
   /// The record is read whole, for the build of its last life: the bytes passed, of the bytes of
-  /// the record. It is the first
-  /// stage that the crate furb tells, at once, and the life then reads its settings and the catalog
-  /// of its models in it. A life that opens from its image reads no entry, and tells each byte
-  /// passed once the image agrees with the record.
+  /// the record. It is the first stage that the crate furb tells, at once. A life that opens from
+  /// its image reads no entry, and tells each byte passed once the image agrees with the record.
   Find,
   /// A life that ran another engine of the major is carried across to this build: the open
   /// replays the record in lives that inspect it, and writes the fact made of this build at its
   /// tip. It counts nothing.
   Cross,
+  /// The life reads its settings and asks the catalog for its models, which waits for a provider
+  /// that no life asked before, as a command line that changed. It counts nothing.
+  Models,
   /// The record is read again under its lease, when it changed after the stage find: the bytes
   /// passed, of the bytes of the record.
   Read,

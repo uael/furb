@@ -692,6 +692,11 @@ class Request62(TypedDict):
 
   id: int
   verb: Literal["handover"]
+  monty: NotRequired[str | None]
+  """
+    The Monty of the new build, as a record names it: each life of a daemon on another one
+    first crosses to it. None from a build that names none.
+    """
 
 
 class Request67(TypedDict):
@@ -2344,7 +2349,7 @@ class FollowUp(TypedDict):
   failed: NotRequired[str | None]
 
 
-type Stage = Literal["recall", "find", "cross", "read", "seed", "boot", "log"]
+type Stage = Literal["recall", "find", "cross", "models", "read", "seed", "boot", "log"]
 """
 A stage of the open of a life, in the order that an open passes them. An open skips a stage that
 it has no work for, and a stage never comes again in one open. Each stage counts its work in a
@@ -3680,4 +3685,4 @@ type Mount = Frame15
 type ViewEvent = Frame17
 type Dispose = Frame19
 
-PROTOCOL = 90
+PROTOCOL = 91

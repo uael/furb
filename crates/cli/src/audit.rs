@@ -169,8 +169,8 @@ struct Said {
   entries: usize,
   acts: usize,
   crossings: usize,
-  /// The engine that the last fact made names.
-  made: Option<String>,
+  /// The engine and the Monty that the last fact made names.
+  made: Option<(String, String)>,
   tip: Vec<Since>,
 }
 
@@ -195,8 +195,8 @@ impl Said {
     Ok(said)
   }
 
-  /// Takes the next fact of the record. A fact made whose engine differs from the one of the fact
-  /// made before it is a crossing, which lets go of each fact before it.
+  /// Takes the next fact of the record. A fact made whose engine or whose Monty differs from the
+  /// one of the fact made before it is a crossing, which lets go of each fact before it.
   fn take(&mut self, fact: &ObjectRef<'_>) {
     let (kind, about, maker) = (word(fact, 0), word(fact, 1), word(fact, 2));
     self.entries += 1;
@@ -204,7 +204,8 @@ impl Said {
     if kind == "made" {
       let engine = word(fact, 3);
       self.engine.get_or_insert_with(|| engine.clone());
-      if self.made.replace(engine.clone()).is_some_and(|was| was != engine) {
+      let made = (engine, word(fact, 4));
+      if self.made.replace(made.clone()).is_some_and(|was| was != made) {
         self.crossings += 1;
         self.tip.clear();
       }

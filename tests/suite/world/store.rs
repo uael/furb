@@ -177,10 +177,13 @@ macro_rules! conformance {
           r#"[["tell","rung2","chain1",["[[\"made\", in a text"]]]"#,
           r#"[["made","chain1","store","one"]]"#,
           r#"[["made","chain1","store","two"]]"#,
+          r#"[["made","chain1","store","two","a Monty"]]"#,
+          r#"[["made","chain1","store","two","a Monty"]]"#,
+          r#"[["made","chain1","store","two","another Monty"]]"#,
         ] {
           one.keep(parsed(entry).unwrap().as_ref()).unwrap();
         }
-        assert_eq!(crossings(&path).unwrap(), [4]);
+        assert_eq!(crossings(&path).unwrap(), [4, 5, 7]);
       }
 
       #[test]

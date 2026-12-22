@@ -13,7 +13,9 @@
 //! its lives and their pins, which the new one opens again. Each window then dials again and
 //! attaches, with no loss. The handover first waits until no life runs a command, while the daemon
 //! serves each peer, since the end of a life cuts its commands and no later life takes one again.
-//! Each life writes its image then, while it goes on, so its end takes no time for one.
+//! Each life writes its image then, while it goes on, so its end takes no time for one. A build of
+//! another Monty reads no such image and can end a word of the record otherwise, so each life
+//! crosses to that Monty in its place, on the one that ran it, and the new daemon replays no word.
 //! A program that asks the handover meanwhile takes the place of the one that asked before it,
 //! which hears that the daemon stops and ends, so the newest build alone takes the place.
 //! It then waits for each life to end, however long it takes: a life given up before its end would
@@ -253,7 +255,8 @@ async fn handover(
 ) -> Result<(Vec<Handed>, Asker), DaemonError> {
   let mut lines = Framed::new(stream, LinesCodec::new_with_max_length(BOUND));
   let hello = Verb::Hello(Hello { protocol, kind: Kind::Daemon, name: from, role: None });
-  for (id, verb) in [(0, hello), (1, Verb::Handover)] {
+  let asks = Verb::Handover { monty: Some(world::MONTY.to_owned()) };
+  for (id, verb) in [(0, hello), (1, asks)] {
     let request = serde_json::to_string(&Request { id, verb }).map_err(TransportError::from)?;
     lines.send(request).await.map_err(TransportError::from)?;
     loop {
@@ -609,6 +612,15 @@ enum Asked {
   Settled(u64),
 }
 
+/// A handover that waits: the peer that asks it, its reply, the round of its ask, which a wait of
+/// an earlier ask does not end, and the Monty of its build when it is not the one of this build.
+struct Settling {
+  asker: Outbox,
+  reply: Replied,
+  round: u64,
+  monty: Option<String>,
+}
+
 /// The handover as the listener takes it: the lives to give, the peer that asked them, and its
 /// reply.
 struct Leaving {
@@ -913,9 +925,8 @@ struct Lives {
   views: Views,
   /// Whether the daemon holds no life, which the listener reads to end the daemon.
   empty: watch::Sender<bool>,
-  /// The peer that asks the handover while it waits for the commands in flight, its reply, and the
-  /// round of its ask, which a wait of an earlier ask does not end.
-  settling: Option<(Outbox, Replied, u64)>,
+  /// The handover that a peer asked, while it waits for the commands in flight.
+  settling: Option<Settling>,
   /// How many handovers peers asked.
   rounds: u64,
   /// The cards that the daemon told to the peers that asked them.
@@ -1247,16 +1258,21 @@ impl Lives {
         // The program that asks last takes the place of the daemon: the one that asked before it,
         // a build older than its own, hears that the daemon stops, and ends. One handover waits,
         // for the commands in flight at the last ask.
-        Some(Asked::Verb { peer, verb, outbox, reply }) if *verb == Verb::Handover => {
+        Some(Asked::Verb { peer, verb, outbox, reply })
+          if matches!(*verb, Verb::Handover { .. }) =>
+        {
           self.rounds += 1;
-          if let Some((_, before, _)) = self.settling.replace((outbox, reply, self.rounds)) {
-            before.send(Err(ProtocolError::Stopped)).ok();
+          let named = if let Verb::Handover { monty } = *verb { monty } else { None };
+          let monty = named.filter(|one| one.as_str() != world::MONTY);
+          let asked = Settling { asker: outbox, reply, round: self.rounds, monty: monty.clone() };
+          if let Some(before) = self.settling.replace(asked) {
+            before.reply.send(Err(ProtocolError::Stopped)).ok();
           }
-          self.settle(peer.name.as_deref(), self.rounds);
+          self.settle(peer.name.as_deref(), self.rounds, monty);
         }
         Some(Asked::Settled(round)) => {
-          if let Some((asker, reply, _)) = self.settling.take_if(|one| one.2 == round) {
-            return self.handover(asker, reply);
+          if let Some(asked) = self.settling.take_if(|one| one.round == round) {
+            return self.handover(asked);
           }
         }
         Some(asked) => self.heard(asked),
@@ -1962,9 +1978,10 @@ impl Lives {
   /// that end and runs it again, and a busy life never holds the handover for ever. A program that
   /// a life asked, by the act upgrade, names that life, and the handover waits for no command of
   /// it, since that life made the build. Each life then writes its image while it goes on, so its
-  /// end writes none and no life of the record is silent for that write. The daemon serves each
-  /// peer meanwhile, and its log names each life that it waits for.
-  fn settle(&self, from: Option<&str>, round: u64) {
+  /// end writes none and no life of the record is silent for that write. For a build of another
+  /// Monty each life crosses to it in place of that image, as [`Command::Leave`] says. The daemon
+  /// serves each peer meanwhile, and its log names each life that it waits for.
+  fn settle(&self, from: Option<&str>, round: u64, monty: Option<String>) {
     let living = self.held.iter().filter(|(_, held)| matches!(held.stage, Stage::Living(_)));
     let lives: Vec<(String, LifeHandle, BTreeSet<Name>)> = living
       .map(|(life, held)| {
@@ -1986,12 +2003,16 @@ impl Lives {
       });
       future::join_all(settled).await;
       let records = lives.iter().map(|(record, ..)| record.as_str());
-      waits(log.as_ref(), "the image of each life", records);
-      // A life that ended, or whose thread stands still, writes none, and the handover then ends
+      let (what, last) = match monty {
+        Some(monty) => ("the crossing to another Monty of each life", Command::Leave { monty }),
+        None => ("the image of each life", Command::Keep),
+      };
+      waits(log.as_ref(), what, records);
+      // A life that ended, or whose thread stands still, does neither, and the handover then ends
       // it as it can.
       let kept = lives.iter().map(|(_, life, _)| async {
         tokio::select! {
-          _ = life.send(Command::Keep) => {}
+          _ = life.send(last.clone()) => {}
           () = life.still(still) => {}
         }
       });
@@ -2006,7 +2027,7 @@ impl Lives {
   /// its pins, given to the peer that asked once the listener stopped. A life that ends already
   /// ends here and goes to no one: the open that waited for it is refused, and the next open opens
   /// it from its record.
-  fn handover(self, asker: Outbox, reply: Replied) {
+  fn handover(self, Settling { asker, reply, monty, .. }: Settling) {
     let (mut handed, mut lives) = (Vec::new(), Vec::new());
     for (life, held) in self.held {
       match held.stage {
@@ -2021,8 +2042,8 @@ impl Lives {
       }
       lives.push((life, held.handle));
     }
-    let (log, still) = (self.settings.opening.log.clone(), self.settings.stall);
-    tokio::spawn(gave(lives, (log, still), self.leave, Leaving { handed, asker, reply }));
+    let ends = Ends { log: self.settings.opening.log.clone(), still: self.settings.stall, monty };
+    tokio::spawn(gave(lives, ends, self.leave, Leaving { handed, asker, reply }));
   }
 }
 
@@ -2274,18 +2295,34 @@ async fn due(opens: Option<&mut Heard>) {
   }
 }
 
+/// How the lives of a handover end: the log that says which ones it waits for, how long a thread
+/// may stand still, and the Monty of the next build when it is another one.
+struct Ends {
+  log: Option<Log>,
+  still: Duration,
+  monty: Option<String>,
+}
+
 /// The handover once each life ended, however long that takes, given to
 /// the listener, or refused when the listener is gone. The log says which lives it waits for.
 async fn gave(
   lives: Vec<(String, LifeHandle)>,
-  (log, still): (Option<Log>, Duration),
+  Ends { log, still, monty }: Ends,
   leave: oneshot::Sender<Leaving>,
   mut leaving: Leaving,
 ) {
   waits(log.as_ref(), "each life to end", lives.iter().map(|(record, _)| record.as_str()));
   let ended = lives.iter().map(|(record, life)| async {
+    let ends = async {
+      // A life that opened since the others crossed crosses now, and one that crossed replies at
+      // once.
+      if let Some(monty) = monty.clone() {
+        life.send(Command::Leave { monty }).await.ok();
+      }
+      end(life).await;
+    };
     tokio::select! {
-      () = end(life) => None,
+      () = ends => None,
       () = life.still(still) => Some(record.clone()),
     }
   });

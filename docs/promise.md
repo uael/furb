@@ -25,7 +25,9 @@ is fixed at its root (R3). A life that keeps its record and ran another engine, 
 major first reaches the exact state of its tip on them, by its record, then crosses: it writes the fact made of the
 build that opens it, and goes on with that build. A later open replays each segment of the record on the texts that
 its fact made holds, and carries the state of its tip to the next segment in memory, where nothing keeps it. Each
-chain keeps as its system prompt the engine
+segment also names the Monty that ran it, the interpreter of the words, which can end a word otherwise than another
+one. A handover to a build of another Monty makes each life cross on the Monty that ran it, so the build that takes it
+replays no word of it. Each chain keeps as its system prompt the engine
 that it read first, and its turns end with one paragraph that holds the lines of the engine that differ, so a chain
 only grows.
 

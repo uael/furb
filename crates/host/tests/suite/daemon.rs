@@ -20,7 +20,7 @@ use std::{
   collections::VecDeque,
   env,
   fs::{self, File},
-  io::{Read, Write},
+  io::{Read, Seek, SeekFrom, Write},
   ops::Deref,
   path::{MAIN_SEPARATOR, Path, PathBuf},
   process,
@@ -38,7 +38,7 @@ use furb::{
   Object, image,
   life::{Answer as Answered, Log, Opening},
   view::{self, Part, Phase, Standing},
-  world::{SchemaError, Scratch, crossings},
+  world::{MONTY, SchemaError, Scratch, crossings},
 };
 use furb_host::{
   DaemonError, Door, Event, GRACE, ProtocolError, STALL, STARTING, Settings, Tailnet,
@@ -1025,7 +1025,7 @@ fn told_whole(read: &[Frame]) {
   let mut stages: Vec<Stage> = frames.iter().map(|one| one.0).collect();
   stages.dedup();
   // The record did not change after the stage find, so no stage reads it again.
-  let all = [Stage::Recall, Stage::Find, Stage::Seed, Stage::Boot, Stage::Log];
+  let all = [Stage::Recall, Stage::Find, Stage::Models, Stage::Seed, Stage::Boot, Stage::Log];
   assert_eq!(stages, all, "each stage comes once, in order: {frames:?}");
   let back = |pair: &[(Stage, u64, u64)]| {
     pair[0].0 == pair[1].0 && (pair[1].1 < pair[0].1 || pair[1].2 < pair[0].2)
@@ -1075,7 +1075,7 @@ async fn a_window_of_a_life_that_opens_from_its_image_hears_its_stages_then_its_
     .collect();
   stages.dedup();
   // The life reads no entry of its record, so it tells no recall, no read and no boot.
-  assert_eq!(stages, [Stage::Find, Stage::Seed, Stage::Log], "{read:?}");
+  assert_eq!(stages, [Stage::Find, Stage::Models, Stage::Seed, Stage::Log], "{read:?}");
 }
 
 /// A claude command line of a test that says nothing until a file is there, and that file. The
@@ -1550,6 +1550,95 @@ async fn a_handover_keeps_each_life_its_pins_and_each_window() {
   time::sleep(PAST).await;
   assert!(window.lives(&life).await);
   assert!(!new.is_finished());
+}
+
+/// The lines of a record that start with a text, once it holds a count of them: the record can
+/// stand a little behind what a window heard.
+async fn kept(life: &str, (head, part): (&str, &str), count: usize) -> Vec<String> {
+  let start = Instant::now();
+  loop {
+    let text = fs::read_to_string(life).unwrap();
+    let lines: Vec<String> = text
+      .lines()
+      .filter(|line| line.starts_with(head) && line.contains(part))
+      .map(str::to_owned)
+      .collect();
+    if lines.len() >= count {
+      return lines;
+    }
+    assert!(start.elapsed() < PATIENCE, "the record holds {count} lines of {head}: {lines:?}");
+    time::sleep(Duration::from_millis(20)).await;
+  }
+}
+
+/// A life whose record holds a word that no build replays to its end, handed to a build that names
+/// a Monty, then opened by a daemon that reads no image of it: the value that the word left, when
+/// the life opens.
+///
+/// The record says another text for the run of the word than its rung, as a Monty that ends the
+/// word otherwise would, so a replay of it drifts.
+async fn reopened_after(at: &Path, monty: Option<&str>) -> (String, Option<Value>) {
+  let (local, old) = started(at, SHORT).await;
+  let mut window = Window::dialed(&local).await;
+  let life = opened(&mut window, at, "a.jsonl").await;
+  window.attach(&life).await;
+  window.ran(&life, "x = 41 + 1").await;
+  let said = kept(&life, ("[[\"run\"", "x = 41 + 1"), 1).await;
+  let run = said.first().expect("the run of the word");
+  let place = fs::read_to_string(&life).unwrap().find(run.as_str()).unwrap();
+  // In place and of the same length, since the life still adds to the file.
+  let mut record = File::options().write(true).open(&life).unwrap();
+  record.seek(SeekFrom::Start(u64::try_from(place).unwrap())).unwrap();
+  record.write_all(run.replace("x = 41 + 1", "x = 40 + 1").as_bytes()).unwrap();
+  drop(record);
+  let mut peer = Window::dialed_as(&local, Kind::Daemon, None).await;
+  let given = peer.ask(Verb::Handover { monty: monty.map(str::to_owned) }).await;
+  let Ok(Answer::Handed(lives)) = given else { panic!("no handover: {given:?}") };
+  assert_eq!(lives.iter().map(|one| one.life.as_str()).collect::<Vec<_>>(), [life.as_str()]);
+  drop(peer);
+  assert!(matches!(old.await, Ok(Ok(()))));
+  // A build of another Monty reads no image that this one wrote.
+  fs::remove_file(format!("{life}.image")).ok();
+  let (local, _new) = started(at, SHORT).await;
+  let mut window = Window::dialed(&local).await;
+  let open = Verb::Open {
+    life: life.clone(),
+    cwd: Some(at.display().to_string()),
+    actor: None,
+    roster: None,
+    skills: None,
+    config: None,
+    claude: None,
+    answers: false,
+    attach: Some(0),
+  };
+  window.ask(open).await.ok();
+  let inspect = Verb::Inspect { life: life.clone(), name: "x".to_owned(), on: None };
+  let value = match window.ask(inspect).await {
+    Ok(Answer::Inspected { value, .. }) => Some(value),
+    _ => None,
+  };
+  (life, value)
+}
+
+#[tokio::test]
+async fn a_handover_to_another_monty_makes_the_next_build_replay_no_word() {
+  let at = place();
+  let (life, value) = reopened_after(&at, Some("another Monty")).await;
+  assert_eq!(value, Some(json!(42)), "the life goes on at the state of its tip");
+  let made = kept(&life, ("[[\"made\"", ""), 3).await;
+  let named: Vec<Value> =
+    made.iter().map(|line| serde_json::from_str::<Value>(line).unwrap()[0][4].clone()).collect();
+  assert_eq!(named, [MONTY, "another Monty", MONTY], "each segment names its Monty");
+  assert!(!Path::new(&format!("{life}.carry.next")).exists(), "the carry stands in its place");
+}
+
+/// The control of the test before this one: with no crossing the same record drifts.
+#[tokio::test]
+async fn a_word_that_ends_otherwise_drifts_after_a_handover_that_names_no_monty() {
+  let at = place();
+  let (_life, value) = reopened_after(&at, None).await;
+  assert_eq!(value, None, "a replay of the word drifts, so no life opens on the record");
 }
 
 #[tokio::test]
@@ -3424,7 +3513,8 @@ async fn older(local: &Local) {
     let welcome = Frame::Reply { id: 0, answer: Answer::Done };
     lines.send(serde_json::to_string(&welcome).unwrap()).await.unwrap();
     let line = lines.next().await.unwrap().unwrap();
-    assert_eq!(serde_json::from_str::<Request>(&line).unwrap().verb, Verb::Handover);
+    let asked = serde_json::from_str::<Request>(&line).unwrap().verb;
+    assert_eq!(asked, Verb::Handover { monty: Some(MONTY.to_owned()) });
     drop(listener);
     let handed = Frame::Reply { id: 1, answer: Answer::Handed(Vec::new()) };
     lines.send(serde_json::to_string(&handed).unwrap()).await.unwrap();

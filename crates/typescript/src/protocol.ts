@@ -346,6 +346,11 @@ export type Request1 =
     }
   | {
       verb: "handover";
+      /**
+       * The Monty of the new build, as a record names it: each life of a daemon on another one
+       * first crosses to it. None from a build that names none.
+       */
+      monty?: string | null;
     }
   | {
       verb: "view.mount";
@@ -1270,7 +1275,7 @@ export type Event =
  * it has no work for, and a stage never comes again in one open. Each stage counts its work in a
  * unit of its own, and a stage that counts nothing tells 0 of 0.
  */
-export type Stage = "recall" | "find" | "cross" | "read" | "seed" | "boot" | "log";
+export type Stage = "recall" | "find" | "cross" | "models" | "read" | "seed" | "boot" | "log";
 
 /**
  * Both ways of the protocol, which its schema holds.
@@ -2063,4 +2068,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 90;
+export const PROTOCOL = 91;

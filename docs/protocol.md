@@ -217,7 +217,7 @@ daemon answers requests in any order.
 | `thread` | `life`, `thread`, `before`, `limit`, `at` | read |
 | `answered` | `life`, `ask`, `turn`, `why`, `failure` | write |
 | `wrote` | `life`, `ask`, `text`, `thinking`, `bill` | write |
-| `handover` | | write |
+| `handover` | `monty` | write |
 | `view.mount`, `view.dispose` | see below | read |
 | `view.event` | see below | write |
 | `view.tree`, `view.effect` | see below | read |
@@ -531,6 +531,7 @@ daemon answers requests in any order.
     | `recall` | The daemon reads what the record told before its last crossing, for the log of the life. | Thousandths of the read, of 1000, counted as the frame `indexing` counts them. Both are 0 until the daemon found the crossings. |
     | `find` | The record is read, for the build of its last life. | Bytes passed, of the bytes of the record. |
     | `cross` | A life that another build of furb ran is replayed on the engine of that build, which writes the fact made of this build and tells each chain the lines of the engine that differ. | Both are 0: the stage counts nothing. |
+    | `models` | The life reads its settings and asks the catalog for its models. It waits for a provider that no life asked before, as a command line that changed. | Both are 0: the stage counts nothing. |
     | `read` | The record is read again under its lease, when it changed after `find`. | Bytes passed, of the bytes of the record. |
     | `seed` | The sandbox loads the engine and makes the carry across each crossing of the record, or it loads the image of the life. When the image does not load, the record is read in this stage. | Both are 0: the stage counts nothing. |
     | `boot` | The life replays the entries that it boots on. | Entries that the replay passed, of those entries. |
@@ -608,15 +609,19 @@ once it listens. A second daemon refuses to start there.
   new daemon says `handover`, in the protocol of the daemon that runs when that daemon refuses its own. The daemon that
   runs first waits until no life runs a command, and serves each peer meanwhile: the end of a life cuts each command
   that it runs, and its log names the lives that it waits for. Each life then writes its image while it goes on and
-  answers its windows. The daemon ends each life, which writes no other image when it said no more than 1000 facts after
-  that one, stops to listen and answers `handed` with each life, its folder and its pins. The new daemon listens and
-  opens each life again with its pins, then the old one closes each window and ends. Each window dials again and
-  attaches, and the life goes on from its image when the new build reads it, else from its record. A life that ran
-  another engine, Kernel or checkpointer reaches its tip on them, writes the fact made of the new build, tells each
-  chain the lines of the engine that differ, and goes on with those of the new build, at the stage `cross`. The handover
-  waits for each life to end, however long it takes, and the log of the daemon names each life that it waits for: a life
-  given up before its end would still hold its record and the facts that its record does not hold yet. A life that ends
-  already ends there and goes to no daemon, and the next `open` opens it from its record.
+  answers its windows. The verb names the Monty of the new build in `monty`. When the daemon that runs has another one,
+  each life crosses to the named Monty in place of that image, at the stage `cross`, while it answers the views of its
+  windows: the new Monty replays no word that the old one ran, so none can drift. A life that cannot cross says so in a
+  notice and opens by its record. A build before this field names no Monty, and each life then writes its image. The
+  daemon ends each life, which writes no other image when it said no more than 1000 facts after that one, stops to
+  listen and answers `handed` with each life, its folder and its pins. The new daemon listens and opens each life again
+  with its pins, then the old one closes each window and ends. Each window dials again and attaches, and the life goes
+  on from its image when the new build reads it, else from its record. A life that ran another engine, Kernel or
+  checkpointer reaches its tip on them, writes the fact made of the new build, tells each chain the lines of the engine
+  that differ, and goes on with those of the new build, at the stage `cross`. The handover waits for each life to end,
+  however long it takes, and the log of the daemon names each life that it waits for: a life given up before its end
+  would still hold its record and the facts that its record does not hold yet. A life that ends already ends there and
+  goes to no daemon, and the next `open` opens it from its record.
 - A skill attaches a life as a window does, under its name, and hears its events from the place that it asks. Each verb of
   a skill that says an act or a fact, as `run`, `prompt` or `close`, speaks in the life under `skill/<name>`, but `seen`, `queue`, `unqueue` and `config` speak as the operator, whoever says them, since they are the operator's own, and
   the verbs of a window speak under `operator/<login>`, the member that its transport proved, so a model asks one

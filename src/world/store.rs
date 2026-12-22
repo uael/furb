@@ -34,7 +34,7 @@ use crate::{
   ear::{Co, Ear, Kept, Next, observing, say},
   engine::ROOT,
   fact::Fact,
-  value::{Fault, Object, ObjectRef, items},
+  value::{Fault, Object, ObjectRef, entry, items},
   wire::{built, whole},
 };
 
@@ -116,8 +116,11 @@ pub(crate) struct Last {
   pub stood: Option<Object>,
   /// Why a fact made of the record refuses a life, as [`readable`] says.
   refused: Option<SchemaError>,
-  /// The engine that the last fact made names.
-  engine: Option<String>,
+  /// What the last fact made names of its build.
+  runs: Option<Runs>,
+  /// The place of the last crossing to another Monty. No build runs the Monty of each segment
+  /// before it, so none replays them all to the state that they reached.
+  pub moved: Option<usize>,
   hashed: Hashed,
   /// The byte of the file of lines where the read ended, and how the last line ends there.
   end: u64,
@@ -141,12 +144,15 @@ impl Last {
   fn take(&mut self, entry: Object) {
     let entry = streamed(entry);
     self.hashed.take(&entry);
-    if let Some(engine) = made(slice::from_ref(&entry)) {
+    if let Some(runs) = Runs::of(&entry) {
       if let Err(no) = readable(slice::from_ref(&entry)) {
         self.refused.get_or_insert(no);
       }
-      if self.engine.replace(engine.clone()).is_some_and(|was| was != engine) {
+      if let Some(was) = self.runs.replace(runs.clone()).filter(|was| *was != runs) {
         let at = self.count();
+        if was.monty != runs.monty {
+          self.moved = Some(at);
+        }
         self.crossings.push((at, self.hashed.now()));
         let before = mem::take(&mut self.entries);
         let questions = before.iter().filter_map(Fact::of_entry).filter(Fact::question);
@@ -506,15 +512,21 @@ pub fn stood(entry: &Object) -> Option<Object> {
 }
 
 /// The kind of the fact by which a record names the build that made it: `("made", "chain1",
-/// "store", engine, version, schema, release, source, kernel, checkpointer)`, where engine is what
-/// [`engine`] gives, version is null, which a build before the texts gave its version of the
-/// replay, schema is [`RECORD_SCHEMA`], release is the release of furb that made it, as `0.4.2`,
-/// and source and kernel are the texts of its engine and of its Kernel, which a later life runs to
-/// replay the segment that the fact begins, as [`texts`] says. A record of a build before the texts
-/// holds none, one of a build before the versions holds no version, and one of a build before the
-/// schemas holds no schema and no release. No contract holds it, so this is the one home of its
-/// shape.
+/// "store", engine, monty, schema, release, source, kernel, checkpointer)`, where engine is what
+/// [`engine`] gives, monty is [`MONTY`], which is null in a record of a build before that name and
+/// a number in one of a build before the texts, schema is [`RECORD_SCHEMA`], release is the release
+/// of furb that made it, as `0.4.2`, and source and kernel are the texts of its engine and of its
+/// Kernel, which a later life runs to replay the segment that the fact begins, as [`texts`] says. A
+/// record of a build before the texts holds none, one of a build before the versions holds no
+/// version, and one of a build before the schemas holds no schema and no release. No contract holds
+/// it, so this is the one home of its shape.
 pub const MADE: &str = "made";
+
+/// The Monty of this build, by the revision of its fork that `Cargo.toml` pins. A word can end
+/// otherwise on another Monty, as one that imports a module that only the later one holds, and its
+/// replay then drifts. So a record crosses where its Monty changes, as where its engine does, and
+/// the carry of that crossing is gathered on the Monty before it.
+pub const MONTY: &str = env!("FURB_MONTY");
 
 /// The name that a life hears the ear of its store by: a life that hears it keeps its record.
 pub(crate) const STORE: &str = "store";
@@ -543,6 +555,40 @@ pub fn made(record: &[Object]) -> Option<String> {
     let fact = Fact::of_entry(entry)?;
     (fact.kind() == MADE).then(|| fact.word(0)?.as_str().map(str::to_owned)).flatten()
   })
+}
+
+/// What a fact made names of the build that runs the segment that it begins: its engine, as
+/// [`engine`] gives it, and its Monty, none for a build before [`MONTY`]. A record crosses at each
+/// fact made that names another one than the fact made before it.
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct Runs {
+  engine: String,
+  monty: Option<String>,
+}
+
+impl Runs {
+  /// What an entry names, when it is a fact made.
+  pub(crate) fn of(entry: &Object) -> Option<Self> {
+    let fact = Fact::of_entry(entry).filter(|one| one.kind() == MADE)?;
+    let word = |at| fact.word(at).and_then(|one| one.as_str().map(str::to_owned));
+    Some(Self { engine: word(0)?, monty: word(1) })
+  }
+}
+
+/// Whether a segment of a record runs as this build runs: on its texts, as [`texts`] gives them,
+/// and on its Monty, when the last fact made names one.
+pub(crate) fn ours(record: &[Object]) -> Result<bool, Fault> {
+  let monty = record.iter().rev().find_map(Runs::of).and_then(|one| one.monty);
+  Ok(texts(record)? == texts(&[])? && monty.is_none_or(|one| one == MONTY))
+}
+
+/// The entry of a fact made with another Monty in it: the same texts, on the Monty of a build that
+/// takes the life.
+pub(crate) fn remade(made: &Object, monty: &str) -> Object {
+  let words = entry(&made.as_ref(), 0).and_then(items).into_iter().flatten().enumerate();
+  // The Monty stands after the kind, the name, the speaker and the engine.
+  let words = words.map(|(at, one)| if at == 4 { Object::string(monty) } else { one.to_owned() });
+  Object::list([Object::list(words)])
 }
 
 /// The texts of the engine, of the Kernel and of the checkpointer that a segment of a record runs
@@ -654,12 +700,12 @@ fn named() -> Fact {
   Fact::says(MADE, ROOT, build())
 }
 
-/// The words of the fact made of this build: its engine, no version, the schema of its record, its
+/// The words of the fact made of this build: its engine, its Monty, the schema of its record, its
 /// release, and the texts of its engine, of its Kernel and of its checkpointer.
 fn build() -> [Object; 7] {
   [
     Object::string(engine()),
-    Object::none(),
+    Object::string(MONTY),
     RECORD_SCHEMA.object(),
     Object::string(env!("CARGO_PKG_VERSION")),
     Object::string(ENGINE),

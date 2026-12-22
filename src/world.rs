@@ -58,12 +58,13 @@ pub(crate) use provider::{Mode, Systems};
 pub use reader::{Retold, retold, retold_live, retold_with};
 pub use scratch::{SCRATCH, Scratch};
 pub(crate) use store::{
-  After, Format, Last, STORE, appended, each_before, ended, goes_after, last, stored, stored_after,
+  After, Format, Hashed, Last, Runs, STORE, appended, each_before, ended, goes_after, last, ours,
+  remade, stored, stored_after,
 };
 pub use store::{
-  CHECKPOINT_SCHEMA, Lease, Lines, MADE, RECORD_SCHEMA, Schema, SchemaError, Sqlite, Store, Tip,
-  apart, crossings, each, engine, keeping, kept, made, readable, release, running, stood, store,
-  texts, unopened,
+  CHECKPOINT_SCHEMA, Lease, Lines, MADE, MONTY, RECORD_SCHEMA, Schema, SchemaError, Sqlite, Store,
+  Tip, apart, crossings, each, engine, keeping, kept, made, readable, release, running, stood,
+  store, texts, unopened,
 };
 pub use time::time;
 
