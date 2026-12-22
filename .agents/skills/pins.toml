@@ -16,11 +16,11 @@ commit = "58645eb148587853da5c1875675d7555b24991c1"
 
 [compaction]
 source = "https://github.com/uael/furb-compaction"
-commit = "9e63c9b2cb19f5e12e9ea8bcdd18fc2e6fe20e97"
+commit = "883057893611465f62cd8dadfe6a8e1664bacfd2"
 
 [compaction.files]
-"compaction.py" = "6a29e75ed6b33dab122d91a4888013c63afe0b6debf5aacad7167947bf6a5f80"
-"compaction.pyi" = "a8cd9647f08e0ff1ac22a8272236c652c6163d1c037c976c3ff9bdc4f1ed7f32"
+"compaction.py" = "5b159f445fd779905830de808e15d7d3c301f03b55292eac759fa9deb241462e"
+"compaction.pyi" = "cfb70afb21a3ac79ca5f304e4ed6163e9b6934af3600049a51fc4965d5801cb6"
 "furb.toml" = "1afb4843b13668222c88ee41cb8aa741e8ca9d83082d0543e5d356f4dea032b4"
 "test/test_again.py" = "3f0989da4fd8654ebe2ab68bb14f8e65198e9c30d16cb4245248e0b05e35d61d"
 "test/test_brief.py" = "83364d5e8266de480172fc22a8ebe0f8ac507870f20de8b7db9cab008b14767a"
@@ -42,10 +42,11 @@ commit = "9e63c9b2cb19f5e12e9ea8bcdd18fc2e6fe20e97"
 "test/test_overflowed.py" = "c37814b61de669d6d85a21aadb221cd9f439b6f4c9b5a4f4658b866901f3867e"
 "test/test_quiet.py" = "d5a50a9f6a535737a1117692f9a80fb3217917842cacf8f366964ebea71608f1"
 "test/test_recent.py" = "8426c9cf321b94eb0ddb3883a7847e13a70a8e4d7afe1703570d31c4609d0e45"
-"test/test_reground.py" = "1df1c8205cced932144e406cd32d2810e97880de0ed8a0ccdffbb4baec314bd4"
+"test/test_reground.py" = "c6220e8f97e3d317cc668a5c18859cf7021cdc0243dc406f179389026ec76fea"
+"test/test_renew.py" = "0ae7d7b71c8eaf46688e00f9ea068aab92fe02b5ca360751db1d718f1c9963cb"
 "test/test_retained.py" = "6ed57739b5c0c64f09b4226d28ff3637b9400913550fe7fc06ac4f7b47880419"
 "test/test_share.py" = "3ccc3ddee80809901807e78d37ab019a398e58898642d3feca2ad9d861a831dd"
-"test/test_supersede.py" = "06bcd8f8d0213f2cb1c407ca7addaf9a45c62db1e5ebf14b5500ebd6bb706834"
+"test/test_supersede.py" = "96061bcdad0825e2273434f5e7e52e779c35ea71749b1f01e12d0cb3324c430b"
 "test/test_together.py" = "cd13d2ff6900b9a7d9dc566277555c071c942124600631a2d2cccadd9abf1ce0"
 
 [grant]
@@ -106,13 +107,13 @@ commit = "406360f604ce22c2e4a66db8d2ef6fe2bc4b8e55"
 
 [memory]
 source = "https://github.com/uael/furb-memory"
-commit = "3c467dae3edfe4adb508c534d994f898861dd1f9"
+commit = "af1b592d53865a9de7876709dafe87077dd0f444"
 
 [memory.files]
 "furb.toml" = "26b1ef3be7b624bf9685eeb201262cd36d41cb8f94843183c391d83c8ea7c46c"
 "memory.py" = "495cb51297b3e0984409c349ed7a540e3e5d316329ede89d351338b30c80460b"
 "memory.pyi" = "85617b701dfa5f0a4cdcac4932cfd65c6a6d5ab0c7fee443be9db6f4872fcd92"
-"test/test_memory.py" = "43a68666b9e860e09522bb966064d5e161a7a0209ab4385ff045f6d0df0df2e7"
+"test/test_memory.py" = "e167d14fd209c8fc2b92b5366dea070a6b718f57f48917a3b4bdac7cdebdadba"
 "test/test_recall.py" = "d674f0ae5789cfd8648f7b9e0bfd459557cbcae7728c410de1163f3ea4c1cb7a"
 "test/test_remember.py" = "66034d9047e3131eb4f3684396a7838e542de025bbb346aa3c2aabb1c3c6cf8c"
 

@@ -2,9 +2,9 @@
 
 from pathlib import Path
 
-from conftest import settle
-from furb import engine
-from skills.conftest import compacting, extended
+from conftest import chained, settle, tilded
+from furb import checkpoint, engine
+from skills.conftest import compacting, extended, noted, skilled
 
 
 async def test_supersede_jumps_the_chain_to_a_chain_that_keeps_what_the_filter_kept(tmp_path: Path) -> None:
@@ -43,7 +43,7 @@ async def test_so_each_name_of_the_chain_names_a_chain_with_fewer_turns(tmp_path
 
 
 async def test_supersede_keeps_whole_the_setup_that_the_model_reads_first(tmp_path: Path) -> None:
-  """supersede(keep) keeps whole the setup of the chain, so a jump, even one that keeps nothing, leaves the doctrine and the words of the setup that its model reads first."""
+  """supersede(keep) keeps whole the setup of the chain, which is each turn before its first open, so a jump, even one that keeps nothing, leaves the doctrine and the words of the setup that its model reads first."""
   sand, root = extended("compaction", tmp_path, doctrine="Answer in python alone.\n")
   sand.files[f"{tmp_path / 'work'}/a.txt"] = "one\n"
   await settle()
@@ -54,6 +54,61 @@ async def test_supersede_keeps_whole_the_setup_that_the_model_reads_first(tmp_pa
   after = engine.turns(on=engine.scope(root))
   assert "Answer in python alone." in "\n".join(str(turn[1]) for turn in after)
   assert [turn for turn in before[:-1] if turn not in after] == []
+  # A chain born after a crossing crafts its setup itself, and a jump of it keeps that setup too.
+  seeds = checkpoint.seed(vars(engine), checkpoint.gathered(vars(engine), lambda word: word, {}))
+  extended("compaction", tmp_path, doctrine="Answer in python alone.\n", record=seeds)
+  await settle()
+  kid = await chained("kid")
+  before = engine.turns(on=kid)
+  assert "Answer in python alone." in str(before)
+  await engine.rung("clear()", on=kid)
+  await settle()
+  after = engine.turns(on=engine.scope(kid))
+  assert engine.scope(kid) != kid and [turn for turn in before[:-1] if turn not in after] == []
+
+
+async def test_supersede_keeps_one_copy_of_each_file_of_the_setup_as_it_is_now(tmp_path: Path) -> None:
+  """The chain that supersede(keep) makes holds one copy of each file of the setup and of each skill that it keeps, as it is now: its first word runs renew() of the files and skill() of the skills whose text changed, and it holds no text that changed, that the World refuses or that is a doctrine of another path."""
+  work, doctrine = tmp_path / "work", tmp_path / "DOCTRINE.md"
+  memory = noted(work, "Use one tree.\nStay short.\n")
+  skilled(work / ".furb" / "skills", "brew", "name: brew\ndescription: A drink.")
+  also = ("memory", "skills")
+  sand, root = extended("compaction", tmp_path, doctrine="Answer in python.\n", also=also)
+  await settle()
+  await engine.rung("await skill('brew')", on=root)
+
+  async def compacted(*lines: str) -> tuple[list[int], str]:
+    """How many times the turns of the root hold each line after a compaction, and the word that its jump runs."""
+    here = engine.scope(root)
+    await engine.rung("compact()", on=here)
+    await settle(300)
+    assert engine.scope(root) != here
+    whole = "\n".join(str(one[1]) for one in engine.turns(on=engine.scope(root)))
+    return [whole.count(one) for one in lines], str(engine.transcript(here, "jump")[-1][5])
+
+  assert await compacted("Use one tree.", "Stay short.", "Answer in python.", "Steps.") == ([1, 1, 1, 1], "reground()")
+  noted(work, "Use two trees.\nStay short.\n")
+  noted(work / ".furb" / "skills" / "brew", "---\nname: brew\ndescription: A drink.\n---\nPour.\n", "SKILL.md")
+  noted(tmp_path, "Answer in code.\n", "DOCTRINE.md")
+  told = f"renew({str(doctrine)!r}, {tilded(memory)!r})\nskill('brew')\nreground()"
+  now = ("Use one tree.", "Answer in python.", "Steps.", "Use two trees.", "Stay short.", "Answer in code.", "Pour.")
+  assert await compacted(*now) == ([0, 0, 0, 1, 1, 1, 1], told)
+  # The files that the first word renewed stay files of the setup, so the next compaction keeps each, also after a
+  # crossing.
+  assert await compacted(*now) == ([0, 0, 0, 1, 1, 1, 1], "reground()")
+  seeds = checkpoint.seed(vars(engine), checkpoint.gathered(vars(engine), lambda word: word, {}))
+  sand, root = extended("compaction", tmp_path, doctrine="Answer in code.\n", also=also, record=seeds)
+  await settle(300)
+  assert await compacted(*now) == ([0, 0, 0, 1, 1, 1, 1], "reground()")
+  # A file that is gone leaves the chain, and so does the doctrine that the standing names no more.
+  memory.unlink()
+  moved = noted(tmp_path / "moved", "Answer in words.\n", "DOCTRINE.md")
+  assert isinstance(sand.stands, list)
+  sand.stands = [*sand.stands[:3], str(moved), *sand.stands[4:]]
+  engine.stand(engine.scope(root))
+  await settle(300)
+  gone, _ = await compacted("Use two trees.", "Stay short.", "Answer in code.", "Answer in words.", "Pour.")
+  assert gone == [0, 0, 0, 1, 1]
 
 
 async def test_supersede_reads_no_name_that_the_module_of_the_chain_binds(tmp_path: Path) -> None:

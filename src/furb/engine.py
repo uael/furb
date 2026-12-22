@@ -302,6 +302,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     hi = h.index("setup", lo := h.index(True))
     hi *= hi < len(t)
     copied = "stand" in h[lo:hi]
+    hi *= get(id)[2] != parent
     running, waiting, last, bound, seen = set(), {}, standing(), 0, {}
     step = reply = note = to = ""
     leaps, dropped, plan, rests = [], [], [], []
@@ -579,7 +580,7 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             ear,
             label,
             id,
-            [x[1] for x in transcript(id) if question(x) and (x[1] not in dropped or x[0] in ("stand", "cd"))],
+            [*dict.fromkeys(x[1] for x in transcript(id) if x[1] not in dropped or x[0] in ("stand", "cd"))],
           )
           if j not in listening():
             for leap in leaps:

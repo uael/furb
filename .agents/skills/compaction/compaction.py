@@ -8,10 +8,12 @@ from furb.engine import (
   Text,
   act,
   acting,
+  ask,
   cancel,
   controlled,
   differs,
   get,
+  headed,
   jump,
   module,
   offered,
@@ -20,12 +22,15 @@ from furb.engine import (
   peek,
   program,
   prompt,
+  prompted,
   question,
   read,
   rung,
   scope,
+  shown,
   standing,
   take,
+  tell,
   told,
   transcript,
   under,
@@ -34,12 +39,12 @@ from furb.engine import (
 
 compaction = """Compaction jumps this chain to a new chain that holds the work that it still needs, and each name of
 this chain then names the new one, so the work goes on there, and the turns of this chain stay as its model read them.
-- supersede(keep) jumps this chain to a chain that keeps what the filter keep kept, the setup, and each stand and
-  cd. compact() supersedes this chain with a filter that applies FILTERS in order and keeps the last load of each
-  skill, and its first word there binds the summary that it is given and reads again each file whose read it kept,
-  showing what changed. Its prompts, its threads and its module go on there. A jump waits until no step of a
-  word of the chain runs; a word that still awaits goes on, and binds its later names on this chain, not on the new
-  one.
+- supersede(keep) jumps this chain to a chain that keeps what the filter keep kept, the setup with each file of it
+  as it is now, and each stand and cd. compact() supersedes this chain with a filter that applies FILTERS in order
+  and keeps the last load of each skill, and its first word there binds the summary that it is given and reads again
+  each file whose read it kept, showing what changed. Its prompts, its threads and its module go on there. A jump
+  waits until no step of a word of the chain runs; a word that still awaits goes on, and binds its later names on
+  this chain, not on the new one.
 - A filter drops acts. latest() keeps the last read or write of each path, quiet() drops the commands, recent(n)
   keeps the acts of the last n replies, and await chosen() asks the model of this chain which acts to keep.
   together(*filters) applies filters in order.
@@ -157,7 +162,7 @@ FILTERS: list[Filter] = [latest(), recent(8)]
 
 def reground(on: str = "") -> None:
   here = on or scope(acting())
-  voiced = {x[1] for x in transcript(here) if x[0] == "tell"}
+  voiced = {x[1] for x in transcript(here) if x[0] == "tell"} - opening(here)
   held: dict[str, tuple[Text, bool]] = {}
   for a in transcript(here):
     if (
@@ -177,12 +182,72 @@ def reground(on: str = "") -> None:
       continue
 
 
+def opening(on: str) -> set[str]:
+  facts = transcript(on)
+  opens = (n for n, x in enumerate(facts) if x[0] == "tell" and f"{x[1]}: Act[Never] = " in str(x[3]))
+  again = {x[1] for x in facts if x[0] == "tell" and question(("read", x[1])) and f"{x[1]}_setup = True" in str(x[3])}
+  return again | {x[1] for x in facts[: next(opens, 0)] if not prompted(x[1])}
+
+
+def renew(*paths: str, on: str = "") -> None:
+  for path in paths:
+    try:
+      tell(on, path, ask("read", on, path), setup=True)
+    except Refused:
+      continue
+
+
+def texts(here: str, held: set[str], doctrine: str) -> tuple[dict[tuple[str, str], list[str]], dict[str, str]]:
+  places: dict[tuple[str, str], list[str]] = {}
+  notes: dict[str, str] = {}
+  for x in transcript(here):
+    match x:
+      case ("tell", name, _, [str() as note, *_]) if name in held:
+        head, _, value = note.partition("\n")[2].partition("\n")[0].partition(" = ")
+        if question(("read", name)) and head == f"{name}_path":
+          got, asked = peek(name), eval(value)  # noqa: S307
+          place = got.path if isinstance(got, Text) and asked != doctrine else asked
+          places.setdefault(("read", place), []).append(name)
+        elif question(("skill", name)) and head == f"{name}_name":
+          places.setdefault(("skill", eval(value)), []).append(name)  # noqa: S307
+        if f"{name}_text" in note:
+          notes[name] = note
+  return places, notes
+
+
+def renewed(here: str, kept: set[str]) -> tuple[set[str], list[str]]:
+  fixed, doctrine = opening(here), str([*standing()[3:4], ""][0])
+  held, paths, skills = kept | fixed, [], []
+  places, notes = texts(here, held, doctrine)
+
+  for (kind, place), names in ({("read", doctrine): []} | places if doctrine else places).items():
+    if place != doctrine and not (fixed if kind == "read" else notes.keys()) & {*names}:
+      continue
+    now = ""
+    if place == doctrine or kind == "skill" or leaf(place) != leaf(doctrine):
+      try:
+        now = shown(got, HEAD) if isinstance(got := ask(kind, here, place), Text) else ""
+      except Refused:
+        now = ""
+    whole = [n for n in names if now and notes.get(n, "").endswith(headed(n, text=now).removeprefix(f"#{n}"))][:1]
+    held -= {n for n in names if n not in whole and (n in notes or not whole)}
+    if now and not whole:
+      (paths if kind == "read" else skills).append(place)
+  again = [f"renew({', '.join(map(repr, paths))})"] * bool(paths)
+  return held, [*again, *(f"skill({one!r})" for one in skills)]
+
+
+def leaf(path: str) -> str:
+  return path.replace("\\", "/").rsplit("/", 1)[-1]
+
+
 def supersede(keep: Filter | None = None, on: str = "", word: str = "") -> Act[str]:
   here = on or scope(acting())
   acts = [(x[0], x[1], x[2], str(x[3]), *x[4:]) for x in transcript(here) if question(x)]
-  kept = {x[1] for x in (keep(acts) if keep else acts)}
+  held, again = renewed(here, {x[1] for x in (keep(acts) if keep else transcript(here))})
   listed = "read('chain://', grep('^(async def|def|class) '))" * bool(definitions(here))
-  return jump([x[1] for x in acts if x[1] not in kept], "\n".join(one for one in (word, listed) if one), here)
+  drop = [*dict.fromkeys(x[1] for x in transcript(here) if x[1] not in held)]
+  return jump(drop, "\n".join(one for one in (*again, word, listed) if one), here)
 
 
 def compact(filters: list[Filter] | None = None, summary: str = "", on: str = "") -> Act[str]:

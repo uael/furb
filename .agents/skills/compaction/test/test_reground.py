@@ -9,7 +9,7 @@ from skills.conftest import compacting
 
 
 async def test_reground_reads_again_each_file_of_each_read_whose_tell_the_chain_holds(tmp_path: Path) -> None:
-  """reground() reads again each file of each read whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote."""
+  """reground() reads again each file of each read after the setup whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote."""
   sand, root, work = compacting(tmp_path)
   word = "read('a.txt')\nwrite(Text('b.txt', 'b'))\nwrite(Text('c.txt', 'c'))\nread('a.txt')\nread('d.txt', HIDDEN)\nclose(1)"
   sand.files[f"{work}/d.txt"] = "d"
@@ -23,6 +23,8 @@ async def test_reground_reads_again_each_file_of_each_read_whose_tell_the_chain_
   told = [re.sub(r"read\d+", "readN", one) for one in of(engine.turns(on=root), "read")[-1:]]
   assert told == [f"#readN\nreadN_path = {f'{work}/a.txt'!r}\nreadN_text = 'fresh'"]
   assert len([a for a in engine.transcript(root) if a[0] == "read"]) == reads + 1
+  assert await engine.rung("renew('a.txt')\nreground()", on=root) is None
+  assert len([a for a in engine.transcript(root) if a[0] == "read"]) == reads + 3
 
 
 async def test_reground_shows_a_file_whole_again_when_its_kept_read_is_one_of_a_reground(tmp_path: Path) -> None:

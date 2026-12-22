@@ -151,7 +151,7 @@ async def test_memory_leaves_out_a_memory_file_whose_content_the_chain_holds_at_
     f"#read\nread_path = {tilded(top)!r}\nread_removed = ['t2']\nread_text = 't3'"
   ]
   # A jump that drops each read leaves the chain that it makes with no memory file, so that chain is told each once.
-  went = engine.jump([x[1] for x in engine.transcript(root) if x[0] == "read"], on=root)
+  went = engine.jump([x[1] for x in engine.transcript(root) if engine.question(("read", x[1]))], on=root)
   await settle()
   new = engine.peek(went)
   assert isinstance(new, str)

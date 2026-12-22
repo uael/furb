@@ -723,7 +723,7 @@ async def test_a_chain_with_no_source_runs_again_each_word_of_the_setup_that_it_
 
 
 async def test_a_chain_with_a_source_holds_whole_the_setup_that_its_origin_holds() -> None:
-  """A chain with a source holds whole the setup that its origin holds, whatever its filter, and its filter applies only to what came after that setup."""
+  """A chain with a source holds whole the setup that its origin holds, whatever its filter, and its filter applies only to what came after that setup, while the chain that a jump makes holds no act of that setup that drop names."""
   sand, _, root = await taught()
   sand.script[root] = ["close(1)"]
   assert await engine.prompt(int, "go", on=root) == 1
@@ -732,6 +732,10 @@ async def test_a_chain_with_a_source_holds_whole_the_setup_that_its_origin_holds
   turns = engine.turns(on=kept)
   assert turns[:4] == engine.turns(on=root)[:4]
   assert "#prompt1" not in heads(turns)
+  whole = heads(engine.turns(on=root))
+  doctrine = next(a[1] for a in engine.transcript(root) if a[0] == "read")
+  went = await engine.jump([doctrine], on=root)
+  assert [one for one in whole if one not in heads(engine.turns(on=went))] == [f"#{doctrine}"]
 
 
 async def test_the_transcript_then_holds_the_prompt_of_the_operator_and_the_replies_of_the_model() -> None:
@@ -816,7 +820,7 @@ async def test_a_chain_with_a_source_holds_the_acts_it_inherited_as_the_filter_k
 async def test_a_chain_with_a_source_holds_each_turn_that_its_origin_carried_whole_in_its_setup_and_after_it_as_its_filter_keeps_it() -> (
   None
 ):
-  """A chain with a source holds each fact of its origin about a name that no act of the life holds, as a turn that its origin carried from another record, whole in its setup, and after it when its filter keeps that name."""
+  """A chain with a source holds each fact of its origin about a name that no act of the life holds, as a turn that its origin carried from another record, whole in its setup, and after it when its filter keeps that name, while the chain that a jump makes holds each such fact but those whose name drop holds."""
   _, _, root = born()
   await settle()
   turn = ("assistant", "x = 1", (1, 2, 3, 4, 0.5), None)
@@ -847,6 +851,11 @@ async def test_a_chain_with_a_source_holds_each_turn_that_its_origin_carried_who
   bare = engine.chain("bare", source="chain1", filter=take("chain0"))
   await settle()
   assert "Then act." in str(engine.turns(on=bare))
+  whole = heads(engine.turns(on="chain1"))
+  [doctrine] = [a[1] for a in engine.transcript("chain1") if a[0] == "tell" and "Then act." in str(a)]
+  went = await engine.jump([doctrine], on="chain1")
+  assert engine.get(doctrine) is None
+  assert [one for one in whole if one not in heads(engine.turns(on=went))] == [f"#{doctrine}"]
 
 
 async def test_a_chain_with_a_source_holds_each_fact_of_its_origin_about_its_origin_or_about_the_root_whatever_its_filter_keeps() -> (

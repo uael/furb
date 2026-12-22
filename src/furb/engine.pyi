@@ -575,7 +575,7 @@ def chain(label: str = "", source: str = "", filter: Filter | list[str] | None =
   A cd that a rung with no actor makes on a chain while a rung of stand() with a cd that the chain plays on itself waits to run, as the cd of the maker of a new chain before its first reply, keeps the chain where it moved it: once that stand ran, the chain plays on itself the rung of a cd to the folder that the first cd gave, before the life words of its setup and before its open, so the memory of a folder loads in the folder where the chain works.
   A chain that holds a fact carried tells no open of its own and plays no stand at its birth, since the turns that the fact carried holds hold them.
   A chain with no source runs again each word of the setup that it holds, as a chain with a source runs the rungs of its origin, so the words of the kits bind their names in its module and the setup tells nothing again.
-  A chain with a source holds whole the setup that its origin holds, whatever its filter, and its filter applies only to what came after that setup.
+  A chain with a source holds whole the setup that its origin holds, whatever its filter, and its filter applies only to what came after that setup, while the chain that a jump makes holds no act of that setup that drop names.
   The transcript then holds the prompt of the operator, and the replies of the model, each with its turn.
   The engine reads its own names through the globals of the chain.
   The engine uses a rebound name from the next use on.
@@ -583,7 +583,7 @@ def chain(label: str = "", source: str = "", filter: Filter | list[str] | None =
   To await a chain never returns.
   A chain has a globals dict and a working directory of its own.
   A chain with a source holds the acts it inherited from that source, as the filter kept them.
-  A chain with a source holds each fact of its origin about a name that no act of the life holds, as a turn that its origin carried from another record, whole in its setup, and after it when its filter keeps that name.
+  A chain with a source holds each fact of its origin about a name that no act of the life holds, as a turn that its origin carried from another record, whole in its setup, and after it when its filter keeps that name, while the chain that a jump makes holds each such fact but those whose name drop holds.
   A chain with a source holds each fact of its origin about its origin or about the root, whatever its filter keeps, so a jump keeps each enable of the root after a crossing too, though a birth makes each chain as the operator.
   The steps that an inherited prompt takes after the point enter the transcript of its owner alone.
   What a chain binds is its own, and a chain with a source is how a chain gets isolation.

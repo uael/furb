@@ -47,7 +47,7 @@ async def chosen(on: str = "") -> Filter:
   """chosen() asks choice() and gives retained of the ids that it comes to."""
 
 def reground(on: str = "") -> None:
-  """reground() reads again each file of each read whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote.
+  """reground() reads again each file of each read after the setup whose tell the chain holds, once each, in the order of the first read, shows only the lines that changed since the last text that the chain holds of it, and skips a file that it cannot read, so the chain sees each file that it kept as it is now, and it reads again no file that the chain only wrote.
   reground() shows a file whole again when its kept read is one of a reground and no tell that the chain holds of it shows its whole text, so a chain compacted twice in a row still sees the text of each file that it kept.
   reground() shows only the lines that changed of a file whose kept read a word made and showed a part of it, as a span, since the chain holds that part already.
   reground() reads whether the chain holds the whole text of a file in the tells that it holds, never in the text of a word, so a summary with an apostrophe leaves each kept file as whole as a plain one.
@@ -59,11 +59,15 @@ def definitions(on: str = "") -> dict[str, str]:
   definitions() reads the words that the program of the chain ran and the definitions that the last crossing of the chain carried, but a word of a kit and a definition of a kit, so the names of the kits stand in none of them.
   """
 
+def renew(*paths: str, on: str = "") -> None:
+  """renew(*paths) reads each path whole and tells it as a file of the setup, as read5_setup = True says, so each later compaction keeps it as it keeps the setup, and it skips a path that it cannot read."""
+
 def supersede(keep: Filter | None = None, on: str = "", word: str = "") -> Act[str]:
   """supersede(keep) jumps the chain of the caller to a chain that keeps what the filter keep kept of its acts, and runs word there first, and gives the jump.
   So each name of the chain then names a chain with fewer turns, with its module, its open prompts and its threads, and the turns of the chain stay as its model read them.
   With no filter, supersede() keeps every act of the chain, and it reads no builtin from the module of the chain, which a word may bind to a str.
-  supersede(keep) keeps whole the setup of the chain, so a jump, even one that keeps nothing, leaves the doctrine and the words of the setup that its model reads first.
+  supersede(keep) keeps whole the setup of the chain, which is each turn before its first open, so a jump, even one that keeps nothing, leaves the doctrine and the words of the setup that its model reads first.
+  The chain that supersede(keep) makes holds one copy of each file of the setup and of each skill that it keeps, as it is now: its first word runs renew() of the files and skill() of the skills whose text changed, and it holds no text that changed, that the World refuses or that is a doctrine of another path.
   When the chain holds a definition, supersede() runs after word a read of chain:// that shows the first line of each, so the model of the new chain reads the names that its module holds.
   """
 
