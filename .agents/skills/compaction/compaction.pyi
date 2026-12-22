@@ -54,11 +54,17 @@ def reground(on: str = "") -> None:
   A word that calls reground(on=...) and then another statement still keeps the whole text of each held file.
   """
 
+def definitions(on: str = "") -> dict[str, str]:
+  """definitions() gives each def, async def and class that a word of the chain bound at its top, by its name, with its decorators and each line under it that is indented, blank or closes a bracket, as defined() picks it, the last of each name, in the order of their last definitions.
+  definitions() reads the words that the program of the chain ran and the definitions that the last crossing of the chain carried, but a word of a kit and a definition of a kit, so the names of the kits stand in none of them.
+  """
+
 def supersede(keep: Filter | None = None, on: str = "", word: str = "") -> Act[str]:
   """supersede(keep) jumps the chain of the caller to a chain that keeps what the filter keep kept of its acts, and runs word there first, and gives the jump.
   So each name of the chain then names a chain with fewer turns, with its module, its open prompts and its threads, and the turns of the chain stay as its model read them.
   With no filter, supersede() keeps every act of the chain, and it reads no builtin from the module of the chain, which a word may bind to a str.
   supersede(keep) keeps whole the setup of the chain, so a jump, even one that keeps nothing, leaves the doctrine and the words of the setup that its model reads first.
+  When the chain holds a definition, supersede() runs after word a read of chain:// that shows the first line of each, so the model of the new chain reads the names that its module holds.
   """
 
 def compact(filters: list[Filter] | None = None, summary: str = "", on: str = "") -> Act[str]:
@@ -84,6 +90,8 @@ def compacted(on: str = "") -> Act:
   After it compacts the chain, it asks choice() again only after an answer that reads more tokens than the larger of SHARE of the window and the tokens of the first answer after that compaction plus AGAIN of the window, so a compaction that leaves the chain near SHARE is no loop, and a stand that changes the actor of the standing drops that floor.
   When a stand changes the actor of the standing, compacted measures the last answer against the window of the new actor, and asks choice() at once, of the model that wrote that answer, when it reads past SHARE of that window, so a switch to a smaller window compacts the chain while the cache of that model holds.
   It stops and pauses nothing, so each open prompt and each thread goes on in the chain that it compacts to, and each word that runs ends first.
+  compacted() serves the door chain:// of its chain: a read of chain:// gives the definitions() of the chain, joined by a blank line, so read("chain://", defined(name)) tells one of them.
+  A write of a text of chain:// plays as a rung of the chain each definition of the text that the chain does not hold as it stands, and gives the text, so a model edits a definition as it edits a file.
   It never completes.
   """
 

@@ -6,7 +6,7 @@ from pathlib import Path
 from conftest import settle, until
 from furb import engine
 from furb.engine import Act, Text
-from skills.conftest import FULL, compacting, ring
+from skills.conftest import FULL, compacting, extended, ring
 
 GIST = "close(([], 'gist'))"
 """GIST is the word of a model that chooses no act and sums the rest up as gist."""
@@ -245,3 +245,31 @@ async def test_a_stand_to_a_smaller_window_asks_the_choice_of_the_model_that_wro
   engine.stand(engine.ROOT)
   asked = [a for a in engine.transcript(root) if a[0] == "prompt" and a[4] == "tuple"]
   assert [a[6] for a in asked] == ["m/low"]
+
+
+async def test_compacted_serves_the_definitions_of_its_chain_at_chain(tmp_path: Path) -> None:
+  """compacted() serves the door chain:// of its chain: a read of chain:// gives the definitions() of the chain, joined by a blank line, so read("chain://", defined(name)) tells one of them."""
+  _, root = extended("compaction", tmp_path, lives=True, also=("skills",))
+  await settle()
+  await engine.rung("def f():\n  return 1\n\ndef g():\n  return 2", on=root)
+  got = await engine.rung("close(read('chain://', defined('g')))", on=root)
+  assert got == Text("chain://", "def f():\n  return 1\n\ndef g():\n  return 2")
+  told = [
+    "\n".join(map(str, a[3] if isinstance(a[3], list) else []))
+    for a in engine.transcript(root)
+    if a[0] == "tell" and "chain://" in str(a[3])
+  ]
+  assert "def g():\n  return 2" in told[-1] and "def f()" not in told[-1]
+
+
+async def test_a_write_of_chain_plays_each_definition_that_changed(tmp_path: Path) -> None:
+  """A write of a text of chain:// plays as a rung of the chain each definition of the text that the chain does not hold as it stands, and gives the text, so a model edits a definition as it edits a file."""
+  _, root = extended("compaction", tmp_path, lives=True, also=("skills",))
+  await settle()
+  await engine.rung("def f():\n  return 1\n\ndef g():\n  return 2", on=root)
+  got = await engine.rung("t = read('chain://', HIDDEN)\nclose(write(t.replace('return 2', 'return 3')))", on=root)
+  await settle()
+  assert got == Text("chain://", "def f():\n  return 1\n\ndef g():\n  return 3")
+  played = [a[4] for a in engine.transcript(root) if a[0] == "rung" and str(a[4]).startswith("def ")]
+  assert played == ["def f():\n  return 1\n\ndef g():\n  return 2", "def g():\n  return 3"]
+  assert engine.module(root)["g"]() == 3

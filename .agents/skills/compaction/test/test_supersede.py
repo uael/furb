@@ -66,3 +66,27 @@ async def test_supersede_reads_no_name_that_the_module_of_the_chain_binds(tmp_pa
   new = str(engine.peek(engine.module(root)["cut"]))
   assert acts <= {a[1] for a in engine.transcript(new)}
   assert engine.module(new)["list"] == "ls -la"
+
+
+async def test_supersede_lists_the_first_line_of_each_definition(tmp_path: Path) -> None:
+  """When the chain holds a definition, supersede() runs after word a read of chain:// that shows the first line of each, so the model of the new chain reads the names that its module holds."""
+  _, root = extended("compaction", tmp_path, lives=True, also=("skills",))
+  await settle()
+  cleared = await engine.rung("close(clear())", on=root)
+  await settle()
+  bare = engine.scope(root)
+  await engine.rung("async def f(x):\n  return x\n\nclass K:\n  def m(self):\n    pass", on=bare)
+  went = await engine.rung("close(supersede(word='w = 1'))", on=bare)
+  await settle()
+  new = engine.scope(root)
+  assert [engine.get(str(one))[5] for one in (cleared, went)] == [
+    "",
+    "w = 1\nread('chain://', grep('^(async def|def|class) '))",
+  ]
+  told = [
+    "\n".join(map(str, a[3] if isinstance(a[3], list) else []))
+    for a in engine.transcript(new)
+    if a[0] == "tell" and "chain://" in str(a[3])
+  ]
+  assert "async def f(x):\nclass K:" in told[-1] and "return x" not in told[-1]
+  assert engine.module(new)["w"] == 1

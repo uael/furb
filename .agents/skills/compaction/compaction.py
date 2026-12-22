@@ -18,9 +18,11 @@ from furb.engine import (
   operated,
   over,
   peek,
+  program,
   prompt,
   question,
   read,
+  rung,
   scope,
   standing,
   take,
@@ -57,6 +59,9 @@ this chain then names the new one, so the work goes on there, and the turns of t
   chain at once to its open prompts, so the next reply reads less and the chain goes on with no pause.
 - The life word wraps each chain with compacted() and fitted(), so a chain compacts with a summary of the model
   before it passes its window, and the compaction of fitted() is the last resort.
+- compacted() serves chain://, the definitions that the words of the chain bound: read("chain://", defined(name)) shows
+  one, and a write of that text plays each definition that it changed. A jump of supersede() lists the first line of
+  each, so the new chain knows what its module holds.
 - A project changes the defaults in a skill of its own, whose word rebinds SHARE, AGAIN, IDLE, IDLE_TOKENS, FILTERS or BRIEF."""
 SHARE = 0.6
 AGAIN = 0.15
@@ -172,7 +177,8 @@ def supersede(keep: Filter | None = None, on: str = "", word: str = "") -> Act[s
   here = on or scope(acting())
   acts = [(x[0], x[1], x[2], str(x[3]), *x[4:]) for x in transcript(here) if question(x)]
   kept = {x[1] for x in (keep(acts) if keep else acts)}
-  return jump([x[1] for x in acts if x[1] not in kept], word, here)
+  listed = "read('chain://', grep('^(async def|def|class) '))" * bool(definitions(here))
+  return jump([x[1] for x in acts if x[1] not in kept], "\n".join(one for one in (word, listed) if one), here)
 
 
 def compact(filters: list[Filter] | None = None, summary: str = "", on: str = "") -> Act[str]:
@@ -192,6 +198,53 @@ def compact(filters: list[Filter] | None = None, summary: str = "", on: str = ""
 
 def clear(on: str = "") -> Act[str]:
   return supersede(lambda _: [], on)
+
+
+def defining(word: str) -> dict[str, str]:
+  lines, found, at = word.split("\n"), {}, 0
+  while at < len(lines):
+    first, head = at, lines[at].removeprefix("async ")
+    while lines[at].startswith("@") and at + 1 < len(lines):
+      at += 1
+      head = lines[at].removeprefix("async ")
+    at += 1
+    while at < len(lines) and (not lines[at] or lines[at][0] in " \t)]}"):
+      at += 1
+    if head.startswith(("def ", "class ")):
+      name = head.split(None, 1)[1].split("(")[0].split(":")[0].split("[")[0]
+      found.pop(name, None)
+      found[name] = "\n".join(lines[first:at]).rstrip()
+  return found
+
+
+def definitions(on: str = "") -> dict[str, str]:
+  here = on or scope(acting())
+  carried = [
+    d
+    for x in transcript(here, "carried")[-1:]
+    for d in (x[5] if isinstance(x[5], list) else [])
+    if d not in next((one["definitions"] for one in x[9:10] if isinstance(one, dict)), [])
+  ]
+  ran = [w for r, w in program(here).items() if (made := get(r)) and isinstance(made[4], str)]
+  found: dict[str, str] = {}
+  for word in [*carried, *ran]:
+    for name, text in defining(word).items():
+      found.pop(name, None)
+      found[name] = text
+  return found
+
+
+def served(news: tuple, here: str) -> tuple | None:
+  match news:
+    case ("read", about, _, on, "chain://") if scope(on) == here:
+      return "done", about, Text("chain://", "\n\n".join(definitions(here).values()))
+    case ("write", about, _, on, Text("chain://", str(content)) as text) if scope(on) == here:
+      held = definitions(here)
+      for name, one in defining(content).items():
+        if one != held.get(name):
+          rung(one, on=here)
+      return "done", about, text
+  return None
 
 
 class Compacting:
@@ -307,7 +360,7 @@ def compacted(on: str = "") -> Act:
     while True:
       news = yield {id, state.here(), "stand"} | {x for x in (state.pending, state.timer, state.jumping) if x}
       state.sized(news)
-      if said := state.heard(news):
+      if said := served(news, state.here()) or state.heard(news):
         yield said
 
   return act("compacted", on, controlled(ear))
