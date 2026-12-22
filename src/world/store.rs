@@ -384,8 +384,17 @@ pub(crate) fn each_before(
 /// What the store kept at a path, read with no lease and changed in nothing on the disk, as a later life would open
 /// on it.
 pub fn kept(path: impl AsRef<Path>) -> Result<Vec<Object>, Fault> {
+  let mut entries = Vec::new();
+  each(path, &mut |one| entries.push(one))?;
+  Ok(entries)
+}
+
+/// Each entry that [`kept`] gives, in order, one at a time, so a reader of a large record holds
+/// only what it keeps of each entry.
+pub fn each(path: impl AsRef<Path>, take: &mut dyn FnMut(Object)) -> Result<(), Fault> {
   let path = path.as_ref();
-  Ok(Format::of(path).kept(path)?.into_iter().map(streamed).collect())
+  Format::of(path).each(path, &mut |one| take(streamed(one)))?;
+  Ok(())
 }
 
 /// Each entry that the store kept at a path, in order, read with no lease and changed in nothing,

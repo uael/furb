@@ -62,8 +62,8 @@ pub(crate) use store::{
 };
 pub use store::{
   CHECKPOINT_SCHEMA, Lease, Lines, MADE, RECORD_SCHEMA, Schema, SchemaError, Sqlite, Store, Tip,
-  apart, crossings, engine, keeping, kept, made, readable, release, running, stood, store, texts,
-  unopened,
+  apart, crossings, each, engine, keeping, kept, made, readable, release, running, stood, store,
+  texts, unopened,
 };
 pub use time::time;
 

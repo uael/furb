@@ -445,8 +445,11 @@ fn facts(record: &Path, act: Option<&str>, chain: Option<&str>) -> Result<(), Cl
     return Err(CliError::NoRecord(record.to_owned()));
   }
   let mut scopes = HashMap::<String, String>::new();
-  for (at, kept) in world::kept(record).map_err(CliError::Unread)?.iter().enumerate() {
-    let Some(fact) = entry(&kept.as_ref(), 0) else { continue };
+  // The record is read one entry at a time, so a large record costs no more memory than a fact.
+  let (mut at, mut said) = (0, Ok(()));
+  world::each(record, &mut |kept| {
+    at += 1;
+    let Some(fact) = entry(&kept.as_ref(), 0) else { return };
     let word = |n: usize| {
       entry(&fact, n).and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default()
     };
@@ -456,12 +459,12 @@ fn facts(record: &Path, act: Option<&str>, chain: Option<&str>) -> Result<(), Cl
       scopes.insert(about.clone(), if kind == "chain" { about.clone() } else { word(3) });
     }
     let on = scopes.get(&about).map_or("", String::as_str);
-    if act.is_some_and(|one| one != about) || chain.is_some_and(|one| one != on) {
-      continue;
+    if said.is_ok() && act.is_none_or(|one| one == about) && chain.is_none_or(|one| one == on) {
+      said = say(format_args!("{at}: {}", fact.py_repr()));
     }
-    say(format_args!("{}: {}", at + 1, fact.py_repr()))?;
-  }
-  Ok(())
+  })
+  .map_err(CliError::Unread)?;
+  said
 }
 
 /// One word its caller wrote, run as a rung on the root of a life, awaited for what the word gave, as python shows it.
