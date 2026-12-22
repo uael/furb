@@ -88,7 +88,8 @@ def seed(names, data):
     note = (
       f"The life that ran {runs} ended before {runs} did, after this prompt closed: go on with what {runs} had left."
     )
-    put("prompt", one, operator, x["id"], "None", note, "")
+    # A prompt on a thread asks the model that the thread asks, so a note that names another drifts from the act.
+    put("prompt", one, operator, x["id"], "None", note, "".join(x["words"][2:]))
   # Each life word plays in a rung that the rung of the birth makes before it awaits any, so a life word that never
   # ends, or that a crash cut, holds no life word after it.
   # The numbers of these rungs are taken before the first plays, since its word makes rungs of its own at once, and a
