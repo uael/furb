@@ -1,0 +1,6 @@
+name = "web"
+description = "Searches the web and reads its pages, with web_search(query) and web_fetch(url)."
+word = "web.py"
+interface = "web.pyi"
+process = "process.py"
+acts = ["fetch", "search"]

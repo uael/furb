@@ -1,3 +1,5 @@
+import asyncio  # noqa: F401
+import json  # noqa: F401
 import re
 from asyncio import CancelledError, get_running_loop
 from collections import Counter
@@ -12,10 +14,10 @@ TIMEOUT = 120.0
 LARGEST = 524288
 ROOT = "chain1"
 site = ContextVar("site", default=OPERATOR)
-raised = None
+hearer = ContextVar("hearer", default="")
 actor = ""
 accepts = None
-type Show = tuple | Callable[[list[str]], list[int]]
+type Show = tuple | str | list | Callable[[list[str]], list[int]]
 type Filter = Callable[[list[tuple]], list[tuple]]
 
 
@@ -26,26 +28,26 @@ def ask(kind, on, *words):
 
 
 def span(lo: int, hi: int) -> Show:
-  return "span", lo, hi
+  return lo, hi
 
 
 def grep(pattern: str) -> Show:
-  return "grep", pattern
+  return pattern
 
 
 def differs(old: list[str]) -> Show:
-  return "differs", old
+  return old
 
 
 def picked(show: Show, lines: list[str]) -> list[int]:
   match show:
-    case "span", lo, hi:
+    case int() as lo, int() as hi:
       return list(range(1, len(lines) + 1)[lo - (lo > 0) : hi if hi >= 0 else hi + 1 or None])
-    case "grep", str() as pattern:
-      return [i for i, line in enumerate(lines, 1) if re.search(pattern, line)]
-    case "differs", list() as old:
-      return [i for i, line in enumerate(lines, 1) if old[i - 1 : i] != [line]]
-  return show(lines)  # ty: ignore[call-non-callable]
+    case str():
+      return [i for i, line in enumerate(lines, 1) if re.search(show, line)]
+    case list():
+      return [i for i, line in enumerate(lines, 1) if show[i - 1 : i] != [line]]
+  return show(lines)  # ty: ignore[not-callable]
 
 
 HEAD, TAIL, HIDDEN = span(1, 2000), span(-250, -1), span(0, 0)
@@ -85,7 +87,10 @@ def turns(on="") -> list[tuple]:
 
 
 def module(on="") -> dict:
-  return (transcript(on, "module") or [[{}] * 4])[-1][3]
+  m, a = (transcript(on, "module") or [[{}] * 4])[-1][3], get(on)
+  if a and a[0] == "rung" and isinstance((get(a[5]) or a)[4], Text):
+    return m.setdefault("__kits__", {**globals()})
+  return m
 
 
 def program(on="") -> dict[str, str]:
@@ -99,56 +104,8 @@ def program(on="") -> dict[str, str]:
   return words
 
 
-def literal(v, into=None):
-  isinstance(v, str) and get(v) and into is not None and into.add(v)
-  match v:
-    case Act():
-      return f"Act({str(v)!r})" * (into is not None)
-    case None | bool() | int() | float() | str() | Text() | Exit() | BaseException():
-      return repr(v)
-    case dict():
-      s = [(literal(k, into), literal(y, into)) for k, y in v.items()]
-      return all(p and o for p, o in s) and "{" + ", ".join(f"{p}: {o}" for p, o in s) + "}"
-    case list() | tuple() | set():
-      s = [literal(y, into) for y in v]
-      j = ", ".join(s)
-      return all(s) and (
-        f"[{j}]"
-        if isinstance(v, list)
-        else f"({j}{',' * (len(s) == 1)})"
-        if isinstance(v, tuple)
-        else "{" + j + "}"
-        if s
-        else "set()"
-      )
-  return ""
-
-
-def dump(*names: str, on="") -> str:
-  here, out = module(on), {}
-  for name in names:
-    if name in here and callable(here[name]):
-      text = next(
-        (w for w in reversed(program(on).values()) if re.search(rf"(?m)^(async )?(def|class) {name}\b", w)), ""
-      )
-    else:
-      text = name in here and (got := literal(here[name])) and f"{name} = {got}"
-    if not text:
-      raise Refused("no dump of " + name)
-    out[text] = name
-  return "\n".join(out)
-
-
 def standing():
-  return answer("stand", ROOT, [])
-
-
-def automatic():
-  models = [one for one in (standing()[:1] or [[]])[0] if one[0] != OPERATOR]
-  placed = {}
-  for entry in models:
-    isinstance(place := (entry[4:] or [None])[0], int) and placed.setdefault(place, entry[0])
-  return next(iter([placed[k] for k in sorted(placed)] + [two[0] for two in models if two[3:4] == ["cheap"]]), "")
+  return answer("stand", scope(ROOT), [])
 
 
 def operated(where):
@@ -168,10 +125,6 @@ def chance(on="") -> float:
   return ask("chance", on)
 
 
-def gate(word: str, on="") -> list[str]:
-  return ask("gate", on, unquoted(word))
-
-
 def cd(path: str, on=""):
   path = ask("cd", on, path)
   tell(on, path)
@@ -179,7 +132,7 @@ def cd(path: str, on=""):
 
 
 def cwd(on="") -> str:
-  return answer("cd", on, "")
+  return answer("cd", scope(on), "")
 
 
 def pause(id: str, why=None):
@@ -193,7 +146,14 @@ def wake(id: str):
 
 
 def cancel(id: str, why=None):
+  for x in listening():
+    if question(("rung", acting())) and prompted(x) and operated(get(x)[2]) and covers(("cancel", id), x):
+      raise Refused(x + " waits for your answer")
   control("cancel", "cancelled", id, why)
+
+
+def jump(drop=(), word="", on="") -> Act[str]:
+  return act("jump", on, None, [*drop], word)
 
 
 def close(value: object, id=""):
@@ -207,15 +167,31 @@ def close(value: object, id=""):
       try:
         s = eval(shape, module(on)) or object
         assert any(
-          value in [a for a in x.__args__ if type(a) is type(value)]
+          value in [a for a in x.__args__ if type(a) is type(value)]  # ty: ignore[missing-union-attribute]
           if (origin := getattr(x, "__origin__", x)) is Literal
           else isinstance(value, origin)
           for x in (s.__args__ if isinstance(s, type(int | str)) else [s])
         )
       except Exception:
         raise Refused(repr(value) + " not " + shape) from None
+  for shut in transcript(id, "close"):
+    if shut[1] == id and question(("rung", who)):
+      raise Refused(f"{id} closed with {shut[3]!r}")
+  left = [
+    x
+    for x in listening()
+    if prompted(id)
+    and x != id
+    and covers(("cancel", id), x)
+    and get(x)[0] in ("bash", "prompt")
+    and scope(x) == scope(id)
+    and not (over(x) or any(covers(c, x) for c in transcript(x, "cancel") + transcript(x, "close")))
+  ]
+  if left and question(("rung", who)):
+    raise Refused(f"{id} runs {left}: answer, await or cancel each")
+  [cancel(x) for x in left]
   control("close", "closed", id, value)
-  if under(who, id):
+  if who == id:
     raise CancelledError()
 
 
@@ -240,41 +216,42 @@ def wait(seconds: float = 0, *acts: str, on="") -> Act[str | None]:
 
 
 def rung(word="", retells="", to="", on="") -> Act:
+  text, word = word, getattr(word, "content", word)
+  if not isinstance(word, str):
+    raise Refused(f"no word: {word!r:.80}")
+
   def ear(id):
     yield "started", id
     mine = {retells, scope(id)}
     if word:
       while (c := crafted(id)) and c[0] not in lineage(id):
-        yield {"rung"}
+        while (yield {c[0]})[:2] != ("done", c[0]):
+          pass
       if to:
         act("reply", "", lambda r: (yield "done", r, ("assistant", word, None, None)), to)
-      elif tells(id):
-        yield "tell", id, [word]
+      elif tells(id) and (text is word or not question(("rung", get(id)[2]))):
+        path = getattr(text, "path", "")
+        yield "tell", id, [f"rung(read({path!r}, HIDDEN))" if "://" in path else word]
       while not over(retells) and get(retells) if retells else paused(get(id)[2]):
         yield mine
       yield "ready", id, word
     while True:
       match (yield mine):
-        case ("done", about, _, value) if question(("reply", about)) and get(about)[2] == id and not word:
-          yield ("done", id, value) if isinstance(value, BaseException) else ("ready", id, value[1])
-        case ("wants", about, by, _, call) if get(by)[4] == id:
-          yield "started", about
-          while not over(call):
-            yield {call}
-          yield "done", about, peek(call)
-        case ("done", about, _, value) if question(("run", about)) and get(about)[4] == id:
+        case ("done", about, _, [_, said, *_]) if question(("reply", about)) and get(about)[2] == id and not word:
+          yield "ready", id, said
+        case ("done", about, _, value) if (
+          question(("run", about)) or (question(("reply", about)) and not word)
+        ) and id in get(about)[2:5:2]:
           if isinstance(value, CancelledError):
             if retells:
               value = None
             elif tells(id):
               yield told(id, "cancelled")
-          elif isinstance(value, BaseException):
-            module()["raised"] = value
-            if tells(id):
-              yield told(id, "raised", raised=value)
+          elif isinstance(value, BaseException) and tells(id):
+            yield told(id, "raised", raised=value)
           yield "done", id, value
 
-  return act("rung", on, controlled(ear), word, retells, to if word or to else module(on).get("actor", ""))
+  return act("rung", on, controlled(ear), text, retells, to if word or to else module(on).get("actor", ""))
 
 
 def prompt[T](shape: type[T] | object, message="", to="", on="") -> Act[T]:
@@ -282,52 +259,33 @@ def prompt[T](shape: type[T] | object, message="", to="", on="") -> Act[T]:
     shape if isinstance(shape, str) else re.sub(r"""<class '|'>|('[^']*'|"[^"]*")|[\w.:/]*\.""", r"\1", repr(shape))
   )
   thread = on * prompted(on)
-  to = to or (thread and get(thread)[6])
+  if thread and not get(thread):
+    raise Refused("no thread " + thread)
+  to = to or (thread and "".join(get(thread)[6:]))
   asks = (to or module(on).get("actor")) != OPERATOR
+  named += " | str" * ((named[:8] == "Literal[") > asks + (named[-6:] == " | str"))
   says = asks and thread and named == "None" and not over(thread)
 
   def ear(id):
     if asks:
       yield "started", id
-      while crafted(id):
-        yield {"rung"}
+      while c := crafted(id):
+        while (yield {c[0]})[:2] != ("done", c[0]):
+          pass
     yield opened(id, named, message=message, thread=thread)
-    a: tuple = ()
+    ready = asks
     while not says:
-      got = a[:1] == ("done",) and get(a[1])
-      heard = got and prompted(a[1]) and got[3:5] == (id, "None")
-      heard or (
-        got
-        and got[2] == id
-        and (
-          owed := (
-            "",
-            *[
-              x[1] * operated(x[2])
-              for x in transcript(id)
-              if (x[3:5] == (id, "None") and operated(x[2]))
-              or (x[0] == "prompt" and x[6] == OPERATOR and under(x[2], id))
-              or (x[:3:2] == ("rung", id) and not over(x[1]))
-            ],
-          )[-1]
-        )
-        and prompt(None, owed + " unanswered", on=id)
-      )
-      asks and not (
-        paused(id)
-        or any(
-          id in x[2:4] and not over(x[1]) and not (heard and any(y[2] == x[1] for y in transcript(id, "reply")))
-          for x in transcript(id, "rung")
-        )
-      ) and rung(to=to)
-      a = yield {id}
+      if ready and not paused(id):
+        rung(to=to)
+        ready = False
+      yield {id}
     yield "done", id, None
 
   return act("prompt", on, controlled(ear), named, message, to)
 
 
 def chain(label="", source="", filter: Filter | list[str] | None = None, on="") -> Act[Never]:
-  if scope(source) != source:
+  if scope(source) != source or over(source):
     raise Refused("no chain " + source)
   kept = (
     filter
@@ -335,20 +293,79 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
     else [one[1] for one in filter([x for x in transcript(source or ROOT) if question(x)])]
   )
 
-  def ear(id):
-    t = transcript(source or ROOT)
-    h = [(x[0] == "tell" and x[3][0][:6]) or x[0] for x in t] + ["chain(", "#chain", "setup"]
-    hi = h.index("#chain", lo := h.index("chain("))
-    blocked, running, waiting, last, heard, seen, dull = set(), {}, {}, standing(), [], set(), 0
-    step = news = ran = reply = note = to = mute = loud = ""
-    stood = module(source or get(id)[3]).get("actor", last and last[2])
+  held, due, barren, wrote, awaited, did, asked = {}, {}, {}, {}, {}, {}, {}
 
-    def placed(went):
-      return rung("stand()" + (went and "\ncd(" + repr(went) + ")"), to=stood)
+  def ear(id):
+    parent, *selection = get(id)[5:]
+    t = transcript(parent or ROOT)
+    h = [x[3:] == (["chain()"],) or x[0] for x in t] + [True, "setup"]
+    hi = h.index("setup", lo := h.index(True))
+    hi *= hi < len(t)
+    copied = "stand" in h[lo:hi]
+    hi *= get(id)[2] != parent
+    running, waiting, last, bound, seen = set(), {}, standing(), 0, {}
+    step = reply = note = to = ""
+    leaps, dropped, plan, rests = [], [], [], []
+    stood = module(parent or get(id)[3]).get("actor", last and last[2])
+
+    def own(x):
+      return get(x[2]) and all(get(x[2])[4::2])
+
+    def stands(prior, given):
+      went = given[1] * (prior[1:2] != given[1:2]) * all(map(own, transcript(id, "cd")))
+      taught = [*given[3:4], ""][0] if prior[3:4] and prior[3:4] != given[3:4] else ""
+      return "stand()" + (went and f"\ncd({went!r})") + (taught and f"\nread({taught!r})")
+
+    def setup(given):
+      e = given[4:] and given[4]
+      files = [
+        [
+          "\n".join([f"rung(read({x[1]!r}, HIDDEN))", *(f"read({y!r})" for y in x[4:])])
+          for x in e
+          if x[1] and x[3] == k
+        ]
+        for k in (0, 1)
+      ]
+      lives = [[x[2] for x in e if x[2] and x[3] == k] for k in (0, 1)]
+      return [
+        ['debug(t"{standing()[4]=}")'] * bool(given[4:]) + [f"read({given[3]!r})", *files[0], stands([], given)],
+        lives[0],
+        *[("setup", id), files[1] + lives[1]] * (id == ROOT),
+        None,
+      ]
+
+    def staged():
+      while plan and not crafted(id):
+        if isinstance(it := plan.pop(0), list):
+          for code in it:
+            rung(code, to=stood)
+        else:
+          yield it or opened(
+            id,
+            "Never",
+            label=label,
+            source=parent,
+            actor=stood * (not parent),
+            actor_via=(not parent) * (get(id)[3] or "stand"),
+          )
+
+    def thread(of):
+      return next((g for g in lineage(of) if prompted(g)), "")
+
+    def heed(of, then=0):
+      if of in barren:
+        due[of], barren[of] = then, 0
+        wrote.pop(of, 0)
+        over(q := asked.pop(of, "")) or (q and cancel(q))
+
+    def heard(x):
+      return x[0] == "tell" and (x[2] != x[1] or (x[3][0].startswith("#" + x[1]) and x[3] != [*(get(x[1]) or ())[4:5]]))
 
     def bind(whose):
-      w = "\n\n".join(heard)
-      heard.clear()
+      nonlocal bound
+      since = transcript(id, "", bound)
+      bound += (k := since.index(a) + 1)
+      w = "\n\n".join("\n".join(x[3]) for x in since[:k] if heard(x))
       return w and act("run", id, None, n := whose + "_told", unquoted(ladder.setdefault(n, w)), "")
 
     def replay(of="", words=""):
@@ -358,346 +375,253 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
           if (words + "\n").startswith(said + "\n"):
             words = words[len(said) + 1 :]
           else:
-            fresh |= whose not in blocked
+            fresh = True
             del ladder[whose]
             cancel(whose)
       if fresh:
-        yield "module", id, {**globals(), "__name__": id, "actor": stood}
+        src = id if of else parent * (get(id)[2] == parent)
+        kits = src and module(src).get("__kits__")
+        yield "module", id, {**globals(), "__name__": id, "actor": stood, **({"__kits__": kits} if kits else {})}
         for whose, said in ladder.items():
-          whose in blocked or (said and rung(said, whose))
+          said and rung(said, whose)
       if words:
         with site.set(of):
           rung(words)
 
-    if source or t[lo:hi]:
-      kin = {
-        source,
-        id,
-        *[n for one in ([x[1] for x in t if question(x)] if kept is None else kept) for n in lineage(one)],
-      }
-      later = {x[1] for x in t[h.index("setup") :] if question(x) and (not get(x[2]) or x[:3:2] == ("rung", ROOT))}
-      later |= {x[1] for x in t if x[0] == "run" and not later.isdisjoint(lineage(x[4]))}
-      yield (
-        "prefix",
-        id,
-        [
-          it
-          for n, it in enumerate(t)
-          if (lo <= n < hi and later.isdisjoint(lineage(it[1])))
-          or (source and (not (b := get(it[1])) or (b[2] if b[0] == "reply" else it[1]) in kin))
-        ],
+    if parent or copied:
+      ids = selection[0] if selection else [x[1] for x in t]
+      kin = {*lineage(parent), id, ROOT, *(n for one in ids for n in lineage(one))}
+      bound = len(
+        (
+          yield (
+            "prefix",
+            id,
+            [
+              it
+              for n, it in enumerate(t)
+              if (lo <= n <= hi and (ROOT in lineage(it[1]) or not get(it[1])))
+              or (parent and (b[2] if (b := get(it[1])) and b[0] == "reply" else it[1]) in kin)
+            ],
+          )
+        )[3]
       )
-    ladder = {x: w for x, w in program(source or id).items() if over(x) or not get(x)}
+    ladder = {x: w for x, w in program(parent or id).items() if over(x) or not get(x)}
+    ran = len(transcript(id, "ready"))
     yield "started", id
 
-    def opening():
-      return opened(
-        id,
-        "Never",
-        label=label,
-        source=source,
-        actor=stood * (not source),
-        actor_via=(not source) * (get(id)[3] or "stand") or None,
+    if last:
+      was = answer("stand", id, [])
+      plan = (
+        [[stands(was, last)]] * (copied and was != last) + [None] if parent or copied or not last[3:] else setup(last)
       )
-
-    top = opening()
-    if last and (source or not last[3:]):
-      yield top
-      top = ""
+    yield from staged()
     yield from replay()
-    seat = top and last and placed(last[1])
-    while True:
-      r = get((a := (yield {id, "stand", "reply"}))[1]) or a
-      match a:
-        case ("prefix", _, by, _) if by != id:
-          top = ""
-        case ("done", *_) if r[0] == "stand" and standing() != last:
-          was, last = last, standing()
-          if last[2:3] != was[2:3]:
-            stood = module()["actor"] = last[2]
-            top = top and opening()
-          if not was:
-            yield ("tell", id, ["chain()"]) if last[3:] else top
-            top *= bool(last[3:])
-            if last[4:] and id == ROOT and not transcript(id, "reply") and not transcript(id, "carried"):
-              yield from seeded(id, last, stood)
-          elif last[3:] and not top:
-            placed(last[1] * (was[1] != last[1]) * all(all(get(x[2])[4::2]) for x in transcript(id, "cd")))
-        case ("done", about, _, value) if running.get(maker := r[2]) in (
-          False,
-          isinstance(value, Exception) and r[0] != "reply" and "",
-        ) and repr(about) not in str(
-          transcript(id, "wants") + [x[1] for x in transcript(id, "close") if scope(x[2]) == id != x[2]]
-        ):
-          scope(about) != id and (yield "tell", maker, [headed(about, "done", value=value)])
-          value is None or isinstance(value, CancelledError) or (
-            news := (about + " done", maker, isinstance(value, Exception))
+    for word in (last[3:] and (parent or copied) and get(id)[2] != parent and setup(last)[1]) or ():
+      any((get(g) or ())[4:5] == (word,) for x in listening() for g in lineage(x)) and rung(word)
+    while (a := (yield {id, "stand", "reply"})) and id not in jumped:
+      kind, name, by = a[:3]
+      r = get(name) or a
+      ran += kind == "ready" and scope(name) == id
+      verb, _, maker = r[:3]
+      if a in transcript(id, "", -1) and not question(a) and verb != "run":
+        running.clear()
+      try:
+        match a:
+          case ("done", *_) if verb == "stand" and (now := standing()) != last:
+            word = last and now[3:] and not plan and stands(last, now)
+            made = not last and plan is not None and (setup(now) if now[3:] else [None])
+            if now[2:3] != last[2:3]:
+              stood = module()["actor"] = now[2]
+            last = now
+            if word:
+              rung(word, to=stood)
+            elif made:
+              last[3:] and (yield "tell", id, ["chain()"])
+              plan = made
+              yield from staged()
+          case ("done", _, _, str()) if (
+            verb == "cd"
+            and scope(r[3]) == id
+            and (m := get(r[2]))
+            and m[2] == id
+            and all(m[4::2])
+            and (moved := [x for x in transcript(id, "cd") if x is not r][-1:])
+            and not own(moved[0])
+            and peek(moved[0][1]) != a[3]
+          ):
+            plan = [[f"cd({peek(moved[0][1])!r})"], *(plan or [])]
+          case ("done", _, by, Refused() as why) if (
+            verb == "reply"
+            and r[3] != id
+            and (paused(r[3]) or not by)
+            and scope(caller := (get(p := get(maker)[2]) or a)[2]) == id
+          ):
+            yield "tell", caller, [headed(p, "paused", why=why)]
+            heed(thread(caller), True)
+          case ("prompt", _, by, p, "None", *_) if thread(by) != p:
+            heed(p)
+          case ("pause", about, by, _) if scope(by) != id == scope(about):
+            heed(thread(maker))
+          case ("close" | "cancel", about, by, *_) if maker in running or thread(by) == held.get(about):
+            held.pop(about, 0)
+          case ("done", about, _, str()) if asked.get(r[3]) == about:
+            heed(r[3])
+          case ("done", about, _, value) if (
+            about in held
+            and scope(maker) == id
+            and not prompted(maker)
+            and not any(about in (c, *get(c)[5:]) and held[about] == awaited[c] for c in awaited)
+          ):
+            if maker in running or (maker in waiting and not isinstance(value, Exception)):
+              value is None or did[maker].add("tell")
+            else:
+              scope(about) != id and (yield "tell", maker, [headed(about, "done", value=value)])
+              heed(held[about], True)
+        kind == "wake" and [heed(x) for x in barren if covers(a, x)]
+        if by in did:
+          did[by].add(kind)
+        if kind in ("prompt", "rung") or (kind == "started" and not get(by) and verb != "reply"):
+          held[name] = thread(maker)
+        elif kind == "done":
+          held.pop(name, 0)
+          awaited.pop(name, None)
+        if scope(name) != id:
+          continue
+        if kind in ("ready", "done"):
+          waiting.pop(name, None)
+        if kind == "rung":
+          did[name] = set()
+        if kind == "done" and name in did and maker in barren and not isinstance(a[3], CancelledError):
+          waited, word = "wants" in (acted := did[name]), ladder.get(name)
+          written = wrote.setdefault(maker, [])
+          barren[maker] = (barren[maker] + 1) * (
+            "ready" not in acted
+            or (
+              not waited
+              and (
+                word in written
+                or (
+                  acted <= {"started", "ready", "done", "reply", "tell", "ran", "wait"} and seen.get(maker) == module()
+                )
+              )
+            )
           )
-        case ("done", _, by, Refused() as why) if (
-          r[0] == "reply"
-          and r[3] != id
-          and (paused(r[3]) or not by)
-          and (maker := (get(p := get(r[2])[2]) or a)[2]) in running
-        ):
-          yield "tell", maker, [headed(p, "paused", why=why)]
-          running[maker] or (news := (p + " paused", maker, 0))
-        case (kind, about, by, *_) if (
-          ((kind == "started" and not get(by)) or kind == "prompt")
-          and r[2] in running
-          and not (r[0] == "reply" or get(r[2])[4])
-        ):
-          seen.add(about)
-      if a[1] in seen and a[0] == "done":
-        mute = dull = 0
-      if scope(a[1]) != id:
-        continue
-      if a[0] in ("ready", "done"):
-        waiting.pop(a[1], None)
-      match a:
-        case ("read", about, by, _, path) if prompted(path) and scope(path) == id:
-          yield "done", about, Text(path, "\n".join(w for x, w in ladder.items() if x != by and under(x, path)))
-        case ("write", about, by, _, Text(path, content) as text) if prompted(path) and scope(path) == id:
-          under(by, path) and ladder.pop(by, None)
-          yield from replay(path, content.rstrip("\n"))
-          yield "done", about, text
-        case ("read", about, *_, path) if (door := re.fullmatch(r"(bash\d+)/(stdout|stderr)", path)) and get(door[1]):
-          yield (
-            "done",
-            about,
-            getattr(
-              peek(door[1]),
-              door[2],
-              Text(path, "".join(x[3] for x in transcript(door[1], "out") if x[1::3] == door.groups())),
-            ),
-          )
-        case ("done", *_) if top and r[0] == "rung" and not crafted(id):
-          if seat:
-            yield top
-            top = ""
-          else:
-            seat = placed(last[1])
-        case ("rung", rid, _, _, "", *_):
-          waiting[rid] = running[rid] = ""
-        case ("tell", *_, notes) if notes not in (["chain()"], [*r[4:5]]):
-          heard.append("\n".join(notes))
-          ran = mute = ""
-          loud = a[2]
-          if a is note:
+          written.append(word)
+          if "ready" not in acted and get(maker)[6]:
+            close(a[3], maker)
+          elif not barren[maker] // 3:
+            due[maker] = not isinstance(a[3], Exception)
+          elif barren[maker] == 3:  # noqa: PLR2004
+            asked[maker] = prompt(str, "three steps changed nothing", to=OPERATOR, on=maker)
+        match a:
+          case ("jump", leap, _, _, list(out), str()):
+            leaps.append(leap)
+            dropped += out
+            yield "started", leap
+          case ("carried", *_, rests):
+            plan = None
+          case ("read", about, by, _, path) if prompted(path) and scope(path) == id:
+            yield "done", about, Text(path, "\n".join(w for x, w in ladder.items() if x != by and under(x, path)))
+          case ("write", about, by, _, Text(path, str(content)) as text) if prompted(path) and scope(path) == id:
+            under(by, path) and ladder.pop(by, None)
+            yield from replay(path, content.rstrip("\n"))
+            yield "done", about, text
+          case ("done", *_) if plan and verb == "rung":
+            yield from staged()
+          case ("rung", rid, by, _, "", *_) if by in rests and by not in barren:
+            barren[by] = 3
+            asked[by] = next(
+              (x[1] for x in transcript(id, "prompt") if x[3] == by and x[6] == OPERATOR and not over(x[1])), ""
+            )
+            cancel(rid)
+          case ("rung", rid, by, _, "", *_):
+            waiting[rid] = ""
+            prompted(by) and not over(by) and barren.setdefault(by, 0)
+          case ("tell", *_) if a is note:
             note = bind(step)
-        case ("done", about, *_) if about == note:
-          with site.set(step):
-            reply = act("reply", id, controlled(idle), to)
-        case ("ready", rid, _, word):
-          try:
+          case ("prefix", _, by, _) if by != id:
+            bound = len(transcript(id)) - next(
+              (n for n, x in enumerate(reversed(a[3])) if x[0] == "reply" or (x[0] == "tell" and not heard(x))), 0
+            )
+            ran += sum(x[0] == "ready" for x in a[3])
+          case ("done", about, *_) if about == note and not over(step):
+            if (p := get(step)[2]) in barren:
+              due.pop(p, None)
+              seen[p] = {**module()}
+            with site.set(step):
+              waiting[step] = reply = act("reply", id, controlled(idle), to)
+          case ("ready", rid, _, word):
             rid == step or bind(rid)
-            ladder[(donor := r[5]) or rid] = word
-            found = (ran := tells(rid) and rid) and gate(word)
-            if not found:
-              running[rid] = act("run", id, None, rid, unquoted(word), donor)
-          except Refused as e:
-            found = [str(e)]
-          if found:
-            yield told(rid, "refused", findings="\n".join(found))
-            blocked.add(rid)
-            close(Refused(*found), rid)
-        case ("done", _, "", Refused() as why) if r[0] == "reply":
-          pause(id, why)
-      if r[0] == "run":
-        running[r[4]] = a[0] != "done"
-        a[0] == "done" and (
-          mute := (get(r[4]) or a)[2] * (repr(a[1]) not in str(transcript(id, "wants")) and r[4] != loud)
-        )
-      elif r[0] == "wants":
-        running[get(r[2])[4]] = a[0] != "started"
-      if any(running.values()):
-        continue
-      waits = [c for *_, c in transcript(id, "wants") if not over(c)]
-      if (
-        step not in waiting
-        and ladder.get(ran * (ran == step)) != dull
-        and (
-          step := next(
-            (x for x in waiting if not (paused(x) or over(x) or (mute == get(x)[2] and not all(map(over, seen))))), ""
+            act("run", id, None, rid, unquoted(word), donor := r[5])
+            ladder[donor or rid] = word
+            running.add(rid)
+          case ("done", _, "", Refused() as why) if verb == "reply":
+            pause(id, why)
+          case ("done", _, _, Exception()) if (
+            verb == "rung" and prompted(maker) and over(maker) and maker not in barren
+          ):
+            prompt(None, on=maker)
+          case ("done", about, *_) if about in barren:
+            for fold in (due, barren, wrote, seen, asked):
+              fold.pop(about, None)
+            thread(maker) != r[3] and heed(r[3])
+        if verb == "wants" and (rid := get(maker)[4]) in did:
+          running.discard(rid) if kind == "started" else running.add(rid)
+          if kind == "wants" and not over(r[4]):
+            awaited[r[4]] = thread(rid)
+            get(r[4])[0] == "wait" or did[rid].add("wants")
+        elif kind == "done":
+          running.discard(name)
+          did.pop(name, None)
+        if running:
+          continue
+        if leaps and not any(waiting.values()) and ran == len(transcript(id, "ready")):
+          j = act(
+            "chain",
+            id,
+            ear,
+            label,
+            id,
+            [*dict.fromkeys(x[1] for x in transcript(id) if x[1] not in dropped or x[0] in ("stand", "cd"))],
           )
-        )
-      ):
-        maker, to = get(step)[2::4]
-        if offered(last[0], to) is None:
-          close(Refused(to + " no actor"), maker * prompted(maker) or step)
-        else:
-          if ran:
-            dull = ladder.get(ran)
-            yield told(ran, "told nothing")
-          note = yield told(step, "advance on " + maker, share=filled(reply) or None, waits=waits or None)
-          news = ""
-      if news and not waiting and (r[2] in running or over(r[2]) or a[0] == "tell"):
-        ours = get(news[1])[2]
-        prompted(ours) and (news[2] or not over(ours)) and prompt(None, news[0], on=ours)
-        news = ""
+          if j not in listening():
+            for leap in leaps:
+              yield "done", leap, peek(j) or Refused(j)
+            leaps, dropped = [], []
+            continue
+          jumped[id] = j
+          for leap in leaps:
+            with site.set(leap):
+              get(leap)[5] and rung(get(leap)[5])
+            yield "done", leap, j
+          for rid in waiting:
+            cancel(rid)
+            heed(get(rid)[2])
+          return
+        if (step not in waiting or paused(step)) and (
+          got := next((x for x in waiting if not (paused(x) or over(x) or waiting[x])), "")
+        ):
+          maker, to = get(step := got)[2::4]
+          note = yield told(step, "advance on " + maker, share=filled(reply) or None, waits=[*awaited] or None)
+        for lone in [
+          x for x in due if not (over(x) or paused(x) or x in {get(y)[2] for y in (did if due[x] else waiting)})
+        ]:
+          del due[lone]
+          with site.set(lone):
+            waiting[rung(to=get(lone)[6])] = ""
+      except Exception as fault:
+        for lost in name, step * (waiting.get(step) == ""):
+          scope(lost) == id != lost and not over(lost) and (yield "done", lost, Refused(f"{id} raised {fault!r}"))
 
   return act("chain", on, ear, label, source, *[kept] * (kept is not None))
-
-
-def seeded(id, last, to):
-  rung('debug(t"{standing()[4]=}")', to=to)
-  rung(f"read({last[3]!r})", to=to)
-  for k in 0, 1:
-    k and (yield "setup", id)
-    for x in last[4]:
-      x[1] and x[3] == k and rung(f"rung(read({x[1]!r}, HIDDEN).content)", to=to)
-    (w := "\n".join(y[2] for y in last[4] if y[3] == k and y[2])) and rung(w, to=to)
-
-
-HEARD = (
-  "say('prefix', scope(acting()), [*transcript(of='module')[-1:], *transcript(of='carried')[-1][3], "
-  "*transcript(of='stand')[-1:], *transcript(of='pause'), *[x for x in transcript() if acting() in x[1::3]]])"
-)
-
-
-def seed(data):
-  entries, numbers = [], Counter()
-
-  def put(sort, called, *words):
-    last = int(called[len(sort) :])
-    entries.extend(((sort, f"{sort}{n}", ROOT, ""),) for n in range(numbers[sort] + 1, last))
-    numbers[sort] = max(numbers[sort], last - 1) + bool(words)
-    words and entries.append(((sort, called, *words),))
-
-  for c in data["chains"]:
-    put("chain", c["id"], OPERATOR, c["on"], c["label"], "")
-    entries.append((("carried", c["id"], "journal", c["turns"]),))
-    c["paused"] and entries.append((("pause", c["id"], OPERATOR),))
-  for x in data["acts"]:
-    "value" in x or put("prompt", x["id"], OPERATOR, x["on"], x["shape"], x["message"], x["to"])
-    "value" in x or (x["held"] and entries.append((("started", x["id"], x["held"]),)))
-  for kind, most in data["taken"].items():
-    put(kind, f"{kind}{most + 1}")
-  for x in data["acts"]:
-    i = x["id"]
-    "value" in x and entries.extend(
-      [((x["kind"], i, "journal", x["on"]),), (("started", i, "journal"),), (("done", i, "journal", x["value"]),)]
-    )
-  for c in data["chains"]:
-    i, cut = c["id"], c["cut"] + [y["rung"] for y in c.get("again", ())]
-    word = "\n".join(
-      [
-        c["definitions"],
-        *(f"{named} = {text}" for named, text in c["values"].items()),
-        HEARD,
-        f'debug(t"The life goes on from a checkpoint. It lost {c["lost"] or "no name"}, and it cut {cut or "no act"}.")',
-      ]
-    ).strip()
-    put("rung", f"rung{numbers['rung'] + 1}", OPERATOR, i, word, "", "")
-    put("gate", gated := f"gate{numbers['gate'] + 1}", i, i, word)
-    entries.append((("done", gated, "gate", []),))
-  return entries
-
-
-def gathered(define, floor):
-  def number(called):
-    return int(re.sub("^[a-z_]+", "", called) or 0)
-
-  chains = []
-  while get(f"chain{len(chains) + 1}"):
-    chains.append(f"chain{len(chains) + 1}")
-  asked = [get(h) for h in chains] + [x for h in chains for x in transcript(h) if question(x) and x[0] != "chain"]
-  asks = [x[1] for x in asked if x[0] == "prompt" and not over(x[1])]
-  cut = sorted((x[1] for x in asked if x[0] == "run" and not over(x[1]) and get(x[4])), key=number)
-  gone = {x[4] for x in asked if x[0] == "wants" and x[2] in cut and prompted(x[4]) and not over(x[1])}
-  asks = [x for x in asks if x not in gone]
-  live, values, lost, named = {ROOT, *map(scope, asks)}, {}, {}, set(asks)
-  while live - values.keys():
-    for c in sorted(live - values.keys(), key=number):
-      here, values[c], lost[c] = module(c), {}, []
-      for key, value in here.items():
-        if not (key.startswith("__") or callable(value) or globals().get(key, here) is value):
-          found = set()
-          try:
-            text = literal(value, found)
-          except RecursionError:
-            text = ""
-          if text:
-            values[c][key] = text
-            named |= found
-          else:
-            lost[c].append(key)
-    live |= {*map(scope, named)}
-  live = sorted(live, key=number)
-  taken = dict(floor)
-  for one in asked:
-    taken[one[0]] = max(taken.get(one[0], 0), number(one[1]))
-  verbs = ("prompt", "bash", "read", "write", "wait", "cd", "chance")
-  done = {x[1] for x in asked if x[0] == "bash" and scope(x[1]) in live}
-  borne = sorted((x for x in named | done if get(x)[0] in verbs), key=lambda r: (get(r)[0], number(r)))
-  stands = [x[1] for x in transcript(ROOT, "stand") if question(x) and over(x[1])][-1:]
-  ticks = [x[1] for x in transcript(ROOT, "clock") if question(x) and isinstance(peek(x[1]), float)][-1:]
-  acts, asking = [], {scope(x) for x in borne if prompted(x)}
-  for one in [*stands, *ticks, *borne]:
-    a = get(one)
-    d = {"kind": a[0], "id": one, "on": a[3]}
-    if prompted(one) and not over(one):
-      held = next((x[2] for x in transcript(scope(one), "started") if x[1] == one and get(x[2]) is None), "")
-      acts.append({**d, "shape": a[4], "message": a[5], "to": a[6], "held": held})
-    elif over(one):
-      literal(peek(one), set()) and acts.append({**d, "value": peek(one)})
-    else:
-      cut.append(one)
-      acts.append({**d, "value": Refused(one + " was interrupted: the life that ran it ended before it did")})
-  out = []
-  for c in live:
-    a = get(c)
-    saved = [
-      x
-      for x in transcript(c)
-      if x[0] not in ("module", "carried", "made")
-      and literal(x, set())
-      and (not question(x) or x[0] == "reply" or x[1] in borne)
-    ]
-    held = {ROOT, *live, *borne, *(x[1] for x in saved if question(x))}
-    out.append(
-      {
-        "id": c,
-        "on": a[3] if a[3] in live else "",
-        "label": a[4],
-        "source": a[5],
-        "paused": c in asking or paused(c),
-        "turns": [x for x in saved if x[0] not in ("started", "done") or x[1] in held],
-        "definitions": "\n\n".join(
-          filter(None, [define(w) for r, w in program(c).items() if (get(r) or [0] * 3)[2] != "extensions"])
-        ),
-        "values": values[c],
-        "lost": lost[c],
-        "cut": [x for x in cut if scope(x) == c],
-      }
-    )
-  return {"taken": taken, "chains": out, "acts": acts}
-
-
-def grant(usd: float | None = None, share: float | None = None, on="") -> Act[None]:
-  def ear(id):
-    here = scope(id)
-    if not ((usd or share) and (usd or 0) >= 0 <= (share or 0) <= 1):
-      yield "done", id, Refused(f"{usd}/{share} no ceiling")
-      return
-    yield "started", id
-    spent = 0
-    for x in transcript(here, "grant"):
-      x[3] != here or x[1] == id or close(None, x[1])
-    yield opened(id, "None", usd=usd, share=share)
-    while True:
-      match (yield {id, here}):
-        case ("done", about, _, (_, _, (*_, cost), _)) if question(("reply", about)):
-          spent += cost
-          yield told(id, "ledger", spent=spent)
-          if (usd and spent >= usd) or (share and (filled(about) or 0) >= share):
-            pause(here, "ceiling")
-
-  return act("grant", on, controlled(ear), usd, share)
 
 
 def bash(
   command: str, stdin: str | None = "", timeout=TIMEOUT, ok=None, show: Show = TAIL, show_err: Show | None = None, on=""
 ) -> Act[Exit]:
+  if any(map(callable, (ok, show, show_err))):
+    raise Refused("no callable")
+
   def ear(id):
     yield opened(id, "Exit", command="" if show == HIDDEN else command)
     while True:
@@ -710,13 +634,10 @@ def bash(
               yield told(
                 id,
                 f"timed out after {timeout}s" if code is None else f"exited {code}",
-                stdout=cut(shown(out, show)),
-                stderr=show_err and cut(shown(err, show_err)),
+                stdout=shown(out, show or TAIL),
+                stderr=show_err and shown(err, show_err),
               )
           return
-
-  def cut(text, most=LARGEST // 16):
-    return text if len(text) <= 2 * most else text[:most] + f"\n... ({len(text)} chars)\n" + text[-most:]
 
   return act(
     "bash",
@@ -726,7 +647,7 @@ def bash(
     stdin,
     timeout,
     ok,
-    *[show, show_err] * ((show, show_err) != (TAIL, None)),
+    *(show, show_err) * ((show, show_err) != (TAIL, None)),
   )
 
 
@@ -749,7 +670,7 @@ class Text:
 
   def replace(self, old: str, new: str, count=-1) -> Text:
     if old not in self.content:
-      raise Refused(self.path + " no " + repr(min(old.splitlines(), key=self.content.count)))
+      raise Refused(self.path + " no " + repr(min(old.splitlines(), key=lambda line: self.content.count(line))))  # noqa: PLW0108
     (made := Text(self.path, self.content.replace(old, new, count))).before = self
     return made
 
@@ -777,30 +698,16 @@ class Exit:
 
 class Act[T = object](str):
   def __await__(self) -> Generator[object, Any, T]:
-    if (acting() and question(("chain", self))) or not get(self):
-      raise Refused(self + " never settles")
-    if who := acting():
-      if not over(self) and (self == who or (question(("run", self)) and get(self)[4] == who)):
-        raise Refused(f"{who} cannot await its own completion through {self}")
-      return (yield self)
-    f = get_running_loop().create_future()
-
-    def pend():
-      while not over(self):
-        yield
-      (f.set_exception if isinstance(got := peek(self), BaseException) else f.set_result)(got)
-
-    drive(g := pend(), self + " waits " + str(id(g)))
-    try:
-      return (yield from f)
-    finally:
-      g.close()
+    return (yield self)
 
 
 class Refused(Exception): ...
 
 
-class Drift(Exception): ...
+class Overflow(Refused): ...
+
+
+class Drift(BaseException): ...
 
 
 def lineage(name):
@@ -822,13 +729,15 @@ def prompted(name):
 
 
 def question(a):
-  return bool(re.fullmatch(a[0] + r"\d+", a[1]))
+  return a[1].removeprefix(a[0]).isdecimal()
 
 
 def scope(name):
   while (a := get(name)) and a[0] != "chain":
     name = a[3]
-  return name * bool(a)
+  while name in jumped:
+    name = jumped[name]
+  return name if a else ""
 
 
 def tell(on, path="", got=None, show=HEAD, **words):
@@ -862,7 +771,8 @@ def over(id):
 
 
 def tells(id):
-  return get(id)[2] != scope(id) or all(get(id)[4::2])
+  retold = question(("rung", word := hearer.get())) and get(word)[5]
+  return not retold and (get(id)[2] != scope(id) or all(get(id)[4::2]))
 
 
 def crafted(id):
@@ -873,19 +783,22 @@ def told(id, what="", *notes, **words):
   return "tell", id, [headed(id, what, **words), *notes]
 
 
-def control(kind, name, id, *words):
+def control(kind, name, id, *words):  # noqa: RET503
   if not get(id):
     raise Refused("no act " + repr(id))
-  over(id) or scope(acting()) == scope(id) or (kind == "wake" and not paused(id)) or say(
-    *told(id, name + " by " + site.get(), value=(*words, None)[0])
-  )
-  return say(kind, id, *words)
+  if not (who := acting()) or tells(who):
+    over(id) or scope(who) == scope(id) or (kind == "wake" and not paused(id)) or say(
+      *told(id, name + " by " + site.get(), value=(*words, None)[0])
+    )
+    return say(kind, id, *words)
 
 
 def headed(id, what="", **words):
   text = f"#{id} {what}".rstrip()
   for word, value in words.items():
-    name = id + "_" + word
+    name, most = id + "_" + word, LARGEST // (2 if word in ("text", "message") else 16)
+    if len(said := value if isinstance(value, str) else repr(value)) > 2 * most:
+      value = said[:most] + f"\n... ({len(said)} chars)\n" + said[-most:]  # noqa: PLW2901
     if isinstance(value, str) and "\n" in value:
       while "</s:" + name + ">\n" in value + "\n":
         name += "_"
@@ -901,7 +814,7 @@ def opened(id, of, **words):
 
 def shown(text, show):
   lines = text.lines
-  return "\n".join(x[:1000] + f"... ({len(x)} chars)" if (x := lines[i - 1])[1000:] else x for i in picked(show, lines))
+  return "\n".join(lines[i - 1] for i in picked(show, lines))
 
 
 def unquoted(word):
@@ -935,7 +848,7 @@ def covers(a, id):
     if question(("reply", id)):
       id = get(id)[2]
     return on(id) or (question(("rung", id)) and on(get(id)[2]))
-  return any(map(on, lineage(id))) or scope(id) == of
+  return any(map(on, lineage(id))) or (question(("chain", of)) and scope(id) == scope(of))
 
 
 def paused(id):
@@ -947,27 +860,21 @@ def idle(id):
     yield {id}
 
 
-def lives(g, a):
-  try:
-    while isinstance(a := g.send(a), tuple):
-      a = say(*a)
-  except StopIteration:
-    return False
-  return a
-
-
 def controlled(ear, lasting=False):
   def lived(id):
     g, later, halt = ear(id), [], paused(id)
+    lasting and lasts.add(id)
     w = lives(g, None)
-    while w is not False:
+    while w is not False and (lasting or not over(id)):
       a = later.pop(0) if later and not halt else (yield w)
-      if over(id) and not lasting:
-        return
       match a:
         case ("pause" | "wake", *_) if covers(a, id) and (halt := a[0] == "pause"):
           pass
-        case ("cancel" | "close", _, by, *_) if covers(a, id) and not (over(id) or (halt and under(by, id))):
+        case ("cancel" | "close", about, by, *_) if covers(a, id) and not (
+          over(id)
+          or (halt and under(by, id))
+          or (a[0] == "close" != about != id and question(("rung", by)) and under(id, by))
+        ):
           yield (
             "done",
             id,
@@ -982,159 +889,194 @@ def controlled(ear, lasting=False):
 
 
 def boot(record=(), **outside):
-  global say, act, drive, get, peek, transcript
+  global say, act, drive, get, peek, transcript, listening, lives, feed, flying, jumped, lasts
   get_running_loop()
-  made, known, done, held, log, alive, born, busy, left, heed = Counter(), {}, {}, {}, [], {}, {}, set(), [], {}
-  first, owned, taken = {e[1]: e for (e,) in record[::-1] if e[0] in ("started", "done")}, set(), {}
-  due = [e for (e,) in record[::-1] if first.get(e[1]) is not e]
-  ranks = {id(e): n for n, (e,) in enumerate(record)}
-  saved, again = {e[1]: e for (e,) in record if question(e)}, {}
-  schemas = [(*e[5:6], None)[0] for (e,) in record if e[0] == "made"]
-  stable = not schemas or tuple(map(int, str(schemas[-1] or "0.0").split("."))) >= (1, 1)
-  top, asked, strays, back = Counter(), {}, {}, []
-  for quest in saved.values():
-    top[quest[0]] = max(top[quest[0]], int(quest[1][len(quest[0]) :]))
-    asked.setdefault(quest[:3:2], []).append((quest[1], quest[3:]))
+  made, known, done, held, log, alive, busy, heed, taken, top, upto, jumped = (
+    {},
+    {},
+    {},
+    {},
+    [],
+    {},
+    set(),
+    {},
+    set(),
+    Counter(),
+    {},
+    {},
+  )
+  due, again, owned, owing, lasts, pending, broke, n, tip, queued = [], {}, set(), set(), set(), {}, [], 0, -1, 0
+  onward = False
 
-  def drift(name):
-    ours, name = repr(get(name)) if get(name) else "no act that the record holds under it", strays.get(name) or name
-    return Drift(
-      f"{name} drifts: the life made {ours:.300}, the record holds {saved.get(name) or first.get(name)!r:.300}"
-    )
+  def lives(g, a):
+    if a and a[2] and again.get(id(a)) is a and site.get() in outside:
+      a = (*a[:2], "journal", *a[3:])
+    try:
+      while isinstance(a := g.send(a), tuple):
+        a = say(*a)
+    except StopIteration:
+      return False
+    return a
 
-  def matched(sort, maker, *said):
-    ahead = asked.get((sort, maker), [])
-    at = next((n for n, x in enumerate(ahead) if x[1] == said), None)
-    if at is None:
-      top[sort] += 1
-      strays[sort + str(top[sort])] = ahead[0][0] if ahead else None
-      return sort + str(top[sort])
-    return ahead.pop(at)[0]
+  def feed(entries):
+    due[:0] = [*entries][::-1]
+    dispatch()
 
-  def owed():
-    while due and question(due[-1]) and due[-1][1] in known:
-      due.pop()
-    return due
+  def drift(ours=None):
+    e = due[-1][0]
+    for x, *_ in due:
+      question(x) and counted(x)
+    broke.append(Drift(f"{e[1]} drifts: the life made {ours!s:.300}, the record holds {e!r:.300}"))
+    due.clear()
+    return broke[0]
 
-  def repeat(kind, about, by, *words):
-    with site.set(by):
-      a = say(kind, about, *words)
-    again[id(a)] = a
-    held.setdefault((scope(about), "journal"), []).append(a)
-
-  def recount(entry):
-    match entry:
-      case (kind, name, by, on, *words) if question((kind, name)):
-        if (
-          by in saved
-          or (name not in first and re.fullmatch(r"\w+?\d+", by))
-          or (on and not get(on))
-          or (by == "journal" and not holds(scope(on), [known.setdefault(name, (kind, name, by, on))]))
-        ):
-          born.setdefault(kind, {})[name] = name
-          return
-        if by not in outside and (
-          not callable(verb := (module(on) or globals()).get(kind)) or re.fullmatch(r"\w+?\d+", by)
-        ):
-          raise drift(name)
-        with site.set(by):
+  def play(resting=False, making=None):
+    nonlocal tip, onward
+    went = False
+    while due and ready(*due[-1], resting=resting):
+      kind, name, by, *words = e = due[-1][0]
+      on = words[0] if words else None
+      if question(e) and (
+        making == (kind, *e[2:])
+        or by in busy
+        or (get(by) and on and name not in known)
+        or (by in outside and any(id(o) in busy and by not in h and waits(by, g) for o, h, g, _ in log))
+      ):
+        break
+      busy.add(id(e))
+      with site.set(by), hearer.set(by):
+        if not question(e):
+          tip = n
+          due.pop()
+          a = say(kind, name, *words)
+          again[id(a)] = a
+          held.setdefault((scope(name), "journal"), []).append(a)
+          for b, heard, k, _ in reversed(log):
+            if b is a:
+              by in outside and waits(by, k) and not heard.add(by) and hear(by, alive.get(by), a)
+              break
+        elif name in known or get(by) or by == "journal" or (on and not get(on)):
+          due.pop()
+          counted(e)
+          name in known or get(by) or not get(on) or holds(scope(on), [known.setdefault(name, e)])
+        else:
           try:
-            act(kind, on, None, *words) if by in outside else verb(*words, on=on)
+            if callable(verb := ((by not in outside and module(on)) or globals()).get(kind)):
+              verb(*words[1:], on=on)
+            else:
+              act(kind, on, None, *words[1:])
           except Refused:
             pass
-      case (_, about, *_) if scope(about):
-        repeat(*entry)
-      case (_, about, by, *_) if (
-        stable and by in outside and about in saved and get(saved[about][3]) and not get(about)
-      ):
-        raise drift(about)
+          if name not in known:
+            raise drift()
+      busy.discard(id(e))
+      if onward:
+        resting, making, went, onward = False, None, True, False
+      elif not (busy or went):
+        return True
+    return went
 
-  def journal(a=(), last=None):
-    try:
-      while True:
-        while owed() and (
-          not (log or left)
-          or (due[-1][0] == "joined" and not question(due[-2]) and due.pop() and due)
-          or (a and a[::2] == ("wake", "journal") and due[-1][1] in taken and due[-1][2] in outside)
-        ):
-          recount(due.pop())
-        while back and not owed():
-          yield back.pop(0)
-        b = a
-        match a := (yield):
-          case (kind, about, by, *_) if (
-            (q := get(about)) and by != "journal" and (by or repr(first.get(about)) != repr(a))
-          ):
-            if not by and a != q and (owed() or about in first):
-              raise drift(about)
-            if by not in known and by not in owned:
-              glue = (
-                b is last is not None
-                and kind not in ("started", "done")
-                and ("keep", "", (("joined", "", "journal", kind, about),))
-              )
-              if about not in saved:
-                a is q and glue and back.append(glue)
-                back.append(("keep", "", (saved.setdefault(about, q),)))
-              if a is not q:
-                glue and back.append(glue)
-                back.append(("keep", "", (a,)))
-              last = a
-            elif a is q and about not in saved:
-              back.append(("keep", "", (saved.setdefault(about, q),)))
-            if kind == "wake" and not owed():
-              for name in [x for x in taken if taken[x] and covers(a, x) and not over(x)]:
-                del taken[name]
-                offers(known[name])
-    finally:
-      for pile in log, left, due, first, saved, back:
-        pile.clear()
+  def ready(e, at=None, rested=True, *_, resting=False):
+    return (at == n or (at is None and (rested or e[1] in taken))) and (resting or not rested)
+
+  def counted(x):
+    top[x[0]] = max(top[x[0]], int(x[1][len(x[0]) :]))
+
+  def flying():
+    for x in known:
+      if x in taken and not over(x) and any(f[1] == x and f[2] in outside for f in transcript(x, "started")):
+        pending[x] = ()
+    return [*pending]
+
+  def placed(a):
+    nonlocal n, queued
+    n += 1
+    queued += 1
+    by = a[2]
+    question(a) and counted(a)
+    if due and (at := (*due[-1], n)[1]) is not None and at < n:
+      drift(a)
+    elif (
+      not (due or broke)
+      and n > tip + 1
+      and (question(a) or (by not in known and by not in owned and get(a[1]) and (not by or hearer.get() in ("", by))))
+    ):
+      return a, n - 1, not busy, queued - 1
+    return None
 
   def say(kind, about, *words):
+    life = kind != "keep"
+    life and play() and dispatch()
     a = (kind, about, site.get(), *words)
     if about in known and kind in ("started", "done"):
-      taken.setdefault(about, False)
+      taken.add(about)
       kind == "done" and done.setdefault(about, words[0])
-    kind == "prefix" and [held[x].clear() for x in held if x[0] == about]
     holds(scope(about), words[0] if kind == "prefix" else [a])
-    log.append((a, ()))
-    dispatch()
+    log.append((a, set(), heeding(a), life and placed(a)))
+    woke = kind == "wake" and not due
+    for name in [x for x in pending if woke and covers(a, x) and not over(x)]:
+      del pending[name]
+      taken.discard(name)
+      offers(known[name])
+    life and dispatch()
     return a
 
   def act(kind, on, ear, *words):
+    nonlocal tip, onward
     speaker = site.get()
-    made[speaker, kind] += 1
-    by = (question(("rung", speaker)) and known[speaker][5]) or speaker
+    word = hearer.get()
+    teller = word if question(("rung", word)) else speaker
     on = on or scope(speaker)
-    if not on and kind != "chain":
+    if not isinstance(on, str) or ((home := scope(on)) not in alive and (on or kind != "chain")):
       raise Refused("no chain for " + kind)
+    by = (question(("rung", speaker)) and known[speaker][5]) or speaker
     if by and not (get(by) or by in outside or callable((module(on) or globals()).get(kind))):
       raise Refused(f"no verb {kind} on {on}, so a later life cannot make the act again")
-    names, key = born.setdefault(kind, {}), (by, made[speaker, kind])
-    if key not in names:
-      names[key] = matched(kind, by, on, *words) if stable else kind + str(len(names) + 1)
-    a = (kind, name := names[key], by, on, *words)
+    if question(("rung", teller)) and (first := known[teller][5]):
+      left = made.setdefault((teller, kind), [*made.get((first, kind), ())])
+      if not left:
+        raise CancelledError()
+      at = next((i for i, x in enumerate(left) if known[x][4:] == words), 0)
+      left[:], name = left[at + 1 :] + left[:at], left[at]
+      return Act(name)
+    recorded = False
+    play(making=(fact := (kind, by, on, *words))) and dispatch()
+    if due and ((e := due[-1][0])[:3:2] == fact[:2] or (*due[-1], None)[1] is not None):
+      if (e[0], *e[2:]) != fact or due[-1][1:2] not in ((n,), ()):
+        if by in outside:
+          took = e[:3:2] == fact[:2] and e[1] not in owing
+          took and owing.add(e[1])
+          return Act(e[1] * took)
+        raise drift((kind, e[1], *fact[1:]))
+      tip = n
+      name = due.pop()[0][1]
+      recorded = bool(due)
+    elif due and by in outside:
+      return Act("")
+    else:
+      while (name := kind + str(top[kind] + 1)) in alive or name in known:
+        top[kind] += 1
+    made.setdefault((teller, kind), []).append(name)
+    a = (kind, name, by, on, *words)
     if known.setdefault(name, a) is a:
-      holds(scope(on), [a])
-      log.append((a, heard := set(outside) - busy))
+      holds(home, [a])
+      # A nested act can put the log to the outside as soon as the ear starts. The record already answers this act.
+      answered = recorded and kind not in ("run", "chain")
+      heard = set(outside) - busy if answered else set()
+      log.append((a, heard, k := heeding(a), placed(a)))
       busy.add(id(a))
       try:
-        for n, g in ears(a):
-          ear or n in heard or n == "journal" or n in busy or name in taken or hear(n, g, a) or heard.add(n)
+        for m, g in ears(k):
+          ear or m in outside or m in busy or name in taken or hear(m, g, a) or heard.add(m)
         if ear:
           heard.add(name)
-          drive(ear(name), name)
-        if saved.get(name, a) == a:
-          if name not in taken and (f := first.get(name)):
-            taken[name] = f[0] == "started"
-            while owed() and not question(due[-1]) and ranks[id(due[-1])] < ranks[id(f)]:
-              recount(due.pop())
-            repeat(*f)
-            while taken[name] and owed() and due[-1][0] == "joined" and due.pop() and due:
-              recount(due.pop())
-          if kind in ("run", "chain") or not owed() or strays.get(name, name) is None:
-            offers(a)
-        if name not in taken and not busy & set(outside) & set(dict(ears(a))):
+          drive(ear, name)
+        offers(a)
+        # An act that the journal makes returns to the loop of play for the next entry, so a burst grows no stack.
+        onward = answered and id(e) in busy
+        answered and not onward and play()
+        heard.update(set(outside) - busy)
+        if not recorded and name not in taken and not busy & set(outside) & set(dict(ears(k))):
           with site.set(""):
             say("done", name, Refused("nothing takes " + kind))
       finally:
@@ -1143,16 +1085,31 @@ def boot(record=(), **outside):
     return Act(name)
 
   def offers(a):
-    for n, g in outside.items():
-      (a[1] in taken and a[0] != "chain") or hear(n, g, a)
+    for m, g in outside.items():
+      if free(a) and m not in busy:
+        at = len(log)
+        while at and log[at - 1][0] is not upto.get(m):
+          at -= 1
+        upto[m] = a
+        for b, heard, k, _ in log[at:]:
+          m in heard or not (free(b) if id(b) in busy else waits(m, k)) or heard.add(m) or hear(m, g, b)
+          if b is a:
+            break
+        else:
+          id(a) in busy or hear(m, g, a)
 
-  def ears(a):
+  def free(a):
+    return a[1] not in taken or a[0] == "chain"
+
+  def heeding(a):
     q = get(a[1]) or a[:1] * 4
-    k = {a[0], *q[:4], *map(scope, q[2:4])}
-    return sorted(
-      (x for x in alive.items() if k & (heed.get(x[0]) or k) or a[0] in ("pause", "wake", "cancel", "close")),
-      key=lambda x: (x[0] not in known, x[0] in outside),
-    )
+    return a[0] in ("pause", "wake", "cancel", "close") or {a[0], *q[:4], *map(scope, q[2:4])}
+
+  def waits(m, k):
+    return k is True or k & (heed.get(m) or k)
+
+  def ears(k):
+    return sorted((x for x in alive.items() if waits(x[0], k)), key=lambda x: (x[0] not in known, x[0] in outside))
 
   def holds(on, facts):
     for x in on and facts:
@@ -1160,34 +1117,46 @@ def boot(record=(), **outside):
         held.setdefault((on, k), []).append(x)
 
   def dispatch():
+    nonlocal queued
     while not busy:
-      if left:
-        name, g, a = left.pop(0)
-        hear(name, g, a)
-      elif log:
-        a, heard = log.pop(0)
-        left.extend((*x, a) for x in ears(a) if x[0] not in heard)
-      elif ((g := alive.get("journal")) and hear("journal", g, None)) or not log:
+      if broke and broke[-1]:
+        broke.append(None)
+        raise broke[0]
+      if log:
+        a, heard, k, entry = log[0]
+        for m, g in ears(k):
+          if m in outside and due and ready(*due[-1]) and not question(due[-1][0]) and due[-1][3:] in ((len(log),), ()):
+            break
+          m in heard or heard.add(m) or hear(m, g, a)
+        else:
+          log.pop(0)
+          queued -= entry is not False
+          if entry:
+            with site.set("journal"):
+              say("keep", "", entry)
+          continue
+      if not play(not log):
         return
 
   def hear(name, g, a):
     if name not in busy and alive.get(name) is g:
-      with site.set(name):
+      with site.set(name), hearer.set(name):
         busy.add(name)
         try:
-          heed[name] = w = lives(
-            g, (*a[:2], "journal", *a[3:]) if again.get(id(a), 0) is a and a[2] and name not in known else a
-          )
-          w is False and alive.pop(name)
+          if a is None and callable(g):
+            alive[name] = g = g(name)
+          heed[name] = w = lives(g, a)
+          (w is False or (name not in lasts and over(name))) and alive.pop(name)
         except (Exception, CancelledError) as fault:
-          if name == "journal" or isinstance(fault, Drift):
-            raise
           alive.pop(name)
           stop = isinstance(fault, CancelledError)
           if not (stop and over(name)):
-            why = Refused(f"{name} raised {fault!r}")
             shut = [x[3] for x in transcript(name, "close") if stop and x[1] == name]
-            say("done" if get(name) and not over(name) else "dropped", name, (*shut, why)[0])
+            say(
+              "done" if get(name) and not over(name) else "dropped",
+              name,
+              (*shut, Refused(f"{name} raised {fault!r}"))[0],
+            )
         finally:
           busy.discard(name)
 
@@ -1199,17 +1168,22 @@ def boot(record=(), **outside):
     hear(name, g, None)
     dispatch()
 
+  def listening():
+    return {name: g for name, g in alive.items() if name in known}
+
   def get(about):
     return known.get(about)
 
   def peek(at, waiting=None):
     return done.get(at, waiting)
 
-  def transcript(on="", of=""):
-    return held.get((scope(on or site.get()), of), [])[:]
+  def transcript(on="", of="", at=0):
+    return held.get((on if on in jumped else scope(on or site.get()), of), [])[at:]
 
-  for who, listener in [(OPERATOR, idle(OPERATOR)), *outside.items(), ("journal", journal())]:
+  for who, listener in [(OPERATOR, idle(OPERATOR)), *outside.items()]:
     drive(listener, who)
+  feed(record)
+  flying()
   root = Act(ROOT) if known else chain("root")
   stand(ROOT)
   return root

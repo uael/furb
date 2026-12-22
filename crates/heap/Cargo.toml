@@ -1,0 +1,21 @@
+[package]
+name = "furb-heap"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "The allocator of the suites of furb, which counts the memory of the process and of each thread."
+license = "AGPL-3.0-only"
+repository = "https://github.com/uael/furb"
+# Only the suites of the workspace take it.
+publish = false
+
+# The suites that read its counts prove it, so cargo builds no test program for it.
+[lib]
+test = false
+doctest = false
+
+[lints]
+workspace = true
+
+[dependencies]
+furb-hack = { version = "0.1", path = "../hack" }

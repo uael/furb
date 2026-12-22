@@ -48,12 +48,12 @@ body:
       description: Where you met the defect.
       multiple: true
       options:
-        - The TUI
+        - The window
         - The command line, furb
         - The Python package
         - The TypeScript package
         - The Rust crate
-        - The engine or an extension
+        - The engine or a kit
         - I do not know
   - type: input
     id: system

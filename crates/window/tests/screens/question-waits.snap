@@ -1,0 +1,33 @@
+---
+source: crates/window/tests/suite/screens.rs
+---
+  ● furb · how long does an open take              Resolve     All projects ▾        This computer
+  the boot.
+                                                               FU furb
+  • seed reads each chain once                                ▐ ● how long does an open…  ◆ Input ▌
+  • the image skips the boot
+
+                                                   python
+    1  open = boot + seed
+
+  See the trace.
+
+  ┃
+  ┃ and the side
+  ┃ (the model asks a choice)
+  ┃
+
+    ◆  side = await prompt(Literal['right', 'left'], …+51
+    4  close(side)
+    …
+
+  ◆ Where does the list of cards stand?
+
+  ◆ A question waits. It shows when the input is empty.
+  ┃
+  ┃ the bar is too wide
+  ┃
+  ┃  Message  Python    → how long… ▾   opus  high   + ⌃N      Context
+  ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                                               No answer yet
+  This computer · ~/furb                          ⌃P find

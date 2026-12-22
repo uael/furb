@@ -208,7 +208,7 @@ When modifying code, actively look for these smells.
 - USE Hide Delegate when clients know too much about an object's collaborator.
 - USE Remove Middle Man when a forwarding object no longer hides useful detail.
 - USE Introduce Foreign Method only when you cannot edit the class that should own the behavior.
-- USE Introduce Local Extension when repeated foreign methods need a local, coherent extension point.
+- USE Introduce Local Kit when repeated foreign methods need a local, coherent kit point.
 
 ### Organizing Data
 - USE Self Encapsulate Field when direct field access blocks flexibility.

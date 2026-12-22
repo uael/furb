@@ -1,11 +1,44 @@
 //! The failures of a call of a model that pass, and when the provider calls the model again.
 
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use jiff::{Zoned, civil, tz::TimeZone};
+use furb_wire::protocol::Failure;
+use jiff::{ZonedDateTime, civil, fmt::strtime, tz::TimeZone};
 use rig_core::{completion::CompletionError, http_client};
 
-use super::claude;
+/// Why a call of a model failed, in the words of who answers for the model, and the kind of the
+/// failure when it knows it. The provider decides on the kind alone, and reads the words of a
+/// failure of no kind.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{why}")]
+pub struct Failed {
+  pub why: String,
+  pub failure: Option<Failure>,
+}
+
+impl<T: Into<String>> From<T> for Failed {
+  fn from(why: T) -> Self {
+    Self { why: why.into(), failure: None }
+  }
+}
+
+/// A failure of a kind crosses rig boxed in a `CompletionError::RequestError`, the one variant of
+/// rig that holds a source, and [`failed`] takes it back. One of no kind is a provider error, whose
+/// words are read.
+impl From<Failed> for CompletionError {
+  fn from(no: Failed) -> Self {
+    match no.failure {
+      Some(_) => Self::RequestError(Box::new(no)),
+      None => Self::ProviderError(no.why),
+    }
+  }
+}
+
+/// The failure of a kind that a failed call holds, if it holds one.
+pub(super) fn failed(no: &CompletionError) -> Option<&Failed> {
+  let CompletionError::RequestError(source) = no else { return None };
+  source.downcast_ref()
+}
 
 /// A retry of a call of a model: the attempt that comes next, the most attempts of the call, the
 /// time the provider waits before that attempt, and why the attempt before it failed, in a few
@@ -42,12 +75,9 @@ impl Backoff {
 /// of the retry.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(super) enum Transient {
-  /// The program of the claude command line was missing, as while an update replaces it.
-  #[error("the program is missing")]
-  Missing,
-  /// The account of the claude command line was parked, and the next call runs as another one.
+  /// A cause that who answers for the model says passes, in its own words.
   #[error("{0}")]
-  Switched(String),
+  Said(String),
   #[error("connection reset")]
   Reset,
   #[error("timed out")]
@@ -82,20 +112,20 @@ pub(super) fn status(no: &CompletionError) -> Option<u16> {
   let lower = said.to_lowercase();
   let after = lower.split_once("status code").map_or(lower.as_str(), |(_, rest)| rest.trim_start());
   let head: String = after.chars().take_while(char::is_ascii_digit).collect();
-  let ends = after[head.len()..].chars().next().is_none_or(|one| !one.is_ascii_alphanumeric());
+  let ends = after
+    .get(head.len()..)
+    .and_then(|rest| rest.chars().next())
+    .is_none_or(|one| !one.is_ascii_alphanumeric());
   if head.len() == 3 && ends { head.parse().ok() } else { None }
 }
 
-/// Why a call of a model failed, when the cause passes: the connection was lost or timed out, the
-/// provider is overloaded, limits the rate, or failed on its side, or the program of the claude
-/// command line was missing, as while an update replaces it. A failure of the request, of the turn,
-/// or of a model that the provider cannot make does not pass, and the model is not asked again.
+/// Why a call of a model failed, when the cause passes: who answers for the model says so, the
+/// connection was lost or timed out, or the provider is overloaded, limits the rate, or failed on
+/// its side. A failure of the request, of the turn, or of a model that the provider cannot make
+/// does not pass, and the model is not asked again.
 pub(super) fn passing(no: &CompletionError) -> Option<Transient> {
-  match claude::error(no) {
-    Some(claude::Error::Missing(_)) => return Some(Transient::Missing),
-    Some(why @ claude::Error::Switched(_)) => return Some(Transient::Switched(why.to_string())),
-    Some(_) => return None,
-    None => {}
+  if let Some(Failed { why, failure }) = failed(no) {
+    return matches!(failure, Some(Failure::Transient)).then(|| Transient::Said(why.clone()));
   }
   let said = match no {
     CompletionError::HttpError(no) => no.to_string(),
@@ -124,6 +154,9 @@ pub(super) fn passing(no: &CompletionError) -> Option<Transient> {
     "dns error",
     "tls handshake",
     "network is unreachable",
+    "can't reach the api server",
+    "enotfound",
+    "eai_again",
   ]) {
     Transient::Network
   } else {
@@ -132,10 +165,9 @@ pub(super) fn passing(no: &CompletionError) -> Option<Transient> {
   Some(why)
 }
 
-/// A failed call in words: a failure of the claude command line as a provider error, as it always
-/// read.
+/// A failed call in words: a failure of a kind reads as a provider error, as one of no kind does.
 pub(super) fn failure(no: &CompletionError) -> String {
-  claude::error(no).map_or_else(|| no.to_string(), |why| format!("ProviderError: {why}"))
+  failed(no).map_or_else(|| no.to_string(), |why| format!("ProviderError: {why}"))
 }
 
 /// Whether a failed call can be corrected by another turn of the model: a transient provider fault,
@@ -157,24 +189,84 @@ pub(super) fn recoverable(no: &CompletionError) -> bool {
     .any(|phrase| text.contains(phrase))
 }
 
-/// What the refusal of a reply says first when its prompt passes the window of its model, which the
-/// extension compaction reads to cut the chain before its next reply.
-pub(super) const OVERFLOW: &str = "the prompt passes the window of the model";
-
-/// Whether a failed call refused a prompt that passes the context of the model.
+/// Whether a failed call refused a prompt that passes the context of the model, or the bytes that
+/// one request to it may hold.
 pub(super) fn overflows(no: &CompletionError) -> bool {
+  if let Some(Failed { failure, .. }) = failed(no) {
+    return matches!(failure, Some(Failure::Overflow));
+  }
   let text = failure(no).to_lowercase().replace('_', " ");
-  ["prompt is too long", "context window", "context length", "maximum context", "too many tokens"]
-    .iter()
-    .any(|phrase| text.contains(phrase))
+  [
+    "prompt is too long",
+    "context window",
+    "context length",
+    "maximum context",
+    "too many tokens",
+    "too many total text bytes",
+    "request too large",
+  ]
+  .iter()
+  .any(|phrase| text.contains(phrase))
 }
 
-/// The wait before the claude command line is asked again when its message gives no moment for the
-/// end of a limit.
+/// A usage limit, and the moment it ends when that stands.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct Limit {
+  pub(super) until: Option<SystemTime>,
+}
+
+/// The body of a 429 of a provider that limits the usage of a subscription, as codex words it.
+#[derive(serde::Deserialize)]
+struct Refusal {
+  error: Usage,
+}
+
+#[derive(serde::Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum Usage {
+  UsageLimitReached {
+    resets_at: Option<u64>,
+    resets_in_seconds: Option<u64>,
+  },
+  #[serde(other)]
+  Other,
+}
+
+/// The usage limit that a failure says, if it is one: a failure of that kind, or the 429 of a usage
+/// limit, whose end is `resets_at` (seconds since the epoch), else
+/// `resets_in_seconds`, else the `retry-after` header. A 429 of another kind is a rate limit, which
+/// `passing` caps.
+pub(super) fn limited(no: &CompletionError, now: SystemTime) -> Option<Limit> {
+  if let Some(Failed { failure: Some(Failure::Limit { until }), .. }) = failed(no) {
+    let end = |second| UNIX_EPOCH.checked_add(Duration::from_secs(second));
+    return Some(Limit { until: until.and_then(end) });
+  }
+  if no.provider_response_status()?.as_u16() != 429 {
+    return None;
+  }
+  let Refusal { error: Usage::UsageLimitReached { resets_at, resets_in_seconds } } =
+    serde_json::from_str(no.provider_response_body()?).ok()?
+  else {
+    return None;
+  };
+  let header = no
+    .provider_response_headers()
+    .and_then(|one| one.get("retry-after"))
+    .and_then(|one| one.to_str().ok())
+    .and_then(|one| one.parse::<u64>().ok());
+  let until =
+    resets_at.and_then(|second| UNIX_EPOCH.checked_add(Duration::from_secs(second))).or_else(
+      || resets_in_seconds.or(header).and_then(|span| now.checked_add(Duration::from_secs(span))),
+    );
+  Some(Limit { until })
+}
+
+/// The wait before a model is asked again when nothing gives the moment at which its usage limit
+/// ends.
 pub(super) const LIMIT_POLL: Duration = Duration::from_secs(300);
 
-/// The wait before the claude command line is asked again after a failed sign in, which a sign in
-/// outside furb ends.
+/// The wait before a model is asked again after a failed sign in, which a sign in outside furb
+/// ends.
 pub(super) const SIGN_POLL: Duration = Duration::from_secs(60);
 
 /// The time after the end of a limit that the provider waits, so the call is not made before the
@@ -185,39 +277,34 @@ pub(super) const LIMIT_SLACK: Duration = Duration::from_secs(1);
 /// (Europe/Paris)`, with a day before the time, as `resets Oct 28, 3pm`, when it ends in a later
 /// day, a time with no zone being in the zone of the machine. A time with no day is the next one
 /// after now.
-pub(super) fn resets(said: &str, now: &Zoned) -> Option<Zoned> {
+pub(super) fn resets(said: &str, now: &ZonedDateTime) -> Option<ZonedDateTime> {
   let rest = said.split_once("resets")?.1.trim();
   let (head, zone) = match rest.split_once('(') {
     Some((head, zone)) => (head, TimeZone::get(zone.split_once(')')?.0.trim()).ok()?),
     None => (rest, now.time_zone().clone()),
   };
   let now = now.with_time_zone(zone.clone());
-  let mut words: Vec<_> =
+  let words: Vec<_> =
     head.split([' ', ',']).filter(|one| !one.is_empty() && *one != "at").collect();
-  let time = words.pop()?.to_lowercase();
-  let (clock, pm) = match time.strip_suffix("pm") {
-    Some(clock) => (clock, true),
-    None => (time.strip_suffix("am")?, false),
-  };
-  let (hour, minute) = clock.split_once(':').unwrap_or((clock, "0"));
-  let (hour, minute): (i8, i8) = (hour.parse().ok()?, minute.parse().ok()?);
-  if !(1..=12).contains(&hour) {
-    return None;
-  }
-  let hour = hour % 12 + if pm { 12 } else { 0 };
-  let at = |date: civil::Date| date.at(hour, minute, 0, 0).to_zoned(zone.clone()).ok();
-  match words.as_slice() {
+  let (time, day) = words.split_last()?;
+  // The clock as jiff reads it, `5:10pm` or `3pm`, whose hour is of 1 to 12.
+  let time = ["%I:%M%p", "%I%p"]
+    .iter()
+    .find_map(|format| strtime::parse(format, time).ok())?
+    .to_time()
+    .ok()?;
+  let at = |date: civil::Date| date.to_datetime(time).to_zoned_datetime(zone.clone()).ok();
+  match day {
     [] => {
       let today = at(now.date())?;
       if today > now { Some(today) } else { at(now.date().tomorrow().ok()?) }
     }
     [month, day] => {
-      const MONTHS: [&str; 12] =
-        ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
-      let month =
-        i8::try_from(MONTHS.iter().position(|one| month.to_lowercase().starts_with(one))? + 1)
-          .ok()?;
-      let day = day.parse().ok()?;
+      // The month, whole or short, and the day, as jiff reads them.
+      let date = format!("{month} {day}");
+      let named =
+        ["%B %d", "%b %d"].iter().find_map(|format| strtime::parse(format, &date).ok())?;
+      let (month, day) = (named.month()?, named.day()?);
       let this = at(civil::Date::new(now.year(), month, day).ok()?)?;
       if this > now { Some(this) } else { at(civil::Date::new(now.year() + 1, month, day).ok()?) }
     }

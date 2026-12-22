@@ -1,30 +1,40 @@
 //! The call of a model for a reply, and the turn that its answer gives.
+use base16ct::lower;
+use std::{
+  collections::HashSet,
+  time::{Duration, SystemTime},
+};
 
-use std::{collections::HashSet, time::Duration};
-
+use furb_wire::protocol::{self, Failure};
 use futures::{Stream, StreamExt, stream};
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use rig_core::{
   completion::{CompletionError, CompletionRequest, CompletionResponse, FinishReason},
   message::{AssistantContent, Message, Reasoning},
-  streaming::{StreamFinal, StreamedAssistantContent, StreamingCompletionResponse},
+  streaming::{StreamFinal, StreamedAssistantContent, StreamingCompletionResponse, UnknownPayload},
 };
-use serde_json::{Map, Value};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
 use tokio::sync::{mpsc, watch as holding};
 
 use super::{
-  Told, claude,
+  Told,
   hearer::{Came, Replied, Retried, released, reply_gone},
   messages::CUT,
   model::{Answer, Asked, Model, Streams},
-  retry::{Backoff, LIMIT_POLL, LIMIT_SLACK, Retry, SIGN_POLL, passing},
+  retry::{
+    Backoff, Failed, LIMIT_POLL, LIMIT_SLACK, Limit, Retry, SIGN_POLL, failed, limited, passing,
+  },
   thinking::merged,
   watch,
 };
 use crate::{
-  value::{Object, ObjectRef, entry},
+  value::{Object, ObjectRef, entry, items},
   wire,
 };
+use std::future;
+use std::mem;
+use tokio::time;
 
 /// One response of a model of rig, streamed: what it writes is told as it comes, and the response
 /// holds it whole, with the raw record of its end, where a model says what the turn cost. A model
@@ -35,7 +45,7 @@ pub(super) async fn streamed(
   streams: Streams,
   asked: Asked,
 ) -> Result<CompletionResponse, CompletionError> {
-  let Asked { request, told, thought: budget, .. } = asked;
+  let Asked { request, told, billed, thought: budget, .. } = asked;
   let mut stream = streams(request.clone()).await?;
   // A thought whose parts streamed is told already, and a thought that came whole is told as it
   // comes.
@@ -60,6 +70,11 @@ pub(super) async fn streamed(
       StreamedAssistantContent::Reasoning { reasoning, id } if !thought.contains(&id) => {
         told("", &reasoning.display_text());
       }
+      StreamedAssistantContent::Unknown(part) => {
+        if let Some(bill) = Bill::heard(&part) {
+          billed(bill);
+        }
+      }
       _ => {}
     }
   }
@@ -75,7 +90,10 @@ pub(super) async fn streamed(
       })
       .collect();
   }
-  let ended = !matches!(response.finish_reason(), None | Some(FinishReason::Length));
+  let ended = !matches!(
+    response.finish_reason(),
+    None | Some(FinishReason::Length | FinishReason::ContentFilter)
+  );
   if !ended || thinking.trim().is_empty() || !texts(&blocks).trim().is_empty() {
     return Ok(response);
   }
@@ -102,6 +120,10 @@ pub(super) fn whole(stream: StreamingCompletionResponse) -> CompletionResponse {
 /// the settings of its budget, which turn its thought off, so it writes its word at once. The turn
 /// holds that thought, under the id [`CUT`], and the word, and what the model wrote counts each
 /// part of that thought.
+#[expect(
+  clippy::too_many_arguments,
+  reason = "the turn takes the streams of the model, the request, the settings of the budget, the thought and the count of its parts that it gives back, and where it tells what it writes, and no type of the provider holds them together"
+)]
 pub(super) async fn rethought(
   streams: &Streams,
   mut request: CompletionRequest,
@@ -172,8 +194,8 @@ const UNCLOSED: &str = "wrote a line of three backticks alone at the end of its 
 
 /// A word less the line of three backticks alone at its end, which a model writes out of the habit
 /// of a fence that no line opened. A word gets nothing when its last line is not that fence, when
-/// its first line opens a fence, which the gate refuses whole, when a quote stands open before that
-/// line, whose text the line may end, or when nothing stands before that line.
+/// its first line opens a fence, which is no python as a whole, when a quote stands open before
+/// that line, whose text the line may end, or when nothing stands before that line.
 pub(super) fn unclosed(text: &str) -> Option<String> {
   let (word, last) = text.trim_end().rsplit_once('\n')?;
   let opens = word.trim_start().starts_with("```");
@@ -199,33 +221,40 @@ pub(super) fn ended(provider: &str, response: CompletionResponse) -> StreamFinal
 /// wait is no attempt. A call that a failed sign in refused is made again every minute until it
 /// succeeds or a stand asks it at once, since a sign in outside furb ends the failure.
 pub(super) fn answered(call: Answering) -> impl Stream<Item = Replied> {
-  let Answering { id, asked, backoff, tells, mut told, hold, again } = call;
+  let Answering { id, asked, backoff, tells, mut told, hold, again, after } = call;
   let came = async move {
-    let mut waits = Waits { id, backoff, tells, hold, attempt: 1, limited: false, signed: false };
+    // A call that begins with the wait of a limit follows its end, as a call made again does.
+    let limited = !after.is_zero();
+    let mut waits = Waits { id, backoff, tells, hold, attempt: 1, limited, signed: false };
     let got = match asked {
-      Ok((model, asked)) => waits.attempted(&model, &asked, again).await,
+      Ok((model, asked)) => {
+        time::sleep(after).await;
+        waits.attempted(&model, &asked, again).await
+      }
       Err(no) => Err(no),
     };
-    let (got, dropped) = match got {
-      Ok((turn, dropped)) => (Ok(turn), dropped),
-      Err(no) => (Err(no), None),
+    let (got, dropped, account, subscription) = match got {
+      Ok(Served { turn, dropped, account, subscription }) => {
+        (Ok(turn), dropped, account, subscription)
+      }
+      Err(no) => (Err(no), None, None, false),
     };
     let Waits { id, tells, .. } = waits;
     // The stream holds the receiver, so a send that fails means the stream is going.
     // The stream then gives the reply itself.
-    tells.send(Replied::Came(Came { id, got, dropped })).err().map(|no| no.0)
+    tells.send(Replied::Came(Came { id, got, dropped, account, subscription })).err().map(|no| no.0)
   };
   // The reply comes through the channel alone, so it comes after all that its model wrote before
   // it.
   let told = stream::poll_fn(move |cx| told.poll_recv(cx));
-  let came = stream::once(came).filter_map(std::future::ready);
+  let came = stream::once(came).filter_map(future::ready);
   stream::select(told, came)
 }
 
 /// The work of the call of the model of a reply: the id of the reply, its model and what it asks,
 /// the backoff of its retries, the two ends of the channel through which it tells what the model
-/// writes, whether a pause holds the reply, and whether it asks again a call that waited for a
-/// retry.
+/// writes, whether a pause holds the reply, whether it asks again a call that waited for a retry,
+/// and how long it waits for the end of a usage limit before it asks.
 pub(super) struct Answering {
   pub(super) id: String,
   pub(super) asked: Result<(Model, Asked), CompletionError>,
@@ -234,6 +263,7 @@ pub(super) struct Answering {
   pub(super) told: mpsc::UnboundedReceiver<Replied>,
   pub(super) hold: holding::Receiver<bool>,
   pub(super) again: bool,
+  pub(super) after: Duration,
 }
 
 /// The waits of the call of the model of a reply between its attempts: the id of the reply, the
@@ -257,34 +287,41 @@ impl Waits {
     model: &Model,
     asked: &Asked,
     again: bool,
-  ) -> Result<(Object, Option<String>), CompletionError> {
+  ) -> Result<Served, CompletionError> {
     if again {
       released(&mut self.hold).await?;
     }
     loop {
       let no = match (model.answers)(asked.clone()).await {
         Ok(Answer::Response(response)) => return turn(model, &response),
-        Ok(Answer::Turn(turn)) => return hosted(turn.as_ref()).map(|one| (one, None)),
+        Ok(Answer::Turn(turn)) => {
+          return hosted(turn.as_ref()).map(|turn| Served {
+            turn,
+            dropped: None,
+            account: None,
+            subscription: false,
+          });
+        }
         Err(no) => no,
       };
-      let (retry, limit) = self.retry(no)?;
-      let wait = retry.wait;
-      let retried = Retried { id: self.id.clone(), retry, limit };
+      let retried = self.retry(no)?;
+      let wait = retried.retry.wait;
       self.tells.send(Replied::Retried(retried)).map_err(reply_gone)?;
-      tokio::time::sleep(wait).await;
+      time::sleep(wait).await;
       released(&mut self.hold).await?;
     }
   }
 
-  /// The retry after a failed attempt, and whether the chain is told of its wait, which it is of
-  /// the first wait of a usage limit and of a failed sign in; or the failure, which ends the call.
-  fn retry(&mut self, no: CompletionError) -> Result<(Retry, bool), CompletionError> {
+  /// The retry after a failed attempt, whose chain is told of the first wait of a usage limit and
+  /// of a failed sign in; or the failure, which ends the call.
+  fn retry(&mut self, no: CompletionError) -> Result<Retried, CompletionError> {
+    let id = self.id.clone();
     let most = self.backoff.most;
-    if let Some(claude::Error::Limit { until }) = claude::error(&no) {
-      let now = Zoned::now();
+    let now = ZonedDateTime::now();
+    if let Some(Limit { until }) = limited(&no, SystemTime::now()) {
       let reset = until
         .and_then(|at| Timestamp::try_from(at).ok())
-        .map(|at| at.to_zoned(now.time_zone().clone()));
+        .map(|at| at.to_zoned_datetime(now.time_zone().clone()));
       let wait = reset.as_ref().map_or(LIMIT_POLL, |at| {
         let seconds = at.timestamp().as_second() - now.timestamp().as_second();
         Duration::from_secs(u64::try_from(seconds).unwrap_or(0)) + LIMIT_SLACK
@@ -296,24 +333,38 @@ impl Waits {
         reset.map_or(String::new(), |at| at.strftime(" until %Y-%m-%d %H:%M (%Q)").to_string());
       let why = format!("usage limit{until}");
       let retry = Retry { attempt: self.attempt + 1, most, wait, why };
-      return Ok((retry, !std::mem::replace(&mut self.limited, true)));
+      let limit = !mem::replace(&mut self.limited, true);
+      return Ok(Retried { id, retry, limit, quota: true });
     }
-    if let Some(claude::Error::SignedOut(_)) = claude::error(&no) {
+    if let Some(Failed { failure: Some(Failure::SignedOut), .. }) = failed(&no) {
       let why = "signed out, sign in again".to_owned();
       let retry = Retry { attempt: self.attempt + 1, most, wait: SIGN_POLL, why };
-      return Ok((retry, !std::mem::replace(&mut self.signed, true)));
+      let limit = !mem::replace(&mut self.signed, true);
+      return Ok(Retried { id, retry, limit, quota: false });
     }
     let Some(why) = passing(&no).filter(|_| self.attempt < most) else { return Err(no) };
     self.attempt += 1;
     let wait = self.backoff.wait(self.attempt);
-    Ok((Retry { attempt: self.attempt, most, wait, why: why.to_string() }, false))
+    let retry = Retry { attempt: self.attempt, most, wait, why: why.to_string() };
+    Ok(Retried { id, retry, limit: false, quota: false })
   }
+}
+
+/// What a call of a model gave: its turn, the note of the marks that the turn lost, and the name of
+/// the account that served it when the provider names one, which is never a token. The name stands
+/// beside the turn and not in its usage, whose items are numbers, the last of them the cost at list
+/// price, and so does whether a subscription paid the turn, so that cost bills no one.
+pub(super) struct Served {
+  pub(super) turn: Object,
+  pub(super) dropped: Option<String>,
+  pub(super) account: Option<String>,
+  pub(super) subscription: bool,
 }
 
 /// The turn of a model: its text, which is the word of the rung, what it read and wrote, and the
 /// blocks it gave.
 ///
-/// A model speaks python alone, so prose around the code stays in the word, for the gate to refuse,
+/// A model speaks python alone, so prose around the code stays in the word, whose run raises on it,
 /// but for the marks of a fence, of a tool call or of a break of HTML around it, which
 /// [`watch::bare`] drops with the name that it gives a first binding of no name, and a line of
 /// three backticks alone at its end, which [`unclosed`] drops, since they hold no code that runs
@@ -323,13 +374,20 @@ impl Waits {
 /// what it wrote is the rest of its total, its thought among it. A model that says why each turn
 /// ended, and says nothing of the end of this one or says that the most it writes ended it, was
 /// cut, so its turn is refused, and no more of its word runs than the parts that ran as it wrote
-/// them, whose word the ear gives in place of the refusal. The thought that a model writes in its
-/// text, before its word, is a block of reasoning of its turn.
+/// them, whose word the ear gives in place of the refusal. A turn that a safety check of its
+/// provider stopped is refused as a cut one is, and no model is asked for it again, since the same
+/// turns meet the same check. The thought that a model writes in its text, before its word, is a
+/// block of reasoning of its turn.
 pub(super) fn turn(
   model: &Model,
   response: &CompletionResponse,
-) -> Result<(Object, Option<String>), CompletionError> {
+) -> Result<Served, CompletionError> {
   let cut = match response.finish_reason() {
+    Some(FinishReason::ContentFilter) => {
+      let category = response.raw.get("category").and_then(Value::as_str);
+      let category = category.map(|one| format!(" for {one}")).unwrap_or_default();
+      Some(format!("a safety check of the provider stopped the turn of {}{category}", model.name))
+    }
     _ if !model.ends => None,
     None => Some(format!("the stream of {} stopped before its end", model.name)),
     Some(FinishReason::Length) => {
@@ -368,12 +426,13 @@ pub(super) fn turn(
   let failed = |why: String| CompletionError::ResponseError(why);
   let blocks = serde_json::to_value(&choice).map_err(|no| failed(no.to_string()))?;
   let blocks = wire::inward(&blocks).map_err(|fault| failed(fault.message()))?;
-  let count = |n: u64| Object::int(i64::try_from(n).unwrap_or(i64::MAX));
-  let usage =
-    Object::tuple([count(input), count(output), count(read), count(wrote), Object::float(dollars)]);
+  let usage = Bill::usage(Some(&Bill { input, output, read, wrote, dollars, ..Bill::default() }));
   let turn =
     Object::tuple([Object::string("assistant"), Object::string(text.trim()), usage, blocks]);
-  Ok((turn, dropped))
+  let account = response.raw.get("account").and_then(Value::as_str).map(str::to_owned);
+  let subscription = model.subscription
+    || response.raw.get("subscription").and_then(Value::as_bool).unwrap_or_default();
+  Ok(Served { turn, dropped, account, subscription })
 }
 
 /// These blocks with the word as their one text, at the place of their first text.
@@ -390,19 +449,98 @@ pub(super) fn worded(choice: Vec<AssistantContent>, word: &str) -> Vec<Assistant
   worded
 }
 
-/// The turn of a reply that ended at the first statement of its word that cannot be python: the
-/// word as far as that statement, as the turn of a model that wrote nothing more. It counts
-/// nothing, since the usage of a stream comes with its end.
-pub(super) fn cut(word: &str) -> Result<Object, CompletionError> {
+/// The turn of a reply that ended before its stream did, as at the first statement of its word that
+/// cannot be python: the word as far as that statement, as the turn of a model that wrote nothing
+/// more, with the usage of what its request read.
+pub(super) fn cut(word: &str, usage: Object) -> Result<Object, CompletionError> {
   let word = word.trim();
   let failed = |why: String| CompletionError::ResponseError(why);
   let blocks =
     serde_json::to_value([AssistantContent::text(word)]).map_err(|no| failed(no.to_string()))?;
   let blocks = wire::inward(&blocks).map_err(|fault| failed(fault.message()))?;
-  let zero = || Object::int(0);
-  let usage = Object::tuple([zero(), zero(), zero(), zero(), Object::float(0.0)]);
   Ok(Object::tuple([Object::string("assistant"), Object::string(word), usage, blocks]))
 }
+
+/// This turn with these dollars more in its usage, which it pays for requests that came to no turn
+/// of their own.
+pub(super) fn paying(turn: Object, owed: f64) -> Object {
+  let said = turn.as_ref();
+  if owed <= 0.0 || items(said).is_none() {
+    return turn;
+  }
+  let usage = entry(&said, 2).and_then(items).map(|usage| {
+    let each = usage.enumerate().map(|(at, one)| match (at, one.as_float()) {
+      (4, Some(dollars)) => Object::float(dollars + owed),
+      _ => one.to_owned(),
+    });
+    Object::tuple(each)
+  });
+  let Some(usage) = usage else { return turn };
+  let at = |at: usize| entry(&said, at).map_or_else(Object::none, |one| one.to_owned());
+  Object::tuple([at(0), at(1), usage, at(3)])
+}
+
+/// What a request read and wrote as far as its stream told, and its dollars, in the form of the
+/// usage of a turn: what it read is every token of its input, the cache among them, and what it
+/// wrote is an estimate until the stream counts it. A provider tells it as a part of its stream
+/// that rig carries as is, so the reader of a stream that it ends before its end, which no response
+/// follows, pays that request. The process of a kit tells it with the parts that its model writes.
+#[derive(Clone, Default, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bill {
+  pub input: u64,
+  pub output: u64,
+  /// The tokens of the input that the request read from the cache.
+  pub read: u64,
+  /// The tokens of the input that the request wrote to the cache.
+  pub wrote: u64,
+  /// The dollars at list price, which bill no one when a subscription pays.
+  pub dollars: f64,
+  /// The name of the account that serves the request, which is never a token. A part of the stream
+  /// of a provider tells none, nor whether a subscription pays: the response of that provider does.
+  #[serde(skip)]
+  pub account: Option<String>,
+  /// Whether a subscription pays the request.
+  #[serde(skip)]
+  pub subscription: bool,
+}
+
+impl From<protocol::Bill> for Bill {
+  #[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a usage holds each count of tokens, a whole number of at least 0, as a float"
+  )]
+  fn from(bill: protocol::Bill) -> Self {
+    let protocol::Bill { usage, account, subscription } = bill;
+    let [input, output, read, wrote, dollars] = usage;
+    let [input, output, read, wrote] = [input, output, read, wrote].map(|count| count as u64);
+    Self { input, output, read, wrote, dollars, account, subscription }
+  }
+}
+
+impl Bill {
+  /// The part of a stream that tells this bill.
+  pub(super) fn part(self) -> UnknownPayload {
+    UnknownPayload::new(json!({ BILL: self }))
+  }
+
+  /// The bill that a part of a stream tells, if it tells one.
+  pub(super) fn heard(part: &UnknownPayload) -> Option<Self> {
+    serde_json::from_value(part.value().get(BILL)?.clone()).ok()
+  }
+
+  /// The usage of a turn that says this bill, which counts 0 tokens when the stream told none: each
+  /// reader takes a read of 0 tokens as untold, since each request reads its system prompt.
+  pub(super) fn usage(bill: Option<&Self>) -> Object {
+    let untold = Self::default();
+    let Self { input, output, read, wrote, dollars, .. } = bill.unwrap_or(&untold);
+    let count = |n: &u64| Object::int(i64::try_from(*n).unwrap_or(i64::MAX));
+    Object::tuple([count(input), count(output), count(read), count(wrote), Object::float(*dollars)])
+  }
+}
+
+/// The key of the part of a stream that tells a [`Bill`].
+const BILL: &str = "bill";
 
 /// How many characters of the end of a cut turn its refusal shows.
 const END: usize = 400;
@@ -429,7 +567,7 @@ pub(super) fn wrote(model: &Model, response: &CompletionResponse) -> String {
   }
   let last: Vec<char> =
     if text.trim().is_empty() { &thought } else { &text }.trim_end().chars().collect();
-  let end: String = last[last.len().saturating_sub(END)..].iter().collect();
+  let end: String = last.iter().skip(last.len().saturating_sub(END)).collect();
   let (thought, text) = (thought.chars().count(), text.chars().count());
   let tokens = response.usage.output_tokens;
   format!(
@@ -475,7 +613,7 @@ fn untagged(choice: Vec<AssistantContent>) -> Vec<AssistantContent> {
 }
 
 /// A count of tokens as a float, which holds it whole up to `u32::MAX`, more than a turn counts.
-fn counted(tokens: u64) -> f64 {
+pub(super) fn counted(tokens: u64) -> f64 {
   f64::from(u32::try_from(tokens).unwrap_or(u32::MAX))
 }
 
@@ -484,7 +622,7 @@ fn counted(tokens: u64) -> f64 {
 pub(super) fn hosted(turn: ObjectRef<'_>) -> Result<Object, CompletionError> {
   let part = |at: usize| entry(&turn, at).map_or_else(Object::none, |one| one.to_owned());
   let (role, python) = (entry(&turn, 0), entry(&turn, 1));
-  let whole = turn.items().is_some_and(|items| items.len() == 4)
+  let whole = items(turn).is_some_and(|held| held.len() == 4)
     && role.and_then(|one| one.as_str()) == Some("assistant")
     && python.is_some_and(|one| one.as_str().is_some());
   if !whole {
@@ -494,8 +632,8 @@ pub(super) fn hosted(turn: ObjectRef<'_>) -> Result<Object, CompletionError> {
     );
     return Err(CompletionError::ResponseError(why));
   }
-  let usage = entry(&turn, 2).and_then(|one| one.items()).map(|usage| {
-    let each = usage.into_iter().enumerate().map(|(at, one)| match (at, one.as_int()) {
+  let usage = entry(&turn, 2).and_then(items).map(|usage| {
+    let each = usage.enumerate().map(|(at, one)| match (at, one.as_int()) {
       (4, Some(whole)) => Object::float(
         i32::try_from(whole)
           .map_or(if whole < 0 { f64::from(i32::MIN) } else { f64::from(i32::MAX) }, f64::from),
@@ -523,15 +661,9 @@ pub(super) fn uuid_from(
   })?;
   bytes[6] = (bytes[6] & 0x0f) | 0x40;
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
-  let digits = crate::value::hex(&bytes);
-  Ok(format!(
-    "{}-{}-{}-{}-{}",
-    &digits[..8],
-    &digits[8..12],
-    &digits[12..16],
-    &digits[16..20],
-    &digits[20..]
-  ))
+  let digits = lower::encode_string(&bytes);
+  let part = |from: usize, to: usize| digits.get(from..to).unwrap_or_default();
+  Ok(format!("{}-{}-{}-{}-{}", part(0, 8), part(8, 12), part(12, 16), part(16, 20), part(20, 32)))
 }
 
 /// The numbers of a text, in order, which sort as a version does: `1.10.0` is greater than `1.4.0`.

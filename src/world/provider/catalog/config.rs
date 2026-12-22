@@ -3,17 +3,20 @@
 use std::{
   collections::HashMap,
   env, fs, io,
-  path::{Path, PathBuf},
+  path::{self, Path, PathBuf},
 };
 
 use indexmap::IndexMap;
 use serde::{Deserialize, de::DeserializeOwned};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::{
-  super::codex, Catalog, Client, Cost, Entry, Error, LOCAL, Limit, Listed, Listing, Modalities,
-  Model, Offer, cache, claude, listed, update::MODELS,
+  super::{codex, login},
+  Catalog, Client, Cost, Entry, Error, LOCAL, Limit, Listed, Listing, Modalities, Model, Offer,
+  cache, claude, listed, switched,
+  update::MODELS,
 };
+use crate::skill;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -35,6 +38,8 @@ struct ClaudeConfig {
   command: Option<CommandPrefix>,
   accounts: Option<Vec<AccountConfig>>,
   switch: Option<claude::Switch>,
+  /// The names of the accounts that a new conversation tries first under each folder.
+  prefer: Option<IndexMap<String, Vec<String>>>,
 }
 
 /// An account of the claude command line, which names exactly one place for its credential.
@@ -84,15 +89,18 @@ impl AccountConfig {
   }
 }
 
-/// The accounts of the claude command line and the policy that moves among them.
+/// The accounts of the claude command line, and the order in which a new conversation of the
+/// project in `directory` tries them.
 fn account_list(
   accounts: Option<Vec<AccountConfig>>,
   switch: Option<claude::Switch>,
-) -> Result<(Vec<claude::Account>, claude::Switch), Error> {
+  prefer: Option<IndexMap<String, Vec<String>>>,
+  directory: &Path,
+) -> Result<claude::Order, Error> {
   let Some(list) = accounts else {
-    return match switch {
-      Some(_) => Err(Error::SwitchWithoutAccounts),
-      None => Ok((Vec::new(), claude::Switch::default())),
+    return match (switch, prefer) {
+      (None, None) => Ok(claude::Order::default()),
+      _ => Err(Error::OrderWithoutAccounts),
     };
   };
   if list.is_empty() {
@@ -106,7 +114,37 @@ fn account_list(
     }
     made.push(account);
   }
-  Ok((made, switch.unwrap_or_default()))
+  let preferred = preferred(&made, prefer.unwrap_or_default(), directory)?;
+  Ok(claude::Order { accounts: made, preferred, switch: switch.unwrap_or_default() })
+}
+
+/// The places of the accounts that `prefer` gives the longest of its folders that holds
+/// `directory`, in their order. Each folder is absolute or starts with `~`, and each name is the
+/// name of an account.
+fn preferred(
+  accounts: &[claude::Account],
+  prefer: IndexMap<String, Vec<String>>,
+  directory: &Path,
+) -> Result<Vec<usize>, Error> {
+  // Only an empty path has no absolute form, and it lies under no folder.
+  let here = path::absolute(directory).unwrap_or_else(|_| directory.to_path_buf());
+  let mut best: Option<(usize, Vec<usize>)> = None;
+  for (folder, names) in prefer {
+    let Ok(full) = absolute(&folder, &folder) else { return Err(Error::PreferFolder(folder)) };
+    let mut places = Vec::new();
+    for name in names {
+      let at =
+        accounts.iter().position(|one| one.name == name).ok_or(Error::PreferUnknown(name))?;
+      if !places.contains(&at) {
+        places.push(at);
+      }
+    }
+    let depth = full.components().count();
+    if here.starts_with(&full) && best.as_ref().is_none_or(|(held, _)| depth > *held) {
+      best = Some((depth, places));
+    }
+  }
+  Ok(best.map(|(_, places)| places).unwrap_or_default())
 }
 
 /// A path of an account, with a leading `~` taken for the home of the user.
@@ -134,8 +172,8 @@ enum CommandPrefix {
 impl CommandPrefix {
   fn parts(self) -> Result<(PathBuf, Vec<String>), Error> {
     let mut words = match self {
-      CommandPrefix::Executable(bin) => vec![bin],
-      CommandPrefix::Words(words) => words,
+      Self::Executable(bin) => vec![bin],
+      Self::Words(words) => words,
     };
     if words.first().is_none_or(|bin| bin.trim().is_empty()) {
       return Err(Error::CommandEmpty);
@@ -162,14 +200,37 @@ struct ConfiguredModel {
   efforts: Option<Vec<String>>,
 }
 
+/// A model of the provider of a kit, as the file that its manifest names under `furb-models` gives
+/// it: the window that it reads, its efforts from least to most, and whether it reads images.
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct KitModel {
+  window: u64,
+  #[serde(default)]
+  efforts: Vec<String>,
+  #[serde(default)]
+  images: bool,
+}
+
+impl KitModel {
+  /// The model `id` of the provider of the kit `kit`, whose process answers its turns.
+  fn model(self, kit: &str, id: &str) -> Result<Model, Error> {
+    if id.is_empty() || self.window == 0 {
+      return Err(Error::Model(kit.to_owned()));
+    }
+    let model = Model::kit(format!("{kit}:{id}"), self.window, kit);
+    let model = self.efforts.into_iter().fold(model, |one, effort| one.effort(effort, Value::Null));
+    Ok(if self.images { model.images() } else { model })
+  }
+}
+
 /// The levels of effort that a model of the protocol `chat` can take in the settings.
 const CHAT_LEVELS: [&str; 4] = ["off", "low", "medium", "high"];
 
 impl ConfiguredModel {
   /// The listing of the model `id` of the provider `provider`, whose protocol is chat or not.
   fn listing(self, provider: &str, id: &str, chat: bool) -> Result<Listing, Error> {
-    let prices = |cost: Cost| [cost.input, cost.output, cost.cache_read, cost.cache_write];
-    if self.cost.is_some_and(|cost| prices(cost).iter().any(|price| *price < 0.0)) {
+    if self.cost.is_some_and(|cost| cost.prices().iter().any(|price| *price < 0.0)) {
       return Err(Error::Prices(provider.to_owned()));
     }
     if let Some(levels) = &self.efforts
@@ -210,6 +271,7 @@ impl ProviderConfig {
     if let Some(url) = self.url {
       checked_url(name, &url)?;
       listed.api = Some(url);
+      listed.named = true;
       for own in listed.models.values_mut().filter_map(|model| model.provider.as_mut()) {
         own.api = None;
       }
@@ -245,6 +307,7 @@ fn blank() -> Listed {
     aliases: HashMap::new(),
     models: IndexMap::new(),
     key: Some(String::new()),
+    named: false,
   }
 }
 
@@ -291,8 +354,8 @@ fn merged(files: impl IntoIterator<Item = PathBuf>) -> Result<IndexMap<String, V
     for (name, form) in providers {
       match (entries.get_mut(&name), form) {
         (Some(Value::Object(held)), Value::Object(fields)) => held.extend(fields),
-        (Some(Value::Object(held)), form @ Value::Bool(_)) => {
-          held.insert("enabled".to_owned(), form);
+        (Some(Value::Object(held)), Value::Bool(on)) => {
+          switched(held, on);
         }
         (_, form) => {
           entries.insert(name, form);
@@ -301,6 +364,59 @@ fn merged(files: impl IntoIterator<Item = PathBuf>) -> Result<IndexMap<String, V
     }
   }
   Ok(entries)
+}
+
+/// The key of each sign-in that furb keeps, as an entry of its provider under each field of the
+/// configs, unless the environment holds a key of that provider or a config names its key.
+fn signed(
+  entries: &mut IndexMap<String, Value>,
+  config: Option<&Path>,
+  defaults: &IndexMap<String, Listed>,
+) {
+  for (name, key) in login::keys(config) {
+    let set = |variable: &String| env::var(variable).is_ok_and(|one| !one.is_empty());
+    if defaults.get(name).is_some_and(|one| one.env.iter().any(set)) {
+      continue;
+    }
+    match entries.get_mut(name) {
+      None | Some(Value::Bool(true)) => {
+        entries.insert(name.to_owned(), json!({ "key": key }));
+      }
+      Some(Value::Object(held)) if !held.contains_key("key") && !held.contains_key("key_env") => {
+        held.insert("key".to_owned(), Value::String(key));
+      }
+      Some(_) => {}
+    }
+  }
+}
+
+/// The fewest characters of a secret: a shorter value is no key, and a mask of it would take
+/// letters out of each text.
+const SHORTEST_SECRET: usize = 8;
+
+/// Each secret that the configs of a directory give a life, with the mark that stands for it, the
+/// longest first: the key of each provider entry, by `key` or by the variable of `key_env`, the
+/// value of each variable of the environment that the catalog names for a provider, and the key of
+/// each sign-in.
+pub(crate) fn secrets(directory: &Path, config: Option<&Path>) -> Vec<(String, String)> {
+  let places = skill::Places::here();
+  let entries =
+    merged(skill::configs(config.unwrap_or(&places.config), directory)).unwrap_or_default();
+  let defaults = listed(cache().map(|at| at.join(MODELS)).as_ref());
+  let variable = |name: &str| env::var(name).ok().map(|one| (one, name.to_owned()));
+  let mut found: Vec<(String, String)> = Vec::new();
+  for (name, form) in &entries {
+    found.extend(
+      form.get("key").and_then(Value::as_str).map(|key| (key.to_owned(), format!("key of {name}"))),
+    );
+    found.extend(form.get("key_env").and_then(Value::as_str).and_then(variable));
+  }
+  found.extend(defaults.values().flat_map(|one| one.env.iter().filter_map(|name| variable(name))));
+  found.extend(login::keys(config).into_iter().map(|(name, key)| (key, format!("key of {name}"))));
+  found.retain(|(one, _)| one.chars().count() >= SHORTEST_SECRET);
+  found.sort_by(|one, other| other.0.len().cmp(&one.0.len()).then_with(|| one.0.cmp(&other.0)));
+  found.dedup_by(|one, other| one.0 == other.0);
+  found.into_iter().map(|(one, name)| (one, format!("[secret {name}]"))).collect()
 }
 
 fn valid_name(name: &str) -> Result<(), Error> {
@@ -315,36 +431,60 @@ fn is_of(model: &Model, provider: &str) -> bool {
 }
 
 impl Catalog {
-  /// The catalog with the provider settings of the configs, in the order of [`crate::extension::configs`]: the user,
-  /// the project, then the local config of the project. A false entry removes a provider.
+  /// The catalog with the provider settings of the configs, in the order of
+  /// [`crate::skill::configs`]: the user, the project, then the local config of the project. A
+  /// false entry removes a provider.
   /// Invalid settings give an error. A running provider keeps its previous settings when a reload fails.
-  pub fn configured(self, directory: &Path, config: Option<&Path>) -> Result<Catalog, Error> {
-    super::blocking(self.configure(directory, config))
+  pub fn configured(self, directory: &Path, config: Option<&Path>) -> Result<Self, Error> {
+    super::blocking(self.configure(directory, config)).map_err(Error::Unread)?
+  }
+
+  /// The accounts of the claude command line that the configs of a folder give, with the ones that
+  /// the folder prefers, and none when they turn the command line off or name no account.
+  pub fn accounts(directory: &Path, config: Option<&Path>) -> Result<claude::Order, Error> {
+    let places = skill::Places::here();
+    let mut entries = merged(skill::configs(config.unwrap_or(&places.config), directory))?;
+    let on = |form: &Value| form.is_object() && form.get("enabled") != Some(&Value::Bool(false));
+    let Some(form) = entries.shift_remove(claude::CLAUDE).filter(on) else {
+      return Ok(claude::Order::default());
+    };
+    let settings: ClaudeConfig = parse(claude::CLAUDE, form)?;
+    if settings.accounts.is_none() {
+      return Ok(claude::Order::default());
+    }
+    account_list(settings.accounts, settings.switch, settings.prefer, directory)
   }
 
   /// The catalog with the provider settings of the configs, as [`Catalog::configured`] gives it,
   /// for a caller that awaits.
-  pub async fn configure(
-    mut self,
-    directory: &Path,
-    config: Option<&Path>,
-  ) -> Result<Catalog, Error> {
-    let places = crate::extension::Places::here();
-    let files = crate::extension::configs(config.unwrap_or(&places.config), directory);
-    let entries = merged(files)?;
+  pub async fn configure(mut self, directory: &Path, config: Option<&Path>) -> Result<Self, Error> {
+    let places = skill::Places::here();
+    let files = skill::configs(config.unwrap_or(&places.config), directory);
+    let mut entries = merged(files)?;
     let cached = cache().map(|at| at.join(MODELS));
     let defaults = listed(cached.as_ref());
+    signed(&mut entries, config, &defaults);
     for (name, form) in entries {
       valid_name(&name)?;
-      self.apply(name, form, config, &defaults).await?;
+      self.apply(name, form, directory, config, &defaults).await?;
+    }
+    // A config whose skills do not read turns on no kit, and the life tells its root why.
+    let user = config.map_or_else(|| places.clone(), |one| skill::Places::under(one.to_path_buf()));
+    for (kit, text) in skill::provided(&user, directory).unwrap_or_default() {
+      self.set_kit(&kit, &text)?;
     }
     Ok(self)
   }
 
+  #[expect(
+    clippy::too_many_arguments,
+    reason = "an entry of the providers takes its name and its form, beside the project, the config and the listings that each entry shares"
+  )]
   async fn apply(
     &mut self,
     name: String,
     form: Value,
+    directory: &Path,
     config: Option<&Path>,
     defaults: &IndexMap<String, Listed>,
   ) -> Result<(), Error> {
@@ -355,14 +495,16 @@ impl Catalog {
       return Ok(());
     }
     if name == codex::NAME {
-      return self.set_codex(name, config, &form);
+      let models = codex::offered(config, &form, defaults.get("openai"))?;
+      self.set_codex(name, models);
+      return Ok(());
     }
     if form == Value::Bool(true) {
       let built_in = defaults.contains_key(&name) || name == LOCAL || name == claude::CLAUDE;
       return if built_in { Ok(()) } else { Err(Error::Builtin(name)) };
     }
     if name == claude::CLAUDE {
-      return self.set_claude(form).await;
+      return self.set_claude(form, directory).await;
     }
     self.set_custom(&name, form, defaults)
   }
@@ -389,18 +531,18 @@ impl Catalog {
     }
   }
 
-  fn set_codex(&mut self, name: String, config: Option<&Path>, form: &Value) -> Result<(), Error> {
-    let models = codex::offered(config, form).map_err(Error::Codex)?;
+  fn set_codex(&mut self, name: String, models: Vec<Model>) {
     self.drop_models(&name);
     self.models.extend(models.into_iter().map(|model| Offer::new(model, true)));
     self.providers.retain(|held| held.name != name);
     self.providers.push(Entry { name, env: Vec::new(), enabled: true });
-    Ok(())
   }
 
-  async fn set_claude(&mut self, form: Value) -> Result<(), Error> {
+  async fn set_claude(&mut self, form: Value, directory: &Path) -> Result<(), Error> {
     let settings: ClaudeConfig = parse(claude::CLAUDE, form)?;
-    if settings.command.is_none() && settings.accounts.is_none() && settings.switch.is_none() {
+    let none =
+      settings.accounts.is_none() && settings.switch.is_none() && settings.prefer.is_none();
+    if settings.command.is_none() && none {
       return Ok(());
     }
     let (bin, args) = match settings.command {
@@ -410,8 +552,8 @@ impl Catalog {
       }
       None => (None, Vec::new()),
     };
-    let (accounts, switch) = account_list(settings.accounts, settings.switch)?;
-    let command = claude::Claude::with_accounts(bin, args, accounts, switch, None);
+    let order = account_list(settings.accounts, settings.switch, settings.prefer, directory)?;
+    let command = claude::Claude::with_accounts(bin, args, order, None);
     let at = self.first_of(claude::CLAUDE).unwrap_or(0);
     self.drop_models(claude::CLAUDE);
     self
@@ -434,15 +576,29 @@ impl Catalog {
     let listed = settings.into_listed(name, defaults.get(name))?;
     let at = self.first_of(name).unwrap_or(self.models.len());
     let replacement =
-      Catalog::of(&IndexMap::from([(name.to_owned(), listed)]), None, None, |key| {
-        env::var(key).ok()
-      });
+      Self::of(&IndexMap::from([(name.to_owned(), listed)]), None, None, |key| env::var(key).ok());
     let added: Vec<Offer> =
       replacement.models.into_iter().filter(|offer| is_of(&offer.model, name)).collect();
     self.drop_models(name);
     self.models.splice(at..at, added);
     self.providers.retain(|held| held.name != name);
     self.providers.extend(replacement.providers);
+    Ok(())
+  }
+
+  /// The models of the provider of a kit, as the file of its models gives them, each as
+  /// `<kit>:<id>`, in the place of those of a provider of that name.
+  fn set_kit(&mut self, kit: &str, text: &str) -> Result<(), Error> {
+    valid_name(kit)?;
+    let listed: IndexMap<String, KitModel> = serde_json::from_str(text)
+      .map_err(|source| Error::Invalid { name: kit.to_owned(), source })?;
+    let made =
+      listed.into_iter().map(|(id, one)| one.model(kit, &id).map(|one| Offer::new(one, true)));
+    let made = made.collect::<Result<Vec<_>, _>>()?;
+    let at = self.first_of(kit).unwrap_or(self.models.len());
+    self.drop_models(kit);
+    self.models.splice(at..at, made);
+    self.providers.retain(|held| held.name != kit);
     Ok(())
   }
 }

@@ -1,0 +1,33 @@
+---
+source: crates/window/tests/suite/screens.rs
+---
+  furb
+
+     ▄▄██████▄▄
+   ▄██▀   ▄▄▄
+  ▄█▀    ██    Each key
+  ██   ▀██▀▀▀  ▌Search a key                                                 1 / 43
+  ██    ██
+  ▀█▄  ██      Go                                                                    ┃
+   ▀█▄▄█▀      ▌⌃P          go to anything, or run a command                         ┃
+     ▀▀▀  ███   ⌃X ? or F1  each key                                                 ┃
+                F5          reload on the newest build                               ┃
+                ⌥A or ⌃X A  the next thread that needs you                           ┃
+                ⌥↓ or ⌃X J  the next card
+                ⌥↑ or ⌃X K  the card before
+                ⌃X L or ⌃\  show or hide the list
+
+               The thread
+  Nothing nee   ⌃N          a new thread, and back to the thread
+  ● 1 session   ↘           jump to the latest
+                ⇞           a page up
+  ⌃P            ⇟           a page down
+  ⌃X ?          ⌥[ or ⌃X [  the message before in the thread
+                ⌥] or ⌃X ]  the next message in the thread
+  ┃             ⎋ ⎋         stop the work of the thread
+  ┃ Ask for a
+  ┃            ↑↓ move · ⏎ run · ⎋ close
+  ┃  Message                                                                          opus  high
+  ┃
+
+  ~/furb-try                                                                       ⌃X L the list

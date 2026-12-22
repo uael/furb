@@ -1,0 +1,33 @@
+---
+source: crates/window/tests/suite/screens.rs
+---
+  ● furb · where does the time of a resume go      Resolve     All projects ▾        This computer
+  ┃
+  ┃ where does the time of a resume go                         FU furb
+  ┃ (the model writes a long word)                            ▐ ● where does the time of a…     ◐ ▌
+  ┃
+                                                opus/high
+    …  4 lines
+    5  stages = ['read', 'boot', 'seed', 'turns']
+    6  for stage in stages:
+    7    cost = cost + len(stage)
+    8  total = cost * 2
+    ◐  await bash('sleep 600')
+    …
+
+
+
+
+
+
+
+
+
+
+  ┃
+  ┃ Reply to this thread
+  ┃
+  ┃  Message  Python    → where… ▾      opus  high   + ⌃N      Context
+  ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+                                                               No answer yet
+  ◐ Working · ⎋ stop · awaits bash1 sleep 600     ⌃P find

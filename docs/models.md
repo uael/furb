@@ -13,8 +13,8 @@ furb looks in two places, in this order:
 2. **A local server.** When `FURB_LOCAL_URL` gives the address of a server, furb offers the models that it lists.
    [A local model](#a-local-model) says more.
 
-The first model that furb offers is the default: a model of the network, else a local model. The TUI checks each place
-on its first run, and says how to fix each one that is missing.
+The first model that furb offers is the default: a model of the network, else a local model. `setup()` of each door
+checks each place, and says how to fix each one that is missing.
 
 ## Choose a model
 
@@ -25,8 +25,7 @@ An **actor** is a model and an effort, which is how hard the model thinks: `off`
 `high`, `xhigh` or `max`. Write the effort after a slash, as `local:qwen3/medium`. An actor with no effort takes
 `high`, and an effort that a model does not take moves to the nearest one that it takes.
 
-- In the TUI, `/model` and `/effort` choose the actor of the chain on screen. ⌃M, and ⇧Tab or ⌃T, do the same.
-- On the command line, `--model` gives the default actor, as `furb --model local:qwen3/low`.
+- On the command line, `--model` gives the default actor, as `furb prompt "Hello" --model local:qwen3/low`.
 - `--roster` gives more models that a life can ask, one name each time. With no `--roster`, a life can ask each
   model that furb offers. A prompt to a model that the roster does not hold is refused.
 
@@ -54,12 +53,29 @@ else the first cheap model of the roster.
 
 ## Provider settings
 
-For a ChatGPT subscription, open `/providers` and choose `codex`. furb uses an existing ChatGPT sign-in when
-one is available. Otherwise, it opens the browser for sign-in. When it connects, the Codex model picker opens.
-Choose a model there. No API key, server, model id or context size is needed.
+For a ChatGPT subscription, open the models (`/model`, or ⌃X M) and choose `Sign in with ChatGPT` under Codex, in a
+session or before the first one: the sign-in belongs to the user of the machine. furb uses an existing ChatGPT sign-in
+when one is available. Otherwise, it opens the sign-in page in the browser, and the list offers that page again and a
+cancel while it waits. `Sign in with a code` serves when that browser is not yours, as over SSH: the list shows the
+page of OpenAI and the code that you enter there, in the browser of any device. A window on another machine of the
+tailnet offers only the code, since the page of the browser calls back the machine that signs in. When it connects,
+Codex turns on in the config of the user, and the models of Codex show in the same list for each project. Choose a
+model there. No API key, server, model id or context size is needed.
+
+For OpenRouter, choose `Sign in with a key` under OpenRouter in the same list, or run `/login`. furb opens the page of
+OpenRouter in the browser, and once you approve it there, OpenRouter gives furb a key of your account. The models of
+OpenRouter then show for each project. The page calls back the machine that signs in, so a window on another machine of
+the tailnet does not offer it. A key in `OPENROUTER_API_KEY` wins over the key of the sign-in. The process of a kit gets
+the key of the sign-in in that variable when the environment does not set it, so a kit reads the key as furb does.
 
 `codex` uses the limits of the ChatGPT subscription. `openai` remains the provider for an OpenAI API key.
 Connecting Codex does not change a running model call.
+
+A turn that a subscription pays still counts its dollars at the list price of its model, so the cost of each model
+compares, and the window marks that cost "subscription", since no one bills it. A turn of `codex` counts the price of
+the same model of `openai`. A turn of `claude-cli` counts the price that the command line gives, and is of a
+subscription when Anthropic serves it with a login or a token of a subscription: a key of the API, a cloud or a gateway
+bills its turns. A turn of the model of a kit is of a subscription when the process of that kit says so in its bill.
 
 The account service supplies the model list, the input window, image support and the supported reasoning efforts.
 furb reserves the input headroom that the service specifies, or 5% when it leaves that value unsaid. For a model
@@ -87,29 +103,18 @@ time of its last good fetch, and the error of its last failed one. A running lif
 stand, on `/reload`, with no restart. A scheduled job of the repository makes the bundled catalog again each day, with
 the exact version of pi-ai, and opens a pull request only when the data changes.
 
-furb keeps its sign-in in the user config directory, under `auth`, outside the project. On Unix, the credential
+furb keeps each sign-in in the user config directory, under `auth`, outside the project. On Unix, the credential
 file is readable and writable only by its owner. furb refreshes its own credential when needed. It can read an
 existing Codex access token, but it does not use the Codex refresh token or change the Codex credentials.
 
 Disabling `codex` removes its models from this project and keeps the sign-in for a later connection.
 
-Run `/providers` in the TUI to add or remove a provider for the current project. A built-in provider uses the
-credential in the environment. To add a server that uses OpenAI chat completions, enter:
-
-```text
-/provider add office http://127.0.0.1:8080/v1 qwen3 262144 OFFICE_KEY
-```
-
-The arguments are the provider name, URL, model id, context window and, when needed, the name of the environment
-variable that holds its key. The optional last argument selects the protocol, which is `chat` when unsaid. Use `openai`
-for OpenAI Responses, `anthropic` for Anthropic Messages, or `gemini` for Google Gemini. Use `-` for the key name when
-the server needs no key and a protocol follows it. `/provider remove office` disables the provider and keeps its
-settings for a later add.
-
-The same settings can be written in `config.json` in the user config directory, in `.furb/config.json` in the
-project, or in `.furb/config.local.json` beside it, which git ignores: a project keeps its local models there, as
-those of a server on this machine. Each config is read in that order, and a later one wins for each field that it
-gives. Other config fields stay as they are. `/provider` and the dialog of the providers write `.furb/config.json`.
+A built-in provider uses the credential in the environment. To add a provider, as a server that uses OpenAI chat
+completions, write its settings in `config.json` in the user config directory, in `.furb/config.json` in the project,
+or in `.furb/config.local.json` beside it, which git ignores: a project keeps its local models there, as those of a
+server on this machine. Each config is read in that order, and a later one wins for each field that it gives. The
+protocol is `chat` when unsaid: `openai` is OpenAI Responses, `anthropic` is Anthropic Messages, and `gemini` is
+Google Gemini. A provider set to `false` is turned off, as `openai` below.
 
 ```json
 {
@@ -186,11 +191,24 @@ A path is absolute or starts with `~`. furb never writes a token in a config, a 
 `claude setup-token` lives one year and never refreshes, so it cannot lose its sign in as a refreshed login can. The
 user runs `claude setup-token` once for each account, since it opens a browser and shows the token once.
 
-`switch` is `failover` or `spread`. With `failover`, which is the default, a new conversation takes the first account of
-the list that is not parked. With `spread`, it takes the account that a conversation took least recently.
+A new conversation takes the first account that is not parked, and then stays on it. `prefer` gives the accounts to try
+first under a folder, in order, and the longest folder that holds the project applies:
 
-A turn that meets a usage limit parks its account. The park lasts until the reset that the message gives, or for
-5 minutes when the message gives none. A turn whose sign in fails, or whose token cannot be read, parks its account until `/reload`. When
+```json
+{"prefer": {"~": ["perso"], "~/work": ["team", "pro"]}}
+```
+
+The other accounts follow as `switch` says. With `failover`, which is the default, they keep the order of the list. With
+`spread`, the account whose plan resets first comes first, since the share that it leaves is lost then. Of two that reset
+together, the one that used the least of its fullest window comes first.
+
+The command line tells the limits of its account at each request. furb keeps them in a file for each account, which each
+furb of the machine reads, so all of them park and order the accounts alike. The window shows them over Context, in
+the order of their tries: how much each used of its fullest window, and when that window resets.
+
+A turn that meets a usage limit, or that Claude charges to usage credits beyond the plan, parks its account for each furb
+of the machine. The park lasts until the reset that Claude gives, or for 5 minutes when it gives none. A turn whose sign
+in fails, or whose token cannot be read, parks its account until `/reload`. When
 another account is free, the turn ends as a failure that passes, with the words `Switched account from a to b`. Then
 furb asks again, as the section on a failed call says. The retry runs as the other account, in a new conversation
 with the whole history. When every account is parked, the turn waits for the first reset. With one account or none,
@@ -204,11 +222,11 @@ Its words come before each flag, for each account.
 
 `MAX_THINKING_TOKENS` gives the most tokens that a model can think in one turn, and 0 turns thought off. The key
 `max_thinking_tokens` of `.furb/config.json` gives it for one project, and the same key of `.furb/config.local.json`
-wins over it. The environment wins over the config, and with
-neither, it is 32768. A model whose thought furb cuts at that most, as a local model, thinks an eighth of it at the
-effort `low` and a quarter at `medium`, and the whole most at `high`. When furb cuts a thought, the model writes its
-word from that thought, and it reads the end of that thought again in its next turn. A model with adaptive reasoning
-thinks as its effort says and cannot turn its thought off.
+wins over it. The environment wins over the config, and with neither, it is 32768. A model of a kit reads the most in
+each request, and its kit holds the thought to it. A model whose thought furb cuts at that most, as a local model,
+thinks an eighth of it at the effort `low` and a quarter at `medium`, and the whole most at `high`. When furb cuts a
+thought, the model writes its word from that thought, and it reads the end of that thought again in its next turn. A
+model with adaptive reasoning thinks as its effort says and cannot turn its thought off.
 
 ## A local model
 
@@ -236,15 +254,28 @@ The system prompt of furb is about 9000 tokens, so a model needs a window of 327
 model in the `num_ctx` of its parameters, or in `OLLAMA_CONTEXT_LENGTH`: set it to 32768 or more. Ollama tells that
 window only for a model that it loaded, so give the same number to `FURB_LOCAL_WINDOW`.
 
-furb asks the server for its list when a host lists the models, as the TUI does, and when no other model can be the
+furb asks the server for its list when a host lists the models, and when no other model can be the
 default. It keeps the list while the process runs. It asks again after 30 seconds for a model that the list did not
 hold, and for a server that did not answer.
 
 ## When a call fails
 
 When a call to a model fails for a cause that passes, such as a lost connection or a provider that is too busy, furb
-asks again after a wait that doubles each time, up to ten attempts. The TUI counts the wait down in its footer.
-A usage limit of the claude command line is no attempt. furb asks again at the reset that the limit names. A failed sign in of that command line is no attempt too. furb asks again every minute, and a stand asks at once. So the user can sign in again outside furb, and the chain goes on with no pause.
+asks again after a wait that doubles each time, up to ten attempts.
+A usage limit is no attempt. furb asks again at the reset that the limit names. A failed sign in of the claude command line, or of a kit that provides models, is no attempt too. furb asks again every minute, and a stand asks at once. So the user can sign in again outside furb, and the chain goes on with no pause.
+
+`fallbacks` in a config lists the actors that answer in place of one at its usage limit, of any provider, in order:
+
+```json
+{"fallbacks": ["claude-cli:opus/high", "codex:gpt-5"]}
+```
+
+A reply whose actor meets a usage limit asks at once the first actor of the list that is at no limit, and the chain is
+told. Each reply of the life that wants the limited actor then asks the fallback first, until the reset or `/reload`.
+A fallback that fails gives its place to the next one. When each actor is at its limit, the reply waits for the first
+reset. The accounts of the claude command line come first: a fallback answers once each of them is parked. A later config
+replaces the list of an earlier one, as with `automatic`. With no list, the reply waits as above.
+
 A pause of the chain holds the next call of a reply that waits, and the wake makes it. A call that runs returns.
 
 ## The doctrine

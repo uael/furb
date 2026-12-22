@@ -30,11 +30,11 @@ body:
       label: The part of furb
       multiple: true
       options:
-        - The TUI
+        - The window
         - The command line, furb
         - The Python package
         - The TypeScript package
         - The Rust crate
-        - The engine or an extension
+        - The engine or a kit
         - The documents
         - I do not know

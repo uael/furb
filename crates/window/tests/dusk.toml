@@ -1,0 +1,39 @@
+# A dark theme of violets, which the tests and the captures of the window ship in a kit.
+
+[vars]
+night = "#191724"
+moon = "#e0def4"
+iris = "#c4a7e7"
+rose = "#ebbcba"
+foam = "#9ccfd8"
+gold = "#f6c177"
+love = "#eb7a9a"
+own = "iris"
+
+[colors]
+base = "night"
+panel = "night"
+raised = "#26233a"
+lifted = "#393552"
+border = "#524f67"
+text = "moon"
+prose = "#cfcce6"
+hover = "#f6f5ff"
+muted = "#a5a0c0"
+accent = "rose"
+attention = "foam"
+danger = "love"
+added = 80
+hues = ["own", "gold", "#7fb4ca"]
+projects = ["foam", "own", "rose"]
+
+[syntax]
+comment = "#8a86a3"
+keyword = "own"
+function = "rose"
+constructor = "gold"
+type = "gold"
+string = "foam"
+number = "gold"
+constant = "gold"
+escape = "love"

@@ -1,0 +1,8 @@
+name = "mcp"
+description = "Connects a chain to the servers of the Model Context Protocol, and binds their tools as typed functions."
+word = "mcp.py"
+life = "mcp_index()"
+interface = "mcp.pyi"
+process = "world/process.py"
+acts = ["mcp_servers", "mcp_call", "mcp_read", "mcp_prompt", "mcp_control"]
+config = "keys.json"
