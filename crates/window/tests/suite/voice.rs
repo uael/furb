@@ -447,7 +447,7 @@ fn the_final_text_of_a_window_part_that_comes_seconds_after_the_release_writes_a
 
 /// The kit `dictation`, whose window part is the script `part`, turned on by the config of the
 /// project, and the window open on the daemon.
-fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
+pub(crate) fn parted(app: &TestApp, daemon: &mut Daemon, part: &str) {
   daemon.served();
   let kit = daemon.file("dictation");
   fs::create_dir_all(&kit).unwrap();

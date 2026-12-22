@@ -651,15 +651,20 @@ are versioned with the protocol, and `@uael/furb/protocol` gives them to TypeScr
   - `dock {on}` follows the chain `on`.
   - `row {act}`, `detail {act}` and `mark {act}` follow the chain of the act: its row, its detail, or a mark in the
     feed after it, for an act of a kind that the skill draws.
-  - `sidebar`, a section of the sidebar, `footer`, `screen` and `overlay` follow the life. An overlay takes the place of
-    a choice, a form or a confirmation.
-- `view.tree {viewer, slot, version, tree}`: the tree of a view, which takes the place of each tree of a lower
-  version. The skill says it, and only the window of that viewer gets it.
+  - `sidebar`, a section of the sidebar, `footer`, over the input, `screen`, in place of the feed, and `overlay`, a box
+    over the feed, follow the life. An overlay takes the place of a choice, a form or a confirmation.
+- `view.tree {viewer, slot, version, tree}`: the tree of a view, which takes the place of each tree of a lower version,
+  and the slot where it stands. The window mounts each view in `footer` and draws it in the slot of its last tree, so a
+  skill moves its view with a tree. The window draws a tree in a slot of a chain, as `dock`, in the footer. The skill
+  says it, and only the window of that viewer gets it.
 - `view.event {viewer, node, kind, value}`: a person pressed, changed or submitted a node, by its `id`, with the value
   of an input, where a click on a button or on the label of a `hold` node presses it; or held the space bar for a `hold`
-  node (`hold`), let it go (`release`), or pressed Escape while he held it (`cancel`); or sent a message
-  `/<name> <text>` that names a `command` node (`submit`, with the text as its value), which goes to no session. The
-  window says it, and the skill of the view hears it. It is an act, so a window that reads is refused it with `role`.
+  node (`hold`), let it go (`release`), or pressed Escape while he held it (`cancel`); or sent a message `/<name>
+  <text>` that names a `command` node (`submit`, with the text as its value), which goes to no session; or closed a view
+  in `screen` or `overlay` with Escape or a step back (`cancel`, on the root of its tree). The keys reach the controls
+  of such a view at once. A view that he closed shows again when its skill draws it in another slot, or when he asks for
+  the views with their key, and a view that a word draws ends with the answer of its prompt. The window says it, and the
+  skill of the view hears it. It is an act, so a window that reads is refused it with `role`.
 - `view.effect {viewer, effect}`: the skill asks the one window of the view to open a URL, to set the draft, or to show
   a notice, where a window opens its settings on the keys of a kit for `settings://<kit>`; or, during a hold of its
   `hold` node, gives the level of the microphone (`level`, from 0 to 100) and the text of the hold

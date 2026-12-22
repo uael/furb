@@ -34,12 +34,14 @@ test("a window part serves the view that its window mounts and hears each gestur
   const spoken = { effect: "spoken", text: "open the", done: false } as const;
   await part.draw(bar);
   await part.effect(spoken);
+  await part.draw(bar, { slot: "overlay" });
   const hold = { frame: "view.event", viewer: "v1", node: "bar", kind: "hold", value: null };
   double.push(hold);
   for (let tries = 0; !heard.length && tries < 500; tries++) await Bun.sleep(10);
   expect(double.said).toEqual([
     { id: 0, verb: "view.tree", viewer: "v1", slot: { slot: "footer" }, version: 1, tree: bar },
     { id: 1, verb: "view.effect", viewer: "v1", effect: spoken },
+    { id: 2, verb: "view.tree", viewer: "v1", slot: { slot: "overlay" }, version: 2, tree: bar },
   ]);
   expect(heard).toEqual([hold]);
 });

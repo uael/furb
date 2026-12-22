@@ -14,13 +14,14 @@ use serde_json::json;
 use crate::{Aim, Asked, Client, Key};
 
 /// A view that the client mounted: where it comes from, the skill that serves it, the viewer that
-/// names it, and the tree that the skill gave last with its version, none until the skill gives
-/// one.
+/// names it, and the tree that the skill gave last with its version and the slot that it names,
+/// none until the skill gives one.
 #[derive(Debug, Clone, PartialEq)]
 pub struct View {
   pub origin: Origin,
   pub skill: String,
   pub viewer: String,
+  pub slot: Slot,
   pub tree: Option<Node>,
   pub version: u64,
 }
@@ -38,8 +39,13 @@ impl View {
   /// The view that a word draws, by its prompt, which names it as a viewer names a mounted one.
   fn drawn(key: &Key, one: &Viewed) -> Self {
     let origin = Origin::Served { at: key.0, life: key.1.clone() };
-    let (viewer, tree) = (one.prompt.clone(), Some(one.tree.clone()));
-    Self { origin, skill: String::new(), viewer, tree, version: 0 }
+    let (slot, tree) = (one.slot.clone(), Some(one.tree.clone()));
+    Self { slot, tree, ..Self::mounted(origin, String::new(), one.prompt.clone()) }
+  }
+
+  /// A view as the client mounts it, before its skill gives a tree.
+  fn mounted(origin: Origin, skill: String, viewer: String) -> Self {
+    Self { origin, skill, viewer, slot: Slot::Footer, tree: None, version: 0 }
   }
 
   /// Whether a skill of the machine at `at` serves the view to the life `life`.
@@ -66,7 +72,7 @@ pub struct Filled {
 impl Client {
   /// The views that show, each once its skill gave a tree, in the order that the client mounted
   /// them: each view of a window part of this machine and each one of the life of the target of
-  /// the input; then each view that a word draws.
+  /// the input; then each view that a word draws. A view that the operator closed shows no more.
   pub fn shown_views(&self) -> Vec<View> {
     let target = self.target_life();
     let mine = |one: &&View| {
@@ -74,7 +80,31 @@ impl Client {
         && (one.origin == Origin::Here || target.is_some_and(|(at, life)| one.serves(at, life)))
     };
     let mounted = self.views.iter().filter(mine).cloned();
-    mounted.chain(self.drawn().map(|(key, one)| View::drawn(key, one))).collect()
+    let all = mounted.chain(self.drawn().map(|(key, one)| View::drawn(key, one)));
+    all.filter(|one| !self.closed_views.contains(&one.viewer)).collect()
+  }
+
+  /// The view that shows in a slot that holds one: the last, which stands over each before it.
+  pub fn view_in(&self, slot: &Slot) -> Option<View> {
+    self.shown_views().into_iter().rfind(|one| one.slot == *slot)
+  }
+
+  /// The view that stands over the feed, whose controls the keys reach at once: an overlay, else a
+  /// screen.
+  pub fn view_over(&self) -> Option<View> {
+    self.view_in(&Slot::Overlay).or_else(|| self.view_in(&Slot::Screen))
+  }
+
+  /// The view that stands over the feed closed, and its skill told so by the gesture `cancel` on
+  /// the root of its tree: whether one stood there. It shows no more until its skill draws it in
+  /// another slot or [`Client::aim_controls`] shows it again, so no kit holds the feed against
+  /// the operator.
+  pub fn close_view(&mut self) -> bool {
+    let Some(View { viewer, tree: Some(tree), .. }) = self.view_over() else { return false };
+    self.closed_views.insert(viewer.clone());
+    self.aimed = None;
+    self.gesture(ViewEvent { viewer, node: tree.id, kind: Gesture::Cancel, value: None });
+    true
   }
 
   /// The views that the words of the session of the open thread draw, as prompts to the operator.
@@ -83,11 +113,12 @@ impl Client {
     thread.into_iter().flat_map(|one| one.views.iter().map(|view| (&one.key, view)))
   }
 
-  /// The controls of the views that show, in the order that they draw: each button and each
-  /// input that is not inert.
+  /// The controls that the keys reach, in the order that they draw: each button and each input
+  /// that is not inert, of the view that stands over the feed, else of each view that shows.
   pub fn controls(&self) -> Vec<ViewControl> {
     let mut all = Vec::new();
-    for view in self.shown_views() {
+    let over = self.view_over().map(|one| vec![one]);
+    for view in over.unwrap_or_else(|| self.shown_views()) {
       let Some(tree) = &view.tree else { continue };
       each(tree, &mut |node| {
         let (viewer, id) = (view.viewer.clone(), node.id.clone());
@@ -154,14 +185,25 @@ impl Client {
     })
   }
 
-  /// The control that the keys reach, while they reach one that still shows.
+  /// The control that the keys reach, while they reach one: the first of a view that stands over
+  /// the feed until he moves, and none while the input of the client fills an input of a view.
   pub fn aimed_control(&self) -> Option<ViewControl> {
-    self.controls().into_iter().nth(self.aimed?)
+    let at = self.aimed.or_else(|| self.view_over().map(|_| 0));
+    let at = at.filter(|_| self.filled.is_none())?;
+    let mut controls = self.controls();
+    let last = controls.len().checked_sub(1)?;
+    Some(controls.swap_remove(at.min(last)))
   }
 
-  /// The keys turned to the first control of the views, or back to the input; whether they reach
-  /// one.
+  /// The views that the operator closed shown again, or, with none, the keys turned to the first
+  /// control of the views, or back to the input; whether a view shows again or they reach one.
   pub fn aim_controls(&mut self) -> bool {
+    let shown = self.shown_views().len();
+    self.closed_views.clear();
+    if self.shown_views().len() > shown {
+      self.aimed = None;
+      return true;
+    }
     self.aimed = if self.aimed.is_none() && !self.controls().is_empty() { Some(0) } else { None };
     self.aimed.is_some()
   }
@@ -170,14 +212,15 @@ impl Client {
   /// first and at the last.
   pub fn step_control(&mut self, by: isize) {
     let last = self.controls().len().saturating_sub(1);
-    self.aimed = self.aimed.map(|at| at.saturating_add_signed(by).min(last));
+    self.aimed = Some(self.aimed.unwrap_or_default().saturating_add_signed(by).min(last));
   }
 
   /// What Enter does to the control that the keys reach: it presses a button, or turns the input
-  /// of the client to an input, whose text Enter then gives it. The keys go back to the input.
+  /// of the client to an input, whose text Enter then gives it. The keys go back to the input, or
+  /// stay where they are in a view that stands over the feed.
   pub fn use_control(&mut self) {
     let Some(ViewControl { viewer, node, value }) = self.aimed_control() else { return };
-    self.aimed = None;
+    self.aimed = self.aimed.filter(|_| self.view_over().is_some());
     match value {
       None => self.gesture(ViewEvent { viewer, node, kind: Gesture::Press, value: None }),
       Some(value) => self.fill(Some(Filled { viewer, node }), value),
@@ -223,14 +266,8 @@ impl Client {
         }
         let viewer = self.viewer();
         let mount = Mount { viewer: viewer.clone(), life: life.clone(), slot: Slot::Footer, skill };
-        let view = View {
-          origin: Origin::Served { at, life: life.clone() },
-          skill: mount.skill.clone(),
-          viewer,
-          tree: None,
-          version: 0,
-        };
-        self.views.push(view);
+        let origin = Origin::Served { at, life: life.clone() };
+        self.views.push(View::mounted(origin, mount.skill.clone(), viewer));
         due.push((at, Verb::ViewMount(mount), Asked::View));
       }
     }
@@ -267,14 +304,7 @@ impl Client {
   /// the frame that the window tells the part, which names its viewer and no life.
   pub fn mounted_here(&mut self, skill: String) -> Mount {
     let viewer = self.viewer();
-    let (origin, tree) = (Origin::Here, None);
-    self.views.push(View {
-      origin,
-      skill: skill.clone(),
-      viewer: viewer.clone(),
-      tree,
-      version: 0,
-    });
+    self.views.push(View::mounted(Origin::Here, skill.clone(), viewer.clone()));
     Mount { viewer, life: String::new(), slot: Slot::Footer, skill }
   }
 
@@ -355,14 +385,20 @@ impl Client {
   /// its end, or what the skill asks of the client. Whether it was one.
   pub fn drew(&mut self, frame: &Frame) -> bool {
     match frame {
-      Frame::ViewTree(Tree { viewer, version, tree, .. }) => {
+      Frame::ViewTree(Tree { viewer, slot, version, tree }) => {
         let newer = |one: &&mut View| one.viewer == *viewer && one.version < *version;
         if let Some(view) = self.views.iter_mut().find(newer) {
           (view.version, view.tree) = (*version, Some(tree.clone()));
+          if view.slot != *slot {
+            view.slot = slot.clone();
+            self.closed_views.remove(viewer);
+            self.aimed = None;
+          }
         }
       }
       Frame::ViewDispose(Dispose { viewer }) => {
         self.views.retain(|one| one.viewer != *viewer);
+        self.closed_views.remove(viewer);
         if self.filled.as_ref().is_some_and(|one| one.viewer == *viewer) {
           self.filled = None;
         }

@@ -567,13 +567,14 @@ export class Part {
     return () => this.events.delete(listener);
   }
 
-  /** The tree of the view, which takes the place of the tree before it. */
-  async draw(tree: Node): Promise<void> {
+  /** The tree of the view, which takes the place of the tree before it, in the slot of the window that it names, as
+   * `{ slot: "overlay" }`, or in the one of the mount. */
+  async draw(tree: Node, slot: Slot = this.slot): Promise<void> {
     this.version += 1;
     await this.connection.ask({
       verb: "view.tree",
       viewer: this.viewer,
-      slot: this.slot,
+      slot,
       version: this.version,
       tree,
     });

@@ -14,6 +14,7 @@ use crate::{
   model::{Foot, Key, Link, Model},
   picture,
   pull::Piece,
+  thread,
   tokens::{CALL, Loader, Role, WORKS, called, mixed, turn},
 };
 
@@ -32,6 +33,8 @@ pub(crate) enum Row {
   Project(usize),
   /// The one line of a card, by its place in the settled list.
   Card(usize),
+  /// A row of the views of the sidebar, over the part of the changes, by its place.
+  View(usize),
   /// A row of the part of the changes of the open thread, over the box of the context, by its
   /// place.
   Changes(usize),
@@ -92,24 +95,33 @@ impl Model {
       return Rc::clone(lines);
     }
     // The foot of the list, laid out once for its count and its rows.
-    let changes = self.changes_rows();
+    let (views, changes) = (self.side_rows(), self.changes_rows());
     let (limits, context) = (self.limits_rows(), self.context_rows());
-    let foot = Foot { changes: changes.len(), limits: limits.len(), context: context.len() };
+    let foot = Foot {
+      views: views.len(),
+      changes: changes.len(),
+      limits: limits.len(),
+      context: context.len(),
+    };
     // No row of the accounts takes a click, so they read with the rows of the box of the context.
-    let mut foot_rows = (changes.into_iter(), limits.into_iter().chain(context));
+    let mut foot_rows = (views.into_iter(), changes.into_iter(), limits.into_iter().chain(context));
     let lines: Rc<[Line]> =
       self.shown(foot).map(|row| self.line(row, pointed, &mut foot_rows)).collect();
     self.kept_list = Some(((shows, on, pointed), Rc::clone(&lines)));
     lines
   }
 
-  /// The runs of a row of the list, which takes the row of the part of the changes or of the box of
-  /// the context that it shows from the rows of its foot, in their order.
+  /// The runs of a row of the list, which takes the row of a view, of the part of the changes or of
+  /// the box of the context that it shows from the rows of its foot, in their order.
   fn line(
     &self,
     row: Row,
     pointed: Option<Row>,
-    (changes, context): &mut (impl Iterator<Item = Piece>, impl Iterator<Item = Line>),
+    (views, changes, context): &mut (
+      impl Iterator<Item = thread::Row>,
+      impl Iterator<Item = Piece>,
+      impl Iterator<Item = Line>,
+    ),
   ) -> Line {
     let t = &self.tokens;
     let at = |row: Option<Row>| match row {
@@ -128,6 +140,15 @@ impl Model {
       Row::Head(part) => self.head(part, pointed == Some(row)),
       Row::Project(card) => self.project_head(card),
       Row::Card(card) => self.card(card, self.ground(card, at(pointed))),
+      Row::View(_) => {
+        let here = pointed == Some(row);
+        let row = views.next().unwrap_or_default();
+        let on = self.pointer.and_then(|(x, _)| self.list_column(x));
+        match on.filter(|_| here) {
+          Some(x) => row.lit(x, t.hover).line,
+          None => row.line,
+        }
+      }
       Row::Changes(_) => self.changes_line(changes.next(), pointed == Some(row)),
       Row::Limits(_) => context.next().unwrap_or_default(),
       Row::Context(at) => {

@@ -32,6 +32,7 @@ use furb_host::protocol::{
   Answer, Config, Dispose, Effect, Frame, Gesture, Request, Tree, Verb, ViewEffect, ViewEvent,
 };
 use futures::StreamExt;
+use tokio::task::spawn_blocking;
 
 use furb::skill::{self, Places, Running};
 use furb::world::{
@@ -41,8 +42,7 @@ use furb::world::{
 use furb_client::{ASIDE, Asked, CD, Folded, Pasted, Picture, mentioned};
 
 use crate::{
-  Machine, Options, Screen, cells,
-  code::theme,
+  Machine, Options, Screen, cells, code,
   input::{Armed, LEVELS},
   kept,
   keys::{self, Does},
@@ -56,7 +56,7 @@ use crate::{
   question::Keyed,
   reload::{self, Seen, Stood, Watch},
   review::{MARKS, NEXT, PREVIOUS},
-  status,
+  status, theme,
   thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
   voice::{Ear, Late, Listening, QUIET, RELEASED, Record, Run, Space, Step, Voice, WRITTEN},
@@ -94,7 +94,8 @@ const MOVES: Duration = Duration::from_millis(40);
 /// How often the window reads the clock for the age of each card.
 const AGES: Duration = Duration::from_secs(20);
 
-/// How often the window looks at its program, which a build replaces.
+/// How often the window looks at its program, which a build replaces, and at the theme that the
+/// configs pick, whose file a person edits.
 const WATCH: Duration = Duration::from_secs(1);
 
 /// How many loaders move at once at most: the line that runs and its light, the thought, the mark
@@ -159,6 +160,8 @@ struct Window {
   pages: ScrollBox,
   /// The watch of the program of the window, which a build replaces.
   program: Option<Watch>,
+  /// The colors of the theme that the configs pick as the last look read them, or why it read none.
+  theme: Result<Tokens, String>,
   /// Where the window says that it ended to give its place to a new build of its program.
   reloads: Sender<()>,
   /// The voice of the operator, while he holds the space bar.
@@ -201,8 +204,10 @@ enum Input {
   Tick,
   /// A moment of the ages of the cards.
   Age,
-  /// A look at the program of the window, which a build replaces.
+  /// A look at the program of the window, which a build replaces, and at its theme.
   Watch,
+  /// The colors of the theme that the configs pick, or why a look read none.
+  Themed(Result<Tokens, String>),
   /// The hand was away from the list for long enough.
   Settle,
   /// The cards changed a moment ago.
@@ -275,10 +280,18 @@ pub(crate) fn opened(
   reloaded
 }
 
-/// The model of the window on the theme of the terminal, with the cards that the window of before
-/// kept for each machine.
+/// The background of the terminal, when it tells it.
+fn background(app: &App) -> Option<Color> {
+  app.palette().and_then(|palette| palette.background)
+}
+
+/// The model of the window on the theme that the configs pick, with the cards that the window of
+/// before kept for each machine.
 fn modeled(app: &App, machines: &[Machine], options: &Options) -> Model {
-  let tokens = Tokens::on(app.palette().and_then(|palette| palette.background));
+  let terminal = background(app);
+  // The first look at the theme says why it is not in use.
+  let tokens = theme::chosen(&options.places, &options.folder, terminal)
+    .unwrap_or_else(|_| Tokens::on(terminal));
   app.set_theme(tokens.theme());
   let mut before: Vec<Told> = kept::kept(&options.kept);
   let told = |machine: &Machine| {
@@ -287,7 +300,7 @@ fn modeled(app: &App, machines: &[Machine], options: &Options) -> Model {
     kept.unwrap_or_else(|| Told { name: machine.name.clone(), ..Told::default() })
   };
   let told = machines.iter().map(told).collect();
-  let mut model = Model::new(told, app.size(), tokens, options);
+  let mut model = Model::new(told, app.size(), &tokens, options);
   model.client.commands = Model::offered_commands();
   model.client.now = (options.clock)();
   model.settle();
@@ -328,9 +341,9 @@ fn windowed(
 ) -> (Window, Receiver<()>) {
   cells::follow(app);
   let model = resuming(app, machines, &options, place.as_deref());
-  let tokens = model.tokens;
+  let theme = Ok(model.tokens);
   let widgets = Widgets {
-    area: edited(app, &tokens),
+    area: edited(app),
     scroll: ScrollBox::new(app),
     diff: Diff::new(app),
     pages: ScrollBox::new(app),
@@ -364,6 +377,7 @@ fn windowed(
     diff,
     pages,
     program: options.program.map(Watch::new),
+    theme,
     reloads,
     voice: Voice::default(),
     parts: Vec::new(),
@@ -385,10 +399,8 @@ fn windowed(
 /// The editor of the text of the input, which has the focus. Enter sends, so a line breaks with
 /// shift and enter, or with ctrl and j, which a terminal with no keys of Kitty sends for both, and
 /// the end goes to the end of the feed, as the table of the keys says.
-fn edited(app: &App, tokens: &Tokens) -> Textarea {
+fn edited(app: &App) -> Textarea {
   let area = Textarea::new(app).absolute().wrap(WrapMode::Word);
-  let area = area.colors(tokens.text, tokens.raised).focused_colors(tokens.text, tokens.raised);
-  let area = area.placeholder_color(tokens.muted).cursor_color(tokens.text);
   let area = area.bind("shift+enter", EditorAction::Newline).bind("ctrl+j", EditorAction::Newline);
   area.unbind("end")
 }
@@ -406,18 +418,19 @@ struct Widgets {
 /// list at its right. Each side is one text, which is written only when a row of it changes.
 fn drawn(app: &App, model: Model, widgets: &Widgets) -> Screen<Model> {
   let Widgets { area, scroll, diff, pages } = widgets;
-  let tokens = model.tokens;
   let column = || Text::new(app, "").wrap(WrapMode::None);
   let (home, list) = (column(), column());
   let stage = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Bottom, 0);
   // The list shares the terminal background; spacing separates it from the feed.
   let side = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Right, 0);
-  let side = side.position(Edge::Bottom, 0).bg(tokens.panel).padding_edge(Edge::Left, 1);
+  let side = side.position(Edge::Bottom, 0).padding_edge(Edge::Left, 1);
   let side = side.child(&list);
   app.root().child(&stage.child(&home).child(area)).child(&side);
   app.focus(area);
 
   let mut screen = Screen::new(model);
+  tinted(&mut screen, widgets);
+  dressed(&mut screen, &[(&side, |t| t.panel)], &[&home, &list]);
   staged(&mut screen, &stage);
   let mut left = Screen::new(sides(&mut screen.model));
   left.held(
@@ -445,25 +458,70 @@ fn drawn(app: &App, model: Model, widgets: &Widgets) -> Screen<Model> {
       side.width(*width);
     },
   );
-  completion(app, &stage, &mut screen, &tokens);
-  veiled(app, &mut screen, &tokens);
-  reviewed(app, &mut screen, &tokens, (scroll, diff));
-  transcribed(app, &mut screen, &tokens, pages);
+  completion(app, &stage, &mut screen);
+  veiled(app, &mut screen);
+  reviewed(app, &mut screen, (scroll, diff));
+  transcribed(app, &mut screen, pages);
   screen
+}
+
+/// A view, and the token that is its ground.
+type Ground<'a> = (&'a View, fn(&Tokens) -> Color);
+
+/// The views and the texts of a part of the screen in the colors of the theme, and in those of each
+/// theme that takes its place: each view on its ground, and each text in the color of what a person
+/// reads where a run of it gives none.
+fn dressed(screen: &mut Screen<Model>, grounds: &[Ground<'_>], texts: &[&Text]) {
+  let grounds: Vec<_> = grounds.iter().map(|&(view, ground)| (view.clone(), ground)).collect();
+  let texts: Vec<Text> = texts.iter().map(|&text| text.clone()).collect();
+  screen.held(
+    |model| &model.tokens,
+    move |tokens| {
+      for (view, ground) in &grounds {
+        view.bg(ground(tokens));
+      }
+      for text in &texts {
+        text.fg(tokens.text);
+      }
+    },
+  );
+}
+
+/// The widgets that the window keeps beside its parts in the colors of the theme, as [`dressed`]
+/// gives them to the others.
+fn tinted(screen: &mut Screen<Model>, widgets: &Widgets) {
+  let Widgets { area, scroll, diff, pages } = widgets;
+  let (area, diff, scrolls) = (area.clone(), diff.clone(), [scroll.clone(), pages.clone()]);
+  screen.held(
+    |model| &model.tokens,
+    move |tokens| {
+      let (text, ground) = (tokens.text, tokens.raised);
+      let area = area.colors(text, ground).focused_colors(text, ground);
+      area.placeholder_color(tokens.muted).cursor_color(text);
+      diff.colors(tokens.diff()).syntax_theme(code::theme(tokens));
+      let (before, after) = diff.code_views();
+      before.fg(text);
+      after.fg(text);
+      for scroll in &scrolls {
+        scroll.scrollbar_colors(tokens.border, ground);
+      }
+    },
+  );
 }
 
 /// The transcript of the chain of the open thread over the left side, beside the list, while one
 /// stands, in the frame of the review: its head, its rows in a box that scrolls, and its foot.
-fn transcribed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, pages: &ScrollBox) {
+fn transcribed(app: &App, screen: &mut Screen<Model>, pages: &ScrollBox) {
   let text = || Text::new(app, "").wrap(WrapMode::None);
   let (head, body, foot) = (text(), text(), text());
   let page = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Left, 0);
-  let page = page.position(Edge::Bottom, 0).bg(tokens.base);
+  let page = page.position(Edge::Bottom, 0);
   let head = head.absolute().position(Edge::Top, 0).position(Edge::Left, 0);
   let pages = pages.child(&body).absolute().position(Edge::Top, 2).position(Edge::Left, 0);
   let pages = pages.position(Edge::Right, 0).position(Edge::Bottom, 2);
   let foot = foot.absolute().position(Edge::Bottom, 0).position(Edge::Left, 0);
   app.root().child(&page.child(&head).child(&pages).child(&foot).z_index(4).visible(false));
+  dressed(screen, &[(&page, |t| t.base)], &[&head, &body, &foot]);
   let transcribing = |model: &mut Model| (model.transcribing(), model.beside());
   screen.part(transcribing, move |(shown, beside)| {
     page.visible(shown.is_some());
@@ -586,11 +644,11 @@ fn staged(screen: &mut Screen<Model>, stage: &View) {
 /// The review of the changes of a project over the left side, beside the list, while one stands,
 /// in the frame of a thread: the head, the diff of the file that he reads in a box that scrolls,
 /// and the foot. The changed files stand in the part of the changes of the list.
-fn reviewed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, shown: (&ScrollBox, &Diff)) {
+fn reviewed(app: &App, screen: &mut Screen<Model>, shown: (&ScrollBox, &Diff)) {
   let (scroll, diff) = shown;
   let text = || Text::new(app, "").wrap(WrapMode::None);
   let (head, foot) = (text(), text());
-  let diff = diff.line_numbers(true).colors(tokens.diff()).syntax_theme(theme().clone());
+  let diff = diff.line_numbers(true);
   // The marks of the sub threads stand in a column beside the diff, so they scroll with it.
   let marks = Text::new(app, "").wrap(WrapMode::None).width(u32::from(MARKS)).shrink(0.0);
   let rows = View::new(app).row().child(&marks).child(&diff.grow(1.0));
@@ -598,6 +656,15 @@ fn reviewed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, shown: (&Scr
   let note = Text::new(app, "").absolute().wrap(WrapMode::None).z_index(1).visible(false);
   let note = note.position(Edge::Left, MARKS).position(Edge::Right, 0);
   let scroll = scroll.child(&View::new(app).child(&rows).child(&note));
+  let page = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Left, 0);
+  let page = page.position(Edge::Bottom, 0);
+  let head = head.absolute().position(Edge::Top, 0).position(Edge::Left, 0);
+  let scroll = scroll.absolute().position(Edge::Top, 2).position(Edge::Left, 1);
+  let scroll = scroll.position(Edge::Right, 2).position(Edge::Bottom, 2);
+  let foot = foot.absolute().position(Edge::Bottom, 0).position(Edge::Left, 0);
+  let page = page.child(&head).child(&scroll).child(&foot);
+  app.root().child(&page.z_index(3).visible(false));
+  dressed(screen, &[(&page, |t| t.base)], &[&head, &foot, &marks, &note]);
   screen.part(
     |model| model.commenting(),
     move |shown| {
@@ -608,14 +675,6 @@ fn reviewed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, shown: (&Scr
       }
     },
   );
-  let page = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Left, 0);
-  let page = page.position(Edge::Bottom, 0).bg(tokens.base);
-  let head = head.absolute().position(Edge::Top, 0).position(Edge::Left, 0);
-  let scroll = scroll.absolute().position(Edge::Top, 2).position(Edge::Left, 1);
-  let scroll = scroll.position(Edge::Right, 2).position(Edge::Bottom, 2);
-  let foot = foot.absolute().position(Edge::Bottom, 0).position(Edge::Left, 0);
-  let page = page.child(&head).child(&scroll).child(&foot);
-  app.root().child(&page.z_index(3).visible(false));
   let reviewing = |model: &mut Model| (model.reviewing(), model.beside());
   screen.part(reviewing, move |(shown, beside)| {
     page.visible(shown.is_some());
@@ -632,10 +691,11 @@ fn reviewed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, shown: (&Scr
 
 /// The panel of the completion of the input, over the feed on the top of the box of the input,
 /// while one shows.
-fn completion(app: &App, stage: &View, screen: &mut Screen<Model>, tokens: &Tokens) {
+fn completion(app: &App, stage: &View, screen: &mut Screen<Model>) {
   let rows = Text::new(app, "").wrap(WrapMode::None);
-  let part = View::new(app).absolute().bg(tokens.raised).child(&rows);
+  let part = View::new(app).absolute().child(&rows);
   stage.child(&part.z_index(1).visible(false));
+  dressed(screen, &[(&part, |t| t.raised)], &[&rows]);
   screen.part(
     |model| model.drawn_completion(),
     move |shown| {
@@ -650,12 +710,13 @@ fn completion(app: &App, stage: &View, screen: &mut Screen<Model>, tokens: &Toke
 }
 
 /// The list part over each other widget, on a veil that dims the whole window, while one is open.
-fn veiled(app: &App, screen: &mut Screen<Model>, tokens: &Tokens) {
+fn veiled(app: &App, screen: &mut Screen<Model>) {
   let veil = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Left, 0);
-  let veil = veil.position(Edge::Right, 0).position(Edge::Bottom, 0).bg(tokens.veil);
+  let veil = veil.position(Edge::Right, 0).position(Edge::Bottom, 0);
   let rows = Text::new(app, "").wrap(WrapMode::None);
-  let part = View::new(app).absolute().bg(tokens.raised).child(&rows);
+  let part = View::new(app).absolute().child(&rows);
   app.root().child(&veil.z_index(1).visible(false)).child(&part.z_index(2).visible(false));
+  dressed(screen, &[(&veil, |t| t.veil), (&part, |t| t.raised)], &[&rows]);
   screen.part(
     |model| model.drawn_over(),
     move |over| {
@@ -682,16 +743,14 @@ fn written<'a>(lines: impl IntoIterator<Item = &'a Line>) -> Vec<Span<'static>> 
 /// The editor of the input on its box. A hidden editor loses the focus, which it takes back when it
 /// shows again.
 fn placed(app: &App, stage: &View, screen: &mut Screen<Model>, area: &Textarea) {
-  let tokens = screen.model.tokens;
   let ghost = Text::new(app, "").absolute().wrap(WrapMode::None).z_index(1).visible(false);
   stage.child(&ghost);
   screen.part(
-    |model| model.ghost(),
-    move |shown| match shown {
+    |model| (model.ghost(), model.tokens.style(Role::Muted).bg(model.tokens.raised)),
+    move |(shown, style)| match shown {
       Some((x, y, rest)) => {
         let ghost = ghost.position(Edge::Left, *x).position(Edge::Top, *y);
-        ghost
-          .set_text(vec![Span::styled(rest.clone(), tokens.style(Role::Muted).bg(tokens.raised))]);
+        ghost.set_text(vec![Span::styled(rest.clone(), *style)]);
         ghost.visible(true);
       }
       None => {
@@ -930,6 +989,7 @@ impl Window {
       Input::Tick => self.tick(app),
       Input::Age => self.steadily(app, |_| ()),
       Input::Watch => self.watched(app),
+      Input::Themed(read) => self.themed(app, read),
       Input::Settle => self.settled(app),
       Input::Keep => self.kept(app),
       Input::Stand => self.stood_kept(app),
@@ -997,8 +1057,8 @@ impl Window {
   }
 
   /// The window hears the terminal: its keys, the edits of its input, the pointer, its focus and
-  /// its size, and its clocks and the watch of its program. The window takes each key and each
-  /// paste, so no callback asks the window whether it takes them.
+  /// its size, and its clocks and the watch of its program and its theme. The window takes each
+  /// key and each paste, so no callback asks the window whether it takes them.
   fn listened(&self, app: &App) {
     let hand = self.hand.clone();
     app.on_key_capture(move |cx, key| {
@@ -1032,10 +1092,8 @@ impl Window {
     self.after(app, PATIENCE, Input::Slow);
     let hand = self.hand.clone();
     app.set_interval(AGES, move |cx| hand.send(cx.app(), Input::Age));
-    if self.program.is_some() {
-      let hand = self.hand.clone();
-      app.set_interval(WATCH, move |cx| hand.send(cx.app(), Input::Watch));
-    }
+    let hand = self.hand.clone();
+    app.set_interval(WATCH, move |cx| hand.send(cx.app(), Input::Watch));
   }
 
   /// An input that the window hears once a time passed.
@@ -1044,10 +1102,41 @@ impl Window {
     app.set_timeout(time, move |cx| hand.send(cx.app(), input))
   }
 
+  /// A look at the theme that the configs pick, off the thread of the window, which hears it as
+  /// [`Input::Themed`].
+  fn theme_read(&self, app: &App) {
+    let (hand, places) = (self.hand.clone(), self.places.clone());
+    let (project, terminal) = (PathBuf::from(&self.screen.model.client.folder), background(app));
+    let look = move || theme::chosen(&places, &project, terminal).map_err(|no| no.to_string());
+    let read = async { spawn_blocking(look).await.unwrap_or_else(|no| Err(no.to_string())) };
+    drop(app.spawn(read, move |cx, read| hand.send(cx.app(), Input::Themed(read))));
+  }
+
+  /// What a look at the theme read: a theme that changed colors the whole window at once, and one
+  /// that is not valid says why and leaves the window in its colors.
+  fn themed(&mut self, app: &App, read: Result<Tokens, String>) {
+    if read == self.theme {
+      return;
+    }
+    let before = mem::replace(&mut self.theme, read.clone());
+    self.tell(app, |model| {
+      if let Err(why) = before {
+        drop(model.client.notice.take_if(|one| *one == why));
+      }
+      match read {
+        Ok(tokens) => model.themed(&tokens),
+        Err(why) => model.client.notice = Some(why),
+      }
+    });
+    app.set_theme(self.screen.model.tokens.theme());
+    self.colored();
+  }
+
   /// A look at the program of the window: once a build replaced it and its size and time hold
   /// still between two looks, the window writes where it stands and ends, and the program that ran
   /// it starts the new one.
   fn watched(&mut self, app: &App) {
+    self.theme_read(app);
     let protocol = self.screen.model.client.machines.first().and_then(|one| one.protocol);
     if !self.program.as_mut().is_some_and(|watch| watch.replaced(protocol)) {
       return;
@@ -1211,6 +1300,9 @@ impl Window {
     let changed = self.tell(app, |model| model.hear(at, heard));
     if mem::take(&mut self.screen.model.client.signed) {
       self.parts_again(app);
+    }
+    if mem::take(&mut self.screen.model.client.set) {
+      self.theme_read(app);
     }
     // A leave that chose what each session that works does waits until each choice went.
     let model = &self.screen.model;
@@ -1537,8 +1629,8 @@ impl Window {
     }
   }
 
-  /// A key that the voice left: the leader, a list part, the completion, the review, a form, the
-  /// controls of the views, then the table of the keys. Whether the window took it; the editor of
+  /// A key that the voice left: the leader, a list part, the completion, the review, the controls
+  /// of the views, a form, then the table of the keys. Whether the window took it; the editor of
   /// the input hears each other key.
   fn keyed(&mut self, app: &App, key: &KeyEvent) -> bool {
     let led = self.led.take();
@@ -1561,7 +1653,7 @@ impl Window {
       && (key.modifiers.is_empty() || key.modifiers == Modifiers::SHIFT);
     let digit = key.text().and_then(|one| one.to_digit(10)).filter(|_| typed);
     let digit = digit.and_then(|one| usize::try_from(one).ok());
-    if self.answered(app, (does, typed), digit) || self.reached(app, does, typed) {
+    if self.reached(app, does, typed) || self.answered(app, (does, typed), digit) {
       return true;
     }
     match does {
@@ -1794,19 +1886,24 @@ impl Window {
   }
 
   /// A key while the keys reach a control of the views: the arrows move among the controls, Enter
-  /// on an empty input uses the one that they reach, and Escape gives the keys back to the input.
+  /// on an empty input uses the one that they reach, and Escape closes a view that stands over the
+  /// feed, or gives the keys back to the input, where an input of a view takes them first.
   /// A letter that he types, or Enter on his text, gives the keys back to the input too, which then
   /// takes it: a view never takes his words or his Enter. Whether it took the key.
   fn reached(&mut self, app: &App, does: Option<Does>, typed: bool) -> bool {
-    let (aims, empty) =
-      { (self.screen.model.client.aimed.is_some(), self.area.text().trim().is_empty()) };
-    if !aims {
+    let (aims, over) = {
+      let client = &self.screen.model.client;
+      (client.aimed_control().is_some(), client.view_over().is_some() && client.filled.is_none())
+    };
+    if !aims && !over {
       return false;
     }
+    let empty = self.area.text().trim().is_empty();
     let change: fn(&mut Model) = match does {
-      Some(Does::Up) => |model| model.client.step_control(-1),
-      Some(Does::Down) => |model| model.client.step_control(1),
-      Some(Does::Send) if empty => |model| model.client.use_control(),
+      Some(Does::Up) if aims => |model| model.step_view(-1),
+      Some(Does::Down) if aims => |model| model.step_view(1),
+      Some(Does::Send) if aims && empty => |model| model.client.use_control(),
+      Some(Does::Close) if over => |model| _ = model.client.close_view(),
       Some(Does::Close) => |model| model.client.aimed = None,
       _ if typed || does == Some(Does::Send) => {
         self.tell(app, |model| model.client.aimed = None);

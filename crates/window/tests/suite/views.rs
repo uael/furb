@@ -13,6 +13,8 @@ use crate::{
   input::told,
   thread::clicked,
 };
+#[cfg(unix)]
+use crate::{input::sent, voice::parted};
 
 /// The word that draws a view of a text and a button, on a chain of its own, as `v`.
 const VIEW: &str = r#"import json
@@ -196,4 +198,76 @@ fn a_message_of_the_main_input_goes_to_its_thread_and_never_to_a_view_in_the_foo
   shows(&app, "Send or clear your message first");
   assert!(app.text().contains("┃ my draft"), "{}", app.text());
   assert!(app.text().contains("buy milk"), "{}", app.text());
+}
+
+/// A window part of a kit that draws its view in the slot that each of its buttons names, that goes
+/// back to the footer when the operator closes its overlay, and that lets him close its screen.
+#[cfg(unix)]
+const SLOTS: &str = r#"#!/bin/sh
+n=0
+button() { printf '{"id":"%s","node":"button","label":"%s"}' "$1" "$2"; }
+draw() {
+  n=$((n+1)) at=$1
+  said="{\"id\":\"said\",\"node\":\"text\",\"runs\":[{\"text\":\"$2\"}]}"
+  parts="$said,$(button over 'Put over'),$(button side 'Put aside'),$(button whole 'Put whole')"
+  tree="{\"id\":\"root\",\"node\":\"box\",\"axis\":\"column\",\"gap\":0,\"border\":false,\"children\":[$parts]}"
+  echo "{\"id\":$n,\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"$at\"},\"version\":$n,\"tree\":$tree}"
+}
+while read -r line; do
+  case $line in
+    *'"frame":"view.mount"'*)
+      viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
+      draw footer 'it stands in the footer' ;;
+    *'"node":"over"'*) draw overlay 'it stands over the feed' ;;
+    *'"node":"side"'*) draw sidebar 'it stands in the sidebar' ;;
+    *'"node":"whole"'*) draw screen 'it stands for the feed' ;;
+    *'"node":"root","kind":"cancel"'*) test $at = screen || draw footer 'it went back' ;;
+  esac
+done
+"#;
+
+/// The column where a text of the window starts.
+#[cfg(unix)]
+fn column(shown: &str, text: &str) -> usize {
+  let found = shown.lines().find_map(|line| line.split_once(text));
+  found.unwrap_or_else(|| panic!("no {text:?} in:\n{shown}")).0.chars().count()
+}
+
+#[cfg(unix)]
+#[test]
+fn a_kit_moves_its_view_by_the_slot_of_each_tree_and_he_closes_the_one_over_the_feed() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  parted(&app, &mut daemon, SLOTS);
+  shows(&app, "it stands in the footer");
+  sent(&app, &format!("keep my list {ANSWERS}"));
+  shows(&app, "The open takes");
+  // An overlay covers the end of the feed, and the keys reach its controls at once: down then
+  // Enter use its second button, with no key that turns them to it first.
+  clicked(&app, "Put over", 0, 0);
+  let shown = shows(&app, "it stands over the feed");
+  assert!(shown.contains("use · "), "{shown}");
+  app.press("down");
+  app.press("enter");
+  // The sidebar holds the view at the right of the feed, and a click there presses its button.
+  let shown = shows(&app, "it stands in the sidebar");
+  assert!(column(&shown, "it stands in the sidebar") > column(&shown, "The open takes"), "{shown}");
+  assert!(!shown.contains("it stands over the feed"), "{shown}");
+  clicked(&app, "Put over", 0, 0);
+  shows(&app, "it stands over the feed");
+  // Escape gives the skill a cancel of the root of its tree, and the skill says where it goes.
+  app.press("escape");
+  let shown = shows(&app, "it went back");
+  assert!(shown.contains("The open takes"), "{shown}");
+  // A screen stands in place of the feed until he goes back, whatever its skill does then.
+  clicked(&app, "Put whole", 0, 0);
+  let shown = shows(&app, "it stands for the feed");
+  assert!(!shown.contains("The open takes"), "{shown}");
+  app.press("escape");
+  let shown = shows(&app, "The open takes");
+  assert!(!shown.contains("it stands for the feed"), "{shown}");
+  // The key of the views shows again the view that he closed.
+  app.press("ctrl+x");
+  app.press("v");
+  shows(&app, "it stands for the feed");
 }

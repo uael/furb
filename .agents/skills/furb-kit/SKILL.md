@@ -44,10 +44,12 @@ todo("write the tests")
 ```
 
 Each window that mounts the view of the kit draws the tree that the value holds, and draws it again each time that the
-value changes. A node is one of `box`, `text`, `list`, `table`, `input`, `button`, `hold`, `command`, `progress`,
-`code`, `diff` and `markdown`, each with an `id`, as `docs/protocol.md` says under Views: a `hold` node takes the hold
-of the space bar, and a `command` node takes each message `/<name> <text>` of its name. A call of `extend` with the
-same name adds the words of its rungs to the word of the kit, and each chain plays the new definitions.
+value changes. A key `slot` beside the `id` of the root says where the view stands: `"footer"`, over the input, by
+default, `"sidebar"`, `"overlay"`, a box over the feed, or `"screen"`, in place of the feed. A node is one of `box`,
+`text`, `list`, `table`, `input`, `button`, `hold`, `command`, `progress`, `code`, `diff` and `markdown`, each with an
+`id`, as `docs/protocol.md` says under Views: a `hold` node takes the hold of the space bar, and a `command` node takes
+each message `/<name> <text>` of its name. A call of `extend` with the same name adds the words of its rungs to the word
+of the kit, and each chain plays the new definitions.
 
 ## A def in a word
 
@@ -81,6 +83,7 @@ notes/
   process.py  the World part, which it can have: a process that answers the acts of the kinds that it names
   window.py   the window part, which it can have: a program that each window of a machine that turns the kit on
               starts, and that serves a view of that window, as the microphone of a dictation needs
+  themes/     the themes of the window that it gives, which it can have: each a TOML file of colors
   models.json the models that it provides, which it can have: the process answers each turn of them
 ```
 
@@ -93,6 +96,7 @@ life = "act('notes', '', notes)"
 process = "process.py"
 acts = ["notes_add"]
 window = "window.py"
+themes = "themes"
 models = "models.json"
 ```
 
@@ -119,4 +123,5 @@ gives the turn with `answered`. The clients of a kit in Python and TypeScript an
 raises `Failed(why, {"kind": ...})` for a usage limit (`limit`, with `until`), a cause that passes (`transient`), a
 failed sign in (`signed_out`) or a request past the window (`overflow`), so the life waits as each one asks.
 
-[The guide of the kits](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.
+[The page of themes](https://github.com/uael/furb/blob/main/docs/themes.md) says each color of a theme, and
+[the guide of the kits](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.

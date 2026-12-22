@@ -171,8 +171,8 @@ source, as the clone of a project whose config names kits needs. A kit whose sou
 and the root is told to run `furb install`.
 
 A config of another form, a folder with no manifest, a manifest of another name, and a missing word are each refused
-with their path. The `.furb` of a project keeps all that it holds out of version control but `config.json` and
-`skills/`, since the kits of a project are code of the project, which its team shares.
+with their path. The `.furb` of a project keeps all that it holds out of version control but `config.json`,
+`skills/` and `themes/`, since the kits and the themes of a project are its own, which its team shares.
 
 ## Write your own
 
@@ -206,6 +206,7 @@ acts = ["notes_add"]
 config = "config.json"
 models = "models.json"
 window = "window.py"
+themes = "themes"
 ```
 
 - `name` is the name of the kit: a lower case letter, then lower case letters, digits and `-`. It must be the
@@ -255,13 +256,15 @@ window = "window.py"
 - `acts` names the kinds of the acts that the process answers, as `["notes_add", "notes_drop"]`.
   The life takes each act of these kinds, says that it started, and gives it to the process, which closes it. It can be
   absent.
-- `window` is the file of the window part of the kit, relative to the folder, a program that runs as
-  `process` says. Each window starts it as it opens, on the machine of the window, for each kit that the configs
-  of that machine and of the project of the window turn on, and ends it as it ends. The window speaks the
-  frames of a view to it on its stdin and its stdout, as [the protocol](protocol.md#views) says: the view stands in the
-  footer, follows the window and no life, and its hold node takes the hold of the space bar before a view of a life. No
-  record keeps these frames, and what the part reaches, as the microphone, is the one of the machine of the operator.
-  A part that ends tells the operator once, with the last lines of its stderr. It can be absent.
+- `window` is the file of the window part of the kit, relative to the folder, a program that runs as `process` says.
+  Each window starts it as it opens, on the machine of the window, for each kit that the configs of that machine and of
+  the project of the window turn on, and ends it as it ends. The window speaks the frames of a view to it on its stdin
+  and its stdout, as [the protocol](protocol.md#views) says: the view stands in the slot that its last tree names, the
+  footer when it names none, follows the window and no life, and its hold node takes the hold of the space bar before a
+  view of a life. No record keeps these frames, and what the part reaches, as the microphone, is the one of the machine
+  of the operator. A part that ends tells the operator once, with the last lines of its stderr. It can be absent.
+- `themes` is the folder of the themes of the window that the kit gives, relative to the folder, each a file of TOML, as
+  [the page of themes](themes.md) says. `/config` offers them once a config turns the kit on. It can be absent.
 - `config` is the JSON file of the keys that the kit adds to the configs, relative to the folder, as
   [the schema](config.md#the-schema) says. `/config` shows them under the name of the kit, and its word reads
   them as `json.loads(read("settings://<name>", HIDDEN).content)`. It can be absent.
@@ -290,12 +293,15 @@ await skill.closed;
 The life gives the acts that wait for the kit as soon as it attaches, so a kit gives its answers to `attach`, which
 makes them from the welcome of the life, as its folders, before it attaches. `answers` adds or removes one later.
 
-`Part` of the same client, and of `furb.skill` in Python, gives the window part what it needs: it waits for the
-mount of its view, draws its tree, hears each gesture of the operator and asks the window for an effect. It reads the
-keys of its kit with `settings()`, from the configs of the project and of the machine of the window, and asks them
-again when it needs them, since a part hears no fact. `turns()` gives the turns of the chain of the thread that the
-operator reads, as its model reads them, each as `[role, text, usage, blocks]`, so a part can take the words of the
-session, and refuses when no thread is open.
+`Part` of the same client, and of `furb.skill` in Python, gives the window part what it needs: it waits for the mount of
+its view, draws its tree, hears each gesture of the operator and asks the window for an effect. `draw` takes the slot
+where the tree stands, as `part.draw(tree, {"slot": "sidebar"})`: `footer`, over the input, `sidebar`, a section of the
+sidebar, `overlay`, a box over the feed, or `screen`, in place of the feed. A part opens an overlay with a tree in that
+slot, whose controls the keys reach at once, hears `cancel` on the root of the tree when the operator closes it, and
+goes back to the footer with its next tree. It reads the keys of its kit with `settings()`, from the configs of the
+project and of the machine of the window, and asks them again when it needs them, since a part hears no fact. `turns()`
+gives the turns of the chain of the thread that the operator reads, as its model reads them, each as `[role, text,
+usage, blocks]`, so a part can take the words of the session, and refuses when no thread is open.
 
 ```typescript
 import { Part } from "@uael/furb/skill";

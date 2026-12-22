@@ -3,9 +3,10 @@
 //! names in its fact enable a value of the module of the root that holds the tree of its view. The
 //! daemon serves that view as a skill serves one: a peer of its own, in the process of the daemon,
 //! attaches the life through the door of the daemon with an outbox of its own, as a peer of a
-//! transport does, and gives each view that a window mounts the tree that the value holds, then the
-//! tree again each time that it changes. The tree is a read of the module, so the view says no
-//! fact, and a later life serves it again from the fact enable.
+//! transport does, and gives each view that a window mounts the tree that the value holds, in the
+//! slot that a key `slot` of its root names, then the tree again each time that it changes. The
+//! tree is a read of the module, so the view says no fact, and a later life serves it again from
+//! the fact enable.
 
 use std::{collections::HashMap, pin::pin};
 
@@ -15,6 +16,7 @@ use furb::{
   wire::parsed,
 };
 use futures::{StreamExt, future};
+use serde::Deserialize;
 use serde_json::Value;
 use tokio::{sync::oneshot, task::JoinHandle};
 
@@ -94,12 +96,12 @@ pub(crate) struct Kit {
   pub(crate) inside: Inside,
 }
 
-/// A view of the kit that a window mounted: its slot, and the version and the tree that the window
-/// got last.
+/// A view of the kit that a window mounted: the slot of its mount, and the version, the slot and
+/// the tree that the window got last.
 struct Shown {
-  slot: Slot,
+  mounted: Slot,
   version: u64,
-  tree: Option<Node>,
+  drawn: Option<(Slot, Node)>,
 }
 
 impl Kit {
@@ -133,7 +135,7 @@ impl Kit {
           match heard {
             Some(Frame::ViewMount(mount)) => {
               let viewer = mount.viewer.clone();
-              shown.insert(viewer, Shown { slot: mount.slot, version: 0, tree: None });
+              shown.insert(viewer, Shown { mounted: mount.slot, version: 0, drawn: None });
               told.push(mount.viewer);
             }
             Some(Frame::ViewDispose(gone)) => {
@@ -151,16 +153,17 @@ impl Kit {
       if told.is_empty() {
         continue;
       }
-      let Some(tree) = self.tree().await else { continue };
+      let Some((slot, tree)) = self.tree().await else { continue };
       for viewer in told {
-        let Some(one) = shown.get_mut(&viewer).filter(|one| one.tree.as_ref() != Some(&tree))
-        else {
+        let Some(one) = shown.get_mut(&viewer) else { continue };
+        let drawn = (slot.clone().unwrap_or_else(|| one.mounted.clone()), tree.clone());
+        if one.drawn.as_ref() == Some(&drawn) {
           continue;
-        };
+        }
         one.version += 1;
-        one.tree = Some(tree.clone());
-        let given =
-          Tree { viewer, slot: one.slot.clone(), version: one.version, tree: tree.clone() };
+        one.drawn = Some(drawn.clone());
+        let (slot, tree) = drawn;
+        let given = Tree { viewer, slot, version: one.version, tree };
         // A window that disposed its view meanwhile refuses the tree, and its dispose frame ends
         // the view here.
         self.inside.answer(&peer, Verb::ViewTree(given), &outbox).await.ok();
@@ -168,10 +171,12 @@ impl Kit {
     }
   }
 
-  /// The tree that the value of the root holds now, when it holds a node of the protocol.
-  async fn tree(&self) -> Option<Node> {
+  /// The tree that the value of the root holds now, when it holds a node of the protocol, and the
+  /// slot that the node names beside its own fields, as the message of a view that a word draws.
+  async fn tree(&self) -> Option<(Option<Slot>, Node)> {
     let read = Command::Inspect { name: self.value.clone(), on: None };
     let Ok(Reply::Inspected { value, .. }) = self.handle.send(read).await else { return None };
-    serde_json::from_value(value).ok()
+    let slot = Slot::deserialize(&value).ok();
+    Some((slot, serde_json::from_value(value).ok()?))
   }
 }

@@ -34,7 +34,7 @@ mod views;
 mod whole;
 
 use std::{
-  collections::{HashMap, VecDeque},
+  collections::{HashMap, HashSet, VecDeque},
   time::Duration,
 };
 
@@ -116,6 +116,9 @@ pub struct Client {
   pub transcript: Option<Transcript>,
   /// The views that the client mounted, in the order that it mounted them.
   pub views: Vec<View>,
+  /// The viewer of each view over the feed that the operator closed, as [`Client::close_view`]
+  /// says.
+  pub closed_views: HashSet<String>,
   /// What the operator did to the nodes of views, with the machine of each, until it goes: an
   /// event of a view that a skill serves, or the answer of the prompt of a view that a word draws.
   pub gestures: Vec<(usize, Verb, Asked)>,
@@ -160,6 +163,9 @@ pub struct Client {
   /// Whether a sign-in connected on the machine of the window since the window last looked: each
   /// window part reads the keys of that machine as it starts, so the window starts each again.
   pub signed: bool,
+  /// Whether a machine took a change of a setting since the window last looked: the window reads
+  /// again what it takes from the configs, as its theme.
+  pub set: bool,
   /// The millisecond of the clock of the machine of the client.
   pub now: u64,
   /// How long the client ran, on the clock of its loaders.

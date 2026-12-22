@@ -373,11 +373,12 @@ class Part:
     self.events.append(listener)
     return lambda: self.events.remove(listener)
 
-  async def draw(self, tree: Mapping[str, object]) -> None:
-    """The tree of the view, a node of the protocol as a dict, which takes the place of the tree before it."""
+  async def draw(self, tree: Mapping[str, object], slot: Mapping[str, object] | None = None) -> None:
+    """The tree of the view, a node of the protocol as a dict, which takes the place of the tree before it, in the slot
+    of the window that it names, as `{"slot": "overlay"}`, or in the one of the mount."""
     self.version += 1
     await self.connection.ask(
-      {"verb": "view.tree", "viewer": self.viewer, "slot": self.slot, "version": self.version, "tree": tree}
+      {"verb": "view.tree", "viewer": self.viewer, "slot": slot or self.slot, "version": self.version, "tree": tree}
     )
 
   async def effect(self, effect: Mapping[str, object]) -> None:

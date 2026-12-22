@@ -47,10 +47,11 @@ const PINNED: usize = 2;
 /// The rows of the left side, with the count of changes and the clock that they show.
 pub(crate) type Laid = ((u64, Duration), Vec<Rc<thread::Row>>);
 
-/// The foot of the list: the rows of the part of the changes, of the panel of the accounts and of
-/// the box of the context.
+/// The foot of the list: the rows of the views of the sidebar, of the part of the changes, of the
+/// panel of the accounts and of the box of the context.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Foot {
+  pub(crate) views: usize,
   pub(crate) changes: usize,
   pub(crate) limits: usize,
   pub(crate) context: usize,
@@ -60,7 +61,7 @@ impl Foot {
   /// The rows that the foot takes, with the blank row above it and the one under it, as the box of
   /// the input has one above it and one under it.
   fn boxed(self) -> usize {
-    let rows = self.changes + self.limits + self.context;
+    let rows = self.views + self.changes + self.limits + self.context;
     if rows == 0 { 0 } else { rows + 2 }
   }
 }
@@ -85,6 +86,13 @@ pub(crate) struct Kept {
   /// they fill.
   pub(crate) prose: HashMap<String, (usize, Rc<[Line]>)>,
   pub(crate) parts: Parts,
+}
+
+impl Kept {
+  /// Nothing kept yet, in the colors of the tokens.
+  fn on(tokens: &Tokens) -> Self {
+    Self { colors: Colors::on(tokens), ..Self::default() }
+  }
 }
 
 /// The rows of each part of the feed as a layout made them, under the count of the changes that
@@ -192,6 +200,8 @@ pub(crate) struct Model {
   pub(crate) picker: Option<Picker>,
   /// How many rows of the diff of the review stand above its first row that shows.
   pub(crate) review_top: usize,
+  /// How many rows of a view over the feed stand above its first row that shows, by its viewer.
+  pub(crate) view_top: (String, usize),
   /// The word of python that the window ran last, until the next one goes or an escape.
   pub(crate) word: Option<Word>,
   /// What the choices of sessions act on, while the list part shows them or a leave waits.
@@ -211,7 +221,7 @@ impl Model {
   pub(crate) fn new(
     machines: Vec<Told>,
     size: (u16, u16),
-    tokens: Tokens,
+    tokens: &Tokens,
     options: &Options,
   ) -> Self {
     Self {
@@ -235,10 +245,10 @@ impl Model {
       edit: options.edit,
       hold: if options.still { Duration::ZERO } else { HOLD },
       settles: if options.still { Duration::ZERO } else { ENDS },
-      tokens,
+      kept: Kept::on(tokens),
+      tokens: *tokens,
       fault: None,
       listening: None,
-      kept: Kept::default(),
       changes: 0,
       laid: None,
       kept_left: None,
@@ -253,9 +263,16 @@ impl Model {
       armed: None,
       picker: None,
       review_top: 0,
+      view_top: (String::new(), 0),
       word: None,
       acts: None,
     }
+  }
+
+  /// The model in the colors of another theme: what it kept of its layouts holds the colors of the
+  /// theme before, so it goes.
+  pub(crate) fn themed(&mut self, tokens: &Tokens) {
+    (self.kept, self.tokens) = (Kept::on(tokens), *tokens);
   }
 
   /// A layout, on what the window keeps of the layouts before, which the next layout reads again.
@@ -539,6 +556,7 @@ impl Model {
       }
       // The bar of an open box shows its other split, and each other row folds it.
       Some(Row::Context(at)) => self.context_clicked(at),
+      Some(Row::View(at)) => self.side_clicked(at),
       Some(Row::Changes(at)) => return self.changes_clicked(at),
       Some(Row::Head(Part::Resolved)) => {
         self.open = !self.open;
@@ -646,8 +664,7 @@ impl Model {
     };
     let pulses =
       self.client.called.values().any(|since| self.client.moved.saturating_sub(*since) < CALL);
-    let views = || self.kit_rows().iter().any(|row| !row.loaders.is_empty());
-    let says = || views() || self.checks_wait() || self.writes();
+    let says = || self.views_move() || self.checks_wait() || self.writes();
     pulses || self.steps() || self.client.settled.iter().any(works) || says()
   }
 
@@ -732,6 +749,7 @@ impl Model {
   /// The foot of the list, by the rows of each of its parts, which it lays out to count them.
   pub(crate) fn list_foot(&self) -> Foot {
     Foot {
+      views: self.side_rows().len(),
       changes: self.changes_rows().len(),
       limits: self.limits_rows().len(),
       context: self.context_rows().len(),
@@ -750,9 +768,12 @@ impl Model {
       let at = (y - top).saturating_sub(1);
       return Some(match () {
         () if y == top || y + 1 == bottom => Row::Blank,
-        () if at < foot.changes => Row::Changes(at),
-        () if at < foot.changes + foot.limits => Row::Limits(at - foot.changes),
-        () => Row::Context(at - foot.changes - foot.limits),
+        () if at < foot.views => Row::View(at),
+        () if at < foot.views + foot.changes => Row::Changes(at - foot.views),
+        () if at < foot.views + foot.changes + foot.limits => {
+          Row::Limits(at - foot.views - foot.changes)
+        }
+        () => Row::Context(at - foot.views - foot.changes - foot.limits),
       });
     }
     let rows = self.rows();
@@ -770,6 +791,7 @@ impl Model {
     if foot.boxed() > 0 {
       scrolled.resize(room, Row::Blank);
       scrolled.push(Row::Blank);
+      scrolled.extend((0..foot.views).map(Row::View));
       scrolled.extend((0..foot.changes).map(Row::Changes));
       scrolled.extend((0..foot.limits).map(Row::Limits));
       scrolled.extend((0..foot.context).map(Row::Context));

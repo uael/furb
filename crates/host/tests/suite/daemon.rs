@@ -2093,6 +2093,17 @@ async fn a_kit_of_a_session_gives_its_view_to_each_window_in_each_life_of_its_re
   later.until(shows("second")).await;
   assert!(!at.join(".furb").join("skills").exists(), "the kit writes no file");
 }
+#[tokio::test]
+async fn a_kit_of_a_session_moves_its_view_by_the_slot_that_its_value_names() {
+  let at = place();
+  let (_local, mut window, life) = kitted(&at, |local| local).await;
+  mounted(&mut window, &viewing(&life, "v1")).await;
+  window.until(|frame| matches!(frame, Frame::ViewTree(Tree { slot: Slot::Footer, .. }))).await;
+  // The same node in another slot is another tree for the window.
+  let moved = said("first").replace(r#""id": "todo""#, r#""id": "todo", "slot": "sidebar""#);
+  window.ran(&life, &moved).await;
+  window.until(|frame| matches!(frame, Frame::ViewTree(Tree { slot: Slot::Sidebar, .. }))).await;
+}
 
 #[tokio::test]
 async fn a_kit_of_a_session_opens_no_connection_to_the_socket_of_its_own_daemon() {

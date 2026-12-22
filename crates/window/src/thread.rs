@@ -27,6 +27,7 @@ use furb_client::{Filled, Fold, Hold, Opened, Place, Thread};
 
 use crate::{
   keys::Does,
+  kit::cut_pictures,
   line::{Line, styled},
   list::hash,
   model::{Kept, Key, Model, Reach},
@@ -400,10 +401,9 @@ impl Model {
   }
 
   /// An escape: from a message about a line of a file, to a plain message; from the input of a
-  /// view, back to the target of the input; from the open thread: from the thread of an agent, back
-  /// to the thread that it came
-  /// from; from a thread that opens or whose open failed, back to the list, while the open goes on.
-  /// Whether it went back.
+  /// view, back to the target of the input; from a view over the feed, which closes; from the open
+  /// thread: from the thread of an agent, back to the thread that it came from; from a thread that
+  /// opens or whose open failed, back to the list, while the open goes on. Whether it went back.
   pub(crate) fn back(&mut self) -> bool {
     if self.client.draft.anchor.take().is_some() {
       return true;
@@ -412,7 +412,7 @@ impl Model {
       self.client.restore = Some(String::new());
       return true;
     }
-    if self.up() {
+    if self.client.close_view() || self.up() {
       return true;
     }
     let leaves = self.leaves();
@@ -436,6 +436,9 @@ impl Model {
     let viewed = if back { self.client.close_beside() } else { self.client.reopen_beside() };
     if viewed {
       self.armed = None;
+      return;
+    }
+    if back && self.client.close_view() {
       return;
     }
     let went = if back { self.up() } else { self.down() };
@@ -600,9 +603,13 @@ impl Model {
   }
 
   /// The feed moved by a count of rows, up for a negative count: at its end it follows its end,
-  /// and when less than a screen of it stands above, it asks the page before.
+  /// and when less than a screen of it stands above, it asks the page before. A view over the feed
+  /// that scrolls moves in its place.
   pub(crate) fn scroll_feed(&mut self, by: isize) -> Option<Verb> {
     self.same_parts = true;
+    if self.scroll_view(by) {
+      return None;
+    }
     let (then, near) = self.laying(|model, kept| {
       let mut feed = model.feed(kept)?;
       let room = model.feed_room(feed.dock().len());
@@ -672,7 +679,7 @@ impl Model {
   }
 
   /// A click on a thing of the left side that names no key: it opens, folds, moves or asks.
-  fn clicked_on(&mut self, click: Click) {
+  pub(crate) fn clicked_on(&mut self, click: Click) {
     match click {
       Click::Pick(_) | Click::Key(_) | Click::Answer(_) => {}
       Click::Fold(fold) => {
@@ -834,11 +841,14 @@ impl Model {
 
   /// Each row of the left side, laid out again.
   fn laid_rows(&self, kept: &mut Kept) -> Vec<Rc<Row>> {
-    let blank = Rc::new(Row::default());
-    let mut rows: Vec<Rc<Row>> = match self.feed(kept) {
-      None => self.home().into_iter().map(Rc::new).collect(),
+    let (blank, kits) = (Rc::new(Row::default()), self.kit_rows());
+    let (mut rows, above, dock) = match self.feed(kept) {
+      None => {
+        let rows: Vec<Rc<Row>> = self.home(kits.len()).into_iter().map(Rc::new).collect();
+        (rows, 1, Vec::new())
+      }
       Some(mut feed) => {
-        let (dock, opens, kits) = (feed.dock(), self.open_rows(), self.kit_rows());
+        let (dock, opens) = (feed.dock(), self.open_rows());
         let room = self.room_beside(opens.len() + dock.len() + kits.len());
         let items = feed.items();
         let shown = items.shown(feed.opened.top, room, |item| feed.part_rows(item));
@@ -854,17 +864,12 @@ impl Model {
           *last = Rc::new(feed.jump());
         }
         // An image draws only where each row of its box shows, as it cannot draw a part of itself.
-        let bottom = above + room - usize::from(!shown.end);
-        for (y, row) in rows.iter_mut().enumerate().skip(above) {
-          if row.picture.as_ref().is_some_and(|one| y + usize::from(one.high) > bottom) {
-            Rc::make_mut(row).picture = None;
-          }
-        }
-        rows.extend(dock.into_iter().map(Rc::new));
-        rows.extend(kits.into_iter().map(Rc::new));
-        rows
+        cut_pictures(&mut rows, above + room - usize::from(!shown.end));
+        (rows, above, dock)
       }
     };
+    self.lay_views(&mut rows, above);
+    rows.extend(dock.into_iter().chain(kits).map(Rc::new));
     rows.resize(usize::from(self.size.1).saturating_sub(self.input_rows()), blank);
     rows.extend(self.input().into_iter().map(Rc::new));
     rows
