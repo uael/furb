@@ -112,7 +112,11 @@ def recent(n: int) -> Filter:
 
 
 def loads(on: str = "") -> dict[str, str]:
-  return {str(a[4]): a[1] for a in transcript(on or scope(acting()), "skill") if isinstance(peek(a[1]), Text)}
+  here = on or scope(acting())
+  told_text = {
+    x[1] for x in transcript(here) if x[0] == "tell" and question(("skill", x[1])) and f"{x[1]}_text" in str(x[3])
+  }
+  return {str(a[4]): a[1] for a in transcript(here, "skill") if a[1] in told_text}
 
 
 def briefed(on: str = "") -> str:
@@ -189,9 +193,9 @@ def compact(filters: list[Filter] | None = None, summary: str = "", on: str = ""
   filtered, here = together(*(FILTERS if filters is None else filters)), on or scope(acting())
 
   def keep(acts: list) -> list:
-    kept = filtered(acts)
-    last = loads(here).values()
-    return kept if filters is not None else [*kept, *[a for a in acts if a[1] in last and a not in kept]]
+    kept, last = filtered(acts), loads(here)
+    wanted = {*last.values()} if filters is None else {last.get(str(a[4])) for a in kept if a[0] == "skill"}
+    return [*kept, *[a for a in acts if a[1] in wanted and a not in kept]]
 
   return supersede(keep, here, f"{quoted}reground()")
 

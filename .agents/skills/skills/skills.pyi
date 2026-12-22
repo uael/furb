@@ -18,6 +18,7 @@ def skills(on: str = "") -> Text:
 
 def skill(name: str = "", show: Show = HEAD, on: str = "") -> Act[Text]:
   """A skill loaded on a chain: an act of Text to await, which tells its text with its show when it is done.
+  When the last load of the skill that told a text to the chain told that same text, a load tells the name of that load as same_as in place of the text, so the chain holds the text once.
   The World answers a skill with no code with the text of its SKILL.md file.
   The World answers a skill with code with the prose of its SKILL.md and its interface, or its word when its manifest names no interface, at the path skills:// and the name.
   The first time that the life plays a word of a skill with code, the World says the fact enable with its name, its word, its life word and the digest of its word, so the skill plays as a kit that a config turns on.

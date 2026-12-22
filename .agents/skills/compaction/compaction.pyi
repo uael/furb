@@ -30,7 +30,7 @@ def recent(n: int) -> Filter:
   """recent(n) keeps the rungs of the last n replies, and all that they made."""
 
 def loads(on: str = "") -> dict[str, str]:
-  """loads() gives the last load of each skill of the chain that gave its text, by the name of the skill, in the order of the first load of each: the one view of the loads of skills that compaction reads."""
+  """loads() gives the last load of each skill of the chain that told its text, by the name of the skill, in the order of the first load of each: the one view of the loads of skills that compaction reads."""
 
 def briefed(on: str = "") -> str:
   """briefed() gives BRIEF, and when the chain loaded a skill, one more line that names the id and the name of the last load of each skill, so the model keeps a skill by the id of its load."""
@@ -70,7 +70,7 @@ def supersede(keep: Filter | None = None, on: str = "", word: str = "") -> Act[s
 def compact(filters: list[Filter] | None = None, summary: str = "", on: str = "") -> Act[str]:
   """compact() supersedes the chain of the caller with a filter that applies the filters in order, FILTERS when it is given none, so the chain goes on with less, and gives the jump.
   The first word of the chain that it jumps to binds the summary that compact is given as the quote summary when there is one, and regrounds the chain.
-  compact() with no filters keeps the last load of each skill that the chain loaded, whatever FILTERS keep, and with filters it keeps only the loads that they keep, so the choice of a model drops each skill that the work no longer needs.
+  compact() with no filters keeps the last load of each skill that the chain loaded, whatever FILTERS keep, and with filters it keeps only the loads that they keep, each with the last load that told the text of its skill, so the choice of a model drops each skill that the work no longer needs.
   """
 
 def clear(on: str = "") -> Act[str]:

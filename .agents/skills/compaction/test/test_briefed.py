@@ -13,7 +13,10 @@ async def test_briefed_names_the_last_load_of_each_skill_that_the_chain_loaded(t
   assert engine.module(root)["briefed"](root) == engine.module(root)["BRIEF"]
   for name in ("brew", "steep"):
     skilled(tmp_path / "work" / ".furb" / "skills", name, f"name: {name}\ndescription: The {name}.")
-  await engine.rung('await skill("brew")\nawait skill("steep")\nawait skill("brew")', on=root)
+  await engine.rung('await skill("brew")\nawait skill("steep")', on=root)
+  steps = tmp_path / "work" / ".furb" / "skills" / "brew" / "SKILL.md"
+  steps.write_text(steps.read_text(encoding="utf-8") + "More.\n", encoding="utf-8", newline="")
+  await engine.rung('await skill("brew")', on=root)
   await settle()
   _, second, third = [a[1] for a in engine.transcript(root) if a[0] == "skill"]
   line = engine.module(root)["briefed"](root).splitlines()[-1]

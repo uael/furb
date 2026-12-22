@@ -59,7 +59,8 @@ reads it.
   first line of the list says how to load and read a skill. `await skill(name)` loads a skill on the chain: it tells
   the `SKILL.md` of a skill with no code, and it tells the prose and the interface of a skill with code, or its word
   when it ships no interface, after the life enables it, once for each word, so it plays as a kit that a config
-  turns on. `await skill()` plays each kit whose manifest says `default = true`. `read("skills://<name>")`
+  turns on. A load whose text the chain was told by the last load of that skill names that load, as `same_as`, and
+  tells no text again. `await skill()` plays each kit whose manifest says `default = true`. `read("skills://<name>")`
   gives the word of a skill with code, and `read("skills://<name>/<file>")` a file of its folder.
   `defined(*names)` is a `Show` that selects the definitions of those names in a text, so
   `read("skills://<name>", defined("f"))` tells those definitions and gives the whole word to edit and write.

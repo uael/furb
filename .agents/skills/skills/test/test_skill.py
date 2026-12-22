@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from conftest import of
-from furb import engine
+from furb import checkpoint, engine
 from furb.engine import Refused, Text
 from furb_monty import _monty
-from skills.conftest import extended, kitted, official_lines, skilled, tilded
+from skills.conftest import extended, kitted, official_lines, quoted, skilled, tilded
 
 NOTE = "from furb.engine import Text, read\n\n\ndef note() -> Text:\n  return read('n')\n"
 """NOTE is the file of the word of the skill note, a python module that imports from furb.engine."""
@@ -45,6 +45,32 @@ async def test_a_skill_loaded_on_a_chain(tmp_path: Path) -> None:
   got = await engine.rung('close(await skill("brew", span(1, 1)))', on=root)
   assert got == Text(tilded(path), path.read_text(encoding="utf-8"))
   assert of(engine.turns(on=root), "skill")[-1] == "#skill1 done\nskill1_text = '---'"
+
+
+async def test_a_load_of_a_text_that_a_load_told_names_that_load(tmp_path: Path) -> None:
+  """When the last load of the skill that told a text to the chain told that same text, a load tells the name of that load as same_as in place of the text, so the chain holds the text once."""
+  root, path = brewed(tmp_path)
+
+  def told(root: str) -> list[str]:
+    return [one.split("\n", 1)[1] for one in of(engine.turns(on=root), "skill") if " done\n" in one]
+
+  first = path.read_text(encoding="utf-8")
+  whole = first.removesuffix("\n")
+  await engine.rung('await skill("brew")\nclose(await skill("brew"))', on=root)
+  assert await engine.rung('close(await skill("brew"))', on=root) == Text(tilded(path), first)
+  assert told(root) == [quoted("skill1_text", whole), "skill2_same_as = 'skill1'", "skill3_same_as = 'skill1'"]
+  # A text that changed is told whole, and so is the first text once it stands again.
+  path.write_text(first + "More.\n", encoding="utf-8", newline="")
+  await engine.rung('await skill("brew")', on=root)
+  path.write_text(first, encoding="utf-8", newline="")
+  await engine.rung('await skill("brew")\nawait skill("brew", HIDDEN)\nawait skill("brew")', on=root)
+  held = [quoted("skill4_text", f"{whole}\nMore."), quoted("skill5_text", whole), "skill7_same_as = 'skill5'"]
+  assert told(root)[3:] == held
+  # A crossing carries the loads of a chain, so the later life tells none of them again.
+  data = checkpoint.gathered(vars(engine), lambda word: word, {})
+  _, root = extended("skills", tmp_path, _monty.skills, record=checkpoint.seed(vars(engine), data))
+  await engine.rung('await skill("brew")', on=root)
+  assert told(root)[3:] == [*held, "skill8_same_as = 'skill5'"]
 
 
 async def test_the_world_answers_a_skill_with_no_code_with_its_skill_md(tmp_path: Path) -> None:

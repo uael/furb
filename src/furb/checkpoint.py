@@ -279,7 +279,9 @@ def gathered(names, define, floor):
   # The last read or write of each path on a chain holds the text that the chain holds there, which catchup and memory
   # compare with the file, so it stays known after a crossing. The last cd that gave a folder holds the folder of the
   # chain, which cwd reads and each relative path takes, so it stays known too, though no name holds it. A read or a cd
-  # of the setup stays a carried turn, which a chain with a source holds whole whatever its filter.
+  # of the setup stays a carried turn, which a chain with a source holds whole whatever its filter. The last load of a
+  # skill that told its text stays known, so a later load tells that text no more, and a compaction keeps it.
+  loads = set()
   for c in chains:
     facts = transcript(c)
     setup = next((n for n, x in enumerate(facts) if x[0] == "setup"), -1)
@@ -289,6 +291,10 @@ def gathered(names, define, floor):
       if x[0] in ("read", "write") and x is get(x[1]) and isinstance(peek(x[1]), names["Text"])
     ]
     named |= {*{peek(x[1]).path: x[1] for x in texts}.values()}
+    told = {
+      x[1] for x in facts if x[0] == "tell" and question(("skill", x[1])) and f"{x[1]}_text" in "".join(map(str, x[3]))
+    }
+    loads |= {*{x[4:5]: x[1] for x in facts if x[1] in told and x is get(x[1])}.values()}
     named |= {
       x[1]
       for x in [x for x in facts[setup + 1 :] if x[0] == "cd" and x is get(x[1]) and isinstance(peek(x[1]), str)][-1:]
@@ -298,7 +304,11 @@ def gathered(names, define, floor):
     taken[one[0]] = max(taken.get(one[0], 0), number(one[1]))
   words = {y[2] for y in (standing()[4:5] or [()])[0]}
   borne = sorted(
-    (x for x in named - gone if get(x)[0] in ("prompt", "bash", "read", "write", "wait", "cd", "chance")),
+    (
+      x
+      for x in (named | loads) - gone
+      if get(x)[0] in ("prompt", "bash", "read", "write", "wait", "cd", "chance") or x in loads
+    ),
     key=lambda r: (get(r)[0], number(r)),
   )
   acts = []

@@ -1,4 +1,21 @@
-from furb.engine import HEAD, HIDDEN, Act, Show, Text, act, controlled, module, opened, read, shown, told
+from furb.engine import (
+  HEAD,
+  HIDDEN,
+  Act,
+  Show,
+  Text,
+  act,
+  controlled,
+  get,
+  headed,
+  module,
+  opened,
+  question,
+  read,
+  shown,
+  told,
+  transcript,
+)
 
 
 def skills(on: str = "") -> Text:
@@ -12,10 +29,21 @@ def skill(name: str = "", show: Show = HEAD, on: str = "") -> Act[Text]:
       match (yield):
         case ("done", about, _, got) if about == id:
           if isinstance(got, Text):
-            yield told(id, "done", text=shown(got, show))
+            text = shown(got, show)
+            same = holding(name, text)
+            yield told(id, "done", same_as=same) if same else told(id, "done", text=text)
           return
 
   return skill_made(Text, act("skill", on, controlled(ear, lasting=True), name))
+
+
+def holding(name: str, text: str) -> str:
+  for x in reversed(transcript()):
+    match x:
+      case ("tell", about, _, [str() as note, *_]) if question(("skill", about)) and f"{about}_text" in note:
+        if (made := get(about)) and made[4] == name:
+          return about if note == headed(about, "done", text=text) else ""
+  return ""
 
 
 def skill_made[T](_shape: type[T], made) -> Act[T]:
