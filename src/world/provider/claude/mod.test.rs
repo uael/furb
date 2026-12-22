@@ -125,7 +125,10 @@ fn a_host_that_ended_in_a_turn_leaves_the_next_one_to_give_its_message_in_a_new_
   let turn = before.completion(request(&messages, settings.clone()));
   let written = || {
     let files = fs::read_dir(&kept).into_iter().flatten().flatten();
-    files.filter_map(|one| fs::read_to_string(one.path()).ok()).any(|one| one.contains("HOLD"))
+    // A conversation is written in a hidden part first and renamed whole, so only its json is kept.
+    let kept =
+      files.map(|one| one.path()).filter(|at| at.extension().is_some_and(|end| end == "json"));
+    kept.filter_map(|at| fs::read_to_string(at).ok()).any(|one| one.contains("HOLD"))
   };
   let wrote = async {
     while !written() {
