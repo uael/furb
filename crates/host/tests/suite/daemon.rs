@@ -38,7 +38,7 @@ use furb::{
   Object, image,
   life::{Answer as Answered, Log, Opening},
   view::{self, Part, Phase, Standing},
-  world::{SchemaError, crossings},
+  world::{SchemaError, Scratch, crossings},
 };
 use furb_host::{
   DaemonError, Door, Event, GRACE, ProtocolError, STALL, STARTING, Settings, Tailnet,
@@ -55,7 +55,7 @@ use furb_host::{
 };
 use futures::{SinkExt, StreamExt, future};
 use serde_json::{Value, json};
-use tokio::{task, task::JoinHandle, time, time::timeout};
+use tokio::{runtime::Runtime, sync::oneshot, task, task::JoinHandle, time, time::timeout};
 use tokio_util::codec::{Framed, LinesCodec};
 
 /// How long a test waits for a frame before it fails.
@@ -1689,10 +1689,14 @@ async fn a_handover_that_a_life_asked_waits_for_no_command_of_that_life() {
 #[tokio::test]
 async fn a_handover_goes_on_without_a_life_whose_thread_stands_still() {
   let at = place();
-  // The model of this life holds the thread of the life still for longer than the test, as a call
+  // The model of this life holds the thread of the life still until the test lets it go, as a call
   // that never returns would.
+  let (release, released) = channel::<()>();
+  let released = Mutex::new(released);
   let answer = Answered(Arc::new(move |_, _| {
-    thread::sleep(Duration::from_secs(30));
+    if let Ok(held) = released.lock() {
+      held.recv_timeout(Duration::from_secs(30)).ok();
+    }
     let turn = Object::tuple([
       Object::string("assistant"),
       Object::string("close(None)"),
@@ -1702,7 +1706,6 @@ async fn a_handover_goes_on_without_a_life_whose_thread_stands_still() {
     Box::pin(async move { Ok(turn) })
   }));
   let local = Local::new(at.join("sock"));
-  let listener = local.listen().await.unwrap();
   let settings = |opening: Opening| Settings {
     opening,
     grace: SHORT,
@@ -1715,7 +1718,19 @@ async fn a_handover_goes_on_without_a_life_whose_thread_stands_still() {
   };
   let held = settings(Opening { answer: Some(answer), ..opening(&at) });
   let served = local.clone();
-  let old = tokio::spawn(async move { run(&served, listener, held).await });
+  // The old daemon runs on a runtime of its own, as in a process of its own: its end takes each
+  // task that it spawned, as the end of its process would, so the life that it left ends once its
+  // model answers.
+  let (listens, listening_now) = oneshot::channel();
+  let old = task::spawn_blocking(move || {
+    let runtime = Runtime::new().unwrap();
+    runtime.block_on(async move {
+      let listener = served.listen().await.unwrap();
+      listens.send(()).ok();
+      run(&served, listener, held).await
+    })
+  });
+  listening_now.await.unwrap();
   let mut window = Window::dialed(&local).await;
   let life = opened(&mut window, &at, "a.jsonl").await;
   window.attach(&life).await;
@@ -1730,6 +1745,22 @@ async fn a_handover_goes_on_without_a_life_whose_thread_stands_still() {
   let ended = timeout(Duration::from_secs(15), old).await;
   assert!(matches!(ended, Ok(Ok(Ok(())))), "the handover goes on without the life: {ended:?}");
   listening(&local, &mut new).await;
+  // The life that the handover left ends once its model answers, and its scratch directory goes.
+  drop(release);
+  timeout(PATIENCE, unheld(&at.join("a.jsonl")))
+    .await
+    .expect("the life that the handover left ends");
+}
+
+/// Waits until no life holds the scratch directory of a record: the last life that holds it
+/// removes it as it ends, when it holds nothing but its mark.
+async fn unheld(record: &Path) {
+  let scratch = Scratch::of(record).unwrap().unwrap();
+  while fs::read_dir(scratch.path())
+    .is_ok_and(|each| each.flatten().all(|one| one.file_name() == ".furb-scratch"))
+  {
+    time::sleep(Duration::from_millis(20)).await;
+  }
 }
 
 #[tokio::test]
