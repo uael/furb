@@ -458,7 +458,10 @@ def rung(word: str | Text = "", retells: str = "", to: str = "", on: str = "") -
   A replay makes no rung for a word that is empty, since a rung with no word asks a model for a word.
   What a rung that retells asks is named under the one it retells, so the life answers it with what it answered then and the World is asked nothing twice.
   A rung that awaits an act nobody settles waits until a cancel ends it, and holds nothing else of the chain.
-  A rung that retells says each question it makes as the rung it retells, so the question it makes at a place is the one that rung made there.
+  A rung that retells says each question it makes as the rung it retells: the question is the next of its kind with the same words that the rung made and that the word did not take yet, else the next of its kind, so each task of a word takes its own answer in whatever order the tasks run.
+  A rung that retells makes no question that the rung it retells did not make: its word ends there as at a cancel, with what it bound, since a view that it reads, as over or peek, gives the life as it stands and can lead the word where it did not go.
+  The words that a replay retells run one after the other in the order of the program, each to its end with no wait, since each act that they await is over, so each word reads the names that the words before it bound.
+  A rung that retells a word that a cancel or a close ended while it awaited an act ends at that act, also when the act ended since, so no statement runs that the word never reached.
   An act that a word makes under another site, as one of its chain, is an act of that word at its place, so a rung that retells the word makes it no second time, whatever chain that site names by then.
   A rung that retells names the rung that the word first ran in and never another rung that retells it, so a second replay makes the same acts and asks the World nothing twice.
   A rung that retells is done with nothing when its word answers, runs to its end or is cancelled, whatever the Kernel makes of the word, and with what that word raised.
@@ -941,7 +944,7 @@ A run names the rung that the word retells, so a Kernel may answer a retold run 
 Every rung of a chain runs in the globals of the chain, the word of a model and a word its caller wrote alike.
 What a rung binds stays bound for every later rung of the chain.
 The last rung to bind a name wins.
-One rung runs at a time on a chain, and rungs interleave at their awaits, whether they are rungs of one chain or of many.
+One rung runs at a time on a chain, and rungs interleave at their awaits, whether they are rungs of one chain or of many, but a rung that retells waits for no act and runs to its end.
 The word of a rung runs again in every chain made from its chain and in every later life, and what it does outside its acts it does again.
 Two prompts on one chain see the bindings of each other as they run.
 A rung whose word rebinds a broken name repairs the chain, since the last rung to bind wins.
@@ -955,6 +958,7 @@ type Writing = tuple[Literal["writing"], str, str, str, int]
 A writing holds the part of the word that its model finished since the writing before it, and how many characters of the word stand before that part.
 The Kernel runs the part of a writing in the globals of the chain of its rung and as that rung, so what the part binds and what it makes are the rung's own.
 The Kernel runs the writings of one rung in the order it heard them, and a part that waits for an act holds the parts after it.
+Each part of a word runs in the globals that its first part ran in, so a word whose chain jumps or plays again while a part waits reads there each name that it bound.
 A part that waits for an act while its model writes makes no wants, so its rung hears the turn of its model while the part waits.
 Once the run of its rung begins, a part that waits for an act waits with a wants as that run, as a run does, so the chain asks its next prompt while the word waits.
 The run of a rung runs what the writings of that rung left of the word, and nothing when they ran the word whole.
@@ -968,7 +972,7 @@ The ran of a writing of a rung that is done holds CancelledError, since its part
 """
 type Wants = tuple[Literal["wants"], str, str, str, str]
 """A wants is the act that a run makes when its word, or a task of its word, waits for an act: it takes itself as it is made, a run holds many at once, and the Kernel says each done, as that wants, with what its act came to once that act is done and no pause covers the rung, so a pause over the rung holds the word.
-A word that awaits an act that is over goes on at a later turn of the bus, through a wants, as when it awaits one that is not over, so it never holds the bus and the journal keeps each fact in its order.
+A word that awaits an act that is over goes on at a later turn of the bus, through a wants, as when it awaits one that is not over, so it never holds the bus and the journal keeps each fact in its order, but a word that a rung retells, which says no fact that the journal keeps, goes on at once.
 """
 type Out = tuple[Literal["out"], str, str, str, str]
 """The streams of a command come as out facts while the command runs, which the journal keeps.

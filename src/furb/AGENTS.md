@@ -272,8 +272,9 @@ query and view. This section holds only the names that stand outside the contrac
   `src/furb/checkpoint.py` finds a listening ear by a rung of its lineage whose word is that text.
 - When you read a span across a jump, read the transcript of the source too, also when the new chain kept the first
   marker: a filter can keep the marker and drop the replies after it. Count each act once, by its id.
-- When work goes on across a jump, keep the result of an await and the steps that use it in one async function: a later
-  statement at the top of the new chain cannot read a name that the old word bound after the jump.
+- A word that awaits across a jump ends in the module that it began in, so its own later lines read each name that it
+  bound. A later word of the new chain reads none of the names that it bound after the jump: keep the result of an await
+  and the steps that use it in one word.
 - A long thinking may take hours: the window shows its progress.
 - Send a control of the outside to its target. Do not tell a chain its own results again.
 - Close a prompt only when its work on its own chain and its questions are settled: work on another chain goes on.

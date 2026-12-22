@@ -97,7 +97,7 @@ async def test_the_last_rung_to_bind_a_name_wins() -> None:
 
 
 async def test_one_rung_runs_at_a_time_on_a_chain_and_rungs_interleave_at_their_awaits() -> None:
-  """One rung runs at a time on a chain, and rungs interleave at their awaits, whether they are rungs of one chain or of many."""
+  """One rung runs at a time on a chain, and rungs interleave at their awaits, whether they are rungs of one chain or of many, but a rung that retells waits for no act and runs to its end."""
   sand, log, root = born(auto=False)
   two = engine.chain("two")
   sand.script[root] = ["x = bash('slow here')\nclose((await x).code)"]

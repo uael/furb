@@ -2,6 +2,7 @@
 
 from conftest import WORLD, said, settle, waiting, world_says, wrote
 from furb import engine
+from furb.engine import OPERATOR, Text
 
 
 def answered(reply: str, word: str) -> None:
@@ -50,6 +51,27 @@ async def test_the_kernel_runs_the_writings_of_one_rung_in_the_order_it_heard_th
   await settle()
   assert engine.module(root)["y"] == 2
   assert [a[3] for a in said(log, "ran")] == [0, len(first)]
+
+
+async def test_each_part_of_a_word_runs_in_the_globals_that_its_first_part_ran_in() -> None:
+  """Each part of a word runs in the globals that its first part ran in, so a word whose chain jumps or plays again while a part waits reads there each name that it bound."""
+  first, rest = "got = await bash('slow')\n", "seen = got.code"
+  for jumps in (True, False):
+    sand, log, root, _, rung, reply = await waiting(auto=False)
+    door = engine.prompt(None, "work", to=OPERATOR, on=root)
+    engine.write(Text(door, "a = 1"), on=root)
+    wrote(rung, first, 0)
+    wrote(rung, rest, len(first))
+    await settle()
+    answered(reply, first + rest)
+    await settle()
+    engine.jump(on=root) if jumps else engine.write(Text(door, "a = 2"), on=root)
+    await settle(300)
+    assert engine.peek(rung, ...) is ...
+    sand.exits(said(log, "bash")[0][1], 0)
+    await settle()
+    assert engine.peek(rung, ...) is None
+    assert said(engine.transcript(root), "module")[0][3]["seen"] == 0
 
 
 async def test_a_part_that_waits_for_an_act_while_its_model_writes_makes_no_wants() -> None:

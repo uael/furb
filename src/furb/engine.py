@@ -889,13 +889,12 @@ def controlled(ear, lasting=False):
 def boot(record=(), **outside):
   global say, act, drive, get, peek, transcript, listening, lives, feed, flying, jumped, lasts
   get_running_loop()
-  made, known, done, held, log, alive, born, busy, heed, taken, top, upto, jumped = (
-    Counter(),
+  made, known, done, held, log, alive, busy, heed, taken, top, upto, jumped = (
+    {},
     {},
     {},
     {},
     [],
-    {},
     {},
     set(),
     {},
@@ -1031,27 +1030,32 @@ def boot(record=(), **outside):
     by = (question(("rung", speaker)) and known[speaker][5]) or speaker
     if by and not (get(by) or by in outside or callable((module(on) or globals()).get(kind))):
       raise Refused(f"no verb {kind} on {on}, so a later life cannot make the act again")
-    made[teller, kind] += 1
-    key, recorded = (kind, (question(("rung", teller)) and known[teller][5]) or teller, made[teller, kind]), False
-    if key not in born:
-      play(making=(fact := (kind, by, on, *words))) and dispatch()
-      if due and ((e := due[-1][0])[:3:2] == fact[:2] or (*due[-1], None)[1] is not None):
-        if (e[0], *e[2:]) != fact or due[-1][1:2] not in ((n,), ()):
-          if by in outside:
-            took = e[:3:2] == fact[:2] and e[1] not in owing
-            took and owing.add(e[1])
-            return Act(e[1] * took)
-          raise drift((kind, e[1], *fact[1:]))
-        tip = n
-        born[key] = due.pop()[0][1]
-        recorded = bool(due)
-      elif due and by in outside:
-        return Act("")
-      else:
-        while (fresh := kind + str(top[kind] + 1)) in alive or fresh in known:
-          top[kind] += 1
-        born[key] = fresh
-    a = (kind, name := born[key], by, on, *words)
+    if question(("rung", teller)) and (first := known[teller][5]):
+      left = made.setdefault((teller, kind), [*made.get((first, kind), ())])
+      if not left:
+        raise CancelledError()
+      at = next((i for i, x in enumerate(left) if known[x][4:] == words), 0)
+      left[:], name = left[at + 1 :] + left[:at], left[at]
+      return Act(name)
+    recorded = False
+    play(making=(fact := (kind, by, on, *words))) and dispatch()
+    if due and ((e := due[-1][0])[:3:2] == fact[:2] or (*due[-1], None)[1] is not None):
+      if (e[0], *e[2:]) != fact or due[-1][1:2] not in ((n,), ()):
+        if by in outside:
+          took = e[:3:2] == fact[:2] and e[1] not in owing
+          took and owing.add(e[1])
+          return Act(e[1] * took)
+        raise drift((kind, e[1], *fact[1:]))
+      tip = n
+      name = due.pop()[0][1]
+      recorded = bool(due)
+    elif due and by in outside:
+      return Act("")
+    else:
+      while (name := kind + str(top[kind] + 1)) in alive or name in known:
+        top[kind] += 1
+    made.setdefault((teller, kind), []).append(name)
+    a = (kind, name, by, on, *words)
     if known.setdefault(name, a) is a:
       holds(home, [a])
       # A nested act can put the log to the outside as soon as the ear starts. The record already answers this act.

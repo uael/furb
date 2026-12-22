@@ -311,7 +311,9 @@ class Running:
     self.frames: dict[str, Coroutine[object, object, object]] = {}
     self.taken: set[str] = set()
     self.waits: dict[str, str] = {}
+    self.cut: set[tuple[str, str]] = set()
     self.ran: dict[str, str] = {}
+    self.modules: dict[str, dict[str, object]] = {}
     self.line: dict[str, list[str]] = {}
     self.broke: dict[str, BaseException] = {}
     self.driving: set[str] = set()
@@ -327,6 +329,11 @@ class Running:
   def rung_of(self, job: str | Task) -> str:
     """The rung of a job or of a task."""
     return job.rung if isinstance(job, Task) else self.of(job)[2]
+
+  def first(self, rung: str) -> str:
+    """The rung that a rung retells, or nothing for a rung that retells none, as a told rung, which is no act."""
+    made = verb(self.names, "get")(rung)
+    return str(made[5]) if isinstance(made, tuple) else ""
 
   def of(self, job: str) -> tuple[str, str, str, str, int]:
     """The job, as the life holds it: its kind, its chain, its rung, its word, and how many characters of the word
@@ -359,7 +366,7 @@ class Running:
     the word, which the run of its rung is done with, and the job after it in the line of its rung runs."""
     kind, _, rung, _, before = self.of(run)
     self.frames.pop(run, None)
-    self.let_go(lambda one: one == run)
+    self.cuts(rung, lambda one: one == run)
     self.awaits = {made: kept for made, ones in self.awaits.items() if (kept := [x for x in ones if x != run])}
     if isinstance(got, BaseException):
       self.broke[rung] = got
@@ -397,6 +404,11 @@ class Running:
         verb(self.names, "over")(wants) or verb(self.names, "say")("done", wants, self.cancelled())
     return [(self.made(wants), job) for wants, job in gone]
 
+  def cuts(self, rung: str, picks: Callable[[str | Task], bool]) -> None:
+    """Each wants of the jobs of a rung that picks names, let go since a cancel or a close cut the word where it waits,
+    and the act that each awaited, kept, so a rung that retells that word ends at the same place."""
+    self.cut |= {(rung, made) for made, _ in self.let_go(picks)}
+
   def made(self, wants: str) -> str:
     """The act that a wants waits for."""
     asked = verb(self.names, "get")(wants)
@@ -422,6 +434,7 @@ class Running:
       verb(self.names, "over")(run) or verb(self.names, "say")("done", run, got)
     self.line.pop(rung, None)
     self.broke.pop(rung, None)
+    self.modules.pop(rung, None)
 
   def carry(self, job: str | Task, given: object) -> None:
     """The word, or a task of it, stepped as its rung with what it waited for, and stepped again while what it waits
@@ -458,10 +471,12 @@ class Running:
             self.waits_on(job, got)
             return None
           # A word goes on at the done of a wants even for an act that is over, so it never holds the bus: each ear
-          # hears between two of its steps, and the journal keeps each fact in its order.
-          if self.wait(job, got):
+          # hears between two of its steps, and the journal keeps each fact in its order. A word that retells says
+          # nothing that an ear waits for, so it goes on at once.
+          if not (first := self.first(rung)) and self.wait(job, got):
             return None
-          given = self.given(got, peek(got))
+          ended = first and ((first, got) in self.cut or peek(got, ...) is ...)
+          given = self.cancelled() if ended else self.given(got, peek(got))
     finally:
       self.loop.leave(outer)
 
@@ -629,7 +644,8 @@ class Running:
 
   def starts(self, run: str) -> None:
     """The job at the head of the line of its rung, run: the statements of the word that are new to the life run in
-    the globals of its chain, and a job that holds no such statement is over at once. A job of a word that a part of
+    the globals that the first of them ran in, since a jump or a write of a door gives the chain a new module while a
+    part waits, and a job that holds no such statement is over at once. A job of a word that a part of
     it raised in is done with that raise, since a word is over where it raises. A job whose part follows another
     word than the one that ran is refused, since the Kernel runs no statement twice."""
     _, chain, rung, _, _ = self.of(run)
@@ -640,7 +656,7 @@ class Running:
     self.ran[rung] = held + part
     if not part.strip():
       return self.ended(run, None)
-    module = self.module(rung, chain)
+    module = self.modules.setdefault(rung, self.module(rung, chain))
     # A word that awaits nothing runs whole here, so the loop of the words is its running loop here too, and a task
     # that it makes is a job of its rung.
     outer = self.loop.enter()
@@ -728,7 +744,7 @@ class Running:
       return not own and bool(covers(control, rung) or covers(control, self.stands(rung)))
 
     for task in [x for x in self.tasks if hit(x.rung) and not getattr(x.coro, "cr_running", False)]:
-      self.let_go(lambda one, task=task: one is task)
+      self.cuts(task.rung, lambda one, task=task: one is task)
       self.tasks.remove(task)
       task.coro.close()
       Future.cancel(task)

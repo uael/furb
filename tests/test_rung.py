@@ -503,7 +503,7 @@ async def test_a_rung_that_awaits_an_act_nobody_settles_waits_until_the_operator
 
 
 async def test_a_rung_that_retells_says_each_question_it_makes_as_the_rung_it_retells() -> None:
-  """A rung that retells says each question it makes as the rung it retells, so the question it makes at a place is the one that rung made there."""
+  """A rung that retells says each question it makes as the rung it retells: the question is the next of its kind with the same words that the rung made and that the word did not take yet, else the next of its kind, so each task of a word takes its own answer in whatever order the tasks run."""
   _, log, root = born("t = read('a.txt')\nx = bash('echo hi')\nawait x\nclose(1)", "close(None)")
   act = engine.prompt(int, "run it", on=root)
   assert await act == 1
@@ -515,6 +515,80 @@ async def test_a_rung_that_retells_says_each_question_it_makes_as_the_rung_it_re
   assert [a for a in acts(log).values() if a[0] == "read"] == [("read", "read1", step, root, "a.txt")]
   assert said(log, "bash") == [("bash", "bash1", step, root, "echo hi", "", 120.0, None)]
   assert retold != step and engine.module(twin)["x"] == "bash1"
+  # The second command of each task starts as its first one ends, which is another order at the replay. A word that skips
+  # a read that it made takes the answer of the read that it still makes, and one that names its chain takes its own.
+  sand, log, root = born(auto=False, files={"/w/a.txt": "one", "/w/b.txt": "two", "/w/chain1.txt": "me"})
+  held = engine.prompt(int, "n", to=OPERATOR, on=root)
+  await engine.rung(
+    f"if not over({held!r}):\n  read('a.txt')\nb = read('b.txt').content\nown = read(__name__ + '.txt').content",
+    on=root,
+  )
+  tasks = "import asyncio\nasync def two(k):\n  await bash('first ' + k)\n  return bash('second ' + k)\nleft, right = await asyncio.gather(two('left'), two('right'))"
+  word = engine.rung(tasks, on=root)
+  await settle()
+  for a in said(log, "bash")[::-1]:
+    sand.exits(a[1], 0)
+    await settle()
+  await word
+  engine.close(1, held)
+  await settle()
+  names = ("left", "right", "b", "own")
+  first = [engine.module(root)[k] for k in names]
+  new = await engine.jump(on=root)
+  await settle(300)
+  assert [engine.module(new)[k] for k in names] == first == ["bash4", "bash3", "two", "me"]
+
+
+async def test_a_rung_that_retells_makes_no_question_that_the_rung_it_retells_did_not_make() -> None:
+  """A rung that retells makes no question that the rung it retells did not make: its word ends there as at a cancel, with what it bound, since a view that it reads, as over or peek, gives the life as it stands and can lead the word where it did not go."""
+  sand, log, root = born()
+  held = engine.prompt(int, "n", to=OPERATOR, on=root)
+  word = f"k = 1\nif over({held!r}):\n  await bash('git push')\n  k = 2\nm = 3"
+  await engine.rung(word, on=root)
+  engine.close(1, held)
+  await settle()
+  new = await engine.jump(on=root)
+  await settle(300)
+  (copy,) = [a[1] for a in said(log, "rung") if a[3] == new and a[4] == word]
+  assert (said(log, "bash"), engine.peek(copy, ...), engine.module(new)["k"]) == ([], None, 1)
+  assert "m" in engine.module(root) and "m" not in engine.module(new)
+  await relived(Dead(), plain(sand.record))
+  assert engine.module(engine.scope(root))["k"] == 1
+
+
+async def test_the_words_that_a_replay_retells_run_one_after_the_other_in_the_order_of_the_program() -> None:
+  """The words that a replay retells run one after the other in the order of the program, each to its end with no wait, since each act that they await is over, so each word reads the names that the words before it bound."""
+  sand, log, root = born()
+  slow = "".join(f"await bash('step {n}')\n" for n in range(8))
+  lost = engine.rung(f"{slow}x = 1\nawait bash(late)", on=root)
+  await settle(300)
+  assert isinstance(engine.peek(lost), NameError)
+  await engine.rung("late = 'git push'\nx = 2", on=root)
+  await engine.rung("y = x", on=root)
+  ran = len(said(log, "bash"))
+  new = await engine.jump(word="z = y", on=root)
+  await settle(300)
+  assert (len(said(log, "bash")), [engine.module(new)[k] for k in "xyz"]) == (ran, [2, 2, 2])
+  await relived(Dead(), plain(sand.record))
+  assert engine.module(engine.scope(root))["x"] == 2
+
+
+async def test_a_rung_that_retells_a_word_that_a_control_ended_at_an_await_ends_at_that_act() -> None:
+  """A rung that retells a word that a cancel or a close ended while it awaited an act ends at that act, also when the act ended since, so no statement runs that the word never reached."""
+  _, log, root = born()
+  late, never = (engine.prompt(int, "n", to=OPERATOR, on=root) for _ in range(2))
+  cut = [engine.rung(f"await Act({x!r})\nk = 1\nbash('git push')", on=root) for x in (late, never)]
+  await settle()
+  engine.cancel(cut[0])
+  engine.close(None, cut[1])
+  await settle()
+  engine.close(1, late)
+  await settle()
+  new = await engine.jump(on=root)
+  await settle(300)
+  copies = [a[1] for a in said(log, "rung") if a[3] == new and a[5] in cut]
+  assert [engine.peek(x, ...) for x in copies] == [None, None]
+  assert said(log, "bash") == [] and "k" not in engine.module(new)
 
 
 async def test_an_act_that_a_word_makes_under_another_site_is_the_act_of_that_word_at_its_place() -> None:

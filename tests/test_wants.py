@@ -39,7 +39,7 @@ async def test_a_wants_is_the_act_that_a_run_makes_when_its_word_waits() -> None
 
 
 async def test_a_word_that_awaits_an_act_that_is_over_goes_on_at_a_later_turn_of_the_bus() -> None:
-  """A word that awaits an act that is over goes on at a later turn of the bus, through a wants, as when it awaits one that is not over, so it never holds the bus and the journal keeps each fact in its order."""
+  """A word that awaits an act that is over goes on at a later turn of the bus, through a wants, as when it awaits one that is not over, so it never holds the bus and the journal keeps each fact in its order, but a word that a rung retells, which says no fact that the journal keeps, goes on at once."""
   sand, log, root = born(auto=False)
   one = engine.bash("slow", on=root)
   other = engine.chain("watch", on=root)
