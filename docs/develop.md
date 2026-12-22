@@ -34,7 +34,8 @@ The suite drives the engine through its public API alone, end to end, from the m
   fails on. Put its fixtures in `.furb/skills/conftest.py`.
 - `tests/outside/` holds the tests of the World, the Kernel, the door, the switch that `FURB_ENGINE` sets, and the
   harness, outside the hygiene laws. The tests of the process of a kit stand outside them too, in `test/outside/` of the
-  kit, as those of `web` do: a change of the process then reaches them, and they go with the kit to its repository.
+  kit, as those of `web` and of `mcp` do: a change of the process then reaches them, and they go with the kit to its
+  repository.
 
 ## The hygiene laws
 

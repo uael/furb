@@ -2,6 +2,18 @@
 # and `files` holds the sha256 of each file of the copy. To change such a kit, change its repository, name the new
 # commit here, and run `cargo xtask pins --fetch`, which writes the copy and `files`. `cargo xtask pins` checks them.
 
+[catchup]
+source = "https://github.com/uael/furb-catchup"
+commit = "58645eb148587853da5c1875675d7555b24991c1"
+
+[catchup.files]
+"catchup.py" = "2cdb54863f00a209f09aba0daf34dd3a97ae321b5f5ba4da18177aba78e489ab"
+"catchup.pyi" = "f13c575326fdb41c9abe2fd5f0386acf693269d0e504210b5cd64938b22ee8c9"
+"furb.toml" = "ee1b9401c999518d32de713f6754ac4adf02df6db803e903f1263550a8fd166f"
+"test/test_budget.py" = "5b72da75d9b2b5adff52075de5b9db6a5b6bee2d82bcaae996233f67abb7ddb1"
+"test/test_cap.py" = "892cce21db008a465941a6fbfccc5ee952c423c71320d9848a640d6d356cb25b"
+"test/test_catchup.py" = "1d66701dcda60479ff5cfd1ffc25a0acda1bc4b8f206c96acb4070b9a8206cb2"
+
 [compaction]
 source = "https://github.com/uael/furb-compaction"
 commit = "9e63c9b2cb19f5e12e9ea8bcdd18fc2e6fe20e97"
@@ -35,6 +47,91 @@ commit = "9e63c9b2cb19f5e12e9ea8bcdd18fc2e6fe20e97"
 "test/test_share.py" = "3ccc3ddee80809901807e78d37ab019a398e58898642d3feca2ad9d861a831dd"
 "test/test_supersede.py" = "06bcd8f8d0213f2cb1c407ca7addaf9a45c62db1e5ebf14b5500ebd6bb706834"
 "test/test_together.py" = "cd13d2ff6900b9a7d9dc566277555c071c942124600631a2d2cccadd9abf1ce0"
+
+[grant]
+source = "https://github.com/uael/furb-grant"
+commit = "ece4e901e157f78e010e100774a984255d13bb4c"
+
+[grant.files]
+"furb.toml" = "5c18e140288c6f097b2922259714f6683adfe2bdebac98273460e80dd4f72958"
+"grant.py" = "f85249d8079436c07413bdce53270ad050f32f710719523ce0eaa75ddafbb75a"
+"grant.pyi" = "039f1bcab1bd97e7ddd9aa772d9038eff41bfd18c6c3a2b35830a0c4eacc719a"
+"test/test_grant.py" = "dad526b23590981d3c4f3c13beff2ddf8a3de953637a043434f9beb3fcd2c0b8"
+"test/test_grant_shape.py" = "520579fee2eed0f26a5fe4a4b0cb2a1d419df2128b989fcadcef81e8107ae405"
+
+[mcp]
+source = "https://github.com/uael/furb-mcp"
+commit = "406360f604ce22c2e4a66db8d2ef6fe2bc4b8e55"
+
+[mcp.files]
+"furb.toml" = "d8115f3c306c08e2aa4753fbf0e009a9f5258ba4f4be7000659ded2bb1c5f1a8"
+"keys.json" = "36ccb8f8b934cc52e5c6c1dced9f850692634abed4603548f789109773777155"
+"mcp.py" = "0ff7c5efe07a1e20595bd19b749c07b9a185a86bc0e7faf79ff419b451b51869"
+"mcp.pyi" = "74be405e58340389a809f5c34323d43f5d8aed45f3fcc1a50f5c5af7212a1a9e"
+"test/outside/corpus/context7.json" = "c19f9ce4e8fbfd8cf6feb67fbe5735d1f95589e1aabd6a054fb558f590a7ce4d"
+"test/outside/corpus/everything.json" = "04270b89024af27129e82553cf14196b205a386690e9144291294164860a8dd9"
+"test/outside/corpus/fetch.json" = "7e17129a13db092360b65c5bdd0c0fb68fb437ed05ac264486289eb5cd3a39a5"
+"test/outside/corpus/filesystem.json" = "f65e5bb8363f430187c13890d9ba0ccd1038f27b23a8f8fd5f05817050f1d45d"
+"test/outside/corpus/git.json" = "03dafdf4934df0af43fe20185075ff2012a8f5770fb4abf9cb23d413725659f4"
+"test/outside/corpus/github.json" = "2b9b8368a368e6e2eda6797e49e2a09698215948ec7dd0feb0998b787d704e64"
+"test/outside/corpus/memory.json" = "d2da343ec9dd973ca6bd3a198a9414fb7d164e4b9b4fe47b6ea0598bed6c949d"
+"test/outside/corpus/notion.json" = "806d6d5f9b711b8d043a267925af6db92d0a8605642c2ce3e09880ad63727380"
+"test/outside/corpus/playwright.json" = "0e38b80dd7489e6d7a5831e3659a4d0a1ddfac93f5e067ffb9c665bbb9281bf7"
+"test/outside/corpus/sequential-thinking.json" = "084bd023f731bef1e5df60f9198306fa068e86a68fb23050468a9adc716cfeb2"
+"test/outside/corpus/time.json" = "aac4c0c110369712d7ccd5ee27939c127a9921e249e768489ecca9866e45f67e"
+"test/outside/test_mcp.py" = "b4ae85b35d9c4fd77ff2423c2ad364a9e434dc56e8c5217efd0e1d81898ac902"
+"test/outside/test_mcp_binding.py" = "9eeb64e18c86af34200c1c49f12061426dc94c7718bdd4c7fe7b453b1b829e72"
+"test/test_bind.py" = "78e312635a27f573e0ceb5c8304fb18622f65f08b3cb09b232c0a60be6e4c60b"
+"test/test_mcp.py" = "bb976581d9e57fb14d5b4514d4ac5abc31e204866d8acfbc2d994705b7ac9b5e"
+"test/test_mcp_act.py" = "e599e610f24b2c5d09fff6732f35da4136e8e3cb900bac6288afee5a12e0e967"
+"test/test_mcp_bound.py" = "e5f30d875368ed2c7589ce9c0035a60854de9239246219395c783d60965439e6"
+"test/test_mcp_call.py" = "00e7194ee0d5e0e9d2d8bfee4b7c4dfd2545bc9b9b10f6370338aed810b9558d"
+"test/test_mcp_closed.py" = "27c0f50bfa6ac67c3decde3224cc151c97b5a856533f4361ac36b5812bd4d514"
+"test/test_mcp_control.py" = "e90c85595d15dfc7936eb7d205f10fa5ef56fd7ee4ef33c5992d775b2b5da4f7"
+"test/test_mcp_index.py" = "83e192cc7b72e2892933dc593494965a725b8018a23ed361f144d925da83ff6f"
+"test/test_mcp_known.py" = "7759a77dd9263d46f19229a0f3eca07ea91240036ddfa53e84f2af7dcb0ead56"
+"test/test_mcp_line.py" = "cbdc7143131b547a13a3c97968bd72dd7fdf14906e032c98ce9bef0582a124c3"
+"test/test_mcp_made.py" = "7313200281089f626461bb8ae06805b7a7b912f97c1dc711673eed9bd00dd91e"
+"test/test_mcp_named.py" = "2f693998342afb309bcba08a551d3850fe80d3bbf37953948129bd2f1a4e6cae"
+"test/test_mcp_prompt.py" = "c4f44ebac90d9f86b7c80f2abce39de4f306c596a9515396705be874bf51efba"
+"test/test_mcp_read.py" = "a978cc9cc71ab676858cc54228f66167d65ce9b56a25e9c068bc688ead1376d3"
+"test/test_mcp_servers.py" = "e8a2d77aee6e589a8f7f15440372384283c405667f82917479eaddbf8c20cc62"
+"test/test_mcp_signature.py" = "5ba9b0354862fa3794026146b1ceefea647d0f91d863a91e89a6ce0e9c87c9b2"
+"test/test_mcp_tool.py" = "1b47c9fd0b701b1eaca5c7dc91b1a4fd0d951d2f908ff723b21c4561d0b6b724"
+"test/test_mcp_tools.py" = "2193bec69127359087fcb4994add9197ebcd303415fa096466f8fd1e9a0dc617"
+"test/test_mcp_type.py" = "ed3a812664a6d74b3c102aaf6c7924df4995aaa52da47816317c3eaaa2b21f3f"
+"test/test_mcp_use.py" = "ae716ca73db1d0d2896d321579df91e19fff7ac37ed6d30c142c5fa353a27666"
+"test/test_mcpresult.py" = "3e000d060c52d4c2e374f54d71bd1c93ed3fcfc1956cc9805ccbf713674b6c01"
+"world/process.py" = "22bd0a73d2c274d5a4e4ae3fda8eedd551c5046e521c9e954960229b5dd70f57"
+
+[memory]
+source = "https://github.com/uael/furb-memory"
+commit = "3c467dae3edfe4adb508c534d994f898861dd1f9"
+
+[memory.files]
+"furb.toml" = "26b1ef3be7b624bf9685eeb201262cd36d41cb8f94843183c391d83c8ea7c46c"
+"memory.py" = "495cb51297b3e0984409c349ed7a540e3e5d316329ede89d351338b30c80460b"
+"memory.pyi" = "85617b701dfa5f0a4cdcac4932cfd65c6a6d5ab0c7fee443be9db6f4872fcd92"
+"test/test_memory.py" = "43a68666b9e860e09522bb966064d5e161a7a0209ab4385ff045f6d0df0df2e7"
+"test/test_recall.py" = "d674f0ae5789cfd8648f7b9e0bfd459557cbcae7728c410de1163f3ea4c1cb7a"
+"test/test_remember.py" = "66034d9047e3131eb4f3684396a7838e542de025bbb346aa3c2aabb1c3c6cf8c"
+
+[naming]
+source = "https://github.com/uael/furb-naming"
+commit = "b1e823f484f7be906f352c4e3734e8552cce104a"
+
+[naming.files]
+"furb.toml" = "690035b5cc9fd41c8ecde89b11e7a38e8892526dc58d0540070b22def206fdf9"
+"keys.json" = "549d074b781f4fefd3d8dd51d6a1d6bddada3300192daf1ef7ca75f25df7d778"
+"naming.py" = "01ade33356d7a06dd41d676d4fb78e6d7dda2e9464c0fa55b799e6d892e9f5ff"
+"naming.pyi" = "abfa2982cf2b948fccf4893f8b21099f4671cad17ceb5a59b89667423b11c02f"
+"test/test_automatic.py" = "7e9a3a15d06a2344cfe2e94cdf60fed74885916ce28dfa54034077cda6fed9f8"
+"test/test_name_brief.py" = "8e54dd2553568c28a75554e41998b2910c44d9de4c49b4b426f0a3d9f1bb3746"
+"test/test_name_longest.py" = "474eb9ad87714542dfd77eb8bd4a558b4ac6e2248d168c49f2d39fe7ff12d256"
+"test/test_name_of.py" = "668dc8ed5807a35fe3b28d1f06a2b243623453b359ff1eb5234316bdb702e1c9"
+"test/test_name_session.py" = "4bfba5646e641f4c8126d424295c9ece21de2a3a7b7ce2dac62e443362af15b8"
+"test/test_naming.py" = "604195d3c80a4b5351f18a4cf9a07ced68cec3dd541a63ab7c93b371c7f5670d"
+"test/test_rename_session.py" = "bfe3b673fe8b05fc4e07c12c8879d7e3e99c0955b8a9bca4e3ea9452e1f7e59e"
 
 [web]
 source = "https://github.com/uael/furb-web"

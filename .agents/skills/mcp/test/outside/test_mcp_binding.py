@@ -1,6 +1,6 @@
 """The binding of the tools of a server that the process of the kit mcp makes: the word of Python that a chain runs so
 that each tool is a function with the signature of its schema, and the calls of that word, run in monty, against the
-tools of the servers of `tests/mcp-corpus`."""
+tools of the servers of `corpus`."""
 
 import importlib.util
 import json
@@ -17,8 +17,11 @@ import furb_monty.engine
 from conftest import Dead, life, swapped
 from furb import engine
 
-ROOT = Path(__file__).resolve().parents[2]
-CORPUS = ROOT / "tests" / "mcp-corpus"
+HERE = Path(__file__).resolve().parent
+CORPUS = HERE / "corpus"
+"""CORPUS is the tools of each server that the tests bind, one file of JSON for each server."""
+PROCESS = HERE.parents[1] / "world" / "process.py"
+"""PROCESS is the World part of the kit, whose folder holds this suite."""
 
 SENDS = """import json
 McpResult = dict[str, Any]
@@ -34,8 +37,8 @@ CALLS = 12
 
 
 def loaded() -> ModuleType:
-  """The process of the kit mcp as a module, read from its file, so the word `mcp.py` beside it shadows no package."""
-  spec = importlib.util.spec_from_file_location("mcp_process", ROOT / ".agents" / "skills" / "mcp" / "process.py")
+  """The process of the kit mcp as a module, read from its file."""
+  spec = importlib.util.spec_from_file_location("mcp_process", PROCESS)
   assert spec is not None
   assert spec.loader is not None
   module = importlib.util.module_from_spec(spec)

@@ -245,7 +245,9 @@ themes = "themes"
   hand. Another module of Python runs on the Python that `FURB_PYTHON` names (the door of Python names its own), else
   the one beside the program of the life, else `python3`. Each module of Python finds `furb.skill` of the build that
   hosts it on its `PYTHONPATH`, so it imports that client whatever environment runs it.
-  The life starts it in the folder of the skill at the first act of a kind that `acts` names, never at the open,
+  Python looks for an import first in the folder of the module that it runs, so a process stands in a folder of its own
+  when the word beside it would have the name of a package that it imports, as `world/process.py` of `mcp` does.
+  The life starts it in the folder of that file at the first act of a kind that `acts` names, never at the open,
   so a replay starts no process: the record answers each act before its tip. The life speaks to it on its stdin and its stdout, one frame of JSON for each line, and gives it the
   variables `FURB_LIFE` and `FURB_SKILL`, the record of the life and the name of the kit. Each life does so, the
   daemon of the machine, a door and the rig alike. The life ends the process with each process that it started when the

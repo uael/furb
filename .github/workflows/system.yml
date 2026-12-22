@@ -232,7 +232,7 @@ jobs:
           UV_NO_SYNC: "1"
       # Each test has its own copy of the MCP program. Fetch its dependencies before the timed tests start.
       # Run from the checkout so uv selects the same Python as the suite and caches wheels for that interpreter.
-      - run: uv sync --script .agents/skills/mcp/process.py
+      - run: uv sync --script .agents/skills/mcp/world/process.py
         timeout-minutes: 2
         env:
           UV_NO_CACHE: "false"

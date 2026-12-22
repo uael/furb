@@ -3,6 +3,6 @@ description = "Connects a chain to the servers of the Model Context Protocol, an
 word = "mcp.py"
 life = "mcp_index()"
 interface = "mcp.pyi"
-process = "process.py"
+process = "world/process.py"
 acts = ["mcp_servers", "mcp_call", "mcp_read", "mcp_prompt", "mcp_control"]
 config = "keys.json"

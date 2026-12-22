@@ -22,7 +22,7 @@ import pytest
 
 import furb
 import furb_monty.engine
-from conftest import STANDS, Dead, swapped
+from conftest import HERE, STANDS, Dead, swapped
 from furb import engine
 from furb.engine import Refused
 from furb_monty import _monty
@@ -196,6 +196,9 @@ given a transport and a port."""
 PICTURE = base64.b64encode(b"\x89PNG\r\n\x1a\nfixture").decode()
 """PICTURE is the image that the tool picture of the server of the tests gives, in base64."""
 
+KIT = Path(__file__).resolve().parents[2]
+"""KIT is the folder of the kit, which holds this suite."""
+
 OFF = ("catchup", "memory", "skills", "compaction", "naming")
 """OFF are the kits that a life of the tests turns off, so that the kit mcp alone plays."""
 
@@ -281,8 +284,10 @@ class Place:
 
 @pytest.fixture
 def place(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Place]:
-  # The kit runs as on a fresh install: on uv, from the header of its module, and on no Python that the door names.
+  # The kit runs as on a fresh install: on uv, from the header of its module, on no Python that the door names, and with
+  # no furb of a checkout, which PYTHONPATH can name and which needs an extension that uv does not install.
   monkeypatch.delenv("FURB_PYTHON", raising=False)
+  monkeypatch.delenv("PYTHONPATH", raising=False)
   one = Place(tmp_path)
   yield one
   if hasattr(one, "ears"):
@@ -394,6 +399,18 @@ async def test_a_server_over_stdio_offers_what_it_lists_but_its_denied_tools_and
   ]
   assert isinstance(one["binding"], str)
   await answers_each_act(place, root)
+
+
+async def test_a_copy_of_the_kit_whose_word_stands_beside_the_folder_of_its_process_answers_as_the_carried_one(
+  place: Place,
+) -> None:
+  """The kit plays from a folder that a config names, as a clone of its repository or the copy that a write of its word
+  makes: the word, which has the name of the package of the SDK, hides that package from no process."""
+  place.write(place.config / "config.json", {"skills": {**dict.fromkeys(OFF, False), "mcp": str(KIT)}})
+  place.user({"fixture": place.stdio()})
+  root = place.opened()
+  assert (await server(root, "fixture"))["state"] == "connected"
+  assert (await answer(root, "mcp_call", "'fixture', 'echo', {'text': 'hi'}"))["structured"] == {"text": "hi"}
 
 
 async def controls_write_the_local_scope(place: Place, root: str, local: Path) -> None:
@@ -616,13 +633,12 @@ and waits."""
 def test_a_server_of_the_tests_ends_when_the_process_that_served_it_ends(tmp_path: Path) -> None:
   """A server of the tests over HTTP ends when the process that served it ends, also by a kill that runs no
   teardown."""
-  outside = Path(__file__).parent
   at = tmp_path / "place"
   at.mkdir()
   # The harness makes its folders in the temporary folder, which a kill leaves: here they stand in the folder of the
   # test.
   env = {**os.environ, "TMPDIR": str(tmp_path), "TMP": str(tmp_path), "TEMP": str(tmp_path)}
-  command = [sys.executable, "-c", SERVES, str(outside.parent), str(outside), str(at)]
+  command = [sys.executable, "-c", SERVES, str(HERE), str(Path(__file__).parent), str(at)]
   serving = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True)  # noqa: S603
   try:
     assert serving.stdout is not None

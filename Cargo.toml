@@ -33,7 +33,7 @@ include = [
   "/.agents/skills/web/process.py",
   "/.agents/skills/mcp/furb.toml",
   "/.agents/skills/mcp/mcp.py*",
-  "/.agents/skills/mcp/process.py",
+  "/.agents/skills/mcp/world/process.py",
   "/.agents/skills/grant/furb.toml",
   "/.agents/skills/grant/grant.py*",
   "/.agents/skills/*/keys.json",

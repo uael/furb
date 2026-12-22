@@ -249,8 +249,7 @@ impl Place {
   /// The folder on the disk that holds the files of the kit of a name, which is a copy for a kit
   /// that the crate carries, or none when the config directory takes no copy. The copy leaves out
   /// the word and its interface, which a life runs from its record: a new word then moves no
-  /// program, and a word that has the name of a package hides it from no process, as the one of
-  /// `mcp` would.
+  /// program.
   pub(crate) fn folder(&self, name: &str, places: &Places) -> Option<PathBuf> {
     match self {
       Self::Folder(root) => Some(root.clone()),
@@ -336,7 +335,7 @@ const OFFICIAL: [Files; 9] = [
     ("mcp.py", include_str!("../.agents/skills/mcp/mcp.py")),
     ("mcp.pyi", include_str!("../.agents/skills/mcp/mcp.pyi")),
     ("keys.json", include_str!("../.agents/skills/mcp/keys.json")),
-    ("process.py", include_str!("../.agents/skills/mcp/process.py")),
+    ("world/process.py", include_str!("../.agents/skills/mcp/world/process.py")),
   ],
   &[
     ("furb.toml", include_str!("../.agents/skills/grant/furb.toml")),
