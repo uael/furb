@@ -118,6 +118,12 @@ impl Client {
     self.held(at, life).is_some_and(|hold| hold.ask == Ask::Answered)
   }
 
+  /// Whether the open of a life that the client holds waits for its answer, so a read of the life
+  /// goes after it.
+  pub fn awaits_open(&self, at: usize, life: &str) -> bool {
+    self.held(at, life).is_some_and(|hold| matches!(hold.ask, Ask::Due | Ask::Sent(_)))
+  }
+
   /// The hold of a life, found by its machine and its record with no copy of either: a client
   /// holds a few lives.
   pub(crate) fn held(&self, at: usize, life: &str) -> Option<&Hold> {

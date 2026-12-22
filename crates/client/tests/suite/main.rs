@@ -2,4 +2,5 @@
 
 mod attention;
 mod open;
+mod reads;
 mod status;

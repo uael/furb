@@ -9,7 +9,7 @@ use opentui::style::Style;
 
 use crate::{
   keys::Does,
-  line::{Line, run, spread},
+  line::{Line, run, spread, wrapped},
   model::Model,
   tokens::Role,
 };
@@ -39,12 +39,9 @@ impl Model {
       body.push(line);
       folds.push(fold);
     };
-    if transcript.pieces.is_none() {
-      push(vec![run("  Reading the turns of the chain…", muted)], None);
-    }
     let shown = self.client.transcribed();
-    if transcript.pieces.is_some() && shown.is_empty() {
-      push(vec![run("  No piece of this kind in the turns of the chain.", muted)], None);
+    for line in self.untranscribed(transcript, shown.len()) {
+      push(line, None);
     }
     for (at, piece) in &shown {
       let who = match (piece.model, piece.kind) {
@@ -83,6 +80,32 @@ impl Model {
     Some(Transcribed { head, body, foot, folds })
   }
 
+  /// The rows of a transcript that shows no piece: what its turns wait on, why none came, over the
+  /// row that asks them again, or that no piece is of the kind that it shows.
+  fn untranscribed(&self, transcript: &Transcript, pieces: usize) -> Vec<Line> {
+    let muted = self.tokens.style(Role::Muted);
+    let key = &transcript.key;
+    match &transcript.pieces {
+      None => {
+        let waits = self.reading("the turns of the chain", key.0, Some(&key.1));
+        vec![vec![run(format!("  {waits}"), muted)]]
+      }
+      Some(Err(why)) => {
+        let danger = Style::new().fg(self.tokens.danger);
+        let says = self.homed(&format!("No turns came: {why}"));
+        let room = self.wide().saturating_sub(4).max(1);
+        let again = format!("  {} or a click here reads them again", self.key(Does::Send));
+        let lines = wrapped(&says, room).into_iter();
+        let lines = lines.map(|line| vec![run(format!("  {line}"), danger)]);
+        lines.chain([vec![run(again, muted)]]).collect()
+      }
+      Some(Ok(_)) if pieces == 0 => {
+        vec![vec![run("  No piece of this kind in the turns of the chain.", muted)]]
+      }
+      Some(Ok(_)) => Vec::new(),
+    }
+  }
+
   /// The head of the transcript, which names its thread, its kind and the count of its pieces, and
   /// its foot of keys.
   fn transcript_ends(&self, transcript: &Transcript, pieces: usize) -> (Line, Line) {
@@ -94,7 +117,8 @@ impl Model {
       run(thread, self.tokens.style(Role::Title)),
       run(format!(" · {kind}"), muted),
     ];
-    let count = transcript.pieces.as_ref().map(|_| format!("{pieces} pieces"));
+    let read = matches!(transcript.pieces, Some(Ok(_)));
+    let count = read.then(|| format!("{pieces} pieces"));
     let head = spread(left, vec![run(count.unwrap_or_default(), muted)], self.wide(), Style::new());
     let whole = if transcript.only.is_some() {
       format!("{} the whole chain · ", self.key(Does::Transcript))
@@ -110,11 +134,14 @@ impl Model {
     (head, vec![run(keys, muted)])
   }
 
-  /// A click on a row of the transcript: the row under a long piece folds it or opens it whole.
+  /// A click on a row of the transcript: the row under a long piece folds it or opens it whole, and
+  /// the last row of a transcript whose turns did not come asks them again.
   pub(crate) fn transcript_clicked(&mut self, row: usize) {
-    let fold = self.transcribing().and_then(|one| one.folds.get(row).copied().flatten());
-    if let Some(piece) = fold {
+    let Some(folds) = self.transcribing().map(|one| one.folds) else { return };
+    if let Some(piece) = folds.get(row).copied().flatten() {
       self.client.unfold(piece);
+    } else if row + 1 == folds.len() {
+      self.client.transcribe_again();
     }
   }
 }

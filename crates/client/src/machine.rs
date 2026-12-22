@@ -61,6 +61,10 @@ pub struct Told {
   /// them.
   #[serde(skip)]
   pub models: Option<Vec<Model>>,
+  /// Why the catalog of the machine gave no models when the client last asked it, until the client
+  /// asks it again.
+  #[serde(skip)]
+  pub unlisted: Option<String>,
   /// The projects of the machine, the one used last first, as it last gave them.
   #[serde(skip)]
   pub projects: Vec<Project>,
@@ -146,7 +150,7 @@ impl Client {
     match heard {
       Ok(Frame::Reply { answer: Answer::Welcome { peer, home, .. }, .. }) => {
         (told.login, told.role, told.home) = (peer.operator, Some(peer.role), home);
-        told.link = Link::Dialing;
+        (told.link, told.unlisted) = (Link::Dialing, None);
       }
       Ok(Frame::Reply { answer: Answer::Cards(cards), .. }) => {
         (told.cards, told.heard, told.link) = (cards, now, Link::Listed);

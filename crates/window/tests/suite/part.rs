@@ -143,6 +143,27 @@ fn offered() -> (TestApp, Daemon) {
 
 #[cfg(unix)]
 #[test]
+fn the_models_say_that_furb_reads_them_until_the_machine_gives_them() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let go = daemon.holding();
+  daemon.served();
+  let folder = daemon.file("furb-try");
+  fs::create_dir_all(&folder).unwrap();
+  let options = Options { folder, ..options(&daemon.file("cards.json")) };
+  open(&app, vec![daemon.machine("mac")], options);
+  shows(&app, "This computer");
+  app.press("ctrl+x");
+  app.press("m");
+  let frame = shows(&app, "Reading the models…");
+  assert!(!frame.contains("Sign in with"), "{frame}");
+  fs::write(go, "").unwrap();
+  let frame = shows(&app, "sonnet");
+  assert!(!frame.contains("Reading the models…"), "{frame}");
+}
+
+#[cfg(unix)]
+#[test]
 fn where_room_is_short_the_machine_gives_way_and_the_project_and_the_effort_stay() {
   let (app, _daemon) = offered();
   // The launcher row at a width, once it is the one that the test expects, or as it stands then.

@@ -76,3 +76,25 @@ fn the_end_of_a_word_is_asked_again_once_its_life_stands_after_a_loss() {
   let ended = app.wait_until(PATIENCE, || !app.text().contains("◐  await bash('sleep 600')"));
   assert!(ended, "{}", app.text());
 }
+
+#[test]
+fn the_settings_of_a_machine_that_is_away_say_so_and_come_once_it_answers_again() {
+  let title = "remove the gate from the engine";
+  let (app, host, again) = (app(), app(), app());
+  let mut daemon = Daemon::bound(&host);
+  daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  peer.rested(&record(&daemon, 0), &message(title), None);
+  open(&app, vec![daemon.machine("mac")], homed(&daemon));
+  card(&app, title);
+  shows(&app, "Two stages hold most");
+  drop((peer, host));
+  shows(&app, "mac offline");
+  app.press("ctrl+x");
+  app.press(",");
+  shows(&app, "mac is away. furb dials it");
+  daemon.back(&again);
+  daemon.served();
+  shows(&app, "Max thinking tokens");
+}

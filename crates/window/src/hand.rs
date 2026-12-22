@@ -1063,15 +1063,16 @@ impl Window {
     self.quit(app);
   }
 
-  /// A key while the transcript stands: the keys of a page scroll it, its own key and escape close
-  /// it, and it takes each other key, so no letter goes to the input under it. Whether it took the
-  /// key.
+  /// A key while the transcript stands: the keys of a page scroll it, enter asks again the turns
+  /// that did not come, its own key and escape close it, and it takes each other key, so no letter
+  /// goes to the input under it. Whether it took the key.
   fn read_through(&mut self, app: &App, key: &KeyEvent) -> bool {
     if self.screen.model.client.transcript.is_none() {
       return false;
     }
     match key.code {
       KeyCode::Escape => self.tell(app, |model| model.client.transcript = None),
+      KeyCode::Enter => self.tell(app, |model| model.client.transcribe_again()),
       KeyCode::PageUp | KeyCode::PageDown => {
         let rows = f64::from(self.screen.model.size.1.saturating_sub(6));
         let by = if key.code == KeyCode::PageUp { -rows } else { rows };

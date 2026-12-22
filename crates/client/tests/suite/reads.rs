@@ -1,0 +1,82 @@
+//! The reads of a machine that the operator waits for, as its settings and its models: the client
+//! asks each once the machine can answer, again after a loss, and never in a loop after a refusal,
+//! whose reason it keeps.
+
+use furb_client::{Asked, Client, Link, Target, Told};
+use furb_wire::{ProtocolError, config::Setting, protocol::Frame};
+use serde_json::Value;
+
+/// The record of the session that the input sends to.
+const LIFE: &str = "/w/.furb/sessions/one.jsonl";
+
+/// A client of one machine, whose connection stands at a link, with its input on [`LIFE`].
+fn client(link: Link) -> Client {
+  let told = Told { name: "mac".to_owned(), login: "ada".to_owned(), link, ..Told::default() };
+  let mut client = Client::new(vec![told], "/w".to_owned());
+  client.aim = Some(Target::Session(0, LIFE.to_owned()));
+  client
+}
+
+/// How many requests of a kind the client asks now.
+fn asks(client: &mut Client, asked: &Asked) -> usize {
+  client.asks_due(false).iter().filter(|one| one.2 == *asked).count()
+}
+
+#[test]
+fn the_settings_go_once_their_machine_answers_and_again_after_its_loss() {
+  let mut client = client(Link::Lost("the stream ended".to_owned()));
+  client.read_settings(false).unwrap();
+  assert_eq!(asks(&mut client, &Asked::Settings), 0);
+  client.machines[0].link = Link::Listed;
+  assert_eq!(asks(&mut client, &Asked::Settings), 1);
+  assert_eq!(asks(&mut client, &Asked::Settings), 0);
+  client.configured(&Asked::Settings, None);
+  assert_eq!(asks(&mut client, &Asked::Settings), 1);
+}
+
+#[test]
+fn a_refused_read_of_the_settings_keeps_why_and_goes_again_when_the_operator_asks() {
+  let mut client = client(Link::Listed);
+  client.read_settings(false).unwrap();
+  assert_eq!(asks(&mut client, &Asked::Settings), 1);
+  let error = ProtocolError::Closed { life: LIFE.to_owned() };
+  let refused = Frame::Refused { id: Some(2), why: error.to_string(), error };
+  client.configured(&Asked::Settings, Some(refused));
+  let why = "This session rests: a message to it opens it.".to_owned();
+  assert_eq!(client.settings.as_ref().unwrap().read, Some(Err(why)));
+  assert_eq!(asks(&mut client, &Asked::Settings), 0);
+  client.read_again();
+  assert_eq!(client.settings.as_ref().unwrap().read, None);
+  assert_eq!(asks(&mut client, &Asked::Settings), 1);
+}
+
+#[test]
+fn a_change_of_a_setting_for_a_machine_that_is_away_says_so_and_never_goes_later() {
+  let mut client = client(Link::Listed);
+  client.read_settings(false).unwrap();
+  asks(&mut client, &Asked::Settings);
+  let setting = Setting {
+    key: vec!["automatic".to_owned()],
+    value: Value::Bool(true),
+    layer: None,
+    property: None,
+    skill: None,
+  };
+  client.settings.as_mut().unwrap().read = Some(Ok(vec![setting]));
+  client.machines[0].link = Link::Lost("the stream ended".to_owned());
+  assert!(client.step_setting(0));
+  let notice = client.notice.clone().unwrap_or_default();
+  assert!(notice.starts_with("mac is away, so nothing went."), "{notice}");
+  client.machines[0].link = Link::Listed;
+  assert_eq!(asks(&mut client, &Asked::Setting), 0);
+}
+
+#[test]
+fn a_catalog_that_gave_no_models_is_asked_again_only_when_the_operator_asks() {
+  let mut client = client(Link::Listed);
+  assert_eq!(client.models_due().len(), 1);
+  client.machines[0].unlisted = Some("no key of a provider".to_owned());
+  assert_eq!(client.models_due().len(), 0);
+  client.machines[0].unlisted = None;
+  assert_eq!(client.models_due().len(), 1);
+}

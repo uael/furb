@@ -15,7 +15,7 @@ use furb_wire::{PICTURE, anchor::Anchor, protocol::BOUND};
 use jiff::Timestamp;
 use serde_json::Value;
 
-use crate::{Aim, Client, Opened, Outgoing, Pending, Target, Thread};
+use crate::{Aim, Client, Opened, Outgoing, Pending, Target, Thread, outbox::ONLY_READS};
 
 /// How many emptied drafts the stash keeps, the oldest going first.
 const STASH: usize = 50;
@@ -145,7 +145,7 @@ impl Client {
       return Err(away);
     }
     if self.only_reads(at) {
-      return Err("Nothing went: this window only reads.".to_owned());
+      return Err(ONLY_READS.to_owned());
     }
     if let Some(why) = self.fault_of(at, &life) {
       return Err(format!("Nothing went: {why}"));

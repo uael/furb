@@ -25,9 +25,14 @@ use crate::{
   line::{Line, balanced, capital, cut, run, spread, wrapped},
   list::{NO_PROJECT, heading, project},
   model::{Key, Model},
+  settings::ABOUT,
   thread::{Click, Row, hued, width},
   tokens::{APART, BESIDE, OVER, PART, PARTS, Role, turn},
 };
+
+/// The columns that a row of a list part leaves blank: two on each side of the part, two in it on
+/// each side, and those of the row around its text.
+const BLANKS: usize = 12;
 
 /// What a list part lists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,6 +127,8 @@ pub(crate) enum Choice {
   CancelSignIn,
   /// An address, which opens in the browser.
   Link(String),
+  /// What the open list part lists, asked again after its machine gave none.
+  Again,
   /// Nothing: a key that only a form or a list hears.
   #[default]
   None,
@@ -272,10 +279,6 @@ impl Model {
     if of == Pick::History {
       self.client.ask_history();
     }
-    if of == Pick::Efforts && self.efforts().is_empty() {
-      self.client.notice = Some("This model takes no effort.".to_owned());
-      return;
-    }
     if matches!(of, Pick::Settings | Pick::Skills)
       && let Err(why) = self.client.read_settings(of == Pick::Skills)
     {
@@ -283,13 +286,25 @@ impl Model {
       return;
     }
     self.picker = Some(Picker { of, filter, at: 0, effort: None, tab: String::new() });
+    self.placed();
+  }
+
+  /// The open list part on the row in use: the threads on the one that the input replies to, and
+  /// the models and the efforts on the one that it speaks to. The efforts of a model that takes
+  /// none close, once its machine gave its models.
+  pub(crate) fn placed(&mut self) {
+    let Some(of) = self.picker.as_ref().map(|one| one.of) else { return };
+    let entries = self.entries();
+    if of == Pick::Efforts && entries.is_empty() && self.efforts().is_empty() {
+      self.picker = None;
+      self.client.notice = Some("This model takes no effort.".to_owned());
+      return;
+    }
     self.chose(0);
-    // The threads open on the one that the input replies to, and the models on the one in use.
     let now = match self.client.target() {
       Aim::Thread(key) => Choice::Thread(key.clone()),
       other => Choice::Session(other.owned()),
     };
-    let entries = self.entries();
     let at = entries.iter().position(|one| match of {
       Pick::Threads => one.choice == now,
       Pick::Models | Pick::Efforts => one.says.ends_with(USED),
@@ -305,6 +320,10 @@ impl Model {
   /// together under its head, the part of the best match first.
   pub(crate) fn entries(&self) -> Vec<Entry> {
     let Some(picker) = &self.picker else { return Vec::new() };
+    let unread = self.unread(picker.of);
+    if !unread.is_empty() {
+      return unread;
+    }
     let all = match picker.of {
       // The filter is the value that he writes, so it hides no row.
       Pick::Value(place) => return self.value(place),
@@ -339,9 +358,72 @@ impl Model {
     found
   }
 
+  /// The rows of a list part while its machine gave nothing for it, and none once it did: what the
+  /// read waits on, or why nothing came over the row that reads it again. No filter hides them. A
+  /// catalog that failed keeps the sign-ins, since a provider that he signs in to can mend it.
+  fn unread(&self, of: Pick) -> Vec<Entry> {
+    let settings = self.client.settings.as_ref();
+    let here = self.client.target().machine();
+    let life = settings.map(|one| (one.life.0, one.life.1.as_str()));
+    // Nothing while the read waits, then why it failed, or nothing for one that did not.
+    let (what, life, read) = match of {
+      Pick::Settings => {
+        let read = settings.and_then(|one| one.read.as_ref());
+        ("the settings", life, read.map(|read| read.as_ref().err()))
+      }
+      Pick::Skills => {
+        let read = settings.and_then(|one| one.played.as_ref());
+        ("the skills", life, read.map(|read| read.as_ref().err()))
+      }
+      Pick::Models | Pick::Efforts => {
+        let read = self.client.machines.get(here).and_then(|told| match &told.models {
+          Some(_) => Some(None),
+          None => told.unlisted.as_ref().map(Some),
+        });
+        ("the models", None, read)
+      }
+      _ => return Vec::new(),
+    };
+    let row = |left: String, choice| Entry { left, choice, ..Entry::default() };
+    // Each text stands whole in the widest part that the window holds.
+    let room = usize::from(self.columns()).saturating_sub(BLANKS).clamp(1, ABOUT);
+    let says = |text: &str| wrapped(text, room).into_iter().map(|line| row(line, Choice::None));
+    let mut rows: Vec<Entry> = match read {
+      Some(None) => return Vec::new(),
+      None => {
+        let at = life.map_or(here, |one| one.0);
+        says(&self.reading(what, at, life.map(|one| one.1))).collect()
+      }
+      Some(Some(why)) => says(&format!("Nothing came for {what}."))
+        .chain(says(&self.homed(why)))
+        .chain([row(format!("Read {what} again"), Choice::Again)])
+        .collect(),
+    };
+    if of == Pick::Models && (matches!(read, Some(Some(_))) || self.client.signing.is_some()) {
+      rows.extend(self.sign_in_rows(&LOGINS));
+    }
+    rows
+  }
+
+  /// What the open list part lists asked again, with the part kept open.
+  fn read_again(&mut self, picker: Picker) {
+    let at = self.client.target().machine();
+    if matches!(picker.of, Pick::Settings | Pick::Skills) {
+      self.client.read_again();
+    } else if let Some(told) = self.client.machines.get_mut(at) {
+      told.unlisted = None;
+    }
+    self.fault = None;
+    self.picker = Some(picker);
+  }
+
   /// The rows of a list part before a filter takes some: with a search, the rows that only a search
   /// shows too, and each group of the settings.
   fn unfiltered(&self, of: Pick, searches: bool) -> Vec<Entry> {
+    let unread = self.unread(of);
+    if !unread.is_empty() {
+      return unread;
+    }
     match of {
       Pick::GoTo => self.places(searches),
       Pick::Keys => self.each_key(),
@@ -856,6 +938,7 @@ impl Model {
         self.client.write_setting(place, &filter);
         self.set_back(place);
       }
+      Choice::Again => self.read_again(Picker { of, filter, at: 0, effort: None, tab }),
       Choice::Skill(place) => self.took_skill(place),
       Choice::Turn(place) => {
         self.client.turn_skill(place);
@@ -977,10 +1060,12 @@ impl Model {
   /// measures are those before a filter or a group takes some, so the part keeps its columns while
   /// he types or changes the group, as a palette does.
   fn spans(&self) -> (u16, u16) {
-    let entries =
-      &self.picker.as_ref().map(|one| self.unfiltered(one.of, false)).unwrap_or_default();
-    let beside = self.listed() && self.size.0 >= BESIDE;
-    let columns = if beside { self.size.0.saturating_sub(self.panel_width()) } else { self.size.0 };
+    let lists = |of| {
+      let unread = self.unread(of);
+      if unread.is_empty() { self.unfiltered(of, false) } else { unread }
+    };
+    let entries = &self.picker.as_ref().map(|one| lists(one.of)).unwrap_or_default();
+    let columns = self.columns();
     let rises = self.picker.as_ref().is_some_and(|one| one.of == Pick::History);
     let input = u16::try_from(self.wide().saturating_sub(2)).unwrap_or(PART);
     let asked = entries.iter().map(|one| one.width(badged(entries)) + 4).max().unwrap_or_default();
@@ -991,6 +1076,12 @@ impl Model {
     let asked = asked.max(hint.map_or(0, |hint| 1 + hint + 2 + count + 4));
     let asked = u16::try_from(asked).unwrap_or(PARTS).clamp(PART, PARTS);
     (columns, if rises { input } else { asked.min(columns.saturating_sub(4)) })
+  }
+
+  /// The columns of the home while the list stands beside it, else those of the whole window.
+  fn columns(&self) -> u16 {
+    let beside = self.listed() && self.size.0 >= BESIDE;
+    if beside { self.size.0.saturating_sub(self.panel_width()) } else { self.size.0 }
   }
 
   /// The open list part as the window draws it, at the middle of the columns of the home and under
@@ -1128,7 +1219,6 @@ impl Model {
       (None, None) => {}
     }
     let model = chosen.is_some_and(|one| matches!(one.choice, Choice::Actor(_)));
-    let link = chosen.is_some_and(|one| matches!(one.choice, Choice::Link(_)));
     let scope = match self.client.target() {
       _ if !model => "",
       Aim::New(..) => " for the new session",
@@ -1139,7 +1229,11 @@ impl Model {
     let effort = effort.map(|_| format!("{} effort", keys::drawn_each(Does::Lean, self.system)));
     let tabbed = picker.of == Pick::Settings && picker.filter.is_empty();
     let groups = tabbed.then(|| format!("{} group", keys::drawn_each(Does::Lean, self.system)));
-    let takes = if link { "open the page" } else { picker.of.takes() };
+    let takes = match chosen.map(|one| &one.choice) {
+      Some(Choice::Link(_)) => "open the page",
+      Some(Choice::Again) => "read it again",
+      _ => picker.of.takes(),
+    };
     let takes = format!("{} {takes}{scope}", self.key(Does::Send));
     let close = format!("{} close", self.key(Does::Close));
     let rest =

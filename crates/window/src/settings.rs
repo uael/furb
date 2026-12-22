@@ -24,10 +24,8 @@ impl Model {
   /// an object of furb whose names come from the keys under it, as the skills, stands as those
   /// keys, each of which says what the object says.
   pub(crate) fn settings(&self) -> Vec<Entry> {
-    let Some(settings) = self.client.settings.as_ref() else { return Vec::new() };
-    let Some(read) = settings.read.as_ref() else {
-      return vec![Entry { left: "Reading the settings…".to_owned(), ..Entry::default() }];
-    };
+    let settings = self.client.settings.as_ref();
+    let Some(Ok(read)) = settings.and_then(|one| one.read.as_ref()) else { return Vec::new() };
     let under = |one: &[String]| read.iter().find(|two| two.key == one && two.property.is_some());
     let over = |one: &Setting| {
       read.iter().any(|two| two.key.len() > one.key.len() && two.key.starts_with(&one.key))
@@ -63,10 +61,8 @@ impl Model {
   /// those that play on need, then the skills with no code, each with what it is for, how it plays
   /// and where it comes from.
   pub(crate) fn played(&self) -> Vec<Entry> {
-    let Some(settings) = self.client.settings.as_ref() else { return Vec::new() };
-    let Some(read) = settings.played.as_ref() else {
-      return vec![Entry { left: "Reading the skills…".to_owned(), ..Entry::default() }];
-    };
+    let settings = self.client.settings.as_ref();
+    let Some(Ok(read)) = settings.and_then(|one| one.played.as_ref()) else { return Vec::new() };
     // Where each comes from: furb, or the folder that holds its folder of skills, as `~/.claude`,
     // since the row names the skill already. It takes the room of the widest up to `FROM`, so how
     // each plays ends in one column and a long folder never takes the room of the name.
@@ -229,5 +225,6 @@ impl Model {
   }
 }
 
-/// The columns of the rows of what a kit is for in its view.
-const ABOUT: usize = 72;
+/// The columns of the rows of a list part that hold a text: what a kit is for in its view, and why
+/// a read came to nothing.
+pub(crate) const ABOUT: usize = 72;

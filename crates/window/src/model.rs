@@ -329,8 +329,10 @@ impl Model {
     // A take back that the machine may not have done gives its text back all the same: the input
     // never loses a word, and the thread shows whether the message still runs.
     for one in &gone {
-      if let Asked::Back(text) = one {
-        self.client.restore = Some(self.before_draft(text.clone()));
+      match one {
+        Asked::Back(text) => self.client.restore = Some(self.before_draft(text.clone())),
+        Asked::Settings | Asked::Plays | Asked::Setting => self.client.configured(one, None),
+        _ => {}
       }
     }
     if gone.contains(&Asked::SignIn) {
@@ -379,6 +381,22 @@ impl Model {
     self.client.answered(at, asked, heard.ok());
   }
 
+  /// The models of the catalog of a machine, or why it gave none, which the row of hints says once
+  /// and the lists of the models and of the efforts until he asks it again.
+  fn cataloged(&mut self, at: usize, heard: Heard) {
+    match heard {
+      Ok(Frame::Reply { answer: Answer::Models(models), .. }) => {
+        self.told(at, |told| told.models = Some(models));
+      }
+      Ok(Frame::Refused { why, .. }) => {
+        self.told(at, |told| told.unlisted = Some(why.clone()));
+        self.fault = Some(why);
+      }
+      _ => return,
+    }
+    self.placed();
+  }
+
   /// The answer of a daemon to a request of the input, with its id and what it asked.
   fn answered_input(&mut self, at: usize, (id, asked): (u64, Asked), heard: Heard) {
     if asked.read_here() {
@@ -393,6 +411,7 @@ impl Model {
       (Asked::Parts(key, read), heard) => self.client.parted(&key, read, replied(heard)),
       (asked @ (Asked::Settings | Asked::Setting | Asked::Plays | Asked::SignIn), heard) => {
         self.client.configured(&asked, heard.ok());
+        self.chose(0);
       }
       (Asked::Back(text), Ok(Frame::Reply { .. })) => {
         self.client.restore = Some(self.before_draft(text));
@@ -422,14 +441,7 @@ impl Model {
       (Asked::Projects, Ok(Frame::Reply { answer: Answer::Projects(projects), .. })) => {
         self.told(at, |told| told.projects = projects);
       }
-      (Asked::Models, Ok(Frame::Reply { answer: Answer::Models(models), .. })) => {
-        self.told(at, |told| told.models = Some(models));
-      }
-      // A catalog that gave no models leaves the launcher with none, and says why once.
-      (Asked::Models, Ok(Frame::Refused { why, .. })) => {
-        self.told(at, |told| told.models = Some(Vec::new()));
-        self.fault = Some(why);
-      }
+      (Asked::Models, heard) => self.cataloged(at, heard),
       (Asked::History(target), Ok(Frame::Reply { answer: Answer::History(sent), .. })) => {
         self.client.historied(&target, sent);
       }
@@ -663,6 +675,23 @@ impl Model {
   /// Whether the machine of a card told the card in this connection.
   pub(crate) fn confirmed(&self, key: &Key) -> bool {
     self.client.machines.get(key.0).is_some_and(|one| one.link == Link::Listed)
+  }
+
+  /// What a read of a machine, or of a life of it, waits on, as the part that shows it says it: the
+  /// connection to the machine, then the open of the life, then the answer.
+  pub(crate) fn reading(&self, what: &str, at: usize, life: Option<&str>) -> String {
+    match self.client.machines.get(at) {
+      Some(Told { name, link: Link::Lost(_), .. }) => {
+        format!("{name} is away. furb dials it, then reads {what}.")
+      }
+      Some(Told { name, link: Link::Dialing, .. }) => {
+        format!("Dialing {name}, then furb reads {what}…")
+      }
+      _ if life.is_some_and(|life| self.client.awaits_open(at, life)) => {
+        format!("The session opens, then furb reads {what}…")
+      }
+      _ => format!("Reading {what}…"),
+    }
   }
 
   /// A text with the home folder of the operator as `~`.

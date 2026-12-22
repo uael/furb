@@ -10,7 +10,7 @@ use opentui::testing::TestApp;
 
 use crate::{
   cards::{app, options, row, shows},
-  daemon::{Daemon, PATIENCE},
+  daemon::{ANSWERS, Daemon, PATIENCE},
 };
 
 #[test]
@@ -100,6 +100,44 @@ fn a_value_that_the_machine_refuses_says_why_in_the_foot_of_the_settings_that_co
   app.press("enter");
   let frame = shows(&app, "takes an integer, and \"32768x\" is not");
   assert!(frame.contains("Search a setting"), "{frame}");
+}
+
+#[test]
+fn a_session_that_rests_says_why_it_gives_no_settings_and_no_turns_until_a_message_opens_it() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("settings.jsonl"), true);
+  peer.said(&life, "which settings hold here");
+  peer.left(&life);
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "which settings h"));
+  shows(&app, "which settings hold here");
+  app.press("ctrl+x");
+  app.press("s");
+  shows(&app, "Pause it");
+  app.type_text("pause");
+  app.press("enter");
+  let ended = app.wait_until(PATIENCE, || !app.text().trim_start().starts_with('●'));
+  assert!(ended, "{}", app.text());
+  app.press("ctrl+x");
+  app.press(",");
+  let frame = shows(&app, "Read the settings again");
+  assert!(frame.contains("This session rests: a message to it opens it."), "{frame}");
+  app.press("escape");
+  app.press("ctrl+x");
+  app.press(".");
+  let frame = shows(&app, "No turns came: This session rests");
+  assert!(frame.contains("reads them again") && !frame.contains("the system prompt"), "{frame}");
+  app.press("escape");
+  app.type_text(&format!("what is left {ANSWERS}"));
+  app.press("enter");
+  shows(&app, "The open takes");
+  app.press("ctrl+x");
+  app.press(",");
+  shows(&app, "Max thinking tokens");
 }
 
 /// The column where the part of the settings starts in a frame: that of its title.

@@ -5,7 +5,10 @@
 //! message goes after the one before it, and a message that goes to the thread that the message
 //! before it made knows that thread when it goes.
 
-use furb_wire::protocol::{Frame, Hello, Kind, PROTOCOL, Request, Role, Verb};
+use furb_wire::{
+  ProtocolError,
+  protocol::{Frame, Hello, Kind, PROTOCOL, Request, Role, Verb},
+};
 use serde_json::Value;
 
 use crate::{
@@ -19,6 +22,21 @@ const NO_EVENT: u64 = u64::MAX;
 /// The id of the first request of a client after the greeting, whose two requests take the ids
 /// before it at each connection.
 pub(crate) const FIRST: u64 = 2;
+
+/// Why nothing that writes goes where the login of the operator only reads.
+pub(crate) const ONLY_READS: &str = "Nothing went: this window only reads.";
+
+/// Why a machine gave nothing to a read of a life, with what the operator does where he can: a life
+/// that rests answers no read until a message opens it.
+pub(crate) fn unread(frame: &Frame) -> String {
+  match frame {
+    Frame::Refused { error: ProtocolError::Closed { .. }, .. } => {
+      "This session rests: a message to it opens it.".to_owned()
+    }
+    Frame::Refused { why, .. } => why.clone(),
+    _ => "The machine answered something else.".to_owned(),
+  }
+}
 
 /// The first requests of each connection to a daemon, under the ids that no other request of a
 /// client takes: the hello of a peer of a kind, with the role that it asks, none for the one of its
@@ -320,7 +338,8 @@ impl Client {
 
   /// The ask of the models of each machine that lists its cards and gave none yet, for a life in
   /// the folder of the client on this machine: the launcher shows the model and the effort that a
-  /// new session takes before any session stands.
+  /// new session takes before any session stands. A catalog that failed waits for the operator, or
+  /// for a new welcome of its machine, before the client asks it again.
   pub fn models_due(&self) -> Vec<(usize, Verb)> {
     let asking =
       |at: usize| self.asked.iter().any(|(key, one)| key.0 == at && *one == Asked::Models);
@@ -328,7 +347,8 @@ impl Client {
       .machines
       .iter()
       .enumerate()
-      .filter(|(at, told)| told.link == Link::Listed && told.models.is_none() && !asking(*at));
+      .filter(|(_, told)| told.models.is_none() && told.unlisted.is_none())
+      .filter(|(at, told)| told.link == Link::Listed && !asking(*at));
     let ask = |(at, _)| {
       let cwd = (at == 0).then(|| self.folder.clone());
       (at, Verb::Models { cwd, config: None, claude: None })
