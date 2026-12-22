@@ -639,6 +639,16 @@ async def test_a_chain_with_no_source_whose_standing_names_a_doctrine_tells_its_
   assert engine.cwd(on=kid) == "/w"
   held = engine.module(kid)
   assert (held.get("x"), held.get("z"), "y" in held, "w" in held) == (41, 42, False, False)
+  # The facts of each chain of a burst wake the prompts of the others, and none tells its message before the last turn
+  # of its own setup.
+  word = "kids = [chain(f'kid{n}') for n in range(6)]\nasks = [prompt(int, 'go', on=one) for one in kids]"
+  await engine.rung(word, on=engine.scope(engine.ROOT))
+  await settle(1500)
+  for one in engine.module(engine.scope(engine.ROOT))["kids"]:
+    turns = engine.turns(on=one)
+    (ask,) = [a[1] for a in engine.transcript(one, "prompt") if a[0] == "prompt"]
+    assert [heads([turn])[:2] for turn in turns if f"#{ask}" in heads([turn])] == [[f"#{one}", f"#{ask}"]]
+    assert turns[-2][:2] == ("assistant", "z = x + 1") and f"#{ask}" in heads(turns[-1:])
 
 
 async def test_a_chain_born_after_a_stand_that_moved_the_life_stands_where_the_life_stands() -> None:

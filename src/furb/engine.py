@@ -225,7 +225,8 @@ def rung(word="", retells="", to="", on="") -> Act:
     mine = {retells, scope(id)}
     if word:
       while (c := crafted(id)) and c[0] not in lineage(id):
-        yield {"rung"}
+        while (yield {c[0]})[:2] != ("done", c[0]):
+          pass
       if to:
         act("reply", "", lambda r: (yield "done", r, ("assistant", word, None, None)), to)
       elif tells(id) and (text is word or not question(("rung", get(id)[2]))):
@@ -268,8 +269,9 @@ def prompt[T](shape: type[T] | object, message="", to="", on="") -> Act[T]:
   def ear(id):
     if asks:
       yield "started", id
-      while crafted(id):
-        yield {"rung"}
+      while c := crafted(id):
+        while (yield {c[0]})[:2] != ("done", c[0]):
+          pass
     yield opened(id, named, message=message, thread=thread)
     ready = asks
     while not says:

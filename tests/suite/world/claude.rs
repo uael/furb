@@ -293,6 +293,45 @@ fn a_turn_dropped_after_the_command_line_heard_it_leaves_the_next_turn_to_send_o
 }
 
 #[test]
+fn the_word_of_a_reply_that_ended_before_its_result_goes_on_as_a_turn_of_the_model() {
+  // A process that resumes a conversation whose last message has no reply writes a reply of its own
+  // in its place, that no response was requested, so the word must stand there as the reply.
+  let yard = Yard::new("cutword");
+  let dir = yard.at.join("dir");
+  let accounts = vec![Account { name: "a".to_owned(), source: Source::ConfigDir(dir.clone()) }];
+  let model = yard.claude_as(accounts, Switch::Failover).completion_model("sonnet");
+  let settings = json!({"session": "chain"});
+  let turn = model.completion(request("ENGINE ONLY", &[user("first WAIT")], settings.clone()));
+  let heard = async {
+    while yard.heard().is_empty() {
+      time::sleep(Duration::from_millis(10)).await;
+    }
+  };
+  let raced = on_reactor(async {
+    time::timeout(Duration::from_secs(10), select(Box::pin(turn), Box::pin(heard))).await
+  });
+  let Ok(Either::Right(((), turn))) = raced else {
+    panic!("the turn was still in flight when the fake heard its line")
+  };
+  drop(turn);
+  let past = [user("first WAIT"), Message::assistant("read(\"x\")"), user("second")];
+  asked(&model, &past, settings).unwrap();
+  let line: Value = serde_json::from_str(yard.heard().last().unwrap()).unwrap();
+  assert_eq!(line["message"]["content"], json!([{"type": "text", "text": "second"}]));
+  let id = after(&yard.args(yard.pids().last().unwrap()), "--resume")
+    .expect("the process resumes a conversation");
+  let projects: Vec<_> = fs::read_dir(dir.join("projects")).unwrap().flatten().collect();
+  let file = projects[0].path().join(format!("{id}.jsonl"));
+  let said: Vec<Value> = fs::read_to_string(&file)
+    .unwrap()
+    .lines()
+    .map(|one| serde_json::from_str::<Value>(one).unwrap()["message"].clone())
+    .map(|one| json!([one["role"], one["content"][0]["text"]]))
+    .collect();
+  assert_eq!(said, [json!(["user", "first WAIT"]), json!(["assistant", "read(\"x\")"])]);
+}
+
+#[test]
 fn a_turn_given_again_grown_that_comes_to_no_reply_again_begins_a_new_conversation_at_the_next_turn()
  {
   let yard = Yard::new("regrown");
@@ -436,9 +475,8 @@ fn a_conversation_that_replaces_another_resumes_the_turns_that_they_share_as_the
   let accounts = vec![Account { name: "a".to_owned(), source: Source::ConfigDir(dir.clone()) }];
   let model = yard.claude_as(accounts, Switch::Failover).completion_model("sonnet");
   let low = json!({"session": "chain", "effort": "low"});
-  asked(&model, &[user("first THINK")], low.clone()).unwrap();
-  // The chain gives the reply back as the word that ran, with no thought.
-  let ran = Message::assistant("close(\"reply 1\")");
+  let first = asked(&model, &[user("first THINK")], low.clone()).unwrap();
+  let ran = Message::Assistant { id: None, content: first.choice };
   let second = asked(&model, &[user("first THINK"), ran.clone(), user("second")], low).unwrap();
   fs::write(yard.at.join("lost"), "1").unwrap();
   let replied = Message::Assistant { id: None, content: second.choice };
@@ -457,8 +495,7 @@ fn a_conversation_that_replaces_another_resumes_the_turns_that_they_share_as_the
   assert_eq!(contents.len(), 4, "{contents:?}");
   let thought = json!({"type": "thinking", "thinking": "hmm", "signature": "sig"});
   assert_eq!(contents[1], json!([thought, {"type": "text", "text": "close(\"reply 1\")"}]));
-  assert_eq!(contents[2][0]["text"], "[earlier turn: you]\n", "{}", contents[2]);
-  assert_eq!(contents[2][1]["text"], "close(\"reply 1\")", "{}", contents[2]);
+  assert_eq!(contents[2], json!([{"type": "text", "text": "second"}]));
   // The command line drops the thought of each reply that it resumes when the reply names no model.
   let models: Vec<Value> = fs::read_to_string(&file)
     .unwrap()

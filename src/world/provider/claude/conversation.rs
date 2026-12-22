@@ -315,11 +315,15 @@ impl Conversation {
   /// line, and the reply it streams.
   ///
   /// A request that continues neither the reply of the last turn nor the last request begins a new
-  /// conversation. A request that gives again a turn that came to no reply sends its last message
-  /// again, since a turn that failed is asked again whole, or, when that message grew at its end by
-  /// what was told since, what it gained alone, as a new message of the same conversation, which
-  /// keeps its cache. It does so once: when the command line heard that and came to no reply again,
-  /// the next time begins a new conversation.
+  /// conversation, and so does one that gives a turn of the model that the command line did not
+  /// write, as the word of a reply that ended before its result, or a turn that a caller wrote. The
+  /// command line takes no such turn on its input: it would read the word as a text of the user,
+  /// after a reply of its own in place of the one that it lacks. The new conversation resumes each
+  /// turn under its own role. A request that gives again a turn that came to no reply sends its
+  /// last message again, since a turn that failed is asked again whole, or, when that message grew
+  /// at its end by what was told since, what it gained alone, as a new message of the same
+  /// conversation, which keeps its cache. It does so once: when the command line heard that and
+  /// came to no reply again, the next time begins a new conversation.
   ///
   /// When the command line holds no conversation under the id that a process resumes, as when its
   /// file is gone, the turn rebuilds it once: a new conversation that resumes the messages of the
@@ -332,14 +336,7 @@ impl Conversation {
   ) -> Result<CompletionResponse, CompletionError> {
     let incoming: Vec<String> = messages.iter().map(canonical).collect();
     let last = incoming.len().saturating_sub(1);
-    let grown = match (&self.asked, messages.last()) {
-      (Some(asked), Some(now))
-        if self.chain.len() == incoming.len() && incoming.get(..last) == self.chain.get(..last) =>
-      {
-        gained(asked, now)
-      }
-      _ => None,
-    };
+    let grown = self.grown(&incoming, messages.last());
     let continues = |held: &[String]| incoming.starts_with(held);
     let start = if grown.is_some() {
       Some(last)
@@ -349,7 +346,11 @@ impl Conversation {
       continues(&self.requested).then_some(self.requested.len())
     };
     let again = grown.is_some() || start.is_some_and(|at| at > 0 && at == incoming.len());
-    let anew = start.is_none() || again && self.again;
+    let unheard = start
+      .filter(|&at| at > 0)
+      .and_then(|at| messages.get(at..))
+      .is_some_and(|rest| rest.iter().any(|one| matches!(one, Message::Assistant { .. })));
+    let anew = start.is_none() || unheard || again && self.again;
     let from = |at: usize| messages.get(if again { last } else { at }..).unwrap_or_default();
     let mut delta = match (start, &grown) {
       (Some(_), Some(one)) if !anew => slice::from_ref(one),
@@ -388,6 +389,15 @@ impl Conversation {
         (got, _) => return got,
       }
     }
+  }
+
+  /// What the last message of a request gained since the turn that asked it came to no reply, when
+  /// each message before it is the same.
+  fn grown(&self, incoming: &[String], now: Option<&Message>) -> Option<Message> {
+    let last = incoming.len().saturating_sub(1);
+    let (asked, now) = self.asked.as_ref().zip(now)?;
+    let same = self.chain.len() == incoming.len() && incoming.get(..last) == self.chain.get(..last);
+    same.then(|| gained(asked, now)).flatten()
   }
 
   /// A process of the conversation at what it spends: a new one, a resumed one, or the fork of its

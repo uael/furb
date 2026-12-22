@@ -120,10 +120,9 @@ fn a_command_line_that_starts_again_goes_on_with_the_conversation_that_its_last_
 
 #[test]
 fn a_conversation_renewed_after_a_restart_seeds_each_turn_as_the_command_line_held_it() {
-  // The command line heard a framed line, which packs a turn that the request gave in place of the
-  // reply that it held. A host that starts again then gets a request that does not grow out of what
-  // the last turn kept, so it begins a new conversation: the turns that it seeds must stand as the
-  // command line held them, or the API reads none of them from its cache.
+  // A host that starts again gets a request that does not grow out of what the last turn kept, so
+  // it begins a new conversation: the turns that it seeds must stand as the command line held them,
+  // or the API reads none of them from its cache.
   let yard = Yard::new("seeded");
   let dir = yard.at.join("dir");
   let accounts = vec![Account { name: "a".to_owned(), source: Source::ConfigDir(dir.clone()) }];
@@ -132,11 +131,11 @@ fn a_conversation_renewed_after_a_restart_seeds_each_turn_as_the_command_line_he
   let settings = json!({"session": "chain"});
   let before = yard.claude_as(accounts.clone(), Switch::default()).completion_model("sonnet");
   asked(&before, &[user("first")], settings.clone()).unwrap();
-  let framed = [user("first"), Message::assistant("other"), user("second")];
-  let two = asked(&before, &framed, settings.clone()).unwrap();
+  let given = [user("first"), Message::assistant("other"), user("second")];
+  let two = asked(&before, &given, settings.clone()).unwrap();
   drop(before);
   let again = yard.claude_as(accounts, Switch::default()).completion_model("sonnet");
-  let mut renewed = framed.to_vec();
+  let mut renewed = given.to_vec();
   renewed.extend([Message::assistant("changed"), user("third")]);
   asked(&again, &renewed, settings).unwrap();
   drop(two);
