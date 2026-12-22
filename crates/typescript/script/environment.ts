@@ -12,7 +12,8 @@ import { join } from "node:path";
  * them set core.bare = true in the config of the clone, which each worktree shares. The cache stands in /tmp, under a
  * short name that holds a hash of the root, which keeps two worktrees apart and the cache of the user as it was. It
  * holds no variable by which bun knows that an agent runs it: `bun test` then leaves out the line of each test that
- * passes, and the runner counts those lines.
+ * passes, and the runner counts those lines. The home is a folder that nothing fills, since the kit memory reads
+ * `~/.agents` of the user, whose text differs on each machine.
  */
 export function environment(
   base: Record<string, string | undefined> = process.env,
@@ -30,6 +31,8 @@ export function environment(
     ...kept,
     FURB_CONFIG_DIR: tests,
     XDG_CACHE_HOME: cache,
+    HOME: join(cache, "home"),
+    USERPROFILE: join(cache, "home"),
     FURB_CLAUDE_BIN: "",
     FURB_LOCAL_URL: "",
     MAX_THINKING_TOKENS: "",
