@@ -45,7 +45,9 @@ as an operator does.
 - The corpus only grows. `.github/workflows/release.yml` opens the pull request of a release. It copies `next` into the
   folder of the version of that release.
 - After the tag of that version exists, no file of that folder changes. `script/hooks/corpus.py` refuses such a change,
-  in the hooks and in `corpus.yml`, and each change of a file of a folder `record-<major>` once it stands.
+  in the hooks and in `corpus.yml`, and each change of a file of a folder `record-<major>` once it stands. One case
+  passes: a move of monty that writes a value in another way changes a file `.modules` of such a folder, and `RULED` in
+  that script names the file and its new text. The record beside it stays, and only the owner adds a line to `RULED`.
 - `docs/promise.md` says what the corpus promises and which test proves each part. The test
   `test_each_record_of_next_opens_on_the_last_release_of_its_major_once_that_release_holds_a_corpus` in
   `tests/outside/test_promise_rollback.py` installs the program furb of the last release of the major of the build that

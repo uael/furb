@@ -357,7 +357,8 @@ fn a_call_whose_attempts_are_spent_is_refused_with_its_last_failure() {
   let attempts: Vec<_> =
     told.lock().expect("the retries told").iter().map(|one| one.2.attempt).take(2).collect();
   assert_eq!(attempts, [2, 3]);
-  let refused = "Refused(args=('m/high answered nothing: ProviderError: 503 Service Unavailable'))";
+  let refused =
+    "Refused(args=('m/high answered nothing: ProviderError: 503 Service Unavailable',))";
   assert_eq!(said(&mut engine)[1], ("done".into(), "reply1".into(), refused.into()));
 }
 

@@ -304,7 +304,7 @@ fn a_second_refusal_in_a_row_of_an_actor_on_a_chain_pauses_the_chain_before_its_
   asked(&mut engine);
   assert!(until(&mut engine, |engine| said(engine).len() == 6), "{:?}", said(&mut engine));
   let refused =
-    |why: &str| format!("Refused(args=('m/high answered nothing: ProviderError: {why}'))");
+    |why: &str| format!("Refused(args=('m/high answered nothing: ProviderError: {why}',))");
   // reply2 is the reply of the stand that the root plays on itself, which its crafted rung answers.
   let expected = [
     ("started", "reply1", String::new()),
@@ -1009,7 +1009,7 @@ fn a_turn_hands_its_images_to_a_model_that_takes_them_and_a_model_that_takes_non
   prompted(&mut engine);
   assert!(until(&mut engine, |engine| said(engine).len() >= 2), "{:?}", said(&mut engine));
   let refused =
-    "Refused(args=('m/high answered nothing: ProviderError: m does not accept images.'))";
+    "Refused(args=('m/high answered nothing: ProviderError: m does not accept images.',))";
   assert_eq!(said(&mut engine)[1], ("done".into(), "reply1".into(), refused.into()));
   assert_eq!(blind.request_count(), 0, "the model is asked nothing");
 }
@@ -1299,7 +1299,7 @@ fn cut_turns_and_transient_provider_errors_are_recoverable() {
 fn a_refusal_of_a_prompt_past_the_window_of_its_model_overflows() {
   let done = |why: &str| came_to(CompletionError::ProviderError(why.into())).unwrap_err();
   let ended = |kind: &str, why: &str| {
-    format!("{kind}(args=('m/high answered nothing: ProviderError: {why}'))")
+    format!("{kind}(args=('m/high answered nothing: ProviderError: {why}',))")
   };
   for why in [
     "prompt exceeds the model context window",

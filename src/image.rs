@@ -112,7 +112,7 @@ impl Key {
   /// life kept, and a life of the image goes on from it only while none of them is a birth of its
   /// own.
   fn stands(&self, record: &Path) -> bool {
-    let read = (monty::MIN_SUPPORTED_DUMP_VERSION..=monty::DUMP_VERSION).contains(&self.dump);
+    let read = monty::dump_version_loads(self.dump);
     let ours = Self::of(record, Some(self.tip.bytes), self.parts.clone());
     let held = |now: Self| Self {
       dump: self.dump,

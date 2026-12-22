@@ -5,7 +5,7 @@ Once that tag stands, no file of the folder changes again, so each later build p
 release. Before 1.0.0 no promise covers a release, so a change whose title has ! may delete the files of a folder of
 0.x. A folder record-<major> holds the records of the point of the promise of that major of the schema of the record, from
 which each later build of the major opens each record with no drift: once it stands, no file of it changes, whatever the
-title.
+title, but for a file .modules that RULED names, to the one text that it names.
 
 With no argument it reads the staged changes, as a hook does, which knows no title and so lets a folder of 0.x go. With
 --base <ref> it reads the changes from the merge base of <ref> to HEAD, as CI does, and --title gives the title of the
@@ -24,6 +24,10 @@ import sys
 from collections.abc import Iterator
 
 CORPUS = "tests/corpus/"
+
+# Each file .modules of a folder of a point that a move of monty changes, with the blob of git that it becomes. The file
+# shows how a build writes a value, and the record beside it stays. The owner alone adds a line, for one text.
+RULED = {"tests/corpus/record-3/language.modules": "58252bf897eb812aaa025adac473bcf3dcaff192"}
 
 
 def git(*args: str) -> str:
@@ -45,6 +49,11 @@ def breaking(title: str) -> bool:
   return re.match(r"\w+(\([^)]*\))?!:", title) is not None
 
 
+def ruled(status: str, path: str, base: str) -> bool:
+  """Whether RULED gives a changed file the text that it now holds."""
+  return status == "M" and git("rev-parse", f"{'HEAD' if base else ''}:{path}").strip() == RULED.get(path)
+
+
 def refused(base: str = "", title: str | None = None) -> list[str]:
   """Each change that a tag or the cut forbids, with why."""
   found = []
@@ -52,6 +61,8 @@ def refused(base: str = "", title: str | None = None) -> list[str]:
     folder, _, rest = path.removeprefix(CORPUS).partition("/")
     point = re.fullmatch(r"record-\d+", folder) is not None
     if rest and point and git("ls-tree", "-d", base or "HEAD", f"{CORPUS}{folder}").strip():
+      if ruled(status, path, base):
+        continue
       found.append(
         f"{path}: {CORPUS}{folder} holds the records of a point of the promise, so no file of it changes again"
       )

@@ -1736,6 +1736,32 @@ fn an_image_of_another_python_of_the_record_agrees_with_its_record() {
   assert!(image::agrees(&record), "the image of another python of the record agrees");
 }
 
+/// An image whose session monty does not load agrees with no record, so a host that asks before an
+/// open knows that the life reads its record: monty refuses dump versions between the first and the
+/// last that it reads.
+#[test]
+fn an_image_of_a_dump_that_monty_refuses_agrees_with_no_record() {
+  let at = yard("image-dump");
+  let record = at.join("record.jsonl");
+  let mut life = opening(&at, true).boot::<String>([]).unwrap().0;
+  closed(&mut life, "x = 1\nclose(x)");
+  assert!(image::keep(&mut life, &record, &()).unwrap(), "the life writes its image");
+  drop(life);
+  assert!(image::agrees(&record), "the image of this build agrees");
+  let path = at.join("record.jsonl.image");
+  let mut bytes = fs::read(&path).unwrap();
+  let end = bytes.iter().position(|one| *one == b'\n').unwrap();
+  let key = String::from_utf8(bytes[..end].to_vec()).unwrap();
+  let start = key.find("\"dump\":").unwrap() + "\"dump\":".len();
+  let width = key[start..].find(',').unwrap();
+  let refused = (monty::MIN_SUPPORTED_DUMP_VERSION..monty::DUMP_VERSION)
+    .find(|version| !monty::dump_version_loads(*version))
+    .expect("a version that monty refuses");
+  bytes[start..start + width].copy_from_slice(format!("{refused:<width$}").as_bytes());
+  fs::write(&path, &bytes).unwrap();
+  assert!(!image::agrees(&record), "an image of dump {refused} agrees with no record");
+}
+
 /// A life whose image stands at the tip of its record keeps that image as it is: the end of a life
 /// that said nothing after its last image writes none again.
 #[test]

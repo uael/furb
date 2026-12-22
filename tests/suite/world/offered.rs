@@ -1049,7 +1049,7 @@ fn why_a_model_cannot_be_reached_is_a_failure_of_its_own_for_each_cause() {
   let vars = ["AZURE_OPENAI_API_KEY", "GOOGLE_CLOUD_API_KEY"];
   let said = told(here!(), "unreached", &listing(), &vars);
   let refused = |actor: &str, why: &str| {
-    json!(format!("Refused(args=('{actor} answered nothing: ProviderError: {why}'))"))
+    json!(format!("Refused(args=('{actor} answered nothing: ProviderError: {why}',))"))
   };
   assert_eq!(
     said,

@@ -77,3 +77,25 @@ def test_the_folder_of_a_point_is_made_once_and_then_refuses_each_change() -> No
   git("switch", "-qc", "change")
   git("commit", "-qm", "feat(crate)!: Make the corpus again")
   assert len(corpus.refused("main", "feat(crate)!: Make the corpus again")) == 2
+
+
+def test_a_file_of_modules_of_a_point_changes_to_the_one_text_that_a_ruling_names(
+  monkeypatch: pytest.MonkeyPatch,
+) -> None:
+  shown, record = "tests/corpus/record-2/work.modules", "tests/corpus/record-2/work.jsonl"
+  put(shown, "old\n")
+  put(record, "[]\n")
+  git("add", "-A")
+  git("commit", "-qm", "test(corpus): Keep the records of the point")
+  git("switch", "-qc", "change")
+  put(shown, "new\n")
+  git("add", "-A")
+  assert [x.split(":")[0] for x in corpus.refused()] == [shown]
+  monkeypatch.setattr(corpus, "RULED", {shown: corpus.git("rev-parse", f":{shown}").strip()})
+  assert corpus.refused() == []
+  git("commit", "-qm", "chore(deps): Move monty")
+  assert corpus.refused("main", "chore(deps): Move monty") == []
+  put(shown, "other\n")
+  put(record, "[1]\n")
+  git("add", "-A")
+  assert [x.split(":")[0] for x in corpus.refused()] == [record, shown]
