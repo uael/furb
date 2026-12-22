@@ -16,7 +16,7 @@ failure-output = "immediate-final"
 # it, that measure memory, and the replay of the engine past its bound. On 11-17 they ended last, and a run took 53
 # s with them first where it took 61 to 90 s, at the same CPU time.
 [[profile.default.overrides]]
-filter = "test(/^(apart|rebirth|walk|kills|capture|memory)::/) | test(/a_replay_takes_the_answer_of_each_question/)"
+filter = "test(/^(apart|rebirth|walk|kills|capture|memory)::/) | test(/a_replay_takes_the_answer_of_each_question|^promise::a_life_killed/)"
 priority = 100
 
 # A test that runs other tests each alone in a child of its own waits for the longest of them, which counts its work
@@ -27,11 +27,12 @@ priority = 100
 filter = "test(/^apart::/)"
 slow-timeout = { period = "15s", terminate-after = 12 }
 
-# A test of the rebirth of a life opens it past a long tail and bounds each of its own waits for the image by 120 s, so
-# its own error names the wait that failed. The runner ends it only past what a loaded machine reaches: in three whole
-# checks on 2026-12-22 the longest took 58 to 60 s, where it takes 7 s alone.
+# A test of the rebirth of a life opens it past a long tail and bounds each of its own waits for the image by 120 s, as
+# the test that kills a life at a random fact bounds its wait for the kill, so the error of each names the wait that
+# failed. The runner ends one only past what a loaded machine reaches: in six whole checks on 2026-12-22 the longest
+# took 52 to 60 s, where each takes 7 to 9 s alone.
 [[profile.default.overrides]]
-filter = "test(/^rebirth::/)"
+filter = "test(/^rebirth::|^promise::a_life_killed/)"
 slow-timeout = { period = "15s", terminate-after = 12 }
 
 # A capture walks a scenario in tmux at three sizes, and bounds each of its own waits, for a screen and for its
