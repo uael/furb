@@ -12,7 +12,6 @@
 use crate::pipes;
 use crate::yard;
 
-use std::path::MAIN_SEPARATOR;
 use std::process;
 use std::process::ExitStatus;
 use std::{
@@ -109,6 +108,9 @@ impl Yard {
       command.env_remove(name);
     }
     command.env("FURB_CONFIG_DIR", self.config()).env("XDG_CACHE_HOME", self.at.join("cache"));
+    // The kit memory reads `~/.agents` of the user, whose text differs on each machine.
+    let home = self.fake.with_file_name("home");
+    command.env("HOME", &home).env("USERPROFILE", &home);
     command
   }
 
@@ -562,13 +564,7 @@ fn a_life_runs_the_skills_that_its_record_enables_and_those_that_the_configs_tur
   let every = "catchup: catchup()\nmemory: await recall()\nskills: await listed()\ncompaction: compacted(); fitted()\n";
   assert_eq!(printed(yard.furb(&["skills"]), ""), every, "the official kits are on");
   let path = printed(yard.kept(&["run", "close((await skill('brew')).path)"]), "");
-  // The World writes a path under the home of the user with ~ in place of the home.
-  let home = env::home_dir().filter(|home| home.parent().is_some());
-  let shown = match home.as_deref().and_then(|home| skill.strip_prefix(home).ok()) {
-    Some(rest) => format!("~{}{}", MAIN_SEPARATOR, rest.display()),
-    None => skill.display().to_string(),
-  };
-  assert_eq!(path, format!("{shown:?}\n").replace('"', "'"));
+  assert_eq!(path, format!("{:?}\n", skill.display().to_string()).replace('"', "'"));
   let mut turns = yard.furb(&["turns", "--record"]);
   turns.arg(yard.record());
   let said = printed(turns, "");

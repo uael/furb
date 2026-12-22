@@ -128,6 +128,9 @@ impl Yard {
       command.env_remove(name);
     }
     command.env("FURB_CONFIG_DIR", self.root.join("config"));
+    // The kit memory reads `~/.agents` of the user, whose text differs on each machine.
+    let home = self.root.join("home");
+    command.env("HOME", &home).env("USERPROFILE", &home);
     command.env("XDG_CACHE_HOME", self.root.join("cache"));
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::inherit());
     command
