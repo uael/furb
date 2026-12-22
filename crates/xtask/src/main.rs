@@ -19,6 +19,7 @@ mod memwatch;
 mod opens;
 mod pack;
 mod paths;
+mod pins;
 mod promise;
 mod prove;
 mod room;
@@ -44,6 +45,7 @@ use std::{
 
 #[cfg(unix)]
 use rustix::process::{getpriority_process, setpriority_process};
+use toml::{de, ser};
 
 use clap::{
   Arg, ArgMatches, Command, CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum,
@@ -271,6 +273,17 @@ enum Task {
     #[arg(long)]
     fix: bool,
   },
+  /// Fail on each file of a kit that furb carries from another repository that is not as its pin
+  /// names it.
+  ///
+  /// Such a kit has a copy in .agents/skills, and .agents/skills/pins.toml names its repository,
+  /// its commit and the sha256 of each file of the copy. The check asks no network.
+  Pins {
+    /// Take each kit at the commit of its pin, over each change of its copy, and write the sha256
+    /// of each file in the pin.
+    #[arg(long)]
+    fetch: bool,
+  },
   /// Run each proof that the page of the promise names, and fail when one is gone or does not pass.
   ///
   /// The page lists under its heading of the proofs each test that proves a part of the promise,
@@ -435,6 +448,15 @@ enum Fault {
   Unproven(String),
   #[error("{url} cannot be fetched: {stderr}")]
   Fetch { url: String, stderr: String },
+  #[error("the pins cannot be read: {0}")]
+  Pins(#[from] de::Error),
+  #[error("the pins cannot be written: {0}")]
+  Unwritten(#[from] ser::Error),
+  #[error(
+    "the pin of the kit {kit} names the commit {commit:?}: name its full hash of 40 digits, since \
+     a branch or a tag can move"
+  )]
+  Unpinned { kit: String, commit: String },
   #[error("the watch of the refs ended")]
   Unwatched,
   #[error("the pattern of the paths failed: {0}")]
@@ -535,6 +557,8 @@ impl Task {
       Self::Pack => pack::check(),
       Self::Tree { verb } => tree::run(root, verb),
       Self::Links { fix } => links::check(root, fix),
+      Self::Pins { fetch: false } => pins::check(root),
+      Self::Pins { fetch: true } => pins::fetch(root),
       Self::BenchLoop(bench) => bench.run(root),
       Self::Memwatch { once } => memwatch::watch(once),
       Self::Scope { all } => scope::run(all),
@@ -846,6 +870,11 @@ fn strs(words: &[String]) -> Vec<&str> {
 }
 
 fn git(root: &Path, args: &[&str]) -> Result<String, Fault> {
+  git_bytes(root, args).map(|out| String::from_utf8_lossy(&out).into_owned())
+}
+
+/// What a command of git writes, byte for byte.
+fn git_bytes(root: &Path, args: &[&str]) -> Result<Vec<u8>, Fault> {
   let output = Process::new("git")
     .args(args)
     .current_dir(root)
@@ -857,7 +886,7 @@ fn git(root: &Path, args: &[&str]) -> Result<String, Fault> {
       stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
     });
   }
-  Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+  Ok(output.stdout)
 }
 
 /// Run a program in the root of the tree and give its exit code, so the task fails as the program

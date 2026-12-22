@@ -151,7 +151,8 @@ An official kit is a word, a contract and a suite in `.agents/skills/<name>/`, a
 `src/world/<name>.rs`, which answers the questions of its word from the disk. [The guide of the
 kits](docs/skills.md) says which hygiene laws hold it and how a life runs it. The crate carries the manifest
 and the word, so `uv run` builds it again after a change of either, as the `cache-keys` of
-`crates/python/pyproject.toml` and `crates/cli/pyproject.toml` say.
+`crates/python/pyproject.toml` and `crates/cli/pyproject.toml` say. A kit that `.agents/skills/pins.toml` names lives in
+a repository of its own: change it there, as [the page of the official kits](.agents/skills/README.md) says.
 
 ### The command line
 

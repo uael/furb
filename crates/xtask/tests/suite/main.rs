@@ -16,6 +16,7 @@ mod memwatch;
 mod opens;
 mod pack;
 mod paths;
+mod pins;
 mod promise;
 mod room;
 mod scope;

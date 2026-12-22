@@ -79,6 +79,13 @@ repos:
         language: system
         files: (\.rs|(^|/)Cargo\.toml)$
         pass_filenames: false
+      - id: pins
+        name: the copy of each kit that stands in a repository of its own is as its pin names it
+        # It asks no network. A change of such a kit lands in its repository first.
+        entry: cargo xtask pins
+        language: system
+        files: ^\.agents/skills/
+        pass_filenames: false
       - id: hakari
         name: furb-hack takes the features of each dependency over the workspace
         # Each crate of the workspace depends on furb-hack, so each set of packages that a command selects builds furb

@@ -233,6 +233,10 @@ report what was broken before.
   green. It blocks nothing and wakes on the write of the ref.
 - `cargo xtask links [--fix]`: fail on a relative link in a README that a package carries, which PyPI, npm and
   crates.io cannot read; `--fix` makes it absolute at `main`. The hooks run it.
+- `cargo xtask pins [--fetch]`: fail on each file of the copy of a kit in `.agents/skills` that is not as
+  `.agents/skills/pins.toml` names it, with no network. That file names the repository of the kit, its commit and the
+  sha256 of each file. `--fetch` takes each kit at its commit, as `git archive` gives it, writes it over each change of
+  its copy, and writes the sums, so to move a pin, change its commit and fetch. The hooks run the check.
 - `cargo xtask contract [--base TAG] [--since REF] [--title TITLE] [--wording]`: compare `src/furb/engine.pyi` and each
   official kit's interface with the last tag, and name each break, changed sentence and minor. It fails on a break
   unless the title holds `!`, and on a changed sentence unless the title holds `!` or `--wording` says the PR has the

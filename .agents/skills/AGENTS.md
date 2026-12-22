@@ -73,6 +73,9 @@ life runs a kit.
 - No official kit compiles into the Rust core, which compiles once. MCP commands, the UI and the access to the World use
   the public kit API, so the kit `mcp` proves that a kit can do a complete thing. ACP, when furb adds it, is a kit too.
 - An official kit has no privilege.
+- A kit that `pins.toml` names lives in a repository of its own, and its folder here is a copy, its suite too, so each
+  change of the engine still proves the kit. Edit the copy to try a change on the suites of furb, then land it in the
+  repository of the kit and move the pin: the hook `pins` fails until the two agree.
 - When a kit needs a door that the kit API does not have, add that door to furb with a test in the same work.
 - Learn from the extensions of Pi, of its TUI too, and do better in furb.
 - Specify the subscriptions to acts, their order and the synchronization of replies. A World part can advertise the acts

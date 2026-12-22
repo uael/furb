@@ -1,0 +1,37 @@
+# The kits that live in a repository of their own. The folder of each one here is a copy of its repository at the commit,
+# and `files` holds the sha256 of each file of the copy. To change such a kit, change its repository, name the new
+# commit here, and run `cargo xtask pins --fetch`, which writes the copy and `files`. `cargo xtask pins` checks them.
+
+[compaction]
+source = "https://github.com/uael/furb-compaction"
+commit = "9e63c9b2cb19f5e12e9ea8bcdd18fc2e6fe20e97"
+
+[compaction.files]
+"compaction.py" = "6a29e75ed6b33dab122d91a4888013c63afe0b6debf5aacad7167947bf6a5f80"
+"compaction.pyi" = "a8cd9647f08e0ff1ac22a8272236c652c6163d1c037c976c3ff9bdc4f1ed7f32"
+"furb.toml" = "1afb4843b13668222c88ee41cb8aa741e8ca9d83082d0543e5d356f4dea032b4"
+"test/test_again.py" = "3f0989da4fd8654ebe2ab68bb14f8e65198e9c30d16cb4245248e0b05e35d61d"
+"test/test_brief.py" = "83364d5e8266de480172fc22a8ebe0f8ac507870f20de8b7db9cab008b14767a"
+"test/test_briefed.py" = "f43e4deee52dec463694bcd86504fb80bbad79292b73e28570dd28a4f820daa7"
+"test/test_choice.py" = "a91bf2b33db7a9e657ff5b2c057b5b16fd9c903e1726f134500fb32e79075d25"
+"test/test_chosen.py" = "f90c3a06ee0e800301d3c630ec49639bfebce24b4848b2cb4fab31c16a20b987"
+"test/test_clear.py" = "12d40aa782857a1e6634b28b1d86997f788ceafb7e76b614ecc28e518e363a2b"
+"test/test_compact.py" = "749b7b10965a419506eb38a72e631eac0027c8b981a47a35f165532b3a6ce5ae"
+"test/test_compacted.py" = "d766bc76f67728975e75d43456e4aa2e19c3ba3567a941e64f9e0081f11d848d"
+"test/test_compaction.py" = "fb2d6139ae848a02e8699244f54b581423ab29862b74cc586e6bedc3619c96ea"
+"test/test_condense.py" = "717a721a9af8fff9dba26e77e4984c002237df16a45479900cc881d1d730c9b0"
+"test/test_definitions.py" = "ddc07238213868ec21bbedb5b331ccbf1353e507d6296a03d5b1a8ee20f24459"
+"test/test_filters.py" = "8c3486a11447e0e65a6a9e506bc749f50b1238035ee0d448454fb2ee1b4c0c1a"
+"test/test_fitted.py" = "68f6dd5898f5a188a89f133555245dcddefff4a702e460cae81241febd95671d"
+"test/test_idle.py" = "3f9626c9c3010837713109c6efab64ebcb213a12f104828ffab3973e2348c8a4"
+"test/test_idle_tokens.py" = "042db7ff26a04501a98d45b7ff1e9ca327c1d83167be00c837fc545f700485a4"
+"test/test_latest.py" = "64995cbb0fcf572170596096b480147481cee4e0f566aa87790eed440a74d8f8"
+"test/test_loads.py" = "a422bddbedaa5223327301c0b6581fa04085d405e552855d8aaeb58b3c0df085"
+"test/test_overflowed.py" = "c37814b61de669d6d85a21aadb221cd9f439b6f4c9b5a4f4658b866901f3867e"
+"test/test_quiet.py" = "d5a50a9f6a535737a1117692f9a80fb3217917842cacf8f366964ebea71608f1"
+"test/test_recent.py" = "8426c9cf321b94eb0ddb3883a7847e13a70a8e4d7afe1703570d31c4609d0e45"
+"test/test_reground.py" = "1df1c8205cced932144e406cd32d2810e97880de0ed8a0ccdffbb4baec314bd4"
+"test/test_retained.py" = "6ed57739b5c0c64f09b4226d28ff3637b9400913550fe7fc06ac4f7b47880419"
+"test/test_share.py" = "3ccc3ddee80809901807e78d37ab019a398e58898642d3feca2ad9d861a831dd"
+"test/test_supersede.py" = "06bcd8f8d0213f2cb1c407ca7addaf9a45c62db1e5ebf14b5500ebd6bb706834"
+"test/test_together.py" = "cd13d2ff6900b9a7d9dc566277555c071c942124600631a2d2cccadd9abf1ce0"

@@ -27,3 +27,7 @@ Each folder holds these parts:
   runs it.
 
 The parts of a kit that reach the disk or the network are ears of the crate, in `src/world/`.
+
+The folder of [`compaction`](compaction) is a copy of its repository,
+[uael/furb-compaction](https://github.com/uael/furb-compaction), at the commit that [`pins.toml`](pins.toml) names. To
+change that kit, change its repository, name the new commit in `pins.toml`, and run `cargo xtask pins --fetch`.
