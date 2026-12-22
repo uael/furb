@@ -12,6 +12,7 @@ use furb::{
   Ear, Fact, Fault, Object,
   checkpoint::CHECKPOINT,
   ear::{Co, hear, observing, say},
+  engine::ROOT,
   view::{Fold, Name, Pause, followed},
   wire::outward,
   world::{Asked, CONSOLE},
@@ -76,6 +77,9 @@ fn console() -> Box<dyn Ear> {
 /// The act by which a word moves furb to its newest build.
 const UPGRADE: &str = "upgrade";
 
+/// What the upgrade says when no build replaced the program of this process.
+const NEWEST: &str = "furb runs its newest build.";
+
 /// The build of the program of this process that the ear of the upgrade started last.
 static STARTED: Mutex<Option<String>> = Mutex::new(None);
 
@@ -84,6 +88,8 @@ static STARTED: Mutex<Option<String>> = Mutex::new(None);
 /// once for each build, which takes the place of the daemon of this machine, and each life opens
 /// again on it. The new program names the record of this life, whose commands its handover does
 /// not wait for. A program that a build writes now cannot start, and the act is refused.
+/// With no new build no life opens again, so the ear stands the root itself: a stand that no word
+/// makes reads the configs, the accounts and the models again, as a reload promises.
 fn upgrade(record: Option<String>) -> Box<dyn Ear> {
   observing(Some(&[UPGRADE]), move |mut co| async move {
     loop {
@@ -91,7 +97,11 @@ fn upgrade(record: Option<String>) -> Box<dyn Ear> {
       if !a.question() || a.kind() != UPGRADE {
         continue;
       }
-      let answer = match newest(record.as_deref()) {
+      let moved = newest(record.as_deref());
+      if matches!(moved, Ok(NEWEST)) {
+        co.call("stand", vec![], vec![("on", Object::string(ROOT))]).await?;
+      }
+      let answer = match moved {
         Ok(said) => Object::string(said),
         Err(no) => Fault::refused(format!("furb cannot start its newest build: {no}")).object(),
       };
@@ -108,7 +118,7 @@ pub(crate) fn newest(from: Option<&str>) -> io::Result<&'static str> {
   let unread = || io::Error::other("its program cannot be read, as while a build writes it");
   let now = built(&program).ok_or_else(unread)?;
   if PROGRAM.as_ref() == Some(&now) {
-    return Ok("furb runs its newest build.");
+    return Ok(NEWEST);
   }
   let mut started = STARTED.lock().unwrap_or_else(PoisonError::into_inner);
   if started.as_ref() == Some(&now) {

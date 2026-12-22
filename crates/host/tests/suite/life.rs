@@ -1369,6 +1369,43 @@ async fn a_change_of_the_roster_offers_its_models_at_the_next_stand_of_the_life(
 }
 
 #[tokio::test]
+async fn a_reload_with_no_new_build_reads_the_settings_of_the_providers_again() {
+  let at = place("reload-settings");
+  fs::create_dir_all(at.join(".furb")).unwrap();
+  let provides = |model: &str| {
+    let bench = json!({"url": "http://127.0.0.1:9/v1", "models": {model: {"window": 65536}}});
+    let config = json!({"providers": {"claude-cli": false, "local": false, "bench": bench}});
+    fs::write(at.join(".furb/config.json"), config.to_string()).unwrap();
+  };
+  provides("one");
+  let opening = Opening { actor: Some("bench:one".to_owned()), roster: None, ..scripted(&at, &[]) };
+  let life = Life::spawn(opening).unwrap();
+  let mut events = Box::pin(life.events(0));
+  let offered = async || {
+    let Reply::Value(standing) = life.send(Command::Standing).await.unwrap() else {
+      panic!("the standing is a value")
+    };
+    let names = standing[0].as_array().cloned().unwrap_or_default();
+    let names = names.iter().filter_map(|one| one[0].as_str().map(str::to_owned));
+    names.filter(|one| one.starts_with("bench:")).collect::<Vec<_>>()
+  };
+  assert_eq!(offered().await, ["bench:one"]);
+  provides("two");
+  // The last act of `reload()`, which the key of a reload in a window runs.
+  let reload = made(&life, rung("said = await act('upgrade', '', None)")).await;
+  until(&mut events, done(&reload)).await;
+  let read = async {
+    while offered().await != ["bench:two"] {
+      time::sleep(Duration::from_millis(20)).await;
+    }
+  };
+  let read = time::timeout(Duration::from_secs(20), read).await;
+  assert!(read.is_ok(), "the reload left the roster at {:?}", offered().await);
+  life.send(Command::End).await.unwrap();
+  while events.next().await.is_some() {}
+}
+
+#[tokio::test]
 async fn a_retry_of_a_model_shows_on_the_line_that_it_writes_and_its_failure_once_when_the_attempts_end()
  {
   let at = place("retry");
