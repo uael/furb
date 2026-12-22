@@ -451,9 +451,10 @@ pub(super) fn paying(turn: Object, owed: f64) -> Object {
 }
 
 /// What a request read and wrote as far as its stream told, and its dollars, in the form of the
-/// usage of a turn: what it read is every token of its input, the cache among them. A provider
-/// tells it as a part of its stream that rig carries as is, so the reader of a stream that it
-/// ends before its end, which no response follows, pays that request.
+/// usage of a turn: what it read is every token of its input, the cache among them, and what it
+/// wrote is an estimate until the stream counts it. A provider tells it as a part of its stream
+/// that rig carries as is, so the reader of a stream that it ends before its end, which no response
+/// follows, pays that request.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Serialize, Deserialize)]
 pub(super) struct Bill {
   pub(super) input: u64,

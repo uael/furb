@@ -18,7 +18,9 @@
 # beside it, it writes its lines before its answer to each line of input. When the file cost stands beside
 # it, each turn costs the dollars that it holds, when the file usage stands beside it, each request says the
 # usage that it holds, and when the file thought stands beside it, a line that holds THINK thinks the text that it
-# holds, which no quote and no backslash may hold. It writes the MAX_THINKING_TOKENS of each process beside it too, or unset. It writes the
+# holds, which no quote and no backslash may hold, and when the file signature stands beside it, signs that thought with
+# its text. When the file start stands beside it, the start of each message says the usage that it holds. It writes the
+# MAX_THINKING_TOKENS of each process beside it too, or unset. It writes the
 # CLAUDE_CODE_OAUTH_TOKEN and the CLAUDE_CONFIG_DIR of each process beside it too, in token.N and
 # configdir.N, or unset. When the file limited.TOKEN stands beside it, each turn of a process whose token is TOKEN gets
 # a result that says the usage limit ends in as many seconds as the file holds, and when the file signedout.TOKEN
@@ -167,17 +169,21 @@ while IFS= read -r line; do
       settle '{"type":"tool_use","id":"t1","name":"Bash","input":{}}' '{"input_tokens":1000,"output_tokens":900,"cache_read_input_tokens":2000,"cache_creation_input_tokens":0}'
       used='{"input_tokens":1010,"output_tokens":905,"cache_read_input_tokens":2020,"cache_creation_input_tokens":3}' ;;
   esac
-  say '{"type":"message_start","message":{"model":"claude-sonnet-5-5"}}'
+  begun=
+  if [ -f "$here/start" ]; then begun=",\"usage\":$(cat "$here/start")"; fi
+  say "{\"type\":\"message_start\",\"message\":{\"model\":\"claude-sonnet-5-5\"$begun}}"
   at=0
   case $line in
     *THINK*)
       thought=hmm
       if [ -f "$here/thought" ]; then thought=$(cat "$here/thought"); fi
+      sign=sig
+      if [ -f "$here/signature" ]; then sign=$(cat "$here/signature"); fi
       say '{"type":"content_block_start","index":0,"content_block":{"type":"thinking","thinking":""}}'
       say "{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"thinking_delta\",\"thinking\":\"$thought\"}}"
-      say '{"type":"content_block_delta","index":0,"delta":{"type":"signature_delta","signature":"sig"}}'
+      say "{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"signature_delta\",\"signature\":\"$sign\"}}"
       say '{"type":"content_block_stop","index":0}'
-      settle "{\"type\":\"thinking\",\"thinking\":\"$thought\",\"signature\":\"sig\"}"
+      settle "{\"type\":\"thinking\",\"thinking\":\"$thought\",\"signature\":\"$sign\"}"
       at=1 ;;
     # A line that holds DEEP gets a long signed thought in parts, a signed thought whose display the
     # API omitted, with no text, as the real command line gives one, then a thought that the API

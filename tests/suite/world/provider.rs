@@ -2480,6 +2480,42 @@ fn a_ceiling_on_a_chain_pauses_it_at_a_reply_that_a_named_account_served() {
 
 #[cfg(unix)]
 #[test]
+fn a_turn_pays_its_own_request_once_and_none_that_the_turn_before_it_paid() {
+  let (mut engine, _yard) = on_claude("once");
+  for said in ["first", "second", "third"] {
+    answer(&mut engine, said);
+  }
+  let root = engine.root().to_owned();
+  let of = verbs::Transcript { on: Some(root), of: Some("provider".to_owned()), at: None };
+  let paid: Vec<f64> = engine
+    .transcript(of)
+    .unwrap()
+    .iter()
+    .filter(|one| one.kind() == "done" && fact::named(one.about(), "reply"))
+    .filter_map(|one| items(entry(&one.word(0)?, 2)?)?.nth(4)?.as_float())
+    .collect();
+  assert_eq!(paid.len(), 3, "each prompt took one reply");
+  // The command line says a total of 0.01 more at each turn.
+  assert!(paid.iter().all(|one| (one - 0.01).abs() < 1e-9), "{paid:?}");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_reply_that_ends_before_claude_counts_its_output_counts_what_it_wrote() {
+  let (mut engine, yard) = on_claude("cut");
+  let start = json!({"input_tokens": 1000, "output_tokens": 3, "cache_read_input_tokens": 0, "cache_creation_input_tokens": 2000});
+  fs::write(yard.at.join("start"), start.to_string()).unwrap();
+  fs::write(yard.at.join("signature"), "s".repeat(1200)).unwrap();
+  let word = json!("Here is the code:\nfoo()\n");
+  fs::write(yard.at.join("word.1"), word.to_string()).unwrap();
+  answer(&mut engine, "THINK");
+  // A signature of 1200 characters is 200 tokens of thought, and the 24 of the text are 10.
+  let turn = "('assistant', 'Here is the code:', (3000, 210, 0, 2000, 0.0121), [{'type': 'text', 'text': 'Here is the code:'}])";
+  assert_eq!(turns_done(&mut engine).first().map(String::as_str), Some(turn));
+}
+
+#[cfg(unix)]
+#[test]
 fn a_reply_of_a_named_account_has_numbers_alone_in_its_usage_and_a_fact_that_names_the_account() {
   let (mut engine, _yard) = on_claude("named");
   answer(&mut engine, "first");

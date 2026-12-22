@@ -239,6 +239,8 @@ pub(super) struct Reply<'a> {
   /// The usage of the last message the command line settled, which is the one request of the turn
   /// whose answer the reply holds.
   pub(super) spent: Option<Spent>,
+  /// Whether the stream counted the output of the current message, which it does at its end alone.
+  counted: bool,
   /// The model that writes the current message, when its start names it.
   pub(super) model: Option<String>,
   /// The usage that the stream told last, as [`Reply::billed`] says.
@@ -277,6 +279,8 @@ impl<'a> Reply<'a> {
     match self.blocks.get_mut(at) {
       Some(Block::Text(held)) => {
         held.push_str(text);
+        // The reader may end the reply at this text, so the bill that counts it comes first.
+        self.billed();
         self.told(RawStreamingChoice::Message(text.to_owned()));
       }
       Some(Block::Thinking(held, _)) => {
@@ -311,11 +315,32 @@ impl<'a> Reply<'a> {
     }
   }
 
-  /// What the request of the reply read so far, told to whoever streams the turn each time it
-  /// grows, as a [`Bill`] in the form of the usage of a turn, so the reader pays that request
-  /// whatever the turn comes to. A turn that no one streams gives it back, unpaid.
+  /// About how many tokens the current message wrote so far: 3 for 7 bytes of text, and one for 6
+  /// bytes of the signature of a thought or of the data of a redacted one, since the API may stream
+  /// a thought with no text.
+  fn written(&self) -> u64 {
+    let worth = |text: &str| text.len() * 3 / 7;
+    let places = self.streamed.iter().flat_map(HashMap::values);
+    let tokens = places.filter_map(|at| self.blocks.get(*at)).map(|block| match block {
+      Block::Text(text) => worth(text),
+      Block::Thinking(text, signature) => {
+        worth(text).max(signature.as_ref().map_or(0, String::len) / 6)
+      }
+      Block::Redacted(data) => data.len() / 6,
+    });
+    u64::try_from(tokens.sum::<usize>()).unwrap_or(u64::MAX)
+  }
+
+  /// What the request of the reply read and wrote so far, told to whoever streams the turn each
+  /// time it grows, as a [`Bill`] in the form of the usage of a turn, so the reader pays that
+  /// request whatever the turn comes to. The start of a message counts almost none of its output,
+  /// so until its end counts it, the bill says about how much the message wrote. A turn that no one
+  /// streams gives it back, unpaid.
   pub(super) fn billed(&mut self) -> Option<Unpaid> {
-    let spent = self.spent.clone()?;
+    let mut spent = self.spent.clone()?;
+    if !self.counted {
+      spent.output = spent.output.max(self.written());
+    }
     let unpaid = Unpaid { model: self.model.clone(), spent };
     if self.deltas.is_none() {
       return Some(unpaid);
@@ -336,6 +361,7 @@ impl<'a> Reply<'a> {
       self.streamed = Some(HashMap::new());
       self.settled = 0;
       self.spent = None;
+      self.counted = false;
     }
     let places = self.streamed.get_or_insert_default();
     match update {
@@ -369,7 +395,10 @@ impl<'a> Reply<'a> {
           self.closed(at);
         }
       }
-      Streamed::MessageDelta { usage } => self.spent.get_or_insert_default().grow(usage),
+      Streamed::MessageDelta { usage } => {
+        self.spent.get_or_insert_default().grow(usage);
+        self.counted = true;
+      }
       Streamed::MessageStart { message } => {
         self.model.clone_from(&message.model);
         if let Some(usage) = &message.usage {

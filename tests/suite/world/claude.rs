@@ -712,9 +712,11 @@ fn a_turn_that_its_reader_drops_tells_the_reader_what_its_request_read_and_the_n
   })
   .unwrap();
   // The held request read 1000 tokens fresh and wrote 2000 to the cache for an hour, at 2 and 4
-  // dollars for a million tokens of claude-sonnet-5-5.
-  let bill = json!({"input": 3000, "output": 0, "read": 0, "wrote": 2000, "dollars": 0.01});
-  assert_eq!(bills, [bill]);
+  // dollars for a million tokens of claude-sonnet-5-5, and its text of 6 bytes is about 2 tokens,
+  // at 10 dollars for a million.
+  let start = json!({"input": 3000, "output": 0, "read": 0, "wrote": 2000, "dollars": 0.01});
+  let text = json!({"input": 3000, "output": 2, "read": 0, "wrote": 2000, "dollars": 0.01002});
+  assert_eq!(bills, [start, text]);
   fs::remove_file(yard.at.join("hold")).unwrap();
   // The result of the next turn says 0.01, which is all that turn pays.
   let got = asked(&model, &[user("second")], session).unwrap();

@@ -599,9 +599,10 @@ impl Hearer {
     let Some(Reply { chain, actor, call, .. }) = self.replies.taken.remove(a.about()) else {
       return;
     };
-    // A reply that comes to no turn of the ear leaves what its call read to the next turn of its
-    // chain.
-    if a.by() != a.about() || !turned(a) {
+    // The done of a control is said under the reply itself, and that of the ear under the ear. A
+    // reply that comes to no turn of the ear leaves what its call read to the next turn of its
+    // chain, and a turn of the ear paid it already.
+    if a.by() == a.about() || !turned(a) {
       let read = call.bill.map_or(0.0, |bill| bill.dollars);
       owe(&mut self.replies.owed, &chain, read);
     }
