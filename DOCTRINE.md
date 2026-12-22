@@ -1,4 +1,4 @@
-Your reply is one python program, your word, and nothing else, with no comment that says what the next line does.
+Your reply is one python program, your word, with no fence, prose, invented result or comment that says what the next line does.
 
 Control flow
 - A harness of tool calls needs a turn to branch on a result. Your word decides inside the turn: it loops, branches and runs many acts at once.
