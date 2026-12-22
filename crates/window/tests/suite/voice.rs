@@ -19,8 +19,8 @@ use opentui::{
 };
 
 use crate::{
-  cards::{app, options, shows},
-  daemon::{ANSWERS, Daemon, Peer},
+  cards::{app, options, row, shows},
+  daemon::{ANSWERS, Daemon, PATIENCE, Peer},
   input::{credential, sent, typed},
   thread::clicked,
 };
@@ -396,8 +396,32 @@ fn a_click_on_the_hold_of_a_kit_opens_the_settings_on_the_keys_of_that_kit() {
   // The settings are those of a session.
   sent(&app, &format!("keep my list {ANSWERS}"));
   shows(&app, "opus/high");
+  // The hint is one thing: its key takes the click as its label does.
+  for inside in [0, 7] {
+    clicked(&app, "hold ␣ Dictate", 0, inside);
+    let frame = shows(&app, "dictation.final");
+    assert!(!frame.contains("max_thinking_tokens"), "{frame}");
+    escape(&app);
+    let closed = app.wait_until(PATIENCE, || !app.text().contains("dictation.final"));
+    assert!(closed, "{}", app.text());
+  }
+}
+
+#[test]
+fn a_click_on_the_hold_says_that_a_session_of_a_project_without_the_kit_has_no_settings_of_it() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  parted(&app, &mut daemon, PART);
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("settings.jsonl"), true);
+  peer.said(&life, "which settings hold here");
+  // The config of the project of the window turns the kit on, and that of this thread does not.
+  app.click(80, row(&app, "which settings h"));
+  shows(&app, "which settings hold here");
+  shows(&app, "Dictate");
   clicked(&app, "Dictate", 0, 0);
-  let frame = shows(&app, "dictation.final");
+  let frame = shows(&app, "This session has no settings of the kit");
   assert!(!frame.contains("max_thinking_tokens"), "{frame}");
 }
 

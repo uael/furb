@@ -2,8 +2,8 @@
 //! thread: each tree that a skill serves, in the slot that the tree names and in the closed set of
 //! nodes of the protocol. The footer stands under the dock of the agents and over the input, the
 //! sidebar at the foot of the list, a screen in place of the feed and an overlay over its last
-//! rows. A button and the label of a hold take a press, and an input takes the input of the
-//! window, whose next send goes to that node.
+//! rows. A button and a hold take a press, and an input takes the input of the window, whose
+//! next send goes to that node.
 
 use std::{mem, rc::Rc};
 
@@ -276,14 +276,12 @@ impl Model {
         vec![self.view_input((view, node), (value, hint, *inert), 0)]
       }
       Shape::Button { label, inert } => vec![self.button((view, node), (label, *inert), 0)],
-      // The node shows the key that it takes before its label, and the label takes the click.
+      // The node shows the key that it takes before its label, and a click on either presses it.
       Shape::Hold { label, inert } => {
         let style = if *inert { muted } else { prose };
-        let key = "hold ␣ ";
-        let line = vec![run(key, muted), run(label.clone(), style)];
+        let line = vec![run("hold ␣ ", muted), run(label.clone(), style)];
         let press = Click::Press { viewer: view.viewer.clone(), node: node.id.clone() };
-        let hot = (!inert).then(|| (key.width()..key.width() + label.width(), Some(press)));
-        vec![Row { hot: hot.into_iter().collect(), ..Row::of(line) }]
+        vec![if *inert { Row::of(line) } else { Row::clicked(line, press) }]
       }
       // A slash offers the command, so it takes no row.
       Shape::Command { .. } => Vec::new(),

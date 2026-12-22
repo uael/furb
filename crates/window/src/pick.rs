@@ -329,7 +329,15 @@ impl Model {
       Pick::Value(place) => return self.value(place),
       Pick::Settings if picker.filter.is_empty() => {
         let tab = self.tab();
-        self.settings().into_iter().filter(|one| one.part == tab).collect()
+        let group: Vec<Entry> = self.settings().into_iter().filter(|one| one.part == tab).collect();
+        // A view can ask for the keys of a kit that plays in its own project and not in the
+        // session of the input.
+        if group.is_empty() {
+          let mut rows = self.sentence(&format!("This session has no settings of the kit {tab}."));
+          rows.extend(self.sentence("A session whose configs turn that kit on shows them."));
+          return rows;
+        }
+        group
       }
       of => self.unfiltered(of, !picker.filter.is_empty()),
     };
@@ -384,25 +392,31 @@ impl Model {
       }
       _ => return Vec::new(),
     };
-    let row = |left: String, choice| Entry { left, choice, ..Entry::default() };
-    // Each text stands whole in the widest part that the window holds.
-    let room = usize::from(self.columns()).saturating_sub(BLANKS).clamp(1, ABOUT);
-    let says = |text: &str| wrapped(text, room).into_iter().map(|line| row(line, Choice::None));
-    let mut rows: Vec<Entry> = match read {
+    let mut rows = match read {
       Some(None) => return Vec::new(),
       None => {
         let at = life.map_or(here, |one| one.0);
-        says(&self.reading(what, at, life.map(|one| one.1))).collect()
+        self.sentence(&self.reading(what, at, life.map(|one| one.1)))
       }
-      Some(Some(why)) => says(&format!("Nothing came for {what}."))
-        .chain(says(&self.homed(why)))
-        .chain([row(format!("Read {what} again"), Choice::Again)])
-        .collect(),
+      Some(Some(why)) => {
+        let mut rows = self.sentence(&format!("Nothing came for {what}."));
+        rows.extend(self.sentence(&self.homed(why)));
+        let left = format!("Read {what} again");
+        rows.push(Entry { left, choice: Choice::Again, ..Entry::default() });
+        rows
+      }
     };
     if of == Pick::Models && (matches!(read, Some(Some(_))) || self.client.signing.is_some()) {
       rows.extend(self.sign_in_rows(&LOGINS));
     }
     rows
+  }
+
+  /// A text as rows that take nothing, whole in the widest part that the window holds.
+  fn sentence(&self, text: &str) -> Vec<Entry> {
+    let room = usize::from(self.columns()).saturating_sub(BLANKS).clamp(1, ABOUT);
+    let row = |left| Entry { left, ..Entry::default() };
+    wrapped(text, room).into_iter().map(row).collect()
   }
 
   /// What the open list part lists asked again, with the part kept open.
