@@ -36,7 +36,7 @@ pub(crate) fn machine() -> (TestApp, Daemon, Peer) {
   // The list stands once it holds the card of each thread, so the frames of the part show it as
   // it stays. The session that holds no thread of his has no card.
   shows(&app, "Resolved 1");
-  shows(&app, "Working 1");
+  shows(&app, "run the bench of");
   (app, daemon, peer)
 }
 

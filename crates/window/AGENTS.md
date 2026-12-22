@@ -109,6 +109,7 @@ and the skill expert names the design skills.
 - The arrow of the input lists the threads of the list, under the same parts, and a choice there opens the thread as a
   click on its card does. It is a second entry, not the only one: the list shows activity and questions with no action.
 - Give each thread and each project its own color.
+- The list puts first what needs the operator, then each project with its threads, one line each. It says nothing twice.
 - The feed reads as one line in time: what runs now shows with no scroll up, and pending work always stands last.
 - Group the feed by thread from the first frame, also after a switch of branch or a fork. Put closed threads above open
   ones. A selected thread moves to its end. Put the answer after the code that made it. Draw a notification as a notice,

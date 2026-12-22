@@ -126,7 +126,7 @@ fn three_enters_in_a_row_send_three_messages_in_order_and_the_up_arrow_cancels_n
   let words = ["one", "two", "three"].map(|word| format!("{word} {WORKS}"));
   assert_eq!(told(&daemon, &sessions), words);
   // The card of the thread, which works, and its page came.
-  shows(&app, " Working 1");
+  shows(&app, "◐ ▌");
   paged(&app);
   // The up arrow walks the history from the draft: no message starts so, so the text stays once
   // the history came, and the thread still works.
@@ -134,7 +134,7 @@ fn three_enters_in_a_row_send_three_messages_in_order_and_the_up_arrow_cancels_n
   app.press("up");
   let frame = shows(&app, "Nothing that you sent here starts so.");
   assert!(frame.contains("┃ a draft"), "{frame}");
-  assert!(frame.contains(" Working 1") && !frame.contains("Stopped"), "{frame}");
+  assert!(frame.contains("◐ ▌") && !frame.contains("Stopped"), "{frame}");
   screen("input-in-order", &app);
 }
 
@@ -390,7 +390,7 @@ fn ctrl_c_empties_the_input_then_names_his_last_message_that_runs_and_takes_it_b
   paged(&app);
   // The card says that the model thinks until the rung of the last message stands, then that the
   // thread runs: the daemon can tell the third message before that card.
-  shows(&app, "◐ Working");
+  shows(&app, "◐ ▌");
   app.press("ctrl+c");
   shows(&app, "⌃C again takes back “three (the model works");
   screen("input-take-back", &app);

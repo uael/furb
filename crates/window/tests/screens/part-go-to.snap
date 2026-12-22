@@ -1,15 +1,14 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   furb                                                         All projects ▾        This computer
 
-     ▄▄██████▄▄                                                Working 1
+     ▄▄██████▄▄                                                FU furb
+                                                                ● run the bench of replay       ⠋
+    Go to
+    ▌setup                                         1 / 1       Resolved 1 ▸
 
-    Go to                                                       ● run the bench of…     ⠋ Working
-    ▌setup                                         1 / 1          FU furb                    opus
-
-    Sessions                                                   Resolved 1 ▸
+    Sessions
     ▌FU setup-only                                  furb
 
     ↑↓ move · ⏎ open · ⎋ close

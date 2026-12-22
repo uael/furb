@@ -4,10 +4,10 @@ source: crates/window/tests/suite/screens.rs
   ● furb · which keys does the form take           Resolve     All projects ▾        This computer
   ┃
   ┃ which keys does the form take                              Needs you 1
-  ┃ (the model asks ticks)                                    ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-  ┃                                                           ▐ ● which keys does the…    ◆ Input ▌
-                                                opus/high     ▐   FU furb                    opus ▌
-    ◆  keys = await prompt(list[Literal['up', 'down',…+56     ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+  ┃ (the model asks ticks)                                    ▐FU which keys does the…    ◆ Input ▌
+  ┃
+                                                opus/high
+    ◆  keys = await prompt(list[Literal['up', 'down',…+56
     2  close(' '.join(keys))
     …
 

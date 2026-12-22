@@ -3,11 +3,11 @@ source: crates/window/tests/suite/screens.rs
 ---
   ● furb · agent · Run the bench of the replay        Back     All projects ▾        This computer
   ┃
-  ┃ Run the bench of the replay                                Working 1
-  ┃ (the agent waits)                                         ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-  ┃                                                           ▐ ● measure the open on…  ◐ Working ▌
-                                                opus/high     ▐   FU furb                 opus ↳2 ▌
-    1  n = 2                                                  ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+  ┃ Run the bench of the replay                                FU furb
+  ┃ (the agent waits)                                         ▐ ● measure the open on three…    ◐ ▌
+  ┃
+                                                opus/high
+    1  n = 2
     ◐  await wait(600, chain)
     …
 

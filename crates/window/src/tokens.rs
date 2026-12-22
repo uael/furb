@@ -86,7 +86,7 @@ pub struct Tokens {
   pub prose: Color,
   /// The text of a thing that takes a click while the pointer is on it, which changes nothing else.
   pub hover: Color,
-  /// The second line of a card, a thought, a hint, a placeholder, a mark of what is done.
+  /// The time of a card, a thought, a hint, a placeholder, a mark of what is done.
   pub muted: Color,
   /// Work that runs, a link, a change of a file: the warm orange that gives the window its tone.
   pub accent: Color,

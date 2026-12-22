@@ -4,10 +4,10 @@ source: crates/window/tests/suite/screens.rs
   ● furb · the bench stalls on a cold build        Resolve     All projects ▾        This computer
   ┃
   ┃ the bench stalls on a cold build                           Needs you 1
-  ┃ (the model is asked again)                                ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-  ┃                                                           ▐ ● the bench stalls on…   ‖ Paused ▌
-                                                opus/high     ▐   FU furb                    opus ▌
-    ✗  opus/high answered nothing: the request is             ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+  ┃ (the model is asked again)                                ▐FU the bench stalls on…   ‖ Paused ▌
+  ┃
+                                                opus/high
+    ✗  opus/high answered nothing: the request is
        malformed
 
   ‖ This thread is paused. Nothing is lost.

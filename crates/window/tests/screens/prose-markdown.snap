@@ -3,11 +3,11 @@ source: crates/window/tests/suite/screens.rs
 ---
   ● furb · draw some markdown                                                                                                    ✓ Resolved      All projects ▾                          This computer
   ┃
-  ┃ draw some markdown                                                                                                                           Resting 1
-  ┃ (the model answers markdown)                                                                                                                ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-  ┃                                                                                                                                             ▐ ● draw some markdown                            now ▌
-                                                                                                                                  opus/high     ▐   FU furb                                      opus ▌
-    1  close('# A sample of GitHub flavored markdown\n\nEach part below is one feature of GFM, so you can judge how the window draws…+1630      ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+  ┃ draw some markdown                                                                                                                           FU furb
+  ┃ (the model answers markdown)                                                                                                                ▐ ● draw some markdown                            now ▌
+  ┃
+                                                                                                                                  opus/high
+    1  close('# A sample of GitHub flavored markdown\n\nEach part below is one feature of GFM, so you can judge how the window draws…+1630
 
   A sample of GitHub flavored markdown
 

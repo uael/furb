@@ -3,11 +3,11 @@ source: crates/window/tests/suite/screens.rs
 ---
   ● furb · edit the notes of the day           ✓ Resolved      All projects ▾        This computer
   ┃ (the model edits a file)
-  ┃                                                            Resting 1
-                                                opus/high     ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-    1  write(Text('notes.md', 'a\nb\nc\n'))                   ▐ ● edit the notes of the day   now ▌
-       └ notes.md  wrote 3 lines                              ▐   FU furb                    opus ▌
-         + a                                                  ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+  ┃                                                            FU furb
+                                                opus/high     ▐ ● edit the notes of the day   now ▌
+    1  write(Text('notes.md', 'a\nb\nc\n'))
+       └ notes.md  wrote 3 lines
+         + a
          + b
          + c
     2  m = read('notes.md')

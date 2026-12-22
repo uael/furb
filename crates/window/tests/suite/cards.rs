@@ -131,27 +131,32 @@ fn a_card_changes_its_state_at_once_and_its_place_once_the_hand_is_away() {
   let sessions = daemon.project("furb");
   daemon.served();
   let mut peer = daemon.peer();
-  let life = peer.opened(&sessions.join("queue.jsonl"), true);
-  let prompt = peer.said(&life, &format!("which key sends the queue\n{WORKS}"));
+  let fold = peer.opened(&sessions.join("fold.jsonl"), true);
+  peer.said(&fold, &format!("which fold reads the whole record\n{WORKS}"));
+  let life = peer.opened(&sessions.join("bench.jsonl"), true);
+  let prompt = peer.said(&life, &format!("run the bench of replay\n{WORKS}"));
   open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
-  shows(&app, " Working 1");
+  shows(&app, "which fold reads");
+  // Both work, so the newest one stands first, or the first by its title within one second.
+  let first = |frame: &str| {
+    let at = |title: &str| frame.lines().position(|line| line.contains(title));
+    at("run the bench") < at("which fold reads")
+  };
+  assert!(first(&shows(&app, "run the bench")), "{}", app.text());
 
-  // The hand is on the list when the thread stops: the card says so, under the same head.
+  // The hand is on the list when the thread stops: the card says so at its place.
   app.hover(80, 12);
   peer.ask(Verb::Cancel { life, act: prompt, why: None });
-  let stopped = "which key sends the…    Stopped";
+  let stopped = "run the bench of…       Stopped";
   let frame = shows(&app, stopped);
-  assert!(frame.contains(" Working 1") && !frame.contains(" Resting 1"), "{frame}");
+  assert!(first(&frame), "{frame}");
   app.advance(Duration::from_millis(1499));
   let frame = app.text();
-  assert!(frame.contains(" Working 1") && frame.contains(stopped), "{frame}");
-  // The hand was away for a second and a half: the card goes to its place.
+  assert!(first(&frame) && frame.contains(stopped), "{frame}");
+  // The hand was away for a second and a half: the card goes under the one that works.
   app.advance(Duration::from_millis(1));
   let frame = app.text();
-  assert!(
-    frame.contains(" Resting 1") && frame.contains(stopped) && !frame.contains(" Working 1"),
-    "{frame}"
-  );
+  assert!(!first(&frame) && frame.contains(stopped), "{frame}");
 }
 
 #[test]

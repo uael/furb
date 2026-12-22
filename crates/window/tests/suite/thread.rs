@@ -391,7 +391,7 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
   // Each agent stands in the box under the line of the block that made it, at the column of its
   // code, with the line where it stands while it lives, the value that it gave once it rests, and
   // else its title, then its state and its model: an agent whose word only waits for a timed wait
-  // says that it waits, not that it works. The card counts the agents that work.
+  // says that it waits, not that it works.
   let frame = app.text();
   let agents: Vec<String> = frame
     .lines()
@@ -413,7 +413,6 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
     .map(str::to_owned),
     "{frame}"
   );
-  shows(&app, "opus ↳2");
   screen("thread-agents", &app);
 
   // A click on an agent opens its thread in place: its head says that it is one.
@@ -818,7 +817,8 @@ fn a_thread_that_a_login_that_only_reads_opens_shows_read_from_its_first_frame()
     frame.contains("close(None)")
   });
   assert!(paged, "the page never showed:\n{frame}");
-  let card = frame.lines().find(|line| line.contains("▐ ● where")).unwrap_or_default();
+  let card = frame.lines().find(|line| line.contains("▐") && line.contains("▌"));
+  let card = card.unwrap_or_else(|| panic!("no card stands selected:\n{frame}"));
   assert!(!card.contains("• now"), "the thread that he reads shows unread:\n{frame}");
 }
 

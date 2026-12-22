@@ -38,7 +38,7 @@ use crate::{
   pick::Picker,
   thread,
   tokens::{BESIDE, CALL, LIST, LISTS, MEASURE, Tokens},
-  voice::{Listening, Step},
+  voice::{self, Listening},
 };
 
 /// The rows at the top of the list that never scroll.
@@ -516,7 +516,7 @@ impl Model {
     match self.row(y) {
       Some(Row::Scope) => return Some(Does::GoTo),
       Some(Row::Key(does, _)) => return Some(does),
-      Some(Row::Card(at, _) | Row::Resolved(at)) => {
+      Some(Row::Card(at)) => {
         if let Some(key) = self.client.settled.get(at).map(|one| one.1.clone()) {
           // A card opens its thread in place of the view over the feed.
           (self.client.review, self.client.transcript) = (None, None);
@@ -639,7 +639,7 @@ impl Model {
 
   /// Whether he let the bar go and the final text of his voice comes.
   pub(crate) fn writes(&self) -> bool {
-    self.listening.as_ref().is_some_and(|one| one.step == Step::Writes)
+    self.listening.as_ref().is_some_and(|one| one.step == voice::Step::Writes)
   }
 
   /// Whether the rows of the left side change with each moment, past the cells of its loaders: a
@@ -747,17 +747,11 @@ impl Model {
   fn reveal(&mut self) {
     let Some(key) = &self.client.selected else { return };
     let card = |row: &Row| match row {
-      Row::Card(at, _) | Row::Resolved(at) => {
-        self.client.settled.get(*at).is_some_and(|one| one.1 == *key)
-      }
+      Row::Card(at) => self.client.settled.get(*at).is_some_and(|one| one.1 == *key),
       _ => false,
     };
-    let rows = self.rows();
-    let (Some(first), Some(last)) = (rows.iter().position(card), rows.iter().rposition(card))
-    else {
-      return;
-    };
-    let (above, under) = (first.saturating_sub(PINNED + 1), (last + 2).saturating_sub(PINNED));
+    let Some(at) = self.rows().iter().position(card) else { return };
+    let (above, under) = (at.saturating_sub(PINNED + 1), (at + 2).saturating_sub(PINNED));
     self.scroll = self.scroll.max(under.saturating_sub(self.room(self.list_foot()))).min(above);
   }
 }

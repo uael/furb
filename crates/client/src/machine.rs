@@ -214,7 +214,8 @@ impl Client {
 
   /// The list settled: each card of each machine at its place, and the card of a thread that the
   /// client started, which its machine did not tell yet. A card ranks by its part, then by its
-  /// title, then by its machine.
+  /// title, then by its machine. The threads that work and that rest stand under their project, in
+  /// that order, and a project stands by its first card, so the one at work comes first.
   pub fn settle(&mut self, untold: Option<&(usize, Card)>) {
     let told = self.machines.iter().enumerate();
     let told = told.flat_map(|(at, told)| told.cards.iter().map(move |card| (at, card)));
@@ -224,6 +225,20 @@ impl Client {
     });
     let mut cards: Vec<_> = cards.collect();
     cards.sort_by(|one, other| (&one.0, one.1, one.2).cmp(&(&other.0, other.1, other.2)));
+    let under = |((part, ..), _, at, card): &((Part, u8, i64), _, usize, &Card)| {
+      matches!(part, Part::Working | Part::Resting).then(|| (*at, card.project.clone()))
+    };
+    let mut projects = Vec::new();
+    for project in cards.iter().filter_map(under) {
+      if !projects.contains(&project) {
+        projects.push(project);
+      }
+    }
+    cards.sort_by_cached_key(|one| match one.0.0 {
+      Part::NeedsYou => 0,
+      Part::Resolved => usize::MAX,
+      _ => 1 + projects.iter().position(|of| Some(of) == under(one).as_ref()).unwrap_or_default(),
+    });
     let keyed = |((part, ..), _, at, card): ((Part, u8, i64), _, usize, &Card)| {
       (part, (at, card.life.clone(), card.thread.prompt.to_string()), card.clone())
     };

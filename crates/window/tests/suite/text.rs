@@ -19,7 +19,7 @@ fn a_text_past_its_room_is_cut_between_words_with_a_mark_and_a_wide_letter_count
     ["the list of cards that waits", "listofcardsthatwaitsforhim", "会議の記録ですから全部読んで"];
   let cards = titles.iter().enumerate().map(|(at, one)| card(one, Standing::Rests, 60 + at as u64));
   let (app, _daemon) = kept(cards.collect());
-  let frame = shows(&app, "Resting 3");
+  let frame = shows(&app, "·· No project");
   let rows: Vec<String> = frame
     .lines()
     .filter(|line| line.contains("as of"))
@@ -27,9 +27,9 @@ fn a_text_past_its_room_is_cut_between_words_with_a_mark_and_a_wide_letter_count
     .collect();
   // Each title ends at one column, so the hour beside it stands at one column too.
   let cut = [
-    "the list of cards…  as of 00:00",
-    "listofcardsthatwa…  as of 00:00",
-    "会議の記録ですか…   as of 00:00",
+    "◌ the list of cards…  as of 00:00",
+    "◌ listofcardsthatwa…  as of 00:00",
+    "◌ 会議の記録ですか…   as of 00:00",
   ];
   assert_eq!(rows, cut, "{frame}");
 }

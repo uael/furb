@@ -3,11 +3,11 @@ source: crates/window/tests/suite/screens.rs
 ---
   ● furb-try · where does the time go (the…        Resolve     All projects ▾        This computer
   ┃
-  ┃ where does the time go (the model works on it)             Working 1
-                                                              ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-    Threads                                                   ▐ ● where does the time…  ⠋ Working ▌
-    ▌Search a thread                               2 / 2      ▐   FT furb-try                opus ▌
-                                                              ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+  ┃ where does the time go (the model works on it)             FT furb-try
+                                                              ▐ ● where does the time go (the…  ⠋ ▌
+    Threads
+    ▌Search a thread                               2 / 2
+
      FT + new session                           furb-try
 
     Working

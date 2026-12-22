@@ -1,16 +1,15 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   furb                                                         All projects ▾        This computer
 
-     ▄▄██████▄▄                                                Resting 2
-   ▄██▀   ▄▄▄▀██▄
-  ▄█▀    ██  ▀ ▀█▄                                              ● where does the time…  ⠴ Opening
-  ██   ▀██▀▀▀   ██                                                FU furb                    opus
+     ▄▄██████▄▄                                                FU furb
+   ▄██▀   ▄▄▄▀██▄                                               ● where does the time…  ⠴ Opening
+  ▄█▀    ██  ▀ ▀█▄                                              ● remove the gate…      ⠴ Opening
+  ██   ▀██▀▀▀   ██
   ██    ██      ██
-  ▀█▄  ██      ▄█▀                                              ● remove the gate…      ⠴ Opening
-   ▀█▄▄█▀    ▄▄█▀                                                 FU furb                    opus
+  ▀█▄  ██      ▄█▀
+   ▀█▄▄█▀    ▄▄█▀
      ▀▀▀  ████▀
 
 

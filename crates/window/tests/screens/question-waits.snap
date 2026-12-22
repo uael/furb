@@ -3,11 +3,11 @@ source: crates/window/tests/suite/screens.rs
 ---
   ● furb · how long does an open take              Resolve     All projects ▾        This computer
   the boot.
-                                                               Resting 1
-  • seed reads each chain once                                ▗▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▖
-  • the image skips the boot                                  ▐ ● how long does an open…  ◆ Input ▌
-                                                              ▐   FU furb                    opus ▌
-                                                   python     ▝▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘
+                                                               FU furb
+  • seed reads each chain once                                ▐ ● how long does an open…  ◆ Input ▌
+  • the image skips the boot
+
+                                                   python
     1  open = boot + seed
 
   See the trace.

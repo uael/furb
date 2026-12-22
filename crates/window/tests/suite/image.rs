@@ -84,7 +84,7 @@ fn an_image_that_a_message_names_draws_under_its_text_and_one_that_does_not_draw
       frame.lines().skip_while(|row| !row.contains("(the model works")).collect();
     let drawn = |row: &&str| row.chars().nth(4).is_some_and(|one| ('▀'..='▟').contains(&one));
     let image = rows.iter().skip(3).copied().take_while(drawn).count();
-    (image, rows.get(2).and_then(|row| row.chars().nth(4)))
+    (image, rows.get(2).map(|row| row.chars().nth(4).unwrap_or(' ')))
   };
   let drawn = app.wait_until(PATIENCE, || boxed(&app.text()) == (7, Some(' ')));
   assert!(drawn, "{}", app.text());
