@@ -280,8 +280,8 @@ fn a_manifest_names_no_field_but_those_that_it_knows() {
   let refused = |root: &str| load("note", &at.join(root)).unwrap_err().message();
   let manifest = |root: &str| at.join(root).join("furb.toml").display().to_string();
   folder(&at.join("bad"), &kit("note", &[("word", "note.py"), ("view", "view.ts")]), "x = 1\n");
-  let fields = "`name`, `description`, `word`, `life`, `interface`, `default`, `plays`, `process`, \
-                `acts`, `config`, `models`, `window`";
+  let fields = "`name`, `description`, `word`, `life`, `interface`, `default`, `plays`, `replaces`, \
+                `process`, `acts`, `config`, `models`, `window`";
   assert_eq!(
     refused("bad"),
     format!("unknown field `view`, expected one of {fields}: {}", manifest("bad"))
@@ -1103,6 +1103,8 @@ fn a_reload_plays_again_what_a_later_kit_binds_of_the_names_that_moved_and_nothi
     root: false,
     file: String::new(),
   };
+  let manifest = format!("{}replaces = [\"greeting\"]\n", kit("over", &[("word", "note.py")]));
+  folder(&at.join(".furb").join("skills").join("over"), &manifest, &over.word);
   let first = format!("{NOTE}\n\ndef greeting():\n  return 'note'");
   let newer = format!("{first}\n\nLIMIT = 2");
   let moved = newer.replace("'note'", "'moved'");
@@ -1123,6 +1125,65 @@ fn a_reload_plays_again_what_a_later_kit_binds_of_the_names_that_moved_and_nothi
     fs::read_to_string(at.join("greeting.txt")).unwrap(),
     "over",
     "the later kit binds greeting again"
+  );
+}
+
+/// Why the kit `one` that binds `greeted` does not play beside the kit `two` that binds it too,
+/// when the kit `last` of the two plays last.
+fn clashes(one: &str, two: &str, last: &str) -> String {
+  format!(
+    "The skill {one} does not play: The kit {one} binds greeted, which the kit {two} binds too, \
+     and each word of a chain reads the last one: give each a name of its own, or name it under \
+     replaces in the furb.toml of {last}, which plays last"
+  )
+}
+
+#[test]
+fn a_kit_that_binds_a_name_of_a_kit_before_it_does_not_play_unless_its_manifest_replaces_that_name()
+{
+  let at = place("clash");
+  let places = places(&at);
+  let project = at.join("project");
+  let word = |of: &str| {
+    format!(
+      "import re\nfrom typing import Any\n\n\ndef greeted() -> Any:\n  return re.escape('{of}')\n"
+    )
+  };
+  let manifest = |name: &str| kit(name, &[("word", "note.py")]);
+  folder(&project.join("near"), &manifest("near"), &word("near"));
+  folder(&project.join("over"), &manifest("over"), &word("over"));
+  let given = r#"{"skills": {"near": "../near", "over": "../over"}}"#;
+  config(&project.join(".furb").join("config.json"), given);
+  let playing = || {
+    let (on, refused) = configured(&places, &project).unwrap();
+    (on.into_iter().map(|one| one.name).skip(5).collect::<Vec<_>>(), refused)
+  };
+  assert_eq!(playing(), (vec!["near".to_owned()], vec![clashes("over", "near", "over")]));
+  let replacing = format!("{}replaces = [\"greeted\"]\n", manifest("over"));
+  folder(&project.join("over"), &replacing, &word("over"));
+  assert_eq!(playing(), (vec!["near".to_owned(), "over".to_owned()], vec![]));
+}
+
+#[test]
+fn a_new_word_that_takes_a_name_of_a_kit_that_the_life_runs_after_it_leaves_both_as_they_run() {
+  let at = place("clash-reload");
+  let greeted = |of: &str| format!("def greeted():\n  return '{of}'");
+  let over = Skill {
+    name: "over".to_owned(),
+    word: greeted("over"),
+    life: String::new(),
+    root: false,
+    file: String::new(),
+  };
+  drop(lived(&at, vec![note(NOTE), over.clone()]));
+  let newer = format!("{NOTE}\n\n{}", greeted("note"));
+  drop(lived(&at, vec![note(&newer), over.clone()]));
+  let mut engine = lived(&at, vec![note(&newer), over.clone()]);
+  assert_eq!(enables(&at), [NOTE.to_owned(), over.word]);
+  assert_eq!(
+    notes(&mut engine),
+    [clashes("note", "over", "over")],
+    "each later open tells it no more"
   );
 }
 

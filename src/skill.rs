@@ -149,6 +149,10 @@ pub(crate) struct Manifest {
   /// Where the kit plays.
   #[serde(default)]
   pub(crate) plays: Plays,
+  /// The names of other kits that the word binds again to take their place, as `["SHARE"]` for the
+  /// default of a kit. Each other name that two kits bind is refused, as [`clash`] says.
+  #[serde(default)]
+  pub(crate) replaces: Vec<String>,
   /// The program of the process of the kit, its World part, which the life starts at the first
   /// act of a kind of [`Manifest::acts`]: a module of Python, which a Python runs, a module of
   /// TypeScript or JavaScript, which bun runs, or a program.
@@ -708,29 +712,88 @@ pub(crate) fn manifested<T: AsRef<str>>(
 /// names it. A config gives the folder of a kit by its path, which resolves against the folder of
 /// the config, `~` being the home, and `true` keeps the path that an earlier config gave. The
 /// folder of an official kit plays in the place of the one that furb carries. A kit that does not
-/// load does not play, and the second list says why, one line for each. A config that still gives
-/// [`FORMER_KEY`] turns nothing on from it, and the second list says that the key is now [`KEY`].
+/// load, or that [`clash`] refuses, does not play, and the second list says why, one line for each.
+/// A config that still gives [`FORMER_KEY`] turns nothing on from it, and the second list says that
+/// the key is now [`KEY`].
 pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<String>), Fault> {
   let official = official();
   let (turned, moved) = turned_on(places, project)?;
-  let mut out = (Vec::new(), moved);
+  let (mut out, mut replaces) = ((Vec::new(), moved), BTreeMap::new());
   for (name, place) in turned {
     // A copy of an official kit in the folder of the skills of the project prevails over the
     // one that furb carries, for its word and for the file that a chain reads. A skill of that name
     // with no word is a skill of the project alone, and the official one plays.
     let copied = project.join(".furb").join("skills").join(&name);
     let worded = declared(&copied).is_ok_and(|kit| kit.word.is_some());
-    let root = match place {
-      Place::Folder(root) => root,
-      Place::Shipped(_) if worded => copied,
-      Place::Shipped(_) => {
-        out.0.extend(official.iter().find(|one| one.name == name).cloned());
-        continue;
-      }
+    let place = match place {
+      Place::Shipped(_) if worded => Place::Folder(copied),
+      place => place,
     };
-    loaded(&name, &root, places, &mut out);
+    let given = place.declared().map(|kit| kit.replaces).unwrap_or_default();
+    match place {
+      Place::Folder(root) => loaded(&name, &root, places, &mut out),
+      Place::Shipped(_) => out.0.extend(official.iter().find(|one| one.name == name).cloned()),
+    }
+    replaces.insert(name, given);
   }
-  Ok(out)
+  let (on, mut refused) = out;
+  let given = |name: &str| replaces.get(name).cloned().unwrap_or_default();
+  let on = playing(on, &[], &given, &mut refused);
+  Ok((on, refused))
+}
+
+/// What gives the names that the manifest of the kit of a name replaces.
+pub(crate) type Replaces<'a> = &'a dyn Fn(&str) -> Vec<String>;
+
+/// Why a kit does not play beside the kits that a life runs, in the order that it enabled them, or
+/// none: the words of all kits of a chain run in one module, so of two that bind one name each
+/// reads the value of the one that plays last. That one takes the place of the name only when its
+/// manifest gives it under `replaces`. A kit that the life runs already keeps its place, so its new
+/// word is held against the kits before it and after it.
+pub(crate) fn clash(one: &Skill, runs: &[Skill], replaces: Replaces<'_>) -> Option<String> {
+  let at = runs.iter().position(|two| two.name == one.name).unwrap_or(runs.len());
+  runs.iter().enumerate().filter(|(place, _)| *place != at).find_map(|(place, two)| {
+    let mut names = bound::both_bound(&one.word, &two.word);
+    if names.is_empty() {
+      return None;
+    }
+    let last = if place > at { &two.name } else { &one.name };
+    let given = replaces(last);
+    names.retain(|name| !given.contains(name));
+    (!names.is_empty()).then(|| {
+      format!(
+        "The kit {} binds {}, which the kit {} binds too, and each word of a chain reads the last \
+         one: give each a name of its own, or name it under replaces in the {MANIFEST} of {last}, \
+         which plays last",
+        one.name,
+        names.join(", "),
+        two.name
+      )
+    })
+  })
+}
+
+/// The kits of `new` that play beside the kits that a life runs and beside each other, in their
+/// order. The line that tells why each other one does not play goes in `refused`.
+fn playing(
+  new: Vec<Skill>,
+  runs: &[Skill],
+  replaces: Replaces<'_>,
+  refused: &mut Vec<String>,
+) -> Vec<Skill> {
+  let (mut runs, mut on) = (runs.to_vec(), Vec::new());
+  for one in new {
+    if let Some(why) = clash(&one, &runs, replaces) {
+      refused.push(format!("The skill {} does not play: {why}", one.name));
+      continue;
+    }
+    match runs.iter_mut().find(|two| two.name == one.name) {
+      Some(two) => two.clone_from(&one),
+      None => runs.push(one.clone()),
+    }
+    on.push(one);
+  }
+  on
 }
 
 /// The kit of a folder under a name, which goes in the first list, or the line that tells why
@@ -1044,7 +1107,10 @@ impl Offered {
         held.went(a);
         return Ok(());
       }
-      "done" if named(a.about(), "stand") => held.stood(co, a, given).await?,
+      "done" if named(a.about(), "stand") => {
+        held.recalled(co).await?;
+        if a.by() == JOURNAL { None } else { held.stood(co, given, places).await? }
+      }
       TEACH => held.taught_by(a),
       ENABLE if held.teach.is_some() => held.enabled_by(a),
       "done" if named(a.about(), "write") && a.by() != JOURNAL => {
@@ -1114,6 +1180,22 @@ impl Told {
     self.chains.retain(|one| Some(one.0.as_str()) != to);
   }
 
+  /// A life born on a checkpoint holds the teach and the enables of its root in the turns that the
+  /// checkpoint carries, which no journal says again: the ear reads them there, as a whole replay
+  /// of the record hears them, and teaches nothing again. It reads them at a stand that the journal
+  /// says again too, so a later life plays the enables of that stand as the life that said them
+  /// did.
+  async fn recalled(&mut self, co: &mut Co) -> Result<(), Fault> {
+    if !self.taught && self.teach.is_none() {
+      let (taught_root, enables) = (rooted(co, TEACH).await?, rooted(co, ENABLE).await?);
+      if let Some(was) = reborn(&taught_root, &enables, &mut self.chains) {
+        self.enabled = was;
+        self.taught = true;
+      }
+    }
+    Ok(())
+  }
+
   /// The first stand that this life answers, which sets up the root of a new record when the
   /// standing names a doctrine: the ear says the fact teach, with the count of the enables that
   /// follow it, then each enable, and it plays the setup once it heard them, as the journal of a
@@ -1122,25 +1204,10 @@ impl Told {
   async fn stood(
     &mut self,
     co: &mut Co,
-    a: &Fact,
     given: &mut Vec<Skill>,
+    places: &Places,
   ) -> Result<Option<Vec<Skill>>, Fault> {
-    let Self { refused, enabled, chains, teach, taught, .. } = self;
-    // A life born on a checkpoint holds the teach and the enables of its root in the turns that
-    // the checkpoint carries, which no journal says again: the ear reads them there, as a whole
-    // replay of the record hears them, and teaches nothing again. It reads them at a stand that the
-    // journal says again too, so a later life plays the enables of that stand as the life that
-    // said them did.
-    if !*taught && teach.is_none() {
-      let (taught_root, enables) = (rooted(co, TEACH).await?, rooted(co, ENABLE).await?);
-      if let Some(was) = reborn(&taught_root, &enables, chains) {
-        *enabled = was;
-        *taught = true;
-      }
-    }
-    if a.by() == JOURNAL {
-      return Ok(None);
-    }
+    let Self { refused, enabled, teach, taught, .. } = self;
     // An open replays the note that the record holds, and makes no new one.
     if !told(co, &refused.join("\n")).await? {
       tell(co, refused);
@@ -1150,6 +1217,7 @@ impl Told {
     // play a word that a reload of this life replaced.
     let given = mem::take(given);
     let new: Vec<Skill> = given.into_iter().filter(|one| !enabled.contains(one)).collect();
+    let new = unclashed(co, new, enabled, places).await?;
     if !*taught
       && teach.is_none()
       && let Some((actor, path)) = doctrine(co).await?
@@ -1222,7 +1290,8 @@ impl Told {
     if configs(&places.config, &project).contains(&file) {
       let (found, refused) = turned(&file, &text.content, places);
       tell(co, &refused);
-      return Ok(Some(found.into_iter().filter(|one| !self.enabled.contains(one)).collect()));
+      let new = found.into_iter().filter(|one| !self.enabled.contains(one)).collect();
+      return unclashed(co, new, &self.enabled, places).await.map(Some);
     }
     let folders = turned_on(places, &project).map(|got| got.0).unwrap_or_default().into_iter();
     let mut found = (Vec::new(), Vec::new());
@@ -1234,7 +1303,8 @@ impl Told {
       }
     }
     tell(co, &found.1);
-    Ok(Some(found.0.into_iter().filter(|one| !self.enabled.contains(one)).collect()))
+    let new = found.0.into_iter().filter(|one| !self.enabled.contains(one)).collect();
+    unclashed(co, new, &self.enabled, places).await.map(Some)
   }
 
   /// A change of `skills` in the configs through the host, which plays at once each kit that
@@ -1260,7 +1330,8 @@ impl Told {
       tell(co, &refused);
     }
     let named = |one: &Skill| name.as_ref().is_none_or(|name| *name == one.name);
-    Ok(Some(found.into_iter().filter(|one| !self.enabled.contains(one) && named(one)).collect()))
+    let new = found.into_iter().filter(|one| !self.enabled.contains(one) && named(one)).collect();
+    unclashed(co, new, &self.enabled, places).await.map(Some)
   }
 
   /// The kits that a fact turned on, played on each chain that has them. The root of a new
@@ -1323,6 +1394,24 @@ impl Told {
     }
     Ok(())
   }
+}
+
+/// The kits of `new` that play beside the kits that the life runs, as [`clash`] says. The root is
+/// told once why each other one does not play, and the life goes on with the word that it runs.
+async fn unclashed(
+  co: &mut Co,
+  new: Vec<Skill>,
+  runs: &[Skill],
+  places: &Places,
+) -> Result<Vec<Skill>, Fault> {
+  let Some(project) = skills::project(co, places.home.as_deref()).await? else { return Ok(new) };
+  let mut refused = Vec::new();
+  let replaces = |name: &str| skills::replaces(name, &project, places);
+  let new = playing(new, runs, &replaces, &mut refused);
+  if !told(co, &refused.join("\n")).await? {
+    tell(co, &refused);
+  }
+  Ok(new)
 }
 
 /// Tells the root why each skill of these lines does not play, in one note, when there is one.

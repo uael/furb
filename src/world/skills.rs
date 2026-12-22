@@ -19,9 +19,9 @@ use crate::{
   engine::ROOT,
   fact::Fact,
   skill::{
-    ENABLE, MANIFEST, Manifest, Place, Places, SERVED as SCHEME, SKILL, Skill, carried, declared,
-    enabled, frontmatter, imports_furb, kit_in, load, manifested, manifests, rooted, served,
-    turned_on, word,
+    ENABLE, MANIFEST, Manifest, Place, Places, SERVED as SCHEME, SKILL, Skill, carried, clash,
+    declared, enabled, frontmatter, imports_furb, kit_in, load, manifested, manifests, rooted,
+    served, turned_on, word,
   },
   value::{Fault, Text, entry},
   world::{
@@ -152,6 +152,12 @@ impl Seen {
     self.runs.iter().any(|two| two.name == one.name && (!two.root || self.chain == ROOT))
   }
 
+  /// Refuses a kit that [`clash`] keeps from playing beside these kits.
+  fn clears(&self, one: &Skill, runs: &[Skill]) -> Result<(), Fault> {
+    let why = clash(one, runs, &|name| replaced(&self.found, name));
+    why.map_or(Ok(()), |why| Err(Fault::refused(why)))
+  }
+
   /// The skill of a name, or the refusal that names it.
   fn named(&self, name: &str) -> Result<&Found, Fault> {
     let found = self.found.iter().find(|one| one.name == name);
@@ -226,6 +232,18 @@ pub(crate) fn shown(project: &Path, places: &Places) -> BTreeMap<String, String>
     Some((one.name, path))
   };
   found(project, project, places).into_iter().filter_map(path).collect()
+}
+
+/// The names that the manifest of the kit of a name replaces, as a life finds that kit in its
+/// project.
+pub(crate) fn replaces(name: &str, project: &Path, places: &Places) -> Vec<String> {
+  replaced(&found(project, project, places), name)
+}
+
+/// The names that the manifest of the kit of a name replaces, among the skills found.
+fn replaced(found: &[Found], name: &str) -> Vec<String> {
+  let kit = found.iter().find(|one| one.name == name).and_then(Found::manifest);
+  kit.map(|kit| kit.replaces.clone()).unwrap_or_default()
 }
 
 /// The skills of a life as its root finds them, in the order of their names: those that a chain
@@ -345,9 +363,13 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
   if name.is_empty() {
     let defaults: Vec<&Found> =
       seen.found.iter().filter(|one| one.default() && one.coded()).collect();
+    let mut runs = seen.runs.clone();
     for one in &defaults {
-      if !seen.runs.iter().any(|two| two.name == one.name) {
-        say(co, one.loaded()?.played(&one.program(&seen.places)));
+      if !runs.iter().any(|two| two.name == one.name) {
+        let loaded = one.loaded()?;
+        seen.clears(&loaded, &runs)?;
+        say(co, loaded.played(&one.program(&seen.places)));
+        runs.push(loaded);
       }
     }
     let lines = defaults.iter().map(|one| one.line(true)).collect::<Vec<_>>().join("\n");
@@ -360,6 +382,7 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
   }
   let loaded = one.loaded()?;
   if !seen.runs.iter().any(|two| two.name == name && two.word == loaded.word) {
+    seen.clears(&loaded, &seen.runs)?;
     say(co, loaded.played(&one.program(&seen.places)));
   }
   let shown = match one.manifest().and_then(|kit| kit.interface.as_deref()) {
@@ -377,14 +400,16 @@ fn loaded(co: &mut Co, seen: &Seen, name: &str) -> Result<Text, Fault> {
 /// folder of the skill in `.furb/skills` of the project, after a copy of its folder there when
 /// it stands elsewhere, with the imports of furb that the top of its file holds. The fact enable
 /// with the new word reloads the skill when the life runs it. A word that the skill refuses, as one
-/// that binds a name of the engine at its top, changes no file, and no copy of the folder stands.
+/// that binds a name of the engine at its top or that [`clash`] refuses, changes no file, and no
+/// copy of the folder stands.
 fn written(co: &mut Co, seen: &Seen, name: &str, content: &str) -> Result<Text, Fault> {
   let one = seen.named(name)?;
   let Some((kit, file)) = one.manifest().and_then(|kit| Some((kit, kit.word.as_deref()?))) else {
     return Err(Fault::refused(format!("The skill {name} has no code to write.")));
   };
   let given = content.trim_matches('\n');
-  manifested(kit, |_| Ok(given)).map_err(Fault::refused)?;
+  let made = manifested(kit, |_| Ok(given)).map_err(Fault::refused)?;
+  seen.clears(&made, &seen.runs)?;
   let target = seen.project.join(".furb").join("skills").join(name);
   let stays = matches!(&one.place, Place::Folder(folder) if *folder == target);
   if !stays {

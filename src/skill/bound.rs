@@ -1,5 +1,6 @@
-//! Each name of the engine that the word of a skill binds at its top, which a skill that loads
-//! refuses, since each word of a chain reads the names of the engine in the module of the chain.
+//! Each name of the engine, or of another kit, that the word of a skill binds at its top, which a
+//! skill that loads refuses, since the words of a chain read the names of the engine and of each
+//! kit in one module.
 
 use ruff_python_ast::{
   ExceptHandler, Expr, Pattern, Stmt,
@@ -22,10 +23,28 @@ pub(super) fn engine_bound(word: &str, engine: &str) -> Vec<String> {
   let names: Vec<&str> =
     held.syntax().body.iter().flat_map(binds).filter(|name| !OWN.contains(name)).collect();
   let imports = imported(engine);
+  once(&word.syntax().body, |name, import| {
+    names.contains(&name) && !(import && imports.iter().any(|one| one == name))
+  })
+}
+
+/// Each name that the words of two kits both bind or delete at their top, once and in the order of
+/// the first word. A name that both import under that name is none, since each word reads what it
+/// imported.
+pub(super) fn both_bound(word: &str, other: &str) -> Vec<String> {
+  let (Ok(word), Ok(other)) = (parse_module(word), parse_module(other)) else { return vec![] };
+  let held = bindings(&other.syntax().body);
+  once(&word.syntax().body, |name, import| {
+    held.iter().any(|(_, two, imports)| *two == name && !(import && *imports))
+  })
+}
+
+/// Each name that a statement at the top of a body binds or deletes and that `picks` takes, given
+/// whether an import with no alias binds it, once and in the order of the body.
+fn once(body: &[Stmt], picks: impl Fn(&str, bool) -> bool) -> Vec<String> {
   let mut found: Vec<String> = vec![];
-  for (_, name, import) in bindings(&word.syntax().body) {
-    let rebinds = names.contains(&name) && !(import && imports.iter().any(|one| one == name));
-    if rebinds && !found.iter().any(|one| one == name) {
+  for (_, name, import) in bindings(body) {
+    if picks(name, import) && !found.iter().any(|one| one == name) {
       found.push(name.to_owned());
     }
   }

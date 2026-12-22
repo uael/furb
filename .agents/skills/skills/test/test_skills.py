@@ -203,7 +203,7 @@ async def test_a_write_of_a_skill_that_the_life_runs_reloads_it(tmp_path: Path) 
 
 
 async def test_a_refused_write_of_a_skill_changes_no_file_and_a_good_one_replaces_it(tmp_path: Path) -> None:
-  """A write of skills:// and the name of a skill whose word binds a name of the engine at its top is refused with that finding and changes no file, and no copy of the folder of the skill stands."""
+  """A write of skills:// and the name of a skill whose word binds at its top a name of the engine, or a name that another skill that the life runs binds and that the manifest of the one that plays last does not give under replaces, is refused with that finding and changes no file, and no copy of the folder of the skill stands."""
   head = 'name = "{0}"\ndescription = "A note."\nword = "{0}.py"'
   original = "from furb.engine import read\n\n\ndef note():\n  return read('n')\n"
   folder = kitted(tmp_path / "config" / "skills", "note", head.format("note")).parent
@@ -215,6 +215,8 @@ async def test_a_refused_write_of_a_skill_changes_no_file_and_a_good_one_replace
   for name in ("note", "mine"):
     with pytest.raises(Refused, match=refused):
       await engine.rung(f'close(write(Text("skills://{name}", "def filled():\\n  return 2")))', on=root)
+    with pytest.raises(Refused, match=rf"The kit {name} binds listed, which the kit skills binds too"):
+      await engine.rung(f'close(write(Text("skills://{name}", "def listed():\\n  return 2")))', on=root)
   assert not (tmp_path / "work" / ".furb" / "skills" / "note").exists()
   assert (folder / "note.py").read_text(encoding="utf-8") == original
   assert (mine / "mine.py").read_text(encoding="utf-8") == original

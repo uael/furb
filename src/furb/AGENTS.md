@@ -127,7 +127,8 @@ query and view. This section holds only the names that stand outside the contrac
 - An ear that makes acts makes each one while it hears the fact that causes it, from what it heard alone and never
   from the disk, so a later life makes it again at the same place; what the disk holds reaches a chain through a
   question that the World answers and that the journal answers again.
-- The word of a kit only defines, holds no comment, and binds no name of the engine, and it holds no sentence but
+- The word of a kit only defines, holds no comment, and binds no name of the engine and none of another kit but those
+  that its manifest gives under `replaces`, since the words of all kits run in one module, and it holds no sentence but
   one doctrine of its own, a quote that holds no law, as furb holds its own in DOCTRINE.md; its contract holds its laws.
 
 ## The engine

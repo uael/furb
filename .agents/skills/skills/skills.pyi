@@ -12,7 +12,7 @@ def skills(on: str = "") -> Text:
   The World answers skills:// with a name, a slash and a file with that file of the folder of the skill, and refuses a file that leaves the folder.
   The World answers settings:// and the name of a skill with the JSON object of its keys, each with the value that a config gives, else with the default of the file of keys that its manifest names under config, so its word reads them; settings:// alone gives each key of the configs, and a name that no config gives and no schema names is refused.
   A write of skills:// and the name of a skill with code writes the word in its folder in .furb/skills of the project, after a copy of its folder there when it stands elsewhere, and keeps the imports of furb at the top of its file.
-  A write of skills:// and the name of a skill whose word binds a name of the engine at its top is refused with that finding and changes no file, and no copy of the folder of the skill stands.
+  A write of skills:// and the name of a skill whose word binds at its top a name of the engine, or a name that another skill that the life runs binds and that the manifest of the one that plays last does not give under replaces, is refused with that finding and changes no file, and no copy of the folder of the skill stands.
   When the life runs the skill that a write of skills:// writes, the World enables it again with the new word, and each chain plays the definitions that changed.
   """
 
@@ -24,7 +24,7 @@ def skill(name: str = "", show: Show = HEAD, on: str = "") -> Act[Text]:
   The first time that the life plays a word of a skill with code, the World says the fact enable with its name, its word, its life word and the digest of its word, so the skill plays as a kit that a config turns on.
   skill with no name plays each skill with code whose manifest says default true and that the life does not run, and the World answers it with the line of each in the list of the skills.
   A skill of a name that no skill has raises Refused where it is awaited.
-  A skill with code whose word binds a name of the engine at its top raises Refused where it is awaited, and the life enables no word of it.
+  A skill with code whose word binds at its top a name of the engine, or a name that another skill that the life runs binds and that the manifest of the one that plays last does not give under replaces, raises Refused where it is awaited, and the life enables no word of it.
   """
 
 async def listed(on: str = "") -> None:

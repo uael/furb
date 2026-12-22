@@ -96,6 +96,10 @@ window = "window.py"
 models = "models.json"
 ```
 
+The words of all kits run in one module, so a word binds no name that another kit binds: a load refuses it with both
+kits. A kit that takes the place of such a name, as a default of `compaction`, gives it in its manifest, as
+`replaces = ["SHARE"]`.
+
 The life word starts the work of the kit on each chain. The word runs in the sandbox of the engine, which reaches the
 disk, the network and each tool only through acts. What it cannot do there, as a call of a server or of a library, is
 the World part: a process in any language that the life starts at the first act of a kind that `acts` names, and

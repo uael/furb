@@ -68,7 +68,7 @@ reads it.
   for it or the default of its `config`, and `read("settings://")` each key of the configs, as
   [the schema](config.md#the-schema) says. A write of
   `skills://<name>` writes the word in `.furb/skills/<name>` of the project, after a copy of the folder there
-  when it stands elsewhere, and reloads the skill when the life runs it. A word that binds a name of the engine at its top is refused, and the write changes no file. Its life word, `await listed()`, reads
+  when it stands elsewhere, and reloads the skill when the life runs it. A word that binds at its top a name of the engine, or a name of another kit that the life runs and that no `replaces` gives, is refused, and the write changes no file. Its life word, `await listed()`, reads
   `skills://`
   in the setup of the root, which every new chain holds.
 - **`compaction`** jumps a chain to a chain with the work that it still needs, and the work goes on there, while the
@@ -88,7 +88,8 @@ reads it.
   its reads and its findings. The compaction of `fitted()` comes only as the last resort, when one reply grows past the
   window before the compaction. Each compaction costs one turn more on the chain, to the model that wrote its last
   reply, which reads the chain from its cache.
-  A project changes `SHARE`, `AGAIN`, `IDLE`, `IDLE_TOKENS`, `FILTERS` or `BRIEF` in a kit of its own.
+  A project changes `SHARE`, `AGAIN`, `IDLE`, `IDLE_TOKENS`, `FILTERS` or `BRIEF` in a kit of its own,
+  whose manifest gives each under `replaces`.
 - **`naming`** gives the session a name from the first message of the operator. Its life word, `name_session()`, plays
   on the root alone. At the first prompt that the operator makes in the life, even one made before the word plays, it asks the actor that its `automatic()`
   gives for a name of a few words, on a chain of its own labelled `naming`. With no such actor, or with no
@@ -199,6 +200,7 @@ life = "notes()"
 interface = "notes.pyi"
 default = false
 plays = "every"
+replaces = ["SHARE"]
 process = "notes.ts"
 acts = ["notes_add"]
 config = "config.json"
@@ -212,7 +214,8 @@ window = "window.py"
   description of its `SKILL.md`.
 - `word` is the file of the word, relative to the folder. It is a Python module that imports what it uses from
   `furb.engine`, so an editor, ruff and ty read it. The word that a chain runs is that file less its imports of furb.
-  It only defines: it holds no comment and binds no name of the engine. It can hold one quote of guidance for the
+  It only defines: it holds no comment, and binds no name of the engine and none of another kit but those that it
+  `replaces`. It can hold one quote of guidance for the
   model, which holds no law.
 - `interface` is the file of the interface of the kit, its contract. It can be absent.
 - `default` is `true` for a kit that plays by default, as `catchup`, `memory`, `skills`, `compaction`
@@ -228,6 +231,10 @@ window = "window.py"
   kit of the root, and a new chain with no source has none. Give `"root"` to a kit whose names only the
   work of the root needs, as a loop that conducts workers: each other chain then reads none of its words, and a model
   there is free to bind each name that it defines.
+- `replaces` names each name of another kit that the word binds again to take its place, as `["SHARE"]` for a default of
+  `compaction`. The words of all kits of a chain run in one module, so of two kits that bind one name, each reads the
+  value of the one that plays last. When that one does not give the name here, the kit that loads or changes last does
+  not play, and the refusal names the name and both kits. It can be absent.
 - `process` is the file of the process of the kit, its World part, relative to the folder: a module of
   Python, a module of TypeScript or of JavaScript, which bun runs, or any other program. A module of Python whose
   header names what it needs, as [PEP 723](https://peps.python.org/pep-0723/) says, runs on `uv run --script`, which
