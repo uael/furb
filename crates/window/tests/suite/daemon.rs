@@ -111,9 +111,15 @@ impl Daemon {
 
   /// The daemon of the test ended with the app whose runtime served it, and a new one on the
   /// records that the first one held, on the runtime of another app, in the same folder, where a
-  /// window that lost the first one dials it again. The end of the first one took its socket.
+  /// window that lost the first one dials it again. The runtime of the first one ends behind the
+  /// drop of its app, and can close the peers before the listener, so this waits until the
+  /// listener took its socket with it: a listen before that finds a daemon that still answers.
   #[cfg(unix)]
   pub(crate) fn back(&mut self, app: &TestApp) {
+    let (socket, until) = (self.host.join("host.sock"), Instant::now() + PATIENCE);
+    while socket.exists() && Instant::now() < until {
+      thread::sleep(Duration::from_millis(5));
+    }
     self.runtime = app.runtime();
     let listener =
       self.runtime.block_on(self.local.listen()).expect("the daemon before took its socket");
