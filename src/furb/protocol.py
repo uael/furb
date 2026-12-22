@@ -953,9 +953,9 @@ class Node6(TypedDict):
 
 class Node7(TypedDict):
   """
-  A node that takes the hold of the space bar while its view shows, in the place of the speech
-  of the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a
-  space, and a click on the label presses the node.
+  A node that takes the hold of the space bar while its view shows, with the [`Gesture`] of each
+  turn of the hold. A tap of the bar still types a space, and a click on the label presses the
+  node.
   """
 
   id: str
@@ -1984,6 +1984,17 @@ class Context(TypedDict):
   compacting: NotRequired[bool]
 
 
+class Used(TypedDict):
+  """
+  What an account used of one window of its plan: the name of the window, as `five_hour`, the
+  hundredths used, and the second of the epoch when the window resets.
+  """
+
+  window: str
+  percent: int
+  resets: NotRequired[int | None]
+
+
 class ProtocolError1(TypedDict):
   """
   The hello names another protocol, and the daemon closes the peer.
@@ -2331,17 +2342,6 @@ class Open(TypedDict):
   act: str
   kind: str
   chain: str
-
-
-class Used(TypedDict):
-  """
-  What an account used of one window of its plan: the name of the window, as `five_hour`, the
-  hundredths used, and the second of the epoch when the window resets.
-  """
-
-  window: str
-  percent: int
-  resets: NotRequired[int | None]
 
 
 class Request1(Hello):
@@ -2854,6 +2854,18 @@ class Anchor(TypedDict):
   at: Where
 
 
+class Account(TypedDict):
+  """
+  An account of the claude command line, as its machine last heard of it: its name, what it used
+  of each window of its plan that has not reset, none while claude told nothing of it, and the
+  second of the epoch until which it serves no turn, since it reached a limit.
+  """
+
+  name: str
+  windows: list[Used]
+  until: NotRequired[int | None]
+
+
 class Data4(TypedDict):
   chain: str
   waiting: list[FollowUp]
@@ -2867,18 +2879,6 @@ class Event5(TypedDict):
 
   event: Literal["queued"]
   data: Data4
-
-
-class Account(TypedDict):
-  """
-  An account of the claude command line, as its machine last heard of it: its name, what it used
-  of each window of its plan that has not reset, none while claude told nothing of it, and the
-  second of the epoch until which it serves no turn, since it reached a limit.
-  """
-
-  name: str
-  windows: list[Used]
-  until: NotRequired[int | None]
 
 
 class Request41(TypedDict):

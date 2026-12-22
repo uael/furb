@@ -1,6 +1,6 @@
-//! The voice of the operator in the input, on a program of the speech that says a script: a held
-//! space bar writes what he says at the caret as he says it, and its release gives the final text.
-//! The program is a script of the shell, so the suite runs on unix alone.
+//! The voice of the operator in the input, on the window part of a kit that says a script: a held
+//! space bar writes what the part says at the caret, and its release gives the final text. The
+//! part is a script of the shell, so the suite runs on unix alone.
 #![expect(clippy::unreachable, reason = "a panic is how a test fails")]
 #![cfg(test)]
 #![cfg(unix)]
@@ -25,48 +25,18 @@ use crate::{
   thread::clicked,
 };
 
-/// What the program of a test says: that it is ready, then for each record a level of the
-/// microphone and two guesses of the text as he speaks, and the final text once the record stops.
-const SAYS: &str = r#"#!/bin/sh
-echo '{"ready":true}'
-while read -r line; do
-  case $line in
-    start) echo '{"level":40}'; echo '{"text":"read the"}'; echo '{"text":"read the engine"}' ;;
-    stop) echo '{"text":"read the engine.","final":true}' ;;
-  esac
-done
-"#;
+/// What the part of a test says at a hold: a level of the microphone, then a text as he speaks.
+const HOLD: &str = r#"say '{"effect":"level","level":40}'; say '{"effect":"spoken","text":"open the","done":false}'"#;
 
-/// A program that gives the final text of a stopped record late, after the next record starts.
-const LATE: &str = r#"#!/bin/sh
-echo '{"ready":true}'
-late=
-while read -r line; do
-  case $line in
-    start)
-      if test -n "$late"; then echo '{"text":"dropped words.","final":true}'; late=; fi
-      echo '{"text":"read the"}'; echo '{"text":"read the engine"}' ;;
-    stop) late=1 ;;
-  esac
-done
-"#;
+/// What the part of a test says at a release: the final text of the hold.
+const RELEASE: &str = r#"say '{"effect":"spoken","text":"open the kit.","done":true}'"#;
 
-/// A window on a program of the speech that says the script, once its models came.
-fn listened() -> (TestApp, Daemon) {
-  listened_to(SAYS)
-}
-
-/// A window on a program of the speech that says a script, once its models came.
-fn listened_to(says: &str) -> (TestApp, Daemon) {
+/// A window on a kit of this machine whose part is a script that binds the bar.
+fn listened(part: &str) -> (TestApp, Daemon) {
   let app = app();
   let mut daemon = Daemon::bound(&app);
-  daemon.project("furb");
-  daemon.served();
-  let listen = daemon.file("listen");
-  yard::program(&listen, says);
-  let options = Options { listen: Some(listen), ..options(&daemon.file("cards.json")) };
-  open(&app, vec![daemon.machine("mac")], options);
-  shows(&app, "opus  high");
+  parted(&app, &mut daemon, part);
+  shows(&app, "Dictate");
   (app, daemon)
 }
 
@@ -84,8 +54,7 @@ fn hold(app: &TestApp) {
 fn a_held_space_previews_above_existing_text_and_writes_the_final_text_at_the_caret() {
   // The newest words must stay visible even when the guess takes more than one row.
   let guess = format!("{}read the engine", "文 ".repeat(120));
-  let says = SAYS.replace(r#""read the engine""#, &format!(r#""{guess}""#));
-  let (app, _daemon) = listened_to(&says);
+  let (app, _daemon) = listened(&PART.replace("open the\"", &format!("{guess}\"")));
   app.paste("please");
   // A guess stays above a nonempty input. Only the final text goes into the input.
   hold(&app);
@@ -100,23 +69,27 @@ fn a_held_space_previews_above_existing_text_and_writes_the_final_text_at_the_ca
   app.advance(Duration::from_millis(30));
   app.type_text(" ");
   app.advance(Duration::from_millis(400));
-  typed(&app, "please read the engine.");
+  typed(&app, "please open the kit.");
   assert!(!app.text().contains("● Listening"), "{}", app.text());
   // A tap of the bar types a space.
   app.advance(Duration::from_millis(400));
   app.type_text(" ok");
-  typed(&app, "please read the engine. ok");
+  typed(&app, "please open the kit. ok");
 }
 
 #[test]
-fn a_speech_that_ends_before_a_hold_says_nothing_and_the_hold_says_why() {
-  // The window starts the program with its first frame, before he asks for his voice, as on a
-  // machine whose speech cannot run.
-  let (app, _daemon) = listened_to("#!/bin/sh\nexit 0\n");
-  app.advance(Duration::from_millis(400));
-  assert!(!app.text().contains("The speech ended."), "{}", app.text());
+fn a_held_bar_types_its_spaces_when_no_view_binds_it() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  daemon.served();
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  shows(&app, "No thread yet in this project.");
+  app.type_text("a");
   hold(&app);
-  shows(&app, "The speech ended.");
+  app.advance(Duration::from_millis(400));
+  app.type_text("b");
+  typed(&app, "a   b");
+  assert!(!app.text().contains("speech"), "{}", app.text());
 }
 
 /// A space as a terminal tells it with the keys of Kitty that tell each kind of event.
@@ -126,39 +99,43 @@ fn space(app: &TestApp, kind: KeyEventKind) {
 }
 
 #[test]
-fn a_speech_that_gives_no_final_text_ends_its_record_and_a_tap_types_a_space_again() {
-  // The program says its guesses and never answers the stop.
-  let mute = "#!/bin/sh\necho '{\"ready\":true}'\nwhile read -r line; do\n  case $line in\n    start) echo '{\"text\":\"read the\"}' ;;\n  esac\ndone\n";
-  let (app, _daemon) = listened_to(mute);
+fn a_view_that_gives_no_final_text_ends_its_record_and_the_next_hold_writes_its_own() {
+  // The part says its text and answers the first release with nothing.
+  let mute = format!("if test -n \"$once\"; then {RELEASE}; fi; once=1");
+  let (app, _daemon) = listened(&PART.replace(RELEASE, &mute));
   app.paste("please");
   hold(&app);
-  shows(&app, "read the");
+  shows(&app, "open the");
   typed(&app, "please");
   // He let go: the record ends by itself with the text so far, and a space types again.
   app.advance(Duration::from_millis(400));
-  app.advance(Duration::from_secs(4));
+  app.advance(Duration::from_secs(61));
   shows(&app, "The speech gave no final text");
-  typed(&app, "please read the");
+  typed(&app, "please open the");
   assert!(!app.text().contains("● Listening"), "{}", app.text());
   app.type_text(" ok");
-  typed(&app, "please read the ok");
+  typed(&app, "please open the ok");
+  // The wait for the text of the first hold is over, so the text of the next one is its own.
+  hold(&app);
+  shows(&app, "● Listening");
+  app.advance(Duration::from_millis(400));
+  typed(&app, "please open the ok open the kit.");
 }
 
 #[test]
 fn a_key_that_is_no_space_ends_a_record_with_its_text_so_far() {
-  let mute = "#!/bin/sh\necho '{\"ready\":true}'\nwhile read -r line; do\n  case $line in\n    start) echo '{\"text\":\"read the\"}' ;;\n  esac\ndone\n";
-  let (app, _daemon) = listened_to(mute);
+  let (app, _daemon) = listened(&PART.replace(RELEASE, ":"));
   hold(&app);
-  typed(&app, "read the");
+  typed(&app, "open the");
   shows(&app, "● Listening");
   app.type_text("x");
-  typed(&app, "read thex");
+  typed(&app, "open thex");
   assert!(!app.text().contains("● Listening"), "{}", app.text());
 }
 
 #[test]
 fn escape_drops_the_record_and_the_same_hold_cannot_start_another() {
-  let (app, _daemon) = listened();
+  let (app, _daemon) = listened(PART);
   app.paste("keep this");
   space(&app, KeyEventKind::Press);
   app.advance(Duration::from_millis(250));
@@ -182,33 +159,33 @@ fn escape_drops_the_record_and_the_same_hold_cannot_start_another() {
 
 #[test]
 fn a_final_text_that_comes_after_the_next_hold_ends_no_record_but_its_own() {
-  // The program gives the final text of the record that Escape dropped only after the next start.
-  let (app, _daemon) = listened_to(LATE);
-  space(&app, KeyEventKind::Press);
-  app.advance(Duration::from_millis(250));
-  space(&app, KeyEventKind::Repeat);
-  app.advance(Duration::from_millis(30));
-  space(&app, KeyEventKind::Repeat);
-  shows(&app, "● Listening");
-  escape(&app);
-  space(&app, KeyEventKind::Release);
+  // The part gives the final text of the first hold, which he left with Escape after its release,
+  // only once the next hold starts.
+  let dropped = r#"say '{"effect":"spoken","text":"dropped words.","done":true}'"#;
+  let late = format!("if test -n \"$late\"; then {dropped}; fi; {HOLD}");
+  let (app, _daemon) = listened(&PART.replace(HOLD, &late).replace(RELEASE, "late=1"));
   hold(&app);
-  typed(&app, "read the engine");
+  typed(&app, "open the");
+  app.advance(Duration::from_millis(400));
+  escape(&app);
+  shows(&app, "Ask for a change, a review or an answer");
+  hold(&app);
+  typed(&app, "open the");
   shows(&app, "● Listening");
 }
 
 #[test]
 fn a_bar_held_through_a_reload_records_from_its_repeats_in_the_new_window() {
   // The new window hears no press: the terminal goes on with the repeats of the bar.
-  let (app, _daemon) = listened();
+  let (app, _daemon) = listened(PART);
   space(&app, KeyEventKind::Repeat);
   app.advance(Duration::from_millis(30));
   space(&app, KeyEventKind::Repeat);
-  typed(&app, "read the engine");
+  typed(&app, "open the");
   shows(&app, "● Listening");
   app.advance(Duration::from_millis(400));
   space(&app, KeyEventKind::Release);
-  typed(&app, "read the engine.");
+  typed(&app, "open the kit.");
 }
 
 /// Escape, pressed while the bar is held.
@@ -222,19 +199,16 @@ fn escape(app: &TestApp) {
   });
 }
 
-/// A window on a program of the speech that says the script, with a life whose skill shows a view
-/// of one hold node, `bar`: the daemon, the skill and the viewer of its view.
+/// A window with a life whose skill shows a view of one hold node, `bar`: the daemon, the skill and
+/// the viewer of its view.
 fn held_by_a_view(app: &TestApp) -> (Daemon, Peer, String) {
   let mut daemon = Daemon::bound(app);
   daemon.served();
   let folder = daemon.file("furb-try");
   fs::create_dir_all(&folder).unwrap();
   let sessions = folder.join(".furb").join("sessions");
-  let listen = daemon.file("listen");
-  yard::program(&listen, SAYS);
   let home = folder.parent().map(PathBuf::from);
-  let options =
-    Options { folder, home, listen: Some(listen), ..options(&daemon.file("cards.json")) };
+  let options = Options { folder, home, ..options(&daemon.file("cards.json")) };
   open(app, vec![daemon.machine("mac")], options);
   shows(app, "No thread yet in this project.");
   sent(app, &format!("keep my list {ANSWERS}"));
@@ -275,7 +249,7 @@ fn a_view_that_binds_the_bar_takes_its_hold_and_writes_its_text_at_the_caret() {
   };
   let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
   app.paste("please");
-  // The view that binds the bar takes its hold, and the program of the window hears nothing.
+  // The view that binds the bar takes its hold.
   hold(&app);
   shows(&app, "● Listening ");
   assert_eq!(skill.heard(&app, event), gesture(Gesture::Hold));
@@ -295,7 +269,6 @@ fn a_view_that_binds_the_bar_takes_its_hold_and_writes_its_text_at_the_caret() {
   escape(&app);
   assert_eq!(skill.heard(&app, event), gesture(Gesture::Cancel));
   typed(&app, "please open the kit.");
-  assert!(!app.text().contains("read the"), "{}", app.text());
 }
 
 /// The bar held down as a terminal that tells each kind of event tells it, up to the repeat that
@@ -406,7 +379,7 @@ while read -r line; do
       viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
       n=$((n+1))
       echo "{\"id\":$n,\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"footer\"},\"version\":1,\"tree\":{\"id\":\"bar\",\"node\":\"hold\",\"label\":\"Dictate\",\"inert\":false}}" ;;
-    *'"kind":"hold"'*) say '{"effect":"spoken","text":"open the","done":false}' ;;
+    *'"kind":"hold"'*) say '{"effect":"level","level":40}'; say '{"effect":"spoken","text":"open the","done":false}' ;;
     *'"kind":"release"'*) say '{"effect":"spoken","text":"open the kit.","done":true}' ;;
     *'"kind":"cancel"'*) say '{"effect":"notice","text":"The hold was cancelled."}' ;;
     *'"kind":"press"'*) say '{"effect":"open","url":"settings://dictation"}' ;;
@@ -455,7 +428,7 @@ fn the_window_part_of_a_kit_of_this_machine_takes_the_hold_of_the_bar_and_writes
 }
 
 #[test]
-fn the_final_text_of_a_window_part_that_comes_after_the_wait_of_the_speech_writes_at_the_caret() {
+fn the_final_text_of_a_window_part_that_comes_seconds_after_the_release_writes_at_the_caret() {
   let app = app();
   let mut daemon = Daemon::bound(&app);
   // The part says its final text a second after the release, as a part that asks a model over the
@@ -466,7 +439,7 @@ fn the_final_text_of_a_window_part_that_comes_after_the_wait_of_the_speech_write
   app.paste("please");
   hold(&app);
   shows(&app, "open the");
-  // The bar is let go, and the window waits past the three seconds of the program of the speech.
+  // The bar is let go, and the window still waits for the text seconds later.
   app.advance(Duration::from_millis(400));
   app.advance(Duration::from_secs(4));
   typed(&app, "please open the kit.");
@@ -736,10 +709,7 @@ fn a_text_that_a_key_left_out_says_so_and_a_command_of_its_part_writes_it_again(
 fn a_window_part_that_ends_during_a_hold_ends_its_record_and_says_why() {
   let app = app();
   let mut daemon = Daemon::bound(&app);
-  let dies = PART.replace(
-    r#"*'"kind":"hold"'*) say '{"effect":"spoken","text":"open the","done":false}'"#,
-    r#"*'"kind":"hold"'*) echo "no microphone" >&2; exit 3"#,
-  );
+  let dies = PART.replace(HOLD, r#"echo "no microphone" >&2; exit 3"#);
   parted(&app, &mut daemon, &dies);
   shows(&app, "Dictate");
   hold(&app);

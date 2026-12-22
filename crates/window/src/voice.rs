@@ -1,26 +1,13 @@
-//! The voice of the operator in the input. While he holds the space bar, the program of the
-//! speech, Whisper on this Mac, writes what he says into the input as he says it, in the language
-//! that he speaks, and the record ends when he lets the bar go. A terminal tells a held key only
-//! by its repeats, so a space that comes as soon after the one before as a repeat comes starts the
-//! record, and the spaces of the hold leave the input: one tap of the bar stays a space. The
-//! program starts with the window and readies the speech with no microphone, so a record only
-//! opens the microphone, and a tap never opens it.
+//! The voice of the operator in the input. While he holds the space bar, the view of a kit that
+//! binds the bar hears the hold and says what he speaks, which the window writes above the input,
+//! then at the caret once he lets the bar go. A terminal tells a held key only by its repeats, so a
+//! space that comes as soon after the one before as a repeat comes starts the record, and the
+//! spaces of the hold leave the input: one tap of the bar stays a space. With no view that binds
+//! the bar, each space types.
 
-use std::{
-  fs, io,
-  path::{Path, PathBuf},
-  process::{self, Stdio},
-  time::{Duration, Instant},
-};
+use std::time::{Duration, Instant};
 
-use crate::part;
 use furb_client::Form;
-use serde::Deserialize;
-use tokio::{
-  process::{Child, ChildStdout, Command},
-  runtime::Handle,
-  sync::mpsc::UnboundedSender,
-};
 
 /// A space this soon after the space before it is a repeat of the bar that he holds, which a
 /// terminal sends far sooner than a hand types two spaces.
@@ -29,14 +16,10 @@ const REPEATS: Duration = Duration::from_millis(100);
 /// The longest pause of a terminal between the press of a key and its first repeat.
 const FIRST: Duration = Duration::from_secs(2);
 
-/// How long a record that stops waits for the final text of the program of the speech, before it
-/// ends with the text so far.
-const STOPPED: Duration = Duration::from_secs(3);
-
-/// How long a record that stops waits for the final text of a view. A view asks models over the
+/// How long a record that stops waits for the final text of its view. A view asks models over the
 /// network, as a kit of dictation asks a speech model and then a language model, and a key that
 /// he types ends the wait sooner.
-const WRITTEN: Duration = Duration::from_secs(60);
+pub(crate) const WRITTEN: Duration = Duration::from_secs(60);
 
 /// How long a record runs with no text before its row says that none came yet.
 pub(crate) const QUIET: Duration = Duration::from_secs(4);
@@ -48,13 +31,6 @@ pub(crate) const RELEASED: Duration = Duration::from_millis(200);
 /// busy machine gives the repeats late, so this pause ends only a record whose release went to
 /// another window.
 const UNTOLD: Duration = Duration::from_secs(5);
-
-/// The variable that names the program of the speech in the place of the one that the build
-/// carries.
-pub(crate) const LISTEN: &str = "FURB_LISTEN";
-
-/// The program of the speech that the build carries, `listen`, which is empty where it has none.
-const CARRIED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/listen"));
 
 /// What the window shows while it listens. A draft above the input leaves its text and
 /// its pastes intact until the final words arrive.
@@ -77,8 +53,7 @@ pub(crate) enum Step {
   Writes,
 }
 
-/// The spaces that he typed one after the other, the program of the speech while it runs, and the
-/// record while one runs.
+/// The spaces that he typed one after the other, and the record while one runs.
 #[derive(Default)]
 pub(crate) struct Voice {
   run: Option<Run>,
@@ -90,19 +65,12 @@ pub(crate) struct Voice {
   pub(crate) cancelled: bool,
   /// The record that the window let go of before its final text, while that text may still come.
   pub(crate) late: Option<Late>,
-  pub(crate) listener: Option<Listener>,
   pub(crate) record: Option<Record>,
 }
 
-/// The program of the speech, and what tells it to start and to stop a record. It ends with the
-/// window, which drops it.
-pub(crate) struct Listener {
-  _child: Child,
-  says: UnboundedSender<&'static str>,
-}
-
 /// A record that the window let go of before its final text: that text writes nothing, also after
-/// the next record starts. An ear that gives no final text holds it for [`Ear::waits`] at most.
+/// the next record starts. A view that gives no final text holds it for [`WRITTEN`] at most, and a
+/// hold that he cancelled leaves none, since its view gives it no text.
 pub(crate) struct Late {
   pub(crate) until: Instant,
   /// Whether the input holds no text of the record, which he did not drop.
@@ -110,8 +78,8 @@ pub(crate) struct Late {
 }
 
 /// A record of his voice: the text of the input around the caret where the voice writes, when it
-/// began, the last repeat of the bar, whether a text of it came, whether the window told its ear to
-/// stop, and that ear.
+/// began, the last repeat of the bar, whether a text of it came, whether the window told its ear
+/// that he let the bar go, and that ear.
 pub(crate) struct Record {
   pub(crate) before: String,
   pub(crate) after: String,
@@ -122,12 +90,11 @@ pub(crate) struct Record {
   pub(crate) ear: Ear,
 }
 
-/// What hears a record and gives its text: the program of the speech, or the hold node of a view,
-/// whose skill says the text with its effects.
+/// The hold node that hears a record, whose view says its text with its effects.
 #[derive(Clone)]
-pub(crate) enum Ear {
-  Program,
-  View { viewer: String, node: String },
+pub(crate) struct Ear {
+  pub(crate) viewer: String,
+  pub(crate) node: String,
 }
 
 /// The spaces of a run, which come one after the other: when the last came, how many the input
@@ -149,51 +116,6 @@ pub(crate) enum Space {
   Starts(Box<Run>),
   /// It is a repeat of the bar during the record.
   Holds,
-}
-
-/// A line of the program of the speech.
-#[derive(Debug, Deserialize)]
-#[serde(untagged)]
-pub(crate) enum Said {
-  Ready {
-    #[serde(rename = "ready")]
-    _ready: bool,
-  },
-  Loading {
-    loading: Stage,
-    #[serde(default)]
-    done: Option<u8>,
-  },
-  Level {
-    level: u8,
-  },
-  Text {
-    text: String,
-    #[serde(default, rename = "final")]
-    ends: bool,
-  },
-  Fault {
-    error: String,
-  },
-}
-
-/// What the program of the speech does before it is ready: it downloads its model, with the share
-/// done, or prepares it for this Mac.
-#[derive(Debug, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub(crate) enum Stage {
-  Download,
-  Prepare,
-}
-
-impl Ear {
-  /// How long a record that stops waits for the final text of this ear.
-  pub(crate) fn waits(&self) -> Duration {
-    match self {
-      Self::Program => STOPPED,
-      Self::View { .. } => WRITTEN,
-    }
-  }
 }
 
 impl Voice {
@@ -244,64 +166,4 @@ impl Voice {
   pub(crate) fn other(&mut self) {
     self.run = None;
   }
-}
-
-impl Listener {
-  /// A line told to the program: `start` or `stop`. Whether the program still hears.
-  pub(crate) fn say(&self, line: &'static str) -> bool {
-    self.says.send(line).is_ok()
-  }
-}
-
-/// The program of the speech: the one that the window names, else the one that the build carries,
-/// written once in a folder. None where the build carries none.
-pub(crate) fn program(named: Option<&Path>, folder: &Path) -> io::Result<Option<PathBuf>> {
-  if let Some(named) = named {
-    return Ok(Some(named.to_owned()));
-  }
-  if CARRIED.is_empty() {
-    return Ok(None);
-  }
-  // The program stands at one path for each build: the system keeps the model that it compiled for
-  // the Neural Engine by that path, and a new path compiled it again for minutes. A build whose
-  // bytes differ takes the place of the one before, under a name of its process and by a rename, so
-  // a program that runs keeps its file and two windows never collide.
-  let build = folder.join("speech");
-  let path = build.join("listen");
-  if fs::read(&path).ok().as_deref() != Some(CARRIED) {
-    fs::create_dir_all(&build)?;
-    let written = build.join(format!("listen.{}.part", process::id()));
-    fs::write(&written, CARRIED)?;
-    #[cfg(unix)]
-    {
-      use std::os::unix::fs::PermissionsExt;
-      fs::set_permissions(&written, fs::Permissions::from_mode(0o755))?;
-    }
-    fs::rename(&written, &path)?;
-  }
-  Ok(Some(path))
-}
-
-/// The program started on a runtime, on the folder of its models, the language that he speaks and
-/// its task, with what tells it each line, and its output.
-pub(crate) fn started(
-  program: &Path,
-  models: &Path,
-  (language, task): (&str, &str),
-  runtime: &Handle,
-) -> io::Result<(Listener, ChildStdout)> {
-  let _runtime = runtime.enter();
-  let mut child = Command::new(program)
-    .arg(models)
-    .args([language, task])
-    .stdin(Stdio::piped())
-    .stdout(Stdio::piped())
-    .stderr(Stdio::null())
-    .kill_on_drop(true)
-    .spawn()?;
-  let gone = || io::Error::other("the program of the speech gave no pipe");
-  let input = child.stdin.take().ok_or_else(gone)?;
-  let output = child.stdout.take().ok_or_else(gone)?;
-  let says = part::written(input, runtime);
-  Ok((Listener { _child: child, says }, output))
 }

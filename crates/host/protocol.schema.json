@@ -2267,7 +2267,7 @@
             "node",
             "label"
           ],
-          "description": "A node that takes the hold of the space bar while its view shows, in the place of the speech\nof the window, with the [`Gesture`] of each turn of the hold. A tap of the bar still types a\nspace, and a click on the label presses the node."
+          "description": "A node that takes the hold of the space bar while its view shows, with the [`Gesture`] of each\nturn of the hold. A tap of the bar still types a space, and a click on the label presses the\nnode."
         },
         {
           "type": "object",
@@ -6278,6 +6278,61 @@
       ],
       "description": "A view that a word draws for the operator: a prompt to him, open, whose message is a tree of\nelements in a slot of a window, as `{\"view\": 1, \"slot\": \"footer\", \"tree\": {...}}`, and whose\nanswer is what a person or a model did to one of its nodes, as\n`{\"node\": \"add\", \"value\": \"milk\"}`. So the record keeps the view and each gesture, and a\nreplay draws it again."
     },
+    "Account": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Used"
+          }
+        },
+        "until": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "default": null
+        }
+      },
+      "required": [
+        "name",
+        "windows"
+      ],
+      "description": "An account of the claude command line, as its machine last heard of it: its name, what it used\nof each window of its plan that has not reset, none while claude told nothing of it, and the\nsecond of the epoch until which it serves no turn, since it reached a limit."
+    },
+    "Used": {
+      "type": "object",
+      "properties": {
+        "window": {
+          "type": "string"
+        },
+        "percent": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "resets": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0,
+          "default": null
+        }
+      },
+      "required": [
+        "window",
+        "percent"
+      ],
+      "description": "What an account used of one window of its plan: the name of the window, as `five_hour`, the\nhundredths used, and the second of the epoch when the window resets."
+    },
     "ProtocolError": {
       "oneOf": [
         {
@@ -6982,61 +7037,6 @@
         "chain"
       ],
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
-    },
-    "Account": {
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string"
-        },
-        "windows": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/Used"
-          }
-        },
-        "until": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "default": null
-        }
-      },
-      "required": [
-        "name",
-        "windows"
-      ],
-      "description": "An account of the claude command line, as its machine last heard of it: its name, what it used\nof each window of its plan that has not reset, none while claude told nothing of it, and the\nsecond of the epoch until which it serves no turn, since it reached a limit."
-    },
-    "Used": {
-      "type": "object",
-      "properties": {
-        "window": {
-          "type": "string"
-        },
-        "percent": {
-          "type": "integer",
-          "format": "uint32",
-          "minimum": 0
-        },
-        "resets": {
-          "type": [
-            "integer",
-            "null"
-          ],
-          "format": "uint64",
-          "minimum": 0,
-          "default": null
-        }
-      },
-      "required": [
-        "window",
-        "percent"
-      ],
-      "description": "What an account used of one window of its plan: the name of the window, as `five_hour`, the\nhundredths used, and the second of the epoch when the window resets."
     }
   },
   "x-protocol": 87

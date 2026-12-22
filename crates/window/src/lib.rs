@@ -71,7 +71,6 @@ use reload::RELOADED;
 pub use reload::{Seen, Stood};
 use screen::Screen;
 pub use status::{clear, program};
-use voice::LISTEN;
 
 /// The revision of git that this build of the window was made from, as its build script read it
 /// from the checkout, or `unknown` for a build outside a checkout.
@@ -135,10 +134,6 @@ pub struct Options {
   /// Where the window finds the other machines of the tailnet, each of which joins its machines
   /// once its daemon takes a dial. None looks for none.
   pub tailnet: Option<Tailnet>,
-  /// The program that writes the voice of the operator as text while he holds the space bar, as
-  /// lines of JSON: none takes the one that the build carries, the speech of macOS. The program
-  /// reads it from `FURB_LISTEN`.
-  pub listen: Option<PathBuf>,
   /// The file where the window keeps where it stands for a terminal that resumes it after a
   /// restart, as the Program Resume Protocol says, and which it opens from when it holds a place.
   /// None keeps none.
@@ -172,7 +167,6 @@ impl Options {
     let program = env::current_exe().ok();
     let reloaded = env::var_os(RELOADED).is_some();
     let tailnet = Tailnet::here();
-    let listen = env::var_os(LISTEN).map(PathBuf::from);
     let places = Places::here();
     Ok(Self {
       folder,
@@ -187,7 +181,6 @@ impl Options {
       program,
       reloaded,
       tailnet,
-      listen,
       places,
       resume: None,
     })

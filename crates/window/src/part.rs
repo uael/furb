@@ -107,15 +107,12 @@ async fn tail(errors: ChildStderr) -> String {
 
 /// What writes each line on the stdin of a program, in order. The task ends once the holder drops
 /// the sender, and the stdin of the program closes with it, which ends the program.
-pub(crate) fn written<T: AsRef<str> + Send + 'static>(
-  input: ChildStdin,
-  runtime: &Handle,
-) -> UnboundedSender<T> {
-  let (says, mut heard) = mpsc::unbounded_channel::<T>();
+fn written(input: ChildStdin, runtime: &Handle) -> UnboundedSender<String> {
+  let (says, mut heard) = mpsc::unbounded_channel::<String>();
   drop(runtime.spawn(async move {
     let mut lines = FramedWrite::new(input, LinesCodec::new());
     while let Some(line) = heard.recv().await {
-      if lines.send(line.as_ref()).await.is_err() {
+      if lines.send(line).await.is_err() {
         break;
       }
     }

@@ -59,8 +59,8 @@ pub(crate) const TOKEN: &str = "OSC7577_TOKEN";
 const RESUMES_FOR: Duration = Duration::from_hours(30 * 24);
 
 /// The token of a terminal that resumes its programs, taken from the environment of the window, so
-/// no program that the window starts, as its daemon, the editor or the speech, reports a command in
-/// its place. The window takes it before it starts a thread. An empty token is none.
+/// no program that the window starts, as its daemon, the editor or the part of a kit, reports a
+/// command in its place. The window takes it before it starts a thread. An empty token is none.
 #[expect(
   unsafe_code,
   reason = "the standard library removes a variable of the environment only in an unsafe call"

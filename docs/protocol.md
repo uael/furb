@@ -673,8 +673,8 @@ the other kind is refused with `speaker`, and a frame of a viewer that the peer 
 
 Each node has an `id`, and its `node` names one of a closed set: `box` (a row or a column, with a gap and a border),
 `text` (runs, each in a tone), `list`, `table`, `input`, `button`, `hold` (a label, and the hold of the space bar while
-the view shows, in the place of the speech of the window; a tap still types a space), `command` (a name and what it
-does, which a slash at the start of a message offers; it draws nothing), `progress`, `code`, `diff` and `markdown`. A
-window that reads gets each tree with its `input`, `button`, `hold` and `command` nodes `inert`: it draws them and
-takes no gesture. The set and the fields of each node only grow within a major: `cargo xtask contract` reads them from
-crates/host/protocol.schema.json, and a node or a field that goes is a break.
+the view shows; a tap still types a space), `command` (a name and what it does, which a slash at the start of a message
+offers; it draws nothing), `progress`, `code`, `diff` and `markdown`. A window that reads gets each tree with its
+`input`, `button`, `hold` and `command` nodes `inert`: it draws them and takes no gesture. The set and the fields of
+each node only grow within a major: `cargo xtask contract` reads them from crates/host/protocol.schema.json, and a node
+or a field that goes is a break.

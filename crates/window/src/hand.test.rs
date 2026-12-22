@@ -13,7 +13,7 @@ use furb::{
 use furb_client::{Limited, Link, Opened, Thread, Told};
 use furb_host::protocol::{Account, Card, Used};
 use jiff::tz::TimeZone;
-use opentui::testing::TestApp;
+use opentui::{style::Span, testing::TestApp};
 
 use super::{Window, windowed};
 use crate::{Options, keys::System};
@@ -34,7 +34,6 @@ fn options() -> Options {
     program: None,
     reloaded: false,
     tailnet: None,
-    listen: None,
     places: Places { config: PathBuf::from("/furb/config"), home: None },
     resume: None,
   }
@@ -138,7 +137,7 @@ fn the_panel_of_the_accounts_says_what_each_used_and_when_it_resets() {
   });
   let rows = |window: &Window| -> Vec<String> {
     let rows = window.screen.model.limits_rows();
-    let text = |row: &Vec<opentui::style::Span<'static>>| {
+    let text = |row: &Vec<Span<'static>>| {
       row.iter().map(|one| one.content.as_ref()).collect::<String>().replace('━', "")
     };
     let words = |row: String| row.split_whitespace().collect::<Vec<_>>().join(" ");

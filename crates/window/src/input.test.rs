@@ -26,7 +26,6 @@ fn running() -> Model {
     program: None,
     reloaded: false,
     tailnet: None,
-    listen: None,
     places: Places { config: PathBuf::from("/furb/config"), home: None },
     resume: None,
   };

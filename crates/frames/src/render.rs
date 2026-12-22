@@ -111,7 +111,6 @@ pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
     program: None,
     reloaded: true,
     tailnet: None,
-    listen: Some(yard.join("no-speech")),
     places: Places { config: yard.join("config"), home: None },
     ..options
   };

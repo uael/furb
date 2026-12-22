@@ -44,10 +44,6 @@ const LOGIN: &str = "demo@github";
 /// beside it.
 const CLAUDE: &str = include_str!("../../../src/world/provider/claude/fake-claude.sh");
 
-/// The program of the speech of a walk: it is ready at once and hears nothing, so the window
-/// downloads no model of the speech and says nothing of it in a frame.
-const LISTEN: &str = "#!/bin/sh\necho '{\"ready\":true}'\nexec cat > /dev/null\n";
-
 /// The claude command line of a walk with a pace, which stands before the one of the tests, named
 /// `answers` beside it: a turn whose line holds a text of the file `pace` waits the seconds beside
 /// that text, then reaches `answers`, so the model of the walk takes the time of a real one.
@@ -232,9 +228,8 @@ impl Rig {
     if walk.far.is_some() {
       rig.far_made()?;
     }
-    for (name, program) in [("fake/browser", BROWSER), ("fake/listen", LISTEN)] {
-      write(root.join(name), program).and_then(|()| executable(&root.join(name)))?;
-    }
+    let browser = root.join("fake/browser");
+    write(browser.clone(), BROWSER).and_then(|()| executable(&browser))?;
     if walk.pace.is_empty() {
       write(rig.claude(), CLAUDE)?;
     } else {
@@ -445,7 +440,6 @@ impl Rig {
       ("FURB_CLAUDE_BIN", self.claude().display().to_string()),
       // A click on a link opens no page in front of the person at this machine.
       ("BROWSER", self.root.join("fake/browser").display().to_string()),
-      ("FURB_LISTEN", self.root.join("fake/listen").display().to_string()),
       ("FURB_OPENAI_URL", self.openai.clone()),
     ];
     environment.extend(still);

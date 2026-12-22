@@ -3,6 +3,8 @@
 
 #![cfg(test)]
 
+use std::fs;
+
 use furb_window::open;
 use opentui::testing::TestApp;
 
@@ -45,6 +47,8 @@ fn the_settings_say_each_key_and_each_value_in_words_and_no_layer_for_a_default(
   let app = app();
   let mut daemon = Daemon::bound(&app);
   let sessions = daemon.project("furb");
+  let config = r#"{"notes": {"shown": {"order": "new", "width": 80}}}"#;
+  fs::write(daemon.file("config").join("config.json"), config).unwrap();
   daemon.served();
   let mut peer = daemon.peer();
   let life = peer.opened(&sessions.join("settings.jsonl"), true);
@@ -59,12 +63,17 @@ fn the_settings_say_each_key_and_each_value_in_words_and_no_layer_for_a_default(
   assert!(frame.contains("Key  max_thinking_tokens"), "{frame}");
   assert!(!frame.contains("scratch_days"), "{frame}");
   let shown_at = |name: &str| frame.lines().find(|one| one.contains(name)).unwrap_or_default();
-  assert!(shown_at("Voice ").contains("language auto · task translate"), "{frame}");
   assert!(shown_at("Automatic ").contains(" none"), "{frame}");
   assert!(!shown_at("Max thinking tokens").contains("default"), "{frame}");
   // The key finds its row too, as he reads it in a config.
   app.type_text("scratch_d");
   shows(&app, "Key  scratch_days");
+  // An object says each of its names with its value.
+  for _ in "scratch_d".chars() {
+    app.press("backspace");
+  }
+  app.type_text("notes.sh");
+  shows(&app, "order new · width 80");
 }
 
 #[test]

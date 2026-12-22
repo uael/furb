@@ -62,9 +62,6 @@ pub(crate) fn furb_key(name: &str) -> bool {
   own().iter().any(|one| one.key.first().is_some_and(|one| one == name))
 }
 
-/// The key of the voice of the operator, which the window reads at each start of its speech.
-pub const KEY_VOICE: &str = "voice";
-
 /// The key that lets the window tell a terminal the state of its threads, which the window reads at
 /// its start.
 pub const KEY_PROGRAM_STATUS: &str = "program_status";
@@ -115,14 +112,6 @@ fn own() -> Vec<Named> {
        are lost.",
     ),
     one(KEY_CLASSES, Kind::Object, json!({}), "The class, cheap or dear, of each model it names."),
-    one(
-      KEY_VOICE,
-      Kind::Object,
-      json!({"language": "auto", "task": "translate"}),
-      "The voice of the operator in the window: the language that he speaks, auto to find it in \
-       each record or a code as fr or en, and the task, transcribe to write in that language or \
-       translate to write in English.",
-    ),
     one(
       KEY_PROGRAM_STATUS,
       Kind::Boolean,

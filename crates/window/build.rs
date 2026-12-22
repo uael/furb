@@ -60,7 +60,7 @@ enum Fault {
 
 fn main() -> ExitCode {
   revision();
-  match linked().and_then(|()| listener()) {
+  match linked() {
     Ok(()) => ExitCode::SUCCESS,
     Err(fault) => {
       eprintln!("{fault}");
@@ -118,36 +118,6 @@ fn linked() -> Result<(), Fault> {
     println!("cargo::rustc-link-lib={library}");
   }
   Ok(())
-}
-
-/// The program of the speech, the Swift package `listen` on `WhisperKit` at the versions that its
-/// `Package.resolved` pins, built into the folder of the build, which the window carries and starts
-/// with its first frame. Its first build fetches its packages. A build for another system, or with
-/// no Swift of macOS, writes an empty program, and the window then says that it has no speech.
-fn listener() -> Result<(), Fault> {
-  for one in ["listen/Package.swift", "listen/Package.resolved", "listen/Sources"] {
-    println!("cargo::rerun-if-changed={one}");
-  }
-  let folder = PathBuf::from(var("OUT_DIR")?);
-  let out = folder.join("listen");
-  let mac = var("TARGET")?.ends_with("-apple-darwin");
-  let scratch = folder.join("swift");
-  let built = mac
-    && Command::new("xcrun")
-      .args(["swift", "build", "-c", "release", "--package-path", "listen", "--scratch-path"])
-      .arg(&scratch)
-      .status()
-      .is_ok_and(|status| status.success());
-  if built {
-    let program = scratch.join("release").join("listen");
-    return fs::copy(&program, &out)
-      .map(drop)
-      .map_err(|source| Fault::File { path: program, source });
-  }
-  if mac {
-    println!("cargo::warning=the window carries no speech: listen needs the Swift of macOS");
-  }
-  fs::write(&out, b"").map_err(|source| Fault::File { path: out, source })
 }
 
 /// What a program links with the library, as the build script of `opentui-sys` says it for a
