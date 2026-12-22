@@ -27,8 +27,10 @@ Give the audit a record and its sha256, as the person who made the record gives 
 5. Renders each request of a model again, in each segment of the record, where the record holds the digest of what
    the model read: its system prompt and its messages. It names the first request that renders otherwise. So a changed
    thought of an answer, which no word shows, does not agree. It also tells each request that does not start with
-   the request before it on its chain: the model read again what its cache held. A record of a build before
-   the digest holds none, and the audit then checks no request.
+   the request before it on its chain: the model read again what its cache held. A request that agrees with
+   another engine of the record as its system prompt is such a request, since an earlier build could change the engine
+   that a chain reads when it opened a life again. A record of a build before the digest holds none, and the
+   audit then checks no request.
 
 A build that renders a turn otherwise than the build that made the record fails step 5 too, since the next request of
 each chain of that record then loses the cache of its model.

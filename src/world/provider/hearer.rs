@@ -118,6 +118,9 @@ impl Hearer {
       asks,
       requests,
     } = provider;
+    if let Some(requests) = &requests {
+      requests.engine(&system);
+    }
     let actor = actor.unwrap_or_else(|| {
       models
         .read()

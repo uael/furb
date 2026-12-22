@@ -704,9 +704,9 @@ impl Engine {
   }
 
   /// An engine on a sandbox and the side of its host, before any run: the record says what work it
-  /// left and what loops.
-  fn new(sand: Sand, outside: Outside, record: &[Object], made: Object) -> Self {
-    let systems = checkpoint::systems(record);
+  /// left, what loops and what texts it runs. The entries of a seed hold no data of their carry, so
+  /// the caller reads `systems` from the carry before the seed takes it.
+  fn new(sand: Sand, outside: Outside, record: &[Object], systems: Systems) -> Self {
     Self {
       sand,
       outside,
@@ -717,7 +717,7 @@ impl Engine {
       holding: left(record),
       parked: looping(record),
       taken: checkpoint::taken(record),
-      made,
+      made: world::running(checkpoint::segment(record)),
       systems,
     }
   }
@@ -758,11 +758,11 @@ impl Engine {
     sand.watch();
     let mut outside = Outside::new(given, &opened)?;
     let Opened { kernel, lasting, parking, park, .. } = Opened::clone(&outside.opened);
+    let systems = checkpoint::systems(&record);
     let (record, born) = seeded(&mut sand, &mut outside, record)?;
     outside.settled = settled(&record);
     outside.hosted.replay = Some(Replay::of(&record, replayed));
-    let made = world::running(checkpoint::segment(&record));
-    let mut engine = Self::new(sand, outside, &record, made);
+    let mut engine = Self::new(sand, outside, &record, systems);
     let names_parked = Object::list(engine.parked.iter().map(|(id, _)| Object::string(id)));
     let parks = !engine.parked.is_empty();
     let (root, raised) = engine.run(|sand, outside| {

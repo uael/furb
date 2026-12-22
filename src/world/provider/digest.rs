@@ -7,7 +7,7 @@
 
 use std::{
   borrow::Cow,
-  collections::HashMap,
+  collections::{HashMap, HashSet},
   iter,
   sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
@@ -109,7 +109,8 @@ pub struct Checked {
   /// The first request that renders otherwise than its digest says.
   pub differs: Option<Differs>,
   /// The reply of each request that does not start with the request before it on its chain, so its
-  /// model read again what its cache held.
+  /// model read again what its cache held: a turn that renders otherwise, or another engine of the
+  /// record as its system prompt.
   pub lost: Vec<String>,
 }
 
@@ -126,6 +127,8 @@ pub struct Differs {
 #[derive(Debug, Default)]
 struct Held {
   checked: Checked,
+  /// The hash of the system prompt of each engine of the record.
+  engines: HashSet<Hash>,
   /// The last request of each chain, apart for a model that reads its earlier turns with no
   /// thought, since a request of the one never starts with a request of the other.
   last: HashMap<(String, bool), Last>,
@@ -175,8 +178,15 @@ impl Requests {
     self.0.lock().unwrap_or_else(PoisonError::into_inner)
   }
 
+  /// Holds the engine that the life of a segment of the record runs, by its system prompt.
+  pub(super) fn engine(&self, system: &str) {
+    self.held().engines.insert(hashed([system]));
+  }
+
   /// Holds a request that a life renders again, its system prompt and its messages, to the digest
-  /// of the record and to the request before it.
+  /// of the record and to the request before it. A build whose image lost the engine that a chain
+  /// read first gave the chain the engine that the life ran, so a request that agrees under another
+  /// engine of the record is the one that the model read, and only its cache was lost.
   pub(super) fn again(
     &self,
     of: Recorded,
@@ -193,12 +203,22 @@ impl Requests {
       Err(no) => (Vec::new(), Vec::new(), no.to_string()),
     };
     let mut held = self.held();
-    let Held { checked, last, asked } = &mut *held;
+    let Held { checked, engines, last, asked } = &mut *held;
     checked.count += 1;
-    if replay != record && checked.differs.is_none() {
-      checked.differs =
-        Some(Differs { reply: reply.clone(), chain: chain.clone(), record, replay });
-    }
+    let under = |engine: &Hash| -> Vec<Hash> {
+      iter::once(*engine).chain(hashes.iter().skip(1).copied()).collect()
+    };
+    let read = if replay == record {
+      None
+    } else {
+      let read = engines.iter().map(under).find(|one| hex(one) == record);
+      if read.is_none() && checked.differs.is_none() {
+        checked.differs =
+          Some(Differs { reply: reply.clone(), chain: chain.clone(), record, replay });
+      }
+      read
+    };
+    let hashes = read.unwrap_or(hashes);
     if asked.insert(chain.clone(), reply.clone()).is_some_and(|before| before == reply) {
       return;
     }
@@ -210,3 +230,7 @@ impl Requests {
     last.insert(key, Last { hashes, text: ends });
   }
 }
+
+#[cfg(test)]
+#[path = "digest.test.rs"]
+mod test;

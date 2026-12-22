@@ -1072,6 +1072,37 @@ fn an_audit_finds_that_the_first_request_after_a_crossing_starts_with_the_one_be
 }
 
 #[test]
+fn a_chain_reads_the_engine_that_it_read_first_after_each_open_and_each_crossing() {
+  let yard = Yard::new("audit-image");
+  yard.words(&[COUNT, COUNT, COUNT]);
+  let prompt = |message: &str| {
+    let asked = yard.kept(&["prompt", message, "--shape", "int"]);
+    assert_eq!(printed(asked, ""), "3\n");
+  };
+  // The last segment runs another engine, which holds one line more, and the image of this build
+  // goes, so the next open crosses.
+  let moved = |line: &str| {
+    let held = fs::read_to_string(yard.record()).expect("the record");
+    let (before, last) = held.split_at(held.rfind(r#"[["made","#).expect("a fact made"));
+    let last = on_engine(last, |engine| format!("{engine}{line}\n"));
+    fs::write(yard.record(), format!("{before}{last}")).expect("the record of another engine");
+    fs::remove_file(yard.record().with_extension("jsonl.image")).expect("the image of this build");
+  };
+  assert_eq!(printed(yard.kept(&["run", "k = 1"]), ""), "None\n");
+  moved("first_engine = True");
+  prompt("count the lines");
+  // This life opens from the image of the one that crossed.
+  prompt("count the lines again");
+  // No chain reads a comment of the engine, so the tell of the first crossing stays as it was.
+  moved("# Another engine.");
+  prompt("count the lines once more");
+  let report = audited(&yard, &fs::read_to_string(yard.record()).expect("the record"));
+  assert_eq!((report["agrees"].clone(), report["wrong"].clone()), (json!(true), json!([])));
+  assert_eq!((report["crossings"].clone(), report["requests"].clone()), (json!(2), json!(3)));
+  assert_eq!(report["lost"], json!([]), "each request starts with the one before it");
+}
+
+#[test]
 fn an_audit_names_each_reply_whose_request_does_not_start_with_the_one_before_it() {
   let yard = Yard::new("audit-lost");
   yard.words(&["await bash('echo first')", COUNT]);
