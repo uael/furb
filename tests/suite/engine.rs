@@ -62,7 +62,7 @@ use furb::{
 
 use crate::{
   drive::{block_on, waker},
-  opened,
+  opened, peak,
   yard::Yard,
 };
 use furb::{value::ObjectRef, wire};
@@ -2159,4 +2159,36 @@ fn briefly() -> Box<dyn Ear> {
       }
     }
   })
+}
+
+#[test]
+fn a_boot_drops_each_entry_of_its_record_once_the_sandbox_holds_it() {
+  let at = Yard::new(format!("furb-engine-held-{}", process::id()));
+  let path = at.join("record.jsonl");
+  let large = "a".repeat(1 << 20);
+  let words: VecDeque<String> = (0..8).map(|n| format!("close('{n}{large}')")).collect();
+  {
+    let (record, store) = world::store(path.clone()).unwrap();
+    let ears =
+      [("provider", provider(at.to_path_buf(), words, mpsc::channel().0)), ("store", store)];
+    let mut engine = Engine::boot(record, ears).unwrap();
+    let root = engine.root().to_owned();
+    for _ in 0..8 {
+      let with = verbs::Prompt { on: on(&root), ..Default::default() };
+      block_on(engine.prompt(Object::string("str"), with).unwrap()).unwrap();
+    }
+  }
+  let before = peak::mark();
+  let (record, store) = world::store(path).unwrap();
+  let read = peak::held() - before;
+  let ears = [
+    ("provider", provider(at.to_path_buf(), VecDeque::new(), mpsc::channel().0)),
+    ("store", store),
+  ];
+  let engine = Engine::boot(record, ears).unwrap();
+  let most = peak::most() - before;
+  drop(engine);
+  // The sandbox holds the entries, the journal and each word that runs again, about four times the
+  // record, and a list of the host held through the replay is a fifth.
+  assert!(2 * most < 9 * read, "the boot held {most} bytes at once for a record of {read} bytes");
 }

@@ -32,6 +32,7 @@ mod plain;
 mod record;
 
 use std::{
+  borrow::Borrow,
   collections::{HashMap, HashSet},
   sync::{Arc, LazyLock},
   task::Waker,
@@ -154,11 +155,17 @@ fn templated(pairs: &[(&str, Object)]) -> Object {
 }
 
 /// The entries of a record that the host holds, each its fact and the place of the fact when it
-/// has one, made in the sandbox as the record of an earlier life comes in.
-fn recorded(sand: &mut Sand, outside: &mut Outside, record: &[Object]) -> Result<Object, Fault> {
+/// has one, made in the sandbox as the record of an earlier life comes in. A record given by value
+/// goes entry by entry, each dropped once its copy for the sandbox is made, so a boot holds no list
+/// of the host through its replay.
+fn recorded<T: Borrow<Object>>(
+  sand: &mut Sand,
+  outside: &mut Outside,
+  record: impl IntoIterator<Item = T>,
+) -> Result<Object, Fault> {
   let mut entries = Vec::new();
   for one in record {
-    let one = outside.inward(sand, one)?;
+    let one = outside.inward(sand, one.borrow())?;
     let mut held = items(one.as_ref()).into_iter().flatten();
     let fact = held.next().and_then(items);
     let fact = fact.ok_or_else(|| Fault::refused("a record holds a fact first in each entry"))?;
@@ -760,7 +767,7 @@ impl Engine {
     let (root, raised) = engine.run(|sand, outside| {
       outside.bound(sand)?;
       outside.crossing.recorded = true;
-      let entries = recorded(sand, outside, record.get(born..).unwrap_or_default());
+      let entries = recorded(sand, outside, record.into_iter().skip(born));
       outside.crossing.recorded = false;
       let mut given = vec![("kernel".to_owned(), kernel)];
       for name in names {
