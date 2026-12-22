@@ -1781,7 +1781,7 @@ export interface Page {
  * that the operator said on a thread that works is done at once, since its model reads it at its
  * next step, so only one that asks still runs. A message is the prompt of the thread, what an
  * operator said on it, or a word that he ran on it, and what answers it is what came after it and
- * before the next message.
+ * before the next message. A rung that a later message finds at work stands under that message.
  */
 export interface Exchange {
   at: number;

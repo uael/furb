@@ -663,6 +663,40 @@ fn a_message_that_a_stop_of_its_thread_cancelled_stays_a_message_of_the_thread()
   assert_eq!(messages, ["prompt1", "prompt3"]);
 }
 
+/// A model works on through the messages of the operator, so its work reads after the last of them,
+/// and once it ends it stays after the last message that came before its end.
+#[test]
+fn work_that_a_later_message_finds_running_stands_under_that_message_and_stays_there_once_done() {
+  let mut facts = vec![
+    json!(["chain", "chain1", "operator", "", "root", ""]),
+    json!(["prompt", "prompt1", "operator", "chain1", "str", "run the bench", ""]),
+    json!(["rung", "rung1", "prompt1", "chain1", "", "", "claude-cli:opus/high"]),
+    json!(["run", "run1", "chain1", "chain1", "rung1", "a = 1", ""]),
+    json!(["done", "run1", "chain1", null]),
+    json!(["done", "rung1", "chain1", null]),
+    json!(["rung", "rung2", "prompt1", "chain1", "", "", "claude-cli:opus/high"]),
+    json!(["run", "run2", "chain1", "chain1", "rung2", "b = await bash('bench')", ""]),
+    json!(["bash", "bash1", "rung2", "chain1", "bench", "", 120.0, null]),
+    json!(["prompt", "prompt2", "operator", "prompt1", "None", "and the seed", ""]),
+  ];
+  let blocks = |facts: &[Value]| -> Vec<Vec<String>> {
+    let mut streams = Streamed::default();
+    let held = held(facts.to_vec(), &mut streams);
+    let page = held.page(&streams, "prompt1", Reach { before: None, limit: 10 });
+    let lines = |block: &Block| block.lines.iter().map(|line| line.text.clone()).collect();
+    page.exchanges.iter().map(|one| one.block.as_ref().map(lines).unwrap_or_default()).collect()
+  };
+  let (done, works) = (vec!["a = 1".to_owned()], vec!["b = await bash('bench')".to_owned()]);
+  assert_eq!(blocks(&facts), [done.clone(), works.clone()]);
+  facts.extend([
+    json!(["done", "bash1", "chain1", ""]),
+    json!(["done", "run2", "chain1", null]),
+    json!(["done", "rung2", "chain1", null]),
+    json!(["prompt", "prompt3", "operator", "prompt1", "None", "and the boot", ""]),
+  ]);
+  assert_eq!(blocks(&facts), [done, works, Vec::new()]);
+}
+
 #[test]
 fn a_notice_stands_after_the_message_that_came_before_it_though_its_rung_began_before() {
   let mut streams = Streamed::default();
@@ -677,7 +711,8 @@ fn a_notice_stands_after_the_message_that_came_before_it_though_its_rung_began_b
   let held = held(facts, &mut streams);
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 10 });
   let [first, second] = page.exchanges.as_slice() else { panic!("{page:?}") };
-  assert_eq!(first.block.as_ref().unwrap().lines.len(), 1);
+  // The word still runs, so it stands under the last message too.
+  assert_eq!((&first.block, second.block.as_ref().unwrap().lines.len()), (&None, 1));
   assert!(first.said.is_empty(), "{first:?}");
   let yes = Said { act: "prompt3".into(), kind: Saying::Notice, text: "Yes: stable.".to_owned() };
   assert_eq!(second.said, [yes]);

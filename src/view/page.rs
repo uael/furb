@@ -328,8 +328,8 @@ impl Drawn {
 }
 
 /// One message of a thread with what answers it: each rung that began after it and before the
-/// next message, each question and notice to the operator said there, each message whose close
-/// came there, and whether more comes.
+/// next message, or that it found at work, each question and notice to the operator said there,
+/// each message whose close came there, and whether more comes.
 struct Answers<'a> {
   at: usize,
   message: &'a Act,
@@ -337,6 +337,14 @@ struct Answers<'a> {
   asked: Vec<&'a Act>,
   closes: Vec<&'a Act>,
   more: bool,
+}
+
+impl<'a> Answers<'a> {
+  /// The message at this place of its thread, before what answers it joins.
+  fn of(at: usize, message: &'a Act) -> Self {
+    let (rungs, asked, closes) = (Vec::new(), Vec::new(), Vec::new());
+    Self { at, message, rungs, asked, closes, more: false }
+  }
 }
 
 /// The acts that a host holds, with what it heard of them beside their facts.
@@ -593,18 +601,8 @@ impl<'a> Reader<'a> {
     // the thread a rung advances: a model goes on with the prompt of the thread while the operator
     // says more on it.
     let after = |place: u64| messages.partition_point(|one| one.began <= place).saturating_sub(1);
-    let mut answers: Vec<Answers> = messages
-      .iter()
-      .enumerate()
-      .map(|(at, message)| Answers {
-        at,
-        message,
-        rungs: Vec::new(),
-        asked: Vec::new(),
-        closes: Vec::new(),
-        more: false,
-      })
-      .collect();
+    let mut answers: Vec<Answers> =
+      messages.iter().enumerate().map(|(at, message)| Answers::of(at, message)).collect();
     let mut rungs: Vec<&Act> = prompts.iter().flat_map(|one| self.rungs(&one.id)).collect();
     rungs.extend(words);
     rungs.sort_by_key(|rung| rung.began);
@@ -615,8 +613,18 @@ impl<'a> Reader<'a> {
     {
       first.asked.push(prompt);
     }
+    // A rung that a later message finds at work goes on under that message, and stays under the
+    // last one that came before its end, so what runs now stands at the end of the thread. A word
+    // that the operator ran stands at its own place, and takes no rung that began before it.
+    let last = messages.len().saturating_sub(1);
+    let place = |rung: &Act| {
+      let from = after(rung.began);
+      let to = if lives(rung) { last } else { after(rung.ended.unwrap_or(rung.began)) };
+      let takes = |at: &usize| messages.get(*at).is_some_and(|one| one.kind == Kind::Prompt);
+      (from..=to).rev().find(takes).filter(|_| !operator(&rung.by)).unwrap_or(from)
+    };
     for rung in &rungs {
-      if let Some(one) = answers.get_mut(after(rung.began)) {
+      if let Some(one) = answers.get_mut(place(rung)) {
         one.rungs.push(rung);
       }
       let asks = |act: &&Act| act.asks_operator() && anchor_of(act).is_none();
