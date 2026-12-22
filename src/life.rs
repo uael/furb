@@ -39,6 +39,10 @@ use crate::{
 /// The ears of a life, each under the name the engine hears it by, in the order of boot.
 pub type Ears = Vec<(String, Box<dyn Ear>)>;
 
+/// The names of the ears that a host drives in each life before those of the crate, in their order:
+/// the console of the operator, the events, the upgrade and the journal of the changes of files.
+pub const HOSTED: [&str; 4] = [world::CONSOLE, "events", "upgrade", "changes"];
+
 /// The tip of a record as [`Opening::tip`] finds it: the image that agrees with it, the entries of
 /// the record when the life opens by them, and the carry across its last crossing.
 type Tip = (Option<Image>, Option<world::Last>, Option<Object>);
@@ -320,7 +324,7 @@ impl Opening {
     // A word that names what listens says the store and the log too, so a life that inspects holds
     // them silent.
     if !self.works() {
-      ears.extend([world::STORE, "log"].map(|name| (name.to_owned(), silent(&[]))));
+      ears.extend(mute([world::STORE, "log"]));
     }
     ears.extend(store.map(|store| (world::STORE.to_owned(), store)));
     ears.extend(logs.map(|log| ("log".to_owned(), log)));
@@ -673,7 +677,11 @@ impl Opening {
 
   /// The life that inspects booted on `entries`, refused with the fault of its boot.
   fn inspected(&self, waited: &Waited, entries: Vec<Object>) -> Result<Engine, Fault> {
-    let ears = self.eared(waited.clone(), Some(&entries), checkpoint::stood(&entries))?;
+    // An older engine names the ears of its host in listening, so a word that printed them replays
+    // only in a life that holds each of them, in the order of a host.
+    let mut ears = hosted(Vec::new());
+    ears.extend(self.eared(waited.clone(), Some(&entries), checkpoint::stood(&entries))?);
+    ears.extend(mute([world::STORE, "log"]));
     let engine = Engine::boot(entries, ears)?;
     if let Some(no) = engine.raised() {
       return Err(no.clone());
@@ -816,15 +824,10 @@ impl Opening {
   /// The life that an audit of its record opens by the record, as [`Opening::boot`] boots it, with
   /// each request of a model that a segment of the record holds a digest of rendered again in
   /// `requests`.
-  pub fn audited<N: Into<String>>(
-    self,
-    host: impl IntoIterator<Item = (N, Box<dyn Ear>)>,
-    requests: &world::Requests,
-  ) -> Result<(Engine, Vec<Object>), Fault> {
+  pub fn audited(self, requests: &world::Requests) -> Result<(Engine, Vec<Object>), Fault> {
     let untold = Progress::default();
     let prepared = self.prepared(&untold, Taken::Audit(requests.clone()), None)?;
-    let host = host.into_iter().map(|(name, ear)| (name.into(), ear)).collect();
-    self.booted(host, prepared, &untold)
+    self.booted(Vec::new(), prepared, &untold)
   }
 
   /// The life, booted as [`Opening::boot`] boots it, on the runtime of tokio of the thread that awaits it: each ear of
@@ -928,6 +931,7 @@ impl Opening {
     prepared: Prepared,
     told: &Progress,
   ) -> Result<(Engine, Vec<Object>), Fault> {
+    let host = hosted(host);
     let works = self.works();
     let kept = self.record.as_ref().filter(|_| self.keeps()).map(PathBuf::from);
     let (record, ears) = self.parted(prepared, told)?;
@@ -960,16 +964,17 @@ impl Opening {
   /// and that no such entry ended, to its fresh ear at a wake, as an act that an earlier life took,
   /// as [`Engine::resume`] does after a boot, so each way to open reaches the same state.
   ///
-  /// The session steps the ears that the life before had, by their names, so the life needs each
-  /// of them and no other: a life that inspects hears a silent ear in the place of each that it
-  /// lacks, as it does for each ear that does work. The ears of the host come back when the image
-  /// does not load: its ears are not those of this life, no life goes on from it on the record,
-  /// as [`world::stored_after`] says, monty does not load its session, or the host does not stand
-  /// on its part, which it is asked last, so a host that takes its part opens from the image. The
-  /// log of the host says why. The life then opens by its record, on what it waited for, since an
-  /// image that agrees names the engine and the standing of the record at its tip, and a life
-  /// that keeps drops the image once it stands. The ears come back too when no image agrees with
-  /// the record, with what the life waited for, on which it opens by its record.
+  /// The session steps the ears that the life before had, by their names, so the life needs each of
+  /// them and no other: a life that inspects hears a silent ear in the place of each that it lacks,
+  /// as it does for each ear that does work, and each life does for an ear of [`HOSTED`]. The ears
+  /// of the host come back when the image does not load: its ears are not those of this life, no
+  /// life goes on from it on the record, as [`world::stored_after`] says, monty does not load its
+  /// session, or the host does not stand on its part, which it is asked last, so a host that takes
+  /// its part opens from the image. The log of the host says why. The life then opens by its
+  /// record, on what it waited for, since an image that agrees names the engine and the standing of
+  /// the record at its tip, and a life that keeps drops the image once it stands. The ears come
+  /// back too when no image agrees with the record, with what the life waited for, on which it
+  /// opens by its record.
   fn imaged(
     &self,
     host: Ears,
@@ -998,7 +1003,10 @@ impl Opening {
     let lacked: Vec<String> =
       image.half.names().filter(|name| !given(name)).map(str::to_owned).collect();
     let known = host.iter().chain(&ears).all(|one| image.half.names().any(|name| name == one.0));
-    let loaded = match (goes, known && (lacked.is_empty() || !self.works())) {
+    let loaded = match (
+      goes,
+      known && (!self.works() || lacked.iter().all(|one| HOSTED.contains(&one.as_str()))),
+    ) {
       (false, _) => Err("a later birth of its record passed it".to_owned()),
       (true, false) => Err("its ears are not the ears of this life".to_owned()),
       (true, true) => image
@@ -1075,6 +1083,25 @@ fn offered(standing: ObjectRef<'_>) -> (Option<String>, Option<Vec<String>>) {
     names.filter(|name| name != OPERATOR).collect()
   });
   (actor, roster)
+}
+
+/// The ears of a host, those of [`HOSTED`] first in their order, silent where the host drives none,
+/// so each host opens the record and the image of another.
+fn hosted(mut host: Ears) -> Ears {
+  let mut ears: Ears = HOSTED
+    .into_iter()
+    .map(|name| match host.iter().position(|one| one.0 == name) {
+      Some(at) => host.remove(at),
+      None => (name.to_owned(), silent(&[])),
+    })
+    .collect();
+  ears.append(&mut host);
+  ears
+}
+
+/// Ears under these names that take nothing and say nothing.
+fn mute<const N: usize>(names: [&str; N]) -> Ears {
+  names.map(|name| (name.to_owned(), silent(&[]))).into()
 }
 
 /// An ear that takes nothing and says nothing, which stands in the place of an ear that does work.

@@ -304,6 +304,31 @@ fn a_command_on_a_record_of_another_engine_moves_it_to_this_build_once() {
   assert_eq!(again.len(), 2, "a life of this build on its own record moves no more");
 }
 
+/// An engine before this one named the ears of its host in listening, and a word that printed them
+/// replays only in a life that holds each of them, in the last segment and in one before it.
+#[test]
+fn a_word_of_an_older_engine_that_names_the_ears_of_its_host_replays_across_a_crossing() {
+  let yard = Yard::new("named");
+  let word = r#"await bash("true # " + " ".join(listening()))"#;
+  assert_eq!(printed(yard.kept(&["run", word]), ""), "None\n");
+  let held = fs::read_to_string(yard.record()).expect("the record");
+  let outside = "operator birth kernel console events upgrade changes provider extensions skills \
+                 kits files bash time store log";
+  let named = held.replace("true # chain1", &format!("true # {outside} chain1"));
+  let text = on_engine(&named, |engine| {
+    let acts = "return {name: g for name, g in alive.items() if name in known}";
+    assert!(named != held && engine.contains(acts), "{held}");
+    engine.replace(acts, "return dict(alive)")
+  });
+  let report = audited(&yard, &text);
+  assert_eq!(report["agrees"], json!(true), "{report}");
+  fs::write(yard.record(), text).expect("the record of an older engine");
+  fs::remove_file(yard.record().with_extension("jsonl.image")).expect("the image of this build");
+  assert_eq!(printed(yard.kept(&["run", "close(2)"]), ""), "2\n");
+  let report = audited(&yard, &fs::read_to_string(yard.record()).expect("the record"));
+  assert_eq!((&report["agrees"], &report["crossings"]), (&json!(true), &json!(1)), "{report}");
+}
+
 #[test]
 fn a_life_is_opened_on_the_record_it_is_given_and_resumed_from_it() {
   let yard = Yard::new("resumed");

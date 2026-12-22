@@ -114,7 +114,7 @@ fn checked(
     ..Opening::default()
   };
   let requests = world::Requests::default();
-  let opened = opening.audited(furb_host::silent(), &requests);
+  let opened = opening.audited(&requests);
   let checked = requests.checked();
   told["requests"] = json!(checked.count);
   told["lost"] = json!(checked.lost);

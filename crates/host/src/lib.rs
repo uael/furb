@@ -47,7 +47,6 @@ mod views;
 
 pub use daemon::{GRACE, STARTING, Settings, Tailnet, run, upgrade};
 pub use door::Door;
-pub use ears::silent;
 pub use error::{AccessError, DaemonError, LifeError, ProtocolError, TransportError};
 use furb_wire::event;
 pub use furb_wire::{Event, FollowUp, Seq, protocol};
