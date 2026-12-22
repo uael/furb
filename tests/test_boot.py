@@ -607,6 +607,21 @@ async def test_the_journal_says_the_record_again_at_a_depth_that_no_count_of_its
   again, over = await relived(sown(), list(sand.record))
   assert over == root and len(said(again, "clock")) == 1500
 
+  def ringing(count: int) -> Generator[set[str], tuple]:
+    """An ear that makes a burst of acts in one hearing, as the ear of the kits does when a kit reloads on each chain."""
+    a = yield {"chain"}
+    while True:
+      if a[0] == "chain" and engine.question(a) and a[1] != engine.ROOT:
+        for _ in range(count):
+          engine.clock(on=a[1])
+      a = yield {"chain"}
+
+  sand = sown()
+  life(sand, (), kit=ringing(400))
+  on = await chained("first")
+  life(Sand(), plain(sand.record), kit=ringing(0))
+  assert len([a for a in engine.transcript(on, "kit") if a[0] == "clock"]) == 400
+
 
 async def test_one_said_again_takes_the_name_it_had() -> None:
   """One said again takes the name it had, since a later life makes its acts again in the order of the record, and the life counts each kind on from there, so that no later act takes a name that is taken."""

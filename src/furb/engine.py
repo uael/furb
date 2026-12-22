@@ -891,6 +891,7 @@ def boot(record=(), **outside):
     {},
   )
   due, again, owned, owing, lasts, pending, broke, n, tip, queued = [], {}, set(), set(), set(), {}, [], 0, -1, 0
+  onward = False
 
   def lives(g, a):
     if a and a[2] and again.get(id(a)) is a and site.get() in outside:
@@ -915,7 +916,8 @@ def boot(record=(), **outside):
     return broke[0]
 
   def play(resting=False, making=None):
-    nonlocal tip
+    nonlocal tip, onward
+    went = False
     while due and ready(*due[-1], resting=resting):
       kind, name, by, *words = e = due[-1][0]
       on = words[0] if words else None
@@ -953,9 +955,11 @@ def boot(record=(), **outside):
           if name not in known:
             raise drift()
       busy.discard(id(e))
-      if not busy:
+      if onward:
+        resting, making, went, onward = False, None, True, False
+      elif not (busy or went):
         return True
-    return False
+    return went
 
   def ready(e, at=None, rested=True, *_, resting=False):
     return (at == n or (at is None and (rested or e[1] in taken))) and (resting or not rested)
@@ -1003,7 +1007,7 @@ def boot(record=(), **outside):
     return a
 
   def act(kind, on, ear, *words):
-    nonlocal tip
+    nonlocal tip, onward
     speaker = site.get()
     on = on or scope(speaker)
     if not isinstance(on, str) or ((home := scope(on)) not in alive and (on or kind != "chain")):
@@ -1046,7 +1050,9 @@ def boot(record=(), **outside):
           heard.add(name)
           drive(ear, name)
         offers(a)
-        answered and play()
+        # An act that the journal makes returns to the loop of play for the next entry, so a burst grows no stack.
+        onward = answered and id(e) in busy
+        answered and not onward and play()
         heard.update(set(outside) - busy)
         if not recorded and name not in taken and not busy & set(outside) & set(dict(ears(k))):
           with site.set(""):
