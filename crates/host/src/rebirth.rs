@@ -12,7 +12,9 @@
 //!
 //! A fault that stops the sandbox cuts the life, and ends it: the record keeps each fact up to the
 //! fault, and a later open goes on from the last image, or replays them. A life that ends with no
-//! fault writes its image, as [`ended`] says.
+//! fault writes its image, as [`ended`] says, unless the image that it wrote as it went is near its
+//! end, as [`Watch::near`] says. So a handover asks each life for its image first, and no life of
+//! the record is silent for the write.
 
 use std::{future, path::Path};
 
@@ -23,13 +25,21 @@ use furb::{
 use serde::{Deserialize, Serialize};
 use tokio::task::{JoinHandle, spawn_blocking};
 
-use crate::event::Event;
+use crate::{
+  event::Event,
+  life::{Replier, Reply},
+};
 
 /// How many facts of a life stand in no image of it before the life writes its image. A later
 /// open feeds each fact after the image: 0.3 to 0.5 ms each on this build, against 2 to 13 s to
 /// write the image of a large life, so a tail of this length keeps the open after a crash a few
 /// seconds longer than an open with no tail.
 pub(crate) const TAIL: u64 = 10_000;
+
+/// How many facts a life that wrote its image as it went may say after it and still end with no
+/// other image: a later open feeds them in 0.5 s at most, against seconds to write the image of a
+/// large life again while no life of the record answers.
+const NEAR: u64 = 1_000;
 
 /// What the actor watches of a life since it opened: the facts that it said, those that it said
 /// up to its last image, and whether it stands on an image.
@@ -55,6 +65,12 @@ impl Watch {
     (if self.on_image { self.facts - self.imaged } else { said }) >= TAIL
   }
 
+  /// Whether the facts that the life said since its last image are few enough for a later open to
+  /// feed them, as [`NEAR`] says.
+  pub(crate) fn near(&self) -> bool {
+    self.on_image && self.facts - self.imaged <= NEAR
+  }
+
   /// The life wrote its image, or tried to, after the facts that it said so far.
   pub(crate) fn imaged(&mut self) {
     self.imaged = self.facts;
@@ -72,25 +88,66 @@ impl Watch {
 /// on. One write stands at a time, so an image never lands over a later one, and the life awaits
 /// it before it writes the image of its end.
 #[derive(Default)]
-pub(crate) struct Imaging(Option<JoinHandle<Result<(), Fault>>>);
+pub(crate) struct Imaging {
+  write: Option<JoinHandle<Result<(), Fault>>>,
+  /// The peers that asked an image, as a handover does, which hear once its write ended.
+  asks: Vec<Replier>,
+  /// Whether a peer asked an image that the life did not take yet.
+  asked: bool,
+  /// Whether the last write landed.
+  landed: bool,
+}
 
 impl Imaging {
   /// Whether a write stands.
   pub(crate) fn writes(&self) -> bool {
-    self.0.is_some()
+    self.write.is_some()
+  }
+
+  /// An image asked by a peer, which a life that keeps no record never takes.
+  pub(crate) fn ask(&mut self, reply: Replier, record: Option<&str>) {
+    self.asks.push(reply);
+    self.asked = record.is_some();
+  }
+
+  /// Whether the life takes the image that a peer asked, once its record holds each fact.
+  pub(crate) fn asked(&self) -> bool {
+    self.asked
+  }
+
+  /// The ask of an image met: the life takes one now.
+  pub(crate) fn takes(&mut self) {
+    self.asked = false;
+  }
+
+  /// Each peer that asked an image told, once no image that it asked waits or is being written.
+  pub(crate) fn replied(&mut self) {
+    if !self.asked && self.write.is_none() {
+      for one in self.asks.drain(..) {
+        one.send(Ok(Reply::Done)).ok();
+      }
+    }
+  }
+
+  /// Whether the last image that the life took as it went stands beside its record.
+  pub(crate) fn landed(&self) -> bool {
+    self.landed
   }
 
   /// The write of an image that the life took, with what its host kept when it took it.
   pub(crate) fn start(&mut self, taken: Taken, kept: impl Serialize + Send + 'static) {
-    self.0 = Some(spawn_blocking(move || taken.write(&kept)));
+    self.write = Some(spawn_blocking(move || taken.write(&kept)));
   }
 
   /// The outcome of the write that stands, once it ends. With no write, it never ends.
   pub(crate) async fn written(&mut self) -> Result<(), Fault> {
-    let Some(write) = &mut self.0 else { return future::pending().await };
-    let written = write.await;
-    self.0 = None;
-    written.unwrap_or_else(|no| Err(Fault::refused(format!("the image was not written: {no}"))))
+    let Some(write) = &mut self.write else { return future::pending().await };
+    let written = write
+      .await
+      .unwrap_or_else(|no| Err(Fault::refused(format!("the image was not written: {no}"))));
+    self.write = None;
+    self.landed = written.is_ok();
+    written
   }
 }
 

@@ -15,7 +15,7 @@ use std::{
   hash::{DefaultHasher, Hash, Hasher},
   io::{self, BufRead, BufReader},
   iter, mem,
-  ops::Range,
+  ops::{Range, RangeInclusive},
   path::{Path, PathBuf},
   pin::pin,
   sync::{Arc, Mutex},
@@ -205,6 +205,10 @@ pub enum Command {
   Moments { on: Option<String> },
   /// Each chain of the life in time, as [`furb::view::Held::tracks`] gives it.
   Tracks,
+  /// The image of the life, which it takes once its record holds each fact that it said, and writes
+  /// while it goes on: the reply comes once the write ended. An end soon after it writes no other
+  /// image, so a handover asks it first. A life that keeps no record writes none and replies.
+  Keep,
   /// The end of the life, which replies and then ends the life. A life whose record does not hold
   /// each fact that it said yet, as on a full disk, keeps the end, tells why in a notice, and ends
   /// once the record holds them: the reply comes then.
@@ -303,7 +307,7 @@ pub enum Reply {
 pub(crate) type Logged = (Seq, Arc<Event>);
 
 /// Where the thread of a life replies to a command.
-type Replier = oneshot::Sender<Result<Reply, LifeError>>;
+pub(crate) type Replier = oneshot::Sender<Result<Reply, LifeError>>;
 
 /// What a handle says to the thread of its life.
 enum Message {
@@ -443,12 +447,16 @@ struct Part<K> {
 /// must reach the past of each life: each life then opens once by its record, which folds its past
 /// again. A new field takes `#[serde(default)]`, a field that changes its name takes
 /// `#[serde(alias)]`, and no type that the part holds denies a field that it does not know.
-const VERSION: u32 = 5;
+///
+/// Version 6 holds each long text of the acts once, as [`Held`] writes them. Version 5 holds each
+/// text in full, which [`Held`] reads as well, so a life opens from an image of either.
+const VERSION: u32 = 6;
+const READS: RangeInclusive<u32> = 5..=VERSION;
 
 /// Refuse an old image before reading its events: version 4 kept whole modules in prefixes.
 fn version<'de, D: serde::Deserializer<'de>>(read: D) -> Result<u32, D::Error> {
   let version = u32::deserialize(read)?;
-  if version != VERSION {
+  if !READS.contains(&version) {
     return Err(de::Error::custom("another version of the host"));
   }
   Ok(version)
@@ -1481,7 +1489,7 @@ enum Woke {
 
 /// The engine driven while it hears each command, until a client ends it, each handle is gone, or
 /// a fault stops it, with that fault and each client that ended it. A life that keeps a record
-/// ends with its image, as [`rebirth::ended`] says.
+/// ends with its image, as [`ended`] says.
 ///
 /// While the record holds no place for facts that the life said, as on a full disk, the engine
 /// holds them in memory, and a drop of the engine loses them: the life keeps each end that it is
@@ -1501,7 +1509,7 @@ async fn driven(
   owed_image(&mut engine, life, record, &mut imaging);
   loop {
     let ends = gone || !asked.is_empty();
-    let owed = life.kept.watch.images(life.kept.said);
+    let owed = imaging.asked() || life.kept.watch.images(life.kept.said);
     let waits =
       (ends || life.kept.backlog.holds() || record.is_some() && owed) && engine.unkept() > 0;
     let woke = tokio::select! {
@@ -1523,6 +1531,7 @@ async fn driven(
       Woke::Said(None) if engine.unkept() > 0 => gone = true,
       Woke::Said(None) => return (ended(engine, life, imaging).await, asked),
       Woke::Said(Some(Message::Read(read))) => read.answered(Some(&mut engine), life).await,
+      Woke::Said(Some(Message::Command(Command::Keep, reply))) => imaging.ask(reply, record),
       Woke::Said(Some(Message::Command(Command::End, reply))) => {
         asked.push(reply);
         if engine.unkept() == 0 {
@@ -1555,7 +1564,9 @@ async fn driven(
 
 /// The engine of a life dropped at the end of the life, as [`rebirth::ended`] says, with what the
 /// life keeps once the log took each event that the ears told, and once the image that it wrote as
-/// it went landed.
+/// it went landed. A life whose image landed as it went and that said few facts after it writes no
+/// other, as [`rebirth::Watch::near`] says: what no fact holds, as a notice or the thinking of a
+/// reply told after that image, goes with the life.
 async fn ended(engine: Engine, life: &mut Life, mut imaging: Imaging) -> Option<Fault> {
   life.kept.streams.lined(engine.lines());
   if imaging.writes()
@@ -1568,6 +1579,10 @@ async fn ended(engine: Engine, life: &mut Life, mut imaging: Imaging) -> Option<
   // The index stands before the image: a daemon that ends between them leaves a record whose
   // next daemon reads its cards from the index, where none would fold the whole record for them.
   life.indexed();
+  // The record holds each fact after that image, so the next life feeds them, as after a crash.
+  if imaging.landed() && life.kept.watch.near() {
+    return None;
+  }
   // The next life opens from this image, so it stands on one.
   life.kept.watch.imaged();
   let record = life.record.as_deref().map(Path::new);
@@ -1575,14 +1590,16 @@ async fn ended(engine: Engine, life: &mut Life, mut imaging: Imaging) -> Option<
   rebirth::ended(engine, record, &part)
 }
 
-/// The image of a life that keeps its record and passed its tail, as [`rebirth::TAIL`] says,
-/// taken once the record holds each fact, and written as the life goes on: a
-/// later open goes on from the image and feeds what the record took after it. A life that cannot
-/// take or write an image tries again past its next tail, and one whose last image is still being
-/// written takes none.
+/// The image of a life that keeps its record and passed its tail, as [`rebirth::TAIL`] says, or
+/// that a peer asked for its image, taken once the record holds each fact, and written as the life
+/// goes on: a later open goes on from the image and feeds what the record took after it. A life
+/// that cannot take or write an image tries again past its next tail, and one whose last image is
+/// still being written takes none.
 fn owed_image(engine: &mut Engine, life: &mut Life, record: Option<&str>, imaging: &mut Imaging) {
-  let owed = life.kept.watch.images(life.kept.said) && engine.unkept() == 0 && !imaging.writes();
-  let Some(record) = record.filter(|_| owed) else { return };
+  let owed = imaging.asked() || life.kept.watch.images(life.kept.said);
+  let ready = owed && engine.unkept() == 0 && !imaging.writes();
+  let (Some(record), true) = (record, ready) else { return imaging.replied() };
+  imaging.takes();
   life.told(None);
   life.kept.watch.imaged();
   life.kept.held.shown(&mut life.kept.streams);
@@ -1596,6 +1613,7 @@ fn owed_image(engine: &mut Engine, life: &mut Life, record: Option<&str>, imagin
     Ok(None) => {}
     Err(no) => life.put(unimaged(&no)),
   }
+  imaging.replied();
 }
 
 /// The notice of an image that the life did not write.
@@ -1888,7 +1906,7 @@ fn answered_by(engine: &mut Engine, command: Command) -> Result<Reply, LifeError
     control @ (Command::Pause { .. } | Command::Wake { .. } | Command::Cancel { .. }) => {
       controlled(engine, control)?
     }
-    Command::End => Reply::Done,
+    Command::Keep | Command::End => Reply::Done,
     query => queried(engine, query, &root)?,
   })
 }

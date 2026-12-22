@@ -1982,7 +1982,7 @@ async fn a_handover_waits_for_each_life_to_end_and_the_life_goes_on() {
   assert!(!old.is_finished(), "the handover waits for a life that has not ended");
   let seen = log.lock().unwrap().join("\n");
   assert!(
-    seen.contains("the handover waits for each life to end") && seen.contains(&life),
+    seen.contains("the handover waits for the image of each life") && seen.contains(&life),
     "the log says which lives the handover waits for: {seen}"
   );
   drop(hold);
@@ -1995,6 +1995,61 @@ async fn a_handover_waits_for_each_life_to_end_and_the_life_goes_on() {
   let inspect = Verb::Inspect { life: life.clone(), name: "y".to_owned(), on: None };
   let Ok(Answer::Inspected { value, .. }) = window.ask(inspect).await else { panic!() };
   assert_eq!(value, json!(42), "the new daemon holds the life whole, and a word runs on it");
+  assert!(!new.is_finished());
+}
+
+/// The handover asks each life for its image while the life goes on, so a life that wrote its image
+/// answers its window until each other life wrote one, and its end writes none again.
+#[tokio::test]
+async fn a_life_answers_while_a_handover_waits_and_ends_with_the_image_that_it_wrote_as_it_went() {
+  let at = place();
+  let (blocked, hold, entered) = blocking(&at, Arc::new(Mutex::new(Vec::new())));
+  let local = Local::new(at.join("sock"));
+  let listener = local.listen().await.unwrap();
+  let settings = |opening: Opening| Settings {
+    opening,
+    grace: GRACE,
+    first: STARTING,
+    stall: STALL,
+    tailnet: None,
+    cloud: None,
+    door: None,
+    data: None,
+  };
+  let (served, before) = (local.clone(), settings(blocked));
+  let old = tokio::spawn(async move { run(&served, listener, before).await });
+  let mut window = Window::dialed(&local).await;
+  let first = opened(&mut window, &at, "a.jsonl").await;
+  let life = opened(&mut window, &at, "b.jsonl").await;
+  window.attach(&first).await;
+  window.attach(&life).await;
+  window.ran(&life, "x = 41").await;
+  let word = "prompt(None, 'go', on=chain('side'))".to_owned();
+  let verb = Verb::Run { life: first, word, on: None };
+  assert!(matches!(window.ask(verb).await, Ok(Answer::Act(_))));
+  let began = task::spawn_blocking(move || entered.recv_timeout(PATIENCE));
+  assert!(began.await.unwrap().is_ok(), "the model of the first life blocks its thread");
+  let (next, after) = (local.clone(), settings(opening(&at)));
+  let mut new = tokio::spawn(async move { upgrade(&next, after, None).await });
+  let image = PathBuf::from(format!("{life}.image"));
+  let start = Instant::now();
+  while !image.is_file() {
+    assert!(start.elapsed() < PATIENCE, "the second life writes its image while the first is held");
+    time::sleep(SHORT).await;
+  }
+  let written = fs::read(&image).unwrap();
+  window.ran(&life, "y = x + 1").await;
+  assert!(!old.is_finished(), "the life answers while the handover waits for the first life");
+  drop(hold);
+  let gone = timeout(PATIENCE, old).await.expect("the handover ends once each life ended");
+  assert!(matches!(gone, Ok(Ok(()))));
+  listening(&local, &mut new).await;
+  let mut window = Window::dialed(&local).await;
+  window.attach(&life).await;
+  let inspect = Verb::Inspect { life: life.clone(), name: "y".to_owned(), on: None };
+  let Ok(Answer::Inspected { value, .. }) = window.ask(inspect).await else { panic!() };
+  assert_eq!(value, json!(42), "the new daemon feeds what the life said after its image");
+  assert!(fs::read(&image).unwrap() == written, "the end of the life writes no other image");
   assert!(!new.is_finished());
 }
 

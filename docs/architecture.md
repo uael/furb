@@ -104,26 +104,27 @@ own:
   holder, `facts` prints each fact of a record with no life, `catalog` shows where the models came from, and `host`
   serves the daemon of `furb-host`. The package `furb` depends on the wheel of `furb-cli`, so `pip install furb` gives
   the command `furb`.
-- `crates/host/` is `furb-host`, on the public API of `furb` alone. `Life::spawn` opens a life on its own thread,
-  which owns the engine, and gives a `LifeHandle` that any thread holds: it says a command to the life and reads its
-  events in order, from any place of its log. The log of a life that opens by its record lets go of each past fact
-  once told, since the record holds it, and of each fact an open told, which the record's log file holds. A life that
-  told a tail of facts that no image holds writes its image and goes on, so an open after a crash feeds only what
-  follows. At its end the thread writes the image with what the life keeps of the events it told, so the next life
-  reads no fact of the record and its first screen is the last screen before. A life with no image tells its record's
-  past first, then opens by the record. A fault that stops the sandbox ends the life, whose record keeps each fact up
-  to it. The crate holds the one list of the host's ears that each life hears: the operator's console, and the ear
-  that tells each fact as events, each act with the meaning that `furb::view` folds, which the verbs of the desk,
-  threads and moments serve from one fold. `protocol`, held by `furb-wire` and given again here, is the daemon's one
-  protocol: a `Verb` and a `Frame` of JSON lines with the version `PROTOCOL`. `transport` is the machine's socket or
-  pipe, TCP and WebSocket on the tailnet, behind a `Dialer` and an `Identity`, and the windows' door, a loopback
-  WebSocket that admits the peer giving the token of `window.json`. `access` gives the role of each network login
-  from `host.json`, and `serve` the door to one peer, which checks the role of each verb. `stall` watches each life
-  from outside and tells its windows and root when it holds an open act and says no fact, a rung with a word that no
-  act lives beside, or a model reply that writes nothing, while a thread that rests waits on purpose. `opens` says how
-  far each life's open stands, which each of its windows hears as frames. `daemon` holds each life by its record while
-  a window or a pin of `holders` holds it, and gives its place to a new build at a handover; `furb host` serves it and
-  `furb host upgrade` hands it over. `docs/protocol.md` says the protocol, and `bun run protocol` writes
+- `crates/host/` is `furb-host`, on the public API of `furb` alone. `Life::spawn` opens a life on its own thread, which
+  owns the engine, and gives a `LifeHandle` that any thread holds: it says a command to the life and reads its events in
+  order, from any place of its log. The log of a life that opens by its record lets go of each past fact once told,
+  since the record holds it, and of each fact an open told, which the record's log file holds. A life that told a tail
+  of facts that no image holds writes its image and goes on, so an open after a crash feeds only what follows. At its
+  end the thread writes the image with what the life keeps of the events it told, so the next life reads no fact of the
+  record and its first screen is the last screen before. A handover asks each life for its image first, so a life ends
+  with no other when it said few facts after it. The acts in the image hold each long text once. A life with no image
+  tells its record's past first, then opens by the record. A fault that stops the sandbox ends the life, whose record
+  keeps each fact up to it. The crate holds the one list of the host's ears that each life hears: the operator's
+  console, and the ear that tells each fact as events, each act with the meaning that `furb::view` folds, which the
+  verbs of the desk, threads and moments serve from one fold. `protocol`, held by `furb-wire` and given again here, is
+  the daemon's one protocol: a `Verb` and a `Frame` of JSON lines with the version `PROTOCOL`. `transport` is the
+  machine's socket or pipe, TCP and WebSocket on the tailnet, behind a `Dialer` and an `Identity`, and the windows'
+  door, a loopback WebSocket that admits the peer giving the token of `window.json`. `access` gives the role of each
+  network login from `host.json`, and `serve` the door to one peer, which checks the role of each verb. `stall` watches
+  each life from outside and tells its windows and root when it holds an open act and says no fact, a rung with a word
+  that no act lives beside, or a model reply that writes nothing, while a thread that rests waits on purpose. `opens`
+  says how far each life's open stands, which each of its windows hears as frames. `daemon` holds each life by its
+  record while a window or a pin of `holders` holds it, and gives its place to a new build at a handover; `furb host`
+  serves it and `furb host upgrade` hands it over. `docs/protocol.md` says the protocol, and `bun run protocol` writes
   `crates/host/protocol.schema.json` from the crate, then from it the client types: `crates/typescript/src/protocol.ts`
   and `src/furb/protocol.py`, the types of `furb.skill`, the Python client of a skill process, through `cargo xtask
   protocol`.

@@ -7,8 +7,8 @@ use std::iter;
 use std::sync::Arc;
 
 use furb::view::{
-  Act, Answer, Attention, ChainThread, Concern, Kind, Maker, Name, NoteRun, Origin, Pause, Phase,
-  Read, Rows, RunState, Spend, State, ThreadNode, Tick, as_of, attention, chain_notes,
+  Act, Answer, Attention, ChainThread, Concern, Held, Kind, Maker, Name, NoteRun, Origin, Pause,
+  Phase, Read, Rows, RunState, Spend, State, ThreadNode, Tick, as_of, attention, chain_notes,
   chain_threads, choices, concerns, desk, hint, moments_of, nest_threads, open, operator,
   order_threads, restate, takes_nothing, ticks, wants, working,
 };
@@ -747,4 +747,38 @@ fn the_notes_that_follow_one_another_stand_as_one_run_which_a_card_of_another_ki
   // Each note counts as unread past the place that was read, and none past the last place.
   assert_eq!(runs(&acts, 0), all([2, 1, 2]));
   assert_eq!(runs(&acts, 99), all([0, 0, 0]));
+}
+
+/// The image of a life holds what its view holds. Each chain that takes a word from its source runs
+/// it again, so its acts hold one text many times.
+#[test]
+fn a_view_writes_each_long_text_of_its_acts_once_and_reads_each_act_back_whole() {
+  let long = "x = 1 + 1; ".repeat(40);
+  let mark = "\0 begins as a mark does";
+  let file = json!({"is": "Text", "path": "a.py", "content": long});
+  let rung = worded(act("rung1", "rung", "chain1", "chain1", 1, Some(4)), json!([long, "", ""]));
+  let acts = [
+    Act { word: Some(long.clone()), ..rung },
+    worded(act("run1", "run", "chain1", "rung1", 2, Some(4)), json!(["rung1", long, "", null])),
+    worded(
+      act("read1", "read", "chain1", "rung1", 3, Some(4)),
+      json!(["a.py", mark, "\0".repeat(80)]),
+    ),
+    Act { phase: Phase::Done(file), ..act("read2", "read", "chain1", "rung1", 4, Some(4)) },
+  ];
+  let mut held = Held::default();
+  for one in &acts {
+    held.heard(one);
+  }
+  let written = serde_json::to_string(&held).unwrap();
+  assert_eq!(written.matches(&long).count(), 1, "the first act alone holds the text: {written}");
+  let read: Held = serde_json::from_str(&written).unwrap();
+  assert_eq!(read.as_of(u64::MAX), held.as_of(u64::MAX));
+  // An image of a build before holds each text in full.
+  let mut full: Value = serde_json::from_str(&written).unwrap();
+  full["acts"] = json!(acts);
+  let read: Held = serde_json::from_value(full).unwrap();
+  assert_eq!(read.as_of(u64::MAX), held.as_of(u64::MAX));
+  let torn = written.replacen(&long, "x", 1);
+  assert!(serde_json::from_str::<Held>(&torn).is_err(), "a mark of no text is no act");
 }

@@ -15,6 +15,7 @@ mod page;
 mod quote;
 
 pub(crate) use quote::closes;
+mod texts;
 mod threads;
 mod time;
 

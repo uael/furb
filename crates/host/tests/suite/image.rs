@@ -426,23 +426,49 @@ fn states_of(value: &Value, id: &str, states: &mut Vec<String>) {
 async fn a_life_whose_image_holds_the_part_of_a_host_of_another_version_opens_by_its_record() {
   // The key and the body agree, and the part of the host names another version of its meaning.
   opens_by_its_record_after_its_past("image-host", |image| {
-    let (mut key, host) = host_part(image);
-    let end = image.iter().position(|byte| *byte == b'\n').expect("the line of the key");
-    assert!(image[host..].starts_with(b"{\"version\":"), "the host names its version first");
-    // A version 4 image can hold the globals of whole modules inside its events.
-    let mut part: Value = serde_json::from_slice(&image[host..]).expect("the part of the host");
-    part["version"] = json!(4);
-    let module = json!(["module", "chain1", "chain1", {"saved": []}]);
-    let fact = Event::Fact(json!(["prefix", "chain2", "chain2", [module]]));
-    part["kept"]["log"].as_array_mut().expect("the log").push(json!({"Told": fact}));
-    image.truncate(host);
-    serde_json::to_writer(&mut *image, &part).expect("the older part");
-    key["body"] = json!(lower::encode_string(&Sha256::digest(&image[end + 1..])));
-    let line = serde_json::to_vec(&key).expect("the key");
-    image[..line.len()].copy_from_slice(&line);
-    image[line.len()..end].fill(b' ');
+    hosted_again(image, |part| {
+      // A version 4 image can hold the globals of whole modules inside its events.
+      part["version"] = json!(4);
+      let module = json!(["module", "chain1", "chain1", {"saved": []}]);
+      let fact = Event::Fact(json!(["prefix", "chain2", "chain2", [module]]));
+      part["kept"]["log"].as_array_mut().expect("the log").push(json!({"Told": fact}));
+    });
   })
   .await;
+}
+
+/// The part of the host of an image changed, under a key that agrees with its body.
+fn hosted_again(image: &mut Vec<u8>, change: impl FnOnce(&mut Value)) {
+  let (mut key, host) = host_part(image);
+  let end = image.iter().position(|byte| *byte == b'\n').expect("the line of the key");
+  assert!(image[host..].starts_with(b"{\"version\":"), "the host names its version first");
+  let mut part: Value = serde_json::from_slice(&image[host..]).expect("the part of the host");
+  change(&mut part);
+  image.truncate(host);
+  serde_json::to_writer(&mut *image, &part).expect("the changed part");
+  key["body"] = json!(lower::encode_string(&Sha256::digest(&image[end + 1..])));
+  let line = serde_json::to_vec(&key).expect("the key");
+  image[..line.len()].copy_from_slice(&line);
+  image[line.len()..end].fill(b' ');
+}
+
+/// An image of version 5 holds each text of its acts in full, which this build reads, so the first
+/// open on a new build reads no record. An open by the record would drop the image.
+#[tokio::test]
+async fn a_life_opens_from_an_image_whose_host_holds_each_text_of_its_acts_in_full() {
+  let at = place("image-full");
+  let image = at.join("record.jsonl.image");
+  birth(&at, "x = 1", Vec::new()).await;
+  let life = Life::spawn(kept(&at)).expect("the second life");
+  let stood = views(&life).await;
+  ended(life).await;
+  let mut full = fs::read(&image).expect("the image");
+  hosted_again(&mut full, |part| part["version"] = json!(5));
+  fs::write(&image, &full).expect("the image of the version before");
+  let life = Life::spawn(kept(&at)).expect("the third life");
+  assert_eq!(views(&life).await[..3], stood[..3], "the life stands on its image");
+  assert_eq!(fs::read(&image).expect("the image stands"), full, "the life opens from the image");
+  ended(life).await;
 }
 
 /// A life whose image the change makes one that does not load opens by its record: it stands as

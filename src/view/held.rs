@@ -34,6 +34,7 @@ use super::{
 /// act is shared, so a host that keeps the event of an act beside it holds the act once.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Held {
+  #[serde(with = "super::texts")]
   acts: Vec<Arc<Act>>,
   at: HashMap<Name, usize>,
   /// The places of the acts of each maker, and of each chain, in the order they were first told.

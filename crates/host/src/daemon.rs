@@ -13,6 +13,7 @@
 //! its lives and their pins, which the new one opens again. Each window then dials again and
 //! attaches, with no loss. The handover first waits until no life runs a command, while the daemon
 //! serves each peer, since the end of a life cuts its commands and no later life takes one again.
+//! Each life writes its image then, while it goes on, so its end takes no time for one.
 //! A program that asks the handover meanwhile takes the place of the one that asked before it,
 //! which hears that the daemon stops and ends, so the newest build alone takes the place.
 //! It then waits for each life to end, however long it takes: a life given up before its end would
@@ -1960,32 +1961,41 @@ impl Lives {
   /// handover as interrupted, as a life that opens from its image closes one, so its model reads
   /// that end and runs it again, and a busy life never holds the handover for ever. A program that
   /// a life asked, by the act upgrade, names that life, and the handover waits for no command of
-  /// it, since that life made the build. The daemon serves each peer meanwhile, and its log names
-  /// each life that it waits for.
+  /// it, since that life made the build. Each life then writes its image while it goes on, so its
+  /// end writes none and no life of the record is silent for that write. The daemon serves each
+  /// peer meanwhile, and its log names each life that it waits for.
   fn settle(&self, from: Option<&str>, round: u64) {
-    let living = self
-      .held
-      .iter()
-      .filter(|(life, held)| matches!(held.stage, Stage::Living(_)) && from != Some(life.as_str()));
-    let runs =
-      living.map(|(life, held)| (life.clone(), held.handle.clone(), held.handle.commands()));
-    let lives: Vec<(String, LifeHandle, BTreeSet<Name>)> =
-      runs.filter(|(_, _, commands)| !commands.is_empty()).collect();
+    let living = self.held.iter().filter(|(_, held)| matches!(held.stage, Stage::Living(_)));
+    let lives: Vec<(String, LifeHandle, BTreeSet<Name>)> = living
+      .map(|(life, held)| {
+        let builds = from == Some(life.as_str());
+        let commands = if builds { BTreeSet::new() } else { held.handle.commands() };
+        (life.clone(), held.handle.clone(), commands)
+      })
+      .collect();
     let (log, asks) = (self.settings.opening.log.clone(), self.asks.clone());
     let still = self.settings.stall;
     tokio::spawn(async move {
-      if !lives.is_empty() {
-        let records: Vec<&str> = lives.iter().map(|(record, ..)| record.as_str()).collect();
-        let waits = records.join(", ");
-        report(log.as_ref(), &format_args!("the handover waits for each command of: {waits}"));
-      }
-      let settled = lives.iter().map(|(record, life, commands)| async {
+      let runs = lives.iter().filter(|(_, _, commands)| !commands.is_empty());
+      waits(log.as_ref(), "each command of", runs.clone().map(|(record, ..)| record.as_str()));
+      let settled = runs.map(|(record, life, commands)| async {
         tokio::select! {
           () = life.settled(commands) => {}
           () = life.still(still) => stood(log.as_ref(), record, still),
         }
       });
       future::join_all(settled).await;
+      let records = lives.iter().map(|(record, ..)| record.as_str());
+      waits(log.as_ref(), "the image of each life", records);
+      // A life that ended, or whose thread stands still, writes none, and the handover then ends
+      // it as it can.
+      let kept = lives.iter().map(|(_, life, _)| async {
+        tokio::select! {
+          _ = life.send(Command::Keep) => {}
+          () = life.still(still) => {}
+        }
+      });
+      future::join_all(kept).await;
       if let Some(asks) = asks.upgrade() {
         asks.send(Asked::Settled(round)).ok();
       }
@@ -2073,6 +2083,15 @@ fn living<'a>(
   match held.get_mut(life) {
     Some(Held { handle, stage: Stage::Living(holders), .. }) => Ok((handle, holders)),
     _ => Err(ProtocolError::Closed { life: life.to_owned() }),
+  }
+}
+
+/// The report of what the handover waits for, with the record of each life of it, when it waits for
+/// one.
+fn waits<'a>(log: Option<&Log>, what: &str, records: impl Iterator<Item = &'a str>) {
+  let records: Vec<&str> = records.collect();
+  if !records.is_empty() {
+    report(log, &format_args!("the handover waits for {what}: {}", records.join(", ")));
   }
 }
 
@@ -2263,11 +2282,7 @@ async fn gave(
   leave: oneshot::Sender<Leaving>,
   mut leaving: Leaving,
 ) {
-  if !lives.is_empty() {
-    let records: Vec<&str> = lives.iter().map(|(record, _)| record.as_str()).collect();
-    let waits = records.join(", ");
-    report(log.as_ref(), &format_args!("the handover waits for each life to end: {waits}"));
-  }
+  waits(log.as_ref(), "each life to end", lives.iter().map(|(record, _)| record.as_str()));
   let ended = lives.iter().map(|(record, life)| async {
     tokio::select! {
       () = end(life) => None,
