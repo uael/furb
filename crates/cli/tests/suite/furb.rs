@@ -195,18 +195,34 @@ fn sha256(bytes: &[u8]) -> String {
   Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().concat()
 }
 
+/// What a command did, once it ended well. A failure names its status, since a process that a
+/// signal ended says nothing on its pipes.
+fn passed(command: Command, input: &str) -> Output {
+  let output = ran(command, input);
+  assert!(
+    output.status.success(),
+    "furb ended with {}: {}",
+    output.status,
+    String::from_utf8_lossy(&output.stderr)
+  );
+  output
+}
+
 /// What a command printed on stdout, once it ended well.
 fn printed(command: Command, input: &str) -> String {
-  let output = ran(command, input);
-  let err = String::from_utf8_lossy(&output.stderr);
-  assert!(output.status.success(), "furb failed: {err}");
-  String::from_utf8_lossy(&output.stdout).into_owned()
+  String::from_utf8_lossy(&passed(command, input).stdout).into_owned()
 }
 
 /// What a command said on stderr, once it failed.
 fn refused(command: Command, input: &str) -> String {
   let output = ran(command, input);
-  assert_eq!(output.status.code(), Some(1), "{}", String::from_utf8_lossy(&output.stdout));
+  assert_eq!(
+    output.status.code(),
+    Some(1),
+    "furb ended with {}: {}",
+    output.status,
+    String::from_utf8_lossy(&output.stdout)
+  );
   String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
@@ -563,12 +579,12 @@ fn a_kit_installs_from_its_source_into_the_config_directory_and_plays_by_that_so
 fn a_prompt_of_the_operator_is_answered_at_the_terminal() {
   let yard = Yard::new("terminal");
   let output =
-    ran(yard.furb(&["prompt", "say a word", "--to", "operator", "--shape", "str"]), "a word\n");
+    passed(yard.furb(&["prompt", "say a word", "--to", "operator", "--shape", "str"]), "a word\n");
   assert_eq!(String::from_utf8_lossy(&output.stdout), "'a word'\n");
   let asked = String::from_utf8_lossy(&output.stderr);
   assert_eq!(asked, "prompt1 wants a str: say a word\n> ");
   let nothing = ["prompt", "say nothing", "--to", "operator", "--shape", "None"];
-  let output = ran(yard.furb(&nothing), "");
+  let output = passed(yard.furb(&nothing), "");
   assert_eq!(String::from_utf8_lossy(&output.stdout), "None\n", "a notice reads no line");
   assert_eq!(String::from_utf8_lossy(&output.stderr), "prompt1 tells: say nothing\n");
   let said =
@@ -583,13 +599,13 @@ fn a_prompt_of_the_operator_is_answered_at_the_terminal() {
     "{said}"
   );
   let pick = ["prompt", "pick one", "--to", "operator", "--shape", "Literal['a', 'b']"];
-  let output = ran(yard.furb(&pick), "b\n");
+  let output = passed(yard.furb(&pick), "b\n");
   assert_eq!(
     String::from_utf8_lossy(&output.stdout),
     "'b'\n",
     "a Literal is answered by one of its values"
   );
-  let output = ran(yard.furb(&pick), "c\n");
+  let output = passed(yard.furb(&pick), "c\n");
   assert_eq!(String::from_utf8_lossy(&output.stdout), "'c'\n", "a Literal ends with his own words");
   let said = refused(yard.furb(&["prompt", "a set", "--to", "operator", "--shape", "set"]), "");
   assert_eq!(
