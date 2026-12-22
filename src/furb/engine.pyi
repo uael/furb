@@ -103,6 +103,7 @@ def act(kind: str, on: str, ear: Callable[[str], Ear] | None, *words: object) ->
   An ear of the outside that is not busy hears each fact of the log before the act that it did not hear yet, and each act before it whose turn did not come to that ear yet, in the order of the log, before its turn comes, so each ear of the outside hears the facts and the acts in the order of the record.
   To take an act is to say a started or a done about it: a done settles it now, and a started says that its done comes later.
   An act that no ear takes and that the record does not hold is refused: the life says it done with a refusal that names its kind.
+  At a replay, an act that an ear of the outside makes takes the act of that ear and that kind that the record holds next, which the journal makes with the words of the record at its place, and an act that the record does not hold next makes nothing and gives an empty name, so a change of the rule of such an ear never makes a record drift.
   An act said: it is begun, and what the call gives is its name, which is awaited for what the act comes to.
   An act said twice under one name is one act, and the second saying brings no second ear and gives the name back.
   Two acts that say the same words under one name are one act.

@@ -888,7 +888,7 @@ def boot(record=(), **outside):
     {},
     {},
   )
-  due, again, owned, lasts, pending, broke, n, tip, queued = [], {}, set(), set(), {}, [], 0, -1, 0
+  due, again, owned, owing, lasts, pending, broke, n, tip, queued = [], {}, set(), set(), set(), {}, [], 0, -1, 0
 
   def lives(g, a):
     if a and a[2] and again.get(id(a)) is a and site.get() in outside:
@@ -1015,10 +1015,16 @@ def boot(record=(), **outside):
       play(making=(fact := (kind, by, on, *words))) and dispatch()
       if due and ((e := due[-1][0])[:3:2] == fact[:2] or (*due[-1], None)[1] is not None):
         if (e[0], *e[2:]) != fact or due[-1][1:2] not in ((n,), ()):
+          if by in outside:
+            took = e[:3:2] == fact[:2] and e[1] not in owing
+            took and owing.add(e[1])
+            return Act(e[1] * took)
           raise drift((kind, e[1], *fact[1:]))
         tip = n
         born[key] = due.pop()[0][1]
         recorded = bool(due)
+      elif due and by in outside:
+        return Act("")
       else:
         while (fresh := kind + str(top[kind] + 1)) in alive or fresh in known:
           top[kind] += 1

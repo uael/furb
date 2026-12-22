@@ -8,14 +8,17 @@ from conftest import (
   Kernel,
   Sand,
   born,
+  chained,
   journaled,
   keeping,
   kernel,
+  life,
   paragraphs,
   plain,
   relived,
   said,
   settle,
+  sown,
   verbs,
   watched,
 )
@@ -296,3 +299,32 @@ async def test_an_act_carries_the_words_of_its_kind() -> None:
   assert edit[4] == Text("/w/a.txt", "uno\n") and edit[4].before is None
   await relived(Sand(files={"/w/a.txt": "one\n"}), plain(sand.record))
   assert engine.peek(edit[1]) == Text("/w/a.txt", "uno\n")
+
+
+async def test_at_a_replay_an_act_that_an_ear_of_the_outside_makes_takes_the_act_that_the_record_holds() -> None:
+  """At a replay, an act that an ear of the outside makes takes the act of that ear and that kind that the record holds next, which the journal makes with the words of the record at its place, and an act that the record does not hold next makes nothing and gives an empty name, so a change of the rule of such an ear never makes a record drift."""
+
+  def ringing(gave: list[str], *words: str) -> Generator[set[str], tuple]:
+    a = yield {"chain"}
+    while True:
+      if a[0] == "chain" and engine.question(a) and a[1] != engine.ROOT:
+        gave += [str(engine.rung(word, on=a[1])) for word in words]
+      a = yield {"chain"}
+
+  sand, gave = sown(), []
+  life(sand, (), kit=ringing(gave, "x = 1"))
+  first = await chained("first")
+  record = plain(sand.record)
+  for later, expected in ((("x = 2", "y = 2"), ["rung1", ""]), ((), [])):
+    gave = []
+    life(Sand(), record, kit=ringing(gave, *later))
+    await settle()
+    assert gave == expected
+    assert [a[4] for a in engine.transcript(first) if a[0] == "rung"] == ["x = 1"]
+    assert (engine.module(first).get("x"), engine.module(first).get("y")) == (1, None)
+  then = await chained("then")
+  assert (engine.module(then).get("x"), engine.module(then).get("y")) == (None, None)
+  life(Sand(), record, kit=ringing([], "x = 2", "y = 2"))
+  await settle()
+  then = await chained("then")
+  assert (engine.module(then).get("x"), engine.module(then).get("y")) == (2, 2)
