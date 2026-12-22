@@ -3026,7 +3026,7 @@ dependencies = [
 [[package]]
 name = "monty"
 version = "1.8.0-beta.2"
-source = "git+https://github.com/uael/monty?rev=a996f7ba#a996f7bae16a8ead336886b44fc42dcedf621b79"
+source = "git+https://github.com/uael/monty?rev=5b16a654#5b16a65440bee8941ac3226bb8bd9f7cd0866baa"
 dependencies = [
  "ahash",
  "bytecount",
@@ -3068,7 +3068,7 @@ dependencies = [
 [[package]]
 name = "monty-macros"
 version = "1.8.0-beta.2"
-source = "git+https://github.com/uael/monty?rev=a996f7ba#a996f7bae16a8ead336886b44fc42dcedf621b79"
+source = "git+https://github.com/uael/monty?rev=5b16a654#5b16a65440bee8941ac3226bb8bd9f7cd0866baa"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3078,7 +3078,7 @@ dependencies = [
 [[package]]
 name = "monty-types"
 version = "1.8.0-beta.2"
-source = "git+https://github.com/uael/monty?rev=a996f7ba#a996f7bae16a8ead336886b44fc42dcedf621b79"
+source = "git+https://github.com/uael/monty?rev=5b16a654#5b16a65440bee8941ac3226bb8bd9f7cd0866baa"
 dependencies = [
  "jiff 1.1.1",
  "monty-macros",
