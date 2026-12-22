@@ -2,12 +2,12 @@ import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** The text of `.furb/.gitignore`: it keeps all the state that furb writes out of git, but the config of the project
- * and its kits. */
-export const IGNORED = "*\n!config.json\n!skills/\n!skills/**\n";
+ * and its kits and themes. */
+export const IGNORED = "*\n!config.json\n!skills/\n!skills/**\n!themes/\n!themes/**\n";
 
 /** The directory `.furb/<parts>` of a project, made when it is absent. Records, file contents, shares and images
  * stay there, so each open writes the ignore rule of `.furb` that keeps all of it out of version control, but the
- * config of the project and its kits, which a project shares, when the `.furb` has none: a `.furb` that
+ * config of the project, its kits and its themes, which a project shares, when the `.furb` has none: a `.furb` that
  * stood before, and one whose `.gitignore` was removed, get it too, and one that the user wrote stays as it is. */
 export function furbDirectory(project: string, ...parts: string[]): string {
   const furb = join(project, ".furb");

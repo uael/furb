@@ -10,7 +10,7 @@
 //! property of its key does not take, and keeps each key that no schema names as it is.
 
 use std::{
-  fs, io,
+  fs, io, iter,
   path::{Path, PathBuf},
 };
 
@@ -51,11 +51,25 @@ struct Named {
   skill: Option<String>,
 }
 
+impl Named {
+  /// A key of furb, which no kit names, whose change goes to the config of the project.
+  fn own(name: &str, kind: Kind, default: Value, description: &str) -> Self {
+    let (description, scope) = (description.to_owned(), Layer::Project);
+    let property = Property { kind, default, description, values: vec![], scope };
+    Self { key: vec![name.to_owned()], property, skill: None }
+  }
+
+  /// The key with the layer that a change of it writes when the change names none.
+  fn scoped(mut self, scope: Layer) -> Self {
+    self.property.scope = scope;
+    self
+  }
+}
+
 /// The objects of furb that each reader merges name by name, which the settings give with each of
 /// their names after them.
 const PROVIDERS: &str = "providers";
 
-/// The keys that furb reads.
 /// Whether a name is a key of furb at the top of the configs, which no skill that gives keys of
 /// its own takes as its name, since the configs hold those keys under its name.
 pub(crate) fn furb_key(name: &str) -> bool {
@@ -66,42 +80,34 @@ pub(crate) fn furb_key(name: &str) -> bool {
 /// its start.
 pub const KEY_PROGRAM_STATUS: &str = "program_status";
 
-/// A key of furb of one name, which a change that names no layer writes in the config of the
-/// project.
-fn one(name: &str, kind: Kind, default: Value, description: &str) -> Named {
-  Named {
-    key: vec![name.to_owned()],
-    property: Property {
-      kind,
-      default,
-      description: description.to_owned(),
-      values: vec![],
-      scope: Layer::Project,
-    },
-    skill: None,
-  }
-}
+/// The key of the theme of the window, which takes a change of it at once.
+pub const KEY_THEME: &str = "theme";
 
+/// The name of the theme that the window carries, which no file takes.
+pub const THEME: &str = "furb";
+
+/// The keys that furb reads.
 fn own() -> Vec<Named> {
-  let local = |mut named: Named| {
-    named.property.scope = Layer::Local;
-    named
-  };
-  vec![
-    one(
+  let mut keys = vec![
+    Named::own(
       KEY_THINKING,
       Kind::Integer,
       json!(THINKING),
       "The most tokens of thought of a model in one turn, 0 turning the thought off.",
     ),
-    one(KEY_AUTOMATIC, Kind::Array, json!([]), "The models of automatic work, the first first."),
-    one(
+    Named::own(
+      KEY_AUTOMATIC,
+      Kind::Array,
+      json!([]),
+      "The models of automatic work, the first first.",
+    ),
+    Named::own(
       KEY_FALLBACKS,
       Kind::Array,
       json!([]),
       "The actors that answer in place of one at its usage limit, the first first.",
     ),
-    one(
+    Named::own(
       scratch::KEY,
       Kind::Integer,
       json!(scratch::DAYS),
@@ -111,24 +117,48 @@ fn own() -> Vec<Named> {
        makes it again from the writes that the record holds; the files that commands made in it \
        are lost.",
     ),
-    one(KEY_CLASSES, Kind::Object, json!({}), "The class, cheap or dear, of each model it names."),
-    one(
+    Named::own(
+      KEY_CLASSES,
+      Kind::Object,
+      json!({}),
+      "The class, cheap or dear, of each model it names.",
+    ),
+  ];
+  keys.extend(windowed());
+  let providers = "The providers of models, each by its name.";
+  keys.push(Named::own(PROVIDERS, Kind::Object, json!({}), providers));
+  // A person turns a kit on or off for this machine, in the local config of the project,
+  // which git does not keep.
+  let skills = Named::own(
+    skill::KEY,
+    Kind::Object,
+    json!({}),
+    "The skills that a life runs, each by its name: true, false, the path of its folder, or \
+     its source, as git:<repository> or npm:<name>.",
+  );
+  keys.push(skills.scoped(Layer::Local));
+  keys
+}
+
+/// The keys that the window reads.
+fn windowed() -> [Named; 2] {
+  let theme = Named::own(
+    KEY_THEME,
+    Kind::String,
+    json!(THEME),
+    "The theme of the window: furb, or a file of the folder themes of the user, of the project \
+     or of a skill.",
+  );
+  [
+    Named::own(
       KEY_PROGRAM_STATUS,
       Kind::Boolean,
       json!(true),
       "Whether the window tells a terminal that shows the state of programs, as Rex does, the state \
        of each thread, and sends it no desktop notice.",
     ),
-    one(PROVIDERS, Kind::Object, json!({}), "The providers of models, each by its name."),
-    // A person turns a kit on or off for this machine, in the local config of the project,
-    // which git does not keep.
-    local(one(
-      skill::KEY,
-      Kind::Object,
-      json!({}),
-      "The skills that a life runs, each by its name: true, false, the path of its folder, or \
-       its source, as git:<repository> or npm:<name>.",
-    )),
+    // A theme is of the person who looks at the window, whatever the project.
+    theme.scoped(Layer::User),
   ]
 }
 
@@ -266,14 +296,20 @@ impl Layers {
     Ok(won)
   }
 
-  /// Each key that a schema names: the keys of furb, then the keys that each kit that the
-  /// configs turn on adds under its name, in the order a life runs them. A file of keys that is no
+  /// Each key that a schema names: the keys of furb, where the key of the theme takes the name of
+  /// each theme of this machine, then the keys that each kit that the configs turn on adds under
+  /// its name, in the order a life runs them. A file of keys that is no
   /// schema names no key, so the configs stay readable and a config can turn its kit off,
   /// and the read of `settings://` and the name of that kit says why. A kit that
   /// takes the name of a key of furb plays not, as [`skill::load`] says, and names no key.
   fn schema(&self) -> Result<Vec<Named>, Error> {
     let places = self.places();
     let mut named = own();
+    let themes = skill::themes(&places, &self.project).map_err(Error::Skills)?;
+    let choices = iter::once(THEME.to_owned()).chain(themes.into_keys()).map(Value::String);
+    if let Some(theme) = named.iter_mut().find(|one| one.key == [KEY_THEME]) {
+      theme.property.values = choices.collect();
+    }
     for (name, text) in skill::contributed(&places, &self.project).map_err(Error::Skills)? {
       if furb_key(&name) {
         continue;

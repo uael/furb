@@ -6,6 +6,8 @@
 
 use std::time::Duration;
 
+use furb_window::{theme, tokens::Tokens};
+
 use crate::capture::READY;
 
 /// The hint of the stop of a thread that works, as the window writes the key Esc on the system of
@@ -116,10 +118,22 @@ pub(crate) struct Walk {
   /// A second machine on the tailnet, by its name, which the window finds through the stand-in of
   /// Tailscale: a daemon of its own, with the project `lab` and one session there.
   pub(crate) far: Option<&'static str>,
-  /// The official kits that the config of the walk turns on beside those that play by
-  /// default.
+  /// The kits that the config of the walk turns on beside those that play by default: official
+  /// ones, and [`DUSK`].
   pub(crate) kits: &'static [&'static str],
   pub(crate) steps: &'static [Step],
+}
+
+/// The kit that a walk installs as a person does, in a folder that its config turns on: its name,
+/// which is the one of its theme, and the text of that theme.
+pub(crate) const DUSK: (&str, &str) = ("dusk", include_str!("../../window/tests/dusk.toml"));
+
+impl Walk {
+  /// The themes that the window of the walk can take: the one of furb, and the one of its kit.
+  pub(crate) fn themes(&self) -> Vec<Tokens> {
+    let shipped = self.kits.contains(&DUSK.0).then(|| theme::read(DUSK.1, None));
+    [Tokens::on(None)].into_iter().chain(shipped.and_then(Result::ok)).collect()
+  }
 }
 
 /// What the window has of a scenario.
@@ -1076,6 +1090,34 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("b", &[Act::Type("no project"), Act::Key("Enter")], "with no project"),
         // The session runs in a folder of its own, and its card has no badge of a project.
         step("c", &[Act::Type("Plan the week."), Act::Key("Enter")], "Where does the list"),
+      ],
+    }),
+  },
+  Scenario {
+    name: "31-theme",
+    has: Has::Walk(Walk {
+      sessions: &[],
+      words: &[CHANGES, PROSE],
+      pace: &[],
+      reads: false,
+      far: None,
+      kits: &[DUSK.0],
+      steps: &[
+        step("x-change", &[Act::Type("Count each item."), Act::Key("Enter")], "sums them"),
+        step(
+          "a",
+          &[Act::Type("Where does the open spend its time?"), Act::Key("Enter")],
+          "the trace",
+        ),
+        // The settings offer the theme that the kit ships, which colors the window at once.
+        step(
+          "b",
+          &[Act::Key("C-x"), Act::Key(","), Act::Type("theme"), Act::Key("Enter")],
+          "dusk ›",
+        ),
+        // A theme changes no text.
+        step("c", &[Act::Key("Escape")], ""),
+        step("d", &[Act::Key("C-x"), Act::Key("g")], "main · src/inventory/models.py"),
       ],
     }),
   },

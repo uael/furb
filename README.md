@@ -171,6 +171,7 @@ same program in TypeScript and in Rust, and four more.
 | Use furb from a program | [The examples](https://github.com/uael/furb/blob/main/docs/examples/README.md), [Python](https://github.com/uael/furb/blob/main/crates/python/README.md), [TypeScript](https://github.com/uael/furb/blob/main/crates/typescript/README.md) |
 | Use the command line | [The command line](https://github.com/uael/furb/blob/main/crates/cli/README.md), and [its protocol](https://github.com/uael/furb/blob/main/docs/protocol.md) |
 | Extend furb | [Kits](https://github.com/uael/furb/blob/main/docs/skills.md) |
+| Change the colors of the window | [Themes](https://github.com/uael/furb/blob/main/docs/themes.md) |
 | See what may come | [Ideas for later](https://github.com/uael/furb/blob/main/docs/ideas.md) |
 | Check a record that someone gave you | [The audit](https://github.com/uael/furb/blob/main/docs/audit.md) |
 | Know what a release keeps | [The promise](https://github.com/uael/furb/blob/main/docs/promise.md): within a major, each life opens and resumes with no drift, from 1.0.0 |

@@ -94,7 +94,7 @@ impl Client {
       (Asked::Plays, Some(frame)) if !matches!(settings.played, Some(Ok(_))) => {
         settings.played = Some(Err(unread(&frame)));
       }
-      (Asked::Setting, Some(Frame::Reply { .. })) => settings.stale = true,
+      (Asked::Setting, Some(Frame::Reply { .. })) => (settings.stale, self.set) = (true, true),
       (_, Some(frame)) => self.notice = Some(unread(&frame)),
       (_, None) => {
         settings.stale = true;

@@ -35,6 +35,7 @@ mod skills;
 mod status;
 mod system;
 mod text;
+mod theme;
 mod thread;
 mod views;
 mod voice;

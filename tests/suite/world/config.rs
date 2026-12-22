@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::yard::Yard;
 use furb::{
   ear,
-  skill::load,
+  skill::{Places, load, themes},
   world::config::{Change, Error, Kind, Layer, Layers, Property, Setting},
 };
 
@@ -110,6 +110,7 @@ fn the_keys_of_furb_come_first_with_their_defaults_and_each_object_with_its_name
       ("scratch_days".to_owned(), json!(7), None),
       ("classes".to_owned(), json!({}), None),
       ("program_status".to_owned(), json!(true), None),
+      ("theme".to_owned(), json!("furb"), None),
       ("providers".to_owned(), json!({"b": false}), None),
       ("providers.b".to_owned(), json!(false), Some(Layer::Project)),
       ("skills".to_owned(), json!({}), None),
@@ -291,4 +292,48 @@ fn a_config_that_a_change_writes_is_the_users_alone_whatever_mode_it_had() {
   set(&layers, change(&["max_thinking_tokens"], Some(json!(0)), Layer::Local)).unwrap();
   let mode = |file: &PathBuf| fs::metadata(file).unwrap().permissions().mode() & 0o7777;
   assert_eq!((mode(&project), mode(&local)), (0o600, 0o600));
+}
+
+/// A theme of a folder of themes, which is an empty file: a test of the names reads no color.
+fn theme(folder: &path::Path, name: &str) -> PathBuf {
+  fs::create_dir_all(folder).unwrap_or_else(|no| panic!("{no}"));
+  let path = folder.join(format!("{name}.toml"));
+  fs::write(&path, "").unwrap_or_else(|no| panic!("{no}"));
+  path
+}
+
+#[test]
+fn the_key_of_the_theme_takes_each_theme_of_a_kit_that_plays_of_the_user_and_of_the_project() {
+  let (at, layers) = place("themes");
+  let kit = at.join("kit");
+  theme(&kit.join("looks"), "dusk");
+  theme(&kit.join("looks"), "dawn");
+  // No file takes the name of the theme that the window carries, and only a file of TOML is one.
+  theme(&kit.join("looks"), "furb");
+  fs::write(kit.join("looks/README.md"), "").unwrap();
+  let manifest = "name = \"kit\"\ndescription = \"A test.\"\nthemes = \"looks\"\n";
+  fs::write(kit.join("furb.toml"), manifest).unwrap();
+  theme(&at.join("user/themes"), "dusk");
+  theme(&at.join("user/themes"), "noon");
+  let last = theme(&at.join("project/.furb/themes"), "noon");
+  let takes = || {
+    let own = layers.get().unwrap().into_iter().find(|one| one.key == ["theme"]).unwrap();
+    own.property.unwrap().values
+  };
+  assert_eq!(takes(), [json!("furb"), json!("dusk"), json!("noon")]);
+  fs::write(at.join("user/config.json"), json!({"skills": {"kit": kit}}).to_string()).unwrap();
+  assert_eq!(takes(), [json!("furb"), json!("dawn"), json!("dusk"), json!("noon")]);
+  // A theme of the user wins over one of a kit, and one of the project over both.
+  let places = Places { config: at.join("user"), home: None };
+  let found = themes(&places, &at.join("project")).unwrap();
+  assert_eq!(found["dusk"], at.join("user/themes/dusk.toml"));
+  assert_eq!(found["noon"], last);
+  // A pick goes to the config of the user, and one of no theme is refused.
+  let pick = |name: &str| {
+    set(&layers, Change { key: vec!["theme".to_owned()], value: Some(json!(name)), layer: None })
+  };
+  assert!(pick("midnight").is_err());
+  pick("dawn").unwrap();
+  assert_eq!(text(&at.join("user/config.json"))["theme"], json!("dawn"));
+  fs::remove_dir_all(at).unwrap();
 }

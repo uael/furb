@@ -9,8 +9,10 @@ use opentui::{
   widget::DiffColors,
 };
 
+use crate::theme::{Paint, Palette};
+
 /// The fallback for color mixing when the terminal says none, and the painted background on a
-/// light terminal, since the window has no light set of colors yet.
+/// light terminal, since the theme of furb is dark.
 const BASE: Color = Color::hex(0x0a_0a0a);
 
 /// The color that each surface is mixed toward, and how many parts of 100 of it each step of the
@@ -84,7 +86,8 @@ pub struct Tokens {
   /// The body of an answer, as the markdown of a thread draws it: one step under the text, so a
   /// long answer reads soft, while its titles, its bold words and its code stand in the text.
   pub prose: Color,
-  /// The text of a thing that takes a click while the pointer is on it, which changes nothing else.
+  /// The text of a thing that takes a click while the pointer is on it, which changes nothing
+  /// else, and the color of the light that passes over the word of work.
   pub hover: Color,
   /// The time of a card, a thought, a hint, a placeholder, a mark of what is done.
   pub muted: Color,
@@ -120,6 +123,8 @@ pub struct Tokens {
   /// never takes a project for a thread or a chain, and a badge is a ground of its own where each
   /// hue of the work colors a text.
   pub projects: [Badge; 3],
+  /// The colors of code by the name of a capture of its grammar, each that a theme can give.
+  pub syntax: [(&'static str, Color); SYNTAX.len()],
 }
 
 /// The square badge of a project: its letters in its hue, on its hue mixed into the background,
@@ -131,43 +136,56 @@ pub struct Badge {
 }
 
 impl Tokens {
-  /// The tokens on the background of a terminal. A surface is that background mixed toward white
-  /// by the steps of the scale, so the window shows no band of another black. The background
-  /// stays the terminal default even without a color report, so its image or transparency stays.
-  /// A reported light background takes an opaque dark base until a light palette is available.
+  /// The tokens of the theme of furb, which gives no color of its own, on the background of a
+  /// terminal.
   pub fn on(terminal: Option<Color>) -> Self {
-    let dark = terminal.filter(|told| ThemeMode::from_background(*told) == ThemeMode::Dark);
-    let base = match (terminal, dark) {
-      (_, Some(told)) => Color::default_with(told.r, told.g, told.b),
-      (None, _) => Color::default_with(BASE.r, BASE.g, BASE.b),
-      _ => BASE,
+    Self::themed(terminal, &Palette::default())
+  }
+
+  /// The tokens of a theme on the background of a terminal, which is the base of a theme that
+  /// gives none. A surface is the base mixed toward white by the steps of the scale, or toward
+  /// black on a light base, so the window shows no band of another black. Each other color that the
+  /// theme does not give follows from one that it gives, as the prose from the text, or is the one
+  /// of furb.
+  pub(crate) fn themed(terminal: Option<Color>, theme: &Palette) -> Self {
+    let given = &theme.colors;
+    let or = |given: Option<Paint>, own: Color| given.map_or(own, |one| one.0);
+    let base = or(given.base, ground(terminal));
+    let bright = match ThemeMode::from_background(base) {
+      ThemeMode::Dark => WHITE,
+      ThemeMode::Light => Color::hex(0),
     };
-    let [raised, lifted, border] = STEPS.map(|share| mixed(base, WHITE, share));
-    let (orange, text) = (Color::hex(0xfa_b283), Color::hex(READS));
+    let [raised, lifted, border] = STEPS.map(|share| mixed(base, bright, share));
+    let text = or(given.text, Color::hex(READS));
+    let added = or(given.added, Color::hex(0x56_b6c2));
+    let danger = or(given.danger, Color::hex(0xef_6c6c));
     let hues = [0xa3_83e2, 0xe8_89a8, 0xd6_b860].map(Color::hex);
-    let projects = [0xa9_c4d9, 0x7f_9dd0, 0xc0_8a6e]
-      .map(|hue| Badge { letters: Color::hex(hue), ground: mixed(base, Color::hex(hue), 24) });
-    let (added, danger) = (Color::hex(0x56_b6c2), Color::hex(0xef_6c6c));
+    let projects = [0xa9_c4d9, 0x7f_9dd0, 0xc0_8a6e].map(Color::hex);
+    let projects = given.projects.map_or(projects, |all| all.map(|one| one.0));
     Self {
       base,
-      panel: base,
-      raised,
-      lifted,
-      border,
+      panel: or(given.panel, base),
+      raised: or(given.raised, raised),
+      lifted: or(given.lifted, lifted),
+      border: or(given.border, border),
       text,
-      prose: Color::hex(SOFT),
-      hover: WHITE,
-      muted: Color::hex(0x94_9494),
-      accent: orange,
-      attention: Color::hex(0x76_99fe),
+      prose: or(given.prose.or(given.text), Color::hex(SOFT)),
+      hover: or(given.hover, bright),
+      muted: or(given.muted, Color::hex(0x94_9494)),
+      accent: or(given.accent, Color::hex(0xfa_b283)),
+      attention: or(given.attention, Color::hex(0x76_99fe)),
       danger,
       added,
-      live: text,
-      added_ground: mixed(base, added, 18),
-      removed_ground: mixed(base, danger, 18),
-      veil: Color::rgba(base.r, base.g, base.b, 160),
-      hues,
-      projects,
+      live: or(given.live, text),
+      added_ground: or(given.added_ground, mixed(base, added, 18)),
+      removed_ground: or(given.removed_ground, mixed(base, danger, 18)),
+      veil: or(given.veil, Color::rgba(base.r, base.g, base.b, 160)),
+      hues: given.hues.map_or(hues, |all| all.map(|one| one.0)),
+      projects: projects.map(|hue| Badge { letters: hue, ground: mixed(base, hue, 24) }),
+      syntax: SYNTAX.map(|(name, own)| {
+        let own = if name == EMBEDDED { text } else { Color::hex(own) };
+        (name, or(theme.syntax.get(name).copied(), own))
+      }),
     }
   }
 
@@ -228,12 +246,23 @@ impl Tokens {
   }
 }
 
-/// A color mixed toward another by a share of 100.
+/// The base of a theme that gives none, on the background of a terminal. It stays the terminal
+/// default even without a color report, so the image or the transparency of the terminal stays. A
+/// reported light background takes an opaque dark base, since the theme of furb is dark.
+fn ground(terminal: Option<Color>) -> Color {
+  match terminal.map(|told| (told, ThemeMode::from_background(told))) {
+    Some((told, ThemeMode::Dark)) => Color::default_with(told.r, told.g, told.b),
+    Some((_, ThemeMode::Light)) => BASE,
+    None => Color::default_with(BASE.r, BASE.g, BASE.b),
+  }
+}
+
 /// The member of a palette that a count or a hash takes, each in turn; none when it is empty.
 pub(crate) fn turn<T: Copy>(palette: &[T], at: usize) -> Option<T> {
   palette.get(at.checked_rem(palette.len())?).copied()
 }
 
+/// A color mixed toward another by a share of 100.
 pub(crate) fn mixed(from: Color, to: Color, share: u16) -> Color {
   let channel = |from: u8, to: u8| {
     let (from, to) = (u16::from(from), u16::from(to));
@@ -249,11 +278,14 @@ const READS: u32 = 0xe4_e4e4;
 /// The body of an answer, one step under [`READS`].
 const SOFT: u32 = 0xc8_c8c8;
 
+/// The name of the code between the braces of an f-string.
+const EMBEDDED: &str = "embedded";
+
 /// The colors of python inside a block of code, by the name of a capture of its grammar, from the
 /// syntax of `OpenCode` v2, less its green: a string takes a pale cyan. A name that this list does
 /// not hold takes the color of what holds it, so the code between the braces of an f-string, which
 /// stands in its string, takes the text again.
-pub const SYNTAX: [(&str, u32); 10] = [
+pub(crate) const SYNTAX: [(&str, u32); 10] = [
   ("comment", 0x80_8080),
   ("keyword", 0x9d_7cd8),
   ("function", 0xfa_b283),
@@ -263,7 +295,7 @@ pub const SYNTAX: [(&str, u32); 10] = [
   ("number", 0xf5_a742),
   ("constant", 0xf5_a742),
   ("escape", 0x56_b6c2),
-  ("embedded", READS),
+  (EMBEDDED, READS),
 ];
 
 /// The role of a text, which gives its look.
@@ -385,7 +417,7 @@ impl Loader {
       }
       Self::Light(word) => {
         let letters = word.split_inclusive(|_: char| true);
-        lit(letters.collect(), after, color)
+        lit(letters.collect(), after, (color, tokens.hover))
       }
       Self::Number(number) => {
         let digits = number
@@ -394,16 +426,20 @@ impl Loader {
           .filter_map(|one| DIGITS.get(usize::from(one.wrapping_sub(b'0'))))
           .copied()
           .collect();
-        lit(digits, after, color)
+        lit(digits, after, (color, tokens.hover))
       }
     }
   }
 }
 
-/// The letters of a word, each between a color and white as the light passes it.
-fn lit(letters: Vec<&'static str>, after: Duration, color: Color) -> Vec<(&'static str, Color)> {
+/// The letters of a word, each between its color and that of the light as the light passes it.
+fn lit(
+  letters: Vec<&'static str>,
+  after: Duration,
+  (color, bright): (Color, Color),
+) -> Vec<(&'static str, Color)> {
   let light = light(after.as_millis() % BEAT, i64::try_from(letters.len()).unwrap_or(0));
-  (0..).zip(letters).map(|(at, one)| (one, mixed(color, WHITE, light(at) / 10))).collect()
+  (0..).zip(letters).map(|(at, one)| (one, mixed(color, bright, light(at) / 10))).collect()
 }
 
 /// How white each letter of a word of `length` letters is, in thousandths, at `at` ms of the beat.

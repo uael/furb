@@ -29,7 +29,7 @@ fn running() -> Model {
     places: Places { config: PathBuf::from("/furb/config"), home: None },
     resume: None,
   };
-  let mut model = Model::new(vec![Told::default()], (120, 40), Tokens::on(None), &options);
+  let mut model = Model::new(vec![Told::default()], (120, 40), &Tokens::on(None), &options);
   model.word = Some(word());
   model
 }

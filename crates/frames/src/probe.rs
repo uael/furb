@@ -6,7 +6,7 @@
 
 use std::{collections::BTreeMap, ops::RangeInclusive};
 
-use furb_window::tokens::{HEAD, SYNTAX, TEXT, Tokens};
+use furb_window::tokens::{HEAD, TEXT, Tokens};
 
 use crate::frame::{Cell, Frame, Rgb};
 
@@ -58,16 +58,23 @@ const FEED: usize = 1;
 /// after its start.
 const NAMES: usize = 24;
 
-/// The findings of a frame: its colors, its boxes and its repeated rows.
-pub(crate) fn probe(frame: &Frame) -> Vec<Finding> {
+/// The findings of a frame in one of some themes: its colors, its boxes and its repeated rows.
+pub(crate) fn probe(frame: &Frame, themes: &[Tokens]) -> Vec<Finding> {
   let cells = frame.cells();
-  let tokens = Tokens::on(None);
+  let tokens = dressed(&cells, themes);
   let mut findings = colors(&cells, &palette(&tokens));
   for found in boxes(&cells, base(&tokens)) {
     findings.extend(found.findings());
   }
   findings.extend(slots(&cells));
   findings
+}
+
+/// The theme of a frame: the last of some themes whose ground a cell of it takes, or the one of
+/// furb.
+fn dressed(cells: &[Vec<Cell>], themes: &[Tokens]) -> Tokens {
+  let worn = |one: &&Tokens| cells.iter().flatten().any(|cell| cell.bg == base(one));
+  themes.iter().rev().find(worn).copied().unwrap_or_else(|| Tokens::on(None))
 }
 
 /// The ground of the window.
@@ -99,8 +106,8 @@ fn palette(tokens: &Tokens) -> Vec<Rgb> {
     .into_iter()
     .chain(tokens.hues)
     .chain(tokens.projects.iter().flat_map(|one| [one.letters, one.ground]))
-    .map(|color| Rgb([color.r, color.g, color.b]));
-  let mut colors: Vec<Rgb> = named.chain(SYNTAX.map(|(_, value)| Rgb::hex(value))).collect();
+    .chain(tokens.syntax.map(|(_, color)| color));
+  let mut colors: Vec<Rgb> = named.map(|color| Rgb([color.r, color.g, color.b])).collect();
   let (veil, alpha) = ([tokens.veil.r, tokens.veil.g, tokens.veil.b], u16::from(tokens.veil.a));
   let veiled = colors.iter().map(|color| {
     let mut mixed = color.0;
@@ -389,12 +396,11 @@ fn pieces(line: &[Cell]) -> Vec<Piece> {
 /// start of its text at another, so a feed that scrolls otherwise at each size compares each part
 /// with itself. A side counts only where it is a padding at both sizes, and the side above only
 /// where the part does not start on the first row of the feed at either size.
-pub(crate) fn sizes(frames: &[(String, Frame)]) -> Vec<String> {
-  let base = base(&Tokens::on(None));
+pub(crate) fn sizes(frames: &[(String, Frame)], themes: &[Tokens]) -> Vec<String> {
   let mut ranks: Ranks = BTreeMap::new();
   for (size, frame) in frames {
     let cells = frame.cells();
-    let parts = boxes(&cells, base)
+    let parts = boxes(&cells, base(&dressed(&cells, themes)))
       .into_iter()
       .filter(|one| one.bottom > one.top && one.right - one.left >= 9);
     let mut seen: BTreeMap<(Rgb, String), usize> = BTreeMap::new();

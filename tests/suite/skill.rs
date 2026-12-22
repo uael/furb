@@ -281,7 +281,7 @@ fn a_manifest_names_no_field_but_those_that_it_knows() {
   let manifest = |root: &str| at.join(root).join("furb.toml").display().to_string();
   folder(&at.join("bad"), &kit("note", &[("word", "note.py"), ("view", "view.ts")]), "x = 1\n");
   let fields = "`name`, `description`, `word`, `life`, `interface`, `default`, `plays`, `replaces`, \
-                `process`, `acts`, `config`, `models`, `window`";
+                `process`, `acts`, `config`, `models`, `window`, `themes`";
   assert_eq!(
     refused("bad"),
     format!("unknown field `view`, expected one of {fields}: {}", manifest("bad"))

@@ -385,6 +385,7 @@ fn rivals() -> Option<PathBuf> {
 /// the sizes, written in `<out>/<name>.probes.txt`. None when no size of the walk was captured.
 fn probed(scenario: &Scenario, out: &Path) -> Result<Option<String>, Error> {
   let Some(walk) = scenario.walk() else { return Ok(None) };
+  let themes = walk.themes();
   let mut lines = Vec::new();
   let mut count = 0;
   for step in walk.steps {
@@ -395,7 +396,7 @@ fn probed(scenario: &Scenario, out: &Path) -> Result<Option<String>, Error> {
         continue;
       }
       let frame = frame::Frame::read(&path)?;
-      for found in probe::probe(&frame) {
+      for found in probe::probe(&frame, &themes) {
         lines.push(format!(
           "{} {} row {} col {}: {}",
           size.name(),
@@ -411,7 +412,7 @@ fn probed(scenario: &Scenario, out: &Path) -> Result<Option<String>, Error> {
     if frames.is_empty() {
       return Ok(None);
     }
-    for found in probe::sizes(&frames) {
+    for found in probe::sizes(&frames, &themes) {
       lines.push(format!("sizes {}: {found}", step.name));
       count += 1;
     }
@@ -428,7 +429,7 @@ fn probes(paths: &[PathBuf]) -> Result<(), Error> {
   let mut named: Vec<(String, Vec<(String, frame::Frame)>)> = Vec::new();
   for path in paths {
     let frame = frame::Frame::read(path)?;
-    for found in probe::probe(&frame) {
+    for found in probe::probe(&frame, &[]) {
       println!("{} row {} col {}: {}", path.display(), found.row, found.col, found.says);
     }
     let name =
@@ -440,7 +441,7 @@ fn probes(paths: &[PathBuf]) -> Result<(), Error> {
     }
   }
   for (step, frames) in named.iter().filter(|one| one.1.len() > 1) {
-    for found in probe::sizes(frames) {
+    for found in probe::sizes(frames, &[]) {
       println!("sizes {step}: {found}");
     }
   }

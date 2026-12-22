@@ -33,7 +33,7 @@ use crate::{
   frame::width,
   openai,
   replay::put,
-  scenario::{Act, Size, Step, Walk},
+  scenario::{Act, DUSK, Size, Step, Walk},
   tailscale::tailnet,
 };
 
@@ -158,6 +158,29 @@ const PROJECT: [(&str, &str); 8] = [
 /// takes when he pastes its path, and which the feed then draws in a box of 6 rows.
 const SHOT: (&str, &[u8]) = ("shot.png", include_bytes!("shot.png"));
 
+/// The manifest of the kit [`DUSK`], which gives a theme alone.
+const KIT: &str = "name = \"dusk\"\ndescription = \"A theme of violets.\"\nthemes = \"themes\"\n";
+
+/// The config of the user of a walk, which turns on each kit of the walk: an official one by its
+/// name, and [`DUSK`] by the folder where this installs it.
+fn configured(
+  walk: &Walk,
+  root: &Path,
+  write: impl Fn(PathBuf, &str) -> Result<(), Error>,
+) -> Result<(), Error> {
+  let mut skills = serde_json::json!({ "naming": false });
+  if let Some(named) = skills.as_object_mut() {
+    named.extend(walk.kits.iter().map(|kit| ((*kit).to_owned(), true.into())));
+    if let Some(on) = named.get_mut(DUSK.0) {
+      let kit = root.join("kits").join(DUSK.0);
+      *on = kit.display().to_string().into();
+      write(kit.join("furb.toml"), KIT)?;
+      write(kit.join("themes").join(DUSK.0).with_extension("toml"), DUSK.1)?;
+    }
+  }
+  write(root.join("config/config.json"), &serde_json::json!({ "skills": skills }).to_string())
+}
+
 /// The project made a checkout of git on the branch `main`, whose files stand in its first commit,
 /// so the window names its branch and a change of the model shows as a change of the checkout.
 fn committed(project: &Path) -> Result<(), Error> {
@@ -218,11 +241,7 @@ impl Rig {
     }
     put(&rig.project().join(SHOT.0), SHOT.1)?;
     committed(&rig.project())?;
-    let mut skills = serde_json::json!({ "naming": false });
-    if let Some(named) = skills.as_object_mut() {
-      named.extend(walk.kits.iter().map(|kit| ((*kit).to_owned(), true.into())));
-    }
-    write(root.join("config/config.json"), &serde_json::json!({ "skills": skills }).to_string())?;
+    configured(walk, root, write)?;
     let listed = serde_json::json!({ "workspaces": [{ "directory": rig.project() }] });
     write(root.join("config/workspaces.json"), &listed.to_string())?;
     if walk.far.is_some() {

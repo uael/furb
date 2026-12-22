@@ -44,6 +44,7 @@ mod running;
 mod screen;
 mod settings;
 mod status;
+pub mod theme;
 mod thread;
 pub mod tokens;
 mod transcript;

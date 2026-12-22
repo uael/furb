@@ -5,13 +5,13 @@ use std::{collections::HashMap, rc::Rc, sync::LazyLock};
 
 use opentui::{
   prelude::Span,
-  style::{Color, Style},
+  style::Style,
   syntax::{Grammar, SyntaxTheme, highlight, register},
 };
 
 use crate::{
   line::{Line, run},
-  tokens::{PROMPT, SYNTAX},
+  tokens::{PROMPT, Tokens},
 };
 
 /// The numbers of a block of code, by its last number: their columns, two at least, so each block
@@ -38,30 +38,35 @@ impl Gutter {
 /// How many texts the colors keep before they forget them all.
 const KEPT: usize = 256;
 
-/// The colors of code by the name of a capture of its grammar, from [`SYNTAX`]: a name that it
-/// does not hold takes the color of its longest part that it holds, or the text. The grammar of
-/// python, which each widget of the window reads too, as the diff of a review, stands first.
-static THEME: LazyLock<SyntaxTheme> = LazyLock::new(|| {
+/// The grammar of python, registered once for each widget of the window, as the diff of a review.
+static PYTHON: LazyLock<()> = LazyLock::new(|| {
   let python = Grammar::new(tree_sitter_python::LANGUAGE, tree_sitter_python::HIGHLIGHTS_QUERY);
   // A grammar that does not compile leaves each text of python in the color of the text, as a
   // text that the grammar cannot read.
   register("python", python).ok();
-  SYNTAX.iter().map(|&(name, color)| (name, Style::new().fg(Color::hex(color)))).collect()
 });
 
-/// The theme of the code of the window, with the grammar of python registered.
-pub(crate) fn theme() -> &'static SyntaxTheme {
-  &THEME
+/// The colors of code by the name of a capture of its grammar, from the tokens: a name that they
+/// do not hold takes the color of its longest part that they hold, or the text.
+pub(crate) fn theme(tokens: &Tokens) -> SyntaxTheme {
+  LazyLock::force(&PYTHON);
+  tokens.syntax.into_iter().map(|(name, color)| (name, Style::new().fg(color))).collect()
 }
 
 /// The colors of each text of python that the window read, so a frame that shows a block again
 /// reads no grammar.
 #[derive(Default)]
 pub(crate) struct Colors {
+  theme: SyntaxTheme,
   kept: HashMap<String, Rc<Vec<Line>>>,
 }
 
 impl Colors {
+  /// The colors of code of the tokens, with no text read yet.
+  pub(crate) fn on(tokens: &Tokens) -> Self {
+    Self { theme: theme(tokens), kept: HashMap::new() }
+  }
+
   /// The lines of a text of python, each as its runs on a ground. A text that the grammar cannot
   /// read shows in the color of the text.
   pub(crate) fn lines(&mut self, text: &str, plain: Style) -> Rc<Vec<Line>> {
@@ -76,7 +81,7 @@ impl Colors {
     if let Some(kept) = self.kept.get(&key) {
       return Rc::clone(kept);
     }
-    let lines = Rc::new(Self::read(text, language, plain));
+    let lines = Rc::new(self.read(text, language, plain));
     if self.kept.len() >= KEPT {
       self.kept.clear();
     }
@@ -84,9 +89,9 @@ impl Colors {
     lines
   }
 
-  fn read(text: &str, language: &str, plain: Style) -> Vec<Line> {
+  fn read(&self, text: &str, language: &str, plain: Style) -> Vec<Line> {
     let spans =
-      highlight(text, language, theme()).unwrap_or_else(|| vec![Span::raw(text.to_owned())]);
+      highlight(text, language, &self.theme).unwrap_or_else(|| vec![Span::raw(text.to_owned())]);
     let mut lines: Vec<Line> = vec![Vec::new()];
     for span in spans {
       // `prompt` is the one call that a model answers, where all else runs as written, so it

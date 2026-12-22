@@ -3,8 +3,9 @@
 //! A kit stands in a folder that holds its manifest, `furb.toml`, which declares the kit: its name,
 //! what it does, the file of its word, its life word, the file of its interface, whether it plays
 //! by default, where it plays, the program of its process, which the daemon starts when a life
-//! plays it, the file of its keys, the file of its models and the program of its window part. A
-//! `SKILL.md` beside it, the file of a skill, only teaches a model the kit, and no kit needs one.
+//! plays it, the file of its keys, the file of its models, the program of its window part and
+//! the folder of its themes of the window. A `SKILL.md` beside it, the file of a skill, only
+//! teaches a model the kit, and no kit needs one.
 //! The file of the word is a python module that imports what it uses from `furb.engine`, so an
 //! editor reads it. The word is that file less those imports. The official kits are the crate's
 //! own, which it carries in the same form.
@@ -175,6 +176,9 @@ pub(crate) struct Manifest {
   /// reaches, as the microphone, is the one of the machine of the operator, and no record keeps
   /// what it says.
   pub(crate) window: Option<String>,
+  /// The folder of the themes of the window that the kit gives, each a file of TOML that
+  /// [`themes`] names.
+  pub(crate) themes: Option<String>,
 }
 
 /// Where a kit plays.
@@ -539,6 +543,10 @@ pub fn projected(project: &Path) -> [PathBuf; 2] {
 /// The folder of furb in a project, which holds its configs.
 const FOLDER: &str = ".furb";
 
+/// The folder of the themes of the window in the config directory of the user and in the [`FOLDER`]
+/// of a project.
+const THEMES: &str = "themes";
+
 /// The configs of a project, in its [`FOLDER`]. Each path joins them by component, so a path
 /// that a note tells has the separator of the system alone.
 const PROJECTED: [&str; 2] = ["config.json", "config.local.json"];
@@ -894,6 +902,26 @@ pub fn parts(places: &Places, project: &Path) -> Result<Vec<Part>, Fault> {
     Some(Part { program: place.path(&name, places, |kit| kit.window)?, name })
   };
   Ok(turned_on(places, project)?.0.into_iter().filter_map(part).collect())
+}
+
+/// The file of each theme of the window on this machine, by its name, that of the file with no
+/// `.toml`: those of the folder that the manifest of each kit that the configs turn on names under
+/// `themes`, in the order a life runs the kits, then those of the folder
+/// [`THEMES`] of the config directory of the user, then those of the same folder of the project. A
+/// later one wins for a name, as a later config wins for a key, and [`config::THEME`] always names
+/// the theme that the window carries.
+pub fn themes(places: &Places, project: &Path) -> Result<BTreeMap<String, PathBuf>, Fault> {
+  let kits = turned_on(places, project)?.0.into_iter();
+  let kits = kits.filter_map(|(name, place)| place.path(&name, places, |kit| kit.themes));
+  let own = [places.config.join(THEMES), project.join(FOLDER).join(THEMES)];
+  // A folder that cannot be read gives no theme, as most projects hold none.
+  let files = kits.chain(own).filter_map(|folder| fs::read_dir(folder).ok()).flatten();
+  let named = files.filter_map(|file| {
+    let path = file.ok()?.path();
+    let name = path.file_name()?.to_str()?.strip_suffix(".toml")?.to_owned();
+    (name != config::THEME).then_some((name, path))
+  });
+  Ok(named.collect())
 }
 
 /// A window part that runs on this machine: its child, whose stdin and stdout carry the frames of
