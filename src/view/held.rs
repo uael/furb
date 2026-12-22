@@ -281,7 +281,13 @@ impl Held {
 
   /// The acts that an act or a person made, in the order they were first told.
   pub(super) fn made_by<'a>(&'a self, id: &str) -> impl Iterator<Item = &'a Act> + use<'a> {
-    self.made.get(id).into_iter().flatten().filter_map(|at| self.acts.get(*at)).map(|act| &**act)
+    self.shared_by(id).map(|act| &**act)
+  }
+
+  /// The acts that an act or a person made, as the life shares them, in the order they were first
+  /// told.
+  pub(super) fn shared_by<'a>(&'a self, id: &str) -> impl Iterator<Item = &'a Arc<Act>> + use<'a> {
+    self.made.get(id).into_iter().flatten().filter_map(|at| self.acts.get(*at))
   }
 
   /// The text to write back at each path that a list of writes wrote, to revert them: the text

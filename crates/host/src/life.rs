@@ -33,8 +33,8 @@ use furb::{
   skill::ENABLE,
   verbs,
   view::{
-    self, Act, Asked, Desk, Fold, Held, Kind, Name, Named, Page, Phase, Reach, Rung, SHOWN, Sent,
-    Shown, Streamed, ThreadNode, Threads,
+    self, Act, Asked, Desk, Fold, Held, Kind, Name, Named, Page, Phase, Reach, Rendered, Rung,
+    SHOWN, Sent, Shown, Streamed, ThreadNode, Threads,
   },
   wire::{outward, parsed},
   world::{
@@ -194,6 +194,10 @@ pub enum Command {
   /// A page of a thread, as [`furb::view::Held::page`] gives it, now or as it stood just after
   /// a moment.
   Thread { thread: String, reach: Reach, at: Option<u64> },
+  /// The next page of the end of a thread for a reader who was given its pages before, as
+  /// [`furb::view::Held::retold`] gives it from what those pages rendered, which the reply gives
+  /// back with the page for the next one.
+  Retell { rendered: Box<Rendered> },
   /// What each operator sent to the life, as the life holds it now.
   Sent,
   /// Each moment at which an act began or ended, in order, of the life, of the acts of one chain,
@@ -248,6 +252,7 @@ impl Command {
         | Self::Moments { .. }
         | Self::Tracks
         | Self::Thread { .. }
+        | Self::Retell { .. }
         | Self::Sent
         | Self::Picture { .. }
     )
@@ -286,6 +291,8 @@ pub enum Reply {
   Tracks(Vec<ChainTrack>),
   /// A page of a thread.
   Page(Page),
+  /// The next page of the end of a thread for its reader, with what it rendered for the next one.
+  Retold(Page, Box<Rendered>),
   /// What each operator sent.
   Sent(Vec<Sent>),
   /// The skills of the life, each with how it plays.
@@ -1814,6 +1821,10 @@ fn viewed(life: &Life, root: &str, command: Command) -> Result<Reply, LifeError>
     Command::Tracks => Ok(Reply::Tracks(life.kept.held.tracks())),
     Command::Thread { thread, reach, at: None } => {
       Ok(Reply::Page(life.kept.held.page(&life.kept.streams, &thread, reach)))
+    }
+    Command::Retell { mut rendered } => {
+      let page = life.kept.held.retold(&life.kept.streams, &mut rendered);
+      Ok(Reply::Retold(page, rendered))
     }
     Command::Thread { thread, reach, at: Some(at) } => {
       Ok(Reply::Page(life.kept.held.past(at).page(&life.kept.streams, &thread, reach)))

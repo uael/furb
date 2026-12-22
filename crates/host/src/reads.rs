@@ -5,11 +5,12 @@
 //! of the daemon waits for an event of the life that a page reads, an act or what a model wrote,
 //! takes each event that waits with it, asks the life the page of the end again at once and tells
 //! the difference. So the life does no work for a thread that no peer reads, and a page costs the
-//! life the time of the thread, as `furb::view::Held::page` says, at most once in [`MOMENT`].
+//! life the rungs that changed since the last page of the task, as `furb::view::Rendered` says, at
+//! most once in [`MOMENT`].
 
 use std::time::Duration;
 
-use furb::view::{self, Page, Reach};
+use furb::view::{self, Page, Reach, Rendered};
 use tokio::{
   sync::{
     broadcast::{
@@ -55,6 +56,8 @@ impl Read {
 
   /// The changes of the thread since the page that the peer was given.
   async fn changes(mut self, mut told: Page) {
+    let reach = Reach { before: None, limit: self.limit };
+    let mut rendered = Box::new(Rendered::new(&self.thread, reach));
     loop {
       match self.heard.recv().await {
         Ok((_, event)) if matches!(*event, Event::Ended(_)) => return,
@@ -65,9 +68,9 @@ impl Read {
       if !self.gathered() {
         return;
       }
-      let reach = Reach { before: None, limit: self.limit };
-      let command = Command::Thread { thread: self.thread.clone(), reach, at: None };
-      let Ok(Reply::Page(page)) = self.handle.send(command).await else { return };
+      let command = Command::Retell { rendered };
+      let Ok(Reply::Retold(page, kept)) = self.handle.send(command).await else { return };
+      rendered = kept;
       let changed: Vec<_> =
         page.exchanges.iter().filter(|one| !told.exchanges.contains(one)).cloned().collect();
       // What a page holds beside its exchanges, which a frame tells whole.

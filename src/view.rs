@@ -31,7 +31,7 @@ pub use furb_wire::{
 pub use held::{Held, Reader};
 pub use ladder::Asked;
 pub use named::{NAME, Named, said};
-pub use page::Streamed;
+pub use page::{Rendered, Streamed};
 pub use quote::{Quote, Writing, quotes, writing};
 pub use threads::{
   Rows, attention, chain_asides, chain_notes, chain_threads, chain_tree, concerns, nest_threads,

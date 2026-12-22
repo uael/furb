@@ -862,7 +862,7 @@ impl From<Reply> for Answer {
       Reply::Acts(acts) => Self::Acts(acts),
       Reply::Moments(moments) => Self::Moments(moments),
       Reply::Tracks(tracks) => Self::Tracks(tracks),
-      Reply::Page(page) => Self::Page(page),
+      Reply::Page(page) | Reply::Retold(page, _) => Self::Page(page),
       Reply::Sent(sent) => Self::History(sent),
       Reply::Skills(skills) => Self::Skills(skills),
     }

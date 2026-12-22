@@ -255,10 +255,81 @@ impl Held {
   }
 }
 
+/// What the pages that one reader of a thread was given rendered, which its next page takes again:
+/// the lines of each rung of its last page, by the rung and the count of the lines of the thread
+/// before it, with the acts that they were rendered from. The lines of a rung are rendered again
+/// only when one of those acts changed, as the life shares them, or when its model writes its word
+/// or a command of it runs, whose text comes beside its act. So the cost of a page follows what
+/// changed since the last one, and the lines are those that a page with nothing rendered gives.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Rendered {
+  thread: Name,
+  reach: Reach,
+  kept: HashMap<(Name, usize), Drawn>,
+  now: HashMap<(Name, usize), Drawn>,
+  drawn: usize,
+}
+
+/// The lines of a rung, with the acts that they were rendered from: the rung, then each act that
+/// it made.
+#[derive(Debug, Clone, PartialEq)]
+struct Drawn {
+  from: Vec<Arc<Act>>,
+  lines: Vec<Line>,
+}
+
+impl Rendered {
+  /// What a reader of the pages of a thread, each as far as reach names, was given before its
+  /// first page: nothing.
+  #[must_use]
+  pub fn new(thread: &str, reach: Reach) -> Self {
+    let (kept, now) = (HashMap::new(), HashMap::new());
+    Self { thread: Name::from(thread), reach, kept, now, drawn: 0 }
+  }
+
+  /// How many rungs the last page rendered anew: it took the lines of each other rung from the
+  /// page before it.
+  #[must_use]
+  pub fn drawn(&self) -> usize {
+    self.drawn
+  }
+
+  /// The lines of a rung, from the last page when they still show it.
+  fn lines(&mut self, reader: Reader<'_>, rung: &Act, before: usize) -> &[Line] {
+    let Self { kept, now, drawn, .. } = self;
+    let key = (Arc::clone(&rung.id), before);
+    &now
+      .entry(key)
+      .or_insert_with_key(|key| {
+        let from = reader.drawn_from(rung);
+        match kept.remove(key) {
+          Some(last) if last.holds(&from) => last,
+          _ => {
+            *drawn += 1;
+            Drawn { from, lines: reader.lines(rung, before) }
+          }
+        }
+      })
+      .lines
+  }
+}
+
+impl Drawn {
+  /// Whether these lines still show a rung whose lines read these acts: the same acts, as the life
+  /// shares them, of a rung that has its word, and no command among them that runs.
+  fn holds(&self, from: &[Arc<Act>]) -> bool {
+    let same = self.from.len() == from.len()
+      && self.from.iter().zip(from).all(|(one, other)| Arc::ptr_eq(one, other));
+    let writes = |act: &Arc<Act>| act.kind == Kind::Bash && !act.done();
+    same && from.first().is_some_and(|rung| rung.word.is_some()) && !from.iter().any(writes)
+  }
+}
+
 /// One message of a thread with what answers it: each rung that began after it and before the
 /// next message, each question and notice to the operator said there, each message whose close
 /// came there, and whether more comes.
 struct Answers<'a> {
+  at: usize,
   message: &'a Act,
   rungs: Vec<&'a Act>,
   asked: Vec<&'a Act>,
@@ -276,7 +347,18 @@ struct Reader<'a> {
 impl Held {
   /// A page of a thread, its prompt. A prompt that is no thread gives an empty page.
   pub fn page(&self, streams: &Streamed, thread: &str, reach: Reach) -> Page {
-    Reader { held: self, streams }.page(thread, reach)
+    self.retold(streams, &mut Rendered::new(thread, reach))
+  }
+
+  /// The next page of a thread for a reader who was given pages of it before, as [`Rendered`]
+  /// says: it takes the lines of each rung that did not change since the last of them, and keeps
+  /// what this page rendered for the next one.
+  pub fn retold(&self, streams: &Streamed, rendered: &mut Rendered) -> Page {
+    rendered.drawn = 0;
+    let (thread, reach) = (Arc::clone(&rendered.thread), rendered.reach);
+    let page = Reader { held: self, streams }.page(&thread, reach, rendered);
+    rendered.kept = mem::take(&mut rendered.now);
+    page
   }
 
   /// Each moment at which an act that the pages of a thread show began or ended: its prompts, the
@@ -301,7 +383,7 @@ struct Told<'a> {
 }
 
 impl<'a> Reader<'a> {
-  fn page(self, thread: &str, Reach { before, limit }: Reach) -> Page {
+  fn page(self, thread: &str, Reach { before, limit }: Reach, rendered: &mut Rendered) -> Page {
     let Some(Told { prompts, mut answers, rungs }) = self.told(thread) else {
       return Page::default();
     };
@@ -319,8 +401,8 @@ impl<'a> Reader<'a> {
     for (at, one) in answers.iter_mut().enumerate() {
       one.more = busy && (at + 1 == messages || one.rungs.last().is_some_and(|rung| lives(rung)));
     }
-    let shown = answers.iter().enumerate().take(end).skip(start);
-    let exchanges = shown.map(|(at, one)| self.exchange(at, one, &mut number)).collect();
+    let shown = answers.iter().take(end).skip(start);
+    let exchanges = shown.map(|one| self.exchange(one, &mut number, rendered)).collect();
     // The count of the lines of the thread before each rung, which numbers each line of its word.
     let mut before: HashMap<&str, usize> = HashMap::new();
     let mut lined = 0;
@@ -338,8 +420,10 @@ impl<'a> Reader<'a> {
     });
     let mut agents: Vec<Agent> = agents
       .map(|(rung, agent)| Agent {
-        at: before.get(rung.id.as_ref()).and_then(|before| self.made_at(rung, *before, agent)),
-        ..self.agent(agent)
+        at: before
+          .get(rung.id.as_ref())
+          .and_then(|before| self.made_at(rendered.lines(self, rung, *before), *before, agent)),
+        ..self.agent(agent, rendered)
       })
       .collect();
     // Each sub thread of the thread stands with its agents: a prompt on it about a line of a file.
@@ -350,17 +434,25 @@ impl<'a> Reader<'a> {
     };
     // A thread is told with its first prompt, which `told` gives first.
     let Some(first) = prompts.first().copied() else { return Page::default() };
-    agents.extend(self.held.on_chain(&first.chain).filter(sub).map(|act| self.agent(act)));
-    let sub = anchor_of(first).map(|_| Box::new(self.agent(first)));
+    agents
+      .extend(self.held.on_chain(&first.chain).filter(sub).map(|act| self.agent(act, rendered)));
+    let sub = anchor_of(first).map(|_| Box::new(self.agent(first, rendered)));
     let (context, folder) = (self.context(&first.chain), self.folder(&first.chain));
     Page { exchanges, above: start, agents, context, sub, folder, views: self.views() }
   }
 
-  /// The number in the thread of the line of the word of a rung that made an act.
-  fn made_at(self, rung: &Act, before: usize, made: &Act) -> Option<usize> {
+  /// The number in the thread of the line of the word of a rung that made an act, from the lines
+  /// of that word.
+  fn made_at(self, lines: &[Line], before: usize, made: &Act) -> Option<usize> {
     let source = self.source(made)?;
-    let lines = self.lines(rung, before);
-    at_line(&lines, before, source).and_then(|at| lines.get(at)).map(|line| line.number)
+    at_line(lines, before, source).and_then(|at| lines.get(at)).map(|line| line.number)
+  }
+
+  /// The acts that the lines of a rung read: the rung, then each act that it made, as the life
+  /// shares them.
+  fn drawn_from(self, rung: &Act) -> Vec<Arc<Act>> {
+    let made = self.held.shared_by(&rung.id);
+    self.held.shared(&rung.id).into_iter().chain(made).cloned().collect()
   }
 
   /// The context of a chain at its last answer, and none before the first answer of the chain or
@@ -455,7 +547,9 @@ impl<'a> Reader<'a> {
     let after = |place: u64| messages.partition_point(|one| one.began <= place).saturating_sub(1);
     let mut answers: Vec<Answers> = messages
       .iter()
-      .map(|message| Answers {
+      .enumerate()
+      .map(|(at, message)| Answers {
+        at,
         message,
         rungs: Vec::new(),
         asked: Vec::new(),
@@ -506,7 +600,7 @@ impl<'a> Reader<'a> {
 
   /// One message with all that answers it, at its place in the thread. `number` is the count of
   /// the lines of the thread before its block, and after it once it returns.
-  fn exchange(self, at: usize, answers: &Answers, number: &mut usize) -> Exchange {
+  fn exchange(self, answers: &Answers, number: &mut usize, rendered: &mut Rendered) -> Exchange {
     let mut lines = Vec::new();
     // Each thing said, at the place in the life where it was said.
     let mut said = Vec::new();
@@ -517,7 +611,7 @@ impl<'a> Reader<'a> {
       if at < last && rung.word.is_none() && rung.done() {
         continue;
       }
-      lines.extend(self.lines(rung, *number));
+      lines.extend_from_slice(rendered.lines(self, rung, *number));
       *number += count(rung, self.streams);
     }
     for asked in &answers.asked {
@@ -558,7 +652,7 @@ impl<'a> Reader<'a> {
     let message = answers.message;
     let python = message.kind == Kind::Rung;
     Exchange {
-      at,
+      at: answers.at,
       message: Arc::clone(&message.id),
       said_at: message.began,
       by: message.maker.clone(),
@@ -746,7 +840,7 @@ impl<'a> Reader<'a> {
 
   /// An agent of a thread: the thread that a word of the thread started on another chain, or a sub
   /// thread, which stands as each message on it stands too.
-  fn agent(self, prompt: &Act) -> Agent {
+  fn agent(self, prompt: &Act, rendered: &mut Rendered) -> Agent {
     let anchor = anchor_of(prompt);
     let told = anchor.as_ref().and_then(|_| self.told(&prompt.id));
     let (prompts, rungs): (Vec<&Act>, Vec<&Act>) = match told {
@@ -782,7 +876,10 @@ impl<'a> Reader<'a> {
       agents: 0,
       readers: Vec::new(),
     };
-    let lines = rungs.last().map(|last| self.lines(last, 0)).unwrap_or_default();
+    let lines: &[Line] = match rungs.last() {
+      Some(last) => rendered.lines(self, last, 0),
+      None => &[],
+    };
     // A rung with no word yet is what its model thinks and writes now.
     let thinks = rungs.last().filter(|last| last.word.is_none());
     let wrote = thinks.and_then(|last| self.streams.wrote.get(&*last.id));
@@ -793,7 +890,7 @@ impl<'a> Reader<'a> {
       card,
       began: began.copied(),
       took: began.zip(ended).map(|(began, ended)| ended.saturating_sub(*began) / 1000),
-      line: stands(&lines).and_then(|at| lines.get(at)).cloned(),
+      line: stands(lines).and_then(|at| lines.get(at)).cloned(),
       at: None,
       thought: thought.map(|line| line.trim().to_owned()),
       anchor,

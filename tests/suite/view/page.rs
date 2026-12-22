@@ -6,14 +6,25 @@ use serde_json::{Value, from_value, json};
 
 use furb::view::{
   Answered, Aside, Asked, Block, Card, Context, Desk, Fold, Held, Line, Made, Maker, Mark, Output,
-  Page, Portion, Reach, Read, Reply, Retrying, Rung, SHOWN, Said, Saying, Standing, Streamed,
-  Thought, Threads, Work, Written, declined,
+  Page, Portion, Reach, Read, Rendered, Reply, Retrying, Rung, SHOWN, Said, Saying, Standing,
+  Streamed, Thought, Threads, Work, Written, declined,
 };
 
 /// The acts of a list of facts as a host holds them, with what the host heard at the second 100.
 fn held(facts: impl IntoIterator<Item = Value>, streams: &mut Streamed) -> Held {
-  let mut fold = Fold::default();
   let mut held = Held::default();
+  told(&mut Fold::default(), &mut held, streams, facts);
+  held
+}
+
+/// Each act that a fact changes, told to what a host holds as the fold gives it, so an act that no
+/// fact changes stays the act that the host shares.
+fn told(
+  fold: &mut Fold,
+  held: &mut Held,
+  streams: &mut Streamed,
+  facts: impl IntoIterator<Item = Value>,
+) {
   for fact in facts {
     let acts = fold.recorded(&fact);
     held.noted(&fact, fold.clock());
@@ -22,7 +33,6 @@ fn held(facts: impl IntoIterator<Item = Value>, streams: &mut Streamed) -> Held 
       held.heard(&act);
     }
   }
-  held
 }
 
 /// A thread of the operator on the root: his prompt, a word of two lines that answers it and
@@ -1328,4 +1338,23 @@ fn each_view_says_the_same_bytes() {
     from_value::<Aside>(json!({"aside": "question", "from": "chain2"})).unwrap(),
     question
   );
+}
+
+#[test]
+fn a_reader_renders_again_only_the_rungs_that_changed_since_its_last_page() {
+  let (mut fold, mut held, mut streams) = (Fold::default(), Held::default(), Streamed::default());
+  streams.lined(&threaded());
+  told(&mut fold, &mut held, &mut streams, thread());
+  let reach = Reach { before: None, limit: 10 };
+  let mut rendered = Rendered::new("prompt1", reach);
+  let first = held.retold(&streams, &mut rendered);
+  assert_eq!((rendered.drawn(), &first), (2, &held.page(&streams, "prompt1", reach)));
+  // The command of the second rung runs: what it writes comes beside its act.
+  let again = held.retold(&streams, &mut rendered);
+  assert_eq!((rendered.drawn(), &again), (1, &first));
+  told(&mut fold, &mut held, &mut streams, [json!(["done", "bash1", "bash1", null])]);
+  let ended = held.retold(&streams, &mut rendered);
+  assert_eq!((rendered.drawn(), &ended), (1, &held.page(&streams, "prompt1", reach)));
+  let still = held.retold(&streams, &mut rendered);
+  assert_eq!((rendered.drawn(), &still), (0, &ended));
 }
