@@ -27,6 +27,13 @@ priority = 100
 filter = "test(/^apart::/)"
 slow-timeout = { period = "15s", terminate-after = 12 }
 
+# A test of the rebirth of a life opens it past a long tail and bounds each of its own waits for the image by 120 s, so
+# its own error names the wait that failed. The runner ends it only past what a loaded machine reaches: in three whole
+# checks on 2026-12-22 the longest took 58 to 60 s, where it takes 7 s alone.
+[[profile.default.overrides]]
+filter = "test(/^rebirth::/)"
+slow-timeout = { period = "15s", terminate-after = 12 }
+
 # A capture walks a scenario in tmux at three sizes, and bounds each of its own waits, for a screen and for its
 # daemon, by its patience of 30 s, so its own error names the wait that failed. The runner ends it only past the sum
 # of those bounds, which a loaded machine reaches before the bound of each other test.
