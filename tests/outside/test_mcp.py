@@ -27,6 +27,10 @@ from furb import engine
 from furb.engine import Refused
 from furb_monty import _monty
 
+# Each test starts the process of the kit and its servers, which took up to 22 s on a loaded runner of Windows, and the
+# first one also waits while uv installs the SDK. The end of a test by its timeout ends its worker there.
+pytestmark = pytest.mark.timeout(60)
+
 SERVER = r"""
 import base64, os, sys, time
 from mcp.server import MCPServer
