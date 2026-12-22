@@ -46,8 +46,13 @@ def seed(names, data):
     "by" in x and made[home.get(x["id"], data["chains"][0]["id"])].update({x["id"]: x["by"]})
   # Each chain is made before any chain holds its prefix, so a chain with a source takes no turn of its source again.
   # A chain that jumped is made too, in the order of the numbers, and goes on as the chain that it jumped to.
-  for c in sorted([*data["chains"], *jumped], key=lambda c: int(c["id"][len("chain") :])):
-    put("chain", c["id"], operator, c["on"], c["label"], c["source"])
+  # A chain whose source the data does not make again, as a fork whose source a fault ended, is made with no source,
+  # since the journal makes a chain only on a source that it knows: its turns hold what it read of that source.
+  born = sorted([*data["chains"], *jumped], key=lambda c: int(c["id"][len("chain") :]))
+  for c in born:
+    put(
+      "chain", c["id"], operator, c["on"], c["label"], c["source"] if any(c["source"] == d["id"] for d in born) else ""
+    )
   entries += [(("jumped", c["id"], "journal", c["to"]),) for c in jumped]
   for c in data["chains"]:
     i = c["id"]

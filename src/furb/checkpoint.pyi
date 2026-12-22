@@ -11,6 +11,7 @@ def seed(names: dict[str, object], data: object) -> list[Entry]:
   """seed gives the entries that a life boots on from the data of a checkpoint, which the open of an engine hands it in the place of the checkpoint, before the entries that follow it, so an engine goes on from the life that an earlier engine of its major replayed and gathered.
   Each chain of the data is made again under its name, on its parent and with its label, as the operator makes it, and each name of a kind up to the highest that the data takes, which no entry carries, stays taken.
   Each chain of the data that jumped is made again under its name in the order of the numbers of the chains, and goes on as the chain that it went on as, so a root that jumped stays the root of the later life.
+  A chain of the data whose source the data does not make again, as a fork whose source a fault ended, is made again with no source, since the journal makes a chain only on a source that it knows, and its turns hold what it read of that source.
   Each open prompt of the data is made again through prompt under its name, and each chain that the data says paused is paused.
   Each chain with an open prompt opens paused while birth binds it, and wakes after it unless the data says it was paused, so an open prompt that does not rest asks its model again at once.
   The wake of a chain asks no model of an open prompt on it that the data says rests, since its fact carried names that prompt.

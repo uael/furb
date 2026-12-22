@@ -643,3 +643,17 @@ async def test_the_wake_of_a_chain_asks_no_model_of_an_open_prompt_on_it_that_th
   engine.prompt(None, "Go on.", on="prompt1")
   await until(lambda: engine.over("prompt1"))
   assert engine.peek("prompt1") == "on"
+
+
+async def test_a_chain_of_the_data_whose_source_the_data_does_not_make_again_is_made_again_with_no_source() -> None:
+  """A chain of the data whose source the data does not make again, as a fork whose source a fault ended, is made again with no source, since the journal makes a chain only on a source that it knows, and its turns hold what it read of that source."""
+  _, _, root = born()
+  await engine.rung("c = chain('child')\nd = chain('fork', source=c)\nsay('done', c, Refused('lost'))", on=root)
+  await settle()
+  fork = str(engine.module(root)["d"])
+  data = checkpoint.gathered(vars(engine), lambda word: word, {})
+  assert [c["source"] for c in data["chains"] if c["id"] == fork] == [str(engine.module(root)["c"])]
+  life(sown(), checkpoint.seed(vars(engine), data))
+  await settle()
+  assert engine.get(fork)[3:6] == (root, "fork", "")
+  assert str(engine.chain("next", source=fork, on=root)).startswith("chain")

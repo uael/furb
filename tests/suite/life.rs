@@ -1756,27 +1756,23 @@ fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_no
   assert_eq!(closed(&mut later.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
 }
 
-/// A word that leaves a fork whose source a fault ended: the carry of a crossing makes the fork
-/// again on a source that it no longer holds, which this build cannot boot.
-const LOST: &str =
-  "c = chain('child')\nd = chain('fork', source=c)\nsay('done', c, Refused('lost'))\nclose(d)";
+/// The line of an earlier engine whose root reads as over to a gather, which runs at the site of
+/// the operator: the carry of its crossing holds no chain, which no build boots.
+const ROOTLESS: &str =
+  "over = (lambda held: lambda id: held(id) or id == ROOT and site.get() == OPERATOR)(over)";
 
-/// A crossing whose carry this build cannot boot, as the one of a fork of a lost source, writes
-/// nothing: the record stays as it was, and the life goes on with the texts of its record, so a
-/// build that boots that carry crosses it later.
+/// A crossing whose carry this build cannot boot, as one that holds no chain, writes nothing: the
+/// record stays as it was, and the life goes on with the texts of its record, so a build that boots
+/// that carry crosses it later.
 #[test]
 fn a_crossing_whose_carry_this_build_cannot_boot_leaves_the_record_as_it_was() {
   let at = yard("crossing-refused");
   let open = || Opening { skills: Some(false), ..opening(&at, true) };
-  let mut first = open().boot::<String>([]).unwrap().0;
-  assert_eq!(closed(&mut first, LOST).as_ref().as_str(), Some("chain3"));
-  drop(first);
-  crossing(&at);
-  let record = at.join("record.jsonl");
+  let (record, _) = made_elsewhere(&at, &elsewhere(ROOTLESS).0);
   let (before, built) = (fs::read(&record).unwrap(), builds(&record));
   let mut later = open().boot::<String>([]).expect("the life opens on the texts of its record");
   assert!(later.0.crosses(), "the life goes on with the texts of its record");
-  assert_eq!(closed(&mut later.0, "close(1)").as_ref().as_int(), Some(1));
+  assert_eq!(closed(&mut later.0, "close(x)").as_ref().as_int(), Some(1));
   drop(later);
   assert!(fs::read(&record).unwrap().starts_with(&before), "the record only grows");
   assert_eq!(builds(&record), built, "the record holds no fact made of this build");
@@ -1788,11 +1784,7 @@ fn a_crossing_whose_carry_this_build_cannot_boot_leaves_the_record_as_it_was() {
 fn a_move_whose_carry_this_build_cannot_boot_leaves_the_life_its_record_and_its_image() {
   let at = yard("move-refused");
   let fresh = || Opening { skills: Some(false), ..opening(&at, true) };
-  let mut first = fresh().boot::<String>([]).unwrap().0;
-  assert_eq!(closed(&mut first, LOST).as_ref().as_str(), Some("chain3"));
-  drop(first);
-  crossing(&at);
-  let record = at.join("record.jsonl");
+  let (record, _) = made_elsewhere(&at, &elsewhere(ROOTLESS).0);
   let reactor = runtime::Builder::new_current_thread().enable_all().build().unwrap();
   let open = || {
     reactor
@@ -1809,11 +1801,14 @@ fn a_move_whose_carry_this_build_cannot_boot_leaves_the_life_its_record_and_its_
     (fs::read(&record).unwrap(), fs::read(at.join("record.jsonl.image")).unwrap());
   let refused =
     reactor.block_on(shown.cross(&fresh())).expect_err("this build cannot boot the carry");
-  assert!(refused.message().contains("drifts"), "the boot of the carry drifts: {refused:?}");
+  assert!(
+    refused.message().contains("list index out of range"),
+    "the seed of the carry raises: {refused:?}"
+  );
   assert_eq!(fs::read(&record).unwrap(), before, "the record stays as it was");
   assert_eq!(fs::read(at.join("record.jsonl.image")).unwrap(), image, "the image stays as it was");
   assert!(shown.crosses(), "the life goes on with the texts of its record");
-  assert_eq!(closed(&mut shown, "close(1)").as_ref().as_int(), Some(1));
+  assert_eq!(closed(&mut shown, "close(x)").as_ref().as_int(), Some(1));
 }
 
 /// A host that ends after a crossing keeps its carry and opens no life, so the next open boots on
