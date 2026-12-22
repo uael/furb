@@ -15,13 +15,14 @@ use std::{
     Arc,
     atomic::{AtomicU32, Ordering},
   },
-  time::{Duration, SystemTime},
+  thread,
+  time::{Duration, Instant, SystemTime},
 };
 
 use furb::{
   Object,
   life::{Answer as Answered, Log, Opening},
-  world::Told,
+  world::{Scratch, Told},
 };
 use furb_host::{
   GRACE, STALL, STARTING, Settings, Tailnet, TransportError,
@@ -40,6 +41,7 @@ use tokio::{
   process::Command,
   runtime::Handle,
   sync::mpsc,
+  task::AbortHandle,
   time::{sleep, timeout},
 };
 use tokio_util::codec::{Framed, LinesCodec};
@@ -64,6 +66,8 @@ pub(crate) struct Daemon {
   projects: Vec<PathBuf>,
   /// The claude command line of each life that a window opens: none, or one that holds the open.
   claude: PathBuf,
+  /// Each daemon that the test served, which the drop ends.
+  serves: Vec<AbortHandle>,
 }
 
 impl Daemon {
@@ -79,7 +83,17 @@ impl Daemon {
     let runtime = app.runtime();
     let listener = runtime.block_on(local.listen()).expect("the folder of the test is free");
     let claude = yard.join("no-claude");
-    Self { yard, host, local, listener: Some(listener), runtime, projects: Vec::new(), claude }
+    let serves = Vec::new();
+    Self {
+      yard,
+      host,
+      local,
+      listener: Some(listener),
+      runtime,
+      projects: Vec::new(),
+      claude,
+      serves,
+    }
   }
 
   /// The daemon of the test ended with the app whose runtime served it, and a new one on the
@@ -172,14 +186,18 @@ impl Daemon {
     let listener = self.listener.take().expect("a daemon is served once");
     let identity = Other { local: self.local.clone(), dialed: Arc::default(), first, later };
     let settings = self.settings();
-    drop(self.runtime.spawn(async move { run(&identity, listener, settings).await }));
+    self.serves.push(
+      self.runtime.spawn(async move { run(&identity, listener, settings).await }).abort_handle(),
+    );
   }
 
   /// The daemon served, on the runtime of the app. A life with no holder ends at once.
   pub(crate) fn served(&mut self) {
     let listener = self.listener.take().expect("a daemon is served once");
     let (local, settings) = (self.local.clone(), self.settings());
-    drop(self.runtime.spawn(async move { run(&local, listener, settings).await }));
+    self.serves.push(
+      self.runtime.spawn(async move { run(&local, listener, settings).await }).abort_handle(),
+    );
   }
 
   /// The daemon served on the tailnet too, by TCP on loopback, where the fake of the local API of
@@ -195,24 +213,26 @@ impl Daemon {
     let opening = Opening { log: Some(log), home, ..settings.opening };
     let local = self.local.clone();
     let (login, name) = (login.to_owned(), name.to_owned());
-    self.runtime.block_on(async move {
+    let (tailnet, served) = self.runtime.block_on(async move {
       let (api, _) = tailnet(&login, &[&name]).await;
       let access: Access = [(login, Role::Write)].into_iter().collect();
       let ports = Ports { tcp: Some(0), websocket: None };
       let tailnet =
         Some(Tailnet { identity: Tailscale::new(api.clone(), Roles::new(access)), ports });
       let settings = Settings { opening, tailnet, ..settings };
-      tokio::spawn(async move { run(&local, listener, settings).await });
+      let served = tokio::spawn(async move { run(&local, listener, settings).await });
       loop {
         let line = timeout(PATIENCE, reported.recv()).await.ok().flatten();
         let line = line.expect("the daemon listens on the tailnet");
         if let Some(at) = line.strip_prefix("furb host: listens on the tailnet at ") {
           let at = at.split_once(" by ").map_or(at, |one| one.0);
           let port = at.parse::<SocketAddr>().expect("an address").port();
-          break furb_window::Tailnet { api, port };
+          break (furb_window::Tailnet { api, port }, served.abort_handle());
         }
       }
-    })
+    });
+    self.serves.push(served);
+    tailnet
   }
 
   /// The daemon served by TLS too, on loopback, under the certificate of the tests of TLS, where
@@ -236,17 +256,18 @@ impl Daemon {
     let cloud = Certified::new(at, &keys("daemon"), Roles::new(access)).expect("the keys");
     let settings = Settings { opening, cloud: Some(cloud), ..settings };
     let local = self.local.clone();
-    let port = self.runtime.block_on(async move {
-      tokio::spawn(async move { run(&local, listener, settings).await });
+    let (port, served) = self.runtime.block_on(async move {
+      let served = tokio::spawn(async move { run(&local, listener, settings).await });
       loop {
         let line = timeout(PATIENCE, reported.recv()).await.ok().flatten();
         let line = line.expect("the daemon listens by TLS");
         if let Some(at) = line.strip_prefix("furb host: listens at ") {
           let at = at.split_once(" by ").map_or(at, |one| one.0);
-          break at.parse::<SocketAddr>().expect("an address").port();
+          break (at.parse::<SocketAddr>().expect("an address").port(), served.abort_handle());
         }
       }
     });
+    self.serves.push(served);
     let tls = Tls::new(&format!("localhost:{port}"), &keys("alice")).expect("the keys of alice");
     Machine { name: name.to_owned(), reach: Reach::Tls(tls), reads: false }
   }
@@ -259,7 +280,9 @@ impl Daemon {
     // The grace of the machine, so the daemon that took the lives waits for the window that dials
     // it again, as a daemon of `furb host upgrade` does.
     let settings = Settings { grace: GRACE, ..settings };
-    drop(self.runtime.spawn(async move { upgrade(&local, settings, None).await }));
+    self.serves.push(
+      self.runtime.spawn(async move { upgrade(&local, settings, None).await }).abort_handle(),
+    );
   }
 
   /// Whether a window holds a life of the daemon that listens now: no while no daemon answers, or
@@ -364,6 +387,45 @@ impl Daemon {
     assert!(matches!(peer.ask(Verb::Hello(hello)), Answer::Welcome { .. }));
     peer
   }
+}
+
+impl Drop for Daemon {
+  /// Each daemon that the test served ends, and the drop waits until each life of its records
+  /// ended: a life runs on a thread of its own, which ends after the daemon that held it, and the
+  /// process of the test can end first, so a life cut while a command of it ran would leave its
+  /// scratch directory in the cache.
+  fn drop(&mut self) {
+    for one in &self.serves {
+      one.abort();
+    }
+    let records = records(&self.yard);
+    let until = Instant::now() + PATIENCE;
+    while records.iter().any(|one| bare(one)) && Instant::now() < until {
+      thread::sleep(Duration::from_millis(20));
+    }
+  }
+}
+
+/// Each record under a folder.
+fn records(at: &Path) -> Vec<PathBuf> {
+  let mut found = Vec::new();
+  for one in fs::read_dir(at).into_iter().flatten().flatten() {
+    let path = one.path();
+    if path.is_dir() {
+      found.extend(records(&path));
+    } else if path.extension().is_some_and(|ext| ext == "jsonl") {
+      found.push(path);
+    }
+  }
+  found
+}
+
+/// Whether the scratch directory of a record holds nothing but its mark, as it does while a life
+/// on the record lives: the last life that holds it removes it as it ends.
+fn bare(record: &Path) -> bool {
+  let Ok(Some(scratch)) = Scratch::of(record) else { return false };
+  let Ok(each) = fs::read_dir(scratch.path()) else { return false };
+  each.flatten().all(|one| one.file_name() == ".furb-scratch")
 }
 
 /// The identity of a daemon whose first peer is another operator of a name, which the transport of

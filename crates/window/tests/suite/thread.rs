@@ -830,7 +830,8 @@ fn a_line_that_awaits_more_than_one_act_says_how_many_ended() {
 
 #[test]
 fn a_command_that_wrote_past_its_tail_opens_whole_under_its_line_and_folds_again() {
-  let (app, ..) = question::opened(&format!("count to forty\n{PRINTS}"), "It printed 40 lines.");
+  let (app, _daemon, ..) =
+    question::opened(&format!("count to forty\n{PRINTS}"), "It printed 40 lines.");
   // The tail of the command, under a row that says how many lines came before it.
   let tail = shows(&app, "… 37 lines · ⌃O whole");
   assert!(tail.contains("  40") && !tail.contains("▴ 40 lines"), "{tail}");
