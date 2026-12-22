@@ -80,7 +80,7 @@ async def test_a_write_of_the_config_of_the_project_enables_what_it_turns_on(tmp
 
 
 async def test_a_write_again_of_a_skill_that_the_life_runs_reloads_its_definitions(tmp_path: Path) -> None:
-  """When extend writes again the word of a kit that the life runs, the World enables it again with the new word, and each chain plays the definitions of that word alone, so a function and a name in capitals take their new value and every other name keeps its value."""
+  """When extend writes again the word of a kit that the life runs, the World enables it again with the new word, and each chain plays the definitions that changed alone, so a function and a name in capitals take their new value and every other name keeps its value."""
   sand, root = extended("furb-kit", tmp_path, lives=True, sand=Disk())
   there = engine.chain("there")
   await settle()

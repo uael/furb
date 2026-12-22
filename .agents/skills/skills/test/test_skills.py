@@ -186,7 +186,7 @@ async def test_a_write_of_a_skill_writes_its_word_in_the_project(tmp_path: Path)
 
 
 async def test_a_write_of_a_skill_that_the_life_runs_reloads_it(tmp_path: Path) -> None:
-  """When the life runs the skill that a write of skills:// writes, the World enables it again with the new word, and each chain plays the definitions of that word."""
+  """When the life runs the skill that a write of skills:// writes, the World enables it again with the new word, and each chain plays the definitions that changed."""
   folder = kitted(
     tmp_path / "work" / ".furb" / "skills", "note", 'name = "note"\ndescription = "A note."\nword = "note.py"'
   ).parent

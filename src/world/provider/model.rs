@@ -378,13 +378,13 @@ impl Model {
 
 /// What the chains stand on: the models and the operator, the directory, the default actor, and the
 /// path of the doctrine that a chain reads, which [`catalog::doctrine`] gives, each path as
-/// [`crate::world::files::tilded`] writes it, then the kits that the engine seeds the root
-/// with, each as `[name, file, life word, root alone]`, then the absolute home of the user, which
-/// a path under the home hides as `~`. A standing with no doctrine, or of a
-/// provider that advertises no kits, gives none, and the engine seeds no root then. Each
-/// model of the roster gives its class, and a model of the list of automatic work its place in that
-/// list, which the configs of the user, in the config directory, and of the project give, as
-/// [`configured`] reads them.
+/// [`crate::world::files::tilded`] writes it, then the kits that the engine seeds the root with,
+/// each as `[name, file, life word, root alone, interface]`, then the absolute home of the user,
+/// which a path under the home hides as `~`. A standing with no doctrine, or of a provider that
+/// advertises no kits, gives none, and the engine seeds no root then. Each model of the roster
+/// gives its class, and a model of the list of automatic work its place in that list, which the
+/// configs of the user, in the config directory, and of the project give, as [`configured`] reads
+/// them.
 #[expect(
   clippy::too_many_arguments,
   reason = "the standing tells each thing that a chain stands on, and each comes from a separate field of the provider"
@@ -421,9 +421,10 @@ pub(super) fn standing(
   let shown = |one: &Path| Object::string(files::tilded(one, home));
   let doctrine = catalog::doctrine(Path::new(directory)).map(|one| shown(&one));
   let given = |all: &[Advertised]| {
-    Object::list(all.iter().map(|(name, file, life, root)| {
+    Object::list(all.iter().map(|(name, file, life, root, shown)| {
       let texts = [name, file, life].map(Object::string);
-      Object::list(texts.into_iter().chain([Object::bool(*root)]))
+      let shown = (!shown.is_empty()).then(|| Object::string(shown));
+      Object::list(texts.into_iter().chain([Object::bool(*root)]).chain(shown))
     }))
   };
   let advertised = skills.filter(|_| doctrine.is_some()).map(given);

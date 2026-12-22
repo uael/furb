@@ -3,8 +3,10 @@
 A kit adds to what a model can do in furb. It is Python, as a word of a model is: a life runs the word of each
 kit on each chain where it plays, before any other word, so the functions that it defines are there for the model,
 and the model reads the kit in its turns as it reads its own work. In the setup of the root, which every new chain
-holds, each kit is two turns: a turn of the model whose word is `rung(read('<file>', HIDDEN))`, and the turn of
-the rung that this word made, which holds the code of the file alone, since that rung runs it. A rung of a text runs the
+holds, each kit is two turns: a turn of the model whose word is `rung(read('<file>', HIDDEN))` and then
+`read('<interface>')`, and the turn that shows the interface of the kit. No turn holds the code of a kit, since each
+reply of a chain reads all its turns again. A chain that is born after a kit was loaded plays that kit by the same word,
+with no interface: `skill(name)` shows it to a chain that needs it. A rung of a text runs the
 code in the module of the kits of its chain, which holds the names of the engine, and binds each name that the
 code defines in the module of the chain too, so the model calls each function of the kit, and a name that the
 model binds, as `picked`, never reaches the code of a kit. A project changes a default of a kit with a
@@ -393,11 +395,13 @@ turns a kit on or off in `.furb/config.local.json`, and adds `/<name>` of a skil
 A life reloads a kit that it runs when its word changes: at its start, or at a later stand, for the word that the
 host gives, as a new build gives a new word of an official kit, and when a write of the life lands in the folder
 of a kit that a config turns on, as `extend()` does. The life enables it again with the new word, and each chain
-plays the definitions of that word: its imports, its functions, its classes, its types and its names in capitals, and
-each name of state that it assigns, as `queue: list = []`, in file order. So a function and a constant take their new
+plays the definitions that changed: its imports, its functions, its classes, its types and its names in capitals, and
+each name of state that only the new word assigns, as `queue: list = []`, in file order, with each definition that reads
+a changed name as it runs, as a default or a base does. So a function and a constant take their new
 value, a new name of state takes its first value, a name of state that the chain holds, such as `queue`, keeps its
-value, and the life word does not run again. Each chain then plays again the definitions of each kit that the life
-enabled after it, in that order, so a later kit keeps each name that it binds again. A change of a file that no write
+value, and the life word does not run again. Each chain then plays again, of each kit that the life enabled after it,
+in that order, the definitions that bind or read one of those names, so a later kit keeps each name that it binds again.
+A new build that changes no word of a kit plays nothing again. A change of a file that no write
 of the life makes reaches the life at its next start. A host that gives no kits enables none.
 
 Each thing that comes from the disk reaches a chain through a question that an ear of the World answers, and a later

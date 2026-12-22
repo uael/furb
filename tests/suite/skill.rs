@@ -5,6 +5,7 @@
 //! record that the store keeps.
 
 use std::{
+  collections::BTreeSet,
   env, fs,
   path::{self, Path, PathBuf},
   process,
@@ -698,12 +699,12 @@ fn set_up_in(at: &Path, given: Vec<Skill>, directory: &Path) -> Engine {
     .collect();
   // The standing gives each kit, as the provider of a life does, so the engine seeds the
   // root from it.
-  let advertised: Vec<(String, String, String, bool)> = given
+  let advertised: Vec<world::Advertised> = given
     .iter()
     .filter(|one| !(one.word.trim().is_empty() && one.life.is_empty()))
     .map(|one| {
       let file = if one.word.trim().is_empty() { String::new() } else { one.file.clone() };
-      (one.name.clone(), file, one.life.clone(), one.root)
+      (one.name.clone(), file, one.life.clone(), one.root, String::new())
     })
     .collect();
   let stand = ear(move |mut co| async move {
@@ -717,7 +718,7 @@ fn set_up_in(at: &Path, given: Vec<Skill>, directory: &Path) -> Engine {
           place,
           Object::string("operator"),
           Object::string(&doctrine),
-          Object::list(advertised.iter().map(|(name, file, life, root)| {
+          Object::list(advertised.iter().map(|(name, file, life, root, _)| {
             let texts = [name, file, life].map(Object::string);
             Object::list(texts.into_iter().chain([Object::bool(*root)]))
           })),
@@ -730,6 +731,7 @@ fn set_up_in(at: &Path, given: Vec<Skill>, directory: &Path) -> Engine {
   let ears = [
     ("extensions", played(given, places(at))),
     ("stand", stand),
+    ("skills", world::skills::skills(places(at))),
     ("files", world::files(world::Scratch::own(), places(at), None)),
     ("store", store),
   ];
@@ -758,8 +760,8 @@ fn the_setup_of_the_root_ends_with_the_skills_of_the_root_alone_and_a_chain_with
   let (shared, rooted) = (hidden(&shared), hidden(&rooted));
   assert_eq!(
     root[life - 4..life - 2],
-    [shared, "x = 1".to_owned()],
-    "a file, then its code alone: {root:?}"
+    [shared, String::new()],
+    "the rung of a file, whose turn after it tells no code: {root:?}"
   );
   assert_eq!(root[life + 2], rooted, "{root:?}");
   let stood = format!("stand()\ncd({})", Object::string(at.display().to_string()).py_repr());
@@ -774,7 +776,7 @@ fn the_setup_of_the_root_ends_with_the_skills_of_the_root_alone_and_a_chain_with
     "{root:?}"
   );
   let last = &root[life + 3];
-  assert!(last.starts_with("z = 3\n\n#chain1\nchain1_label = 'root'"), "{last}");
+  assert!(last.starts_with("#chain1\nchain1_label = 'root'"), "{last}");
   assert!(last.ends_with("chain1: Act[Never] = Act('chain1')"), "{last}");
   engine.chain(verbs::Chain { label: Some("two".to_owned()), ..Default::default() }).unwrap();
   let two = texts(&mut engine, "chain2");
@@ -798,8 +800,7 @@ fn a_chain_with_no_source_takes_each_skill_that_the_life_enabled_after_the_setup
   engine.write(&Text::new(file, r#"{"skills": {"note": "skills/note"}}"#), write).unwrap();
   engine.chain(verbs::Chain { label: Some("two".to_owned()), ..Default::default() }).unwrap();
   let words: Vec<String> = rungs(&mut engine, &["chain2"]).into_iter().map(|one| one.2).collect();
-  assert_eq!(words.len(), 1, "the setup holds shared, so only the later kit plays: {words:?}");
-  assert!(words[0].starts_with(NOTE), "{words:?}");
+  assert_eq!(words, [NOTE], "the setup holds shared, so only the later kit plays");
 }
 
 #[test]
@@ -944,13 +945,13 @@ fn enables(at: &Path) -> Vec<String> {
 }
 
 #[test]
-fn a_later_life_given_a_new_word_reloads_it_and_each_chain_plays_its_definitions_alone_so_its_state_stays()
+fn a_later_life_given_a_new_word_reloads_it_and_each_chain_plays_what_changed_alone_so_its_state_stays()
  {
   let at = place("reload");
   fs::write(at.join("note.txt"), "noted\n").unwrap();
   let first = format!("{NOTE}\n\nseen = ['first']");
   let newer = "seen = []\n\ndef note(on=\"\"):\n  return read(\"other.txt\", on=on)\n\nLIMIT = 2";
-  let defined = "seen = globals().setdefault(\"seen\", [])\n\ndef note(on=\"\"):\n  return read(\"other.txt\", on=on)\n\nLIMIT = 2";
+  let defined = "def note(on=\"\"):\n  return read(\"other.txt\", on=on)\n\nLIMIT = 2";
   let full = format!("{first}\n\nnote()");
   {
     let mut engine = lived(&at, vec![note(&first)]);
@@ -988,14 +989,44 @@ fn a_later_life_given_a_new_word_reloads_it_and_each_chain_plays_its_definitions
 }
 
 #[test]
-fn the_reloads_of_a_word_are_its_definitions_and_each_name_of_state_that_it_assigns_by_setdefault()
-{
+fn the_reloads_of_a_word_are_each_definition_that_changed_and_each_name_of_state_that_only_it_assigns()
+ {
+  let all = |was: &str, word: &str| reloads(was, word, &mut BTreeSet::new());
   let word = "import json\n\nseen = []\nLIMIT = 2\nnames: dict = globals().setdefault(\"names\", {})\nmixed_Case = 5\nleft, right = 1, 2\nLATER: int\n\ndef note():\n  return 1\n\nnote()\nif LIMIT:\n  other = 1";
   assert_eq!(
-    reloads(word),
+    all("", word),
     "import json\n\nseen = globals().setdefault(\"seen\", [])\n\nLIMIT = 2\n\nnames: dict = globals().setdefault(\"names\", {})\n\nmixed_Case = globals().setdefault(\"mixed_Case\", 5)\n\ndef note():\n  return 1"
   );
-  assert_eq!(reloads("def broken(:"), "def broken(:", "a word that does not parse stays whole");
+  assert_eq!(all(word, word), "", "a word that did not change plays nothing");
+  let newer = word.replace("return 1", "return 2").replace("seen = []", "seen = [1]");
+  assert_eq!(
+    all(word, &newer),
+    "def note():\n  return 2",
+    "a chain keeps the value of a name of state that the former word assigned"
+  );
+  assert_eq!(all(word, &word.replace("\nnote()", "\nnote(1)")), "", "a call is no definition");
+  assert_eq!(all(word, "def broken(:"), "def broken(:", "a word that does not parse stays whole");
+}
+
+#[test]
+fn a_definition_that_reads_a_changed_name_as_it_runs_reloads_with_it_and_one_that_reads_it_at_a_call_does_not()
+ {
+  let was = "LIMIT = 1\n\nTWICE = LIMIT * 2\n\nclass Base:\n  x = 1\n\nclass Child(Base):\n  pass\n\ndef held(most=TWICE):\n  return most\n\ndef called(most: LIMIT = 0):\n  return LIMIT";
+  let mut moved = BTreeSet::new();
+  assert_eq!(
+    reloads(was, &was.replace("LIMIT = 1", "LIMIT = 3"), &mut moved),
+    "LIMIT = 3\n\nTWICE = LIMIT * 2\n\ndef held(most=TWICE):\n  return most"
+  );
+  let later = "def after(most=TWICE):\n  return most\n\ndef apart():\n  return TWICE";
+  assert_eq!(
+    reloads(later, later, &mut moved),
+    "def after(most=TWICE):\n  return most",
+    "a kit after it that did not change plays what holds a former value alone"
+  );
+  assert_eq!(
+    reloads(was, &was.replace("x = 1", "x = 2"), &mut BTreeSet::new()),
+    "class Base:\n  x = 2\n\nclass Child(Base):\n  pass"
+  );
 }
 
 #[test]
@@ -1004,7 +1035,7 @@ fn a_reload_plays_a_new_function_and_a_new_name_of_state_and_keeps_the_state_tha
   fs::write(at.join("note.txt"), "noted\n").unwrap();
   let first = format!("{NOTE}\n\nseen = ['first']");
   let newer = "seen = []\nfresh: dict = {'made': 1}\nTRAIN = 3\n\ndef trained():\n  return TRAIN";
-  let defined = "seen = globals().setdefault(\"seen\", [])\n\nfresh: dict = globals().setdefault(\"fresh\", {'made': 1})\n\nTRAIN = 3\n\ndef trained():\n  return TRAIN";
+  let defined = "fresh: dict = globals().setdefault(\"fresh\", {'made': 1})\n\nTRAIN = 3\n\ndef trained():\n  return TRAIN";
   let full = format!("{first}\n\nnote()");
   {
     let mut engine = lived(&at, vec![note(&first)]);
@@ -1030,22 +1061,30 @@ fn a_reload_plays_a_new_function_and_a_new_name_of_state_and_keeps_the_state_tha
 }
 
 #[test]
-fn a_reload_plays_again_each_kit_enabled_after_it_so_a_later_kit_keeps_each_name_that_it_binds_again()
+fn a_reload_plays_again_what_a_later_kit_binds_of_the_names_that_moved_and_nothing_of_a_kit_that_none_reaches()
  {
   let at = place("later");
   let later = "def greeting():\n  return 'over'";
   let over = Skill {
     name: "over".to_owned(),
-    word: later.to_owned(),
+    word: format!("{later}\n\ndef apart():\n  return 'apart'"),
     life: String::new(),
     root: false,
     file: String::new(),
   };
   let first = format!("{NOTE}\n\ndef greeting():\n  return 'note'");
   let newer = format!("{first}\n\nLIMIT = 2");
+  let moved = newer.replace("'note'", "'moved'");
   drop(lived(&at, vec![note(&first), over.clone()]));
-  let mut engine = lived(&at, vec![note(&newer), over]);
-  let expected = [format!("{first}\n\nnote()"), later.to_owned(), newer, later.to_owned()];
+  drop(lived(&at, vec![note(&newer), over.clone()]));
+  let mut engine = lived(&at, vec![note(&moved), over.clone()]);
+  let expected = [
+    format!("{first}\n\nnote()"),
+    over.word,
+    "LIMIT = 2".to_owned(),
+    "def greeting():\n  return 'moved'".to_owned(),
+    later.to_owned(),
+  ];
   assert_eq!(words(&mut engine, &["chain1"]), expected.map(|word| ("chain1".to_owned(), word)));
   let word = Some("write(Text('greeting.txt', greeting()))".to_owned());
   engine.rung(verbs::Rung { word, on: Some("chain1".to_owned()), ..Default::default() }).unwrap();
@@ -1054,6 +1093,31 @@ fn a_reload_plays_again_each_kit_enabled_after_it_so_a_later_kit_keeps_each_name
     "over",
     "the later kit binds greeting again"
   );
+}
+
+#[test]
+fn a_new_chain_tells_no_word_of_a_kit_that_another_chain_loaded_and_runs_its_names() {
+  let at = yard("unheard");
+  let word = "def noted():\n  return 'noted here'\n";
+  let manifest = kit("noted", &[("word", "note.py")]);
+  folder(&at.join(".furb").join("skills").join("noted"), &manifest, word);
+  let (mut engine, _) = opening(&at, true).boot::<String>([]).unwrap();
+  closed(&mut engine, "close(await skill('noted'))");
+  engine.chain(verbs::Chain { label: Some("two".to_owned()), ..Default::default() }).unwrap();
+  let on = Some("chain2".to_owned());
+  let turns = engine.turns(verbs::Turns { on: on.clone() }).unwrap();
+  let told: String = turns.iter().map(|one| one.as_ref().py_repr()).collect();
+  assert_eq!(
+    (
+      told.matches("noted here").count(),
+      told.matches("rung(read('skills://noted', HIDDEN))").count()
+    ),
+    (0, 1),
+    "a new chain tells the name of the kit once and none of its word: {told}"
+  );
+  let word = Some("write(Text('noted.txt', noted()))".to_owned());
+  engine.rung(verbs::Rung { word, on, ..Default::default() }).unwrap();
+  assert_eq!(fs::read_to_string(at.join("noted.txt")).unwrap(), "noted here");
 }
 
 #[test]
@@ -1067,8 +1131,8 @@ fn a_write_of_the_life_in_the_folder_of_a_skill_that_a_config_turns_on_reloads_i
   let newer = "def note(on=\"\"):\n  return read(\"other.txt\", on=on)\n";
   let file = root.join("note.py").display().to_string();
   engine.write(&Text::new(file, newer), verbs::Write { on: Some("chain1".to_owned()) }).unwrap();
-  let full = format!("{NOTE}\n\nnote()");
-  let expected = [("chain1".to_owned(), full), ("chain1".to_owned(), newer.trim_end().to_owned())];
+  let expected =
+    [NOTE, "note()", newer.trim_end()].map(|word| ("chain1".to_owned(), word.to_owned()));
   assert_eq!(words(&mut engine, &["chain1"]), expected);
   assert_eq!(enables(&at), [NOTE.to_owned(), newer.trim_end().to_owned()]);
   fs::write(at.join("elsewhere.py"), "").unwrap();

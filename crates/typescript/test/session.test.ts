@@ -221,14 +221,21 @@ test("what a model writes streams into the session under its rung until its repl
     /** A turn of the request, of a role, which holds one text. */
     const turn = (role: string, text: unknown) =>
       expect.objectContaining({ role, content: [{ type: "text", text }] });
-    /** The word of an official kit, rung(read('<file>', HIDDEN)), and the turn of the rung that it made, which holds
-     * the code of the file alone, which that rung ran. */
+    /** The word of an official kit, rung(read('<file>', HIDDEN)) with a read of its interface, and the turn after it,
+     * which shows that interface and none of the code. */
     const loaded = (name: string) => [
       turn(
         "assistant",
-        expect.stringMatching(new RegExp(`^rung\\(read\\('skills://${name}', HIDDEN\\)\\)$`)),
+        expect.stringMatching(
+          new RegExp(
+            `^rung\\(read\\('skills://${name}', HIDDEN\\)\\)\\nread\\('skills://${name}/${name}\\.pyi'\\)$`,
+          ),
+        ),
       ),
-      turn("user", expect.stringMatching(/^(?!#)[\s\S]*\ndef \w+\(/)),
+      turn(
+        "user",
+        expect.stringMatching(new RegExp(`^#read\\d+\\nread\\d+_path = 'skills://${name}/${name}\\.pyi'\\n`)),
+      ),
     ];
     await until(session, () => session.streams.get(answering())?.text === "close(3)");
     expect(answering()).toMatch(/^rung\d+$/);
@@ -243,7 +250,7 @@ test("what a model writes streams into the session under its rung until its repl
         chain: engine.root,
         // The setup of the root as turns of the default actor whose words furb writes: the bare paragraph chain(), the
         // debug of the kits of the standing, whose user turn holds them, the read of the doctrine, the word and
-        // the code of each official kit that plays on each chain, then the stand and the cd, whose user turn
+        // the interface of each official kit that plays on each chain, then the stand and the cd, whose user turn
         // holds what they tell, then each life word in a turn of its own, the user turn after the word that reads
         // holding what it read, then the kits that play on the root alone, then the open of the root and the
         // prompt.

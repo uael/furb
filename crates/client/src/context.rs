@@ -148,18 +148,22 @@ fn characters(turns: &[Value], system: &str) -> [(Content, f64); 7] {
 }
 
 /// Each piece of turns with its kind, in their order: the place of its turn, whether the model
-/// wrote it, its kind and its text. A turn of the model is one piece of the work; a turn that tells
-/// the code of a kit is one piece of the kits; any other turn is a piece for each paragraph.
+/// wrote it, its kind and its text. A turn of the model is one piece of the work; a turn that shows
+/// a kit is one piece of the kits; any other turn is a piece for each paragraph.
 pub(crate) fn pieces(turns: &[Value]) -> Vec<(usize, bool, Content, &str)> {
   let mut pieces = Vec::new();
   let mut kit = false;
   for (at, turn) in turns.iter().enumerate() {
     let python = turn[1].as_str().unwrap_or_default();
     if turn[0] == "assistant" {
-      // The setup reads the code of each kit in a rung of its own, and tells it whole. A setup of a
-      // build before the module of the kits gives the rung the content of the text.
-      kit = python.starts_with("rung(read(")
-        && (python.ends_with(", HIDDEN))") || python.ends_with(", HIDDEN).content)"));
+      // The setup plays the code of each kit in a rung of its own and reads its interface after it.
+      // A setup of a former build tells the code whole, and one of a build before the module of the
+      // kits gives the rung the content of the text.
+      let mut lines = python.lines();
+      kit = lines.next().is_some_and(|first| {
+        first.starts_with("rung(read(")
+          && (first.ends_with(", HIDDEN))") || first.ends_with(", HIDDEN).content)"))
+      }) && lines.all(|line| line.starts_with("read("));
       pieces.push((at, true, Content::Turns, python));
     } else if mem::take(&mut kit) {
       pieces.push((at, false, Content::Kits, python));

@@ -430,13 +430,15 @@ impl Opening {
       (Vec::new(), Vec::new())
     };
     // The standing gives each kit whose word or life word plays, with the file of a word that is
-    // not blank.
+    // not blank, and the path that shows it.
+    let mut shown = world::skills::shown(Path::new(&*self.directory), &places);
     let advertised = played
       .iter()
       .filter(|one| !(one.word.trim().is_empty() && one.life.is_empty()))
       .map(|one| {
         let file = if one.word.trim().is_empty() { String::new() } else { one.file.clone() };
-        (one.name.clone(), file, one.life.clone(), one.root)
+        let shown = shown.remove(&one.name).unwrap_or_else(|| file.clone());
+        (one.name.clone(), file, one.life.clone(), one.root, shown)
       })
       .collect();
     // A life that names no actor or no roster goes on with the ones that its record stood on last.

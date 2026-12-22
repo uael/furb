@@ -163,12 +163,12 @@ async def test_a_grant_of_nothing_of_a_ceiling_under_zero_or_of_a_share_past_one
   got = [engine.peek(act) for act in (none, below, beyond)]
   assert [type(one) for one in got] == [Refused, Refused, Refused]
   assert [str(one) for one in got] == ["None/None no ceiling", "-1.0/None no ceiling", "None/1.5 no ceiling"]
-  assert heads(engine.turns(on=root)) == [f"#{root}", WORD.split("\n")[0]]
+  assert heads(engine.turns(on=root)) == [f"#{root}", "rung(read('skills://grant', HIDDEN))"]
   ghost = engine.prompt(int, "hi", to="ghost", on=root)
   await settle()
   assert isinstance(engine.peek(ghost), Refused) and [a[4] for a in said(log, "reply")] == ["ghost"]
   (step,) = [a[1] for a in said(log, "rung") if a[2] == ghost]
-  shown = [WORD, prompted(ghost, "int", "hi"), f"#{step} advance on {ghost}"]
+  shown = ["rung(read('skills://grant', HIDDEN))", prompted(ghost, "int", "hi"), f"#{step} advance on {ghost}"]
   assert paragraphs(engine.turns(on=root))[1:] == [*shown, f"#{step} raised\n{step}_raised = {engine.peek(ghost)!r}"]
 
 

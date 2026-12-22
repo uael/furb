@@ -22,12 +22,13 @@
 //! enables each
 //! kit by a fact that the record keeps, and plays the word and the life word as a rung on
 //! each chain where the
-//! kit plays, and the definitions alone of a new word of a kit that the life runs,
+//! kit plays, and the definitions that changed alone of a new word of a kit that the life runs,
 //! which reloads it. Each such rung is given the word as a text, so it runs in the module of the
 //! kits of its chain, which no word of a model writes.
 
 use base16ct::lower;
 use std::{
+  collections::{BTreeMap, BTreeSet},
   env, fs,
   io::{self, ErrorKind},
   mem,
@@ -35,8 +36,6 @@ use std::{
   path::{Path, PathBuf},
 };
 
-use ruff_python_ast::{Expr, Stmt};
-use ruff_python_parser::parse_module;
 use ruff_text_size::Ranged;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -54,6 +53,9 @@ use crate::{
 
 mod bound;
 mod install;
+mod reload;
+
+pub use reload::{definitions, reloads};
 
 /// The key of the configs that names the kits that a life runs.
 pub use furb_wire::config::SKILLS as KEY;
@@ -406,15 +408,19 @@ impl Skill {
     Some(Self { name: text(0)?, word: text(1)?, life: text(2)?, root, file })
   }
 
-  /// A word of the kit as a rung takes it, and none for a blank word, since a rung with no
-  /// word asks a model: the text of its file, the file of its word or its name when no file stands
-  /// for it, which the rung runs in the module of the kits of its chain, or the word alone
-  /// for an engine that runs it in the module of the chain.
+  /// A word of the kit as a rung takes it, under the name of the kit, so the rung tells it: a part
+  /// of the word, as a reload plays it, or its life word.
   fn word(&self, word: &str, apart: bool) -> Option<Object> {
-    let path = if self.file.is_empty() { &self.name } else { &self.file };
+    Self::text(&self.name, word, apart)
+  }
+
+  /// A word as a rung takes it, and none for a blank word, since a rung with no word asks a model:
+  /// a text at this path, which the rung runs in the module of the kits of its chain, or the word
+  /// alone for an engine that runs it in the module of the chain.
+  fn text(path: &str, word: &str, apart: bool) -> Option<Object> {
     let word = word.trim_matches('\n');
     (!word.trim().is_empty())
-      .then(|| if apart { Text::new(path.as_str(), word).object() } else { Object::string(word) })
+      .then(|| if apart { Text::new(path, word).object() } else { Object::string(word) })
   }
 
   /// The saying that enables the kit, about the root: its name, its word, its life word,
@@ -942,87 +948,6 @@ pub fn word(source: &str) -> String {
   out
 }
 
-/// The definitions of a word: each statement at its top that defines a function, a class, a type or
-/// a constant, an
-/// import, and an assignment to names in capitals, in its order. A word that does not parse is its
-/// own definitions,
-/// so its run says why it is not python.
-pub fn definitions(word: &str) -> String {
-  shaped(word, false)
-}
-
-/// What a chain plays when it reloads a word: its [`definitions`] and, in the same order, each name
-/// of state that it
-/// assigns, as `name = globals().setdefault("name", value)`. So a name that the module lacks takes
-/// its value, and a
-/// name that the module holds keeps the value that it holds.
-pub fn reloads(word: &str) -> String {
-  shaped(word, true)
-}
-
-/// Whether a target names constants alone: a name in capitals, or a tuple or a list of them, so
-/// a definition that reads one of them as a default finds it bound before it.
-fn capital(target: &Expr) -> bool {
-  match target {
-    Expr::Name(name) => {
-      let id = name.id.as_str();
-      id.chars().any(char::is_uppercase) && !id.chars().any(char::is_lowercase)
-    }
-    Expr::Tuple(many) => many.elts.iter().all(capital),
-    Expr::List(many) => many.elts.iter().all(capital),
-    _ => false,
-  }
-}
-
-fn shaped(word: &str, state: bool) -> String {
-  let Ok(parsed) = parse_module(word) else { return word.to_owned() };
-  let defines = |one: &Stmt| match one {
-    Stmt::FunctionDef(_)
-    | Stmt::ClassDef(_)
-    | Stmt::TypeAlias(_)
-    | Stmt::Import(_)
-    | Stmt::ImportFrom(_) => true,
-    Stmt::Assign(one) => one.targets.iter().all(capital),
-    Stmt::AnnAssign(one) => one.value.is_some() && capital(&one.target),
-    _ => false,
-  };
-  let held = |id: &str, annotation: &str, value: &Expr, whole: &str| {
-    let value = word.get(range(value.range())).unwrap_or_default();
-    if value.starts_with("globals().setdefault(") {
-      whole.to_owned()
-    } else {
-      format!("{id}{annotation} = globals().setdefault({id:?}, {value})")
-    }
-  };
-  let kept: Vec<String> = parsed
-    .syntax()
-    .body
-    .iter()
-    .filter_map(|one| {
-      let whole = word.get(range(one.range())).unwrap_or_default();
-      if defines(one) {
-        return Some(whole.to_owned());
-      }
-      match one {
-        Stmt::Assign(two) if state => match two.targets.as_slice() {
-          [Expr::Name(name)] => Some(held(name.id.as_str(), "", &two.value, whole)),
-          _ => None,
-        },
-        Stmt::AnnAssign(two) if state => match (&*two.target, &two.value) {
-          (Expr::Name(name), Some(value)) => {
-            let annotation = word.get(range(two.annotation.range())).unwrap_or_default();
-            let annotation = format!(": {annotation}");
-            Some(held(name.id.as_str(), &annotation, value, whole))
-          }
-          _ => None,
-        },
-        _ => None,
-      }
-    })
-    .collect();
-  kept.join("\n\n")
-}
-
 /// The kits that a life runs, in the order it first enabled them, each with the word and the
 /// life word that
 /// it last enabled, as the transcript of its root holds them.
@@ -1074,11 +999,11 @@ pub fn enabled_by(a: &Fact) -> Option<Enabled> {
 /// that a config
 /// turns on, when a write of the life in that folder lands. The fact of a kit that the life
 /// runs already
-/// reloads it: each chain plays the definitions of its new word and each name of state that it
-/// lacks, so each name of
+/// reloads it: each chain plays the definitions that its new word changed and each name of state
+/// that the former word lacked, so each name of
 /// state that it holds keeps its value, and its life word does not run again. Each chain then
-/// plays again the definitions of each kit that the life enabled after it, so a later kit keeps
-/// each name that it binds again. The ear plays the
+/// plays again, of each kit that the life enabled after it, the definitions that bind or read one
+/// of those names, so a later kit keeps each name that it binds again. The ear plays the
 /// rungs from the fact alone, so a later life plays the same rungs
 /// where the journal says the fact again.
 pub fn played(given: Vec<Skill>, places: Places) -> Box<dyn Ear> {
@@ -1207,8 +1132,10 @@ impl Told {
       let new: Vec<&Skill> =
         enabled.iter().filter(|one| !taught || !born.1.contains(&one.name)).collect();
       for one in new {
-        let word = worded(one, born, *apart).filter(|_| !again);
-        ring(co, &born.0, word).await?;
+        let words = worded(one, born, *apart);
+        for word in words.into_iter().filter(|_| !again) {
+          ring(co, &born.0, Some(word)).await?;
+        }
       }
     }
     Ok(())
@@ -1372,9 +1299,11 @@ impl Told {
   /// The kits that a fact turned on, played on each chain that has them. The root of a new
   /// record takes its setup from the engine, which crafts it from the standing, once the fact teach
   /// and each enable after it were heard: each chain then has what the setup of the root gives it.
-  /// A kit whose word changed reloads: each chain that has it plays the definitions of its new
-  /// word, then those of each kit that the life enabled after it and that the chain has, in that
-  /// order, so a later kit keeps each name that it binds again. Each enable is said before any rung
+  /// A kit whose word changed reloads: each chain that has it plays the definitions that changed,
+  /// as [`reloads`] gives them, then, of each kit that the life enabled after it and that the chain
+  /// has, the ones that bind or read a name that those moved, so a later kit keeps each name that
+  /// it binds again, and a word that changed no definition plays nothing. Each enable is said
+  /// before any rung
   /// plays. An enable that the journal says again plays
   /// nothing: the record holds each rung that it played, which the life plays again in its place,
   /// so the ear only takes again what each chain has.
@@ -1394,31 +1323,33 @@ impl Told {
       }
     }
     let again = a.by() == JOURNAL;
-    let (mut from, mut added) = (enabled.len(), Vec::new());
+    let (mut former, mut added) = (BTreeMap::new(), Vec::new());
     for one in new {
-      match enabled.iter_mut().enumerate().find(|(_, two)| two.name == one.name) {
-        Some((at, two)) => {
-          if two.word != one.word {
-            from = from.min(at);
+      match enabled.iter_mut().find(|two| two.name == one.name) {
+        Some(two) => {
+          let was = mem::replace(two, one);
+          if was.word != two.word {
+            former.insert(was.name, was.word);
           }
-          *two = one;
         }
         None => added.push(one),
       }
     }
-    if !again {
-      let later = enabled.get(from..).unwrap_or_default();
+    if !again && !former.is_empty() {
       for (chain, had) in chains.iter() {
-        for one in later.iter().filter(|one| had.contains(&one.name)) {
-          ring(co, chain, one.word(&reloads(&one.word), *apart)).await?;
+        let mut moved = BTreeSet::new();
+        for one in enabled.iter().filter(|one| had.contains(&one.name)) {
+          let was = former.get(&one.name).unwrap_or(&one.word);
+          let word = reloads(was, &one.word, &mut moved);
+          ring(co, chain, one.word(&word, *apart)).await?;
         }
       }
     }
     for one in added {
       for chain in chains.iter_mut() {
-        let word = worded(&one, chain, *apart);
-        if !again {
-          ring(co, &chain.0, word).await?;
+        let words = worded(&one, chain, *apart);
+        for word in words.into_iter().filter(|_| !again) {
+          ring(co, &chain.0, Some(word)).await?;
         }
       }
       enabled.push(one);
@@ -1499,18 +1430,26 @@ fn range(part: impl Ranged) -> Range<usize> {
   usize::from(part.start())..usize::from(part.end())
 }
 
-/// The word that plays one kit on a chain, which then has it: the text of its file with its
-/// life word, which runs in the module of the kits of the chain, or its life word alone on a
-/// chain that has it, or none.
-fn worded(one: &Skill, (chain, had): &mut (String, Vec<String>), apart: bool) -> Option<Object> {
-  if had.contains(&one.name) {
-    (!one.life.is_empty()).then(|| Object::string(one.life.clone()))
+/// The words that play one kit on a chain, which then has it, or its life word alone on a chain
+/// that has it, or none. A kit whose file is an address plays the text of that address, so its
+/// rung tells the word that reads it and none of its code, which a load of the kit shows by its
+/// interface, then its life word in a rung after it, both in the module of the kits of the chain.
+/// Its names are bound in that one rung, so a rung made after a load of the kit finds them. A kit
+/// with no such file, which nothing serves, plays its word and its life word as one text.
+fn worded(one: &Skill, (chain, had): &mut (String, Vec<String>), apart: bool) -> Vec<Object> {
+  let words = if had.contains(&one.name) {
+    [None, (!one.life.is_empty()).then(|| Object::string(one.life.clone()))]
   } else if one.root && chain != ROOT {
-    None
+    [None, None]
   } else {
     had.push(one.name.clone());
-    one.word(&format!("{}\n\n{}", one.word, one.life), apart)
-  }
+    if apart && one.file.contains("://") {
+      [Skill::text(&one.file, &one.word, apart), one.word(&one.life, apart)]
+    } else {
+      [one.word(&format!("{}\n\n{}", one.word, one.life), apart), None]
+    }
+  };
+  words.into_iter().flatten().collect()
 }
 
 /// The default actor and the path of the doctrine that the standing names, or none while it names

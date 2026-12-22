@@ -984,7 +984,7 @@ fn each_run_of_a_chain_of_the_replays_has_a_turn_that_shows_its_word() {
 }
 
 #[test]
-fn a_replay_of_work_shows_each_file_of_a_skill_as_the_rung_of_its_read_then_its_code_alone() {
+fn a_replay_of_work_shows_each_file_of_a_skill_as_the_rung_of_its_read_then_its_interface_alone() {
   let mut engine = replayed("seeded");
   let enables = engine.word("len(transcript('chain1', 'enable'))", vec![]).unwrap();
   assert_eq!(
@@ -1877,7 +1877,9 @@ fn the_setup_of_a_chain_reads_the_word_of_each_kit_from_skills_and_no_copy_of_it
   let reads =
     "[t[1] for t in turns(on='chain1') if 'skills://' in t[1] and t[1].startswith('rung(read(')]";
   let reads = life.word(reads, vec![]).unwrap().as_ref().py_repr();
-  let read = |name: &str| format!("\"rung(read('skills://{name}', HIDDEN))\"");
+  let read = |name: &str| {
+    format!("\"rung(read('skills://{name}', HIDDEN))\\nread('skills://{name}/{name}.pyi')\"")
+  };
   let names = ["memory", "skills", "compaction", "catchup", "naming"];
   let each = names.iter().map(|name| read(name)).collect::<Vec<_>>().join(", ");
   assert_eq!(reads, format!("[{each}]"));
@@ -2026,16 +2028,19 @@ fn image_again(at: &Path, frozen: &Path) {
 }
 
 /// Each run of each chain whose word no turn of that chain shows, as a python expression in the
-/// names of the engine.
+/// names of the engine. A run of the text of an address shows by the word that reads it.
 const UNSHOWN: &str = "[(c, x[1], x[4]) for c in [f'chain{n}' for n in range(1, 99) if get(f'chain{n}')] \
                        for x in transcript(c, 'run') if x[3] == c \
-                       and not any(x[5] in unquoted(t[1]) for t in turns(on=c))]";
+                       for shows in [lambda w: any(w in unquoted(t[1]) for t in turns(on=c))] if not shows(x[5]) \
+                       for a in [get((get(x[4]) or x)[5]) or get(x[4]) or x] if not (isinstance(a[4], Text) and \
+                       shows(f'rung(read({a[4].path!r}, HIDDEN))'))]";
 
-/// Each kit whose file the root does not show as the turn `rung(read('<file>', HIDDEN))` and
-/// then the turn of its code alone, or whose definitions the module of the root lacks.
+/// Each kit whose file the root does not show as the turn `rung(read('<file>', HIDDEN))` with a
+/// read of its interface, and then the turn of that interface with none of its code, or whose
+/// definitions the module of the root lacks.
 const UNSEEDED: &str = "[e[3] for e in transcript('chain1', 'enable') if e[4].strip() and (not any(t[:2] == \
-                        ('assistant', f'rung(read({e[7]!r}, HIDDEN))') and turns(on='chain1')[n + 1][:2] == \
-                        ('user', e[4]) for n, t in enumerate(turns(on='chain1'))) or not all(m in \
+                        ('assistant', f'rung(read({e[7]!r}, HIDDEN))\\nread({(e[7] + \"/\" + e[3] + \".pyi\")!r})') and \
+                        e[4].strip() not in turns(on='chain1')[n + 1][1] for n, t in enumerate(turns(on='chain1'))) or not all(m in \
                         module('chain1') for m in re.findall(r'^(?:def|class) (\\w+)', e[4], re.M)))]";
 
 /// The runs of the word of the seed of the root that the lives after the last crossing of a record

@@ -34,7 +34,7 @@ pub(super) fn engine_bound(word: &str, engine: &str) -> Vec<String> {
 
 /// The names that a statement binds when it runs to its end, though it may read them first: an
 /// assignment, an annotated assignment with a value, a def, a class, a type alias and an import.
-fn binds(stmt: &Stmt) -> Vec<&str> {
+pub(super) fn binds(stmt: &Stmt) -> Vec<&str> {
   match stmt {
     Stmt::Assign(one) => one.targets.iter().flat_map(named).collect(),
     Stmt::AnnAssign(one) if one.value.is_some() => named(&one.target),

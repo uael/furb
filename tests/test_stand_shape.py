@@ -257,4 +257,4 @@ async def test_a_stand_that_gives_another_path_of_the_doctrine_plays_a_read_of_t
   turns = engine.turns(on=root)
   played = [n for n, one in enumerate(turns) if one[0] == "assistant" and one[1].startswith("stand()")]
   assert turns[played[-1]][1] == "stand()\nread('/w/NEW.md')"
-  assert "#read3\nread3_path = '/w/NEW.md'\nread3_text = 'Await it.'" in turns[played[-1] + 1][1]
+  assert "#read4\nread4_path = '/w/NEW.md'\nread4_text = 'Await it.'" in turns[played[-1] + 1][1]

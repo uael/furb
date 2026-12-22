@@ -505,22 +505,23 @@ async def test_the_transcript_of_the_root_begins_with_the_open_of_the_root() -> 
   assert paragraphs(engine.turns(on=root)) == [opened(root, "root")]
 
 
-TAUGHT: list = [*STANDS, "/w/DOCTRINE.md", [["one", "/w/one.py", "z = x + 1", False]]]
-"""A standing that names a doctrine and a kit that plays on every chain, whose file defines x and whose life
-word defines z, as the World of a new record gives it."""
+TAUGHT: list = [*STANDS, "/w/DOCTRINE.md", [["one", "/w/one.py", "z = x + 1", False, "/w/one.pyi"]]]
+"""A standing that names a doctrine and a kit that plays on every chain, whose file defines x, whose life word
+defines z and whose interface declares x, as the World of a new record gives it."""
 
 
 LATE: list = ["late", "/w/late.py", "w = y + 1", True]
-"""A kit of the root alone, whose file defines y and whose life word defines w."""
+"""A kit of the root alone with no interface, whose file defines y and whose life word defines w."""
 
 
 TAUGHT_FILES = {
   "/w/a.txt": "one\ntwo\n",
   "/w/DOCTRINE.md": "Read first.\nThen act.\n",
   "/w/one.py": "x = 41\n",
+  "/w/one.pyi": "x: int\n",
   "/w/late.py": "y = 1\n",
 }
-"""The files of a World that gives TAUGHT: a.txt, the doctrine and the file of each kit."""
+"""The files of a World that gives TAUGHT: a.txt, the doctrine and the files of each kit."""
 
 
 STOOD = "stand()\ncd('/w')"
@@ -537,7 +538,7 @@ async def taught(*skills: list) -> tuple[Sand, list[tuple], str]:
 
 
 async def test_when_its_first_standing_names_a_doctrine_the_root_tells_the_bare_paragraph_chain() -> None:
-  """When its first standing names a doctrine, the root tells the bare paragraph chain() at once, then crafts its setup on itself, each turn a rung with a word and its default actor, and tells its open once no rung with a word and an actor is open on it: the turn debug(t"{standing()[4]=}") when the standing gives the kits, which shows the kits that the words after it load, the read of the doctrine, the word rung(read('<file>', HIDDEN)) of each kit that plays on every chain and has a file, whose rung tells the code of that file alone in the turn after it, the turn of its stand, stand() with a cd to the directory of the standing, each life word of those kits, then the fact setup, then the turns of the files and of the life words of the kits of the root alone, then the open; so the turns before the stand are the same text in each directory and for each roster and actor, and the turns up to the fact setup are the same text in each chain of the record."""
+  """When its first standing names a doctrine, the root tells the bare paragraph chain() at once, then crafts its setup on itself, each turn a rung with a word and its default actor, and tells its open once no rung with a word and an actor is open on it: the turn debug(t"{standing()[4]=}") when the standing gives the kits, which shows the kits that the words after it load, the read of the doctrine, the word rung(read('<file>', HIDDEN)) of each kit that plays on every chain and has a file, with a read of its interface when the standing names one, so the turn after it shows that interface and never the code of the file, the turn of its stand, stand() with a cd to the directory of the standing, each life word of those kits, then the fact setup, then the turns of the files and of the life words of the kits of the root alone, then the open; so the turns before the stand are the same text in each directory and for each roster and actor, and the turns up to the fact setup are the same text in each chain of the record."""
   _, _, root = born(stands=TAUGHT, files=TAUGHT_FILES)
   held = engine.transcript(root)
   first = next(n for n, a in enumerate(held) if a[0] == "rung")
@@ -554,14 +555,14 @@ async def test_when_its_first_standing_names_a_doctrine_the_root_tells_the_bare_
     ("user", f"#rung1 debugged\nrung1_debug = {'standing()[4]=' + repr([*TAUGHT[4], LATE])!r}"),
     ("assistant", "read('/w/DOCTRINE.md')"),
     ("user", "#read1\nread1_path = '/w/DOCTRINE.md'\n<s:read1_text>\nRead first.\nThen act.</s:read1_text>"),
-    ("assistant", "rung(read('/w/one.py', HIDDEN))"),
-    ("user", "x = 41\n"),
+    ("assistant", "rung(read('/w/one.py', HIDDEN))\nread('/w/one.pyi')"),
+    ("user", "#read3\nread3_path = '/w/one.pyi'\nread3_text = 'x: int'"),
     ("assistant", STOOD),
     ("user", stood("stand2") + "\n\n#cd1\ncd1_path = '/w'"),
     ("assistant", "z = x + 1"),
     ("user", ""),
     ("assistant", "rung(read('/w/late.py', HIDDEN))"),
-    ("user", "y = 1\n"),
+    ("user", ""),
     ("assistant", "w = y + 1"),
   ]
   assert paragraphs(turns[14:]) == [opened(root, "root")]
@@ -599,7 +600,7 @@ async def test_a_chain_with_no_source_holds_first_the_setup_of_the_root() -> Non
   assert [one[:2] for one in engine.turns(on=root)[10:14]] == [
     ("user", ""),
     ("assistant", "rung(read('/w/late.py', HIDDEN))"),
-    ("user", "y = 1\n"),
+    ("user", ""),
     ("assistant", "w = y + 1"),
   ]
   assert paragraphs(engine.turns(on=root)[14:])[-1] == opened(root, "root")

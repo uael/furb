@@ -228,8 +228,9 @@ def rung(word="", retells="", to="", on="") -> Act:
         yield {"rung"}
       if to:
         act("reply", "", lambda r: (yield "done", r, ("assistant", word, None, None)), to)
-      elif tells(id):
-        yield "tell", id, [word]
+      elif tells(id) and (text is word or not question(("rung", get(id)[2]))):
+        path = getattr(text, "path", "")
+        yield "tell", id, [f"rung(read({path!r}, HIDDEN))" if "://" in path else word]
       while not over(retells) and get(retells) if retells else paused(get(id)[2]):
         yield mine
       yield "ready", id, word
@@ -314,7 +315,14 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
 
     def setup(given):
       e = given[4:] and given[4]
-      files = [[f"rung(read({x[1]!r}, HIDDEN))" for x in e if x[1] and x[3] == k] for k in (0, 1)]
+      files = [
+        [
+          "\n".join([f"rung(read({x[1]!r}, HIDDEN))", *(f"read({y!r})" for y in x[4:])])
+          for x in e
+          if x[1] and x[3] == k
+        ]
+        for k in (0, 1)
+      ]
       lives = [[x[2] for x in e if x[2] and x[3] == k] for k in (0, 1)]
       return [
         ['debug(t"{standing()[4]=}")'] * bool(given[4:]) + [f"read({given[3]!r})", *files[0], stands([], given)],

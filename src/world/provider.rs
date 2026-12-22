@@ -217,9 +217,9 @@ impl Mode {
   }
 }
 
-/// A kit as the standing gives it: its name, the file of its word, its life word, and
-/// whether it plays on the root alone.
-pub type Advertised = (String, String, String, bool);
+/// A kit as the standing gives it: its name, the file of its word, its life word, whether it plays
+/// on the root alone, and the path that shows it, which is its interface when it has one.
+pub type Advertised = (String, String, String, bool, String);
 
 /// The models of a provider, its default actor and the most tokens of thought of a turn, as the
 /// settings give them.

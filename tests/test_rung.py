@@ -716,6 +716,22 @@ async def test_a_rung_of_a_text_holds_the_text_as_its_word_and_runs_its_content_
   assert copy[3] == two and engine.module(two)["got"] == [1] and engine.module(root)["got"] == [1]
 
 
+async def test_a_rung_of_a_text_of_an_address_or_of_the_word_of_another_rung_tells_no_code() -> None:
+  """A rung of a text whose path is an address, as skills://web, tells rung(read(path, HIDDEN)), the word that plays that text, and none of its code, and a rung of a text that the word of another rung made tells nothing, since the turn of that word shows where the text comes from."""
+  _, _, root = born(files={"/w/kit.py": "def k():\n  return 41\n"})
+  await engine.rung("rung(read('/w/kit.py', HIDDEN))", on=root)
+  await settle()
+  told = repr(engine.turns(on=root))
+  assert ("rung(read('/w/kit.py', HIDDEN))" in told, "return 41" in told) == (True, False)
+  assert await engine.rung("close(k())", on=root) == 41
+  await engine.rung(Text("skills://kit", "def h():\n  return 42"), on=root)
+  await engine.rung(Text("kit", "def j():\n  return 43"), on=root)
+  told = repr(engine.turns(on=root))
+  assert "rung(read('skills://kit', HIDDEN))" in told
+  assert ("return 42" in told, "return 43" in told) == (False, True)
+  assert await engine.rung("close(h() + j())", on=root) == 85
+
+
 async def test_the_kernel_binds_in_the_module_of_the_chain_each_name_that_a_word_of_a_text_binds() -> None:
   """The Kernel binds in the module of the chain each name but a name of the engine that a step of a word of a text binds in the module of the kits, so the chain calls what a kit defines, and a name that the step leaves as it was stays as the chain binds it."""
   _, _, root = born()

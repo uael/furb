@@ -6,6 +6,7 @@
 //! reads them. [`kit`] gives the World part of a kit, which the ear of the kits runs.
 
 use std::{
+  collections::BTreeMap,
   fs, io,
   path::{Component, Path, PathBuf},
 };
@@ -220,6 +221,18 @@ pub fn skills(places: Places) -> Box<dyn Ear> {
       say(&mut co, Fact::says("done", a.about(), [answer]));
     }
   })
+}
+
+/// The path that shows each kit that a life finds in its project, by the name of the kit: its
+/// interface, or its word when its manifest names no interface.
+pub(crate) fn shown(project: &Path, places: &Places) -> BTreeMap<String, String> {
+  let path = |one: Found| {
+    let interface = one.manifest()?.interface.as_deref();
+    let path =
+      interface.map_or_else(|| served(&one.name), |file| format!("{}/{file}", served(&one.name)));
+    Some((one.name, path))
+  };
+  found(project, project, places).into_iter().filter_map(path).collect()
 }
 
 /// The skills of a life as its root finds them, in the order of their names: those that a chain
