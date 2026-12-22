@@ -588,6 +588,17 @@ fn the_box_of_the_context_says_how_full_the_window_of_the_chain_is_and_a_click_s
   let bar = "━".repeat(35);
   let counts = "124k of 1M · 98k cached       $0.75";
   assert_eq!(boxed(&app), ["Context ▸                       12%", &bar, counts]);
+  // The bar of the folded box counts each kind in its own color: the system prompt, the doctrine,
+  // the turns and the free room.
+  let colored = app.wait_until(PATIENCE, || {
+    let frame = app.render();
+    let (x, y) = place(&frame.text(), "Context", LEFT);
+    let first = (usize::from(y) + 1) * usize::try_from(frame.width).unwrap() + usize::from(x);
+    let mut colors: Vec<Color> = frame.cells[first..first + 35].iter().map(|one| one.fg).collect();
+    colors.dedup();
+    colors.len() == 4
+  });
+  assert!(colored, "the bar of the folded box holds no color of its kinds:\n{}", app.text());
   // The pointer lights the text of the box and leaves the colors of its bar; a click opens one
   // row for each kind of content that the answer read, with its size and its share.
   clicked(&app, "Context", LEFT, 0);

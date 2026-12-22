@@ -8,7 +8,7 @@ use std::mem;
 use furb_wire::protocol::{Answer, Verb};
 use serde_json::Value;
 
-use crate::{Asked, Client, Fold, Key};
+use crate::{Asked, Client, Key};
 
 /// A kind of content of what an answer read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,14 +62,15 @@ pub struct Parts {
 }
 
 impl Client {
-  /// The ask of the turns of the chain of the open thread, while its box shows the kinds and holds
-  /// none for its last answer, or while no answer read the chain that it stands as now, since the
-  /// box then counts its turns, folded or not.
+  /// The ask of the turns of the chain of the open thread, while its box holds no parts of its last
+  /// answer: the bar of the box shows the kinds in their colors, folded or not. The view of the
+  /// cache needs none, but while no answer read the chain that it stands as now, the box counts its
+  /// turns.
   pub(crate) fn parts_due(&self) -> Option<(usize, Verb, Asked)> {
     let opened = self.thread.as_ref()?;
     let thread = &opened.thread;
     let read = thread.context.as_ref()?.read.map(|one| one.tokens);
-    let shown = opened.unfolded.contains(&Fold::Context) && self.split == Split::Kinds;
+    let shown = self.split == Split::Kinds;
     let held = thread.parts.as_ref().is_some_and(|one| one.read == read);
     let asked = Asked::Parts(thread.key.clone(), read);
     let asking = self.asked.values().any(|one| *one == asked);
