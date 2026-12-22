@@ -7,6 +7,7 @@
 use std::time::Duration;
 
 use furb_window::{theme, tokens::Tokens};
+use serde_json::json;
 
 use crate::capture::READY;
 
@@ -36,10 +37,6 @@ pub(crate) const CARDS: Walk = Walk {
     "close('The boot reads the record once, then each tail.')",
     ASKS,
   ],
-  pace: &[],
-  reads: false,
-  far: None,
-  kits: &[],
   steps: &[
     step("a", &[Act::Type("Run the bench of the replay."), Act::Key("Enter")], STOP),
     step(
@@ -53,6 +50,7 @@ pub(crate) const CARDS: Walk = Walk {
       "Where does the list",
     ),
   ],
+  ..WALK
 };
 
 /// The sizes of the captures of the other programs: the common one first, then narrow and wide.
@@ -121,7 +119,47 @@ pub(crate) struct Walk {
   /// The kits that the config of the walk turns on beside those that play by default: official
   /// ones, and [`DUSK`].
   pub(crate) kits: &'static [&'static str],
+  /// The accounts of the claude command line, and none for its login.
+  pub(crate) accounts: &'static [Plan],
   pub(crate) steps: &'static [Step],
+}
+
+/// What each walk starts from: no session, no word and no step, a model that answers at once, one
+/// machine, the kits that play by default, and the login of the claude command line.
+const WALK: Walk = Walk {
+  sessions: &[],
+  words: &[],
+  pace: &[],
+  reads: false,
+  far: None,
+  kits: &[],
+  accounts: &[],
+  steps: &[],
+};
+
+/// An account of the claude command line of a walk, which takes a new session while claude told
+/// nothing of it: its name, which is its token, the hundredths that it used of its week, the second
+/// when that week ends, years past the walk so that it stands open at each capture, and whether it
+/// is out until then.
+#[derive(Debug)]
+pub(crate) struct Plan {
+  pub(crate) name: &'static str,
+  used: u32,
+  resets: u64,
+  out: bool,
+}
+
+impl Plan {
+  /// The line by which claude tells the limits of the account at each of its turns.
+  pub(crate) fn told(&self) -> String {
+    let status = if self.out { "rejected" } else { "allowed" };
+    let used = f64::from(self.used) / 100.0;
+    let week = json!({ "utilization": used, "resetsAt": self.resets, "status": status });
+    let info = json!({
+      "status": "allowed", "isUsingOverage": self.out, "unifiedWindows": { "seven_day": week }
+    });
+    json!({ "type": "rate_limit_event", "rate_limit_info": info }).to_string() + "\n"
+  }
 }
 
 /// The kit that a walk installs as a person does, in a folder that its config turns on: its name,
@@ -267,7 +305,6 @@ close('Each item has a count, and report.py sums them.')";
 /// tests pass, and closes with what each agent found. Each model takes the time of a real one.
 /// `furb-frames hero` makes the images of the README from it.
 pub(crate) const README: Walk = Walk {
-  sessions: &[],
   words: &[
     CHANGE,
     REVIEW,
@@ -283,9 +320,6 @@ pub(crate) const README: Walk = Walk {
     ("Fix this failure", Duration::from_millis(3000)),
     ("Review the change, and make the tests pass.", Duration::from_millis(2500)),
   ],
-  reads: false,
-  far: None,
-  kits: &[],
   steps: &[
     step(
       "x-change",
@@ -301,6 +335,7 @@ pub(crate) const README: Walk = Walk {
     step("b", &[], "Find the bugs in tests/test_report.py"),
     step("c", &[], "report.py: total sums"),
   ],
+  ..WALK
 };
 
 /// The scenarios, in their order.
@@ -308,18 +343,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
   Scenario {
     name: "01-first-run",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("a", &[], READY),
         step("b", &[Act::Key("C-x"), Act::Key("?")], "Search a key"),
         // Go to names the project of the folder, where no session stands yet.
         step("c", &[Act::Key("Escape"), Act::Key("C-p")], "no session yet"),
       ],
+      ..WALK
     }),
   },
   Scenario {
@@ -333,28 +363,19 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         "Say why the boot replays twice.",
         "List the tests of the checkpoint.",
       ],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         // Go to finds a thread of any session by its words, and opens it where it stands.
         step("a", &[Act::Key("C-p")], "Search a thread"),
         step("b", &[Act::Type("seed")], "▌seed"),
         step("c", &[Act::Key("Enter")], "reply 1"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "03-sessions-many",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &["await bash('sleep 30')\nclose('slept')", ASKS],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-first", &[Act::Type("Run the bench."), Act::Key("Enter")], STOP),
         step(
@@ -365,17 +386,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("c", &[Act::Key("C-x"), Act::Key("j")], "● demo · Run the bench."),
         step("x-leave", &[Act::Key("C-d"), Act::Key("C-d")], "Leave the window"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "04-scroll-back",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &LONG,
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "a",
@@ -442,17 +459,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "on=chain('btw'",
         ),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "05-prompt-box",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("a", &[], READY),
         step("b", &[Act::Type("Where does the time of the open go?")], "open go?"),
@@ -460,17 +472,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("c", &[Act::Key("C-c"), Act::Paste(DRAFT)], "paste-1 · 12 lines"),
         step("d", &[Act::Paste(DRAFT)], "Then stop."),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "06-prompt-history",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-first", &[Act::Type("Read the boot of the host."), Act::Key("Enter")], "reply 1"),
         step(
@@ -487,17 +494,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("b", &[Act::Key("Up"), Act::Key("Up")], "history 3 /"),
         step("c", &[Act::Key("C-c"), Act::Type("boot"), Act::Key("C-r")], "▌boot"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "07-prompt-complete",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-thread", &[Act::Type("Where does this run?"), Act::Key("Enter")], "reply 1"),
         step("a", &[Act::Type("/")], "Commands and skills"),
@@ -523,17 +525,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The command cd moves the chain of the thread, as a word of his that the thread shows.
         step("x-cd", &[Act::Type("/cd .. "), Act::Key("Enter")], "cd(\"..\")"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "08-file-picker",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-thread", &[Act::Type("Where does this run?"), Act::Key("Enter")], "reply 1"),
         step("a", &[Act::Type("look at @")], "Files of demo"),
@@ -546,17 +543,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("x-empty", &[Act::Key("Escape"), Act::Key("C-c")], "A reply opens this thread"),
         step("x-unstash", &[Act::Key("C-s")], "and @"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "09-image",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         // A paste of the path of an image file puts the image in as its mark.
         step("a", &[Act::Paste("shot.png")], "▣ image-1.png"),
@@ -571,17 +563,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         ),
         step("d", &[Act::Key("Enter")], " 2  shot = read('shot.png')"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "10-shell-mode",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-thread", &[Act::Type("Where does this run?"), Act::Key("Enter")], "reply 1"),
         step(
@@ -594,17 +581,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // Escape on an empty word keeps the mode of Python, so nothing on the screen changes.
         step("d", &[Act::Key("Escape")], ""),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "11-prose-stream",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[PROSE],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "b",
@@ -619,17 +602,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           r"55% |\n| boot",
         ),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "12-thinking",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &["await bash('sleep 2')\nclose('The open spends its time in the seed.')"],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "a",
@@ -642,21 +621,17 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // A click on the line of the thought opens it whole, under the block.
         step("d", &[Act::Pointer { on: "thought ·", button: 0 }], "for the slow part"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "13-command",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[
         "out = await bash('for i in 1 2 3 4 5 6 7 8 9 10; do echo step $i of 10; sleep 1; done')\nclose(out.stdout.content)",
         "out = await bash('seq 1 300')\nclose(f'It printed {len(out.stdout.lines)} lines.')",
         "fast, slow = bash('echo fast'), bash('sleep 4; echo slow')\nfirst = await fast\nlast = await slow\nclose(f'Both ran: {first.stdout.content.strip()} and {last.stdout.content.strip()}.')",
       ],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("a", &[Act::Type("Run the slow script."), Act::Key("Enter")], STOP),
         // The last line that the command writes shows while it still runs, so the step waits
@@ -671,21 +646,17 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("d", &[Act::Type("Run the two checks at once."), Act::Key("Enter")], "1 of 2 ended"),
         step("e", &[], "Both ran: fast and slow."),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "14-changes",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[
         CHANGES,
         "close('It sums the count of each item.')",
         "count = 2\nawait bash('sleep 600')",
       ],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "a",
@@ -742,12 +713,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "◆ report.py:2 ·",
         ),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "15-failure",
     has: Has::Walk(Walk {
-      sessions: &[],
       // The word that fails is one line: a line after it joins the rung or not as the World
       // times the fault, so the failed line would differ between two captures.
       words: &[
@@ -756,10 +727,6 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         "raise AssertionError('a test of the kit fails\\nassert 1 == 2')",
         "close('One test of the kit fails.')",
       ],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("a", &[Act::Type("Run the check."), Act::Key("Enter")], "failed with exit 2"),
         // Each line of an error of two lines stands in the block of the word that raised it.
@@ -779,17 +746,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "answered nothing",
         ),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "16-ask",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[ASKS],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "b",
@@ -798,17 +761,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         ),
         step("c", &[Act::Key("Enter")], "right · you"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "17-steer",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &["await bash('sleep 20')\nclose('slept')", "await bash1\nclose('The bench ran.')"],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("a", &[Act::Type("Wait for the bench."), Act::Key("Enter")], STOP),
         step("b", &[Act::Type("Stop after the boot."), Act::Key("Enter")], "Stop after the boot."),
@@ -816,12 +775,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("q", &[Act::Type("Then rebase on main."), Act::Key("M-Enter")], " queued "),
         step("c", &[Act::Key("Escape"), Act::Key("Escape")], "✓ Resolved"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "18-parallel",
     has: Has::Walk(Walk {
-      sessions: &[],
       // The claude command line of the tests answers its turns in the order that it reads them, so
       // the word starts the agent that takes a turn, waits until it took it, then starts the one
       // that takes the next; the agent that reads the boot only thinks, for ever. The bench runs
@@ -831,10 +790,6 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         "report = await bash('sleep 300; echo the bench ran')\nclose(report.stdout.content)",
         "close('README.md has 3 lines.')",
       ],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "b",
@@ -862,17 +817,21 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("x-thinks", &[Act::Pointer { on: "└ thinks", button: 0 }], "· agent · "),
         step("x-root", &[Act::Key("Escape")], "demo · Measure"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "19-context",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &["close('The trace holds the open of each chain, stage by stage.')"],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
+      // Each session takes an account that claude told nothing of. The last one goes again on
+      // another account once its own is out, and can take the first word, so both words are one.
+      sessions: &["Name the stages.", "Read the seed.", "Sum the stages."],
+      accounts: &[
+        Plan { name: "work", used: 97, resets: 2_113_916_400, out: false },
+        Plan { name: "home", used: 42, resets: 2_114_175_600, out: false },
+        Plan { name: "spare", used: 100, resets: 2_113_830_000, out: true },
+      ],
+      words: &["close('The trace holds the open of each chain, stage by stage.')"; 2],
       steps: &[
         step("b", &[Act::Type("Read the trace of the open."), Act::Key("Enter")], "3%"),
         // The share is the head of the box beside the list, or the ring of the launcher while the
@@ -883,17 +842,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("e", &[Act::Pointer { on: "Cache", button: 0 }], "From the cache"),
         step("f", &[Act::Key("C-x"), Act::Key("c")], "Context ▸"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "20-models",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         // Before any session, the models offer the sign-in of Codex, for a ChatGPT plan: in the
         // browser of this computer, or from any device with a code.
@@ -910,17 +864,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("e", &[Act::Key("C-x"), Act::Key("m"), Act::Key("Left")], "high → medium"),
         step("f", &[Act::Key("Enter")], "gpt-5.5  medium"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "21-config",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-thread", &[Act::Type("Where does this run?"), Act::Key("Enter")], "reply 1"),
         // The settings of the session list each key with what it does, its value and its layer.
@@ -991,17 +940,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("x-item", &[Act::Key("Enter")], "Save it in the project config"),
         step("x-saved", &[Act::Type("save"), Act::Key("Enter")], "codex:gpt-5.5    project"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "22-help-keys",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("a", &[Act::Key("C-x"), Act::Key("?")], "Search a key"),
         step("c", &[Act::Key("Escape"), Act::Key("C-p")], "Search a thread"),
@@ -1009,17 +953,12 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("d", &[WHEEL_DOWN; 50], "43 / 43"),
         step("e", &[Act::Pointer { on: "The model of the input", button: 0 }], "Search a model"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "23-kits",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step("x-thread", &[Act::Type("Which skills play here?"), Act::Key("Enter")], "reply 1"),
         // Each skill of the session, the kits that play first, each with how it plays and
@@ -1032,17 +971,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // Turned off, it plays on until this session ends.
         step("e", &[Act::Key("Enter"), Act::Key("Enter")], "Next      off at the next session"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "24-remote",
     has: Has::Walk(Walk {
-      sessions: &[],
-      words: &[],
-      pace: &[],
-      reads: false,
       far: Some("studio"),
-      kits: &[],
       steps: &[
         step("a", &[], READY),
         step("b", &[Act::Key("C-x"), Act::Key("h")], "Search a machine"),
@@ -1053,6 +988,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // machines.
         step("e", &[Act::Type("Where does this run?"), Act::Key("Enter")], "  reply 1"),
       ],
+      ..WALK
     }),
   },
   Scenario {
@@ -1069,12 +1005,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
   Scenario {
     name: "27-mouse",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[ASKS],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         step(
           "x-thread",
@@ -1087,18 +1018,15 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The thread stands whole in sight, so the wheel changes no text.
         step("c", &[Act::Pointer { on: "opus/high", button: 64 }], ""),
       ],
+      ..WALK
     }),
   },
   Scenario { name: "28-readme", has: Has::Walk(README) },
   Scenario {
     name: "29-read-only",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &["await bash('sleep 60')\nclose('slept')"],
-      pace: &[],
       reads: true,
-      far: None,
-      kits: &[],
       steps: &[
         // Another window of the operator starts a session; this one only reads, as `furb --read`
         // opens it, and sees that session live.
@@ -1109,17 +1037,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
           "Read only · you watch this session",
         ),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "30-no-project",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[ASKS],
-      pace: &[],
-      reads: false,
-      far: None,
-      kits: &[],
       steps: &[
         // The projects of a new session end with no project, for work with no code.
         step("a", &[Act::Key("C-x"), Act::Key("p")], "No project"),
@@ -1128,16 +1052,13 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         // The session runs in a folder of its own, and its card has no badge of a project.
         step("c", &[Act::Type("Plan the week."), Act::Key("Enter")], "Where does the list"),
       ],
+      ..WALK
     }),
   },
   Scenario {
     name: "31-theme",
     has: Has::Walk(Walk {
-      sessions: &[],
       words: &[CHANGES, PROSE],
-      pace: &[],
-      reads: false,
-      far: None,
       kits: &[DUSK.0],
       steps: &[
         step("x-change", &[Act::Type("Count each item."), Act::Key("Enter")], "sums them"),
@@ -1156,6 +1077,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("c", &[Act::Key("Escape")], ""),
         step("d", &[Act::Key("C-x"), Act::Key("g")], "main · src/inventory/models.py"),
       ],
+      ..WALK
     }),
   },
 ];

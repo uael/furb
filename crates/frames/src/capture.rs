@@ -178,7 +178,19 @@ fn configured(
       write(kit.join("themes").join(DUSK.0).with_extension("toml"), DUSK.1)?;
     }
   }
-  write(root.join("config/config.json"), &serde_json::json!({ "skills": skills }).to_string())
+  let mut config = serde_json::json!({ "skills": skills });
+  let mut accounts = Vec::new();
+  for one in walk.accounts {
+    let token = root.join("config/tokens").join(one.name);
+    write(token.clone(), one.name)?;
+    write(root.join("fake").join(format!("told.{}", one.name)), &one.told())?;
+    accounts.push(serde_json::json!({ "name": one.name, "token_file": token }));
+  }
+  if let Some(fields) = config.as_object_mut().filter(|_| !accounts.is_empty()) {
+    let claude = serde_json::json!({ "accounts": accounts, "switch": "spread" });
+    fields.insert("providers".to_owned(), serde_json::json!({ "claude-cli": claude }));
+  }
+  write(root.join("config/config.json"), &config.to_string())
 }
 
 /// The project made a checkout of git on the branch `main`, whose files stand in its first commit,

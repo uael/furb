@@ -6,27 +6,27 @@ use std::time::Duration;
 
 use furb_wire::protocol::{Account, Answer, Frame, Verb};
 
-use crate::{Asked, Client};
+use crate::{Asked, Client, outbox::unread};
 
 /// How long the client holds the accounts of a folder before it asks them again.
 const EVERY: Duration = Duration::from_mins(1);
 
-/// The accounts of a folder as its machine last gave them, and the moment when it did, on the
-/// clock of the loaders.
+/// What a machine last said of the accounts of a folder: the accounts, or why it read none, and
+/// the moment when it did, on the clock of the loaders.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Limited {
-  pub accounts: Vec<Account>,
+  pub accounts: Result<Vec<Account>, String>,
   pub read: Duration,
 }
 
 impl Client {
   /// The accounts of the folder of the target of the input, in the order that a new conversation
-  /// tries them: none until the machine gave them.
-  pub fn accounts(&self) -> &[Account] {
+  /// tries them, or why its machine read none: no account until the machine gave them.
+  pub fn accounts(&self) -> Result<&[Account], &str> {
     let held = self
       .target_folder()
       .and_then(|(at, folder)| self.machines.get(at)?.limited.get(folder.as_ref()));
-    held.map_or(&[], |one| &one.accounts)
+    held.map_or(Ok(&[]), |one| one.accounts.as_deref().map_err(String::as_str))
   }
 
   /// The ask of the accounts that is due, with its machine, while a thread is open.
@@ -38,19 +38,24 @@ impl Client {
       .limited
       .get(folder.as_ref())
       .is_some_and(|one| self.moved.saturating_sub(one.read) < EVERY);
+    // The folder of a life names the home as `~`, and a daemon reads the configs of a whole path
+    // alone.
+    let rest =
+      folder.strip_prefix('~').filter(|one| one.is_empty() || one.starts_with(['/', '\\']));
+    let whole = rest.zip(told.home.as_deref()).map(|(rest, home)| format!("{home}{rest}"));
+    let cwd = whole.unwrap_or_else(|| folder.to_string());
     let asked = Asked::Accounts(folder.into_owned());
     let asking = self.asked.iter().any(|(key, one)| key.0 == at && *one == asked);
-    let Asked::Accounts(folder) = &asked else { return None };
-    let verb = Verb::Accounts { cwd: Some(folder.clone()), config: None };
-    (!fresh && !asking).then_some((at, verb, asked))
+    (!fresh && !asking).then_some((at, Verb::Accounts { cwd: Some(cwd), config: None }, asked))
   }
 
-  /// The answer of a machine to the ask of the accounts of a folder. A refusal leaves none, since
-  /// the open of a life of that folder says what is wrong in its configs.
+  /// The answer of a machine to the ask of the accounts of a folder, or why it read none, as a
+  /// config that names no account. What it said before stays when it went away first.
   pub(crate) fn told_accounts(&mut self, at: usize, folder: String, heard: Option<Frame>) {
     let accounts = match heard {
-      Some(Frame::Reply { answer: Answer::Accounts(accounts), .. }) => accounts,
-      _ => Vec::new(),
+      Some(Frame::Reply { answer: Answer::Accounts(accounts), .. }) => Ok(accounts),
+      Some(frame) => Err(unread(&frame)),
+      None => return,
     };
     let read = self.moved;
     if let Some(told) = self.machines.get_mut(at) {

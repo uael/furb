@@ -132,7 +132,7 @@ fn the_panel_of_the_accounts_says_what_each_used_and_when_it_resets() {
   window.tell(&app, |model| {
     let thread = model.client.thread.as_mut().unwrap();
     thread.thread.folder = Some("/furb".to_owned());
-    let limited = Limited { accounts, read: model.client.moved };
+    let limited = Limited { accounts: Ok(accounts), read: model.client.moved };
     model.client.machines[0].limited.insert("/furb".to_owned(), limited);
   });
   let rows = |window: &Window| -> Vec<String> {
@@ -147,6 +147,13 @@ fn the_panel_of_the_accounts_says_what_each_used_and_when_it_resets() {
   assert_eq!(rows(&window), all);
   window.tell(&app, |model| model.resized((200, 30)));
   assert_eq!(rows(&window), ["Accounts", "main 62% → Sun 04", ""]);
+  // A machine that reads no account says why in their place.
+  window.tell(&app, |model| {
+    let accounts = Err("no account is named old".to_owned());
+    let limited = Limited { accounts, read: model.client.moved };
+    model.client.machines[0].limited.insert("/furb".to_owned(), limited);
+  });
+  assert_eq!(rows(&window), ["Accounts", "no account is named old", ""]);
 }
 
 fn layouts(window: &Window) -> u64 {

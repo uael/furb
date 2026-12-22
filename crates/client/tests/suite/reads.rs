@@ -2,7 +2,7 @@
 //! asks each once the machine can answer, again after a loss, and never in a loop after a refusal,
 //! whose reason it keeps.
 
-use furb_client::{Asked, Client, Link, Target, Told};
+use furb_client::{Asked, Client, Link, Opened, Target, Thread, Told};
 use furb_wire::{
   ProtocolError,
   config::{Layer, Setting},
@@ -108,4 +108,26 @@ fn a_catalog_that_gave_no_models_is_asked_again_only_when_the_operator_asks() {
   assert_eq!(client.models_due().len(), 0);
   client.machines[0].unlisted = None;
   assert_eq!(client.models_due().len(), 1);
+}
+
+#[test]
+fn the_accounts_of_a_folder_of_the_home_are_asked_by_its_whole_path_and_a_refusal_keeps_why() {
+  let mut client = client(Link::Listed);
+  client.machines[0].home = Some("/home/ada".to_owned());
+  let key = (0, LIFE.to_owned(), "prompt1".to_owned());
+  let thread = Thread { key: key.clone(), folder: Some("~/w".to_owned()), ..Thread::default() };
+  client.thread = Some(Opened { thread, ..Opened::default() });
+  client.aim = Some(Target::Thread(key));
+  let asked = |client: &mut Client| -> Vec<Verb> {
+    let due = client.asks_due(false).into_iter().map(|one| one.1);
+    due.filter(|one| matches!(one, Verb::Accounts { .. })).collect()
+  };
+  let whole = Verb::Accounts { cwd: Some("/home/ada/w".to_owned()), config: None };
+  assert_eq!(asked(&mut client), [whole]);
+  let error = ProtocolError::Refused { why: "no account is named old".to_owned() };
+  let why = error.to_string();
+  let refused = Frame::Refused { id: Some(2), why: why.clone(), error };
+  client.answered(0, Asked::Accounts("~/w".to_owned()), Some(refused));
+  assert_eq!(client.accounts(), Err(why.as_str()));
+  assert!(asked(&mut client).is_empty(), "a refusal is asked again at once");
 }
