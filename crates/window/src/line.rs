@@ -12,12 +12,16 @@ use opentui::style::{Color, Span, Style};
 pub(crate) type Line = Vec<Span<'static>>;
 
 /// One run of a row: a text that the program holds, as each mark and each blank of a row, takes no
-/// copy.
+/// copy. A run stays on its row: a control of a text of a life, as the end of a line or a tab,
+/// would move the cursor of the terminal out of the block, so it is a blank here.
 pub(crate) fn run(text: impl Into<Cow<'static, str>>, style: Style) -> Span<'static> {
-  Span::styled(text, style)
+  let text = text.into();
+  let kept = !text.contains(char::is_control);
+  Span::styled(if kept { text } else { text.replace(char::is_control, " ").into() }, style)
 }
 
-/// The newest words of a thought or a speech on one row, without splitting a grapheme.
+/// The newest words of a thought or a speech on one row, from the start of a word where one starts
+/// in the room, and without splitting a grapheme.
 pub(crate) fn latest(text: &str, room: usize) -> String {
   if room == 0 {
     return String::new();
@@ -35,7 +39,10 @@ pub(crate) fn latest(text: &str, room: usize) -> String {
       break;
     }
   }
-  format!("…{}", flat.get(start..).unwrap_or_default())
+  let kept = flat.get(start..).unwrap_or_default();
+  let whole = start > 0 && flat.get(..start).is_some_and(|before| before.ends_with(' '));
+  let word = kept.split_once(' ').map(|one| one.1).filter(|one| !whole && !one.is_empty());
+  format!("…{}", word.unwrap_or(kept).trim_start())
 }
 
 /// A text cut to a count of columns, with a mark that says so. The cut falls between two words
@@ -105,8 +112,6 @@ pub(crate) fn blank(columns: usize) -> Cow<'static, str> {
   BLANKS.get(..columns).map_or_else(|| Cow::Owned(" ".repeat(columns)), Cow::Borrowed)
 }
 
-/// A line in a box of a count of columns on a ground: one column of the ground on each side, and
-/// each run on the ground.
 /// The columns before the text of a box that a bar in a hue marks, a message of the operator or
 /// the input: the margin of the feed, the bar, and one blank column of the ground of the box.
 pub(crate) const BARRED: usize = 4;
@@ -118,6 +123,8 @@ pub(crate) fn barred(hue: Color, ground: Color) -> Line {
   vec![run("  ", Style::new()), run("┃", ground.fg(hue)), run(" ", ground)]
 }
 
+/// A line in a box of a count of columns on a ground: one column of the ground on each side, and
+/// each run on the ground.
 pub(crate) fn boxed(line: Line, room: usize, ground: Color) -> Line {
   let fill = Style::new().bg(ground);
   let inside = line.into_iter().map(|one| run(one.content, one.style.bg(ground))).collect();
@@ -127,8 +134,8 @@ pub(crate) fn boxed(line: Line, room: usize, ground: Color) -> Line {
   boxed
 }
 
-/// A text as lines of a count of columns at most, broken between words. A word wider than a line,
-/// as a path, breaks where the line ends.
+/// A text as lines of a count of columns at most, broken between words and where the text breaks
+/// its own lines. A word wider than a line, as a path, breaks where the line ends.
 pub(crate) fn wrapped(text: &str, room: usize) -> Vec<String> {
   let mut lines = Vec::new();
   wrap(text, room, |line| lines.push(line.to_owned()));
@@ -155,6 +162,13 @@ pub(crate) fn balanced(text: &str, room: usize) -> Vec<String> {
 /// the line. A word wider than a line breaks into parts of the room, each of one character at
 /// least, and its last part goes on as the line that the next word may join.
 fn wrap<'a>(text: &'a str, room: usize, mut line: impl FnMut(&'a str)) {
+  for one in text.strip_suffix('\n').unwrap_or(text).split('\n') {
+    wrap_one(one, room, &mut line);
+  }
+}
+
+/// The one line of a text that [`wrap`] wraps.
+fn wrap_one<'a>(text: &'a str, room: usize, line: &mut impl FnMut(&'a str)) {
   let part = |range: Range<usize>| text.get(range).unwrap_or_default();
   let (mut last, mut start): (Option<Range<usize>>, usize) = (None, 0);
   for word in text.split(' ') {
@@ -261,13 +275,13 @@ pub(crate) fn marked(line: &Line) -> Option<Range<usize>> {
   marks.rfind(|(_, one)| one.content.starts_with("…+")).map(|(at, _)| at)
 }
 
-/// A line as rows of a count of columns at most, each run in its style. A row breaks after the
-/// last blank that it holds, else where it is full, as a text wraps.
+/// A line as rows of a count of columns at most, each run in its style and with its link. A row
+/// breaks after the last blank that it holds, else where it is full, as a text wraps.
 pub(crate) fn sliced(line: &[Span<'static>], room: usize) -> Vec<Line> {
   let cells = line
     .iter()
-    .flat_map(|one| characters(&one.content).map(|(character, wide)| (character, wide, one.style)));
-  let wide = |row: &[(&str, usize, Style)]| -> usize { row.iter().map(|one| one.1).sum() };
+    .flat_map(|one| characters(&one.content).map(move |(character, wide)| (character, wide, one)));
+  let wide = |row: &[(&str, usize, &Span<'static>)]| -> usize { row.iter().map(|one| one.1).sum() };
   let (mut rows, mut row) = (Vec::new(), Vec::new());
   for cell in cells {
     if wide(&row) + cell.1 > room && !row.is_empty() {
@@ -278,12 +292,17 @@ pub(crate) fn sliced(line: &[Span<'static>], room: usize) -> Vec<Line> {
     row.push(cell);
   }
   rows.push(row);
-  let runs = |row: Vec<(&str, usize, Style)>| {
+  let runs = |row: Vec<(&str, usize, &Span<'static>)>| {
     let mut line: Line = Vec::new();
-    for (character, _, style) in row {
+    for (character, _, one) in row {
       match line.last_mut() {
-        Some(last) if last.style == style => last.content.to_mut().push_str(character),
-        _ => line.push(run(character.to_owned(), style)),
+        Some(last) if last.style == one.style && last.link == one.link => {
+          last.content.to_mut().push_str(character);
+        }
+        _ => {
+          let content = Cow::Owned(character.to_owned());
+          line.push(Span { content, style: one.style, link: one.link.clone() });
+        }
       }
     }
     line

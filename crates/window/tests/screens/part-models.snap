@@ -1,12 +1,11 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   furb                                                         furb-try ▾            This computer
 
-     ▄▄██████▄▄                                                 No thread yet in this project.
+     ▄▄██████▄▄                                                No thread yet in this project.
 
-    Models                                                      ⌃P  other projects and sessions
+    Models                                                     ⌃P  other projects and sessions
     ▌Search a model                                2 / 7
 
     Claude

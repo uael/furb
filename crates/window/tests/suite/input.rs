@@ -754,6 +754,9 @@ fn a_message_about_a_line_on_a_thread_is_a_sub_thread_that_stands_at_that_line()
   // The sub thread opens with its line in its head, and its model answers in it.
   let shown = shows(&app, "◆ a.py:1 · why two");
   assert!(shown.contains("why two"), "{shown}");
+  // The list, right of the thread, holds no card for it.
+  let listed = |line: &str| line.chars().skip(LEFT).collect::<String>().contains("why two");
+  assert!(!shown.lines().any(listed), "{shown}");
   shows(&app, "✓ Resolved");
   // The thread that it is on holds none of it, and names it under its messages.
   let parent = [format!("Change one. {ANSWERS}")];
@@ -1057,11 +1060,17 @@ fn commands(app: &TestApp) -> Vec<(String, String)> {
   let count: usize = count.and_then(|one| one.trim().parse().ok()).expect("the panel counts");
   let mut found = Vec::new();
   for _ in 0..count {
-    let frame = app.text();
-    let chosen = frame
+    // The chosen row stands on a ground of its own, from the cell after the bar.
+    let frame = app.render();
+    let text = frame.text();
+    let width = usize::try_from(frame.width).unwrap();
+    let ground = |x: usize, y: usize| frame.cells[y * width + x].bg;
+    let chosen = text
       .lines()
-      .find_map(|line| line.trim_start().strip_prefix("▌ /"))
-      .unwrap_or_else(|| panic!("a row is chosen:\n{frame}"));
+      .enumerate()
+      .filter(|(y, _)| ground(3, *y) != ground(2, *y))
+      .find_map(|(_, line)| line.trim_start().strip_prefix("┃ /"))
+      .unwrap_or_else(|| panic!("a row is chosen:\n{text}"));
     let parts: Vec<&str> =
       chosen.split("  ").map(str::trim).filter(|one| !one.is_empty()).collect();
     let [name, says, key] = parts[..] else { panic!("/{chosen} names no key") };

@@ -1,12 +1,11 @@
 ---
 source: crates/window/tests/suite/screens.rs
-assertion_line: 34
 ---
   furb                                                         broken ▾              This computer
 
-     ▄▄██████▄▄                                                 No thread yet in this project.
+     ▄▄██████▄▄                                                No thread yet in this project.
    ▄██▀   ▄▄▄▀██▄
-  ▄█▀    ██  ▀ ▀█▄                                              ⌃P  other projects and sessions
+  ▄█▀    ██  ▀ ▀█▄                                             ⌃P  other projects and sessions
   ██   ▀██▀▀▀   ██
   ██    ██      ██
   ▀█▄  ██      ▄█▀

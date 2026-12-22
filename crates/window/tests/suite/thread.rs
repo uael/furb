@@ -14,8 +14,8 @@ use opentui::{native::Capture, style::Color, testing::TestApp};
 use crate::{
   cards::{app, options, row, shows},
   daemon::{
-    ANSWERS, DELEGATES, Daemon, EDITS, FAILS, FANS, LONG, OPENS, PATIENCE, PRINTS, Peer, READS,
-    REPORTS, RETRIES, THINKS, WORKS,
+    ANSWERS, BREAKS, DELEGATES, Daemon, EDITS, FAILS, FANS, LONG, OPENS, PATIENCE, PRINTS, Peer,
+    READS, REPORTS, RETRIES, TABLES, THINKS, WORKS,
   },
   question,
   screens::{screen, untimed},
@@ -191,6 +191,37 @@ fn a_line_that_failed_shows_its_cross_and_its_error_under_it() {
   let frame = shows(&app, "Resolved 1");
   assert!(frame.contains("✗  raise ValueError("), "{frame}");
   screen("thread-failed", &app);
+}
+
+#[test]
+fn each_line_of_an_error_stands_under_the_code_that_raised_it() {
+  let (app, _daemon, _peer) =
+    opened(&format!("run the check of the rows\n{BREAKS}"), "where 0 = len(rows)");
+  let frame = app.text();
+  let column = |text: &str| {
+    let mut rows = frame.lines().filter(|line| !line.contains("raise"));
+    let row = rows.find(|line| line.contains(text)).unwrap_or_else(|| panic!("{text}:\n{frame}"));
+    row.chars().position(|one| !one.is_whitespace()).unwrap()
+  };
+  let raised = frame.lines().find(|line| line.contains("raise AssertionError")).unwrap();
+  let code = raised.chars().collect::<String>().split("raise").next().unwrap().chars().count();
+  assert!(column("assert 0 == 12") >= code, "{frame}");
+  assert!(column("where 0 = len(rows)") >= code, "{frame}");
+}
+
+/// A message goes to the end of the feed, so the feed shows it from wherever he read.
+#[test]
+fn a_message_sent_from_an_older_place_of_the_feed_shows_at_its_end() {
+  let (app, _daemon, _peer) = opened(&format!("where does the open go\n{TABLES}"), "Stage");
+  app.resize(120, 20);
+  assert!(up_until(&app, |frame| frame.contains("Jump to latest")), "{}", app.text());
+  app.type_text("and the seed of the chain?");
+  app.press("enter");
+  let shown = app.wait_until(PATIENCE, || {
+    let frame = app.text();
+    frame.contains("┃ and the seed of the chain?") && !frame.contains("Jump to latest")
+  });
+  assert!(shown, "{}", app.text());
 }
 
 #[test]
@@ -446,6 +477,12 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
     "Run the bench of the replay",
   ] {
     into(title);
+    // The foot of an agent that works says so, and names no stop, since the key goes back there.
+    if title == "Read the boot of the host" {
+      let foot = || app.text().lines().find(|one| one.contains("⎋ back")).map(str::to_owned);
+      let works = |foot: String| foot.contains("Working") && !foot.contains("stop");
+      assert!(app.wait_until(PATIENCE, || foot().is_some_and(works)), "{}", app.text());
+    }
   }
   app.press("escape");
   shows(&app, " Resolve ");

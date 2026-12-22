@@ -131,11 +131,11 @@ impl Model {
     match row {
       Row::Scope => self.scope(pointed == Some(row)),
       Row::Blank => Vec::new(),
-      Row::Says(text, role) => vec![run(format!("  {text}"), t.style(role))],
+      Row::Says(text, role) => vec![run(format!(" {text}"), t.style(role))],
       Row::Key(does, says) => {
         let lit = |style: Style| if pointed == Some(row) { style.fg(t.hover) } else { style };
         let key = run(self.key(does), lit(t.style(Role::Prose)));
-        vec![run("  ", Style::new()), key, run(format!("  {says}"), lit(t.style(Role::Muted)))]
+        vec![run(" ", Style::new()), key, run(format!("  {says}"), lit(t.style(Role::Muted)))]
       }
       Row::Head(part) => self.head(part, pointed == Some(row)),
       Row::Project(card) => self.project_head(card),

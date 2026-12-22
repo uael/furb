@@ -68,9 +68,14 @@ impl Opened {
   /// The card of the thread of an agent, as the dock of the thread that it came from holds it,
   /// which says its title and its state before its own page comes.
   pub fn agent(&self) -> Option<&card::Card> {
-    let from = self.from.as_deref()?;
-    let agents = from.thread.agents.iter();
-    agents.map(|one| &one.card).find(|one| *one.prompt == *self.thread.key.2)
+    self.made_as().map(|one| &one.card)
+  }
+
+  /// The agent that this thread is, as the thread that it came from holds it, with the moment that
+  /// it began.
+  pub fn made_as(&self) -> Option<&Agent> {
+    let agents = &self.from.as_deref()?.thread.agents;
+    agents.iter().find(|one| *one.card.prompt == *self.thread.key.2)
   }
 
   /// The sub thread that this thread is, as the thread that it is on holds it: a thread about a

@@ -753,6 +753,8 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       words: &[
         "await bash(\"sh -c 'for i in 1 2 3 4 5; do echo error line $i >&2; done; exit 2'\")",
         "close('The command failed with exit 2.')",
+        "raise AssertionError('a test of the kit fails\\nassert 1 == 2')",
+        "close('One test of the kit fails.')",
       ],
       pace: &[],
       reads: false,
@@ -760,6 +762,8 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
       kits: &[],
       steps: &[
         step("a", &[Act::Type("Run the check."), Act::Key("Enter")], "failed with exit 2"),
+        // Each line of an error of two lines stands in the block of the word that raised it.
+        step("x-lines", &[Act::Type("Test the kit."), Act::Key("Enter")], "test of the kit fails."),
         // The provider says it is overloaded, so the window says when it asks the model again.
         step("b", &[Act::Type("Run it again. ERROR"), Act::Key("Enter")], "Attempt 2 of 10"),
         // He stops the retries, then the command line of the model fails for a cause that does
@@ -1002,7 +1006,7 @@ pub(crate) const SCENARIOS: &[Scenario] = &[
         step("a", &[Act::Key("C-x"), Act::Key("?")], "Search a key"),
         step("c", &[Act::Key("Escape"), Act::Key("C-p")], "Search a thread"),
         // The wheel takes the choice to the last key, where a tall window shows each key already.
-        step("d", &[WHEEL_DOWN; 50], "45 / 45"),
+        step("d", &[WHEEL_DOWN; 50], "43 / 43"),
         step("e", &[Act::Pointer { on: "The model of the input", button: 0 }], "Search a model"),
       ],
     }),

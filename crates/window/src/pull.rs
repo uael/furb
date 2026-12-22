@@ -75,11 +75,10 @@ impl Model {
       column += number.width() + 1;
       left.extend([run(number, muted), run(" ", Style::new())]);
     }
-    let counts = [
-      run(format!("+{}", grouped(added)), Style::new().fg(t.added)),
-      run(" ", Style::new()),
-      run(format!("−{}", grouped(removed)), Style::new().fg(t.danger)),
-    ];
+    let counts = match self.counts(added, removed) {
+      none if none.is_empty() => vec![run("no change", muted)],
+      counts => counts,
+    };
     let wide: usize = counts.iter().map(|one| one.content.width()).sum();
     hot.push((column..column + wide, Changing::Diff));
     left.extend(counts);
@@ -165,7 +164,7 @@ fn indented(line: Line) -> Line {
 }
 
 /// A count with a comma between each group of three digits, as `2,061`.
-fn grouped(count: u32) -> String {
+pub(crate) fn grouped(count: u32) -> String {
   let digits = count.to_string();
   let mut out = String::new();
   for (at, digit) in digits.chars().enumerate() {

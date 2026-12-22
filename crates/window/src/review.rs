@@ -18,7 +18,7 @@ use crate::{
   keys::Does,
   line::{Line, cut, edged, run, spread},
   model::Model,
-  pull::{Changing, Piece},
+  pull::{Changing, Piece, grouped},
   tokens::Role,
 };
 
@@ -296,8 +296,9 @@ impl Model {
   /// The lines that a change adds and removes, each in its color, and none of a count of zero.
   pub(crate) fn counts(&self, added: u32, removed: u32) -> Line {
     let t = &self.tokens;
-    let added = (added > 0).then(|| run(format!("+{added}"), Style::new().fg(t.added)));
-    let removed = (removed > 0).then(|| run(format!("−{removed}"), Style::new().fg(t.danger)));
+    let added = (added > 0).then(|| run(format!("+{}", grouped(added)), Style::new().fg(t.added)));
+    let removed =
+      (removed > 0).then(|| run(format!("−{}", grouped(removed)), Style::new().fg(t.danger)));
     let gap = (added.is_some() && removed.is_some()).then(|| run(" ", Style::new()));
     added.into_iter().chain(gap).chain(removed).collect()
   }

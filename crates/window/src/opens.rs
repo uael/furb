@@ -6,11 +6,11 @@
 //! each of its stages. The head of the thread shows them from [`QUIET`] on, and its card says that
 //! it opens. A life that stood when the window asked it opens with nothing to show.
 
-use std::time::Duration;
+use std::{iter, time::Duration};
 
 use furb::{
   life::Stage,
-  view::{elapsed, grouped, size},
+  view::{elapsed, grouped, size, timer},
 };
 use opentui::style::Style;
 
@@ -20,7 +20,7 @@ use crate::{
   line::{Line, run, spread},
   model::Model,
   thread::Row,
-  tokens::{Loader, Role},
+  tokens::{Loader, Role, WORKS},
 };
 
 /// How long an open runs before the window says that it opens: a shorter wait shows nothing.
@@ -127,6 +127,34 @@ impl Model {
     let after = hold.ended().is_none_or(|ended| ended > opened.thread.since);
     let waited = self.client.moved.saturating_sub(hold.since) >= QUIET;
     (!hold.stood && after && waited).then_some(hold)
+  }
+
+  /// The hint of the thread that his first message starts, until its machine tells its card: the
+  /// stage of the open of its session and its time while that open runs, else that it works. It
+  /// stands where the state of a thread that works stands, so the row says what he waits for from
+  /// his message to the first word of the model. A sub thread, which no list holds, takes it until
+  /// its page tells its own state. None on each other thread.
+  pub(crate) fn begins(&self) -> Option<Row> {
+    let thread =
+      &self.client.thread.as_ref().filter(|one| one.thread.started && one.sub().is_none())?.thread;
+    let key = &thread.key;
+    if self.client.card(key).is_some() || self.client.fault_of(key.0, &key.1).is_some() {
+      return None;
+    }
+    let hold = self.client.holds.get(&(key.0, key.1.clone())).filter(|hold| hold.runs());
+    // The page of the thread can come before the last stage of the open.
+    let hold = hold.filter(|_| thread.exchanges.is_empty());
+    let took = hold.map(|hold| self.client.moved.saturating_sub(hold.since)).unwrap_or_default();
+    let (word, stage) = match hold {
+      Some(hold) => ("Opening", hold.steps.last().map(|one| said(one.stage).0)),
+      None => (WORKS, None),
+    };
+    let time = Some(took.as_secs()).filter(|one| *one > 0).map(|one| format!(" {}", timer(one)));
+    let color = if took > BOUND { self.tokens.attention } else { self.tokens.accent };
+    let head = run(format!("    {word}{}", time.unwrap_or_default()), Style::new().fg(color));
+    let stage = stage.map(|one| run(format!(" · {one}"), self.tokens.style(Role::Muted)));
+    let loaders = vec![(2, Loader::Model), (4, Loader::Light(word))];
+    Some(Row { loaders, ..Row::of(iter::once(head).chain(stage).collect()) })
   }
 
   /// The rows of an open under the head of its thread: its stage with its share and its time, then

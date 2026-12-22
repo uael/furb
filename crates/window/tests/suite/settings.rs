@@ -104,6 +104,7 @@ fn a_value_that_the_machine_refuses_says_why_in_the_foot_of_the_settings_that_co
   app.press("enter");
   let frame = shows(&app, "takes an integer, and \"32768x\" is not");
   assert!(frame.contains("Search a setting"), "{frame}");
+  assert_eq!(frame.matches("takes an integer").count(), 1, "{frame}");
 }
 
 #[test]

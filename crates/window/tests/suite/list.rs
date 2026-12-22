@@ -127,6 +127,15 @@ fn each_project_heads_its_threads_of_one_line_under_what_needs_the_operator() {
   assert!(!frame.contains("A name of the session"), "{frame}");
 }
 
+/// The title of a thread is a text of a model or of a peer, which can hold more than one line.
+#[test]
+fn a_title_of_two_lines_stays_on_the_row_of_its_card() {
+  let cards = vec![card("the first line\n\tand the second", Standing::Rests, 60)];
+  let (app, _daemon) = kept(cards);
+  app.resize(200, 30);
+  shows(&app, "the first line  and the second");
+}
+
 #[test]
 fn a_thread_that_waits_says_it_in_its_row_apart_from_one_that_rests() {
   let cards = vec![card("timer", Standing::Waits, 60), card("idle", Standing::Rests, 50)];

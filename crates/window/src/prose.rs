@@ -14,7 +14,8 @@ use pulldown_cmark::{
 
 use crate::{
   code::{Colors, Gutter},
-  line::{self, Line, run},
+  line::{self, Line, run, sliced},
+  thread::width,
   tokens::{APART, PROSE, Role, Tokens},
 };
 
@@ -116,9 +117,10 @@ impl Prose<'_> {
       Tag::Item => {
         self.flush();
         // An item of a list inside a list stands under the text of the item that holds it.
-        let depth = self.lists.len().saturating_sub(1);
-        if depth > 0 {
-          self.words.push(run(" ".repeat(2 * depth), Style::new()));
+        let outer = self.lists.len().saturating_sub(1);
+        let hang = hang(self.lists.get(..outer).unwrap_or_default());
+        if hang > 0 {
+          self.words.push(run(line::blank(hang), Style::new()));
         }
         let mark = match self.lists.last_mut() {
           Some(Some(next)) => {
@@ -291,30 +293,53 @@ impl Prose<'_> {
     !self.quotes.is_empty() && !line.is_empty() && line.iter().all(|one| one.content == "│ ")
   }
 
-  /// The words wrapped into lines between words, under the mark of the item that they follow.
+  /// The words wrapped into lines between words, under the text of the item that they follow. What
+  /// touches a word goes with it, as the stop after a path of code, so no row starts with a stop. A
+  /// word wider than a row, as a path, breaks where the row ends.
   fn flush(&mut self) {
-    let indent = self.lists.len() * 2;
+    let hang = hang(&self.lists);
     let bars = self.bars();
     let room = self.room.min(PROSE).saturating_sub(2 * self.quotes.len());
-    let mut line: Line = Vec::new();
-    let mut used = 0;
-    let words = mem::take(&mut self.words);
-    for word in words {
-      let space = word.content == " ";
-      if space && used == 0 {
+    let blank = |one: &Span<'static>| one.content == " ";
+    let marks = |one: &Span<'static>| !blank(one) && one.content.ends_with(' ');
+    let mut words = mem::take(&mut self.words).into_iter().skip_while(blank).peekable();
+    let Some(marked) = words.peek().map(marks) else { return };
+    let under = || if hang == 0 { Vec::new() } else { vec![run(line::blank(hang), Style::new())] };
+    let mut line = if marked { Vec::new() } else { under() };
+    // The columns of the row that hold its mark or its blanks alone.
+    let mut lead = width(&line);
+    while let Some(word) = words.next() {
+      let used = width(&line);
+      if blank(&word) {
+        line.extend((used > lead).then_some(word));
         continue;
       }
-      if used + word.content.width() > room && used > 0 && !space {
-        self.out.push([bars.clone(), line].concat());
-        line = vec![run(" ".repeat(indent), Style::new())];
-        used = indent;
+      if marks(&word) {
+        line.push(word);
+        lead = width(&line);
+        continue;
       }
-      used += word.content.width();
-      line.push(word);
+      let mut whole = vec![word];
+      while let Some(next) = words.next_if(|one| !one.content.ends_with(' ')) {
+        whole.push(next);
+      }
+      if used > lead && used + width(&whole) > room {
+        // No blank ends a row, since a blank of code would show its ground there.
+        line.pop_if(|one| blank(one));
+        self.out.push([bars.clone(), mem::replace(&mut line, under())].concat());
+        lead = hang;
+      }
+      let mut parts = sliced(&whole, room.saturating_sub(lead).max(1)).into_iter().peekable();
+      while let Some(part) = parts.next() {
+        line.extend(part);
+        if parts.peek().is_some() {
+          self.out.push([bars.clone(), mem::replace(&mut line, under())].concat());
+          lead = hang;
+        }
+      }
     }
-    if used > 0 {
-      self.out.push([bars, line].concat());
-    }
+    line.pop_if(|one| blank(one));
+    self.out.push([bars, line].concat());
   }
 
   fn gap(&mut self) {
@@ -414,4 +439,14 @@ impl Prose<'_> {
     }
     self.gap();
   }
+}
+
+/// The columns of the marks of the lists that stand, where the text of their last item starts.
+fn hang(lists: &[Option<usize>]) -> usize {
+  let mark = |one: &Option<usize>| match one {
+    // The count of a list names its next item already.
+    Some(next) => next.saturating_sub(1).to_string().len() + 2,
+    None => 2,
+  };
+  lists.iter().map(mark).sum()
 }

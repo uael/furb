@@ -2,6 +2,7 @@
 
 mod attention;
 mod edit;
+mod matched;
 mod open;
 mod reads;
 mod status;

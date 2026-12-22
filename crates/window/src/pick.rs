@@ -1234,7 +1234,7 @@ impl Model {
     // else a notice, as why the machine refused a value that he wrote.
     match (&self.fault, &self.client.notice) {
       (Some(fault), _) => return run(cut(fault, room), Style::new().fg(t.danger)),
-      (None, Some(notice)) => return run(cut(notice, room), t.style(Role::Prose)),
+      (None, Some(notice)) => return run(cut(notice, room), Style::new().fg(t.attention)),
       (None, None) => {}
     }
     let model = chosen.is_some_and(|one| matches!(one.choice, Choice::Actor(_)));

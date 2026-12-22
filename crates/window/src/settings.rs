@@ -192,7 +192,7 @@ impl Model {
       |left: String| Entry { part: Cow::Owned(one.name.clone()), left, ..Entry::default() };
     let mut rows: Vec<Entry> = wrapped(&one.description, ABOUT).into_iter().map(about).collect();
     rows.push(about(format!("From      {}", one.from)));
-    let now = if one.plays { "plays in this session" } else { "plays not in this session" };
+    let now = if one.plays { "plays in this session" } else { "does not play in this session" };
     rows.push(about(format!("Now       {now}")));
     if one.plays != one.on && !one.turned_by.is_null() {
       let next = if one.on { "on" } else { "off" };

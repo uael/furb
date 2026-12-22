@@ -6,13 +6,14 @@ use std::{borrow::Cow, iter, mem, ops::Range, path::Path};
 
 use crate::cells::Cells;
 use furb::view::{
-  Act, Awaited, Exchange, Maker, Piece, RunState, Standing, Written, operator, reason, said, timer,
+  Act, Awaited, Card, Exchange, Maker, Piece, RunState, Standing, Written, operator, reason, said,
+  timer,
 };
-use furb_host::protocol::{Answer, Card, Frame, Model as Offered, Verb};
+use furb_host::protocol::{Answer, Frame, Model as Offered, Verb};
 use opentui::style::{Color, Span, Style};
 use serde_json::Value;
 
-use furb_client::{Aim, Anchor, Asked, Chosen, FOLDED, Outgoing, Pending, RENAME, Where};
+use furb_client::{Aim, Anchor, Asked, Chosen, FOLDED, Opened, Outgoing, Pending, RENAME, Where};
 
 use crate::{
   keys::Does,
@@ -27,14 +28,14 @@ use crate::{
   voice::{Listening, Step},
 };
 
-/// The fewest rows of text that the input grows to before its text scrolls: it grows to a third of
-/// the rows of the window when they are more, as a box of a rival grows to most of a screen.
 /// How many levels of the microphone the row of hints shows while his voice records.
 pub(crate) const LEVELS: usize = 12;
 
 /// The bars of a level of the microphone, from silence to the loudest.
 const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
+/// The fewest rows of text that the input grows to before its text scrolls: it grows to a third of
+/// the rows of the window when they are more, as a box of a rival grows to most of a screen.
 const GROWS: usize = 6;
 
 /// How many acts that the work of the open thread awaits its hint names, and the most characters of
@@ -112,9 +113,14 @@ impl Model {
   /// The text of the input sent to its target, as the client sends it: whether it went, and else
   /// why the window says.
   pub(crate) fn send(&mut self, text: String) -> bool {
+    let before = self.client.outgoing.len();
     match self.client.send(text) {
       Ok(()) => self.fault = None,
       Err(why) => self.fault = Some(why),
+    }
+    // What he sends stands at the end of the feed, so the feed goes there from wherever he read.
+    if self.client.outgoing.len() > before {
+      self.jump();
     }
     self.fault.is_none()
   }
@@ -123,7 +129,10 @@ impl Model {
   /// says.
   pub(crate) fn queue(&mut self, text: &str) -> bool {
     match self.client.queue(text) {
-      Ok(()) => self.fault = None,
+      Ok(()) => {
+        self.fault = None;
+        self.jump();
+      }
       Err(why) => self.fault = Some(why),
     }
     self.fault.is_none()
@@ -566,17 +575,52 @@ impl Model {
     }
   }
 
+  /// What the empty input asks for: a word about the line or the folder that the next message is
+  /// about, a word of Python, or a message to its target, as that target stands.
+  fn asks_for(&self) -> Cow<'static, str> {
+    if let Some(anchor) = &self.client.draft.anchor {
+      return Cow::Owned(match &anchor.at {
+        Where::Line { line, before, .. } => {
+          let side = if *before { ", before the change" } else { "" };
+          format!("Say what to do with {}, line {line}{side}", named(&anchor.path))
+        }
+        Where::Folder => format!("Say what to do with the folder {}/", anchor.path),
+      });
+    }
+    let on = match self.client.target() {
+      _ if self.client.draft.python => return Cow::Borrowed("A word of Python to run"),
+      Aim::Session(..) => return Cow::Borrowed("Ask in a new thread"),
+      Aim::New(..) => return Cow::Borrowed("Ask for a change, a review or an answer"),
+      Aim::Thread(_) => self.client.thread.as_ref(),
+    };
+    Cow::Borrowed(on.map_or("Reply to this thread", |one| self.replies(one)))
+  }
+
+  /// What a message to the open thread does, as that thread stands.
+  fn replies(&self, one: &Opened) -> &'static str {
+    let (at, life, _) = &one.thread.key;
+    let starts = one.thread.started && one.thread.exchanges.is_empty();
+    // A sub thread stands on the thread that it is about, and has no card in the list.
+    let ended = match one.sub() {
+      Some(sub) => sub.card.ended(),
+      None => self.client.card(&one.thread.key).is_some_and(|card| card.thread.ended()),
+    };
+    if self.client.fault_of(*at, life).is_some() {
+      "The window sends nothing to this session"
+    } else if self.says_opens(one) || starts && self.shown_open(*at, life).is_some() {
+      "Your message goes once the session is open"
+    } else if ended {
+      "A reply opens this thread again"
+    } else if one.from.is_some() && one.sub().is_none() {
+      "Write to this agent"
+    } else {
+      "Reply to this thread"
+    }
+  }
+
   /// The box of the text of the input: over its bands, or over the row of a form where the
   /// operator writes.
   pub(crate) fn area(&self) -> Area {
-    let opens = self.client.thread.as_ref().is_some_and(|one| self.says_opens(one));
-    let reads = self
-      .client
-      .thread
-      .as_ref()
-      .is_some_and(|one| self.client.fault_of(one.thread.key.0, &one.thread.key.1).is_some());
-    let ended = self.client.thread.as_ref().and_then(|one| self.client.card(&one.thread.key));
-    let ended = ended.is_some_and(|card| card.thread.ended());
     // The box stands over the blank row under it and the row of hints.
     let top = usize::from(self.size.1).saturating_sub(self.box_rows() + 2);
     let (x, row, height, placeholder) = match (self.form(), self.form_rows(self.grown()).1) {
@@ -588,37 +632,11 @@ impl Model {
       }
       (Some(_), Some(at)) => (BARRED + 2, at, 1, "type another answer".to_owned()),
       (None, _) => {
-        let anchored = self.client.draft.anchor.as_ref().map(|one| match &one.at {
-          Where::Line { line, before, .. } => {
-            let side = if *before { ", before the change" } else { "" };
-            format!("Say what to do with {}, line {line}{side}", named(&one.path))
-          }
-          Where::Folder => format!("Say what to do with the folder {}/", one.path),
-        });
-        let says = match self.client.target() {
-          _ if anchored.is_some() => anchored.as_deref().unwrap_or_default(),
-          _ if self.client.draft.python => "A word of Python to run",
-          Aim::Thread(_) if reads => "The window sends nothing to this session",
-          Aim::Thread(_) if opens => "Your message goes once the session is open",
-          Aim::Thread(_) if ended => "A reply opens this thread again",
-          Aim::Thread(_)
-            if self
-              .client
-              .thread
-              .as_ref()
-              .is_some_and(|one| one.from.is_some() && one.sub().is_none()) =>
-          {
-            "Write to this agent"
-          }
-          Aim::Thread(_) => "Reply to this thread",
-          Aim::Session(..) => "Ask in a new thread",
-          Aim::New(..) => "Ask for a change, a review or an answer",
-        };
         // The text stands under the blank row that opens the box, as in the box of a message, and
         // after the prompt of the interpreter while it is a word of Python.
         let waits = usize::from(self.waiting_row().is_some());
         let x = if self.client.draft.python { BARRED + PROMPT_WIDTH } else { BARRED };
-        (x, waits + 1, self.grown(), says.to_owned())
+        (x, waits + 1, self.grown(), self.asks_for().into_owned())
       }
     };
     // A window that only reads has no field to write in.
@@ -1071,6 +1089,21 @@ impl Model {
     }
   }
 
+  /// The card of the open thread, of the list or of the thread that it came from, with the second
+  /// since which it stands so. None when a fault ended its life, which works no more.
+  fn open_card(&self) -> Option<(&Card, u64)> {
+    let one = self.client.thread.as_ref()?;
+    let (at, life, _) = &one.thread.key;
+    if self.client.fault_of(*at, life).is_some() {
+      return None;
+    }
+    let card = self.client.card(&one.thread.key).map(|card| (&card.thread, card.since));
+    card.or_else(|| {
+      let made = one.sub().or_else(|| one.made_as())?;
+      Some((&made.card, made.began.map_or_else(|| self.second(), |began| began / 1000)))
+    })
+  }
+
   /// The row of hints: why the daemon refused the last message, else the keys of a form, of the
   /// completion or of the bar of the time, else the word of python that the window ran, as it runs
   /// and what it came to, else the state of the open thread while it works, with the key that stops
@@ -1082,18 +1115,15 @@ impl Model {
     // The row keeps two blank columns at each side, as the text of the box of the input above it.
     let wide = self.wide().saturating_sub(4);
     let muted = t.style(Role::Muted);
-    let card = self.client.thread.as_ref().and_then(|one| self.client.card(&one.thread.key));
-    let ended = self
-      .client
-      .thread
-      .as_ref()
-      .is_some_and(|one| self.client.fault_of(one.thread.key.0, &one.thread.key.1).is_some());
-    let works = card.is_some_and(|card| card.thread.works()) && !ended;
-    let stands = card.and_then(|card| self.stands(card)).filter(|_| !ended);
+    let card = self.open_card();
+    let works = card.is_some_and(|(card, _)| card.works());
+    let stands = card.and_then(|card| self.stands(card)).or_else(|| self.begins());
     let mut hot = Vec::new();
     // The thread says why it has no page, so the row says it once more only for another fault.
     let shown = self.client.thread.as_ref().and_then(|one| self.why(one));
-    let notice = self.client.notice.clone().map(|one| (one, t.muted));
+    // A part of the window says a notice at its own foot, over this row, so it says it once.
+    let notice = self.client.notice.clone().filter(|_| self.picker.is_none());
+    let notice = notice.map(|one| (one, t.muted));
     let (does, name) = self.hint_key();
     // Any key ends a record, so its row names only the keys of the record.
     let key = self.listening.is_none().then(|| run(format!("{} {name}", self.key(does)), muted));
@@ -1151,14 +1181,16 @@ impl Model {
   /// The hint of the open thread while it works, with what its work awaits and the key that stops
   /// it, while it waits for a timed wait alone, with what it awaits, or while a pause holds it,
   /// with what resumes it, in the color that its card gives it: the key of the pause that he said,
-  /// or a message, for one that furb said. None while it rests.
-  fn stands(&self, card: &Card) -> Option<Row> {
+  /// or a message, for one that furb said. None while it rests. The card of the thread comes with
+  /// the second since which it stands so.
+  fn stands(&self, (card, since): (&Card, u64)) -> Option<Row> {
     let muted = self.tokens.style(Role::Muted);
-    if card.thread.works() {
-      let (line, loader) = self.working(card);
+    if card.works() {
+      let (line, loader) = self.working((card, since));
       let at = columns(&line);
       let hot = at
         .get(1)
+        .filter(|one| !one.is_empty())
         .map(|one| (one.start + 3..one.end, Some(Click::Key(Does::Stop))))
         .into_iter()
         .collect();
@@ -1168,13 +1200,13 @@ impl Model {
         ..Row::of(line)
       });
     }
-    if card.thread.standing == Standing::Waits {
-      let waited = Some(self.second().saturating_sub(card.since)).filter(|one| *one > 0);
+    if card.standing == Standing::Waits {
+      let waited = Some(self.second().saturating_sub(since)).filter(|one| *one > 0);
       let waited = waited.map(|seconds| format!(" {}", timer(seconds))).unwrap_or_default();
       let line = vec![run(format!("  ◷ Waits{waited}"), muted), run(self.awaits(card), muted)];
       return Some(Row::of(line));
     }
-    let Standing::Paused { by, .. } = &card.thread.standing else { return None };
+    let Standing::Paused { by, .. } = &card.standing else { return None };
     let key = self.key(Does::Pause);
     let color = if operator(by) { self.tokens.muted } else { self.tokens.attention };
     let resumes =
@@ -1193,16 +1225,17 @@ impl Model {
   /// The hint of the work of the open thread: its time, which counts each second as the time of a
   /// line that runs, where a card says its age in minutes, the key that starts to stop it, whose
   /// second press the row then asks, then what it awaits, which a narrow row cuts first, and the
-  /// mark of that work: a model, a command or agents.
-  fn working(&self, card: &Card) -> (Line, Loader) {
+  /// mark of that work: a model, a command or agents. On the thread of an agent, the key that stops
+  /// goes back, so the hint names no stop.
+  fn working(&self, (card, since): (&Card, u64)) -> (Line, Loader) {
     let t = &self.tokens;
-    let worked = Some(self.second().saturating_sub(card.since)).filter(|one| *one > 0);
+    let worked = Some(self.second().saturating_sub(since)).filter(|one| *one > 0);
     let age = worked.map(|seconds| format!(" {}", timer(seconds)));
     let working = format!("    {WORKS}{}", age.unwrap_or_default());
     // A window that only reads stops nothing.
-    let stop =
-      if self.only_reads() { String::new() } else { format!(" · {} stop", self.key(Does::Close)) };
-    let loader = match &card.thread.standing {
+    let stops = !self.only_reads() && !self.leaves();
+    let stop = if stops { format!(" · {} stop", self.key(Does::Close)) } else { String::new() };
+    let loader = match &card.standing {
       Standing::Runs => Loader::Command,
       Standing::Delegates => Loader::Agent,
       _ => Loader::Model,
@@ -1228,7 +1261,7 @@ impl Model {
       let since = since.map(|since| format!(" {}", timer(since))).unwrap_or_default();
       format!("{} {what}{since}", awaited.act)
     };
-    let awaits = &card.thread.awaits;
+    let awaits = &card.awaits;
     let named: Vec<String> = awaits.iter().take(AWAITED).map(one).collect();
     let more = awaits.len().saturating_sub(AWAITED);
     let more = if more > 0 { format!(" and {more} more") } else { String::new() };

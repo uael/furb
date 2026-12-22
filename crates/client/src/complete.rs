@@ -16,7 +16,7 @@ use furb_wire::{
   protocol::{Answer, Files, Node, Shape, Verb},
 };
 
-use crate::{Aim, Asked, Client, Matched, pathed, ranked};
+use crate::{Aim, Asked, Client, Matched, held, pathed, ranked};
 
 /// What a word of the input completes: a slash that starts a message, or a mention of a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -266,7 +266,7 @@ impl Client {
         let offers = self.offers();
         let query = completion.word.get(1..).unwrap_or_default();
         let mut found = ranked(query, offers.iter().map(|one| one.name.as_str()));
-        let says = ranked(query, offers.iter().map(|one| one.says.as_str()));
+        let says = held(query, offers.iter().map(|one| one.says.as_str()));
         let named = |one: &Matched| found.iter().any(|named| named.at == one.at);
         let says: Vec<Matched> = says
           .into_iter()
@@ -395,7 +395,7 @@ impl Client {
 }
 
 /// Each emoji by each of its short codes, as GitHub and Slack name them, in the order of Unicode.
-fn coded() -> impl Iterator<Item = (&'static str, &'static str)> {
+fn coded() -> impl Iterator<Item = (&'static str, &'static str)> + Clone {
   emojis::iter().flat_map(|one| one.shortcodes().map(move |code| (code, one.as_str())))
 }
 

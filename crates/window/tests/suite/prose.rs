@@ -5,7 +5,7 @@
 
 use crate::{
   cards::shows,
-  daemon::{MARKDOWN, TABLES},
+  daemon::{MARKDOWN, PATHS, TABLES},
   question::opened,
   screens::screen,
   thread::LEFT,
@@ -72,6 +72,26 @@ fn a_block_of_code_keeps_on_its_right_the_columns_that_its_numbers_leave_blank_o
   let left = (0..number).rev().take_while(|at| ground(*at) == ground(number)).count();
   let right = (end..LEFT).take_while(|at| ground(*at) == ground(number)).count();
   assert_eq!((left, right), (2, 2), "{text}");
+}
+
+/// The rows of an item stand under its text, and a stop stays with the path before it.
+#[test]
+fn an_item_wraps_under_its_text_and_no_row_starts_with_the_stop_of_a_path() {
+  let (app, _daemon, ..) = opened(&format!("which files does it read\n{PATHS}"), "It ends here.");
+  let frame = app.text();
+  // The word that gave the answer holds its text too, so the item is the row that starts with it.
+  let starts = |line: &&str| line.trim_start().starts_with("1. The first item");
+  let item = frame.lines().position(|line| starts(&line)).unwrap_or_else(|| panic!("{frame}"));
+  let below = frame.lines().skip(item).collect::<Vec<_>>().join("\n");
+  let rows = from(&below, "1. The first item", 20);
+  let end = rows.iter().position(|row| row.contains("It ends here.")).unwrap();
+  let first = rows[0].split("The first").next().unwrap().chars().count();
+  assert!(end > 2, "the item wraps:\n{frame}");
+  for row in &rows[1..=end] {
+    let column = row.chars().position(|one| !one.is_whitespace());
+    assert_eq!(column, Some(first), "{row:?}\n{frame}");
+    assert!(!row.trim_start().starts_with('.'), "{row:?}\n{frame}");
+  }
 }
 
 #[test]

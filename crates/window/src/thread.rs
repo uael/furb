@@ -890,7 +890,9 @@ impl Model {
   /// tells it only once the life stands and made its prompt, so until then the window shows the
   /// thread as it knows it from his first message, at work, with its machine.
   pub(crate) fn untold(&self) -> Option<(usize, Card)> {
-    let key = self.client.thread.as_ref().filter(|one| one.thread.started)?.thread.key.clone();
+    // A sub thread stands on the thread that he opened it from, and the list never holds it.
+    let started = |one: &&Opened| one.thread.started && one.from.is_none();
+    let key = self.client.thread.as_ref().filter(started)?.thread.key.clone();
     if self.client.card(&key).is_some() {
       return None;
     }

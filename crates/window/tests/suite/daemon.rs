@@ -665,11 +665,17 @@ pub(crate) const STREAMS: &str = "(the model streams)";
 pub(crate) const STREAMED: usize = 12;
 pub(crate) const ANSWERS: &str = "(the model answers)";
 pub(crate) const FAILS: &str = "(the model fails)";
+/// The words of a message of a test whose word raises an error of two lines.
+pub(crate) const BREAKS: &str = "(the model breaks a check)";
+/// The words of a message of a test that make the model answer with an item of a list that names
+/// paths, each with a stop after it, over several rows.
+pub(crate) const PATHS: &str = "(the model names paths)";
 
 /// The words that the model of a test answers to [`ASKS`] and to [`FAILS`].
 const ASKED: &str = "await prompt(str, 'Which key sends the queue?', to=OPERATOR)\nclose(None)";
 const FAILED: &str =
   "x = 1\nraise ValueError('a maximum of 4 blocks with cache_control may be provided')";
+const BROKEN: &str = "raise AssertionError('assert 0 == 12\\n  where 0 = len(rows)')";
 
 /// The words of a message of a test whose model the provider asks again once, after a cause that
 /// passes, and which then fails for good.
@@ -725,7 +731,7 @@ pub(crate) const REPORTS: &str = "(the model reports)";
 /// The words of [`DELEGATES`] and those that its agents read in their prompts, [`READS`],
 /// [`OPENS`] and [`EDITS`], each with the word that answers it: the first agent answers at once,
 /// and the second waits on its chain.
-const ANSWERED: [(&str, &str); 13] = [
+const ANSWERED: [(&str, &str); 14] = [
   (REPORTS, "await prompt(None, 'The bench runs.', to=OPERATOR)\nawait bash('sleep 600')"),
   (MARKDOWN, GFM),
   (PRINTS, "out = await bash('seq 1 40')\nclose('It printed 40 lines.')"),
@@ -745,6 +751,10 @@ const ANSWERED: [(&str, &str); 13] = [
   ("(the agent answers)", "close('README.md has 3 lines.')"),
   ("(the agent waits)", "n = 2\nawait wait(600, chain)"),
   (READS, "close('The trace holds the open of each chain.')"),
+  (
+    PATHS,
+    "close('1. The first item reads `src/a.rs`. Then `src/bb.rs`. Then `src/ccc.rs`. Then `src/dddd.rs`. Then `src/eeeee.rs`. Then `src/ffffff.rs`. Then `src/ggggggg.rs`. Then `src/hhhhhhhh.rs`. Then `src/iiiiiiiii.rs`. Then `src/jjjjjjjjjj.rs`. Then `src/kkkkkkkkkkk.rs`. Then `src/llllllllllll.rs`. It ends here.')",
+  ),
   (
     FANS,
     "read = prompt(str, 'Read\\n(the agent answers)', on=chain('read')); count = await prompt(str, 'Count\\n(the model works on it)', on=chain('count'))",
@@ -812,6 +822,8 @@ fn scripted(at: &Path, claude: &Path) -> Opening {
         WORD
       } else if request.contains(ANSWERS) {
         PROSE
+      } else if request.contains(BREAKS) && !request.contains("AssertionError") {
+        BROKEN
       } else if request.contains(FAILS) && !request.contains("ValueError") {
         FAILED
       } else {

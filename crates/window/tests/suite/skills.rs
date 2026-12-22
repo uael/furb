@@ -63,7 +63,10 @@ fn the_skills_of_a_session_say_how_each_plays_and_the_view_of_one_turns_it_on_at
   // Enter opens the view of the kit: what it is, how it plays, and what he does to it.
   app.press("enter");
   let view = shows(&app, "Turn it on");
-  assert!(view.contains("plays not in this session") && view.contains("From      furb"), "{view}");
+  assert!(
+    view.contains("does not play in this session") && view.contains("From      furb"),
+    "{view}"
+  );
   assert!(view.contains("Reload the skills of this session"), "{view}");
   // Its first action turns it on at once, and the view says so in place.
   app.press("enter");

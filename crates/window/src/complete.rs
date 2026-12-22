@@ -14,7 +14,7 @@ use furb_client::{Aim, Asked, Completes, Kind, Offer};
 use crate::{
   input::named,
   keys::{self, Does},
-  line::{BARRED, Line, capital, run, spread},
+  line::{BARRED, Line, barred, capital, run, spread},
   model::Model,
   pick::lit,
   tokens::Role,
@@ -194,8 +194,9 @@ impl Model {
     let raised = Style::new().bg(t.raised);
     let ground = if chosen { Style::new().bg(t.lifted) } else { raised };
     let room = self.wide().saturating_sub(BARRED + 4);
-    let bar = if chosen { "▌" } else { "┃" };
-    let mut row = vec![run("  ", Style::new()), run(bar, raised.fg(self.bar())), run(" ", ground)];
+    let mut row = barred(self.bar(), t.raised);
+    row.pop();
+    row.push(run(" ", ground));
     row.extend(spread(line, right, room, ground));
     row.push(run(" ", ground));
     row.push(run(" ", raised));
