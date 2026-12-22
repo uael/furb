@@ -12,7 +12,7 @@ use crate::{
   cards::{app, shows},
   daemon::{Daemon, PATIENCE},
   input::sent,
-  open::{card, homed, message, record},
+  open::{card, homed, lease, message, record},
   thread::clicked,
 };
 
@@ -96,5 +96,35 @@ fn the_settings_of_a_machine_that_is_away_say_so_and_come_once_it_answers_again(
   shows(&app, "mac is away. furb dials it");
   daemon.back(&again);
   daemon.served();
+  shows(&app, "Max thinking tokens");
+}
+
+#[test]
+fn a_life_that_ends_after_its_daemon_holds_its_record_back_and_the_window_opens_it_once_it_ended() {
+  let title = "remove the gate from the engine";
+  let (app, host, again) = (app(), app(), app());
+  let mut daemon = Daemon::bound(&host);
+  daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  peer.rested(&record(&daemon, 0), &message(title), None);
+  open(&app, vec![daemon.machine("mac")], homed(&daemon));
+  card(&app, title);
+  shows(&app, "Two stages hold most");
+  drop((peer, host));
+  shows(&app, "mac offline");
+  // The test takes the lease of the record in the place of a life that ends late.
+  let owner = File::create(lease(&record(&daemon, 0))).unwrap();
+  assert!(app.wait_until(PATIENCE, || owner.try_lock().is_ok()), "the life never ended");
+  daemon.back(&again);
+  daemon.served();
+  shows(&app, "This computer");
+  app.press("ctrl+x");
+  app.press(",");
+  shows(&app, "The session opens, then furb reads");
+  app.wait_until(Duration::from_secs(1), || app.text().contains("Nothing came"));
+  let frame = shows(&app, "The session opens, then furb reads");
+  assert!(!frame.contains("The record stays as it was"), "{frame}");
+  drop(owner);
   shows(&app, "Max thinking tokens");
 }

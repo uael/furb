@@ -15,7 +15,7 @@ use std::{
 };
 
 use furb::view::{Part, age, homed, since};
-use furb_client::{Ask, Asked, Client, ENDS, HOLD, Hold, Listing, Step};
+use furb_client::{Asked, Client, ENDS, HOLD, Hold, Listing, Step};
 pub(crate) use furb_client::{Key, Link, Told};
 use furb_host::{
   Event, ProtocolError,
@@ -368,9 +368,7 @@ impl Model {
       self.client.restore = Some(self.refused(why, |one| one.at == at));
     }
     self.client.unserved(at);
-    for (_, hold) in self.client.holds.iter_mut().filter(|one| one.0.0 == at) {
-      hold.ask = Ask::Due;
-    }
+    self.client.reopen(at);
     if let Some(opened) = self.client.thread.as_mut().filter(|one| one.thread.key.0 == at) {
       opened.thread.asked.clear();
       opened.thread.again = true;
@@ -439,9 +437,7 @@ impl Model {
     }
     match (asked, heard) {
       (Asked::Open, Ok(Frame::Reply { .. })) => self.client.answered_open(at, id),
-      (Asked::Open, Ok(Frame::Refused { why, .. })) => {
-        self.client.restore = self.unopened(at, id, why);
-      }
+      (Asked::Open, Ok(Frame::Refused { why, .. })) => self.unopened(at, id, why),
       (Asked::Say(life), heard) => self.answered_message(at, &life, heard),
       (Asked::Parts(key, read), heard) => self.client.parted(&key, read, replied(heard)),
       (asked @ (Asked::Settings | Asked::Setting(_) | Asked::Plays | Asked::SignIn), heard) => {

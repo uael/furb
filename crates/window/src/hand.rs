@@ -32,14 +32,14 @@ use furb_host::protocol::{
   Answer, Config, Dispose, Effect, Frame, Gesture, Request, Tree, Verb, ViewEffect, ViewEvent,
 };
 use futures::StreamExt;
-use tokio::task::spawn_blocking;
+use tokio::{task::spawn_blocking, time::sleep};
 
 use furb::skill::{self, Places, Running};
 use furb::world::{
   config::{KEY_PROGRAM_STATUS, Layers},
   images,
 };
-use furb_client::{ASIDE, Asked, CD, Folded, Pasted, Picture, mentioned};
+use furb_client::{ASIDE, Asked, CD, Folded, Life, Pasted, Picture, mentioned};
 
 use crate::{
   Machine, Options, Screen, cells, code,
@@ -97,6 +97,9 @@ const AGES: Duration = Duration::from_secs(20);
 /// How often the window looks at its program, which a build replaces, and at the theme that the
 /// configs pick, whose file a person edits.
 const WATCH: Duration = Duration::from_secs(1);
+
+/// How long the window waits before it asks a refused open again after a loss.
+const AGAIN: Duration = Duration::from_millis(250);
 
 /// How long a new build waits for what he sent and no machine took yet. Past it, each message that
 /// did not go stands in the input of the new build.
@@ -206,6 +209,8 @@ enum Input {
   Framed(usize, Heard),
   /// A machine that the tailnet found.
   Found(Machine),
+  /// The pause of the open of a life that a machine refused after a loss ended.
+  Reopen(Life),
   /// The machines kept the window waiting for a moment.
   Slow,
   /// A step of the loaders, which their one timer alone sends.
@@ -866,11 +871,15 @@ fn shown(model: &mut Model) {
 /// first.
 fn said(askers: &mut [Asker], model: &mut Model) {
   while let Some((at, verb, asked)) = model.client.due() {
-    let Some(id) = ask(askers, model, at, verb) else { return };
-    let wake = match &asked {
-      Asked::Say(life) => model.client.wake_due(at, life),
-      _ => None,
+    let Asked::Say(life) = &asked else { return };
+    let Some(id) = ask(askers, model, at, verb) else {
+      // The message waited for a machine that said since that his login only reads there.
+      let Some(why) = model.client.shut(at, life) else { return };
+      let text = model.refused(why, |one| one.at == at);
+      model.client.restore = Some(text);
+      continue;
     };
+    let wake = model.client.wake_due(at, life);
     model.client.asked.insert((at, id), asked);
     if let Some(id) = wake.and_then(|wake| ask(askers, model, at, wake)) {
       model.client.asked.insert((at, id), Asked::Control);
@@ -1001,6 +1010,7 @@ impl Window {
         self.tell(app, |model| model.client.machines.push(told));
         self.dialed(app, machine);
       }
+      Input::Reopen(life) => self.tell(app, |model| model.client.resumes(&life)),
       Input::Slow => self.tell(app, |model| model.slow = true),
       Input::Tick => self.tick(app),
       Input::Age => self.steadily(app, |_| ()),
@@ -1326,6 +1336,11 @@ impl Window {
   /// is away.
   fn framed(&mut self, app: &App, at: usize, heard: Heard) {
     let changed = self.tell(app, |model| model.hear(at, heard));
+    for life in mem::take(&mut self.screen.model.client.paused) {
+      let hand = self.hand.clone();
+      let pause = async { sleep(AGAIN).await };
+      drop(app.spawn(pause, move |cx, ()| hand.send(cx.app(), Input::Reopen(life))));
+    }
     if mem::take(&mut self.screen.model.client.signed) {
       self.parts_again(app);
     }

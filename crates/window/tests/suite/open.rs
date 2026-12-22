@@ -211,7 +211,7 @@ fn while_the_machine_is_away_the_input_keeps_his_words_until_it_answers() {
 }
 
 /// The file whose lock is the lease of a record.
-fn lease(record: &Path) -> PathBuf {
+pub(crate) fn lease(record: &Path) -> PathBuf {
   record.with_extension("jsonl.lock")
 }
 

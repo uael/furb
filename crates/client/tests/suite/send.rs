@@ -66,7 +66,7 @@ fn a_life_that_opens_or_answers_nothing_holds_back_no_message_to_another_life() 
   let mut client = client(Link::Listed);
   let hold = |ask| {
     let (since, steps) = (Duration::ZERO, Vec::new());
-    Hold { cwd: None, actor: None, ask, since, stood: true, steps }
+    Hold { cwd: None, actor: None, ask, since, stood: true, steps, tries: 0 }
   };
   let waits = |life: &str, text: &str| {
     let (life, text) = (life.to_owned(), text.to_owned());

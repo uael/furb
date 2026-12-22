@@ -67,10 +67,12 @@ impl Model {
 
   /// The refusal of the daemon to open a life under the id of its request, and why: the window
   /// holds the life no more, its thread says why, and each message that waits comes back to the
-  /// input with why. The text that the input holds then, when it changed.
-  pub(crate) fn unopened(&mut self, at: usize, id: u64, why: String) -> Option<String> {
+  /// input with why. After a loss the open goes again first, as [`furb_client::Client::reopen`]
+  /// says, and nothing changes.
+  pub(crate) fn unopened(&mut self, at: usize, id: u64, why: String) {
     let asked = |(key, hold): &(&Life, &Hold)| key.0 == at && hold.ask == Ask::Sent(id);
-    let life = self.client.holds.iter().find(asked).map(|(key, _)| key.clone())?;
+    let life = self.client.holds.iter().find(asked).map(|(key, _)| key.clone());
+    let Some(life) = life.filter(|life| !self.client.retries(life)) else { return };
     self.client.holds.remove(&life);
     if let Some(opened) = self
       .client
@@ -80,8 +82,10 @@ impl Model {
     {
       opened.thread.fault = Some(why.clone());
     }
-    self.client.next_to(at, &life.1)?;
-    Some(self.refused(why, |one| one.at == at && one.life == life.1))
+    if self.client.next_to(at, &life.1).is_some() {
+      let text = self.refused(why, |one| one.at == at && one.life == life.1);
+      self.client.restore = Some(text);
+    }
   }
 
   /// The end of a life that a fault ended, which its machine tells a window that attached: the
@@ -101,8 +105,10 @@ impl Model {
       return false;
     }
     let since = self.client.moved;
-    let gone =
-      || Hold { cwd: None, actor: None, ask: Ask::Due, since, stood: true, steps: Vec::new() };
+    let gone = || {
+      let steps = Vec::new();
+      Hold { cwd: None, actor: None, ask: Ask::Due, since, stood: true, steps, tries: 0 }
+    };
     let hold = self.client.holds.entry(key).or_insert_with(gone);
     hold.ask = Ask::Failed(fault.clone());
     let actor = hold.actor.clone();

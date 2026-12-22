@@ -2,7 +2,7 @@
 #![expect(clippy::string_slice, reason = "a panic is how a test fails")]
 #![cfg(test)]
 
-use std::fs;
+use std::{fs, time::Duration};
 
 use furb_host::protocol::{Answer, Draft, Frame, Role, Verb};
 use furb_window::{
@@ -901,6 +901,32 @@ fn a_thread_that_a_login_that_only_reads_opens_shows_read_from_its_first_frame()
   let card = frame.lines().find(|line| line.contains("▐") && line.contains("▌"));
   let card = card.unwrap_or_else(|| panic!("no card stands selected:\n{frame}"));
   assert!(!card.contains("• now"), "the thread that he reads shows unread:\n{frame}");
+}
+
+#[test]
+fn a_message_for_a_machine_that_says_late_that_he_only_reads_waits_no_more_and_says_why() {
+  let (host, first, app) = (app(), app(), app());
+  let mut daemon = Daemon::bound(&host);
+  let sessions = daemon.project("furb");
+  daemon.served_as("rex", Role::Read);
+  let mut rex = daemon.peer();
+  let life = rex.opened(&sessions.join("time.jsonl"), true);
+  rex.said(&life, "where does the time of a resume go");
+  // The cards that a window kept show in the next one before the machine answers.
+  let cards = daemon.file("cards.json");
+  open(&first, vec![daemon.machine("mac")], options(&cards));
+  row(&first, "where does the t");
+  first.advance(Duration::from_secs(2));
+  assert!(first.wait_until(PATIENCE, || cards.exists()), "the window kept no card");
+  drop(first);
+  open(&app, vec![daemon.lagging("mac", "frame")], options(&cards));
+  // A card that its machine did not tell yet says since when, so its title is shorter.
+  app.click(80, row(&app, "where does"));
+  app.paste("and the seed?");
+  app.press("enter");
+  assert!(app.text().contains("┃ and the seed?"), "the message never waited:\n{}", app.text());
+  let frame = shows(&app, "Nothing went: this window only reads.");
+  assert!(!frame.contains("┃ and the seed?"), "the message waits for ever:\n{frame}");
 }
 
 #[test]

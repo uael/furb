@@ -84,6 +84,8 @@ pub struct Client {
   /// The card that the operator selected, whose thread he reads.
   pub selected: Option<Key>,
   pub holds: HashMap<Life, Hold>,
+  /// Each life whose open a machine refused after a loss, until the client starts its pause.
+  pub paused: Vec<Life>,
   /// The thread that the operator reads.
   pub thread: Option<Opened>,
   /// The places that the operator left, and those that he went back from.

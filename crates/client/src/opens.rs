@@ -13,20 +13,27 @@ use crate::Client;
 /// A life of the client: its machine and its record.
 pub type Life = (usize, String);
 
+/// How many times a refused open goes again after the loss of its machine: a client that waits a
+/// quarter of a second before each of them waits for a minute.
+const TRIES: u32 = 240;
+
 /// Where the open of a life that the client holds stands with the daemon: to be asked, asked
-/// under the id of its request, answered, so each verb of the life may go, or ended by a fault,
-/// with why, so only its views answer: the client reads its threads and sends it nothing.
+/// under the id of its request, refused after a loss and to be asked again after a pause, as
+/// [`Client::reopen`] says, answered, so each verb of the life may go, or ended by a fault, with
+/// why, so only its views answer: the client reads its threads and sends it nothing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Ask {
   Due,
   Sent(u64),
+  Again,
   Answered,
   Failed(String),
 }
 
 /// A life that the client holds: the folder that it opens in when no life holds its record, the
 /// actor that a new life takes, where its open stands with the daemon, when the client asked it,
-/// whether its life stood then, and each stage that its open reached.
+/// whether its life stood then, each stage that its open reached, and how many times more a refused
+/// open goes again.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Hold {
   pub cwd: Option<String>,
@@ -35,6 +42,7 @@ pub struct Hold {
   pub since: Duration,
   pub stood: bool,
   pub steps: Vec<Step>,
+  pub tries: u32,
 }
 
 /// A stage that an open reached: its work done and its work known, in the unit of the stage, and
@@ -101,7 +109,8 @@ impl Client {
     }
     let cards = self.machines.get(key.0).map(|told| &told.cards[..]).unwrap_or_default();
     let stood = cards.iter().any(|card| card.life == key.1 && card.held);
-    let hold = Hold { cwd, actor: None, ask: Ask::Due, since, stood, steps: Vec::new() };
+    let steps = Vec::new();
+    let hold = Hold { cwd, actor: None, ask: Ask::Due, since, stood, steps, tries: 0 };
     self.holds.insert(key, hold);
   }
 
@@ -121,7 +130,8 @@ impl Client {
   /// Whether the open of a life that the client holds waits for its answer, so a read of the life
   /// goes after it.
   pub fn awaits_open(&self, at: usize, life: &str) -> bool {
-    self.held(at, life).is_some_and(|hold| matches!(hold.ask, Ask::Due | Ask::Sent(_)))
+    let waits = |hold: &Hold| matches!(hold.ask, Ask::Due | Ask::Sent(_) | Ask::Again);
+    self.held(at, life).is_some_and(waits)
   }
 
   /// The hold of a life, found by its machine and its record with no copy of either: a client
@@ -149,7 +159,31 @@ impl Client {
   pub fn answered_open(&mut self, at: usize, id: u64) {
     let asked = |(key, hold): &(&Life, &mut Hold)| key.0 == at && hold.ask == Ask::Sent(id);
     if let Some((_, hold)) = self.holds.iter_mut().find(asked) {
-      hold.ask = Ask::Answered;
+      (hold.ask, hold.tries) = (Ask::Answered, 0);
+    }
+  }
+
+  /// Each life of a machine whose connection ended opened again once the machine answers. The life
+  /// that its last daemon held can end after that daemon, and it owns its record until then, so
+  /// the next daemon refuses the open: a refused open goes again, [`TRIES`] times at most.
+  pub fn reopen(&mut self, at: usize) {
+    for (_, hold) in self.holds.iter_mut().filter(|one| one.0.0 == at) {
+      (hold.ask, hold.tries) = (Ask::Due, TRIES);
+    }
+  }
+
+  /// Whether the open of a life that a daemon refused goes again after a pause.
+  pub fn retries(&mut self, life: &Life) -> bool {
+    let Some(hold) = self.holds.get_mut(life).filter(|one| one.tries > 0) else { return false };
+    (hold.ask, hold.tries) = (Ask::Again, hold.tries - 1);
+    self.paused.push(life.clone());
+    true
+  }
+
+  /// The refused open of a life asked again, once its pause ended.
+  pub fn resumes(&mut self, life: &Life) {
+    if let Some(hold) = self.holds.get_mut(life).filter(|hold| hold.ask == Ask::Again) {
+      hold.ask = Ask::Due;
     }
   }
 

@@ -283,7 +283,7 @@ impl Client {
 
   /// Why a life takes nothing of the operator while its machine answers: his login only reads
   /// there, or a fault ended the life.
-  pub(crate) fn shut(&self, at: usize, life: &str) -> Option<String> {
+  pub fn shut(&self, at: usize, life: &str) -> Option<String> {
     let reads = self.only_reads(at).then(|| ONLY_READS.to_owned());
     reads.or_else(|| self.fault_of(at, life).map(|why| format!("Nothing went: {why}")))
   }
