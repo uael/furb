@@ -632,13 +632,10 @@ def bash(
               yield told(
                 id,
                 f"timed out after {timeout}s" if code is None else f"exited {code}",
-                stdout=cut(shown(out, show or TAIL)),
-                stderr=show_err and cut(shown(err, show_err)),
+                stdout=shown(out, show or TAIL),
+                stderr=show_err and shown(err, show_err),
               )
           return
-
-  def cut(text, most=LARGEST // 16):
-    return text if len(text) <= 2 * most else text[:most] + f"\n... ({len(text)} chars)\n" + text[-most:]
 
   return act(
     "bash",
@@ -797,7 +794,9 @@ def control(kind, name, id, *words):  # noqa: RET503
 def headed(id, what="", **words):
   text = f"#{id} {what}".rstrip()
   for word, value in words.items():
-    name = id + "_" + word
+    name, most = id + "_" + word, LARGEST // (2 if word in ("text", "message") else 16)
+    if len(said := value if isinstance(value, str) else repr(value)) > 2 * most:
+      value = said[:most] + f"\n... ({len(said)} chars)\n" + said[-most:]  # noqa: PLW2901
     if isinstance(value, str) and "\n" in value:
       while "</s:" + name + ">\n" in value + "\n":
         name += "_"

@@ -1306,6 +1306,8 @@ fn a_refusal_of_a_prompt_past_the_window_of_its_model_overflows() {
     "400 prompt is too long",
     "Prompt is too long \u{b7} automatic compaction failed",
     "400 context_length_exceeded: maximum context length is 8192 tokens",
+    "API Error: 400 too many total text bytes: 102028590 > 32000000",
+    "413 request_too_large: Request exceeds the maximum size",
   ] {
     assert_eq!(done(why), ended("Overflow", why));
   }

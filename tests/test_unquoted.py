@@ -7,6 +7,7 @@ import pytest
 
 from conftest import QUOTES, born, ran, said
 from furb import engine
+from furb.engine import LARGEST
 
 
 async def test_what_a_word_is_as_python() -> None:
@@ -90,11 +91,8 @@ async def test_a_word_unquotes_in_a_time_that_grows_with_its_length_alone() -> N
   assert engine.unquoted(f"<s:big>\n{lines}</s:big>\nk = 1") == f"big = {lines!r}" + "\n" * 400001 + "\nk = 1"
   opened = f"<s:open>\n{lines}"
   assert engine.unquoted(f"{opened}<s:a>\n{lines}</s:a>") == f"{opened}a = {lines!r}" + "\n" * 400001
-  sand, _, root = born()
-  laid = engine.rung("s = 'x\\n' * 400000\ndebug(t'{s}')", on=root)
-  assert await laid is None
-  sand.script[root] = [f"close(len({laid}_debug))"]
-  assert await engine.prompt(int, "count", on=root) == 800000
+  _, _, root = born("close(len(prompt1_message))")
+  assert await engine.prompt(int, "x\n" * (LARGEST // 2), on=root) == LARGEST
 
   def quotes(count: int) -> str:
     return "".join(f"<s:q{n % 50}>\n{'y' * 1000}\n</s:q{n % 50}>\n" for n in range(count))

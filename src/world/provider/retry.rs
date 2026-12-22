@@ -189,15 +189,24 @@ pub(super) fn recoverable(no: &CompletionError) -> bool {
     .any(|phrase| text.contains(phrase))
 }
 
-/// Whether a failed call refused a prompt that passes the context of the model.
+/// Whether a failed call refused a prompt that passes the context of the model, or the bytes that
+/// one request to it may hold.
 pub(super) fn overflows(no: &CompletionError) -> bool {
   if let Some(Failed { failure, .. }) = failed(no) {
     return matches!(failure, Some(Failure::Overflow));
   }
   let text = failure(no).to_lowercase().replace('_', " ");
-  ["prompt is too long", "context window", "context length", "maximum context", "too many tokens"]
-    .iter()
-    .any(|phrase| text.contains(phrase))
+  [
+    "prompt is too long",
+    "context window",
+    "context length",
+    "maximum context",
+    "too many tokens",
+    "too many total text bytes",
+    "request too large",
+  ]
+  .iter()
+  .any(|phrase| text.contains(phrase))
 }
 
 /// A usage limit, and the moment it ends when that stands.

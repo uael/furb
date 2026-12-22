@@ -1089,13 +1089,15 @@ def headed(id: str, what: str = "", **words: object) -> str:
   """The paragraph of an act: its header, # and the id with no space between, then what happened, and under it the binding of each word, in order.
   headed binds each value by its repr with no check, since every value that reaches it is a wire value, and the repr of a wire value is python.
   headed shows a value as python shows it, less the path of the module before the name of its class, since a chain binds a class by its name alone.
+  headed binds of a value that shows more than LARGEST // 8 characters its first LARGEST // 16 and its last LARGEST // 16 around a line that says how many it shows, as ... (2100000 chars), in one quote, so a chain that is told a debug, a raise or a done of any length still asks its model, and the word that made the value, or peek of its act, gives it whole.
+  headed cuts a text or a message only past LARGEST characters, to its first and its last LARGEST // 2, so what a read tells and what a prompt asks stay whole.
   """
 
 def opened(id: str, of: str, **words: object) -> Tell:
   """The paragraph that opens an act: its header with no event and the binding of each of its words, then the statement that binds the name of the act to the act, with the type of what the act comes to, as bash1: Act[Exit] = Act('bash1'), so a model reads what an await of it gives."""
 
 def shown(text: Text, show: Show) -> str:
-  """The lines of a text that a show picks, whole and as they are, one on each line, so a line of any length reaches the model as the text holds it: LARGEST bounds what a read tells, and a command bounds what its streams tell."""
+  """The lines of a text that a show picks, whole and as they are, one on each line, so a line of any length reaches the model as the text holds it: LARGEST bounds what a read tells, and headed bounds what each paragraph binds."""
 
 def unquoted(word: str) -> str:
   """What a word is as python: each quote in it bound as a string.
