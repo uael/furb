@@ -10,6 +10,7 @@
 use std::{
   collections::BTreeSet,
   env, fs, io,
+  num::NonZero,
   path::{Path, PathBuf},
   process::{self, Command as Process, ExitCode, Stdio},
   thread,
@@ -150,7 +151,13 @@ fn plan(root: &Path, files: Option<&[String]>, tests: Option<&str>) -> Result<Ve
   if let Some(packages) = reach::packages(root, files)? {
     let lint = [&["clippy"][..], &strs(&packages), &["--all-targets", "--", "-D", "warnings"]];
     lanes.push(Lane { name: Name::Lint, steps: vec![step("cargo", &lint.concat())] });
-    let mut run = [&["nextest", "run"][..], &strs(&packages), &["--no-fail-fast"]].concat();
+    // Most tests wait on a socket, a timer or a child, so the run used 5 of 14 cores at one test
+    // for each core: three tests for each core ran it in 38 s where it took 50 s, at the same CPU
+    // time.
+    let threads = (3 * thread::available_parallelism().map_or(1, NonZero::get)).to_string();
+    let mut run =
+      [&["nextest", "run"][..], &strs(&packages), &["--no-fail-fast", "--test-threads"]].concat();
+    run.push(&threads);
     let filter = tests.map(|words| format!("test(/{words}/)"));
     if let Some(filter) = &filter {
       run.extend(["-E", filter.as_str()]);
@@ -171,7 +178,9 @@ fn plan(root: &Path, files: Option<&[String]>, tests: Option<&str>) -> Result<Ve
     if let Some(words) = tests {
       run.extend(["-k", words]);
     }
-    let sync = step("uv", &["sync", "--inexact"]);
+    // No test of python runs the command line of this tree, so its wheel, which took 13 s of the 24
+    // s of the sync, stays out.
+    let sync = step("uv", &["sync", "--inexact", "--no-install-package", "furb-cli"]);
     lanes.push(Lane { name: Name::Python, steps: vec![sync, step("uv", &run)] });
   }
   if reach::typescript(files)? {

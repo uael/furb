@@ -67,8 +67,11 @@ faster when a change can.
 
 - The lanes: `form`, the hooks of a commit on the changed files; `lint`, clippy of each crate that the change reaches
   and of each crate that depends on one; `rust`, the tests of those crates with nextest; `python`, the suite of python
-  that the change reaches, on the wheels of this tree; `typescript`, the build, the types, the lint and the tests of the
+  that the change reaches, on the wheel of the crate of this tree, with no wheel of the command line, which no test of
+  python runs; `typescript`, the build, the types, the lint and the tests of the
   bindings; `targets`, clippy for Linux and Windows. A line of prose reaches `form` alone.
+- The lane `rust` runs three tests for each core, since most tests wait on a socket, a timer or a child: a run of 50 s
+  at one test for each core took 38 s, at the same CPU time.
 - Each lane builds in `<target>/check/<lane>`, so no lane waits on the lock of cargo of another, and none writes the
   programs of `target/debug` that a window and a daemon follow. Its log stands there as `<lane>.log`. The task prints
   one line for each lane, and the lines of each failure.

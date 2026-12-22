@@ -20,8 +20,12 @@
 # probe to probe_ms, the CPU milliseconds that the probe takes on this machine when quiet: the least of 10 probes on 11-16,
 # at a load of 40 to 51. A quieter measure only lowers it.
 [local]
-# cargo xtask check, each lane at once in a target of its own, warm, on the typical changes of docs/develop.md.
+# cargo xtask check, each lane at once in a target of its own, warm, on the typical changes of docs/develop.md, 12-22 at
+# a load of 19 to 48 on 14 cores: one Markdown line 3 s, one test of python 4 s, a file of the window 51 s and 194 s of
+# CPU, a file of furb 93 s and 717 s of CPU, the engine 81 s and 659 s of CPU; the python lane alone 25 s. Past the wall
+# on a loaded machine, a run passes when its CPU time fits.
 check = 60
+check_cpu = 800
 pytest = 60
 pytest_cpu = 240
 cargo = 60
