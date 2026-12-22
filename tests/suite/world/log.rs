@@ -2,8 +2,6 @@
 
 use std::{fs, process, sync::mpsc};
 
-use serde_json::json;
-
 use crate::{
   opened::{closed, opening, yard},
   yard::Yard,
@@ -23,7 +21,7 @@ fn place(name: &str) -> Yard {
 }
 
 #[test]
-fn the_log_of_a_fork_holds_each_module_of_its_prefix_without_its_globals() {
+fn the_log_of_a_fork_names_each_fact_of_its_prefix_by_its_kind_its_name_and_its_speaker() {
   let at = yard("fork-log");
   let open = Opening { skills: Some(false), ..opening(&at, true) };
   let (put, heard) = mpsc::channel();
@@ -44,9 +42,11 @@ fn the_log_of_a_fork_holds_each_module_of_its_prefix_without_its_globals() {
   let all = heard.try_recv().unwrap();
   let mut expected = outward(all.object().as_ref());
   let facts = expected[3].as_array_mut().unwrap();
-  let module = facts.iter_mut().find(|f| f[0] == "module").unwrap();
+  let module = facts.iter().find(|f| f[0] == "module").unwrap();
   assert_eq!(module[3]["note"], "a".repeat(32768), "an ear hears the whole module");
-  *module = json!(["module", "chain1", "chain1"]);
+  for one in facts {
+    one.as_array_mut().unwrap().truncate(3);
+  }
   let facts = logged(at.join("record.jsonl")).unwrap().unwrap();
   let prefix = facts.iter().find(|f| entry(&f.as_ref(), 0).unwrap().as_str() == Some("prefix"));
   assert_eq!(outward(prefix.unwrap().as_ref()), expected);

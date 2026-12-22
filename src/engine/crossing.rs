@@ -85,24 +85,27 @@ impl Outside {
     n
   }
 
-  /// A prefix for an observer. Each module can hold the transcripts of earlier chains, with
-  /// their modules in turn. Keep the header alone before a walk expands those shared values.
-  pub(super) fn prefix(&mut self, sand: &mut Sand, value: Object) -> Object {
+  /// What a chain is born with, for an observer: a prefix with the head of each of its facts, the
+  /// kind, the name and the speaker, and a fact carried as its own head. The facts that they repeat
+  /// were said before, and each module can hold the transcripts of earlier chains, with their
+  /// modules in turn. Keep the heads alone before a walk expands those shared values.
+  pub(super) fn born(&mut self, sand: &mut Sand, value: Object) -> Object {
     let (mut graph, root) = unstable::into_graph_parts(value);
     let mut fact = graph.node(root).clone();
-    if let MontyNode::Tuple(words) = &mut fact
-      && let Some(prefix) = words.get_mut(3)
-      && let MontyNode::List(mut facts) = graph.node(*prefix).clone()
-    {
-      for one in &mut facts {
-        if let MontyNode::Tuple(parts) = graph.node(*one)
-          && let [kind, about, by, _] = parts[..]
-          && graph.value(kind).as_str() == Some("module")
-        {
-          *one = graph.push(MontyNode::Tuple(vec![kind, about, by]));
+    if let MontyNode::Tuple(words) = &mut fact {
+      if words.first().is_some_and(|kind| graph.value(*kind).as_str() == Some("carried")) {
+        words.truncate(3);
+      } else if let Some(prefix) = words.get_mut(3)
+        && let MontyNode::List(mut facts) = graph.node(*prefix).clone()
+      {
+        for one in &mut facts {
+          if let MontyNode::Tuple(parts) | MontyNode::List(parts) = graph.node(*one) {
+            let head = parts.iter().take(3).copied().collect();
+            *one = graph.push(MontyNode::Tuple(head));
+          }
         }
+        *prefix = graph.push(MontyNode::List(facts));
       }
-      *prefix = graph.push(MontyNode::List(facts));
     }
     let root = graph.push(fact);
     let kept = graph.value(root).to_owned();
@@ -111,7 +114,7 @@ impl Outside {
       MontyNode::ClassType(class) if !class.host_defined => Some(class.id),
       _ => None,
     };
-    // A handle in the globals can also occur in another fact of the prefix.
+    // A handle in the words that go can also occur in a head that stays.
     let mut hidden: HashSet<_> = graph.nodes().iter().filter_map(handles).collect();
     for handle in unstable::graph_parts(&kept).0.nodes().iter().filter_map(handles) {
       hidden.remove(&handle);

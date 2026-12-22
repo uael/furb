@@ -362,13 +362,15 @@ daemon answers requests in any order.
   `ended`. A `retried` names the `rung` and the `chain` of a reply whose call of its model failed for a cause that
   passes, and its `retry`: the `attempt` that comes, the `most` attempts, the seconds that the provider `wait`s before
   that attempt and the second of the epoch `at` which it comes, and `why` the attempt before it failed; what the model
-  wrote for that rung before it is void. After `reborn`, which a life tells once it told the past of its record, the
-  life goes on from the carry across its last crossing, and its acts come again as they stand. A peer that attaches from a place past
-  the tip, as a window that reads the cards and the pages and no event, hears the event `ended` alone, so it learns
-  that the life ended and why, as when its open failed. A life that a fault ended answers each view of what it told,
-  as `threads` and `thread`, read only, until the window leaves it, and refuses each other verb with that fault. A
-  record from before the stable cut, which `docs/promise.md` says, opens in no life: its life tells each fact of the
-  record, then `ended` with why, and a window reads its threads that way.
+  wrote for that rung before it is void. A `fact` that says again the facts that a chain is born with, as a `prefix`,
+  names each by its kind, its name and its speaker alone, and a `fact` of kind `carried` names its chain alone, since
+  the events before it told those facts whole. After `reborn`, which a life tells once it told the past of its record,
+  the life goes on from the carry across its last crossing, and its acts come again as they stand. A peer that attaches
+  from a place past the tip, as a window that reads the cards and the pages and no event, hears the event `ended` alone,
+  so it learns that the life ended and why, as when its open failed. A life that a fault ended answers each view of what
+  it told, as `threads` and `thread`, read only, until the window leaves it, and refuses each other verb with that
+  fault. A record from before the stable cut, which `docs/promise.md` says, opens in no life: its life tells each fact
+  of the record, then `ended` with why, and a window reads its threads that way.
 - The log of a life that opens on a record that crossed starts with each fact that the record told before its last
   crossing. The log lets go of each of them once it told it, since the record holds it, and of each fact that an open
   told, which the file of the log of the record holds, and a window that attaches before them reads them again from the

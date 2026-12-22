@@ -1503,6 +1503,69 @@ fn the_log_of_a_life_after_a_crossing_holds_the_facts_of_the_lives_before_it_and
 }
 
 #[test]
+fn a_log_holds_each_fact_once_through_jumps_and_crossings_in_a_row() {
+  let at = yard("log-once");
+  let log = at.join("record.jsonl.log");
+  // The value stands in no word, so only a fact that holds what the prompt came to holds it.
+  let value = "said once, ".repeat(3);
+  let times = || fs::read_to_string(&log).unwrap().matches(&value).count();
+  let open = |words: &[&str]| {
+    let opening = Opening { skills: Some(false), ..scripted(&at, words) };
+    opening.boot::<String>([]).unwrap().0
+  };
+  let mut life = open(&["close('said once, ' * 3)"]);
+  closed(&mut life, "got = prompt(str, 'Ask.', on=chain('asked'))\nawait got\nclose(None)");
+  // A jump plays each word again, so the await of the prompt takes its value once more.
+  closed(&mut life, "jump()\nclose(None)");
+  drop(life);
+  let once = times();
+  assert!(once > 0, "the log holds what the prompt came to");
+  for round in 1..=3 {
+    crossing(&at);
+    let mut life = open(&[]);
+    closed(&mut life, "jump()\nclose(None)");
+    drop(life);
+    assert_eq!(times(), once, "crossing {round} and its jump write no fact of before again");
+  }
+  let facts = world::logged(at.join("record.jsonl")).unwrap();
+  assert!(facts.is_some(), "the log agrees with its record");
+}
+
+#[test]
+fn a_crossing_takes_out_of_an_older_log_what_each_birth_said_again() {
+  let at = yard("log-older");
+  let (record, log) = (at.join("record.jsonl"), at.join("record.jsonl.log"));
+  let open = || {
+    let opening = Opening { skills: Some(false), ..scripted(&at, &["close('answered')"]) };
+    opening.boot::<String>([]).unwrap().0
+  };
+  let mut life = open();
+  closed(&mut life, "got = prompt(str, 'Ask.', on=chain('asked'))\nawait got\nclose(None)");
+  drop(life);
+  crossing(&at);
+  drop(open());
+  // An older build wrote whole each fact that a birth on a carry said again, and each fork.
+  let carried = r#"["carried","chain1","journal"]"#;
+  let prefix = r#"["prefix","chain1","journal",["#;
+  let fork = r#"["prefix","chain1","chain1",[["tell","prompt1","journal",["of a fork"]]]]"#;
+  let tell = r#"["tell","prompt1","journal",["said again"]]"#;
+  let done = r#"["done","prompt1","journal","said again"]"#;
+  let text = fs::read_to_string(&log).unwrap();
+  assert_eq!((text.matches(carried).count(), text.matches(prefix).count()), (1, 1), "{text}");
+  let whole = format!("{},[{tell}],{{}},[],{{}},[],[],[]]\n{done}", carried.trim_end_matches(']'));
+  let older = text.replace(carried, &whole).replace(prefix, &format!("{prefix}{tell},"));
+  fs::write(&log, format!("{older}{fork}\n")).unwrap();
+  assert!(world::logged(&record).unwrap().is_some(), "a log of an older build reads");
+  crossing(&at);
+  drop(open());
+  let text = fs::read_to_string(&log).unwrap();
+  assert!(!text.contains("said again"), "{text}");
+  assert!(text.contains(&format!(r#"{prefix}["tell","prompt1","journal"],"#)), "{text}");
+  assert!(text.contains(fork), "a host finds the line of a fork by its digest: {text}");
+  assert!(world::logged(&record).unwrap().is_some(), "the log agrees with its record");
+}
+
+#[test]
 fn a_chain_that_only_a_value_names_goes_on_across_a_crossing_with_its_own_module() {
   let at = yard("crossing-named");
   let mut first = scripted(&at, &[]).boot::<String>([]).unwrap().0;

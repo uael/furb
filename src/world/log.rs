@@ -17,7 +17,17 @@
 //! value of the sandbox, but for the line `["keep", "", n]`, which says that
 //! the record keeps its entry `n`, counted from 1, there. An act that no fact showed before, since an ear of the
 //! engine took it, stands on the line before the first fact about it. The fact of a module stands with no words,
-//! even in a prefix, since a module is no plain value. The ear writes no
+//! since a module is no plain value.
+//!
+//! The log holds each fact once, so its size follows what the life says and not the count of its
+//! jumps and its crossings. The ear is one of [`observing`], so a prefix names each fact that a
+//! chain is born with by its kind, its name and its speaker, and a fact carried names its chain
+//! alone: the lines above hold those facts whole. The opening of a birth on a carry starts and
+//! ends again each act that a value names, and the log leaves out each end that a line above
+//! holds, as [`Births`] says. An older build wrote all of them whole, so a log that goes on from
+//! such a log takes its lines as [`short`] gives them.
+//!
+//! The ear writes no
 //! fsync of the log. A line waits in a buffer, which the file takes at the end of each run of
 //! the sandbox, so a reader sees a fact of the log once its run ends. A line that the file
 //! cannot take, as on a full disk, waits in memory with each line after it, and the ear writes
@@ -49,6 +59,7 @@ use serde_json::{
 
 use crate::{
   ear::{Co, Ear, Kept, hear, observing},
+  engine::OPERATOR,
   fact::{Fact, named},
   value::{Fault, Object},
   wire::{outward, parsed},
@@ -106,6 +117,56 @@ impl<'a> Line<'a> {
     name
       .filter(|one| named(one, kind))
       .map_or(Line::Other, |one| Line::Question(Cow::Borrowed(one)))
+  }
+}
+
+/// The kind, the name and the speaker of a line that holds a fact, as the line writes them, read
+/// from its head alone: nothing for a line of another form.
+fn headed(line: &str) -> Option<[&str; 3]> {
+  let parts: Vec<&str> = line.splitn(7, '"').collect();
+  let ["[", kind, ",", about, ",", by, _] = *parts.as_slice() else { return None };
+  Some([kind, about, by])
+}
+
+/// A line of an older log as this build writes it: a fact carried as its head alone, and the
+/// prefix of a birth on a carry with the head of each of its facts. Each other line stays as it
+/// is. The prefix of a fork or of a jump stays whole too: a host told that fact to its readers,
+/// and its image finds the line of it again by the digest of the whole line.
+fn short(line: &str) -> Cow<'_, str> {
+  type Prefix<'a> = (de::IgnoredAny, de::IgnoredAny, de::IgnoredAny, Vec<Vec<&'a RawValue>>);
+  let cut = || match headed(line)? {
+    ["carried", about, "journal"] => Some(format!(r#"["carried","{about}","journal"]"#)),
+    ["prefix", about, "journal"] => {
+      let (_, _, _, facts) = serde_json::from_str::<Prefix<'_>>(line).ok()?;
+      let heads: Vec<Vec<_>> = facts.iter().map(|one| one.iter().take(3).collect()).collect();
+      let heads = serde_json::to_string(&heads).ok()?;
+      Some(format!(r#"["prefix","{about}","journal",{heads}]"#))
+    }
+    _ => None,
+  };
+  cut().map_or(Cow::Borrowed(line), Cow::Owned)
+}
+
+/// What the lines of a log show of the births of its lives: each act that they end, and whether
+/// the last of them stands in the opening of a birth on a carry, from its first fact carried to
+/// the stand of the operator that ends it. The opening says again the start and the end of each
+/// act that a value names, which the carry holds.
+#[derive(Default)]
+struct Births {
+  ended: HashSet<String>,
+  opening: bool,
+}
+
+impl Births {
+  /// Whether the next fact, of this kind, name and speaker, says again what a line above it holds.
+  fn again(&mut self, [kind, about, by]: [&str; 3]) -> bool {
+    let stands = kind == "stand" && by == OPERATOR;
+    self.opening = kind == "carried" || (self.opening && !stands);
+    match kind {
+      "done" => !self.ended.insert(about.to_owned()) && self.opening,
+      "started" => self.opening && self.ended.contains(about),
+      _ => false,
+    }
   }
 }
 
@@ -238,6 +299,8 @@ struct Log {
   /// The entries of the record about each act that an ear of the outside made, by the name of that act, in the order
   /// of the record, which the log writes when the life keeps its first entry and no line shows that act.
   owed: Vec<(String, Value)>,
+  /// What the lines show of the births, which no image holds: a birth writes the log again.
+  births: Births,
 }
 
 /// What the ear of a log knows of its lines: how many entries the record holds, each name that a
@@ -307,19 +370,23 @@ fn about(text: &str) -> Option<Cow<'_, str>> {
   name.map(Cow::Borrowed)
 }
 
+/// What a log goes on from: how many bytes the lines of the log before it take, each name that they
+/// show, and what they show of the births.
+struct Earlier {
+  bytes: u64,
+  seen: HashSet<String>,
+  births: Births,
+}
+
 /// Copies the lines of the log at a path that come before a place of the record, with its head, to
-/// a file, and gives how many bytes they take and each name that they show: nothing when the log
+/// a file, each as [`short`] gives it, less those that say a line above again: nothing when the log
 /// does not agree with the entries that the record holds before that place, of which it is given
 /// the count and the questions, as [`agreed`] reads it, and the file then holds lines that do not
 /// count. A log of a life that went on after that place holds a line of keep for the entry there,
 /// where they end. A log can be larger than memory, so no more than one line stands in memory.
-fn earlier(
-  log: &Path,
-  before: usize,
-  mut asked: HashSet<String>,
-  to: &File,
-) -> Option<(u64, HashSet<String>)> {
+fn earlier(log: &Path, before: usize, mut asked: HashSet<String>, to: &File) -> Option<Earlier> {
   let (mut entries, mut lines) = lines(log)?;
+  let mut births = Births::default();
   let mut out = BufWriter::with_capacity(BUFFER, to);
   let first = format!("{}\n", header(entries));
   out.write_all(first.as_bytes()).ok()?;
@@ -351,11 +418,16 @@ fn earlier(
     if let Some(name) = about(whole).filter(|one| !one.is_empty() && !seen.contains(one.as_ref())) {
       seen.insert(name.into_owned());
     }
-    out.write_all(line.as_bytes()).ok()?;
-    bytes += line.len() as u64;
+    if headed(whole).is_some_and(|fact| births.again(fact)) {
+      continue;
+    }
+    let text = short(whole);
+    out.write_all(text.as_bytes()).ok()?;
+    out.write_all(b"\n").ok()?;
+    bytes += text.len() as u64 + 1;
   }
   out.flush().ok()?;
-  (entries == before && asked.is_empty()).then_some((bytes, seen))
+  (entries == before && asked.is_empty()).then_some(Earlier { bytes, seen, births })
 }
 
 /// Whether the speaker of a question is an ear of the outside, and not an act, the operator or the
@@ -403,9 +475,8 @@ impl Log {
     // A log that cannot be opened is not written: the record holds each fact, and a later life
     // writes the log again from it, so the life goes on with no log and loses nothing.
     let mut file = OpenOptions::new().create(true).write(true).truncate(true).open(&fresh).ok();
-    let earlier = before.and_then(|(at, asked)| {
-      earlier(&path, at, asked, file.as_ref()?).map(|(bytes, seen)| (at, bytes, seen))
-    });
+    let earlier =
+      before.and_then(|(at, asked)| Some((at, earlier(&path, at, asked, file.as_ref()?)?)));
     if earlier.is_none() {
       file = file.filter(|mut one| one.set_len(0).is_ok() && one.rewind().is_ok());
     }
@@ -426,10 +497,11 @@ impl Log {
       fresh: Some(fresh),
       tip: Tip { entries, ..Tip::default() },
       owed: owed.owed,
+      births: Births::default(),
     };
     match earlier {
-      Some((at, bytes, seen)) => {
-        (log.tip.seen, log.tip.bytes) = (seen, bytes);
+      Some((at, Earlier { bytes, seen, births })) => {
+        (log.tip.seen, log.tip.bytes, log.births) = (seen, bytes, births);
         for n in at + 1..=entries {
           log.line(&keep(n));
         }
@@ -446,7 +518,8 @@ impl Log {
     // Not an append handle, which cannot cut the file on Windows: the ear cuts the log back to the
     // lines of the image, then writes after them.
     let file = OpenOptions::new().write(true).open(&path).ok();
-    Self { path, sink: Self::sink(file), fresh: None, tip: Tip::default(), owed: Vec::new() }
+    let (tip, births) = (Tip::default(), Births::default());
+    Self { path, sink: Self::sink(file), fresh: None, tip, owed: Vec::new(), births }
   }
 
   /// The sink of a log file, when it opened.
@@ -460,13 +533,17 @@ impl Log {
     self.sink.out.is_some()
   }
 
-  /// A fact that the ear heard, after the act it is about when no line shows that act yet.
+  /// A fact that the ear heard, after the act it is about when no line shows that act yet, and no
+  /// line for one that a line above holds.
   async fn heard(co: &mut Co, a: &Fact) -> Result<(), Fault> {
     let log = co.kept::<Self>()?;
     if !log.live() {
       return Ok(());
     }
     let about = a.about();
+    if log.births.again([a.kind(), about, a.by()]) {
+      return Ok(());
+    }
     if a.question() {
       if log.tip.seen.insert(about.to_owned()) {
         log.line(&outward(a.object().as_ref()));

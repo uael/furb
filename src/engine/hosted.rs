@@ -446,11 +446,12 @@ impl Outside {
   /// handle, and a number that the host forgot drops the fact that named it.
   fn told(&mut self, sand: &mut Sand, on: MontyUuid, a: Object) -> Result<Option<Fact>, Fault> {
     // The full fact and an observer's fact must not share a cache entry.
-    let a = if entry(&a.as_ref(), 0).is_some_and(|kind| kind.as_str() == Some("prefix"))
+    let a = if entry(&a.as_ref(), 0)
+      .is_some_and(|kind| matches!(kind.as_str(), Some("prefix" | "carried")))
       && let Some((name, _)) = self.hosted.standing.get(&on)
       && self.hosted.handed.ears.get(name).is_some_and(|ear| !ear.globals())
     {
-      self.prefix(sand, a)
+      self.born(sand, a)
     } else {
       a
     };

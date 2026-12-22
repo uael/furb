@@ -143,8 +143,9 @@ impl Step {
 
 /// An ear: one generator of the life, resumed with what it heard, and polled for what it says of its own accord.
 pub trait Ear {
-  /// Whether this ear reads the globals of the modules in a prefix. A log or a view needs
-  /// only the kind, chain and speaker of each module, as [`observing`] says.
+  /// Whether this ear reads whole what a chain is born with: each fact of a prefix and of a fact
+  /// carried, with the globals of each module among them. A log or a view needs only the kind, the
+  /// name and the speaker of each, as [`observing`] says, since it heard each of them before.
   fn globals(&self) -> bool {
     true
   }
@@ -633,7 +634,7 @@ struct Coroutine {
   body: Option<Body>,
   /// The names and kinds the ear waits for, as a set, or nothing for every fact.
   hears: Option<Object>,
-  /// Whether this ear reads the module globals of a prefix.
+  /// Whether this ear reads whole what a chain is born with, as [`Ear::globals`] says.
   globals: bool,
   events: Sender<Event>,
   gave: Receiver<Gave>,
@@ -825,8 +826,9 @@ where
   coroutine(Some(kinds), true, body)
 }
 
-/// An ear as [`ear`] makes one, or [`hearing`] when given kinds, that takes each module
-/// of a prefix without its globals. The module itself stays in the chain.
+/// An ear as [`ear`] makes one, or [`hearing`] when given kinds, that hears each fact once: it
+/// takes a prefix with the kind, the name and the speaker of each of its facts, and a fact carried
+/// with its own alone. The facts that a chain is born with stay whole in the chain.
 pub fn observing<W, F, B>(kinds: Option<&[&str]>, body: B) -> Box<dyn Ear>
 where
   W: 'static,
