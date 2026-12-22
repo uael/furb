@@ -25,6 +25,22 @@ pub struct Card {
   pub agents: usize,
   #[serde(default)]
   pub readers: Vec<String>,
+  /// Each act that the work of the thread awaits, in the order that its words made them: the acts
+  /// that each of its words that runs made and that are not done, but a chain.
+  #[serde(default, skip_serializing_if = "Vec::is_empty")]
+  pub awaits: Vec<Awaited>,
+}
+
+/// An act that the work of a thread awaits: its name, what it is as a person reads it, and the
+/// millisecond of the epoch at which the host saw it begin. A host that opened the life after the
+/// act began saw it begin at that open, and a fold of a record with no life knows no time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct Awaited {
+  #[serde(deserialize_with = "read_name")]
+  pub act: Name,
+  pub what: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub began: Option<u64>,
 }
 
 /// What an operator sent to a life: a message, or a word of Python, with the site that sent it,
@@ -146,13 +162,14 @@ impl Card {
   }
 
   /// The card of a thread whose record no life holds: nothing works there, so a thread that worked
-  /// rests, and no agent of it works.
+  /// rests, no agent of it works, and it awaits nothing.
   #[must_use]
   pub fn at_rest(mut self) -> Self {
     if self.works() || self.standing == Standing::Waits {
       self.standing = Standing::Rests;
     }
     self.agents = 0;
+    self.awaits.clear();
     self
   }
 

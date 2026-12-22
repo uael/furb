@@ -71,6 +71,7 @@ fn a_peer_older_than_the_standing_waits_reads_a_card_that_waits_as_one_that_runs
     model: None,
     agents: 0,
     readers: vec![],
+    awaits: Vec::new(),
   };
   let card = protocol::Card {
     life: "life".to_owned(),

@@ -17,7 +17,7 @@ use std::{
 
 use furb::{
   Fault,
-  view::{self, Fold, Held, Name, Sent, Skill, Standing},
+  view::{self, Fold, Held, Name, Sent, Skill, Standing, Streamed},
   world::{self, Tip},
 };
 use serde::{Deserialize, Serialize};
@@ -137,7 +137,8 @@ pub(crate) fn folded(record: &Path, told: &mut dyn FnMut(u64)) -> Result<(), Err
   };
   retold.each(&mut take).map_err(Error::Read)?;
   let name = retold.name().map(str::to_owned);
-  let threads = held.cards().into_iter().map(|thread| Timed { since, thread }).collect();
+  let threads =
+    held.cards(&Streamed::default()).into_iter().map(|thread| Timed { since, thread }).collect();
   let (sent, skills) = (held.sent(), held.skills());
   let refused = world::unopened(record).map(|no| no.to_string());
   Ok(keep(record, &Session { name, threads, sent, skills, refused })?)

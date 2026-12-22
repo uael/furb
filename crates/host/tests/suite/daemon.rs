@@ -3370,6 +3370,7 @@ async fn the_cards_tell_each_thread_of_the_operator_as_its_life_changes_it() {
     model: Some("claude-cli:opus".to_owned()),
     agents: 0,
     readers: Vec::new(),
+    awaits: Vec::new(),
   };
   let wanted = Card {
     life: life.clone(),

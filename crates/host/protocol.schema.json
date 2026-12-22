@@ -3851,6 +3851,13 @@
             "type": "string"
           },
           "default": []
+        },
+        "awaits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Awaited"
+          },
+          "description": "Each act that the work of the thread awaits, in the order that its words made them: the acts\nthat each of its words that runs made and that are not done, but a chain."
         }
       },
       "required": [
@@ -4003,6 +4010,30 @@
         }
       ],
       "description": "How the thread of a card stands. It asks one member by his login, or each operator. A pause\nnames who said it and the act or the chain that it holds, which a wake names. A thread whose\nmodel closed its prompt is resolved, and one that a cancel ended is stopped. An open thread\nwaits while a timed wait of it runs with no other work, and rests while nothing of it runs, so\nonly a new fact for it, such as a message, asks its model again."
+    },
+    "Awaited": {
+      "type": "object",
+      "properties": {
+        "act": {
+          "type": "string"
+        },
+        "what": {
+          "type": "string"
+        },
+        "began": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "act",
+        "what"
+      ],
+      "description": "An act that the work of a thread awaits: its name, what it is as a person reads it, and the\nmillisecond of the epoch at which the host saw it begin. A host that opened the life after the\nact began saw it begin at that open, and a fold of a record with no life knows no time."
     },
     "Sent": {
       "type": "object",
@@ -5813,6 +5844,13 @@
           },
           "default": []
         },
+        "awaits": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Awaited"
+          },
+          "description": "Each act that the work of the thread awaits, in the order that its words made them: the acts\nthat each of its words that runs made and that are not done, but a chain."
+        },
         "began": {
           "type": [
             "integer",
@@ -6810,5 +6848,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 83
+  "x-protocol": 84
 }

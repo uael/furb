@@ -12,6 +12,7 @@ pub(crate) fn card(title: &str, standing: Standing) -> Card {
     model: None,
     agents: 0,
     readers: Vec::new(),
+    awaits: Vec::new(),
   };
   Card {
     life: format!("/w/.furb/sessions/{title}.jsonl"),

@@ -5,9 +5,9 @@ use furb_wire::{
 use serde_json::{Value, from_value, json};
 
 use furb::view::{
-  Answered, Aside, Asked, Block, Card, Context, Desk, Fold, Held, Line, Made, Maker, Mark, Output,
-  Page, Portion, Reach, Read, Rendered, Reply, Retrying, Rung, SHOWN, Said, Saying, Standing,
-  Streamed, Thought, Threads, Work, Written, declined,
+  Answered, Aside, Asked, Awaited, Block, Card, Context, Desk, Fold, Held, Line, Made, Maker, Mark,
+  Output, Page, Portion, Reach, Read, Rendered, Reply, Retrying, Rung, SHOWN, Said, Saying,
+  Standing, Streamed, Thought, Threads, Work, Written, declined,
 };
 
 /// The acts of a list of facts as a host holds them, with what the host heard at the second 100.
@@ -299,7 +299,8 @@ fn a_question_of_a_model_about_a_line_is_a_sub_thread_that_asks_the_operator() {
   let own = held.page(&streams, "prompt8", Reach { before: None, limit: 10 });
   assert_eq!(questions(&own), ["prompt8"]);
   // The card of the thread that it is on says that a question waits under it.
-  let cards: Vec<Standing> = held.cards().into_iter().map(|one| one.standing).collect();
+  let cards: Vec<Standing> =
+    held.cards(&Streamed::default()).into_iter().map(|one| one.standing).collect();
   assert_eq!(cards, [Standing::Asks { of: None }]);
 }
 
@@ -330,7 +331,8 @@ fn a_prompt_on_a_thread_about_a_line_of_a_file_is_a_sub_thread_that_holds_its_an
   let page = held.page(&streams, "prompt1", Reach { before: None, limit: 10 });
   let messages: Vec<&str> = page.exchanges.iter().map(|one| one.message.as_ref()).collect();
   assert_eq!(messages, ["prompt1", "prompt3"]);
-  let cards: Vec<String> = held.cards().into_iter().map(|one| one.prompt.to_string()).collect();
+  let cards: Vec<String> =
+    held.cards(&Streamed::default()).into_iter().map(|one| one.prompt.to_string()).collect();
   assert_eq!(cards, ["prompt1"]);
   // It stands under the thread with its anchor, and its reply opens it again.
   let [sub, model] = page.agents.as_slice() else { panic!("{page:?}") };
@@ -392,7 +394,7 @@ fn a_note_to_a_chain_where_no_agent_works_is_an_agent_and_a_note_to_the_operator
   let titles: Vec<&str> = page.agents.iter().map(|one| one.card.title.as_str()).collect();
   assert_eq!(titles, ["Fix this failure"]);
   let counts: Vec<(String, usize)> =
-    held.cards().into_iter().map(|one| (one.title, one.agents)).collect();
+    held.cards(&Streamed::default()).into_iter().map(|one| (one.title, one.agents)).collect();
   assert_eq!(counts, [("where does the time go".to_owned(), 1)]);
 }
 
@@ -432,6 +434,44 @@ fn an_agent_says_when_it_began_when_it_ended_and_the_line_where_it_stands() {
   let runs = Mark::Runs { work: Work::Command, began: Some(112_000) };
   let line = bench.line.as_ref().map(|line| (line.text.as_str(), &line.mark));
   assert_eq!(line, Some(("out = await bash('make')", &runs)));
+}
+
+#[test]
+fn a_card_names_each_act_that_the_work_of_its_thread_awaits_and_when_it_began() {
+  let mut facts = thread();
+  facts.extend([
+    json!(["chain", "chain2", "rung2", "chain1", "worker", ""]),
+    json!(["prompt", "prompt4", "rung2", "chain2", "str", "count the lines", ""]),
+    json!(["wait", "wait1", "rung2", "chain1", 3600.0, "prompt4"]),
+  ]);
+  let mut streams = Streamed::default();
+  let heard = held(facts.clone(), &mut streams);
+  let awaits = |held: &Held, streams: &Streamed| {
+    let cards = held.cards(streams).into_iter().filter(|one| &*one.prompt == "prompt1");
+    cards.map(|one| one.awaits).collect::<Vec<_>>()
+  };
+  let awaited = |act: &str, what: &str, began: Option<u64>| Awaited {
+    act: act.into(),
+    what: what.to_owned(),
+    began,
+  };
+  // The word awaits its command, the prompt that it asked of the chain worker, and the wait on it,
+  // but not that chain, which lives as long as the life.
+  let all = |began| {
+    vec![
+      awaited("bash1", "ls", began),
+      awaited("prompt4", "worker", began),
+      awaited("wait1", "prompt4, up to 1h 00m", began),
+    ]
+  };
+  assert_eq!(awaits(&heard, &streams), [all(Some(100_000))]);
+  // A fold of a record with no life heard no act begin.
+  assert_eq!(awaits(&heard, &Streamed::default()), [all(None)]);
+  // A command that ended is awaited no more.
+  facts.push(json!(["done", "bash1", "rung2", null]));
+  let ended = held(facts, &mut Streamed::default());
+  let left = all(None).split_off(1);
+  assert_eq!(awaits(&ended, &Streamed::default()), [left]);
 }
 
 #[test]
@@ -1309,7 +1349,7 @@ fn views() -> String {
     "desk": held.desk(&["prompt2".to_owned()]),
     "tracks": held.tracks(),
     "ladder": held.ladder("chain1", None, asked),
-    "cards": held.cards(),
+    "cards": held.cards(&Streamed::default()),
     "page": held.page(&streams, "prompt1", reach),
   })
   .to_string()
@@ -1320,7 +1360,7 @@ fn views() -> String {
 #[test]
 fn each_view_says_the_same_bytes() {
   // The bytes of the views when each held a copy of each name.
-  let held = r#"{"threads":[{"threads":[{"thread":{"prompt":"prompt1","title":"where does the time go","messages":["prompt3"],"asked":["prompt2","prompt4"],"asks":["prompt4"],"state":"asks","over":false,"origin":"operator","yours":true},"agents":[{"thread":{"prompt":"prompt5","title":"look","messages":[],"asked":[],"asks":[],"state":"runs","over":false,"origin":"rung","yours":false},"agents":[],"state":"runs"}],"state":"asks"}],"asides":[],"notes":[],"attention":{"asks":1,"failed":0,"paused":0,"unread":0},"state":"asks"},{"threads":[{"thread":{"prompt":"prompt5","title":"look","messages":[],"asked":[],"asks":[],"state":"runs","over":false,"origin":"rung","yours":false},"agents":[],"state":"runs"}],"asides":[{"prompt":"prompt6","aside":{"aside":"notice"},"messages":[]}],"notes":[{"prompts":["prompt6"],"count":1,"unread":1}],"attention":{"asks":0,"failed":0,"paused":0,"unread":0},"state":"runs"}],"desk":{"asks":[{"id":"prompt2","chain":"chain1","by":"rung1","shape":"None","message":"It is 14 lines.","notice":true,"choices":[],"ticks":[],"hint":"","began":5},{"id":"prompt4","chain":"chain1","by":"rung2","shape":"bool","message":"Keep it?","notice":false,"choices":["yes","no"],"ticks":[],"hint":"","began":13}],"questions":1,"notices":1},"tracks":[{"chain":"chain1","label":"root","state":"asks","moments":[2,3,4,5,6,7,8,9,10,11,12,13],"threads":[{"prompt":"prompt1","at":2,"ended":6,"says":"where does the time go"},{"prompt":"prompt2","at":5,"says":"It is 14 lines."},{"prompt":"prompt4","at":13,"says":"Keep it?"}]},{"chain":"chain2","label":"helper","parent":"chain1","state":"runs","moments":[16,17],"threads":[{"prompt":"prompt5","at":16,"by":"chain1","says":"look"},{"prompt":"prompt6","at":17,"by":"chain1","says":"wake"}]}],"ladder":[{"type":"step","id":"prompt1","depth":0},{"type":"step","id":"rung1","depth":1},{"type":"step","id":"prompt2","depth":2},{"type":"step","id":"prompt3","depth":0},{"type":"step","id":"rung2","depth":1},{"type":"step","id":"prompt4","depth":2}],"cards":[{"prompt":"prompt1","title":"where does the time go","standing":{"is":"asks","of":null},"model":"claude-cli:opus","agents":1,"readers":["operator"]}],"page":{"exchanges":[{"at":0,"message":"prompt1","said_at":2,"by":{"role":"operator"},"text":"where does the time go","python":false,"runs":false,"block":{"maker":{"role":"model","model":"claude-cli:opus","effort":"high"},"lines":[{"number":1,"text":"x = 1","mark":{"is":"ran"}},{"number":2,"text":"close('In the boot.')","mark":{"is":"ran"}}],"more":false,"thought":null},"said":[{"act":"prompt2","kind":"notice","text":"It is 14 lines."},{"act":"prompt1","kind":"answer","text":"In the boot."}]},{"at":1,"message":"prompt3","said_at":9,"by":{"role":"operator"},"text":"and the seed?","python":false,"runs":true,"block":{"maker":{"role":"model","model":"claude-cli:opus","effort":"high"},"lines":[{"number":3,"text":"a = 2","mark":{"is":"ran"}},{"number":4,"text":"b = await bash('ls')","mark":{"is":"ran"},"made":[{"made":"works"}]},{"number":5,"text":"c = 3","mark":{"is":"runs","work":"agent","began":100000},"awaits":["prompt5"]}],"more":true,"thought":null},"said":[{"act":"prompt4","kind":{"question":{"shape":"bool","answered":null}},"text":"Keep it?"}]}],"above":0,"agents":[{"prompt":"prompt5","title":"look","standing":{"is":"runs"},"agents":0,"readers":[],"began":100000,"took":null,"line":null}],"context":null}}"#;
+  let held = r#"{"threads":[{"threads":[{"thread":{"prompt":"prompt1","title":"where does the time go","messages":["prompt3"],"asked":["prompt2","prompt4"],"asks":["prompt4"],"state":"asks","over":false,"origin":"operator","yours":true},"agents":[{"thread":{"prompt":"prompt5","title":"look","messages":[],"asked":[],"asks":[],"state":"runs","over":false,"origin":"rung","yours":false},"agents":[],"state":"runs"}],"state":"asks"}],"asides":[],"notes":[],"attention":{"asks":1,"failed":0,"paused":0,"unread":0},"state":"asks"},{"threads":[{"thread":{"prompt":"prompt5","title":"look","messages":[],"asked":[],"asks":[],"state":"runs","over":false,"origin":"rung","yours":false},"agents":[],"state":"runs"}],"asides":[{"prompt":"prompt6","aside":{"aside":"notice"},"messages":[]}],"notes":[{"prompts":["prompt6"],"count":1,"unread":1}],"attention":{"asks":0,"failed":0,"paused":0,"unread":0},"state":"runs"}],"desk":{"asks":[{"id":"prompt2","chain":"chain1","by":"rung1","shape":"None","message":"It is 14 lines.","notice":true,"choices":[],"ticks":[],"hint":"","began":5},{"id":"prompt4","chain":"chain1","by":"rung2","shape":"bool","message":"Keep it?","notice":false,"choices":["yes","no"],"ticks":[],"hint":"","began":13}],"questions":1,"notices":1},"tracks":[{"chain":"chain1","label":"root","state":"asks","moments":[2,3,4,5,6,7,8,9,10,11,12,13],"threads":[{"prompt":"prompt1","at":2,"ended":6,"says":"where does the time go"},{"prompt":"prompt2","at":5,"says":"It is 14 lines."},{"prompt":"prompt4","at":13,"says":"Keep it?"}]},{"chain":"chain2","label":"helper","parent":"chain1","state":"runs","moments":[16,17],"threads":[{"prompt":"prompt5","at":16,"by":"chain1","says":"look"},{"prompt":"prompt6","at":17,"by":"chain1","says":"wake"}]}],"ladder":[{"type":"step","id":"prompt1","depth":0},{"type":"step","id":"rung1","depth":1},{"type":"step","id":"prompt2","depth":2},{"type":"step","id":"prompt3","depth":0},{"type":"step","id":"rung2","depth":1},{"type":"step","id":"prompt4","depth":2}],"cards":[{"prompt":"prompt1","title":"where does the time go","standing":{"is":"asks","of":null},"model":"claude-cli:opus","agents":1,"readers":["operator"],"awaits":[{"act":"bash1","what":"ls"},{"act":"prompt4","what":"operator"},{"act":"prompt5","what":"helper"}]}],"page":{"exchanges":[{"at":0,"message":"prompt1","said_at":2,"by":{"role":"operator"},"text":"where does the time go","python":false,"runs":false,"block":{"maker":{"role":"model","model":"claude-cli:opus","effort":"high"},"lines":[{"number":1,"text":"x = 1","mark":{"is":"ran"}},{"number":2,"text":"close('In the boot.')","mark":{"is":"ran"}}],"more":false,"thought":null},"said":[{"act":"prompt2","kind":"notice","text":"It is 14 lines."},{"act":"prompt1","kind":"answer","text":"In the boot."}]},{"at":1,"message":"prompt3","said_at":9,"by":{"role":"operator"},"text":"and the seed?","python":false,"runs":true,"block":{"maker":{"role":"model","model":"claude-cli:opus","effort":"high"},"lines":[{"number":3,"text":"a = 2","mark":{"is":"ran"}},{"number":4,"text":"b = await bash('ls')","mark":{"is":"ran"},"made":[{"made":"works"}]},{"number":5,"text":"c = 3","mark":{"is":"runs","work":"agent","began":100000},"awaits":["prompt5"]}],"more":true,"thought":null},"said":[{"act":"prompt4","kind":{"question":{"shape":"bool","answered":null}},"text":"Keep it?"}]}],"above":0,"agents":[{"prompt":"prompt5","title":"look","standing":{"is":"runs"},"agents":0,"readers":[],"began":100000,"took":null,"line":null}],"context":null}}"#;
   let said = views();
   assert_eq!(said, held);
   let parts: Value = serde_json::from_str(&said).unwrap();

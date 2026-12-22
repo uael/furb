@@ -22,7 +22,7 @@ pub use act::{
   Act, Answer, Kind, Maker, Name, OPERATOR, Pause, Phase, Read, RunState, Spend, WATCH, fault,
   interruption, operator, reason,
 };
-pub use card::{Card, Part, Sent, Skill, Standing};
+pub use card::{Awaited, Card, Part, Sent, Skill, Standing};
 pub use config::Layer;
 pub use desk::{Ask, Desk, Tick};
 pub use error::ProtocolError;

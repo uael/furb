@@ -651,7 +651,7 @@ impl Life {
     }
     let at = self.first.take().unwrap_or_else(cards::now);
     let name = self.kept.named.name().map(str::to_owned);
-    let threads = self.times.timed(self.kept.held.cards(), at);
+    let threads = self.times.timed(self.kept.held.cards(&self.kept.streams), at);
     let (sent, skills) = (self.kept.held.sent(), self.kept.held.skills());
     let session = Session { name, threads, sent, skills, refused: self.refused.clone() };
     self.cards.send_if_modified(|told| {

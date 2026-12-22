@@ -1432,6 +1432,21 @@ export interface Card {
   model?: string | null;
   agents?: number;
   readers?: string[];
+  /**
+   * Each act that the work of the thread awaits, in the order that its words made them: the acts
+   * that each of its words that runs made and that are not done, but a chain.
+   */
+  awaits?: Awaited[];
+}
+/**
+ * An act that the work of a thread awaits: its name, what it is as a person reads it, and the
+ * millisecond of the epoch at which the host saw it begin. A host that opened the life after the
+ * act began saw it begin at that open, and a fold of a record with no life knows no time.
+ */
+export interface Awaited {
+  act: string;
+  what: string;
+  began?: number | null;
 }
 /**
  * What an operator sent to a life: a message, or a word of Python, with the site that sent it,
@@ -1898,6 +1913,11 @@ export interface Agent {
   model?: string | null;
   agents?: number;
   readers?: string[];
+  /**
+   * Each act that the work of the thread awaits, in the order that its words made them: the acts
+   * that each of its words that runs made and that are not done, but a chain.
+   */
+  awaits?: Awaited[];
   began?: number | null;
   took?: number | null;
   line?: Line | null;
@@ -1956,4 +1976,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 83;
+export const PROTOCOL = 84;

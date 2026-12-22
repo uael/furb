@@ -26,6 +26,7 @@ pub(crate) fn card(title: &str, standing: Standing, before: u64) -> Card {
     model: Some("claude-cli:opus".to_owned()),
     agents: 0,
     readers: vec!["operator".to_owned()],
+    awaits: Vec::new(),
   };
   Card {
     life: format!("/home/ada/src/furb/.furb/sessions/{title}.jsonl"),

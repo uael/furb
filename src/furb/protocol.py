@@ -1379,6 +1379,18 @@ only a new fact for it, such as a message, asks its model again.
 """
 
 
+class Awaited(TypedDict):
+  """
+  An act that the work of a thread awaits: its name, what it is as a person reads it, and the
+  millisecond of the epoch at which the host saw it begin. A host that opened the life after the
+  act began saw it begin at that open, and a fold of a record with no life knows no time.
+  """
+
+  act: str
+  what: str
+  began: NotRequired[int | None]
+
+
 class Sent(TypedDict):
   """
   What an operator sent to a life: a message, or a word of Python, with the site that sent it,
@@ -2615,6 +2627,11 @@ class Card(TypedDict):
   model: NotRequired[str | None]
   agents: NotRequired[int]
   readers: NotRequired[list[str]]
+  awaits: NotRequired[list[Awaited]]
+  """
+    Each act that the work of the thread awaits, in the order that its words made them: the acts
+    that each of its words that runs made and that are not done, but a chain.
+    """
 
 
 class Ask(TypedDict):
@@ -3003,6 +3020,11 @@ class Agent(TypedDict):
   model: NotRequired[str | None]
   agents: NotRequired[int]
   readers: NotRequired[list[str]]
+  awaits: NotRequired[list[Awaited]]
+  """
+    Each act that the work of the thread awaits, in the order that its words made them: the acts
+    that each of its words that runs made and that are not done, but a chain.
+    """
   began: NotRequired[int | None]
   took: NotRequired[int | None]
   line: NotRequired[Line | None]
@@ -3516,4 +3538,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 83
+PROTOCOL = 84

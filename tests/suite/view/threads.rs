@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use serde_json::{Value, json};
 
-use furb::view::{Act, Fold, Held, Name, Reader, State};
+use furb::view::{Act, Fold, Held, Name, Reader, State, Streamed};
 use furb::view::{
   Aside, Attention, NoteRun, Rows, ThreadNode, chain_asides, chain_notes, chain_threads,
   chain_tree, open,
@@ -563,7 +563,11 @@ fn a_read_of_a_life_told_out_of_order_takes_no_copy_of_its_acts() {
   let least = |held: &Held| {
     let times = (0..7).map(|_| {
       let at = Instant::now();
-      black_box((held.threads("chain1", None, 0), held.desk(&[]), held.cards()));
+      black_box((
+        held.threads("chain1", None, 0),
+        held.desk(&[]),
+        held.cards(&Streamed::default()),
+      ));
       at.elapsed()
     });
     times.min().unwrap_or_default()

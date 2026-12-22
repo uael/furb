@@ -30,4 +30,4 @@ source: crates/window/tests/suite/screens.rs
   ┃  Message  Python    → measure… ▾    opus  high   + ⌃N      Context
   ┃                                                            ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
                                                                No answer yet
-  ◐ Working · ⎋ stop                          ⌃X ↓ agents
+  ◐ Working · ⎋ stop · awaits prompt2…        ⌃X ↓ agents

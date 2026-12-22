@@ -888,6 +888,7 @@ impl Model {
       model: None,
       agents: 0,
       readers: vec![format!("{OPERATOR}/{}", told.login)],
+      awaits: Vec::new(),
     };
     let (life, project, since) = (key.1.clone(), self.client.project(key.0, &key.1), self.second());
     let card = Card {

@@ -7,6 +7,7 @@ use std::{
   collections::{HashMap, HashSet},
   mem,
   sync::Arc,
+  time::Duration,
 };
 
 use anstream::adapter::strip_str;
@@ -15,13 +16,14 @@ use serde_json::Value;
 use similar::{ChangeTag, TextDiff};
 
 use furb_wire::{
-  act::{Act, Kind, Maker, Name, Phase, RunState, fault, operator, reason},
-  card::{Card, Standing},
+  act::{Act, Kind, Maker, Name, OPERATOR, Phase, RunState, fault, operator, reason},
+  card::{Awaited, Card, Standing},
   page::{
     Agent, Answered, Block, Context, DIFF, Exchange, LITERAL, Line, Made, Mark, Output, Page,
     Reach, Retrying, Said, Saying, Thought, Viewed, Work, Written, stands, wrote,
   },
   state::{State, working},
+  timer,
 };
 
 use crate::{value::literal, world::images};
@@ -361,6 +363,13 @@ impl Held {
     page
   }
 
+  /// Each act that the work of a thread awaits, its prompt, as [`Card::awaits`] says. A prompt that
+  /// is no thread awaits nothing.
+  pub(super) fn awaits(&self, streams: &Streamed, thread: &str) -> Vec<Awaited> {
+    let reader = Reader { held: self, streams };
+    reader.told(thread).map(|told| reader.awaiting(&told.rungs)).unwrap_or_default()
+  }
+
   /// Each moment at which an act that the pages of a thread show began or ended: its prompts, the
   /// rungs that answer them, and each act that a rung made. A prompt that is no thread has none.
   pub(super) fn thread_moments(&self, thread: &str) -> Vec<u64> {
@@ -453,6 +462,45 @@ impl<'a> Reader<'a> {
   fn drawn_from(self, rung: &Act) -> Vec<Arc<Act>> {
     let made = self.held.shared_by(&rung.id);
     self.held.shared(&rung.id).into_iter().chain(made).cloned().collect()
+  }
+
+  /// Each act that the words of these rungs await, in the order that they made them: the acts that
+  /// each word that runs made, that a line waits for and that are not done, but a chain, which
+  /// lives as long as its life.
+  fn awaiting(self, rungs: &[&Act]) -> Vec<Awaited> {
+    let words =
+      rungs.iter().filter(|rung| rung.word.is_some() && rung.run == Some(RunState::Running));
+    let open = words.flat_map(|rung| self.held.made_by(&rung.id));
+    let open = open.filter(|act| waits(act) && !act.done() && act.kind != Kind::Chain);
+    let began = |act: &Act| self.streams.began.get(&*act.id).copied();
+    open
+      .map(|act| Awaited { act: Arc::clone(&act.id), what: self.what(act), began: began(act) })
+      .collect()
+  }
+
+  /// What an act that a word awaits is, as a person reads it: the operator for a question to him,
+  /// the label of the chain that a prompt asks, the acts that a wait names and the most that it
+  /// waits, and else the first line of its first word, as the command of a command.
+  fn what(self, act: &Act) -> String {
+    match act.kind {
+      Kind::Prompt if act.to_operator() => OPERATOR.to_owned(),
+      Kind::Prompt => {
+        let chain = self.held.act(&act.chain).and_then(|chain| chain.words.first());
+        let label = chain.and_then(Value::as_str).filter(|label| !label.is_empty());
+        label.unwrap_or(&act.chain).to_owned()
+      }
+      Kind::Wait => {
+        let names: Vec<&str> = act.words.iter().skip(1).filter_map(Value::as_str).collect();
+        let most = act.words.first().and_then(Value::as_f64);
+        let most = most.and_then(|seconds| Duration::try_from_secs_f64(seconds).ok());
+        let most = most.map(|most| format!(", up to {}", timer(most.as_secs())));
+        format!("{}{}", names.join(", "), most.unwrap_or_default())
+      }
+      _ => {
+        let word = text(act.words.first());
+        word.lines().map(str::trim).find(|line| !line.is_empty()).unwrap_or_default().to_owned()
+      }
+    }
   }
 
   /// The context of a chain at its last answer, and none before the first answer of the chain or
@@ -875,6 +923,7 @@ impl<'a> Reader<'a> {
       model,
       agents: 0,
       readers: Vec::new(),
+      awaits: self.awaiting(&rungs),
     };
     let lines: &[Line] = match rungs.last() {
       Some(last) => rendered.lines(self, last, 0),

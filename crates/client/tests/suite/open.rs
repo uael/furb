@@ -15,6 +15,7 @@ fn card() -> Card {
     model: None,
     agents: 0,
     readers: Vec::new(),
+    awaits: Vec::new(),
   };
   Card {
     life: LIFE.to_owned(),

@@ -10,6 +10,7 @@ fn card(standing: Standing, readers: &[&str]) -> Card {
     model: None,
     agents: 0,
     readers: readers.iter().map(|one| (*one).to_owned()).collect(),
+    awaits: Vec::new(),
   }
 }
 

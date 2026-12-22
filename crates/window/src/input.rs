@@ -6,7 +6,7 @@ use std::{borrow::Cow, mem, ops::Range, path::Path};
 
 use crate::cells::Cells;
 use furb::view::{
-  Act, Exchange, Maker, RunState, Standing, Written, operator, reason, said, timer,
+  Act, Awaited, Exchange, Maker, RunState, Standing, Written, operator, reason, said, timer,
 };
 use furb_host::protocol::{Answer, Card, Frame, Model as Offered, Verb};
 use opentui::style::{Color, Span, Style};
@@ -35,6 +35,11 @@ pub(crate) const LEVELS: usize = 12;
 const BARS: [char; 8] = ['▁', '▂', '▃', '▄', '▅', '▆', '▇', '█'];
 
 const GROWS: usize = 6;
+
+/// How many acts that the work of the open thread awaits its hint names, and the most characters of
+/// what each is.
+const AWAITED: usize = 2;
+const WHAT: usize = 32;
 
 /// The fewest columns of the target in the launcher before the effort gives way to it: the head
 /// names the open thread whole, and the effort is a control that a click turns.
@@ -1119,9 +1124,10 @@ impl Model {
     Row { hot, loaders, ..Row::of(line) }
   }
 
-  /// The hint of the open thread while it works, with the key that stops it, or while a pause holds
-  /// it, with what resumes it, in the color that its card gives it: the key of the pause that he
-  /// said, or a message, for one that furb said. None while it rests.
+  /// The hint of the open thread while it works, with what its work awaits and the key that stops
+  /// it, while it waits for a timed wait alone, with what it awaits, or while a pause holds it,
+  /// with what resumes it, in the color that its card gives it: the key of the pause that he said,
+  /// or a message, for one that furb said. None while it rests.
   fn stands(&self, card: &Card) -> Option<Row> {
     let muted = self.tokens.style(Role::Muted);
     if card.thread.works() {
@@ -1137,6 +1143,12 @@ impl Model {
         loaders: vec![(2, loader), (4, Loader::Light(WORKS))],
         ..Row::of(line)
       });
+    }
+    if card.thread.standing == Standing::Waits {
+      let waited = Some(self.second().saturating_sub(card.since)).filter(|one| *one > 0);
+      let waited = waited.map(|seconds| format!(" {}", timer(seconds))).unwrap_or_default();
+      let line = vec![run(format!("  ◷ Waits{waited}"), muted), run(self.awaits(card), muted)];
+      return Some(Row::of(line));
     }
     let Standing::Paused { by, .. } = &card.thread.standing else { return None };
     let key = self.key(Does::Pause);
@@ -1156,7 +1168,8 @@ impl Model {
 
   /// The hint of the work of the open thread: its time, which counts each second as the time of a
   /// line that runs, where a card says its age in minutes, the key that starts to stop it, whose
-  /// second press the row then asks, and the mark of that work: a model, a command or agents.
+  /// second press the row then asks, then what it awaits, which a narrow row cuts first, and the
+  /// mark of that work: a model, a command or agents.
   fn working(&self, card: &Card) -> (Line, Loader) {
     let t = &self.tokens;
     let worked = Some(self.second().saturating_sub(card.since)).filter(|one| *one > 0);
@@ -1170,7 +1183,32 @@ impl Model {
       Standing::Delegates => Loader::Agent,
       _ => Loader::Model,
     };
-    (vec![run(working, Style::new().fg(t.accent)), run(stop, t.style(Role::Muted))], loader)
+    let (muted, awaits) = (t.style(Role::Muted), self.awaits(card));
+    (vec![run(working, Style::new().fg(t.accent)), run(stop, muted), run(awaits, muted)], loader)
+  }
+
+  /// What the work of the open thread awaits, after its state in the hint: the first acts that it
+  /// awaits, each by its name, what it is and the time since it began, and how many more. Empty
+  /// while it awaits nothing.
+  fn awaits(&self, card: &Card) -> String {
+    let now = self.second();
+    let one = |awaited: &Awaited| {
+      let what = if awaited.what.chars().count() > WHAT {
+        let kept: String = awaited.what.chars().take(WHAT - 1).collect();
+        format!("{kept}…")
+      } else {
+        awaited.what.clone()
+      };
+      let since =
+        awaited.began.map(|began| now.saturating_sub(began / 1000)).filter(|one| *one > 0);
+      let since = since.map(|since| format!(" {}", timer(since))).unwrap_or_default();
+      format!("{} {what}{since}", awaited.act)
+    };
+    let awaits = &card.thread.awaits;
+    let named: Vec<String> = awaits.iter().take(AWAITED).map(one).collect();
+    let more = awaits.len().saturating_sub(AWAITED);
+    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+    if named.is_empty() { String::new() } else { format!(" · awaits {}{more}", named.join(", ")) }
   }
 
   /// Where the input runs in a room of columns: the machine and the folder, or the folder alone,

@@ -14,6 +14,7 @@ use furb_wire::{
 
 use super::{
   held::Held,
+  page::Streamed,
   threads::{Lookup, Rows, unseen},
 };
 use crate::{
@@ -23,8 +24,8 @@ use crate::{
 
 impl Held {
   /// The cards of the life: each thread at the top of its rail that the operator started, in the
-  /// order that they began.
-  pub fn cards(&self) -> Vec<Card> {
+  /// order that they began, with each act that its work awaits, and when the host heard it begin.
+  pub fn cards(&self, streams: &Streamed) -> Vec<Card> {
     self.then(None, |acts| {
       let rows: Rows<'_> = acts.iter().map(|act| (act.id.as_ref(), *act)).collect();
       let mut models: HashMap<&str, &str> = HashMap::new();
@@ -48,6 +49,7 @@ impl Held {
           model,
           agents: working(&node.agents),
           readers: readers.map(|(site, _)| (*site).to_owned()).collect(),
+          awaits: self.awaits(streams, &node.thread.prompt),
           prompt: node.thread.prompt,
           title: node.thread.title,
         }
