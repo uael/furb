@@ -18,7 +18,7 @@ use crate::{
     RETRIES, THINKS, WORKS,
   },
   question,
-  screens::screen,
+  screens::{screen, untimed},
 };
 
 /// The columns of the thread, at the left of the list.
@@ -392,7 +392,7 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
   // code, with the line where it stands while it lives, the value that it gave once it rests, and
   // else its title, then its state and its model: an agent whose word only waits for a timed wait
   // says that it waits, not that it works.
-  let frame = app.text();
+  let frame = untimed(&app.text());
   let agents: Vec<String> = frame
     .lines()
     .skip_while(|line| !line.contains("1  bench = prompt("))

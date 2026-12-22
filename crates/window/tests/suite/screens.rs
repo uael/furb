@@ -25,7 +25,7 @@ pub(crate) fn screen(name: &str, app: &TestApp) {
   }
   // A capture holds the frame where the window settles, drawn and compared the same way: a frame
   // that only passes by, before an answer that the test does not wait for, never matches it.
-  let frame = still(app);
+  let frame = untimed(&still(app)) + "\n";
   insta::with_settings!({
     snapshot_path => "../screens",
     prepend_module_to_snapshot => false,
@@ -33,6 +33,20 @@ pub(crate) fn screen(name: &str, app: &TestApp) {
   }, {
     insta::assert_snapshot!(name, frame);
   });
+}
+
+/// A frame with no time beside the state of an agent that resolved, and with that state at the
+/// column where it then stands. An agent shows the seconds that it took from one second on, which
+/// a loaded machine passes and an idle one does not.
+pub(crate) fn untimed(frame: &str) -> String {
+  const STATE: &str = "✓ Resolved";
+  let line = |line: &str| {
+    let (said, rest) = line.split_once(STATE)?;
+    let (time, model) = rest.split_once("  ").filter(|(time, _)| !time.is_empty())?;
+    Some(format!("{said}{:width$}{STATE}  {model}", "", width = time.len()))
+  };
+  let lines = frame.lines().map(|one| line(one).unwrap_or_else(|| one.to_owned()));
+  lines.collect::<Vec<_>>().join("\n")
 }
 
 /// The frame of an app once it stays the same over many polls of a wait, between which a daemon
