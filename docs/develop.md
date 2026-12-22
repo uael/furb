@@ -74,6 +74,8 @@ faster when a change can.
   bindings; `targets`, clippy for Linux and Windows. A line of prose reaches `form` alone.
 - The lane `rust` runs three tests for each core, since most tests wait on a socket, a timer or a child: a run of 50 s
   at one test for each core took 38 s, at the same CPU time.
+- Each lane builds the crates of the workspace at opt-level 0, by `CARGO_PROFILE_DEV_OPT_LEVEL`, since a change builds
+  them again and runs them once. A build of the tree takes the level 2 of `Cargo.toml`, and each dependency stays at 3.
 - Each lane builds in `<target>/check/<lane>`, so no lane waits on the lock of cargo of another, and none writes the
   programs of `target/debug` that a window and a daemon follow. Its log stands there as `<lane>.log`. The task prints
   one line for each lane, and the lines of each failure. It starts nothing on a disk with less room than `room_gb` of

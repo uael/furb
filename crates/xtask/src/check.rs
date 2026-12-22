@@ -302,6 +302,10 @@ impl Lane {
         .args(&step.args)
         .current_dir(root)
         .env("CARGO_TARGET_DIR", folder.join(self.name.word()))
+        // A crate of the workspace builds again at each change and runs once, so here it takes no
+        // optimization: past level 0 a change of one unit of a crate writes nearly each other unit
+        // of it again, since the optimizer moves code between them.
+        .env("CARGO_PROFILE_DEV_OPT_LEVEL", "0")
         .env("UV_NO_SYNC", "1")
         .stdout(out().map_err(failed)?)
         .stderr(out().map_err(failed)?);

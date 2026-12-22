@@ -1,8 +1,12 @@
 //! The task `check`: which lanes and which commands the files of a change reach.
 
+#[cfg(unix)]
+use std::process;
 use std::{env, fs, path::Path, process::Command};
 
 use crate::{ended, xtask};
+#[cfg(unix)]
+use crate::{held, yard::Yard};
 
 /// The lines of the plan of the check for these files, from the root of the repository.
 fn plan(files: &[&str]) -> Vec<String> {
@@ -173,9 +177,33 @@ fn the_build_of_the_addon_selects_no_crate_that_the_addon_does_not_link() {
 
 #[cfg(unix)]
 #[test]
+fn a_check_builds_the_crates_with_no_optimization_and_a_tree_builds_them_as_a_release_does() {
+  let yard = Yard::new(format!("xtask-check-level-{}", process::id()));
+  let hook = "echo \"level $CARGO_PROFILE_DEV_OPT_LEVEL\"\n";
+  let limits = ("crates/xtask/budgets.toml", "[local]\n");
+  held(&yard, &[("script/hooks/pre-commit", hook), ("a.md", "a\n"), limits]);
+  let mut task = xtask(&yard, ["check", "--files", "a.md"]);
+  let (code, out, err) =
+    ended(task.env_remove("CARGO_TARGET_DIR").env_remove("CARGO_PROFILE_DEV_OPT_LEVEL"));
+  assert_eq!(code, Some(0), "{out}{err}");
+  let log = fs::read_to_string(yard.join("target/check/form.log")).unwrap_or_default();
+  assert_eq!(log, "level 0\n");
+  // The variable reaches the level of the profile, and no crate that a table of its own sets.
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let manifest: toml::Table =
+    toml::from_str(&fs::read_to_string(root.join("Cargo.toml")).unwrap_or_default())
+      .unwrap_or_default();
+  let dev = &manifest["profile"]["dev"];
+  assert_eq!(dev["opt-level"].as_integer(), Some(2));
+  for name in ["furb", "furb-wire", "furb-host", "furb-client", "furb-window"] {
+    assert!(dev["package"].get(name).is_none(), "{name} has a level of its own");
+  }
+}
+
+#[cfg(unix)]
+#[test]
 fn the_runner_of_the_tests_of_the_crates_takes_the_cache_that_the_check_gives_it_else_that_of_the_tree()
  {
-  use std::process;
   let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
   let nextest: toml::Table =
     toml::from_str(&fs::read_to_string(root.join(".config/nextest.toml")).unwrap_or_default())
