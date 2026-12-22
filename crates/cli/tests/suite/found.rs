@@ -29,7 +29,7 @@ fn window(folder: &Path, name: &str) -> PathBuf {
 }
 
 /// A copy of furb in a folder of the yard, so the folder beside it is one that the test makes.
-fn copied(yard: &Yard) -> PathBuf {
+pub(crate) fn copied(yard: &Yard) -> PathBuf {
   let at = yard.join("furb/furb");
   let made =
     fs::create_dir_all(yard.join("furb")).and_then(|()| fs::copy(env!("CARGO_BIN_EXE_furb"), &at));

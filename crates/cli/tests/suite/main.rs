@@ -2,9 +2,11 @@
 //! crate once for them, and runs the tests of every part at the same time.
 
 use std::{
-  fs,
+  fs, io,
   path::{Path, PathBuf},
 };
+
+use furb_host::built;
 
 #[cfg(unix)]
 #[path = "../../../../tests/common/pipes.rs"]
@@ -23,18 +25,43 @@ mod host;
 mod kills;
 mod window;
 
-/// The program furb of this build of the suite, through a hard link of its own in the folder `bin`
-/// of the folder of a test. A build of the tree, as `cargo build` or the wheel that `uv sync`
-/// builds, puts another program at the path that cargo gives while the suite runs, and a daemon
-/// follows a new program at its path: it would hand its lives over in the middle of the test. A
-/// system that refuses the link, as across two disks, runs the program at its path.
-fn program(folder: &Path) -> PathBuf {
-  let built = Path::new(env!("CARGO_BIN_EXE_furb"));
-  let Some(name) = built.file_name() else { return built.to_owned() };
-  let linked = folder.join("bin").join(name);
-  let made = || fs::create_dir_all(folder.join("bin")).and_then(|()| fs::hard_link(built, &linked));
-  if linked.is_file() || made().is_ok() {
-    return linked;
+/// The program furb of this build of the suite, at one hard link beside it that each test starts
+/// and no test removes. A build of the tree, as `cargo build` or the wheel that `uv sync` builds,
+/// puts another program at the path that cargo gives while the suite runs, and a daemon follows a
+/// new program at its path: it would hand its lives over in the middle of the test.
+///
+/// The link stands outside the folder of each test, since macOS checks a program at its start, for
+/// about 1 s when the program is new, and reads it by any of its links. When a test that ends
+/// removes that link, the system ends the start of another test with SIGKILL, which says nothing.
+/// The next start also waits for a new check. A system that refuses the link, as a disk with no
+/// hard links, runs the program at its path.
+fn program() -> PathBuf {
+  let made = Path::new(env!("CARGO_BIN_EXE_furb"));
+  linked(made).unwrap_or_else(|_refused| made.to_owned())
+}
+
+/// The link of a program in a folder that the build of the program names. The test that makes it
+/// removes the links of the builds before, since each keeps a whole program on the disk.
+fn linked(made: &Path) -> io::Result<PathBuf> {
+  let (Some(build), Some(name)) = (built(made), made.file_name()) else {
+    return Err(io::ErrorKind::NotFound.into());
+  };
+  let tested = made.with_file_name("tested");
+  let folder = tested.join(build);
+  let link = folder.join(name);
+  if link.is_file() {
+    return Ok(link);
   }
-  built.to_owned()
+  fs::create_dir_all(&folder)?;
+  match fs::hard_link(made, &link) {
+    Err(no) if no.kind() == io::ErrorKind::AlreadyExists => return Ok(link),
+    done => done?,
+  }
+  for before in fs::read_dir(&tested)? {
+    let before = before?.path();
+    if before != folder {
+      drop(fs::remove_dir_all(before));
+    }
+  }
+  Ok(link)
 }

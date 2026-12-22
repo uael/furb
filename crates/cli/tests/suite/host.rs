@@ -17,6 +17,7 @@ use std::{
 };
 
 use furb_host::{
+  STARTING,
   protocol::{Answer, Frame, Hello, Kind, PROTOCOL, Request, Role, Verb},
   transport::{Dialer, Keys, LocalApi, Tls},
 };
@@ -24,12 +25,26 @@ use serde_json::json;
 use tokio::{
   io::{AsyncBufReadExt, AsyncRead, AsyncWrite, AsyncWriteExt, BufReader},
   net::{TcpListener, TcpStream},
-  process::Command,
+  process::{Child, Command},
   time::{sleep, timeout},
 };
 
 /// How long the test waits for the daemon before it fails.
 const PATIENCE: Duration = Duration::from_secs(30);
+
+/// `furb host` as a process, once it says that it listens. A failure names the status of a daemon
+/// that ended first, since a process that a signal ended says nothing on its pipes.
+pub(crate) async fn listening(daemon: &mut Child) {
+  let out = daemon.stdout.take().unwrap_or_else(|| panic!("no stdout"));
+  let mut lines = BufReader::new(out).lines();
+  let said = timeout(STARTING, lines.next_line()).await;
+  let said = said.unwrap_or_else(|_| panic!("furb host said nothing in {STARTING:?}"));
+  let Some(line) = said.unwrap_or_else(|no| panic!("the stdout of furb host: {no}")) else {
+    let status = daemon.wait().await.unwrap_or_else(|no| panic!("furb host has no end: {no}"));
+    panic!("furb host ended before it listened: {status}");
+  };
+  assert!(line.starts_with("furb host listens in "), "furb host said {line:?}");
+}
 
 /// A port of loopback that no listener holds now.
 async fn free() -> u16 {
@@ -84,15 +99,12 @@ async fn the_daemon_takes_each_change_of_host_json_and_keeps_its_list_when_the_f
   fs::create_dir_all(yard.join("config")).unwrap_or_else(|no| panic!("config: {no}"));
   let tcp = free().await;
   listed(&path, tcp, &["ann"]);
-  let mut daemon = Command::new(crate::program(&yard));
+  let mut daemon = Command::new(crate::program());
   daemon.arg("host").env("FURB_TAILSCALE_API", format!("{port}:{token}"));
   daemon.env("XDG_CACHE_HOME", &*yard).env("FURB_CONFIG_DIR", yard.join("config"));
   daemon.stdout(Stdio::piped()).stderr(Stdio::piped()).kill_on_drop(true);
   let mut daemon = daemon.spawn().unwrap_or_else(|no| panic!("furb host did not start: {no}"));
-  let mut said =
-    BufReader::new(daemon.stdout.take().unwrap_or_else(|| panic!("no stdout"))).lines();
-  let listens = timeout(PATIENCE, said.next_line()).await.ok().and_then(Result::ok).flatten();
-  assert!(listens.is_some_and(|line| line.starts_with("furb host listens in")));
+  listening(&mut daemon).await;
   assert_eq!(welcomed(tcp).await, None, "an operator that the list does not name is refused");
   listed(&path, tcp, &["ann", "cat"]);
   let waited = async {
@@ -168,14 +180,11 @@ async fn the_daemon_lets_in_by_tls_the_operator_that_a_certificate_names_while_h
   }
   let port = free().await;
   certified(&path, port, &["alice"]);
-  let mut daemon = Command::new(crate::program(&yard));
+  let mut daemon = Command::new(crate::program());
   daemon.arg("host").env("XDG_CACHE_HOME", &*yard).env("FURB_CONFIG_DIR", yard.join("config"));
   daemon.stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
   let mut daemon = daemon.spawn().unwrap_or_else(|no| panic!("furb host did not start: {no}"));
-  let mut said =
-    BufReader::new(daemon.stdout.take().unwrap_or_else(|| panic!("no stdout"))).lines();
-  let listens = timeout(PATIENCE, said.next_line()).await.ok().and_then(Result::ok).flatten();
-  assert!(listens.is_some_and(|line| line.starts_with("furb host listens in")));
+  listening(&mut daemon).await;
   let alice = timeout(PATIENCE, landed(port)).await.unwrap_or_else(|_| panic!("no door of TLS"));
   assert_eq!(alice, Some(("alice".to_owned(), Role::Write)));
   certified(&path, port, &["bob"]);

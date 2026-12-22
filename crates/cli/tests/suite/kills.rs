@@ -16,11 +16,11 @@
   reason = "the tests block on the runtime that tokio starts for them"
 )]
 
-use crate::yard;
+use crate::{host::listening, yard};
 
 use std::{
   fs, io,
-  os::unix::fs::PermissionsExt,
+  os::unix::fs::{MetadataExt, PermissionsExt},
   path::PathBuf,
   process::{self, Stdio},
   sync::atomic::{AtomicU32, Ordering},
@@ -37,7 +37,6 @@ use furb_host::{
 use futures::{SinkExt, StreamExt};
 use serde_json::Value;
 use tokio::{
-  io::{AsyncBufReadExt, BufReader},
   process::{Child, Command},
   sync::mpsc,
   time::{sleep, timeout},
@@ -122,7 +121,7 @@ impl Yard {
 
   /// The program furb with the env of the yard.
   pub(crate) fn furb(&self, words: &[&str]) -> Command {
-    let mut command = Command::new(crate::program(&self.root));
+    let mut command = Command::new(crate::program());
     command.args(words).current_dir(self.root.join("work")).kill_on_drop(true);
     command.env("FURB_CLAUDE_BIN", self.fake("claude")).env_remove("FURB_WINDOW");
     for name in ["FURB_LOCAL_URL", "FURB_LOCAL_KEY", "MAX_THINKING_TOKENS"] {
@@ -206,9 +205,7 @@ impl Daemon {
   pub(crate) async fn spawned(mut command: Command, listens: bool) -> Self {
     let mut child = command.spawn().unwrap();
     if listens {
-      let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
-      let line = timeout(PATIENCE, lines.next_line()).await.expect("the daemon listens");
-      assert!(line.unwrap().is_some_and(|line| line.starts_with("furb host listens")));
+      listening(&mut child).await;
     }
     Self { child }
   }
@@ -423,6 +420,25 @@ fn held(lifeline: &Lifeline, mark: &str) -> String {
   let command =
     format!("echo {mark} >> out.txt; exec 9>>{at}; echo up >&9; exec tail -f /dev/null");
   format!("await bash({command:?}, timeout=600)")
+}
+
+#[tokio::test]
+#[should_panic(expected = "furb host ended before it listened: signal: 9 (SIGKILL)")]
+async fn a_daemon_that_a_signal_ends_before_it_listens_fails_its_test_with_that_signal() {
+  let mut command = Command::new("sh");
+  command.args(["-c", "kill -KILL $$"]).stdout(Stdio::piped());
+  Daemon::spawned(command, true).await;
+}
+
+#[tokio::test]
+async fn a_test_that_ends_removes_no_link_of_the_program_that_each_test_starts() {
+  let links = || fs::metadata(env!("CARGO_BIN_EXE_furb")).unwrap().nlink();
+  let yard = Yard::new();
+  let said = yard.furb(&["--version"]).output().await.unwrap();
+  assert!(said.status.success(), "furb --version ended with {}", said.status);
+  let held = links();
+  drop(yard);
+  assert_eq!(links(), held, "the system can end the start of a test that waits for its check");
 }
 
 #[tokio::test]
