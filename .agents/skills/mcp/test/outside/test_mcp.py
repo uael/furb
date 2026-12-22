@@ -27,9 +27,9 @@ from furb import engine
 from furb.engine import Refused
 from furb_monty import _monty
 
-# Each test starts the process of the kit and its servers, which took up to 22 s on a loaded runner of Windows, and the
-# first one also waits while uv installs the SDK. The end of a test by its timeout ends its worker there.
-pytestmark = pytest.mark.timeout(60)
+# Each test starts the process of the kit and its servers, which took up to 42 s on a loaded machine, and the first
+# one also waits while uv installs the SDK. The end of a test by its timeout ends its worker there.
+pytestmark = pytest.mark.timeout(120)
 
 SERVER = r"""
 import base64, os, sys, time
@@ -481,7 +481,7 @@ def changes(root: str) -> list[object]:
 async def until(root: str, holds: Callable[[], Awaitable[bool]]) -> None:
   """The life driven until a test of it holds, within a bound that a loaded runner does not cross and that stays under
   the timeout of a test: a server over stdio took more than ten seconds to start on Windows."""
-  deadline = time.monotonic() + 25
+  deadline = time.monotonic() + 60
   while not await holds():
     assert time.monotonic() < deadline, "the life did not come to what the test waits for"
     await engine.rung("close(1)", on=root)

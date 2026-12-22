@@ -62,7 +62,7 @@ commit = "ece4e901e157f78e010e100774a984255d13bb4c"
 
 [mcp]
 source = "https://github.com/uael/furb-mcp"
-commit = "406360f604ce22c2e4a66db8d2ef6fe2bc4b8e55"
+commit = "c659598350626685799f3ebafeb5e07352dac271"
 
 [mcp.files]
 "furb.toml" = "d8115f3c306c08e2aa4753fbf0e009a9f5258ba4f4be7000659ded2bb1c5f1a8"
@@ -80,7 +80,7 @@ commit = "406360f604ce22c2e4a66db8d2ef6fe2bc4b8e55"
 "test/outside/corpus/playwright.json" = "0e38b80dd7489e6d7a5831e3659a4d0a1ddfac93f5e067ffb9c665bbb9281bf7"
 "test/outside/corpus/sequential-thinking.json" = "084bd023f731bef1e5df60f9198306fa068e86a68fb23050468a9adc716cfeb2"
 "test/outside/corpus/time.json" = "aac4c0c110369712d7ccd5ee27939c127a9921e249e768489ecca9866e45f67e"
-"test/outside/test_mcp.py" = "b4ae85b35d9c4fd77ff2423c2ad364a9e434dc56e8c5217efd0e1d81898ac902"
+"test/outside/test_mcp.py" = "ddff530e290446024aa3bd8d6b50102acceee8683287366a8f32876e3185228f"
 "test/outside/test_mcp_binding.py" = "9eeb64e18c86af34200c1c49f12061426dc94c7718bdd4c7fe7b453b1b829e72"
 "test/test_bind.py" = "78e312635a27f573e0ceb5c8304fb18622f65f08b3cb09b232c0a60be6e4c60b"
 "test/test_mcp.py" = "bb976581d9e57fb14d5b4514d4ac5abc31e204866d8acfbc2d994705b7ac9b5e"
@@ -136,12 +136,12 @@ commit = "b1e823f484f7be906f352c4e3734e8552cce104a"
 
 [web]
 source = "https://github.com/uael/furb-web"
-commit = "73c981a31c3da3533310e4942ce2046f181abfb4"
+commit = "5fd9c1646985068ad000738bf330cd89f173f4cb"
 
 [web.files]
 "furb.toml" = "0e8d72e408264d9ac884e4a0c31c087558b4e2628e0562df70c98eeebdc0bebb"
 "process.py" = "9dc77d029ea166f94e146a004447312c37b3ff1e7d59d968136062d937911b6b"
-"test/outside/test_web.py" = "112f7376e456aba7da27550e4eaa3614dcb5c7f11fedb87b94383986cb5135ae"
+"test/outside/test_web.py" = "194458b0711ef20031a39aabda5e1586dfb5cdbd734dc57c91b65049f928bba3"
 "test/test_text_act.py" = "049e71f82f02eead5c503445389dde488d074f3f399ca4cfb3f5fff1954c84ec"
 "test/test_web.py" = "4f1ef345ff187a9805ef248059fee02354a33e7a8b2be79347c2ac751b7695a6"
 "test/test_web_fetch.py" = "89da3e643efefedf3e57a8cde7d2ee0cc46411c2fb416fc892ea2107769a5ff4"

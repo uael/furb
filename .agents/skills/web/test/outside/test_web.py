@@ -18,6 +18,10 @@ from furb import engine
 from furb.engine import Refused, Text
 from furb_monty import _monty
 
+# Each test starts the process of the kit by uv, which takes longer on a loaded machine than the bound of the suite. The
+# end of a test by its timeout ends its worker there, with the coverage that the worker holds.
+pytestmark = pytest.mark.timeout(120)
+
 PROCESS = Path(__file__).resolve().parents[2] / "process.py"
 """PROCESS is the World part of the kit, whose folder holds this suite."""
 OFF = ("catchup", "memory", "skills", "compaction", "naming", "mcp")
