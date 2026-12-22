@@ -273,7 +273,7 @@ query and view. This section holds only the names that stand outside the contrac
   statement at the top of the new chain cannot read a name that the old word bound after the jump.
 - A long thinking may take hours: the window shows its progress.
 - Send a control of the outside to its target. Do not tell a chain its own results again.
-- Close a prompt only when all its work and its questions are settled.
+- Close a prompt only when its work on its own chain and its questions are settled: work on another chain goes on.
 - Choose the form of a follow-up, a question or a note, so that it is easy to change, and measure it again later. Each
   form gets an answer.
 - A model edits a rung while it works, a refused one too, and does not write a def again: an edit is a version that
