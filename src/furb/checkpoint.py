@@ -143,8 +143,8 @@ def bind(module, about, values, definitions, names, extended=None):
 
 
 def gathered(names, define, floor):
-  get, peek, over, scope, question, prompted, lineage, paused, root = (
-    names[x] for x in ("get", "peek", "over", "scope", "question", "prompted", "lineage", "paused", "ROOT")
+  get, peek, over, scope, question, prompted, lineage, paused, root, operated = (
+    names[x] for x in ("get", "peek", "over", "scope", "question", "prompted", "lineage", "paused", "ROOT", "operated")
   )
   transcript, module, program, standing, listening, refused = (
     names[x] for x in ("transcript", "module", "program", "standing", "listening", "Refused")
@@ -200,7 +200,12 @@ def gathered(names, define, floor):
   gone = {
     x[4]
     for x in asked
-    if x[0] == "wants" and x[2] in cut and prompted(x[4]) and scope(x[4]) == scope(x[2]) and not over(x[1])
+    if x[0] == "wants"
+    and x[2] in cut
+    and prompted(x[4])
+    and scope(x[4]) == scope(x[2])
+    and not operated(get(x[4])[6] or module(x[4]).get("actor", ""))
+    and not over(x[1])
   }
   named = {x[1] for x in asked if x[0] in ("prompt", "bash")}
 

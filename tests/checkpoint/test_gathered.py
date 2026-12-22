@@ -410,16 +410,17 @@ async def test_an_engine_before_the_module_of_the_skills_held_in_the_module_of_t
   assert (engine.module(again)["got"], engine.module(again)["same"]) == ([1], True)
 
 
-async def test_an_open_prompt_that_a_word_awaited_when_the_checkpoint_cut_that_word_stays_in_acts_when_it_stands_on_another_chain_and_is_lost_when_it_stands_on_the_chain_of_the_word() -> (
+async def test_an_open_prompt_that_a_word_awaited_when_the_checkpoint_cut_that_word_stays_in_acts_when_it_stands_on_another_chain_or_asks_the_operator_and_is_lost_when_it_stands_on_the_chain_of_the_word_and_asks_a_model() -> (
   None
 ):
-  """An open prompt that a word awaited when the checkpoint cut that word stays in acts when it stands on another chain, as work that the word gave away, and is lost when it stands on the chain of the word, whose control flow it served."""
+  """An open prompt that a word awaited when the checkpoint cut that word stays in acts when it stands on another chain, as work that the word gave away, or when it asks the operator, whose answer the chain reads when it comes, and is lost when it stands on the chain of the word and asks a model, whose control flow it served."""
   _, _, root = born()
-  engine.rung("await prompt(str, 'There?', to=OPERATOR, on=chain('away'))", on=root)
+  engine.rung("await prompt(str, 'There?', on=chain('away'))", on=root)
   engine.rung("await prompt(str, 'Here?', to=OPERATOR)", on=root)
+  engine.rung("await prompt(str, 'Self?')", on=root)
   await settle()
   data = checkpoint.gathered(vars(engine), definitions, {})
-  assert [a["message"] for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == ["There?"]
+  assert [a["message"] for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == ["There?", "Here?"]
 
 
 async def test_an_open_prompt_rests_when_it_ran_a_step_no_pause_holds_it_and_no_rung_that_it_made_is_open_at_the_tip() -> (
