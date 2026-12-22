@@ -26,7 +26,7 @@ use std::{
   process,
   sync::{
     Arc, Mutex,
-    atomic::{AtomicU32, AtomicUsize, Ordering},
+    atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering},
     mpsc::{Receiver, Sender, channel},
   },
   thread,
@@ -4179,6 +4179,9 @@ async fn the_changes_of_a_folder_deep_in_a_checkout_name_the_files_of_that_folde
   let done = process::Command::new("git").arg("-C").arg(&top).args(["init", "-q"]).output();
   assert!(done.unwrap().status.success());
   fs::write(top.join("life/notes.txt"), "one\ntwo\n").unwrap();
+  // The records of the sessions of a project deep in a checkout are no change of it either.
+  fs::create_dir_all(top.join("life/.furb/sessions")).unwrap();
+  fs::write(top.join("life/.furb/sessions/a.jsonl"), "[]\n").unwrap();
   fs::write(top.join("target/build.o"), "a build of another project\n").unwrap();
   let cwd = top.join("life").display().to_string();
   let asked = window.ask(Verb::Changes { cwd, path: None }).await;
@@ -4186,6 +4189,99 @@ async fn the_changes_of_a_folder_deep_in_a_checkout_name_the_files_of_that_folde
   let notes =
     Changed { path: "life/notes.txt".to_owned(), added: 2, removed: 0, state: Change::Untracked };
   assert_eq!(files, [notes]);
+}
+
+/// A daemon that gives the changes of a folder of large files holds none of them: it counts the
+/// lines of a file through a small buffer, and reads no file that no frame holds. A thread of its
+/// own watches the heap, since a daemon that reads a file at once holds the thread of the test.
+#[tokio::test]
+#[ignore = "a child of the suite runs it alone"]
+async fn changes_alone() {
+  const LOG: u64 = 128 << 20;
+  const TEXT: usize = 15 << 20;
+  const MOST: usize = 4 << 20;
+  if !apart::alone("daemon::changes_alone") {
+    return;
+  }
+  let at = place();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let mut window = Window::dialed(&local).await;
+  let folder = at.join("project");
+  fs::create_dir_all(&folder).unwrap();
+  let done = process::Command::new("git").arg("-C").arg(&folder).args(["init", "-q"]).output();
+  assert!(done.unwrap().status.success());
+  for name in ["a.log", "b.log"] {
+    File::create(folder.join(name)).unwrap().set_len(LOG).unwrap();
+  }
+  fs::write(folder.join("c.log"), "x\n".repeat(TEXT / 2)).unwrap();
+  fs::write(folder.join("notes.txt"), "one\ntwo").unwrap();
+  let before = furb_heap::live();
+  let asking = Arc::new(AtomicBool::new(true));
+  let asks = Arc::clone(&asking);
+  let watch = thread::spawn(move || {
+    let mut most = 0;
+    while asks.load(Ordering::Relaxed) {
+      most = most.max(furb_heap::live());
+      thread::yield_now();
+    }
+    most
+  });
+  let asked = window.ask(Verb::Changes { cwd: folder.display().to_string(), path: None }).await;
+  asking.store(false, Ordering::Relaxed);
+  let taken = watch.join().unwrap().saturating_sub(before);
+  println!("the daemon took {} KiB to read the changes", taken >> 10);
+  assert!(taken < MOST, "the daemon took {taken} bytes, past {MOST}: it holds a file whole");
+  let Ok(Answer::Changes(changes)) = asked else { panic!("{asked:?}") };
+  let added: Vec<(&str, u32)> =
+    changes.files.iter().map(|one| (one.path.as_str(), one.added)).collect();
+  assert_eq!(added, [("a.log", 0), ("b.log", 0), ("c.log", 7_864_320), ("notes.txt", 2)]);
+}
+
+#[tokio::test]
+async fn the_asks_of_the_changes_of_one_folder_read_it_once_at_a_time() {
+  let at = place();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let folder = at.join("project");
+  fs::create_dir_all(&folder).unwrap();
+  let git = |args: &[&str]| {
+    let done = process::Command::new("git").arg("-C").arg(&folder).args(args).output();
+    assert!(done.unwrap().status.success(), "git {args:?}");
+  };
+  git(&["init", "-q"]);
+  // git runs this command at each status, so the file says when each read begins and ends.
+  let tells = "echo begin >>.git/reads; sleep 0.3; echo end >>.git/reads; :";
+  git(&["config", "core.fsmonitor", tells]);
+  let ask = async || {
+    let mut window = Window::dialed(&local).await;
+    window.ask(Verb::Changes { cwd: folder.display().to_string(), path: None }).await
+  };
+  for asked in future::join_all([ask(), ask(), ask()]).await {
+    assert!(matches!(asked, Ok(Answer::Changes(_))), "{asked:?}");
+  }
+  let reads = fs::read_to_string(folder.join(".git/reads")).unwrap();
+  let times = reads.lines().count() / 2;
+  // An ask that comes during a read can need what that read missed, so a second read answers it.
+  assert!(times > 1, "{reads}");
+  assert_eq!(reads, "begin\nend\n".repeat(times));
+}
+
+#[tokio::test]
+async fn a_file_that_no_frame_holds_counts_no_line_and_shows_as_a_binary_one() {
+  use furb_host::protocol::{BOUND, Change, Changed, Changes};
+  let at = place();
+  let (local, _daemon) = started(&at, GRACE).await;
+  let mut window = Window::dialed(&local).await;
+  let folder = at.join("project");
+  fs::create_dir_all(&folder).unwrap();
+  let done = process::Command::new("git").arg("-C").arg(&folder).args(["init", "-q"]).output();
+  assert!(done.unwrap().status.success());
+  fs::write(folder.join("run.log"), "x\n".repeat(BOUND / 2 + 1)).unwrap();
+  let cwd = folder.display().to_string();
+  let asked = window.ask(Verb::Changes { cwd, path: Some("run.log".to_owned()) }).await;
+  let Ok(Answer::Changes(Changes { files, diff, .. })) = asked else { panic!("{asked:?}") };
+  let log = Changed { path: "run.log".to_owned(), added: 0, removed: 0, state: Change::Untracked };
+  assert_eq!(files, [log]);
+  assert!(diff.is_some_and(|one| one.contains("Binary files /dev/null and ")));
 }
 
 #[tokio::test]

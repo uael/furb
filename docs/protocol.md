@@ -293,11 +293,13 @@ daemon answers requests in any order.
   path from `cwd`, with `/` between its parts, dot files too, less what an ignore file of git leaves out, the
   folder `.git` and the records of the sessions of furb in `.furb/sessions`, in the order of a walk by name, at most 20000 of them, and `more` when the folder holds more. It needs no life, and its walk holds back no other verb.
 - `changes` gives the changes of the checkout of git that holds the folder `cwd` against its last commit: its `branch`,
-  none when its head names no branch, each file that differs, by its `path` from the top of the checkout, with the
-  lines that it has `added` and `removed` and its `state` (`added`, `modified`, `deleted`, `renamed`, or `untracked`
-  for a file that git does not track yet), and, when the peer names a `path`, the `diff` of that file as git writes a
-  unified diff, an untracked file added whole. A folder in no checkout has no branch and no change. It needs no life
-  and runs git on the machine.
+  none when its head names no branch, each file that differs, by its `path` from the top of the checkout, with the lines
+  that it has `added` and `removed` and its `state` (`added`, `modified`, `deleted`, `renamed`, or `untracked` for a
+  file that git does not track yet), and, when the peer names a `path`, the `diff` of that file as git writes a unified
+  diff, an untracked file added whole. A file of more than 16 MiB, which no frame holds, counts no line and shows as a
+  binary file, so the daemon holds no large file, as a log, to answer. The daemon reads a folder once at a time: the
+  asks that come during a read of their folder wait for the next read, which answers all those of one `path`. A folder
+  in no checkout has no branch and no change. It needs no life and runs git on the machine.
 - The role to write holds each right of the role to read. A verb needs the role to write unless this table says read,
   and the daemon refuses it to a reader with the refusal `role`, which names both roles.
 - An answer is a frame `reply` with the `id`, an `answer` that names its kind, and its `data`: `done`, `welcome`,

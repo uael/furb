@@ -7,25 +7,93 @@
 //! there at the same moment never meets the lock of the index.
 
 use std::{
-  fs,
+  collections::HashMap,
+  fs::{self, File},
+  io::{BufRead, BufReader, Read},
   path::{Path, PathBuf},
   process::Stdio,
-  time::Duration,
+  time::{Duration, Instant},
 };
 
 use serde::Deserialize;
-use tokio::{join, process::Command, time::timeout};
+use tokio::{
+  join,
+  process::Command,
+  select,
+  sync::{mpsc, oneshot},
+  task::{Id, JoinSet, spawn_blocking},
+  time::timeout,
+};
 
-use crate::protocol::{Change, Changed, Changes, Lines, Pull};
+use crate::{
+  error::ProtocolError,
+  protocol::{self, Answer, Change, Changed, Changes, Lines, Pull},
+};
 
-/// How long git may take to answer, past which the daemon says that it did not.
+/// How long git may take to answer, past which the daemon says that it did not, and how long the
+/// daemon reads the files that git does not track.
 const BOUND: Duration = Duration::from_secs(10);
+
+/// The most bytes of a file whose lines a window counts and whose diff it shows, as one frame holds
+/// them. A larger file, as a log or a copy of a record, counts and shows as a binary one, for git
+/// as for the daemon, so no ask of a window reads such a file.
+const TEXT: u64 = protocol::BOUND as u64;
+
+/// An ask of the changes of the checkout that holds a folder, with the diff of a file when the peer
+/// named one, and the reply to that peer.
+pub(crate) struct Ask {
+  pub(crate) folder: PathBuf,
+  pub(crate) path: Option<String>,
+  pub(crate) reply: oneshot::Sender<Result<Answer, ProtocolError>>,
+}
+
+/// The task that answers each ask of the changes of a folder, until the daemon ends. It reads each
+/// folder once at a time. An ask that comes during a read of its folder waits for the end of that
+/// read, which can miss the change that the peer asks for, and the next read then answers each ask
+/// that waits for the same folder and file.
+pub(crate) async fn answered(mut asks: mpsc::UnboundedReceiver<Ask>) {
+  let (mut waiting, mut reads) = (Vec::<Ask>::new(), JoinSet::new());
+  let mut reading: HashMap<Id, PathBuf> = HashMap::new();
+  loop {
+    select! {
+      ask = asks.recv() => match ask {
+        Some(ask) => waiting.push(ask),
+        None => return,
+      },
+      Some(ended) = reads.join_next_with_id() => {
+        let id = ended.map_or_else(|no| no.id(), |(id, ())| id);
+        reading.remove(&id);
+      }
+    }
+    while let Some(next) =
+      waiting.iter().find(|one| !reading.values().any(|busy| *busy == one.folder))
+    {
+      let (folder, path) = (next.folder.clone(), next.path.clone());
+      let same = |one: &Ask| one.folder == folder && one.path == path;
+      let (now, later): (Vec<Ask>, Vec<Ask>) = waiting.into_iter().partition(same);
+      waiting = later;
+      let read = reads.spawn(answer(folder.clone(), path, now));
+      reading.insert(read.id(), folder);
+    }
+  }
+}
+
+/// One read of the changes of a folder, told to each peer that asked them, with why git did not
+/// give them.
+async fn answer(folder: PathBuf, path: Option<String>, asks: Vec<Ask>) {
+  let read = changes(&folder, path.as_deref()).await;
+  for ask in asks {
+    let told = read.clone().map(Answer::Changes);
+    // A peer that is gone takes no answer.
+    ask.reply.send(told.map_err(|why| ProtocolError::Refused { why })).ok();
+  }
+}
 
 /// The changes of the checkout that holds a folder, in that folder alone, with the diff of the file
 /// at a path from its top when one is named: none in a folder that no checkout holds. A folder deep
 /// in a large checkout names none of the files of the rest of it, as a project in a folder that a
 /// checkout of many other projects holds.
-pub(crate) async fn changes(folder: &Path, path: Option<&str>) -> Result<Changes, String> {
+async fn changes(folder: &Path, path: Option<&str>) -> Result<Changes, String> {
   let status = ["status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all", "--", "."];
   let Some(status) = git(folder, &status).await? else {
     return Ok(Changes::default());
@@ -42,9 +110,7 @@ pub(crate) async fn changes(folder: &Path, path: Option<&str>) -> Result<Changes
       (one.added, one.removed) = (added, removed);
     }
   }
-  for one in files.iter_mut().filter(|one| one.state == Change::Untracked) {
-    one.added = lines(&top.join(&one.path));
-  }
+  let files = added(top, files).await?;
   let (diff, base, pull) = if let Some(path) = path {
     (Some(diff(folder, path).await?), None, None)
   } else {
@@ -153,7 +219,8 @@ async fn ran(
   fine: fn(i32) -> bool,
 ) -> Result<Option<String>, String> {
   let mut command = Command::new("git");
-  command.arg("--no-optional-locks").arg("-C").arg(folder).args(args);
+  command.arg("--no-optional-locks").arg("-c").arg(format!("core.bigFileThreshold={TEXT}"));
+  command.arg("-C").arg(folder).args(args);
   command.stdin(Stdio::null()).kill_on_drop(true);
   let run = command.output();
   let out = match timeout(BOUND, run).await {
@@ -178,8 +245,9 @@ fn statused(status: &str) -> (Option<String>, Vec<Changed>) {
       continue;
     }
     let (Some(code), Some(path)) = (part.get(..2), part.get(3..)) else { continue };
-    // The records of the sessions of furb are no change of the project.
-    if path.starts_with(".furb/sessions/") {
+    // The records of the sessions of furb are no change of the project, nor of one deeper in the
+    // checkout.
+    if path.starts_with(".furb/sessions/") || path.contains("/.furb/sessions/") {
       continue;
     }
     let state = match code {
@@ -232,9 +300,35 @@ fn counted(counts: &str) -> Vec<(String, u32, u32)> {
   all
 }
 
-/// The lines of a file that git does not track yet, all of them added: none for a file that is
-/// not text or that cannot be read.
-fn lines(file: &Path) -> u32 {
-  let text = fs::read_to_string(file).unwrap_or_default();
-  u32::try_from(text.lines().count()).unwrap_or(u32::MAX)
+/// The files with the lines of each one that git does not track yet, all of them added, read one
+/// at a time on a thread that may block. A file that the read does not reach in [`BOUND`] counts
+/// none, as one that cannot be read, so a slow disk or a folder of many files holds back neither
+/// the names of the files nor the thread.
+async fn added(top: PathBuf, mut files: Vec<Changed>) -> Result<Vec<Changed>, String> {
+  let read = move || {
+    let began = Instant::now();
+    let untracked = files.iter_mut().filter(|one| one.state == Change::Untracked);
+    for one in untracked.take_while(|_| began.elapsed() < BOUND) {
+      one.added = lines(&top.join(&one.path)).unwrap_or_default();
+    }
+    files
+  };
+  spawn_blocking(read).await.map_err(|no| format!("the files were not read: {no}"))
+}
+
+/// The lines of a file, counted through the one small buffer of its reader, however large the file
+/// and each of its lines are: none for a file past [`TEXT`], for a binary one, which git knows by a
+/// zero byte near its start, and for one that cannot be read.
+fn lines(file: &Path) -> Option<u32> {
+  fs::metadata(file).ok().filter(|one| one.is_file() && one.len() <= TEXT)?;
+  // A file that grows under the read, as a log, gives no more than the bound.
+  let mut text = BufReader::new(File::open(file).ok()?.take(TEXT));
+  if text.fill_buf().ok()?.contains(&0) {
+    return None;
+  }
+  let mut count = 0;
+  while text.skip_until(b'\n').ok()? > 0 {
+    count += 1;
+  }
+  Some(count)
 }

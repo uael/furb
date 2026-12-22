@@ -47,6 +47,7 @@ fn each_runs_alone() {
     &[
       "memory::heap_alone",
       "memory::window_alone",
+      "daemon::changes_alone",
       #[cfg(unix)]
       "unkept::end_alone",
       #[cfg(unix)]

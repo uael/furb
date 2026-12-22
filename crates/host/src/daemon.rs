@@ -646,10 +646,13 @@ impl Daemon {
     let (index, records) = mpsc::unbounded_channel();
     let log = settings.opening.log.clone();
     tokio::spawn(indexed(records, asks.downgrade(), log));
+    let (checkouts, asked) = mpsc::unbounded_channel();
+    tokio::spawn(git::answered(asked));
     let mut lives = Lives {
       told: Told::default(),
       indexing: HashSet::new(),
       index,
+      checkouts,
       faults: HashMap::new(),
       changes,
       members: Members::default(),
@@ -935,6 +938,8 @@ struct Lives {
   /// record goes there twice: a record whose index cannot be made is not asked again.
   indexing: HashSet<String>,
   index: mpsc::UnboundedSender<String>,
+  /// The asks of the task that reads the changes of each checkout, one read of a folder at a time.
+  checkouts: mpsc::UnboundedSender<git::Ask>,
   /// The fault that ended the last life of each record, until its next open: a peer that heard
   /// the answer to its open cannot know when the open failed, so each verb that it says after
   /// hears why, as a verb that waited for the open does.
@@ -999,13 +1004,6 @@ fn account(one: claude::Standing) -> Account {
 /// The hundredths of a share, rounded to the nearest, 100 at most.
 fn hundredths(share: f64) -> u32 {
   (0..=100).rev().find(|one| f64::from(*one) <= share.mul_add(100.0, 0.5)).unwrap_or_default()
-}
-
-/// The changes of the checkout that holds a folder, with the diff of a file when the peer named
-/// one, told to the peer that asked, with why git did not give them.
-async fn git_changes(folder: PathBuf, path: Option<String>, reply: Replied) {
-  let changes = git::changes(&folder, path.as_deref()).await;
-  reply.send(changes.map(Answer::Changes).map_err(|why| ProtocolError::Refused { why })).ok();
 }
 
 /// How many files of a folder the daemon gives at most, so the walk of a folder as large as a disk
@@ -1366,7 +1364,8 @@ impl Lives {
         return;
       }
       Verb::Changes { cwd, path } => {
-        tokio::spawn(git_changes(changes::homed(&cwd), path, reply));
+        // The task ends with the daemon, and then no peer waits for an answer.
+        self.checkouts.send(git::Ask { folder: changes::homed(&cwd), path, reply }).ok();
         return;
       }
       Verb::Cards => Ok(Answer::Cards(self.cards(outbox))),
