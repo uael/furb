@@ -7,9 +7,12 @@ import subprocess
 from collections import Counter
 from pathlib import Path
 
+import pytest
 from crates.xtask.python.tokens import BUDGET, DOCTRINE, KITS, QUOTE, doctrine_tokens, engine_tokens, kits_told, tokens
 
-from furb import engine
+from conftest import born, definitions, life, sown
+from furb import checkpoint, engine
+from furb.engine import Refused
 from furb_monty import _monty
 from furb_monty._monty import SYSTEM
 
@@ -186,6 +189,21 @@ def test_the_doctrine_lets_a_word_await_an_act_that_an_earlier_word_made() -> No
   text = normal((TESTS.parent / "DOCTRINE.md").read_text(encoding="utf-8")).lower()
   assert "never await it" not in text
   assert not re.search(r"\b(never|do not|don't|not) await\b[^.]*\b(earlier|still awaits|it)\b", text)
+
+
+async def test_the_doctrine_asks_the_chain_that_made_a_task_and_is_refused_when_no_chain_made_it() -> None:
+  """A crossing makes each task again as the operator, whose scope is empty, and an act on an empty chain goes to the chain of its word: the call of the doctrine is refused there, and never asks the chain of the task its own question. A question that is open at a crossing stands after it."""
+  (call,) = re.findall(r"prompt\(str, question, on=.+?\)(?= asks )", QUOTE)
+  word = call.replace("question", "'which?'").replace("promptM", "'prompt1'")
+  _, _, root = born()
+  await engine.rung("prompt(str, 'do', on=chain('work'))", on=root)
+  work = engine.scope("prompt1")
+  await engine.rung(word, on=work)
+  assert engine.get("prompt2")[3:6] == (root, "str", "which?")
+  life(sown(), checkpoint.seed(vars(engine), checkpoint.gathered(vars(engine), definitions, {})))
+  assert engine.scope("prompt2") == root and not engine.over("prompt2")
+  with pytest.raises(Refused, match=r"^no chain for prompt$"):
+    await engine.rung(word, on=work)
 
 
 def test_the_engine_the_model_reads_is_the_engine_that_runs() -> None:
