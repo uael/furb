@@ -1,9 +1,14 @@
 //! The task `promise`, on a workspace in a yard whose page names proofs of python and of rust.
-#![expect(clippy::panic, reason = "a panic is how a test fails")]
+#![expect(clippy::expect_used, clippy::panic, reason = "a panic is how a test fails")]
 
-use std::{env, fs, path::Path, process};
+use std::{
+  env, fs,
+  io::{BufRead, BufReader},
+  path::Path,
+  process::{self, Stdio},
+};
 
-use crate::{ended, xtask, yard::Yard};
+use crate::{xtask, yard::Yard};
 
 /// The page of the promise: each proof under its heading, and one after what no machine proves
 /// yet, which stands in no file.
@@ -42,15 +47,25 @@ fn workspace(yard: &Path, failing: &[&str]) {
   }
 }
 
-/// The code of the task and each line by which it says how its proofs ended.
+/// The code of the task and each line by which it says how its proofs ended. Each line that the
+/// task says goes to the output of the test as it comes, so a test that the runner ends at its
+/// bound names the command that hung.
 fn promised(yard: &Path) -> (Option<i32>, Vec<String>) {
   // The proofs of python run in the environment of the repository, which holds pytest.
   let venv = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.venv");
   let mut command = xtask(yard, ["promise", "promise.md"]);
   command.env("VIRTUAL_ENV", venv).env_remove("CARGO_TARGET_DIR");
-  let (code, out, _) = ended(&mut command);
-  let said = out.lines().filter(|line| line.ends_with("did not pass") || line.ends_with("passed"));
-  (code, said.map(str::to_owned).collect())
+  let mut task = command.stdout(Stdio::piped()).spawn().expect("the task starts");
+  let out = BufReader::new(task.stdout.take().expect("the output of the task is piped"));
+  let mut said = Vec::new();
+  for line in out.lines() {
+    let line = line.expect("the task writes text");
+    println!("{line}");
+    if line.ends_with("did not pass") || line.ends_with("passed") {
+      said.push(line);
+    }
+  }
+  (task.wait().expect("the task ends").code(), said)
 }
 
 #[test]
