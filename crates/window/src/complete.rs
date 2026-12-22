@@ -9,14 +9,14 @@ use std::borrow::Cow;
 use crate::cells::Cells;
 use opentui::style::Style;
 
-use furb_client::{Aim, Asked, Completes, Kind, Offer};
+use furb_client::{ASIDE, Aim, Asked, CD, Completes, Kind, Offer, RENAME};
 
 use crate::{
   input::named,
   keys::{self, Does},
   line::{BARRED, Line, barred, capital, run, spread},
   model::Model,
-  pick::lit,
+  pick::{Pick, lit},
   tokens::Role,
 };
 
@@ -40,6 +40,24 @@ impl Model {
   /// What the command of a name does.
   pub(crate) fn command(name: &str) -> Option<Does> {
     keys::commands().find(|one| one.command == Some(name)).map(|one| one.does)
+  }
+
+  /// The command of the window that a message names by a slash, with the text after its name, which
+  /// only a list part takes, or why it cannot run. None for a word of Python, for the text of an
+  /// input of a view, and for a command that the client sends as a word, as `/cd`.
+  pub(crate) fn slashed(&self, text: &str) -> Option<Result<(Does, String), String>> {
+    let text = text.trim();
+    let (word, rest) = text.split_once(char::is_whitespace).unwrap_or((text, ""));
+    let sends = [ASIDE.trim_end(), CD, RENAME].contains(&word);
+    if self.client.draft.python || self.client.filled.is_some() || sends {
+      return None;
+    }
+    let does = Self::command(word.strip_prefix('/')?)?;
+    Some(if rest.is_empty() || Pick::of(does).is_some() {
+      Ok((does, rest.trim().to_owned()))
+    } else {
+      Err(format!("Nothing went: {word} takes no text after it."))
+    })
   }
 
   /// The rows of the panel of the completion: a blank row and its head, then each row that it

@@ -1012,6 +1012,32 @@ fn a_slash_offers_the_commands_and_runs_the_one_that_he_takes() {
   assert!(!shown.contains("/mod"), "the command leaves the input:\n{shown}");
 }
 
+/// A command written whole runs, and no part of it goes to a model: a name that one row alone has
+/// is taken, a text that several rows match narrows their list, and a command that takes no text
+/// says so and leaves the input as he wrote it.
+#[test]
+fn a_command_written_with_a_name_takes_the_row_of_that_name_and_sends_nothing() {
+  let (app, _daemon, _) = started();
+  shows(&app, "with opus at high effort");
+  app.type_text("/effort medium");
+  app.press("enter");
+  let frame = shows(&app, "opus  medium");
+  assert!(!frame.contains("/effort"), "the command stays in the input:\n{frame}");
+  app.type_text("/model sonnet");
+  app.press("enter");
+  // The model that he takes keeps the effort that he took before it.
+  shows(&app, "sonnet  medium");
+  app.type_text("/effort m");
+  app.press("enter");
+  let frame = shows(&app, "max");
+  assert!(!frame.contains("xhigh"), "{frame}");
+  app.press("escape");
+  app.type_text("/copy the answer");
+  app.press("enter");
+  let frame = shows(&app, "Nothing went: /copy takes no text after it.");
+  assert!(frame.contains("/copy the answer"), "the text left the input:\n{frame}");
+}
+
 #[test]
 fn go_to_opens_on_the_command_key_too_and_runs_a_command_as_its_slash_does() {
   let (app, _daemon, _) = started();

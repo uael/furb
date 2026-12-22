@@ -930,6 +930,25 @@ impl Model {
     self.chose(isize::from(self.finds_offer()));
   }
 
+  /// The open list part on the rows that a text names. A thread, a target or a model that alone
+  /// has that name, or that alone matches it, is taken at once.
+  pub(crate) fn narrowed(&mut self, text: &str) {
+    self.filtered(|filter| text.clone_into(filter));
+    let entries = self.entries();
+    let named = |one: &Entry| one.left.trim().eq_ignore_ascii_case(text);
+    let mut named = entries.iter().enumerate().filter(|(_, one)| named(one));
+    let at = match (named.next(), named.next()) {
+      (Some((at, _)), None) => at,
+      (None, _) if entries.len() == 1 => 0,
+      _ => return,
+    };
+    let takes =
+      |one: &Entry| matches!(one.choice, Choice::Actor(_) | Choice::Thread(_) | Choice::Session(_));
+    if entries.get(at).is_some_and(takes) {
+      self.took(at);
+    }
+  }
+
   /// The row at a place taken, and the part closed, or kept with a filter for a project. A key
   /// that a row names is done by the hand, which this gives.
   pub(crate) fn took(&mut self, at: usize) -> Option<Does> {

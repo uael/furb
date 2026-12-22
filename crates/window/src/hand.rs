@@ -2042,6 +2042,9 @@ impl Window {
       self.tell(app, |model| model.client.edited(broken, caret));
       return;
     }
+    if self.slashed(app, &text) {
+      return;
+    }
     if !text.trim().is_empty() {
       self.seen();
     }
@@ -2063,10 +2066,30 @@ impl Window {
     kept::keep(&reload::seen_of(&self.kept), &seen).ok();
   }
 
+  /// A message that names a command of the window by a slash, as `/effort xhigh`: the command runs
+  /// with the text after its name, and nothing goes to a model. A command that takes no text says
+  /// so and leaves the input. Whether the message was one.
+  fn slashed(&mut self, app: &App, text: &str) -> bool {
+    match self.screen.model.slashed(text) {
+      None => return false,
+      Some(Err(why)) => self.tell(app, |model| model.fault = Some(why)),
+      Some(Ok((does, rest))) => {
+        self.area.set_text("");
+        self.tell(app, |model| model.client.draft.text.clear());
+        self.act(app, does);
+        if !rest.is_empty() {
+          self.tell(app, |model| model.narrowed(&rest));
+        }
+      }
+    }
+    true
+  }
+
   /// The text of the input queued on the open thread, which its life sends once the thread rests.
   fn queued(&mut self, app: &App) {
     let text = self.area.text();
-    if text.trim().is_empty() || !self.tell(app, |model| model.queue(&text)) {
+    let empty = text.trim().is_empty();
+    if empty || self.slashed(app, &text) || !self.tell(app, |model| model.queue(&text)) {
       return;
     }
     self.area.set_text("");
