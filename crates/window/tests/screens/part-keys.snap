@@ -3,14 +3,14 @@ source: crates/window/tests/suite/screens.rs
 ---
   furb
 
-
-
-               Each key
-               ▌Search a key                                                 1 / 43
-
-               Go                                                                    ┃
-               ▌⌃P          go to anything, or run a command                         ┃
-                ⌃X ? or F1  each key                                                 ┃
+     ▄▄██████▄▄
+   ▄██▀   ▄▄▄
+  ▄█▀    ██    Each key
+  ██   ▀██▀▀▀  ▌Search a key                                                 1 / 43
+  ██    ██
+  ▀█▄  ██      Go                                                                    ┃
+   ▀█▄▄█▀      ▌⌃P          go to anything, or run a command                         ┃
+     ▀▀▀  ███   ⌃X ? or F1  each key                                                 ┃
                 F5          reload on the newest build                               ┃
                 ⌥A or ⌃X A  the next thread that needs you                           ┃
                 ⌥↓ or ⌃X J  the next card

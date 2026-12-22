@@ -30,7 +30,17 @@ impl Model {
     let kits = self.kit_rows();
     let room = usize::from(self.size.1).saturating_sub(self.input_rows() + kits.len() + 1);
     let pad = room.saturating_sub(rows.len());
-    rows.splice(2..2, iter::repeat_n(Row::default(), pad));
+    // The mark stands under the name where the rows hold it with a free row below it, so it never
+    // moves when what the home says grows.
+    let (mark, title) = (mark(), self.tokens.style(Role::Title));
+    let fits = pad > mark.len() && mark.iter().all(|one| one.chars().count() + 4 <= self.wide());
+    let mark: Vec<Row> = mark
+      .into_iter()
+      .filter(|_| fits)
+      .map(|one| Row::of(vec![run("  ", Style::new()), run(one, title)]))
+      .collect();
+    let pad = pad - mark.len();
+    rows.splice(2..2, mark.into_iter().chain(iter::repeat_n(Row::default(), pad)));
     rows.extend(kits);
     rows
   }
@@ -239,6 +249,29 @@ impl Model {
     }
     rows
   }
+}
+
+/// The mark of furb as a grid of 16 by 16 pixels, `X` for ink, which `docs/logo` holds as images.
+const MARK: &str = include_str!("mark.txt");
+
+/// The rows of the mark in the cells of a terminal: a cell holds two pixels of a column, the
+/// upper as `▀` and the lower as `▄`, so each pixel stays square in a cell twice as tall as wide.
+fn mark() -> Vec<String> {
+  let grid: Vec<&[u8]> = MARK.lines().map(str::as_bytes).collect();
+  grid
+    .chunks(2)
+    .map(|pair| {
+      let ink = |row: usize, at: usize| pair.get(row).and_then(|one| one.get(at)) == Some(&b'X');
+      (0..pair.first().map_or(0, |one| one.len()))
+        .map(|at| match (ink(0, at), ink(1, at)) {
+          (true, true) => '█',
+          (true, false) => '▀',
+          (false, true) => '▄',
+          (false, false) => ' ',
+        })
+        .collect()
+    })
+    .collect()
 }
 
 /// A folder as a machine told it, shown from a home: a folder that its machine told from its own

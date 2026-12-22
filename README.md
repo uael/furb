@@ -1,5 +1,10 @@
 <div align="center">
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uael/furb/main/docs/logo/furb-white.svg">
+  <img src="https://raw.githubusercontent.com/uael/furb/main/docs/logo/furb-black.svg" alt="The mark of furb: an f whose tail runs into a ring" width="96">
+</picture>
+
 # furb
 
 **An AI agent that writes Python instead of calling tools, in sessions that last for months.**
