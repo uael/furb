@@ -2,10 +2,43 @@
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use furb_wire::protocol::Failure;
 use jiff::{ZonedDateTime, civil, fmt::strtime, tz::TimeZone};
 use rig_core::{completion::CompletionError, http_client};
 
-use super::claude;
+/// Why a call of a model failed, in the words of who answers for the model, and the kind of the
+/// failure when it knows it. The provider decides on the kind alone, and reads the words of a
+/// failure of no kind.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("{why}")]
+pub struct Failed {
+  pub why: String,
+  pub failure: Option<Failure>,
+}
+
+impl<T: Into<String>> From<T> for Failed {
+  fn from(why: T) -> Self {
+    Self { why: why.into(), failure: None }
+  }
+}
+
+/// A failure of a kind crosses rig boxed in a `CompletionError::RequestError`, the one variant of
+/// rig that holds a source, and [`failed`] takes it back. One of no kind is a provider error, whose
+/// words are read.
+impl From<Failed> for CompletionError {
+  fn from(no: Failed) -> Self {
+    match no.failure {
+      Some(_) => Self::RequestError(Box::new(no)),
+      None => Self::ProviderError(no.why),
+    }
+  }
+}
+
+/// The failure of a kind that a failed call holds, if it holds one.
+pub(super) fn failed(no: &CompletionError) -> Option<&Failed> {
+  let CompletionError::RequestError(source) = no else { return None };
+  source.downcast_ref()
+}
 
 /// A retry of a call of a model: the attempt that comes next, the most attempts of the call, the
 /// time the provider waits before that attempt, and why the attempt before it failed, in a few
@@ -42,12 +75,9 @@ impl Backoff {
 /// of the retry.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub(super) enum Transient {
-  /// The program of the claude command line was missing, as while an update replaces it.
-  #[error("the program is missing")]
-  Missing,
-  /// The account of the claude command line was parked, and the next call runs as another one.
+  /// A cause that who answers for the model says passes, in its own words.
   #[error("{0}")]
-  Switched(String),
+  Said(String),
   #[error("connection reset")]
   Reset,
   #[error("timed out")]
@@ -89,16 +119,13 @@ pub(super) fn status(no: &CompletionError) -> Option<u16> {
   if head.len() == 3 && ends { head.parse().ok() } else { None }
 }
 
-/// Why a call of a model failed, when the cause passes: the connection was lost or timed out, the
-/// provider is overloaded, limits the rate, or failed on its side, or the program of the claude
-/// command line was missing, as while an update replaces it. A failure of the request, of the turn,
-/// or of a model that the provider cannot make does not pass, and the model is not asked again.
+/// Why a call of a model failed, when the cause passes: who answers for the model says so, the
+/// connection was lost or timed out, or the provider is overloaded, limits the rate, or failed on
+/// its side. A failure of the request, of the turn, or of a model that the provider cannot make
+/// does not pass, and the model is not asked again.
 pub(super) fn passing(no: &CompletionError) -> Option<Transient> {
-  match claude::error(no) {
-    Some(claude::Error::Missing(_)) => return Some(Transient::Missing),
-    Some(why @ claude::Error::Switched(_)) => return Some(Transient::Switched(why.to_string())),
-    Some(_) => return None,
-    None => {}
+  if let Some(Failed { why, failure }) = failed(no) {
+    return matches!(failure, Some(Failure::Transient)).then(|| Transient::Said(why.clone()));
   }
   let said = match no {
     CompletionError::HttpError(no) => no.to_string(),
@@ -138,10 +165,9 @@ pub(super) fn passing(no: &CompletionError) -> Option<Transient> {
   Some(why)
 }
 
-/// A failed call in words: a failure of the claude command line as a provider error, as it always
-/// read.
+/// A failed call in words: a failure of a kind reads as a provider error, as one of no kind does.
 pub(super) fn failure(no: &CompletionError) -> String {
-  claude::error(no).map_or_else(|| no.to_string(), |why| format!("ProviderError: {why}"))
+  failed(no).map_or_else(|| no.to_string(), |why| format!("ProviderError: {why}"))
 }
 
 /// Whether a failed call can be corrected by another turn of the model: a transient provider fault,
@@ -165,6 +191,9 @@ pub(super) fn recoverable(no: &CompletionError) -> bool {
 
 /// Whether a failed call refused a prompt that passes the context of the model.
 pub(super) fn overflows(no: &CompletionError) -> bool {
+  if let Some(Failed { failure, .. }) = failed(no) {
+    return matches!(failure, Some(Failure::Overflow));
+  }
   let text = failure(no).to_lowercase().replace('_', " ");
   ["prompt is too long", "context window", "context length", "maximum context", "too many tokens"]
     .iter()
@@ -194,13 +223,14 @@ enum Usage {
   Other,
 }
 
-/// The usage limit that a failure says, if it is one: a limit of the claude command line, or the
-/// 429 of a usage limit, whose end is `resets_at` (seconds since the epoch), else
+/// The usage limit that a failure says, if it is one: a failure of that kind, or the 429 of a usage
+/// limit, whose end is `resets_at` (seconds since the epoch), else
 /// `resets_in_seconds`, else the `retry-after` header. A 429 of another kind is a rate limit, which
 /// `passing` caps.
 pub(super) fn limited(no: &CompletionError, now: SystemTime) -> Option<Limit> {
-  if let Some(claude::Error::Limit { until }) = claude::error(no) {
-    return Some(Limit { until: *until });
+  if let Some(Failed { failure: Some(Failure::Limit { until }), .. }) = failed(no) {
+    let end = |second| UNIX_EPOCH.checked_add(Duration::from_secs(second));
+    return Some(Limit { until: until.and_then(end) });
   }
   if no.provider_response_status()?.as_u16() != 429 {
     return None;
@@ -222,12 +252,12 @@ pub(super) fn limited(no: &CompletionError, now: SystemTime) -> Option<Limit> {
   Some(Limit { until })
 }
 
-/// The wait before the claude command line is asked again when its message gives no moment for the
-/// end of a limit.
+/// The wait before a model is asked again when nothing gives the moment at which its usage limit
+/// ends.
 pub(super) const LIMIT_POLL: Duration = Duration::from_secs(300);
 
-/// The wait before the claude command line is asked again after a failed sign in, which a sign in
-/// outside furb ends.
+/// The wait before a model is asked again after a failed sign in, which a sign in outside furb
+/// ends.
 pub(super) const SIGN_POLL: Duration = Duration::from_secs(60);
 
 /// The time after the end of a limit that the provider waits, so the call is not made before the

@@ -14,8 +14,9 @@ use rig_core::{
 };
 use serde_json::{Value, json};
 
-use super::{Account, Completion, Source, Switch};
+use super::{Account, Completion, Failed, Failure, Source, Switch};
 use crate::testing::{Yard as Base, on_reactor, pause, program};
+use crate::world::provider::retry;
 
 #[path = "../../../../tests/common/claude.rs"]
 mod fake;
@@ -58,8 +59,12 @@ fn a_turn_whose_program_stays_away_past_its_wait_names_the_program_that_it_did_n
   yard.away();
   let no = asked(&model, &[user("first")], settings).unwrap_err();
   let bin = yard.at.join("claude");
-  let said = format!("{} did not start: No such file or directory (os error 2)", bin.display());
-  assert!(matches!(super::error(&no), Some(super::Error::Missing(why)) if *why == said), "{no}");
+  let why = format!(
+    "No program to run: {} did not start: No such file or directory (os error 2)",
+    bin.display()
+  );
+  let passes = Failed { why, failure: Some(Failure::Transient) };
+  assert_eq!(retry::failed(&no), Some(&passes), "{no}");
 }
 
 #[test]

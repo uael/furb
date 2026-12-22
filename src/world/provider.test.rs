@@ -24,7 +24,7 @@ use std::{
     Arc, Mutex,
     atomic::{AtomicUsize, Ordering},
   },
-  time::{Duration, Instant},
+  time::{Duration, Instant, SystemTime},
 };
 
 use futures::FutureExt;
@@ -40,9 +40,10 @@ use jiff::{ZonedDateTime, civil};
 use super::{
   Hosted, Model, Provider, Retries,
   answer::{unclosed, unfenced, uuid_from},
+  claude::{typed, worded},
   images,
   messages::{messages, tail},
-  retry::{Backoff, Retry, Transient, passing, resets},
+  retry::{self, Backoff, Retry, Transient, passing, resets},
   thinking::{Thinking, budgeted},
 };
 use crate::{Act, Ear, Engine, Object, fact, skill::Places, verbs, world};
@@ -258,7 +259,8 @@ fn a_claude_that_an_update_took_away_is_asked_again_after_its_backoff_until_it_c
   let got = block_on(Act::<Object>::of(&mut engine, &id)).expect("the prompt is answered");
   assert_eq!(got.py_repr(), "'reply 1'");
   let retries = told.lock().expect("the retries told").clone();
-  assert!(retries.iter().all(|one| one.2.why == "the program is missing"), "{retries:?}");
+  let away = |one: &Retry| one.why.starts_with("No program to run: ");
+  assert!(retries.iter().all(|one| away(&one.2)), "{retries:?}");
   assert_eq!(retries[..2].iter().map(|one| one.2.attempt).collect::<Vec<_>>(), [2, 3]);
 }
 
@@ -272,7 +274,7 @@ fn failing(reasons: &[&str]) -> (Hosted, Arc<AtomicUsize>) {
     let call = counted.fetch_add(1, Ordering::SeqCst);
     if let Some(why) = reasons.get(call).cloned() {
       told("clo", "");
-      return async move { Err(why) }.boxed();
+      return async move { Err(why.into()) }.boxed();
     }
     told("close(7)", "");
     let usage = Object::list([10, 2, 0, 0, 1].map(Object::int));
@@ -289,7 +291,7 @@ fn spoken(mut model: Model) -> Model {
   let inner = Arc::clone(&model.answers);
   model.answers = Arc::new(move |asked| {
     let got = inner(asked);
-    Box::pin(async move { got.await.map_err(super::claude::worded) })
+    Box::pin(async move { got.await.map_err(|no| typed(worded(no))) })
   });
   model
 }
@@ -671,10 +673,10 @@ fn a_usage_limit_whose_message_names_no_moment_has_none() {
 #[test]
 fn a_switched_account_is_a_failure_that_passes_in_its_own_words_and_no_wait_for_a_limit() {
   let why = super::claude::Error::Switched("from perso to team: its usage limit".to_owned());
-  let no = CompletionError::RequestError(Box::new(why));
+  let no = typed(CompletionError::RequestError(Box::new(why)));
   let said = "Switched account from perso to team: its usage limit";
-  assert_eq!(passing(&no), Some(Transient::Switched(said.to_owned())));
-  assert!(!matches!(super::claude::error(&no), Some(super::claude::Error::Limit { .. })));
+  assert_eq!(passing(&no), Some(Transient::Said(said.to_owned())));
+  assert_eq!(retry::limited(&no, SystemTime::now()), None);
 }
 
 #[test]

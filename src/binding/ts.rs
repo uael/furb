@@ -238,9 +238,9 @@ impl FromNapiValue for Answer {
           // ends its future as cancelled: no answer comes, so the reply stays open, and the
           // end of the life cuts it, as it cuts a reply that a model has not answered yet.
           Err(no) if no.reason == Canceled.to_string() => return future::pending().await,
-          Err(no) => return Err(no.reason),
+          Err(no) => return Err(no.reason.into()),
         };
-        wire::inward(&turn).map_err(|fault| fault.message())
+        wire::inward(&turn).map_err(|fault| fault.message().into())
       })
     })))
   }

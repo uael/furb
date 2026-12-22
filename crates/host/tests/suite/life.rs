@@ -1426,7 +1426,7 @@ async fn a_retry_of_a_model_shows_on_the_line_that_it_writes_and_its_failure_onc
   let answer = Answer(Arc::new(move |_, _| {
     let first = calls.fetch_add(1, Ordering::SeqCst) == 0;
     let why = if first { "the provider is overloaded" } else { "the request is malformed" };
-    Box::pin(async move { Err(why.to_owned()) })
+    Box::pin(async move { Err(why.into()) })
   }));
   let life = Life::spawn(Opening { answer: Some(answer), ..scripted(&at, &[]) }).unwrap();
   let mut events = Box::pin(life.events(0));
@@ -1493,7 +1493,7 @@ async fn a_lone_wake_of_a_chain_that_the_provider_paused_asks_its_model_again_an
   let counted = Arc::clone(&calls);
   let answer = Answer(Arc::new(move |_, _| {
     counted.fetch_add(1, Ordering::SeqCst);
-    Box::pin(async move { Err("the request is malformed".to_owned()) })
+    Box::pin(async move { Err("the request is malformed".into()) })
   }));
   let life = Life::spawn(Opening { answer: Some(answer), ..scripted(&at, &[]) }).unwrap();
   let mut events = Box::pin(life.events(0));

@@ -344,7 +344,7 @@ impl<'a, 'py> FromPyObject<'a, 'py> for Answer {
           .map_err(|no| no.to_string())
         });
         let turn = called.await.map_err(|no| no.to_string())??;
-        wire::parsed(&turn).map_err(|fault| fault.message())
+        wire::parsed(&turn).map_err(|fault| fault.message().into())
       })
     })))
   }

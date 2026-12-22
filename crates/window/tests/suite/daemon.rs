@@ -782,7 +782,7 @@ fn scripted(at: &Path, claude: &Path) -> Opening {
         sleep(Duration::from_millis(10)).await;
       }
       if request.contains(RETRIES) {
-        return Err(failing(&failed));
+        return Err(failing(&failed).into());
       }
       endless(&request, &held, &told).await;
       let named = QUESTIONS.iter().chain(&ANSWERED).find(|one| request.contains(one.0));

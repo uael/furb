@@ -1503,7 +1503,7 @@
         },
         {
           "type": "object",
-          "description": "The turn that the peer gave for a request of a model of a life that it answers, written as\nthe record writes a value, or why it gives none.",
+          "description": "The turn that the peer gave for a request of a model of a life that it answers, written as\nthe record writes a value, or why it gives none, with the kind of the failure when the peer\nknows it. A failure of no kind is read from its words.",
           "properties": {
             "verb": {
               "type": "string",
@@ -1523,6 +1523,17 @@
                 "string",
                 "null"
               ]
+            },
+            "failure": {
+              "anyOf": [
+                {
+                  "$ref": "#/definitions/Failure"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
             }
           },
           "required": [
@@ -1863,6 +1874,72 @@
         "rungs"
       ],
       "description": "How many of the last prompts of a thread, and of the last rungs of each ladder, show."
+    },
+    "Failure": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "limit"
+            },
+            "until": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "uint64",
+              "minimum": 0,
+              "default": null
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "description": "A usage limit of the account, with the second of the epoch at which it ends when the peer\nknows it. The life asks again at that end, or every five minutes when it is not known, and no\nsuch wait is an attempt."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "transient"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "description": "A cause that passes. The life asks again after the wait of its backoff, until its attempts\nare spent."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "signed_out"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "description": "A sign in that failed or ended. The life asks again every minute, and at once at a stand."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "const": "overflow"
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "description": "A request that does not fit the context of the model. The life refuses it as an Overflow, and\ndoes not ask it again."
+        }
+      ],
+      "description": "The kind of a failure of a request of a model, which says what the life does of it."
     },
     "Slot": {
       "oneOf": [
@@ -6848,5 +6925,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 84
+  "x-protocol": 85
 }

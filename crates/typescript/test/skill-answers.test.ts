@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { PassThrough } from "node:stream";
-import { LIFE, linked, SKILL, Skill } from "../src/skill.ts";
+import { Failed, LIFE, linked, SKILL, Skill } from "../src/skill.ts";
 
 /** A double of the life of a kit on two streams: it keeps each verb that the kit writes, answers it with `answer`, and
  * pushes frames to the kit. */
@@ -24,7 +24,7 @@ function life(answer: (verb: Record<string, unknown> & { id: number }) => object
   const push = (frame: object) => toKit.write(`${JSON.stringify(frame)}\n`);
   const fact = (seq: number, data: unknown[]) =>
     push({ frame: "event", life: "a.jsonl", seq, event: { event: "fact", data } });
-  return { said, link, fact };
+  return { said, link, push, fact };
 }
 
 const welcome = { frame: "reply", answer: { answer: "welcome", data: { peer: {} } } };
@@ -152,4 +152,24 @@ test("a kit answers an act that waits for it as it attaches, with the answers th
     ["k.add1", JSON.stringify("added milk in /p")],
   ]);
   skill.close();
+});
+
+test("a kit says the kind of a failure of its model to a life that takes it", async () => {
+  const failure = { kind: "limit", until: 4102444800 } as const;
+  for (const capabilities of [["failure"], []]) {
+    const double = life((verb) =>
+      verb.verb === "hello"
+        ? { frame: "reply", answer: { answer: "welcome", data: { peer: {}, capabilities } } }
+        : done,
+    );
+    const skill = await Skill.attach({ env, link: double.link });
+    skill.asks(() => {
+      throw new Failed("the week is spent", failure);
+    });
+    double.push({ frame: "ask", life: "a.jsonl", ask: 1, request: {} });
+    for (let tries = 0; double.said.at(-1)?.verb !== "answered" && tries < 500; tries++) await Bun.sleep(10);
+    const said = { id: 2, verb: "answered", ask: 1, why: "the week is spent", life: "a.jsonl" };
+    expect(double.said.at(-1)).toEqual(capabilities.length ? { ...said, failure } : said);
+    skill.close();
+  }
 });

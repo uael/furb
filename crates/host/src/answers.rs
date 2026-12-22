@@ -18,7 +18,7 @@ use std::{
 
 use furb::{
   Object,
-  world::{Hosted, Told},
+  world::{Failed, Hosted, Told},
 };
 use serde_json::Value;
 use tokio::sync::oneshot;
@@ -40,7 +40,7 @@ pub(crate) struct Answerer {
 struct Waiting {
   outbox: Outbox,
   next: u64,
-  asks: HashMap<u64, (oneshot::Sender<Result<Object, String>>, Told)>,
+  asks: HashMap<u64, (oneshot::Sender<Result<Object, Failed>>, Told)>,
 }
 
 impl Answerer {
@@ -63,7 +63,7 @@ impl Answerer {
     }
     waiting.outbox = outbox.clone();
     for (_, (reply, _)) in waiting.asks.drain() {
-      reply.send(Err(GONE.to_owned())).ok();
+      reply.send(Err(GONE.into())).ok();
     }
     Ok(())
   }
@@ -89,11 +89,11 @@ impl Answerer {
       Box::pin(async move {
         let _pending = pending;
         if !sent {
-          return Err(GONE.to_owned());
+          return Err(GONE.into());
         }
         tokio::select! {
-          got = replied => got.unwrap_or_else(|_| Err(GONE.to_owned())),
-          () = outbox.closed() => Err(GONE.to_owned()),
+          got = replied => got.unwrap_or_else(|_| Err(GONE.into())),
+          () = outbox.closed() => Err(GONE.into()),
         }
       })
     })
@@ -104,7 +104,7 @@ impl Answerer {
     &self,
     by: &Outbox,
     ask: u64,
-    turn: Result<Object, String>,
+    turn: Result<Object, Failed>,
   ) -> Result<(), ProtocolError> {
     self.owns(by, ask)?;
     let (reply, _) = self.lock().asks.remove(&ask).ok_or_else(|| self.unasked(ask))?;
@@ -163,7 +163,7 @@ impl Drop for Pending {
 
 impl Waiting {
   /// A request that waits, under the next number.
-  fn put(&mut self, reply: oneshot::Sender<Result<Object, String>>, told: Told) -> u64 {
+  fn put(&mut self, reply: oneshot::Sender<Result<Object, Failed>>, told: Told) -> u64 {
     self.next += 1;
     self.asks.insert(self.next, (reply, told));
     self.next
@@ -216,7 +216,7 @@ mod tests {
     let ask = asked(pushed.recv().await);
     drop(waiting);
     assert_eq!(answerer.wrote(&outbox, ask, "late", ""), unasked(ask));
-    assert_eq!(answerer.answered(&outbox, ask, Err("late".to_owned())), unasked(ask));
+    assert_eq!(answerer.answered(&outbox, ask, Err("late".into())), unasked(ask));
     assert_eq!(count.load(Ordering::SeqCst), 0);
     assert!(answerer.lock().asks.is_empty());
   }
@@ -228,10 +228,10 @@ mod tests {
     let (told, count) = counted();
     let waiting = answerer.hosted()(json!({}), told);
     let ask = asked(pushed.recv().await);
-    assert_eq!(answerer.answered(&outbox, ask, Err("given".to_owned())), Ok(()));
-    assert_eq!(waiting.await, Err("given".to_owned()));
+    assert_eq!(answerer.answered(&outbox, ask, Err("given".into())), Ok(()));
+    assert_eq!(waiting.await, Err("given".into()));
     assert_eq!(answerer.wrote(&outbox, ask, "late", ""), unasked(ask));
-    assert_eq!(answerer.answered(&outbox, ask, Err("again".to_owned())), unasked(ask));
+    assert_eq!(answerer.answered(&outbox, ask, Err("again".into())), unasked(ask));
     assert_eq!(count.load(Ordering::SeqCst), 0);
   }
 
@@ -242,9 +242,9 @@ mod tests {
     let waiting = answerer.hosted()(json!({}), counted().0);
     asked(pushed.recv().await);
     drop(pushed);
-    assert_eq!(waiting.await, Err(GONE.to_owned()));
+    assert_eq!(waiting.await, Err(GONE.into()));
     assert!(answerer.lock().asks.is_empty());
-    assert_eq!(answerer.hosted()(json!({}), counted().0).await, Err(GONE.to_owned()));
+    assert_eq!(answerer.hosted()(json!({}), counted().0).await, Err(GONE.into()));
     assert!(answerer.lock().asks.is_empty());
   }
 
@@ -259,9 +259,9 @@ mod tests {
     let (next, _heard) = Outbox::new();
     assert_eq!(answerer.taken_by(&next), Ok(()));
     assert_eq!(answerer.wrote(&next, ask, "taken", ""), unasked(ask));
-    assert_eq!(answerer.answered(&next, ask, Err("taken".to_owned())), unasked(ask));
+    assert_eq!(answerer.answered(&next, ask, Err("taken".into())), unasked(ask));
     assert_eq!(count.load(Ordering::SeqCst), 0);
-    assert_eq!(waiting.await, Err(GONE.to_owned()));
+    assert_eq!(waiting.await, Err(GONE.into()));
     assert!(answerer.lock().asks.is_empty());
   }
 
@@ -275,11 +275,11 @@ mod tests {
     let ask = asked(pushed.recv().await);
     let foreign = Err(ProtocolError::Foreign { life: LIFE.to_owned(), ask });
     assert_eq!(answerer.wrote(&other, ask, "taken", ""), foreign);
-    assert_eq!(answerer.answered(&other, ask, Err("taken".to_owned())), foreign);
+    assert_eq!(answerer.answered(&other, ask, Err("taken".into())), foreign);
     assert_eq!(count.load(Ordering::SeqCst), 0);
     assert_eq!(answerer.wrote(&outbox, ask, "mine", ""), Ok(()));
     assert_eq!(count.load(Ordering::SeqCst), 1);
-    assert_eq!(answerer.answered(&outbox, ask, Err("mine".to_owned())), Ok(()));
-    assert_eq!(waiting.await, Err("mine".to_owned()));
+    assert_eq!(answerer.answered(&outbox, ask, Err("mine".into())), Ok(()));
+    assert_eq!(waiting.await, Err("mine".into()));
   }
 }

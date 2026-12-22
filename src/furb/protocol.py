@@ -683,20 +683,6 @@ class Request59(TypedDict):
   life: str
 
 
-class Request60(TypedDict):
-  """
-  The turn that the peer gave for a request of a model of a life that it answers, written as
-  the record writes a value, or why it gives none.
-  """
-
-  id: int
-  verb: Literal["answered"]
-  life: str
-  ask: int
-  turn: NotRequired[object]
-  why: NotRequired[str | None]
-
-
 class Request61(TypedDict):
   """
   What the peer added to the text and to the thought of the turn of a request, as it writes.
@@ -795,6 +781,49 @@ class Shown(TypedDict):
 
   prompts: int
   rungs: int
+
+
+class Failure1(TypedDict):
+  """
+  A usage limit of the account, with the second of the epoch at which it ends when the peer
+  knows it. The life asks again at that end, or every five minutes when it is not known, and no
+  such wait is an attempt.
+  """
+
+  kind: Literal["limit"]
+  until: NotRequired[int | None]
+
+
+class Failure2(TypedDict):
+  """
+  A cause that passes. The life asks again after the wait of its backoff, until its attempts
+  are spent.
+  """
+
+  kind: Literal["transient"]
+
+
+class Failure3(TypedDict):
+  """
+  A sign in that failed or ended. The life asks again every minute, and at once at a stand.
+  """
+
+  kind: Literal["signed_out"]
+
+
+class Failure4(TypedDict):
+  """
+  A request that does not fit the context of the model. The life refuses it as an Overflow, and
+  does not ask it again.
+  """
+
+  kind: Literal["overflow"]
+
+
+type Failure = Failure1 | Failure2 | Failure3 | Failure4
+"""
+The kind of a failure of a request of a model, which says what the life does of it.
+"""
 
 
 class Slot1(TypedDict):
@@ -2355,6 +2384,22 @@ class Request55(TypedDict):
   shown: NotRequired[Shown | None]
 
 
+class Request60(TypedDict):
+  """
+  The turn that the peer gave for a request of a model of a life that it answers, written as
+  the record writes a value, or why it gives none, with the kind of the failure when the peer
+  knows it. A failure of no kind is read from its words.
+  """
+
+  id: int
+  verb: Literal["answered"]
+  life: str
+  ask: int
+  turn: NotRequired[object]
+  why: NotRequired[str | None]
+  failure: NotRequired[Failure | None]
+
+
 class Request63(TypedDict):
   """
   A view that a window mounts in a slot of a life, which the process of a skill serves.
@@ -3538,4 +3583,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 84
+PROTOCOL = 85

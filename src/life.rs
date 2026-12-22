@@ -757,7 +757,7 @@ impl Opening {
     let directory = self.directory.clone();
     let catalog = self.catalog()?;
     let asks: world::Hosted =
-      Arc::new(|_, _| Box::pin(async { Err("a life that inspects asks no model".to_owned()) }));
+      Arc::new(|_, _| Box::pin(async { Err("a life that inspects asks no model".into()) }));
     let answer =
       if works { self.answer.as_ref().map(|one| Arc::clone(&one.0)) } else { Some(asks) };
     let kept = catalog

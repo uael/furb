@@ -2454,7 +2454,7 @@ async fn a_window_that_answers_the_models_of_its_life_gives_each_turn() {
     |one: &Frame| matches!(event_of(one), Some(Event::Text { thinking, .. }) if thinking == "So.");
   window.until(thought).await;
   let turn = Some(json!(["assistant", "close('ok')", [500_000, 10, 0, 0, 0.0], null]));
-  let answered = Verb::Answered { life: life.clone(), ask, turn, why: None };
+  let answered = Verb::Answered { life: life.clone(), ask, turn, why: None, failure: None };
   assert_eq!(window.ask(answered.clone()).await, Ok(Answer::Done));
   let Some(Event::Act(act)) = event_of(&window.until(done(&id)).await).cloned() else {
     panic!("no act")
@@ -2467,7 +2467,7 @@ async fn a_window_that_answers_the_models_of_its_life_gives_each_turn() {
   let again = window.ask(answered).await;
   assert_eq!(again, Err(ProtocolError::Unasked { life: life.clone(), ask }));
   let other = opened(&mut window, &at, "b.jsonl").await;
-  let answered = Verb::Answered { life: other.clone(), ask, turn: None, why: None };
+  let answered = Verb::Answered { life: other.clone(), ask, turn: None, why: None, failure: None };
   assert_eq!(window.ask(answered).await, Err(ProtocolError::Answerless { life: other }));
 }
 
@@ -2509,7 +2509,7 @@ async fn a_peer_that_opens_with_answers_answers_in_the_place_of_one_that_is_gone
     panic!("the new peer is asked")
   };
   let turn = Some(json!(["assistant", "close('ok')", [10, 10, 0, 0, 0.0], null]));
-  let answered = Verb::Answered { life: life.clone(), ask, turn, why: None };
+  let answered = Verb::Answered { life: life.clone(), ask, turn, why: None, failure: None };
   assert_eq!(window.ask(answered).await, Ok(Answer::Done));
   let Some(Event::Act(act)) = event_of(&window.until(done(&id)).await).cloned() else {
     panic!("no act")
@@ -2559,10 +2559,10 @@ async fn a_second_writer_cannot_answer_the_request_of_the_peer_that_answers_the_
   };
   assert_eq!(other.ask(wrote).await, foreign);
   let turn = Some(json!(["assistant", "close('taken')", [10, 10, 0, 0, 0.0], null]));
-  let taken = Verb::Answered { life: life.clone(), ask, turn, why: None };
+  let taken = Verb::Answered { life: life.clone(), ask, turn, why: None, failure: None };
   assert_eq!(other.ask(taken).await, foreign);
   let turn = Some(json!(["assistant", "close('ok')", [10, 10, 0, 0, 0.0], null]));
-  let answered = Verb::Answered { life: life.clone(), ask, turn, why: None };
+  let answered = Verb::Answered { life: life.clone(), ask, turn, why: None, failure: None };
   assert_eq!(window.ask(answered).await, Ok(Answer::Done));
   let Some(Event::Act(act)) = event_of(&window.until(done(&id)).await).cloned() else {
     panic!("no act")

@@ -51,7 +51,7 @@ use furb::{
   view::{self, Name, Reach, Sent, WATCH},
   wire::parsed,
   world::{
-    self, Members, Roster, catalog,
+    self, Failed, Members, Roster, catalog,
     config::{Change, Layers},
     login::{self, Provider, SignIn},
   },
@@ -1336,10 +1336,12 @@ impl Lives {
         living(&mut self.held, &life).map(|(_, holders)| Answer::Presence(holders.presence()))
       }
       Verb::Writes { life, draft } => self.writes(&life, draft, outbox),
-      Verb::Answered { life, ask, turn, why } => self.answerer(&life).and_then(|one| {
-        let turn = match turn {
-          Some(turn) => parsed(&turn.to_string()).map_err(|fault| fault.to_string()),
-          None => Err(why.unwrap_or_else(|| "the window gave no turn".to_owned())),
+      Verb::Answered { life, ask, turn, why, failure } => self.answerer(&life).and_then(|one| {
+        let turn = if let Some(turn) = turn {
+          parsed(&turn.to_string()).map_err(|fault| fault.to_string().into())
+        } else {
+          let why = why.unwrap_or_else(|| "the window gave no turn".to_owned());
+          Err(Failed { why, failure })
         };
         one.answered(outbox, ask, turn).map(|()| Answer::Done)
       }),

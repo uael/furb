@@ -5,6 +5,7 @@ use std::{
   time::{Duration, SystemTime},
 };
 
+use furb_wire::protocol::Failure;
 use futures::{Stream, StreamExt, stream};
 use jiff::{Timestamp, ZonedDateTime};
 use rig_core::{
@@ -17,11 +18,13 @@ use serde_json::{Map, Value, json};
 use tokio::sync::{mpsc, watch as holding};
 
 use super::{
-  Told, claude,
+  Told,
   hearer::{Came, Replied, Retried, released, reply_gone},
   messages::CUT,
   model::{Answer, Asked, Model, Streams},
-  retry::{Backoff, LIMIT_POLL, LIMIT_SLACK, Limit, Retry, SIGN_POLL, limited, passing},
+  retry::{
+    Backoff, Failed, LIMIT_POLL, LIMIT_SLACK, Limit, Retry, SIGN_POLL, failed, limited, passing,
+  },
   thinking::merged,
   watch,
 };
@@ -316,10 +319,7 @@ impl Waits {
       let retry = Retry { attempt: self.attempt + 1, most, wait, why };
       return Ok((retry, !mem::replace(&mut self.limited, true)));
     }
-    if let Some(
-      claude::Error::SignedOut(_) | claude::Error::NoToken(_) | claude::Error::Exhausted,
-    ) = claude::error(&no)
-    {
+    if let Some(Failed { failure: Some(Failure::SignedOut), .. }) = failed(&no) {
       let why = "signed out, sign in again".to_owned();
       let retry = Retry { attempt: self.attempt + 1, most, wait: SIGN_POLL, why };
       return Ok((retry, !mem::replace(&mut self.signed, true)));

@@ -336,7 +336,7 @@ fn a_function_of_the_host_that_refuses_later_twice_in_a_row_pauses_the_chain_and
     // It refuses once the life is driven again, so the ear says so of its own accord.
     async move {
       tokio_time::sleep(Duration::from_millis(1)).await;
-      Err("unavailable".to_owned())
+      Err("unavailable".into())
     }
     .boxed()
   });

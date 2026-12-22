@@ -26,7 +26,7 @@ import threading
 from collections.abc import Awaitable, Callable, Collection, Mapping
 from typing import Protocol
 
-from furb.protocol import PROTOCOL, Answer, Data, Frame, Kind, Peer
+from furb.protocol import PROTOCOL, Answer, Data, Failure, Frame, Kind, Peer
 
 LIFE = "FURB_LIFE"
 SKILL = "FURB_SKILL"
@@ -57,6 +57,18 @@ class Refused(Exception):
 
 class Closed(Exception):
   """A request that the life left with no answer when its stream closed, as when it ends."""
+
+
+class Failed(Exception):
+  """A failure of a model that a kit answers, which its `asking` raises in its own words with the kind of it, which says
+  what the life does: `{"kind": "limit", "until": 1760000000}` waits for the end of a usage limit, a second of the
+  epoch, or five minutes when it names none; `{"kind": "transient"}` asks again after a backoff;
+  `{"kind": "signed_out"}` asks again every minute; and `{"kind": "overflow"}` refuses the turn as an Overflow. The life
+  reads any other exception by its words alone."""
+
+  def __init__(self, why: str, failure: Failure) -> None:
+    super().__init__(why)
+    self.failure = failure
 
 
 class Writer(Protocol):
@@ -245,8 +257,8 @@ class Skill:
 
   def asks(self, asking: Asking) -> None:
     """Each request of a model that the kit provides answered from now on with what `asking` gives for it, and its
-    `write` tells the life what the model adds to its text and to its thought as it writes. A request that came before
-    waits for it."""
+    `write` tells the life what the model adds to its text and to its thought as it writes. An `asking` that raises
+    gives no turn, and a `Failed` says what the life does of it. A request that came before waits for it."""
     self.asking = asking
     held, self.held = self.held, []
     for ask, request in held:
@@ -268,6 +280,9 @@ class Skill:
       verb: dict[str, object] = {"verb": "answered", "ask": ask, "turn": turn}
     except Exception as no:
       verb = {"verb": "answered", "ask": ask, "why": str(no) or type(no).__name__}
+      # An older life refuses a field that it does not know, and reads the failure by its words.
+      if isinstance(no, Failed) and "failure" in self.connection.welcome.get("capabilities", []):
+        verb["failure"] = no.failure
     await self.say(verb)
 
   async def say(self, verb: Mapping[str, object]) -> Answer:

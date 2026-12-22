@@ -2,12 +2,12 @@
 //! frames of a kit on its stdin and its stdout.
 #![expect(clippy::panic_in_result_fn, reason = "a panic is how a test fails")]
 
-#[cfg(unix)]
-use std::time::Duration;
 use std::{
   env, fs,
   path::{Path, PathBuf},
   process,
+  sync::{Arc, mpsc},
+  time::Duration,
 };
 
 #[cfg(unix)]
@@ -17,7 +17,11 @@ use crate::{
   opened::{crossing, opening},
   yard::Yard,
 };
-use furb::{Engine, Object, life::Opening, verbs, world};
+use furb::{
+  Engine, Object,
+  life::{Opening, Retrying},
+  verbs, world,
+};
 
 /// A project of its own for one test, whose config turns on the kit `note` of its folder
 /// `.furb/skills/note`, and the folder of the kit.
@@ -341,16 +345,22 @@ for line in sys.stdin:
   n += 2
 "#;
 
-#[test]
-fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
-  let (at, folder) = place("models");
-  noted(&folder, ANSWERS);
+/// The kit `note` in a folder, whose process is the module of Python given, with the models of its
+/// provider.
+fn provided(folder: &Path, module: &str, models: &str) {
+  noted(folder, module);
   let manifest = fs::read_to_string(folder.join("furb.toml")).unwrap_or_else(|no| panic!("{no}"));
   let manifest = manifest
     .replace("acts = [\"note_add\"]\n", "acts = [\"note_add\"]\nmodels = \"models.json\"\n");
   let written = fs::write(folder.join("furb.toml"), manifest)
-    .and_then(|()| fs::write(folder.join("models.json"), r#"{"echo": {"window": 1000}}"#));
+    .and_then(|()| fs::write(folder.join("models.json"), models));
   written.unwrap_or_else(|no| panic!("{no}"));
+}
+
+#[test]
+fn a_kit_that_provides_models_answers_each_turn_of_them_from_its_process() {
+  let (at, folder) = place("models");
+  provided(&folder, ANSWERS, r#"{"echo": {"window": 1000}}"#);
   let opening = Opening { roster: Some(vec!["note:echo".to_owned()].into()), ..opening(&at, true) };
   let booted = opening.boot::<String>([]);
   let mut engine = booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0;
@@ -382,4 +392,73 @@ fn a_kit_that_a_sign_in_made_stale_starts_again_at_its_next_act_and_reads_the_ke
   }
   let keyed: Vec<String> = started(&folder).iter().filter_map(|one| one.get(2).cloned()).collect();
   assert_eq!(keyed, ["False", "True"], "the sign-in starts the kit again once, with its key");
+}
+
+/// A kit that says its hello and its attach, and answers each ask of a model of its provider with
+/// a failure of the kind that the model names, in words that name no cause.
+const FAILS: &str = r#"import json, sys
+def say(verb):
+  sys.stdout.write(json.dumps(verb) + "\n")
+  sys.stdout.flush()
+say({"id": 0, "verb": "hello", "protocol": 44, "kind": "skill", "name": "note"})
+say({"id": 1, "verb": "attach", "life": "", "from": 0})
+n = 2
+for line in sys.stdin:
+  frame = json.loads(line)
+  if frame.get("frame") != "ask":
+    continue
+  kind = frame["request"]["actor"].split(":")[1]
+  failure = {"kind": kind, "until": 4102444800} if kind == "limit" else {"kind": kind}
+  say({"id": n, "verb": "answered", "life": "", "ask": frame["ask"], "why": "no luck", "failure": failure})
+  n += 1
+"#;
+
+#[test]
+fn a_kit_says_the_kind_of_the_failure_of_its_model_and_the_life_waits_as_that_kind_asks() {
+  let (at, folder) = place("failures");
+  let kinds = ["limit", "signed_out", "transient", "overflow"];
+  let models = kinds.map(|kind| format!(r#""{kind}": {{"window": 1000}}"#)).join(", ");
+  provided(&folder, FAILS, &format!("{{{models}}}"));
+  let (tell, told) = mpsc::channel();
+  let opening = Opening {
+    roster: Some(kinds.map(|kind| format!("note:{kind}")).to_vec().into()),
+    retrying: Some(Retrying(Arc::new(move |_, chain, retry| {
+      drop(tell.send((chain.to_owned(), retry.clone())));
+    }))),
+    ..opening(&at, true)
+  };
+  let booted = opening.boot::<String>([]);
+  let mut engine = booted.unwrap_or_else(|no| panic!("the life did not open: {no}")).0;
+  let mut said = |word: &str| {
+    let got = closed(&mut engine, word).unwrap_or_else(|no| panic!("{no}"));
+    got.as_ref().as_str().map(str::to_owned).unwrap_or_default()
+  };
+  let asks = |kind: &str| {
+    format!("on = chain('{kind}')\nprompt(int, 'seven', to='note:{kind}', on=on)\nclose(str(on))")
+  };
+  let mut retried = |kind: &str| {
+    let chain = said(&asks(kind));
+    // The life runs while a word waits in it, so the test waits with one. A new chain stands, which
+    // asks the calls of the others again, so each retry counts for its chain.
+    let first = (0..400).find_map(|_| {
+      said("await wait(0.05, __name__)\nclose('')");
+      told.try_iter().find(|(on, _)| *on == chain)
+    });
+    first.unwrap_or_else(|| panic!("the call of {kind} is not made again")).1
+  };
+  let limit = retried("limit");
+  assert!(limit.why.starts_with("usage limit until "), "{limit:?}");
+  assert!(limit.wait > Duration::from_hours(24 * 365), "the call waits for the end: {limit:?}");
+  let signed = retried("signed_out");
+  assert_eq!(
+    (signed.why.as_str(), signed.wait),
+    ("signed out, sign in again", Duration::from_mins(1))
+  );
+  assert_eq!(retried("transient").why, "no luck", "the retry says the words of the kit");
+  let chain = said(&asks("overflow"));
+  let word = format!(
+    "while not (done := [x[3] for x in transcript('{chain}') if x[0] == 'done' and 'answered nothing' in str(x[3])]):\n  \
+     await wait(0.05, __name__)\nclose(type(done[0]).__name__)"
+  );
+  assert_eq!(said(&word), "Overflow");
 }

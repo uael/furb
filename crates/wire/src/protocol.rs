@@ -18,7 +18,7 @@ use crate::{
 
 /// The version of the protocol. A peer of another version is refused at its hello, but for a
 /// skill of a version from [`KITS`].
-pub const PROTOCOL: u32 = 84;
+pub const PROTOCOL: u32 = 85;
 
 /// The first version of the protocol whose skills each later daemon takes, since a kit works from
 /// the moment that it is written: what the process of a skill says keeps its meaning from that
@@ -47,6 +47,27 @@ pub enum Kind {
   Window,
   Skill,
   Daemon,
+}
+
+/// The kind of a failure of a request of a model, which says what the life does of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Failure {
+  /// A usage limit of the account, with the second of the epoch at which it ends when the peer
+  /// knows it. The life asks again at that end, or every five minutes when it is not known, and no
+  /// such wait is an attempt.
+  Limit {
+    #[serde(default)]
+    until: Option<u64>,
+  },
+  /// A cause that passes. The life asks again after the wait of its backoff, until its attempts
+  /// are spent.
+  Transient,
+  /// A sign in that failed or ended. The life asks again every minute, and at once at a stand.
+  SignedOut,
+  /// A request that does not fit the context of the model. The life refuses it as an Overflow, and
+  /// does not ask it again.
+  Overflow,
 }
 
 /// The first frame of a peer: the protocol that it speaks, its kind, its name, which is the name
@@ -526,12 +547,15 @@ pub enum Verb {
     life: String,
   },
   /// The turn that the peer gave for a request of a model of a life that it answers, written as
-  /// the record writes a value, or why it gives none.
+  /// the record writes a value, or why it gives none, with the kind of the failure when the peer
+  /// knows it. A failure of no kind is read from its words.
   Answered {
     life: String,
     ask: u64,
     turn: Option<Value>,
     why: Option<String>,
+    #[serde(default)]
+    failure: Option<Failure>,
   },
   /// What the peer added to the text and to the thought of the turn of a request, as it writes.
   Wrote {

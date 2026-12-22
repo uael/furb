@@ -18,6 +18,7 @@ use std::{
   time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
+use furb_wire::protocol::Failure;
 use jiff::ZonedDateTime;
 use rig_core::{
   completion::{CompletionError, CompletionModel, CompletionRequest, CompletionResponse},
@@ -29,7 +30,7 @@ use tokio::{process::Command, sync::mpsc};
 
 use futures::StreamExt;
 
-use super::{Model, ended, search, uuid};
+use super::{Failed, Model, ended, search, uuid};
 use crate::{ear::runtime, world::child};
 
 mod accounts;
@@ -82,9 +83,9 @@ const SIGNED_OUT: [&str; 5] = [
   "authentication_error",
 ];
 
-/// A failed turn of the command line that the provider decides on. It crosses the boundary of rig
-/// boxed in a `CompletionError::RequestError`, the one variant of rig that holds a source, and
-/// [`error`] takes it back.
+/// A failed turn of the command line that a turn decides on. It crosses the turn boxed in a
+/// `CompletionError::RequestError`, the one variant of rig that holds a source, [`error`] takes it
+/// back, and [`typed`] gives the provider its kind.
 #[derive(Debug, thiserror::Error)]
 pub(super) enum Error {
   /// A usage limit, and the moment it ends when the command line names one. The provider asks again
@@ -114,6 +115,22 @@ pub(super) enum Error {
   Lost(String),
 }
 
+impl Error {
+  /// The kind of this failure, by which the provider decides on it. A lost conversation has none,
+  /// since the turn that meets it begins another.
+  fn failure(&self) -> Option<Failure> {
+    match self {
+      Self::Limit { until } => {
+        let since = until.and_then(|at| at.duration_since(UNIX_EPOCH).ok());
+        Some(Failure::Limit { until: since.map(|one| one.as_secs()) })
+      }
+      Self::SignedOut(_) | Self::NoToken(_) | Self::Exhausted => Some(Failure::SignedOut),
+      Self::Missing(_) | Self::Switched(_) => Some(Failure::Transient),
+      Self::Lost(_) => None,
+    }
+  }
+}
+
 /// The end of a limit as a failure says it, when it is known.
 fn until_text(until: Option<&SystemTime>) -> String {
   until
@@ -126,8 +143,17 @@ fn refused(why: Error) -> CompletionError {
   CompletionError::RequestError(Box::new(why))
 }
 
-/// The failure of the command line that a failed call holds, if the provider decides on it.
-pub(super) fn error(no: &CompletionError) -> Option<&Error> {
+/// A failed turn as the provider reads it: the words of the command line, with the kind of its
+/// failure.
+pub(super) fn typed(no: CompletionError) -> CompletionError {
+  match error(&no) {
+    Some(why) => Failed { why: why.to_string(), failure: why.failure() }.into(),
+    None => no,
+  }
+}
+
+/// The failure of the command line that a failed call holds, if a turn decides on it.
+fn error(no: &CompletionError) -> Option<&Error> {
   let CompletionError::RequestError(source) = no else { return None };
   source.downcast_ref()
 }
@@ -415,7 +441,7 @@ impl CompletionModel for Completion {
     &self,
     request: CompletionRequest,
   ) -> Result<CompletionResponse, CompletionError> {
-    self.claude.turn(&self.name, request, None).await
+    self.claude.turn(&self.name, request, None).await.map_err(typed)
   }
 
   fn stream(
@@ -425,7 +451,7 @@ impl CompletionModel for Completion {
     let (claude, name) = (self.claude.clone(), self.name.clone());
     let (deltas, mut heard) = mpsc::unbounded_channel();
     let turn = async move {
-      let got = claude.turn(&name, request, Some(&deltas)).await;
+      let got = claude.turn(&name, request, Some(&deltas)).await.map_err(typed);
       // Rig makes the choice of a stream of the parts it streamed, so the raw record of its end
       // holds the blocks the command line settled whole, which stand over those parts.
       let got = got.map(|mut response| {

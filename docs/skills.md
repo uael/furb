@@ -320,6 +320,18 @@ asyncio.run(main())
 
 A kit that provides models answers their requests with `skill.asks(asking)` in both clients: `asking` is a
 function of the request and of `write(text, thinking)` that gives the word of the turn, or the whole turn as `["assistant", word, usage, blocks]`.
+An `asking` that raises gives no turn. It raises `Failed(why, failure)` of the client to say what the life does of the
+failure, as `Failed("the week is spent", {"kind": "limit", "until": 1760000000})`:
+
+| `kind` | The life |
+|---|---|
+| `limit` | waits for the end of a usage limit, `until`, a second of the epoch, or five minutes when it names none, and asks again |
+| `transient` | asks again after its backoff, up to ten attempts |
+| `signed_out` | asks again every minute, and at once at a stand |
+| `overflow` | refuses the turn as an `Overflow`, which the window of the model gives |
+
+The life reads any other failure by its words, as those of a provider of the network. A life whose welcome names no
+capability `failure` reads each failure so, which the client sees to.
 
 The word of the kit makes each act of such a kind as any act of the World, under a kind that starts with the name of
 the kit, so no other kit answers it:

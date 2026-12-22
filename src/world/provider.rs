@@ -65,7 +65,7 @@ use self::word::RAN;
 pub use self::{
   digest::{Checked, Differs, Requests},
   model::{Class, Model},
-  retry::{BACKOFF, Backoff, Retry},
+  retry::{BACKOFF, Backoff, Failed, Retry},
   thinking::Thinking,
 };
 
@@ -87,7 +87,7 @@ pub type Retries = Arc<dyn Fn(&str, &str, &Retry) + Send + Sync>;
 /// A function of the host that stands in for a model: it is given a request, as JSON, and what it
 /// tells as it writes, and it answers with the turn of the model, or with why it gives none.
 pub type Hosted =
-  Arc<dyn Fn(Value, Told) -> BoxFuture<'static, Result<Object, String>> + Send + Sync>;
+  Arc<dyn Fn(Value, Told) -> BoxFuture<'static, Result<Object, Failed>> + Send + Sync>;
 
 /// The native search of the web of the model that an actor names, if its provider has one.
 pub type Search = Arc<dyn Fn(&str) -> Option<Searches> + Send + Sync>;

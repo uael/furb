@@ -40,7 +40,9 @@ use furb_wire::{
   Name,
   error::ProtocolError,
   event::Event as Told,
-  protocol::{Answer, Config, Folders, Frame, KITS, Kind, PROTOCOL, Peer, Request, Role, Verb},
+  protocol::{
+    Answer, Config, Failure, Folders, Frame, KITS, Kind, PROTOCOL, Peer, Request, Role, Verb,
+  },
 };
 use futures::{FutureExt, StreamExt, future::Shared, stream};
 use serde_json::{Value, json};
@@ -54,7 +56,8 @@ use tokio::{
 
 use super::login;
 use super::{
-  Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted, skills::Kit, spawn,
+  Failed, Group, Hosted, Shape, Told as Telling, Unborn, config::Layers, interrupted, skills::Kit,
+  spawn,
 };
 use crate::{
   ear::{Co, Ear, Next, observing, runtime, say},
@@ -143,9 +146,11 @@ impl Running {
   }
 }
 
-/// The verbs that a life takes from a kit past those of the protocol [`KITS`], which its welcome
-/// names: a new verb is a capability, never a new version.
-const CAPABILITIES: [&str; 3] = ["fact", "config", "ask"];
+/// The verbs that a life takes from a kit past those of the protocol [`KITS`], and each field that
+/// it takes in one of them past those of its first, as `failure` of answered, which its welcome
+/// names: a new verb is a capability, never a new version, and a life refuses a field that it does
+/// not know.
+const CAPABILITIES: [&str; 4] = ["fact", "config", "ask", "failure"];
 
 /// A request of a model of the provider of a kit, as the provider sends it to the ear: the kit, the
 /// request as JSON, what the process tells as the model writes, and where its turn goes.
@@ -153,7 +158,7 @@ pub(crate) struct Asked {
   kit: String,
   request: Value,
   told: Telling,
-  turn: oneshot::Sender<Result<Object, String>>,
+  turn: oneshot::Sender<Result<Object, Failed>>,
 }
 
 /// Where the provider sends each request of a model of the provider of a kit.
@@ -171,18 +176,19 @@ pub(crate) fn hosted(asks: Asks, kit: String) -> Hosted {
     let sent = asks.send(Asked { kit: kit.clone(), request, told, turn }).is_ok();
     Box::pin(async move {
       if !sent {
-        return Err(GONE.to_owned());
+        return Err(GONE.into());
       }
-      given.await.unwrap_or_else(|_gone| Err(GONE.to_owned()))
+      given.await.unwrap_or_else(|_gone| Err(GONE.into()))
     })
   })
 }
 
 /// What the process of a kit says of one of its asks: what its model added to the text and to the
-/// thought of its turn, or the turn, written as the record writes a value, or why it gives none.
+/// thought of its turn, or the turn, written as the record writes a value, or why it gives none and
+/// the kind of that failure.
 enum Spoke {
   Wrote(String, String),
-  Answered(Option<Value>, Option<String>),
+  Answered(Option<Value>, Option<String>, Option<Failure>),
 }
 
 /// A request of a model of a kit that its process holds: the kit, what it tells as the model
@@ -190,7 +196,7 @@ enum Spoke {
 struct Waiting {
   kit: String,
   told: Telling,
-  turn: oneshot::Sender<Result<Object, String>>,
+  turn: oneshot::Sender<Result<Object, Failed>>,
 }
 
 /// The ear of the kits of a life whose record is `life`, whose folder is `here` and whose images
@@ -395,7 +401,9 @@ impl Kits {
       }
     };
     let answer = match request.verb {
-      Verb::Answered { ask, turn, why, .. } => self.spoke(name, ask, Spoke::Answered(turn, why)),
+      Verb::Answered { ask, turn, why, failure, .. } => {
+        self.spoke(name, ask, Spoke::Answered(turn, why, failure))
+      }
       Verb::Wrote { ask, text, thinking, .. } => {
         self.spoke(name, ask, Spoke::Wrote(text, thinking))
       }
@@ -510,7 +518,7 @@ impl Kits {
     let Asked { kit, request, told, turn } = asked;
     self.waiting.retain(|_, one| !one.turn.is_closed());
     let Some(at) = self.played.iter().position(|one| one.name == kit && one.kit.is_some()) else {
-      drop(turn.send(Err(format!("The life plays no process of the kit {kit}."))));
+      drop(turn.send(Err(format!("The life plays no process of the kit {kit}.").into())));
       return;
     };
     self.run(co, at);
@@ -533,10 +541,12 @@ impl Kits {
           (one.told)(&text, &thinking);
         }
       }
-      Spoke::Answered(turn, why) => {
-        let turn = match turn {
-          Some(turn) => parsed(&turn.to_string()).map_err(|no| no.message()),
-          None => Err(why.unwrap_or_else(|| format!("The kit {name} gave no turn."))),
+      Spoke::Answered(turn, why, failure) => {
+        let turn = if let Some(turn) = turn {
+          parsed(&turn.to_string()).map_err(|no| no.message().into())
+        } else {
+          let why = why.unwrap_or_else(|| format!("The kit {name} gave no turn."));
+          Err(Failed { why, failure })
         };
         if let Some(one) = self.waiting.remove(&ask) {
           drop(one.turn.send(turn));
@@ -553,7 +563,7 @@ impl Kits {
       one.running = None;
     }
     for (_, one) in self.waiting.extract_if(|_, one| one.kit == name) {
-      drop(one.turn.send(Err(why.clone())));
+      drop(one.turn.send(Err(why.as_str().into())));
     }
     let held: Vec<String> =
       self.held.iter().filter(|(_, kit)| *kit == name).map(|(act, _)| act.clone()).collect();

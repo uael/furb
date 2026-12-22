@@ -334,6 +334,7 @@ export type Request1 =
       ask: number;
       turn?: unknown;
       why?: string | null;
+      failure?: Failure | null;
     }
   | {
       verb: "wrote";
@@ -406,6 +407,23 @@ export type Layer = "user" | "project" | "local";
  * project. A peer that names none asks codex, as each peer did before `openrouter` came.
  */
 export type Login = "codex" | "openrouter";
+/**
+ * The kind of a failure of a request of a model, which says what the life does of it.
+ */
+export type Failure =
+  | {
+      kind: "limit";
+      until?: number | null;
+    }
+  | {
+      kind: "transient";
+    }
+  | {
+      kind: "signed_out";
+    }
+  | {
+      kind: "overflow";
+    };
 /**
  * Where a window shows a view. The dock follows the chain that it names, and the row, the detail
  * and the mark follow the chain of the act that they name. The sidebar, the footer, a screen and
@@ -1976,4 +1994,4 @@ export type ViewEvent = Omit<Extract<Request1, { verb: "view.event" }>, "verb">;
 export type ViewEffect = Omit<Extract<Request1, { verb: "view.effect" }>, "verb">;
 export type Dispose = Omit<Extract<Request1, { verb: "view.dispose" }>, "verb">;
 
-export const PROTOCOL = 84;
+export const PROTOCOL = 85;

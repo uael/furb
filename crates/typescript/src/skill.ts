@@ -4,6 +4,7 @@ import { Duplex, type Readable, type Writable } from "node:stream";
 import type {
   Answer,
   Effect,
+  Failure,
   Frame,
   Kind,
   Mount,
@@ -53,6 +54,22 @@ export class Refused extends Error {
   ) {
     super(why);
     this.name = kind === "refused" ? "Refused" : kind;
+  }
+}
+
+/** A failure of a model that a kit answers, which its `asking` throws in its own words with the kind of it, which says
+ * what the life does: `{ kind: "limit", until: 1760000000 }` waits for the end of a usage limit, a second of the epoch,
+ * or five minutes when it names none; `{ kind: "transient" }` asks again after a backoff; `{ kind: "signed_out" }` asks
+ * again every minute; and `{ kind: "overflow" }` refuses the turn as an Overflow. The life reads any other error by its
+ * words alone. */
+export class Failed extends Error {
+  override name = "Failed";
+
+  constructor(
+    why: string,
+    readonly failure: Failure,
+  ) {
+    super(why);
   }
 }
 
@@ -403,8 +420,8 @@ export class Skill {
   }
 
   /** Each request of a model that the kit provides answered from now on with what `asking` gives for it, and its
-   * `write` tells the life what the model adds to its text and to its thought as it writes. A request that came before
-   * waits for it. */
+   * `write` tells the life what the model adds to its text and to its thought as it writes. An `asking` that throws
+   * gives no turn, and a `Failed` says what the life does of it. A request that came before waits for it. */
   asks(asking: Asking): void {
     this.asking = asking;
     for (const [ask, request] of this.held.splice(0)) void this.asked(ask, request);
@@ -481,7 +498,10 @@ export class Skill {
       const got = await this.asking?.(request, write);
       verb = { verb: "answered", ask, turn: typeof got === "string" ? ["assistant", got, null, null] : got };
     } catch (no) {
-      verb = { verb: "answered", ask, why: no instanceof Error ? no.message : String(no) };
+      const why = no instanceof Error ? no.message : String(no);
+      // An older life refuses a field that it does not know, and reads the failure by its words.
+      const kinds = no instanceof Failed && this.connection.welcome.capabilities?.includes("failure");
+      verb = { verb: "answered", ask, why, ...(kinds ? { failure: no.failure } : {}) };
     }
     await this.say(verb);
   }

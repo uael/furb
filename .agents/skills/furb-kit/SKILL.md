@@ -111,6 +111,8 @@ A kit provides models with `models`, a JSON file of each model by its id, with t
 `notes:say` of the roster once a config turns the kit on by its folder, and a `stand()` picks it as any other. The
 life gives the process each turn of such a model as a frame `ask`, with the actor, the chain, the messages and the
 settings; the process tells what the model writes with the verb `wrote`, which runs as the word of a model runs, and
-gives the turn with `answered`. The clients of a kit in Python and TypeScript answer them with `asks`.
+gives the turn with `answered`. The clients of a kit in Python and TypeScript answer them with `asks`, whose function
+raises `Failed(why, {"kind": ...})` for a usage limit (`limit`, with `until`), a cause that passes (`transient`), a
+failed sign in (`signed_out`) or a request past the window (`overflow`), so the life waits as each one asks.
 
 [The guide of the kits](https://github.com/uael/furb/blob/main/docs/skills.md) says each field and the rest.

@@ -302,7 +302,7 @@ impl Model {
         "settings": settings,
       });
       let got = host(request, told);
-      Box::pin(async move { got.await.map(Answer::Turn).map_err(CompletionError::ProviderError) })
+      Box::pin(async move { got.await.map(Answer::Turn).map_err(CompletionError::from) })
     });
     self
   }
