@@ -13,7 +13,7 @@ use std::{
 
 #[cfg(unix)]
 use super::{super::test::Yard, LASTS, Program, RETRY, cached, models_at, stamp, store};
-use super::{Found, Told, fallback, forget, stored, stored_by};
+use super::{Found, Told, fallback, forget, locked, stored, stored_by};
 #[cfg(unix)]
 use crate::testing::{on_reactor, pause};
 #[cfg(unix)]
@@ -62,7 +62,25 @@ fn a_refresh_leaves_no_discovery_that_a_store_of_another_program_wrote_back() {
     one.join().expect("a store ends");
   }
   drop(fs::remove_file(&*file));
+  drop(fs::remove_file(locked(&file)));
   assert_eq!(kept, Vec::<usize>::new(), "a discovery that a refresh forgot came back");
+}
+
+/// Two processes of furb share the cache, as two lives of a machine or two tests of a run, so the
+/// store of one holds the refresh of the other off: while a store changes the file, another open
+/// of its lock, as another process makes, cannot take it.
+#[test]
+fn a_store_of_the_cache_holds_off_each_other_process() {
+  let file = env::temp_dir().join(format!("furb-discover-held-{}.json", process::id()));
+  let told = Told { at: NOW, found: fallback(), asked: None };
+  let mut free = None;
+  stored_by(&file, "mine\0program\0\0", &told, |file, _| {
+    free = Some(fs::File::open(locked(file)).is_ok_and(|other| other.try_lock().is_ok()));
+  });
+  let after = fs::File::open(locked(&file)).expect("the lock stays beside the cache");
+  assert_eq!(free, Some(false), "another process takes the lock while a store changes the cache");
+  assert!(after.try_lock().is_ok(), "the store gave the lock back");
+  drop(fs::remove_file(locked(&file)));
 }
 
 /// A store of the cache with no sync to the disk.

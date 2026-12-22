@@ -14,7 +14,7 @@ use std::{
   collections::HashMap,
   env, fs,
   process::{self, Stdio},
-  sync::{Mutex, MutexGuard, OnceLock, PoisonError},
+  sync::{Mutex, OnceLock, PoisonError},
   time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -135,12 +135,22 @@ fn stored(file: &path::Path, stamp: &str) -> Option<Told> {
   serde_json::from_value(map.get(stamp)?.clone()).ok()
 }
 
-/// Holds a store of the cache and a refresh of it apart: the file is read, changed and written
-/// whole, so a store that read it before a refresh removed it would write back what the refresh
-/// forgot.
-fn exclusive() -> MutexGuard<'static, ()> {
-  static LOCK: Mutex<()> = Mutex::new(());
-  LOCK.lock().unwrap_or_else(PoisonError::into_inner)
+/// Holds each store of the cache and each refresh of it apart, in every process of the machine,
+/// until the file that it gives drops: the cache is read, changed and written whole, so a store
+/// that read it before a refresh would write back what the refresh forgot. A folder that takes no
+/// lock holds none, and it takes no cache either.
+fn exclusive(file: &path::Path) -> Option<fs::File> {
+  fs::create_dir_all(file.parent()?).ok()?;
+  let lock = fs::File::options().create(true).truncate(false).write(true).open(locked(file));
+  let lock = lock.ok()?;
+  lock.lock().ok()?;
+  Some(lock)
+}
+
+/// The file whose lock [`exclusive`] holds: one beside the cache, since each write puts a new file
+/// in the place of the cache.
+fn locked(file: &path::Path) -> path::PathBuf {
+  file.with_extension("lock")
 }
 
 fn store(file: &path::Path, stamp: &str, told: &Told) {
@@ -153,7 +163,7 @@ fn store(file: &path::Path, stamp: &str, told: &Told) {
 /// [`store`] with the write of the file given, so a test of the race writes with no sync to the
 /// disk, whose time grows with the load of the machine.
 fn stored_by(file: &path::Path, stamp: &str, told: &Told, write: impl FnOnce(&path::Path, &[u8])) {
-  let _held = exclusive();
+  let _held = exclusive(file);
   let mut map: serde_json::Map<String, Value> = fs::read_to_string(file)
     .ok()
     .and_then(|text| serde_json::from_str(&text).ok())
@@ -171,7 +181,7 @@ fn stored_by(file: &path::Path, stamp: &str, told: &Told, write: impl FnOnce(&pa
 
 /// The entries of the cache whose program is named so gone, so its next models ask it again.
 fn forget(file: &path::Path, named: &str) {
-  let _held = exclusive();
+  let _held = exclusive(file);
   let Some(mut map) = fs::read_to_string(file)
     .ok()
     .and_then(|text| serde_json::from_str::<serde_json::Map<String, Value>>(&text).ok())
