@@ -86,9 +86,6 @@ enum Taken {
   /// Opened, by its image or its record, on the texts that they hold, which its host moves to this
   /// build after.
   Open,
-  /// Opened again by its record after its crossing, on this build and on the carry that the
-  /// crossing gathered, as [`checkpoint::Crossed::open`] says.
-  After(Object),
   /// By its record, for an audit that renders again each request that the record holds a digest of.
   Audit(world::Requests),
 }
@@ -113,7 +110,7 @@ enum Imaged {
 
 /// What `work` gives, from a blocking thread of the runtime of the ears, which may wait on the
 /// catalog. A panic of the work goes on in the task that awaits.
-async fn blocking<T: Send + 'static>(
+pub(crate) async fn blocking<T: Send + 'static>(
   work: impl FnOnce() -> T + Send + 'static,
 ) -> Result<T, Fault> {
   match task::spawn_blocking(work).await {
@@ -490,19 +487,16 @@ impl Opening {
   /// from the carry that it kept beside it, as [`checkpoint::kept`] says, and keeps the carry of
   /// the last crossing there, so each segment replays on its engine once. A read holds the last
   /// segment alone, so each segment before it is read again, one at a time. A fact made `next`
-  /// after the entries is one more crossing, across which the last segment replays too. The carry
-  /// that a crossing of this life gathered, [`Taken::After`], stands at the crossing that ends the
-  /// record, so the life boots on it, reads no kept carry and keeps it.
+  /// after the entries is one more crossing, across which the last segment replays too.
   fn carried(
     &self,
     record: &world::Last,
     next: Option<&Object>,
     taken: Taken,
   ) -> Result<Option<Object>, Fault> {
-    let (crossed, requests) = match taken {
-      Taken::After(carry) => (Some(carry), None),
-      Taken::Audit(requests) => (None, Some(requests)),
-      _ => (None, None),
+    let requests = match taken {
+      Taken::Audit(requests) => Some(requests),
+      _ => None,
     };
     let mut crossings: Vec<usize> = record.crossings.iter().map(|one| one.0).collect();
     crossings.extend(next.map(|_| record.count()));
@@ -510,15 +504,11 @@ impl Opening {
       return Ok(None);
     }
     let path = self.record.as_deref().map(Path::new).filter(|_| self.keeps());
-    let tip = crossings.last().copied().filter(|at| at + 1 == record.count());
-    let (mut carry, mut from, mut new) = match crossed.zip(tip) {
-      Some((carry, at)) => (Some(carry), at, true),
-      None => path
-        .and_then(|one| checkpoint::kept(one, record))
-        .map_or((None, 0, false), |(at, one)| (Some(one), at, false)),
-    };
+    let (mut carry, mut from) = path
+      .and_then(|one| checkpoint::kept(one, record))
+      .map_or((None, 0), |(at, one)| (Some(one), at));
     let left: Vec<usize> = crossings.into_iter().filter(|at| *at > from).collect();
-    new |= !left.is_empty();
+    let new = !left.is_empty();
     if !left.is_empty() {
       let (inspects, mut waited) = self.inspecting()?;
       for at in left {
@@ -536,7 +526,7 @@ impl Opening {
       }
     }
     // The carry across a fact made that the record does not hold yet waits for that fact, as
-    // [`Opening::crossed`] keeps it.
+    // [`checkpoint::moved`] keeps it.
     let keeps =
       path.filter(|_| new && next.is_none()).zip(carry.as_ref()).zip(record.digest(from, next));
     if let Some(((path, carry), entries)) = keeps {
@@ -584,11 +574,9 @@ impl Opening {
   /// The image of the record when one agrees with it, else the entries of the record, which the
   /// open reads in the stage find, with the carry that its last engine boots on. A life that keeps
   /// its record and runs another engine, Kernel or checkpointer than this build crosses first,
-  /// under the lease that it holds, as [`Opening::crossed`] says, and then opens by its record, but
-  /// for a life that is [`Taken::Open`]: it opens on those texts, by its image or by its record,
-  /// and its host moves it to this build after, by [`Engine::cross`]; and for a life that is
-  /// [`Taken::After`], which runs this build and boots by its record on the carry of its crossing,
-  /// since an image that agrees with the record was made before the crossing. A record of a
+  /// under the lease that it holds, as [`checkpoint::moved`] says, and then opens by its record,
+  /// but for a life that is [`Taken::Open`]: it opens on those texts, by its image or by its
+  /// record, and its host moves it to this build after, by [`Engine::crossing`]. A record of a
   /// schema that this build does not open, as one from before the stable cut, is refused, by its
   /// image too.
   fn tip(&self, told: &Progress, taken: Taken, lease: Option<&world::Lease>) -> Result<Tip, Fault> {
@@ -622,24 +610,26 @@ impl Opening {
       Some(last) => last,
       None => self.last(&mut |_| {})?.unwrap_or_default(),
     };
-    let made = world::running(&[]);
-    let proof = self.carried(&read, Some(&made), Taken::Parts).and_then(|carry| {
+    let carry = self.carried(&read, Some(&world::running(&[])), Taken::Parts);
+    // The move holds no entry of the read, which the open reads again after it.
+    drop(read);
+    let path = self.record.as_deref().map(Path::new);
+    let moved = carry.and_then(|carry| {
       let carry = carry.ok_or_else(|| Fault::refused("the crossing gathered no carry"))?;
-      self.proved(&carry, &made).map(|()| carry)
+      let path =
+        path.ok_or_else(|| Fault::refused("a life that keeps no record does not cross"))?;
+      checkpoint::moved(self, path, lease, carry)
     });
-    match proof {
-      Ok(carry) => {
-        self.crossed(lease, &read, &carry)?;
-        Ok((None, self.last(&mut |_| {})?, Some(carry)))
-      }
-      Err(no) => {
-        self.logged(&format!("the life stays on the texts of its record, since {no}"));
-        let last = image.is_none().then_some(read);
-        let carry =
-          last.as_ref().map(|last| self.carried(last, None, Taken::Parts)).transpose()?.flatten();
-        Ok((image, last, carry))
+    if let Err(no) = moved {
+      self.logged(&format!("the life stays on the texts of its record, since {no}"));
+      if image.is_some() {
+        return Ok((image, None, None));
       }
     }
+    let last = self.last(&mut |_| {})?;
+    let carry =
+      last.as_ref().map(|last| self.carried(last, None, Taken::Parts)).transpose()?.flatten();
+    Ok((None, last, carry))
   }
 
   /// The texts of the engine, of the Kernel and of the checkpointer that a life runs: those that
@@ -653,23 +643,6 @@ impl Opening {
       (None, Some(last)) => world::texts(&last.entries),
       (None, None) => world::texts(&[]),
     }
-  }
-
-  /// Moves a life that ran another engine, Kernel or checkpointer of the major across to this
-  /// build, so a life never dies on a fault that this build fixed: the record takes after the last
-  /// entry that a read of it gave the fact made of this build, as [`checkpoint::crossed`] says,
-  /// and each later open carries the life across it, which tells each chain the change. The
-  /// carry of the crossing stays beside the record, as [`checkpoint::keep`] keeps it, so the next
-  /// open boots on it. The image goes, since no life goes on from it.
-  fn crossed(&self, lease: &world::Lease, read: &world::Last, carry: &Object) -> Result<(), Fault> {
-    let Some(path) = self.record.as_deref().map(Path::new) else { return Ok(()) };
-    checkpoint::crossed(path, lease.clone(), read)?;
-    let at = read.count();
-    if let Some(entries) = read.digest(at, Some(&world::running(&[]))) {
-      checkpoint::keep(path, at, entries, carry);
-    }
-    image::drop_of(path);
-    Ok(())
   }
 
   /// A life that inspects, as each replay of a segment and the proof of a crossing boot, with what
@@ -696,19 +669,13 @@ impl Opening {
   }
 
   /// Whether this build boots on the carry of a crossing to its fact made `made`, as the open after
-  /// the crossing boots on them, in a life that inspects. A crossing writes its fact made only
-  /// once this holds, so a carry that this build cannot boot leaves the record and its image as
-  /// they were.
-  fn proved(&self, carry: &Object, made: &Object) -> Result<(), Fault> {
+  /// the crossing boots on them, in a life that inspects, which takes the carry. A crossing writes
+  /// its fact made only once this holds, so a carry that this build cannot boot leaves the record
+  /// and its image as they were. The life that inspects waits on the catalog, so a host calls it
+  /// from a blocking thread of its runtime.
+  pub(crate) fn proved(&self, carry: Object, made: &Object) -> Result<(), Fault> {
     let (inspects, waited) = self.inspecting()?;
-    inspects.inspected(&waited, vec![carry.clone(), made.clone()]).map(drop)
-  }
-
-  /// The carry, once [`Opening::proved`] holds for it, from a blocking thread of the runtime, as
-  /// [`Engine::cross`] awaits it: the life that inspects waits on the catalog.
-  pub(crate) async fn proving(&self, carry: Object, made: Object) -> Result<Object, Fault> {
-    let opening = self.clone();
-    blocking(move || opening.proved(&carry, &made).map(|()| carry)).await?
+    inspects.inspected(&waited, vec![carry, made.clone()]).map(drop)
   }
 
   /// The image of the record, when the open reads images and one agrees with the record: it holds
@@ -883,24 +850,6 @@ impl Opening {
         opening.booted(host, prepared?, &told)
       }
     }
-  }
-
-  /// The life on this build after its crossing, opened by its record on `carry`, as
-  /// [`checkpoint::Crossed::open`] says. The crossing made the record end after the image, so the
-  /// life boots.
-  #[expect(
-    clippy::too_many_arguments,
-    reason = "an open after a crossing takes its carry and each thing that its host gives"
-  )]
-  pub(crate) async fn after(
-    self,
-    carry: Object,
-    host: Ears,
-    told: Progress,
-    lease: Option<world::Lease>,
-  ) -> Result<(Engine, Vec<Object>), Fault> {
-    let (opening, prepared) = self.waited(&told, lease, Taken::After(carry)).await?;
-    opening.booted(host, prepared, &told)
   }
 
   /// What the life waits for before it boots, as [`Opening::prepared`] gives it, from a blocking

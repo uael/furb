@@ -17,7 +17,7 @@ use std::{
   iter, mem,
   ops::{Range, RangeInclusive},
   path::{Path, PathBuf},
-  pin::pin,
+  pin::{Pin, pin},
   sync::{Arc, Mutex},
   task::Poll,
   thread,
@@ -1338,11 +1338,7 @@ async fn lives(
   let mut kept = None::<Kept>;
   // A life that told its past stands on it, and on no image that came after.
   let mut stands = |part: &[u8]| {
-    kept = if images {
-      serde_json::from_slice::<Part<Kept>>(part).ok().map(|one| one.kept)
-    } else {
-      None
-    };
+    kept = stood(images, part);
     kept.is_some()
   };
   let again = opening.clone();
@@ -1380,15 +1376,24 @@ async fn lives(
   End { fault: fault.map(|one| one.to_string()), asked, stood: true }
 }
 
+/// What the host part of an image holds, which the life stands on when an image agrees with its
+/// record.
+fn stood(images: bool, part: &[u8]) -> Option<Kept> {
+  images.then(|| serde_json::from_slice::<Part<Kept>>(part).ok().map(|one| one.kept)).flatten()
+}
+
 /// The life that opened on the texts of an earlier build, as its image or its record holds them,
-/// moved to this build once each reader heard it: the fact made of this build at the tip of its
-/// record, with the carry of the tip beside it, then the open again across that crossing, which
-/// boots on that carry and tells each chain the lines of the engine that differ, as an open of its
-/// own, whose stages each window shows. Each reader reads the life that it leaves meanwhile, as
+/// moved to this build once each reader heard it: the carry of its tip, gathered from the life,
+/// which then ends, the move of its record, as [`furb::checkpoint::Crossing::crossed`] says, then
+/// the open again by its record, which boots on that carry and tells each chain the lines of the
+/// engine that differ, as an open of its own, whose stages each window shows. The life ends before
+/// the move proves that this build boots on the carry, so the host holds one engine of the life at
+/// a time: a long life holds gigabytes. Each reader reads the life that it leaves meanwhile, as
 /// [`crossing`] says, and each other message waits, so no word runs on the texts that the life
-/// leaves: the life gives back those messages, in order, with the engine on this build. A
-/// crossing that this build refuses, as one whose carry it cannot boot, writes nothing: the life
-/// gives back the engine on the texts of its record, and its windows are told why.
+/// leaves: the life gives back those messages, in order, with the engine on this build. A carry
+/// that the life does not give leaves the life as it runs. A move that this build refuses, as one
+/// whose carry it cannot boot, writes nothing: the life opens again on the texts of its record, by
+/// its image as at its first open, and its windows are told why.
 #[expect(
   clippy::too_many_arguments,
   reason = "a crossing takes the engine and the opening that it leaves, the lease of the record, the life, the events, the journal, the progress of the open and the inbox"
@@ -1411,12 +1416,15 @@ async fn moved(
   while let Ok(message) = received.try_recv() {
     crossing(message, life, &mut held);
   }
-  let crossed = match engine.cross(&opening).await {
-    Ok(crossed) => crossed,
+  let notice = |no: Fault| {
+    Event::Notice(format!(
+      "The life goes on with the engine of its record, which this build does not cross: {no}"
+    ))
+  };
+  let carry = match engine.crossing() {
+    Ok(carry) => carry,
     Err(no) => {
-      life.put(Event::Notice(format!(
-        "The life goes on with the engine of its record, which this build does not cross: {no}"
-      )));
+      life.put(notice(no));
       (progress.0)(Stage::Log, 0, 0);
       return Ok((engine, held));
     }
@@ -1428,20 +1436,46 @@ async fn moved(
   while let Ok(event) = life.heard.try_recv() {
     life.told(Some(event));
   }
-  // The move passed each fact of the log, so the record holds each of them.
+  // The life kept each fact of the log before it ended, so the record holds each of them.
   life.let_go();
+  let crossed = carry.crossed(&opening, lease.clone());
+  if let Err(no) = answering(pin!(crossed), life, received, &mut held).await {
+    life.put(notice(no));
+  }
+  // A move drops the image, so only a life that stays on the texts of its record opens from it.
+  let images = opening.record.as_deref().is_some_and(|one| image::agrees(Path::new(one)));
+  let mut kept = None::<Kept>;
+  let mut stands = |part: &[u8]| {
+    kept = stood(images, part);
+    kept.is_some()
+  };
   let ears = ears(told.clone(), journal, opening.record.as_deref());
-  let mut open = pin!(crossed.open(opening, ears, progress.clone(), lease));
-  let (engine, _) = loop {
+  let open = opening.open(ears, progress.clone(), &mut stands, lease);
+  let (engine, _) = answering(pin!(open), life, received, &mut held).await?;
+  if let Some(kept) = kept {
+    life.imaged(kept, progress);
+  } else {
+    let birth = iter::from_fn(|| life.heard.try_recv().ok()).collect();
+    life.opened(birth, true, progress);
+  }
+  Ok((engine, held))
+}
+
+/// The end of a step of a crossing, with each message that comes meanwhile answered by
+/// [`crossing`].
+async fn answering<T>(
+  mut step: Pin<&mut impl Future<Output = T>>,
+  life: &Life,
+  received: &mut UnboundedReceiver<Message>,
+  held: &mut Vec<Message>,
+) -> T {
+  loop {
     tokio::select! {
       biased;
-      opened = &mut open => break opened?,
-      Some(message) = received.recv() => crossing(message, life, &mut held),
+      done = &mut step => break done,
+      Some(message) = received.recv() => crossing(message, life, held),
     }
-  };
-  let birth = iter::from_fn(|| life.heard.try_recv().ok()).collect();
-  life.opened(birth, true, progress);
-  Ok((engine, held))
+  }
 }
 
 /// A message that a life receives while it crosses, answered from what it holds before the

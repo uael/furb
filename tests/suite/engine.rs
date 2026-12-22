@@ -50,7 +50,6 @@ use rustix::{
   io::Errno,
   process::{Pid, test_kill_process},
 };
-use tokio::runtime;
 
 use furb::skill::Places;
 use furb::{
@@ -62,7 +61,7 @@ use furb::{
 
 use crate::{
   drive::{block_on, waker},
-  opened, peak,
+  peak,
   yard::Yard,
 };
 use furb::{value::ObjectRef, wire};
@@ -1558,8 +1557,10 @@ fn an_ear_that_hears_with_no_work_takes_again_an_act_that_an_earlier_life_took()
   assert!(block_on(Act::<Object>::of(&mut second, "wait1")).is_ok(), "the ear took the wait again");
 }
 
+/// A life whose store did not keep an entry gives no carry: the entries that wait end with the
+/// life, so a record moved to this build would lack them.
 #[test]
-fn a_life_whose_record_does_not_keep_its_crossing_does_not_cross() {
+fn a_life_whose_record_did_not_keep_each_entry_does_not_cross() {
   let at = Yard::new(format!("furb-engine-cross-full-{}", process::id()));
   let record = at.join("record.jsonl");
   let (fills, rooms) = mpsc::channel();
@@ -1568,22 +1569,21 @@ fn a_life_whose_record_does_not_keep_its_crossing_does_not_cross() {
   let (entries, store) = world::keeping(filled).unwrap();
   let ears = [
     ("provider", provider(at.to_path_buf(), VecDeque::new(), mpsc::channel().0)),
+    ("waiter", waiter(mpsc::channel().0)),
     ("store", store),
   ];
   let mut engine = Engine::boot(entries, ears).unwrap();
+  let root = engine.root().to_owned();
   let kept = world::kept(&record).unwrap().len();
   fills.send(true).unwrap();
+  let wait = verbs::Wait { seconds: Some(1.0), on: on(&root) };
+  engine.wait(&[root.as_str()], wait).unwrap();
+  engine.pump(&waker()).unwrap();
   assert_eq!(
-    runtime::Builder::new_current_thread()
-      .enable_all()
-      .build()
-      .unwrap()
-      .block_on(engine.cross(&opened::opening(&at, false)))
-      .unwrap_err()
-      .message(),
+    engine.crossing().unwrap_err().message(),
     "a life whose record did not keep each entry does not cross"
   );
-  assert_eq!(world::kept(&record).unwrap().len(), kept, "the record holds no fact made");
+  assert_eq!(world::kept(&record).unwrap().len(), kept, "the record holds no entry of the wait");
 }
 
 #[test]

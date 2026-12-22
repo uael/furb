@@ -122,6 +122,8 @@ pub(crate) struct Last {
   /// The byte of the file of lines where the read ended, and how the last line ends there.
   end: u64,
   tail: Tail,
+  /// Whether the read holds no entry, as [`ended`] reads a record.
+  bare: bool,
 }
 
 impl Last {
@@ -155,7 +157,11 @@ impl Last {
     if let Some(one) = stood(&entry) {
       self.stood = Some(one);
     }
-    self.entries.push(entry);
+    if self.bare {
+      self.from += 1;
+    } else {
+      self.entries.push(entry);
+    }
   }
 
   /// The count of the entries of the record.
@@ -356,6 +362,25 @@ pub(crate) fn last(path: &Path, reached: &mut dyn FnMut(u64)) -> Result<Last, Fa
   let mut last = match format {
     Format::Sqlite => Last::of(format.kept(path)?),
     Format::Lines => lines::last(path, reached)?,
+  };
+  last.refused.take().map_or(Ok(last), |no| Err(no.into()))
+}
+
+/// The read of the record at a path that [`last`] gives, with none of its entries: what a keep
+/// after its tip needs, as [`appended`] reads it, and the digest of its entries, as
+/// [`Last::digest`] gives it. A file of lines is read one entry at a time, where [`last`] holds
+/// each entry of the last segment, which can hold hours of a long life.
+pub(crate) fn ended(path: &Path) -> Result<Last, Fault> {
+  let format = Format::of(path);
+  let mut last = match format {
+    Format::Sqlite => {
+      let mut last = Last { bare: true, ..Last::default() };
+      for one in format.kept(path)? {
+        last.take(one);
+      }
+      last
+    }
+    Format::Lines => lines::bare(path)?,
   };
   last.refused.take().map_or(Ok(last), |no| Err(no.into()))
 }

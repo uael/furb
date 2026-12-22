@@ -47,10 +47,10 @@ impl Life {
   /// record here, and a life whose record drifted is refused, since it would keep nothing more.
   ///
   /// A life that keeps its record and opened on the texts of another build moves to this build
-  /// before any word runs, as each host moves it: [`Engine::cross`], then
-  /// [`furb::checkpoint::Crossed::open`] under the same lease, which boots on the carry of the
-  /// crossing. A crossing that this build refuses leaves the life on the texts of its record,
-  /// and the operator is told why.
+  /// before any word runs, as each host moves it: [`Engine::crossing`], the end of the life, then
+  /// [`furb::checkpoint::Crossing::crossed`] under the same lease, and the open again by its
+  /// record, which boots on the carry of the crossing. A crossing that this build refuses leaves
+  /// the life on the texts of its record, and the operator is told why.
   pub(crate) async fn lived(opening: Opening) -> Result<Self, CliError> {
     let opening = Opening { entries: Some(false), ..opening };
     let record = opening.record.as_ref().filter(|_| opening.keeps()).map(PathBuf::from);
@@ -59,19 +59,21 @@ impl Life {
     let ears = || [("console", console::terminal())];
     let (mut engine, _) =
       opening.open(ears(), Progress::default(), &mut |_| true, lease.clone()).await?;
-    let engine = if record.is_some() && engine.crosses() {
-      match engine.cross(&again).await {
-        Ok(crossed) => {
-          drop(engine);
-          crossed.open(again, ears(), Progress::default(), lease).await?.0
+    let told =
+      |no: Fault| eprintln!("furb: the life goes on with the engine of its record, since {no}");
+    let engine = match (record.is_some() && engine.crosses()).then(|| engine.crossing()) {
+      Some(Ok(carry)) => {
+        drop(engine);
+        if let Err(no) = carry.crossed(&again, lease.clone()).await {
+          told(no);
         }
-        Err(no) => {
-          eprintln!("furb: the life goes on with the engine of its record, since {no}");
-          engine
-        }
+        again.open(ears(), Progress::default(), &mut |_| true, lease).await?.0
       }
-    } else {
-      engine
+      Some(Err(no)) => {
+        told(no);
+        engine
+      }
+      None => engine,
     };
     let root = engine.root().to_owned();
     Ok(Self { engine, root, record })

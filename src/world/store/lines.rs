@@ -168,7 +168,16 @@ pub(super) fn each_but(
 /// Each entry of the file of lines at a path, with the byte where the last of them ends and how the
 /// last line ends. The bytes of the file that the read passed are told after each line.
 pub(super) fn last(path: &Path, reached: &mut dyn FnMut(u64)) -> Result<Last, StoreError> {
-  let mut last = Last::default();
+  reading(path, Last::default(), reached)
+}
+
+/// The read of [`last`] that holds no entry, as [`super::ended`] reads a record.
+pub(super) fn bare(path: &Path) -> Result<Last, StoreError> {
+  reading(path, Last { bare: true, ..Last::default() }, &mut |_| {})
+}
+
+/// Each entry of the file of lines at a path taken by a read that starts as `last` stands.
+fn reading(path: &Path, mut last: Last, reached: &mut dyn FnMut(u64)) -> Result<Last, StoreError> {
   let mut take = |one, at| {
     last.take(one);
     last.end = at;

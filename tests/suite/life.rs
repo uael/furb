@@ -1464,12 +1464,8 @@ fn a_word_that_awaits_a_command_at_a_crossing_ends_as_cut_and_its_model_starts_i
 fn a_life_that_keeps_no_record_does_not_cross() {
   let at = yard("crossing-unkept");
   let unkept = Opening { keeps: Some(false), ..scripted(&at, &[]) };
-  let mut life = unkept.clone().boot::<String>([]).unwrap().0;
-  let reactor = runtime::Builder::new_current_thread().enable_all().build().unwrap();
-  assert_eq!(
-    reactor.block_on(life.cross(&unkept)).unwrap_err().message(),
-    "a life that keeps no record does not cross"
-  );
+  let mut life = unkept.boot::<String>([]).unwrap().0;
+  assert_eq!(life.crossing().unwrap_err().message(), "a life that keeps no record does not cross");
 }
 
 #[test]
@@ -1842,8 +1838,10 @@ fn a_life_opens_on_the_image_of_another_engine_and_then_moves_to_this_build() {
   assert!(shown.crosses() && image::agrees(&record), "the life opens on its image");
   let before = shown.word("turns(on='chain1')", vec![]).unwrap();
   assert!(world::crossings(&record).unwrap().is_empty(), "the open writes nothing");
-  reactor.block_on(shown.cross(&Opening { skills: Some(false), ..opening(&at, true) })).unwrap();
+  let carry = shown.crossing().unwrap();
   drop(shown);
+  let fresh = Opening { skills: Some(false), ..opening(&at, true) };
+  reactor.block_on(carry.crossed(&fresh, None)).unwrap();
   assert_eq!(world::crossings(&record).unwrap().len(), 1, "the move writes one fact made");
   assert_eq!(builds(&record), [named, world::engine()], "the move ends with this build");
   let mut moved = open();
@@ -1866,14 +1864,14 @@ fn a_life_that_moves_from_its_image_opens_on_the_carry_of_its_tip_and_replays_no
   let open =
     || reactor.block_on(fresh().open::<String>([], Progress::default(), &mut |_| true, None));
   let mut shown = shown;
-  let crossed = reactor.block_on(shown.cross(&fresh())).unwrap();
+  let carry = shown.crossing().unwrap();
   drop(shown);
-  let moved = crossed.open::<String>(fresh(), [], Progress::default(), None);
-  let mut moved = reactor.block_on(moved).expect("the open boots on the carry of the crossing");
+  reactor.block_on(carry.crossed(&fresh(), None)).unwrap();
+  let mut moved = open().expect("the open boots on the carry of the crossing");
   assert!(!moved.0.crosses(), "the life runs this build");
   assert_eq!(closed(&mut moved.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
   drop(moved);
-  // The open kept the carry beside the record, so a later open boots on it and replays nothing
+  // The move kept the carry beside the record, so each later open boots on it and replays nothing
   // before it.
   let mut later = open().expect("the open boots on the kept carry and replays nothing before it");
   assert_eq!(closed(&mut later.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
@@ -1901,8 +1899,8 @@ fn a_crossing_whose_carry_this_build_cannot_boot_leaves_the_record_as_it_was() {
   assert_eq!(builds(&record), built, "the record holds no fact made of this build");
 }
 
-/// A move of a life on its image whose carry this build cannot boot writes nothing: the record and
-/// its image stay as they were, and the life goes on with the texts of its record.
+/// A move of a life on its image whose carry this build cannot boot writes nothing: the record, its
+/// image and its carry stay as they were, and the life opens again on the texts of its record.
 #[test]
 fn a_move_whose_carry_this_build_cannot_boot_leaves_the_life_its_record_and_its_image() {
   let at = yard("move-refused");
@@ -1922,33 +1920,20 @@ fn a_move_whose_carry_this_build_cannot_boot_leaves_the_life_its_record_and_its_
   assert!(shown.crosses() && image::agrees(&record), "the life opens on its image");
   let (before, image) =
     (fs::read(&record).unwrap(), fs::read(at.join("record.jsonl.image")).unwrap());
+  let carry = shown.crossing().unwrap();
+  drop(shown);
   let refused =
-    reactor.block_on(shown.cross(&fresh())).expect_err("this build cannot boot the carry");
+    reactor.block_on(carry.crossed(&fresh(), None)).expect_err("this build cannot boot the carry");
   assert!(
     refused.message().contains("list index out of range"),
     "the seed of the carry raises: {refused:?}"
   );
   assert_eq!(fs::read(&record).unwrap(), before, "the record stays as it was");
   assert_eq!(fs::read(at.join("record.jsonl.image")).unwrap(), image, "the image stays as it was");
-  assert!(shown.crosses(), "the life goes on with the texts of its record");
+  assert!(!at.join("record.jsonl.carry.next").exists(), "the carry of the move goes");
+  let mut shown = open();
+  assert!(shown.crosses(), "the life opens again on the texts of its record");
   assert_eq!(closed(&mut shown, "close(x)").as_ref().as_int(), Some(1));
-}
-
-/// A host that ends after a crossing keeps its carry and opens no life, so the next open boots on
-/// that carry and replays nothing before it.
-#[test]
-fn a_crossing_that_keeps_its_carry_and_ends_lets_the_next_open_replay_nothing_before_it() {
-  let (at, reactor, shown) = shown_from_image("image-crossed-kept");
-  let opening = Opening { skills: Some(false), ..opening(&at, true) };
-  let mut shown = shown;
-  let crossed = reactor.block_on(shown.cross(&opening)).unwrap();
-  drop(shown);
-  crossed.keep(&at.join("record.jsonl")).unwrap();
-  let mut moved = reactor
-    .block_on(opening.open::<String>([], Progress::default(), &mut |_| true, None))
-    .expect("the open boots on the kept carry");
-  assert!(!moved.0.crosses(), "the life runs this build");
-  assert_eq!(closed(&mut moved.0, "close([x, y[:1]])").as_ref().py_repr(), "[1, 'z']");
 }
 
 /// A life of an earlier build opened on its image, with the reactor that opened it, whose first

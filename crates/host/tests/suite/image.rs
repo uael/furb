@@ -657,8 +657,11 @@ async fn a_view_asked_while_a_life_moves_is_answered_before_a_word_that_waits_fo
   ended(life).await;
 }
 
+/// A move writes the fact made of this build in the record alone, as the one place where a record
+/// crosses, and the log keeps its place among the entries, so the log agrees with the record and
+/// the next open goes on from it. No part of the image holds the carry, which the record keeps.
 #[tokio::test]
-async fn a_crossing_stands_in_the_record_alone_and_a_reader_of_the_past_reads_it_there() {
+async fn a_crossing_stands_in_the_record_alone_and_the_log_keeps_its_place() {
   let at = place("image-checkpoint-once");
   let first = Life::spawn(kept(&at)).expect("the first life");
   let mut events = Box::pin(first.events(0));
@@ -670,10 +673,18 @@ async fn a_crossing_stands_in_the_record_alone_and_a_reader_of_the_past_reads_it
   let life = Life::spawn(kept(&at)).expect("the life that moves");
   let id = made(&life, rung("y = 2")).await;
   until(&mut Box::pin(life.events(0)), done(&id)).await;
-  let keeps = |event: &Event| matches!(event, Event::Fact(fact) if fact[0] == "keep" && fact[3][0][0] == "made");
-  let read = log_of(&life).await;
-  assert!(read.iter().any(|one| keeps(&one.1)), "a reader of the past reads the keep of the move");
   ended(life).await;
+  let record = fs::read_to_string(at.join("record.jsonl")).unwrap();
+  let ours = format!("[[\"made\",\"chain1\",\"store\",\"{}\"", world::engine());
+  let made: Vec<usize> =
+    record.lines().enumerate().filter(|(_, one)| one.starts_with(&ours)).map(|(n, _)| n).collect();
+  assert_eq!(made.len(), 1, "the record names this build once: {record}");
+  let log = fs::read_to_string(at.join("record.jsonl.log")).unwrap();
+  let keep = format!("[\"keep\",\"\",{}]", made[0] + 1);
+  assert!(
+    log.lines().any(|one| one == keep),
+    "the log keeps the place of the crossing: {log:.2000}"
+  );
   let image = fs::read(at.join("record.jsonl.image")).expect("the image");
   let (_, host) = host_part(&image);
   let copied = br#"[["checkpoint","#;

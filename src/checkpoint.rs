@@ -24,15 +24,15 @@
 //! A life that keeps its record keeps the carry of its last crossing beside it, as
 //! `<record>.carry`, so each segment before that crossing replays on its engine once, at the first
 //! open that carries across it, and each later open boots on that carry. A life that crosses
-//! from its own tip, as [`Engine::cross`] moves it, keeps there the carry that it gathers at that
-//! tip, so no segment replays. It is a cache, as the image is: its key names each entry up to that
-//! crossing and what a replay takes from the build beside the texts that the record names, and not
-//! the texts that the build runs, so a new build replays no segment before that crossing. A reader
-//! takes none that does not agree, and the open then replays those segments again, to the same
-//! carry.
+//! from its own tip, as [`Engine::crossing`] gathers it, keeps there the carry that it gathers at
+//! that tip, so no segment replays. It is a cache, as the image is: its key names each entry up to
+//! that crossing and what a replay takes from the build beside the texts that the record names, and
+//! not the texts that the build runs, so a new build replays no segment before that crossing. A
+//! reader takes none that does not agree, and the open then replays those segments again, to the
+//! same carry.
 
 use std::{
-  fs::File,
+  fs::{self, File},
   io::{BufReader, BufWriter, Write},
   path::Path,
   slice,
@@ -43,16 +43,16 @@ use similar::TextDiff;
 
 use crate::{
   Engine,
-  ear::Ear,
   engine::{self, Hands, OPERATOR, ROOT},
   fact::Fact,
-  life::{Opening, Progress},
+  image,
+  life::{Opening, blocking},
   minify::minified,
   skill::definitions,
   value::{Fault, Object, ObjectRef, field, items, pairs},
   view::closes,
   wire,
-  world::{self, CHECKPOINT_SCHEMA, Systems},
+  world::{self, CHECKPOINT_SCHEMA, Systems, disk},
 };
 
 /// The kind of the fact of a carry.
@@ -191,29 +191,19 @@ pub(crate) fn systems(record: &[Object]) -> Systems {
 }
 
 impl Engine {
-  /// The move of a life that opened on the texts of another engine, Kernel or checkpointer to those
-  /// of this build, as a step of its own: the fact made of this build, which the ear of its store
-  /// keeps, so each later open carries the life across it, as [`crossings`] says. The life ends
-  /// with it, and gives the carry of its tip to this build, on which [`Crossed::open`] opens the
-  /// life again. A life that keeps no record is refused, and so is one whose store did not keep
-  /// each entry, as [`Engine::unkept`] counts them, since the entries that wait end with it.
-  /// The store keeps the fact made only once a life of `opening` that inspects boots on the carry,
-  /// as the open after the crossing boots on it: a carry that this build cannot boot is refused,
-  /// the record and its image stay as they were, and the life goes on with the texts that it runs.
-  /// The proof runs on a blocking thread of the runtime that awaits it.
-  pub async fn cross(&mut self, opening: &Opening) -> Result<Crossed, Fault> {
+  /// The carry of a life that opened on the texts of another engine, Kernel or checkpointer to
+  /// those of this build, gathered at its tip from the life itself, for the move of its record to
+  /// this build, which [`Crossing::crossed`] makes once the life ended. A life that keeps no
+  /// record is refused, and so is one whose store did not keep each entry, as [`Engine::unkept`]
+  /// counts them, since the entries that wait end with the life.
+  pub fn crossing(&mut self) -> Result<Crossing, Fault> {
     if !self.records() {
       return Err(Fault::refused("a life that keeps no record does not cross"));
     }
-    let made = world::running(&[]);
-    let carry = carried(self, &made)?;
-    let carry = opening.proving(carry, made.clone()).await?;
-    // A keep is no fact of the life, so it waits in the log: the feed of no entry hands it on.
-    self.word("say('keep', '', __made), feed(())", vec![("__made", made)])?;
     if self.unkept() != 0 {
       return Err(Fault::refused("a life whose record did not keep each entry does not cross"));
     }
-    Ok(Crossed(carry))
+    carried(self, &world::running(&[])).map(Crossing)
   }
 
   /// Whether the life runs the texts of another engine, Kernel or checkpointer than this build, as
@@ -238,55 +228,75 @@ pub(crate) fn crossings(record: &[Object]) -> Vec<usize> {
   at
 }
 
-/// The fact made of this build at the tip of the record at a path, after the entries that a read of
-/// it gave, under a lease of the record that the caller holds: the move of a record to the texts of
-/// this build, across which each later open carries it. This is the one place where a record
-/// crosses to the texts of a build.
-pub(crate) fn crossed(path: &Path, lease: world::Lease, read: &world::Last) -> Result<(), Fault> {
-  world::appended(path, lease, read, world::running(&[]).as_ref())
-}
-
-/// The carry of a life at the tip where it crossed, gathered from the life itself. The life stood
-/// at the exact state of that tip, so the open after the crossing boots on it and replays no
-/// segment before it, as an open after a replay of those segments boots on the carry that it kept.
+/// The carry of a life at the tip where it crosses to the texts of this build, as
+/// [`Engine::crossing`] gathers it. The life stood at the exact state of that tip, so the open
+/// after the crossing boots on it and replays no segment before it. It holds the whole life, so
+/// the life that gave it ends before [`Crossing::crossed`] boots this build on it: a host then
+/// holds one engine of the life at a time.
 #[derive(Debug)]
-pub struct Crossed(Object);
+pub struct Crossing(Object);
 
-impl Crossed {
-  /// The life on this build, opened again by its record under the lease of the crossing, as
-  /// [`Opening::open`] opens it, on this carry: it reads no carry kept beside the record, and keeps
-  /// this one there, as [`keep`] does for the carry of a replay. A record that holds another entry
-  /// after the fact made of the crossing replays to its tip, and the carry goes.
-  #[expect(
-    clippy::too_many_arguments,
-    reason = "an open takes the life to open and each thing that its host gives: its ears, its \
-              callback and its lease"
-  )]
-  pub async fn open<N: Into<String>>(
-    self,
-    opening: Opening,
-    host: impl IntoIterator<Item = (N, Box<dyn Ear>)>,
-    told: Progress,
-    lease: Option<world::Lease>,
-  ) -> Result<(Engine, Vec<Object>), Fault> {
-    let host = host.into_iter().map(|(name, ear)| (name.into(), ear)).collect();
-    opening.after(self.0, host, told, lease).await
-  }
-
-  /// Keeps the carry beside the record at a path, as [`keep`] does for the carry of a replay, and
-  /// opens no life, for a host that ends after the crossing: the next open boots on it. It reads
-  /// the record again, where [`Crossed::open`] reads it once for both. A record that holds another
-  /// entry after the fact made of the crossing keeps nothing, and the next open replays.
-  pub fn keep(self, path: &Path) -> Result<(), Fault> {
-    let last = world::last(path, &mut |_| {})?;
-    let count = last.count();
-    let tip = last.crossings.into_iter().last().filter(|(at, _)| at + 1 == count);
-    if let Some((at, Some(entries))) = tip {
-      keep(path, at, entries, &self.0);
-    }
-    Ok(())
+impl Crossing {
+  /// The move of the record of the life of `opening` to the texts of this build, as [`moved`]
+  /// says, under the lease of the record that the host holds, or one that it takes when it holds
+  /// none, on a blocking thread of the runtime that awaits it. The host then opens the life again
+  /// by its record: on this carry, or on the texts of its record when the move is refused.
+  pub async fn crossed(self, opening: &Opening, lease: Option<world::Lease>) -> Result<(), Fault> {
+    let opening = opening.clone();
+    blocking(move || {
+      let no = || Fault::refused("a life that keeps no record does not cross");
+      let path = opening.record.as_deref().map(Path::new).ok_or_else(no)?;
+      let lease = match lease {
+        Some(one) => one,
+        None => world::Lease::of(path)?,
+      };
+      moved(&opening, path, &lease, self.0)
+    })
+    .await?
   }
 }
+
+/// The move of the record at a path to the texts of this build, under a lease of it that the
+/// caller holds, with no life on the record and the carry of its tip, as [`carried`] gathers it:
+/// the carry lands beside the record under its second name, a life of `opening` that inspects
+/// boots on it, as the open after the crossing boots on it, and only then the record takes the
+/// fact made of this build after its last entry, and the carry takes its first name. So each later
+/// open carries the life across that fact, as [`crossings`] says, and boots on that carry, and
+/// the image goes, since no life goes on from it. A carry that does not land, or that this build
+/// cannot boot, is refused, and the record, its image and its carry stay as they were. This is the
+/// one place where a record crosses to the texts of a build.
+pub(crate) fn moved(
+  opening: &Opening,
+  path: &Path,
+  lease: &world::Lease,
+  carry: Object,
+) -> Result<(), Fault> {
+  let made = world::running(&[]);
+  let read = world::ended(path)?;
+  let at = read.count();
+  let entries =
+    read.digest(at, Some(&made)).ok_or_else(|| Fault::refused("an entry has no JSON"))?;
+  let [kept, next] = CARRIES.map(|end| world::beside(path, end));
+  let landing = Kept { version: KEPT, replays: engine::replays(), at, entries, carry: &carry };
+  landed(&next, &landing).map_err(|no| Fault::refused(no.to_string()))?;
+  // The proof takes the carry with no copy of it: a copy of an object of Monty copies each value
+  // that it reaches, which for a carry is the whole life, gigabytes for a long one.
+  let crossed = opening
+    .proved(carry, &made)
+    .and_then(|()| world::appended(path, lease.clone(), &read, made.as_ref()));
+  if crossed.is_err() {
+    fs::remove_file(&next).ok();
+    return crossed;
+  }
+  // A carry that keeps its second name is read there, as [`kept`] says.
+  fs::rename(&next, &kept).ok();
+  image::drop_of(path);
+  Ok(())
+}
+
+/// The names of the carry beside its record: the one that it keeps, and the one that it takes while
+/// the record does not name its crossing yet.
+const CARRIES: [&str; 2] = [".carry", ".carry.next"];
 
 /// The meaning of what [`Kept`] holds, which a change of meaning raises.
 const KEPT: u32 = 2;
@@ -307,10 +317,18 @@ struct Kept<C> {
 }
 
 /// The carry kept beside the record at a path, with the place of its crossing, when its key agrees
-/// with the entries of the record that a read gave. The carry is parsed as its file streams, with
-/// no copy of its text: it can hold each turn of a long life.
+/// with the entries of the record that a read gave. A process that ended once the record took the
+/// fact made of a crossing can leave its carry under its second name, beside the carry of an
+/// earlier crossing, which agrees too: the later crossing counts.
 pub(crate) fn kept(path: &Path, record: &world::Last) -> Option<(usize, Object)> {
-  let file = BufReader::new(File::open(world::beside(path, ".carry")).ok()?);
+  let agree = CARRIES.into_iter().filter_map(|end| agreed(&world::beside(path, end), record));
+  agree.max_by_key(|(at, _)| *at)
+}
+
+/// The carry of a file, when its key agrees with the record. It is parsed as its file streams, with
+/// no copy of its text: it can hold each turn of a long life.
+fn agreed(file: &Path, record: &world::Last) -> Option<(usize, Object)> {
+  let file = BufReader::new(File::open(file).ok()?);
   let kept: Kept<Object> = serde_json::from_reader(file).ok()?;
   let agrees = kept.version == KEPT
     && kept.replays == engine::replays()
@@ -319,14 +337,21 @@ pub(crate) fn kept(path: &Path, record: &world::Last) -> Option<(usize, Object)>
 }
 
 /// The carry at the crossing at `at`, whose entries up to it have the digest `entries`, as
-/// [`world::Last::digest`] gives it, kept beside the record at a path as JSON writes it, with no
-/// copy of its text: a carry can hold each turn of a long life. A cache that does not land costs
-/// the next open a replay, and nothing else.
+/// [`world::Last::digest`] gives it, kept beside the record at a path. A carry that does not land
+/// leaves the one before it whole, from which the next open replays, and costs nothing else.
 pub(crate) fn keep(path: &Path, at: usize, entries: String, carry: &Object) {
   let kept = Kept { version: KEPT, replays: engine::replays(), at, entries, carry };
-  let Ok(file) = File::create(world::beside(path, ".carry")) else { return };
-  let mut out = BufWriter::new(file);
-  serde_json::to_writer(&mut out, &kept).ok().and_then(|()| out.flush().ok());
+  drop(landed(&world::beside(path, ".carry"), &kept));
+}
+
+/// A carry written whole to a file, as JSON writes it, with no copy of its text: a carry can hold
+/// each turn of a long life.
+fn landed(file: &Path, kept: &Kept<&Object>) -> Result<(), disk::Error> {
+  disk::filled(file, disk::Access::Shared, |file| {
+    let mut out = BufWriter::new(file);
+    serde_json::to_writer(&mut out, kept)?;
+    out.flush()
+  })
 }
 
 /// The highest number that each kind took in the entries that a life boots on, as a map. A later
