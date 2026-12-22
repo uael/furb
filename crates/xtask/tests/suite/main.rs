@@ -7,6 +7,7 @@ mod yard;
 
 mod budget;
 mod catalog;
+mod check;
 mod clean_caches;
 mod jobs;
 mod links;

@@ -1,15 +1,10 @@
 default_install_hook_types: [pre-commit]
-# The stage pre-commit holds every check that needs no build. A run by hand starts them, as the job of the hooks in the
-# gates does: sh script/hooks/pre-commit run --all-files
+# Each hook is a check that needs no build. A run by hand starts them all, as the job of the hooks in the gates does:
+# sh script/hooks/pre-commit run --all-files
 # A commit runs only those of them that read its files alone and end at once: script/hooks/pre-commit names each other
-# one in SKIP. A push runs none.
-# The stage manual holds every hook, and it alone holds the four that the job of the hooks skips: the suite, the clippy
-# and the tests of the crate, which build, and the lint of TypeScript, which needs bun. The gates run each of the four
-# in a job of its own. So one command runs every gate on this machine:
-# sh script/hooks/pre-commit run --all-files --hook-stage manual
-# A hook of no stage also runs at the stage of the message, on that file alone, where each gate says that it found no
-# files to check.
-default_stages: [pre-commit, manual]
+# one in SKIP. A push runs none. The gates that build, clippy, the suites and the lint of TypeScript, are lanes of
+# `cargo xtask check`, which runs these hooks as its lane form, and jobs of their own in CI.
+default_stages: [pre-commit]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -57,16 +52,6 @@ repos:
         # The files that the suite and the checker read: a python file or a manifest elsewhere changes neither.
         files: ^(src/furb/|tests/|\.agents/skills/|\.furb/|crates/python/|script/|crates/xtask/python/|docs/examples/python/)|^pyproject\.toml$
         pass_filenames: false
-      - id: pytest
-        name: pytest
-        # The tests that the files of the run reach, which script/hooks/reach.py names; --all-files gives every file.
-        entry: python3 script/hooks/reach.py pytest
-        language: system
-        stages: [manual]
-        # The suite drives the engine through furb-monty, which builds the crate, so a change of the Rust is read too.
-        types_or: [python, pyi, toml, json, rust]
-        files: ^(src/|build/|tests/|\.agents/skills/|\.furb/|crates/python/|script/|crates/xtask/python/|docs/examples/python/)|^(pyproject|Cargo|rust-toolchain)\.toml$
-        require_serial: true
       - id: fmt
         name: fmt
         entry: cargo fmt --all --check
@@ -80,23 +65,6 @@ repos:
         # The files that the commit stages, so a long comment that the tree holds in a file of another topic fails no
         # commit of this one.
         files: \.rs$
-      - id: clippy
-        name: clippy
-        # With the feature of the bindings of TypeScript, so the one run holds the code that the feature adds: the gates
-        # run no other clippy on Linux.
-        entry: cargo clippy --workspace --all-targets --features furb/typescript -- -D warnings
-        language: system
-        stages: [manual]
-        types_or: [rust]
-        pass_filenames: false
-      - id: cargo-test
-        name: cargo nextest
-        entry: python3 script/hooks/reach.py cargo
-        language: system
-        stages: [manual]
-        # The files that the crate and its tests read.
-        files: ^(src|cli|crates|frames|host|window|xtask|\.agents/skills|tests|docs/examples)/|^(build\.rs|Cargo\.toml|Cargo\.lock|DOCTRINE\.md)$
-        require_serial: true
       - id: links
         name: the links of the READMEs of the packages
         # It reads git and the files alone.
@@ -148,16 +116,6 @@ repos:
         entry: cargo xtask unused
         language: system
         files: ^(crates/typescript/(src/|README\.md$)|src/|crates/cli/src/|crates/host/src/|crates/window/src/|build/|crates/xtask/src/unused\.rs$)
-        pass_filenames: false
-      - id: biome
-        name: biome
-        # The lint of the gates, bun run lint, which fails on a warning too and checks the TypeScript, its JSON and the
-        # biome config. The job of the hooks has no bun, so it skips this hook, and the job of the bindings runs the same
-        # lint. tsc is not here: it reads the bindings that bun run build makes, so it fails on a clone with no build.
-        entry: bun run lint
-        language: system
-        stages: [manual]
-        files: ^(crates/typescript/|docs/examples/)|^(package|tsconfig|biome)\.json$
         pass_filenames: false
       - id: corpus
         name: no file of a folder of the corpus that a tag holds changes

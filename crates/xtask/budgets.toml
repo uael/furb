@@ -20,6 +20,8 @@
 # probe to probe_ms, the CPU milliseconds that the probe takes on this machine when quiet: the least of 10 probes on 11-16,
 # at a load of 40 to 51. A quieter measure only lowers it.
 [local]
+# cargo xtask check, each lane at once in a target of its own, warm, on the typical changes of docs/develop.md.
+check = 60
 pytest = 60
 pytest_cpu = 240
 cargo = 60

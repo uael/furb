@@ -9,6 +9,7 @@
 mod budget;
 mod caches;
 mod catalog;
+mod check;
 mod deepswe;
 mod jobs;
 mod links;
@@ -61,19 +62,15 @@ struct Xtask {
 
 #[derive(Subcommand)]
 enum Task {
-  /// Run the checks that the changed files reach.
+  /// Run every gate that the changed files reach, each lane at once, within the wall of the
+  /// check.
   ///
-  /// The hooks of the stage manual run on each file that changed since the base, committed or not,
-  /// and on each new file: the formats, the lints, and the tests of each crate and suite that a
-  /// changed file reaches.
-  Check {
-    /// The ref that the change starts from: the files differ from the commit where HEAD left it.
-    #[arg(long, default_value = "origin/main")]
-    base: String,
-    /// Check each file of the tree, not only the changed ones.
-    #[arg(long, conflicts_with = "base")]
-    all: bool,
-  },
+  /// The lanes are the hooks of a commit, clippy, the tests of the crates, the suite of python, the
+  /// bindings of TypeScript and the lint of Linux and Windows. Each builds in a target folder of
+  /// its own, `<target>/check/<lane>`, and writes its log there. The task prints one line for each
+  /// lane and the lines of each failure, and fails past the wall of `check` in
+  /// crates/xtask/budgets.toml, as the task budget judges it.
+  Check(check::Check),
   /// Run one suite, or each suite at once when none is named, each into a log of its own.
   ///
   /// The suites share no file, so they run together, and the slowest alone sets the time of the
@@ -518,7 +515,7 @@ fn run() -> Result<ExitCode, Fault> {
 impl Task {
   fn run(self, root: &Path, command: &Command) -> Result<ExitCode, Fault> {
     match self {
-      Self::Check { base, all } => check(root, (!all).then_some(base.as_str())),
+      Self::Check(check) => check.run(root),
       Self::Test { suite: Some(suite), words } => suite.run(root, &words),
       Self::Test { suite: None, .. } => every(root),
       Self::Watch { branch, tree, every, table, inbox, owners, pid, once } => {
@@ -619,22 +616,6 @@ fn window(root: &Path, words: &[String]) -> Result<ExitCode, Fault> {
   }
   let build = ["build", "-p", "furb-cli", "-p", "furb-window"];
   spawn(root, "cargo", &[&build[..], &strs(words)[..]].concat())
-}
-
-fn check(root: &Path, base: Option<&str>) -> Result<ExitCode, Fault> {
-  let hook = ["script/hooks/pre-commit", "run", "--hook-stage", "manual"];
-  let Some(base) = base else {
-    return spawn(root, "sh", &[&hook[..], &["--all-files"]].concat());
-  };
-  let start = git(root, &["merge-base", "HEAD", base])?;
-  let mut files = git(root, &["diff", "--name-only", "--diff-filter=d", start.trim()])?;
-  files.push_str(&git(root, &["ls-files", "--others", "--exclude-standard"])?);
-  let files: Vec<&str> = files.lines().filter(|line| !line.is_empty()).collect();
-  if files.is_empty() {
-    println!("No file changed since {base}.");
-    return Ok(ExitCode::SUCCESS);
-  }
-  spawn(root, "sh", &[&hook[..], &["--files"], &files[..]].concat())
 }
 
 impl Suite {

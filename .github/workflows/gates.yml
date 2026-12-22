@@ -111,7 +111,7 @@ jobs:
 
   hooks:
     # The hooks check what a change holds with no build: the suite, the clippy and the tests of the crate and the lint
-    # of TypeScript are jobs of their own below, on the build of each system, and no hook runs them a second time here.
+    # of TypeScript are jobs of their own below, on the build of each system, as they are lanes of `cargo xtask check`.
     # The rust of the toolchain formats the crates, and no cache serves a gate that compiles nothing.
     name: the hooks
     needs: scope
@@ -136,7 +136,6 @@ jobs:
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - run: uv run pre-commit run --all-files --show-diff-on-failure
         env:
-          SKIP: pytest,biome,clippy,cargo-test
           UV_NO_SYNC: "1"
 
   system:

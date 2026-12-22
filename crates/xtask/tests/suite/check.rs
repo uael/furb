@@ -1,0 +1,179 @@
+//! The task `check`: which lanes and which commands the files of a change reach.
+
+use std::{env, fs, path::Path, process::Command};
+
+use crate::{ended, xtask};
+
+/// The lines of the plan of the check for these files, from the root of the repository.
+fn plan(files: &[&str]) -> Vec<String> {
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let (code, out, err) =
+    ended(&mut xtask(&root, [&["check", "--plan", "--files"][..], files].concat()));
+  assert_eq!(code, Some(0), "{err}");
+  out.lines().map(|line| line.split_once(": ").map_or(line, |(lane, _)| lane).to_owned()).collect()
+}
+
+/// The command of a lane in the plan for these files.
+fn command(files: &[&str], lane: &str) -> String {
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let (_, out, _) = ended(&mut xtask(&root, [&["check", "--plan", "--files"][..], files].concat()));
+  out
+    .lines()
+    .rev()
+    .find_map(|line| line.strip_prefix(&format!("{lane}: ")))
+    .unwrap_or_default()
+    .to_owned()
+}
+
+#[test]
+fn a_line_of_prose_reaches_the_hooks_of_a_commit_alone() {
+  assert_eq!(plan(&["docs/develop.md"]), ["form"]);
+}
+
+#[test]
+fn a_file_of_the_window_reaches_its_crate_and_the_lint_of_each_system_and_no_suite_of_python() {
+  assert_eq!(plan(&["crates/window/src/model.rs"]), ["form", "lint", "rust", "targets"]);
+  assert!(command(&["crates/window/src/model.rs"], "rust").contains("-p furb-window"));
+  assert!(!command(&["crates/window/src/model.rs"], "rust").contains("-p furb "));
+}
+
+#[test]
+fn a_file_of_the_engine_reaches_every_lane_and_the_whole_suite_of_python() {
+  let lanes = ["form", "lint", "rust", "python", "python", "typescript", "typescript"];
+  let got = plan(&["src/furb/engine.py"]);
+  assert_eq!(got[..2], lanes[..2]);
+  assert!(got.contains(&"targets".to_owned()) && got.contains(&"typescript".to_owned()));
+  assert_eq!(command(&["src/furb/engine.py"], "python"), "uv run --no-sync pytest -q");
+  assert!(command(&["src/furb/engine.py"], "rust").contains("-p furb -p furb-cli"));
+  assert!(command(&["src/furb/engine.py"], "rust").contains("--features furb/typescript"));
+}
+
+#[test]
+fn a_test_of_the_contract_reaches_itself_and_the_hygiene_laws_alone() {
+  assert_eq!(plan(&["tests/test_peek.py"]), ["form", "python", "python"]);
+  let run = command(&["tests/test_peek.py"], "python");
+  assert_eq!(run, "uv run --no-sync pytest -q --no-cov tests/test_hygiene.py tests/test_peek.py");
+}
+
+#[test]
+fn a_file_of_a_kit_reaches_its_tests_the_hygiene_laws_and_the_crate_that_carries_it() {
+  let run = command(&[".agents/skills/memory/memory.py"], "python");
+  assert_eq!(
+    run,
+    "uv run --no-sync pytest -q --no-cov .agents/skills/memory/test tests/test_hygiene.py"
+  );
+  assert!(command(&[".agents/skills/memory/memory.py"], "rust").contains("-p furb "));
+}
+
+#[test]
+fn a_script_reaches_the_tests_that_name_it() {
+  let run = command(&["crates/xtask/python/title.py"], "python");
+  assert!(
+    run.contains("tests/outside/test_title_script.py") && !run.contains("tests/test_boot.py"),
+    "{run}"
+  );
+}
+
+#[test]
+fn a_manifest_reaches_the_whole_workspace() {
+  assert!(command(&["Cargo.lock"], "rust").contains("--workspace --features furb/typescript"));
+  assert!(command(&["Cargo.lock"], "lint").contains("--workspace"));
+}
+
+#[test]
+fn a_filter_of_tests_reaches_each_runner_and_drops_the_coverage_of_the_whole_suite() {
+  let files = ["src/furb/engine.py", "--tests", "unquoted"];
+  assert!(command(&files, "rust").ends_with("-E test(/unquoted/)"));
+  assert_eq!(command(&files, "python"), "uv run --no-sync pytest -q --no-cov -k unquoted");
+}
+
+#[test]
+fn a_file_of_rust_that_the_wheel_builds_reaches_the_whole_suite_of_python_and_one_of_a_program_none()
+ {
+  for path in
+    ["src/world/files.rs", "build/verbs.rs", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+  {
+    assert_eq!(command(&[path], "python"), "uv run --no-sync pytest -q", "{path}");
+  }
+  for path in ["crates/cli/src/main.rs", "crates/host/src/daemon.rs"] {
+    assert!(!plan(&[path]).contains(&"python".to_owned()), "{path}");
+  }
+}
+
+#[test]
+fn a_file_of_the_bindings_reaches_their_build_types_lint_and_tests_whose_lint_fails_on_a_warning() {
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let package = fs::read_to_string(root.join("package.json")).unwrap_or_default();
+  assert!(
+    package.contains(r#""lint": "biome check "#) && package.contains(" --error-on-warnings\"")
+  );
+  for path in [
+    "crates/typescript/src/index.ts",
+    "crates/typescript/test/engine.test.ts",
+    "docs/examples/typescript/first.ts",
+    "package.json",
+    "tsconfig.json",
+    "biome.json",
+  ] {
+    assert!(plan(&[path]).contains(&"typescript".to_owned()), "{path}");
+    assert_eq!(command(&[path], "typescript"), "bun run test", "{path}");
+  }
+  assert!(!plan(&["docs/models.md"]).contains(&"typescript".to_owned()));
+}
+
+#[cfg(unix)]
+#[test]
+fn the_runner_of_the_tests_of_the_crates_takes_the_cache_that_the_check_gives_it_else_that_of_the_tree()
+ {
+  use std::process;
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let nextest: toml::Table =
+    toml::from_str(&fs::read_to_string(root.join(".config/nextest.toml")).unwrap_or_default())
+      .unwrap_or_default();
+  let setup =
+    nextest["scripts"]["setup"]["cache"]["command"].as_array().cloned().unwrap_or_default();
+  let words: Vec<&str> = setup.iter().filter_map(toml::Value::as_str).collect();
+  let yard = env::temp_dir().join(format!("furb-check-setup-{}", process::id()));
+  fs::create_dir_all(&yard).unwrap_or_default();
+  let told = yard.join("env");
+  let given = yard.join("cache");
+  for chosen in [Some(&given), None] {
+    fs::write(&told, "").unwrap_or_default();
+    let mut run = Command::new(words[0]);
+    run
+      .args(&words[1..])
+      .current_dir(&root)
+      .env("NEXTEST_ENV", &told)
+      .env_remove("FURB_TEST_CACHE");
+    if let Some(cache) = chosen {
+      run.env("FURB_TEST_CACHE", cache);
+    }
+    assert!(run.status().is_ok_and(|one| one.success()));
+    let said = fs::read_to_string(&told).unwrap_or_default();
+    match chosen {
+      Some(cache) => assert_eq!(said, format!("XDG_CACHE_HOME={}\n", cache.display())),
+      None => {
+        assert!(said.starts_with("XDG_CACHE_HOME=/tmp/furb-cache-") && said.len() == 40, "{said}");
+      }
+    }
+  }
+  fs::remove_dir_all(&yard).unwrap_or_default();
+}
+
+#[test]
+fn only_the_watch_of_the_memory_reads_the_memory_of_the_machine() {
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let listed = Command::new("git")
+    .args(["ls-files", "--", "script", "crates/xtask/src"])
+    .current_dir(&root)
+    .output()
+    .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+    .unwrap_or_default();
+  let readers: Vec<&str> = listed
+    .lines()
+    .filter(|one| {
+      fs::read(root.join(one)).is_ok_and(|text| text.windows(12).any(|w| w == b"memorystatus"))
+    })
+    .collect();
+  assert_eq!(readers, ["crates/xtask/src/memwatch.rs"]);
+}

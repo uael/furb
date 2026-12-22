@@ -85,7 +85,17 @@ struct Verdict {
 }
 
 pub(crate) fn check(root: &Path, part: &str, command: &[String]) -> Result<ExitCode, Fault> {
-  let verdict = Machine::this(root)?.run(part, command)?;
+  within(root, part, || streamed(command))
+}
+
+/// The work of a part, which gives its code and its lines, judged by the limits of that part as a
+/// command of [`check`] is.
+pub(crate) fn within(
+  root: &Path,
+  part: &str,
+  work: impl FnOnce() -> Result<(Option<i32>, Vec<String>), Fault>,
+) -> Result<ExitCode, Fault> {
+  let verdict = Machine::this(root)?.run(part, work)?;
   for line in &verdict.said {
     println!("{line}");
   }
@@ -112,11 +122,15 @@ impl Machine {
 
   /// The run of the command of a part, judged by its limits: by its wall time, or by its CPU time
   /// when the load at its start was over the cores. A command that fails gives its own code.
-  fn run(&self, part: &str, command: &[String]) -> Result<Verdict, Fault> {
+  fn run(
+    &self,
+    part: &str,
+    work: impl FnOnce() -> Result<(Option<i32>, Vec<String>), Fault>,
+  ) -> Result<Verdict, Fault> {
     let limits = self.limits(part)?;
     let first = probed();
     let (began, start, used) = (epoch(), Instant::now(), cpu(Of::Children));
-    let (status, lines) = streamed(command)?;
+    let (status, lines) = work()?;
     let took = start.elapsed().as_secs_f64();
     let worked = cpu(Of::Children).zip(used).map(|(now, before)| now - before);
     let speed = first.zip(probed()).map(|(one, other)| f64::midpoint(one, other));

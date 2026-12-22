@@ -15,8 +15,8 @@ if [ -z "$PRE_COMMIT" ]; then
     fi
   done
 fi
-# A hand run takes the same pre-commit as a commit, and runs each hook of its stage: sh script/hooks/pre-commit run
-# --all-files runs every check that needs no build, and with --hook-stage manual every gate.
+# A hand run takes the same pre-commit as a commit, and runs each hook: sh script/hooks/pre-commit run --all-files runs
+# every check that needs no build. cargo xtask check runs it as its lane form, beside the gates that build.
 if [ "${1:-}" = run ]; then
   # shellcheck disable=SC2086
   exec $PRE_COMMIT "$@"

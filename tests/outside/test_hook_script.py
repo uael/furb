@@ -41,11 +41,11 @@ def test_hook_prints_only_what_fails_and_lets_the_commit_through(tmp_path: Path)
 
 
 def test_a_commit_runs_only_the_hooks_that_read_its_files_alone_and_end_at_once(tmp_path: Path):
-  # The stub prints the SKIP that the script gives to pre-commit, and the config gives the hooks of the stage.
+  # The stub prints the SKIP that the script gives to pre-commit, and the config gives the hooks.
   got = run(tmp_path, 'echo "$SKIP"\nexit 1\n')
   skipped = got.stdout.strip().split(",")
   loaded = yaml.safe_load((HOOK.parents[2] / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
-  staged = [one["id"] for repo in loaded["repos"] for one in repo["hooks"] if one.get("stages") != ["manual"]]
+  staged = [one["id"] for repo in loaded["repos"] for one in repo["hooks"]]
   assert set(skipped) < set(staged)
   assert [one for one in staged if one not in skipped] == [
     "check-added-large-files",

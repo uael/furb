@@ -248,10 +248,9 @@ and one test for each sentence.
 Run the gates that your change touches before you push. A commit runs only the hooks that read its files alone and end
 at once, and a push runs none, so run the tests and the type check yourself:
 
-- `cargo xtask check`: the checks that the changed files reach.
+- `cargo xtask check`: every gate that the changed files reach, each at once, in seconds; `--all` runs every gate on
+  every file.
 - `sh script/hooks/pre-commit run --all-files`: every check that needs no build, in seconds to a minute.
-- `sh script/hooks/pre-commit run --all-files --hook-stage manual`: every gate, in minutes, with the suite and the gates
-  of the crate.
 
 [`docs/develop.md`](docs/develop.md#commands) says each command, such as one suite alone. Each pull request runs the
 gates of `.github/workflows/gates.yml` on Linux, on macOS and on Windows.

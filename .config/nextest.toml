@@ -67,13 +67,14 @@ command = [
 # A life of a test keeps its scratch directory and what its claude command line said in the cache of furb, which is the
 # one of the person unless XDG_CACHE_HOME names another: each tree gives its tests a cache of its own in /tmp, under a
 # short name that holds a hash of the root, as the tests of TypeScript name theirs, since a socket that a command makes
-# in a scratch directory takes 104 bytes of path at the most. The hook of the tests names the same folder, and reads
-# there each scratch directory that a run left.
+# in a scratch directory takes 104 bytes of path at the most. `cargo xtask check` gives each of its runs a cache of its
+# own by FURB_TEST_CACHE, since two runs in one tree at once share the cache of the tree, and reads there each scratch
+# directory that its run left.
 [scripts.setup.cache]
 command = [
   "sh",
   "-c",
-  'cache="/tmp/furb-cache-$(pwd -P | tr -d "\n" | shasum -a 256 | cut -c1-8)" && mkdir -p "$cache" && echo "XDG_CACHE_HOME=$cache" >> "$NEXTEST_ENV"',
+  'cache="${FURB_TEST_CACHE:-/tmp/furb-cache-$(pwd -P | tr -d "\n" | shasum -a 256 | cut -c1-8)}" && mkdir -p "$cache" && echo "XDG_CACHE_HOME=$cache" >> "$NEXTEST_ENV"',
 ]
 
 [[profile.default.scripts]]

@@ -37,9 +37,23 @@ pub(crate) struct Watch {
 /// The parts of a check, cheap first: the hooks of a commit on the files that changed since the
 /// head checked before, which take seconds and which a commit with --no-verify skipped, then each
 /// suite, with the files that the published crates read against their packs once rust built
-/// them, then the two hooks of the manual stage that are no suite, then clippy on Linux and
+/// them, then clippy of the workspace and the lint of TypeScript, then clippy on Linux and
 /// Windows, which this machine does not build. They run one after the other,
 /// since the suites at once took 137 processes and moved the load of 14 cores from 5 to 18.
+/// clippy of the workspace with the feature of the bindings, so the one run holds the code that the
+/// feature adds.
+const CLIPPY: [&str; 9] = [
+  "cargo",
+  "clippy",
+  "--workspace",
+  "--all-targets",
+  "--features",
+  "furb/typescript",
+  "--",
+  "-D",
+  "warnings",
+];
+
 fn parts(before: Option<&str>, head: &str) -> Vec<(&'static str, Vec<String>)> {
   let words = |all: &[&str]| all.iter().map(|one| (*one).to_owned()).collect::<Vec<_>>();
   let hook = ["sh", "script/hooks/pre-commit", "run"];
@@ -53,8 +67,8 @@ fn parts(before: Option<&str>, head: &str) -> Vec<(&'static str, Vec<String>)> {
     ("pack", words(&["cargo", "xtask", "pack"])),
     ("python", words(&["cargo", "xtask", "test", "python"])),
     ("typescript", words(&["cargo", "xtask", "test", "typescript"])),
-    ("clippy", words(&[&hook[..], &["clippy", "--hook-stage", "manual", "--all-files"]].concat())),
-    ("biome", words(&[&hook[..], &["biome", "--hook-stage", "manual", "--all-files"]].concat())),
+    ("clippy", words(&CLIPPY)),
+    ("biome", words(&["bun", "run", "lint"])),
     ("targets", words(&["cargo", "xtask", "targets"])),
   ]
 }

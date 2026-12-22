@@ -129,12 +129,14 @@ in furb.
 
 ## Work
 
-- `cargo xtask` lists each task. `cargo xtask check` runs the checks that the changed files reach, and `cargo xtask
-  test [suite]` the suites. Each task runs at the lowest priority: start any other build with `nice -n 19` and `-j 4`.
+- `cargo xtask check` is the one entry point to test a change: it runs every gate that the changed files reach, each
+  at once in a target of its own, and fails past its wall, so the whole verdict comes in seconds. Fast feedback is what
+  lets each change land in minutes: each change keeps the check fast and current, adds the gate that it needs as a lane
+  or a step of a lane, and makes the check faster when it can. `cargo xtask` lists each other task. Each task runs at the
+  lowest priority: start any other build with `nice -n 19` and `-j 4`.
 - Work in a worktree: `cargo xtask tree new <path> <branch>` makes one with a warm build, and `cargo xtask tree close`
   removes it.
-- Before a commit, run the tests of your change. Before a push, run `sh script/hooks/pre-commit run --all-files` and
-  `cargo clippy -p <each changed crate> --all-targets -- -D warnings`.
+- Before a commit, run `cargo xtask check`, which holds the tests of your change, its lint and its hooks.
 - Search with `git grep`, never `rg` or `grep -r` on the root, which walk `target/` and `node_modules/`. Give each
   option of `git grep` before its pattern: an option after the pattern reads as a revision.
 - End a process by its pid alone, never by a name or a pattern. Run no `git stash`: the worktrees share it.

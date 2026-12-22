@@ -124,7 +124,7 @@ fn a_kill_is_named_as_one_of_the_guard_of_memory_only_from_a_line_of_its_log_of_
 }
 
 #[test]
-fn the_hooks_and_the_gates_run_each_part_through_the_one_home_of_its_limits() {
+fn the_check_and_the_gates_run_each_part_through_the_one_home_of_its_limits() {
   let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
   let read = |path: &str| {
     fs::read_to_string(root.join(path)).unwrap_or_else(|no| panic!("{path} cannot be read: {no}"))
@@ -134,13 +134,8 @@ fn the_hooks_and_the_gates_run_each_part_through_the_one_home_of_its_limits() {
   let pytest = |table: &str| limits[table]["pytest"].as_integer().unwrap_or_default();
   assert!(0 < pytest("local") && pytest("local") < pytest("ci"));
   assert!(limits["local"]["pytest_cpu"].as_integer().unwrap_or_default() > 0);
-  let hooks = read(".pre-commit-config.yaml");
-  for part in ["pytest", "cargo"] {
-    assert!(hooks.contains(&format!("entry: python3 script/hooks/reach.py {part}")), "{part}");
-  }
-  assert!(
-    read("script/hooks/reach.py").contains(r#"["cargo", "xtask", "budget", args[0], "--", *run]"#)
-  );
+  assert!(read("crates/xtask/src/check.rs").contains(r#"budget::within(root, "check", "#));
+  assert!(limits["local"]["check"].as_integer().unwrap_or_default() > 0);
   assert!(
     read(".github/workflows/system.yml").contains("cargo xtask budget pytest -- uv run pytest")
   );

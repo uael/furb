@@ -58,9 +58,31 @@ with the folder `test` beside it.
 
 ## Commands
 
-`cargo xtask` lists each task and runs it from any folder of the tree: `check` runs the checks that the changed files
-reach, `test <suite>` a suite into `target/xtask/<suite>.log`, and `test` alone every suite at once, in about a
-minute and a half; `frames` the frames of the window, `search <words>` finds a task or an option, and each script of
+## The check
+
+`cargo xtask check` is the one entry point to test a change. It runs every gate that the changed files reach, each in a
+lane of its own at once, and fails past its wall, `check` of `crates/xtask/budgets.toml`. A check gives its whole
+verdict in seconds, so an agent or a person waits on it and never moves on with a red: keep each lane fast, and make it
+faster when a change can.
+
+- The lanes: `form`, the hooks of a commit on the changed files; `lint`, clippy of each crate that the change reaches
+  and of each crate that depends on one; `rust`, the tests of those crates with nextest; `python`, the suite of python
+  that the change reaches, on the wheels of this tree; `typescript`, the build, the types, the lint and the tests of the
+  bindings; `targets`, clippy for Linux and Windows. A line of prose reaches `form` alone.
+- Each lane builds in `<target>/check/<lane>`, so no lane waits on the lock of cargo of another, and none writes the
+  programs of `target/debug` that a window and a daemon follow. Its log stands there as `<lane>.log`. The task prints
+  one line for each lane, and the lines of each failure.
+- The files are those that differ from the commit where HEAD left its upstream, else `origin/main`, with each new file.
+  `--base <ref>` takes another start, `--files <files>` names the files, and `--all` takes every file and every lane.
+  `--lane <lane>` runs only that lane, `--tests <pattern>` only the tests whose names match, as a regex of nextest, an
+  expression of `pytest -k` and a filter of `bun run test`, and `--plan` prints the commands and runs none.
+- The tests of the crates run with `TMPDIR=/tmp`, since a socket path takes 104 bytes at most, and on a cache of their
+  own, `/tmp/furb-cache-<first 8 hex of the sha256 of the root>-<pid>`, which `.config/nextest.toml` takes by
+  `FURB_TEST_CACHE`. A test ends each life that it starts, so the lane fails when a scratch directory stays in that
+  cache, and keeps the cache for its reader.
+
+`cargo xtask` lists each task and runs it from any folder of the tree: `check` the check above, `test <suite>` a suite
+into `target/xtask/<suite>.log`, and `test` alone every suite at once, in about a minute and a half; `frames` the frames of the window, `search <words>` finds a task or an option, and each script of
 `crates/xtask/python/` and `script/` that runs alone is a task of its name, whose help is its docstring. Three agents
 share the machine with its owner, so each task, and each build and test runner it starts, runs at the lowest priority
 at the width of the machine, as `pytest_configure` and the TypeScript runner do; start a plain `cargo nextest run`
@@ -165,13 +187,8 @@ report what was broken before.
   checkout's `.venv`, else the main checkout's, else PATH; in a new worktree, `uv run --no-sync pre-commit` runs an
   old system pre-commit that cannot read the config. The type check syncs, so after a change of the crate or engine
   it builds the wheels again. The links hook reads git alone, for a README or a manifest; `paths` runs on any files.
-- `sh script/hooks/pre-commit run --all-files --hook-stage manual`: every gate of the machine, in minutes: the above
-  plus `pytest`, `clippy`, `cargo-test` and `biome`, which the gates run as jobs of their own. `--files <files>` runs
-  some files, and `pytest` and `cargo-test` then run the tests that `script/hooks/reach.py` says they reach. Each unix
-  run of nextest and the TypeScript tests take the cache `/tmp/furb-cache-<first 8 hex of the sha256 of the root>`
-  (`.config/nextest.toml`), so no test writes the machine's cache; `cargo-test` fails when a run leaves a scratch
-  directory there, since a test ends each life that makes one before the test ends, and runs only when a file that the
-  crate or its tests read is among the files.
+- Each unix run of nextest and the TypeScript tests take the cache `/tmp/furb-cache-<first 8 hex of the sha256 of the
+  root>` (`.config/nextest.toml`), so no test writes the machine's cache.
 - `cargo xtask smoke [--to <actor>]`: one real life through `furb prompt` on the default actor or on `--to`, as
   `local:qwen3` on `FURB_LOCAL_URL`, then a second life that its record answers; one answer, under a grant of a
   dollar.
