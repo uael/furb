@@ -29,8 +29,8 @@ One rule says it. A skill with code plays in one of three ways:
 
 - By default: an official kit whose manifest says `default = true` plays from the setup of the root, unless a
   config turns it off.
-- By a config: a config that turns a skill on, by `true` for an official one or by the path of its folder for any
-  other, plays it from the setup, or from the write of that config in the middle of a life.
+- By a config: a config that turns a skill on, by `true` for an official one or by the path of its folder for
+  each, plays it from the setup, or from the write of that config in the middle of a life.
 - On need: `await skill(name)` plays it from then on, as a word loads `web` or `mcp` when its work needs them.
 
 A skill that plays, plays on every chain of the life, and one whose manifest says `plays = "root"` plays on the root
@@ -156,6 +156,8 @@ Windows.
 
 - `true` turns a kit on, and keeps the path that an earlier config gave.
 - `false` turns a kit off.
+- A path or a source under the name of an official kit plays that kit in the place of the one that furb carries, so a
+  person runs another version of `compaction` as he runs any kit.
 - A path turns on the kit in that folder. A relative path starts at the folder of the config, and `~` is your
   home.
 - A source turns on the kit that `furb install` fetched from it into `kits` of the config directory:
@@ -248,7 +250,7 @@ window = "window.py"
   absent.
 - `window` is the file of the window part of the kit, relative to the folder, a program that runs as
   `process` says. Each window starts it as it opens, on the machine of the window, for each kit that the configs
-  of that machine and of the project of the window turn on by its folder, and ends it as it ends. The window speaks the
+  of that machine and of the project of the window turn on, and ends it as it ends. The window speaks the
   frames of a view to it on its stdin and its stdout, as [the protocol](protocol.md#views) says: the view stands in the
   footer, follows the window and no life, and its hold node takes the hold of the space bar before a view of a life. No
   record keeps these frames, and what the part reaches, as the microphone, is the one of the machine of the operator.
@@ -259,7 +261,7 @@ window = "window.py"
 - `models` is the JSON file of the models that the kit provides, relative to the folder: each by its id, with
   the `window` that it reads, its `efforts` from least to most, and whether it reads `images`, as
   `{"say": {"window": 200000, "efforts": ["low", "high"]}}`. Each is the model `<name>:<id>` of the provider named
-  after the kit, which the roster offers once a config turns the kit on by its folder. The process of the kit answers
+  after the kit, which the roster offers once a config turns the kit on. The process of the kit answers
   each turn of it: the life gives it each request of such a model as a frame `ask`, with the actor, the chain, the
   messages and the settings, the process tells what the model writes with the verb `wrote`, which runs as the word
   of a model runs, and gives the turn with the verb `answered`. It can be absent.
@@ -386,8 +388,9 @@ ear `extensions` of [`src/skill.rs`](../src/skill.rs) says the fact and plays it
 
 The kits that a life enables at its start are those that the configs turn on. When a write of one of the three configs
 lands in the middle of a life, the life enables each kit that the config turns on by its path and that it does not run
-yet. A change of `skills` through `/config`, `/skills` or the protocol enables at
-once the kit that it turns on. A kit that a config turns off runs on until the life ends.
+yet with that word, so another folder for a kit that it runs reloads it. A change of `skills` through `/config`,
+`/skills` or the protocol enables at once the kit that it turns on. A kit that a config turns off runs on until the
+life ends.
 
 `/skills` in the window, or ⌃X X, lists each skill of the session: the kits that play first, then those that
 play on need, then the skills with no code, each with what it is for, how it plays and where it comes from. Enter

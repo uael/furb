@@ -69,9 +69,9 @@ pub(crate) const EAR: &str = "extensions";
 /// the config.
 const FORMER_KEY: &str = "extensions";
 
-/// The name of each skill that the configs turn on, with the path of its folder when it is not
-/// official, and the line of each config that still gives [`FORMER_KEY`].
-pub(crate) type Turned = (Vec<(String, Option<PathBuf>)>, Vec<String>);
+/// The name of each skill that the configs turn on, with the place of its files, and the line of
+/// each config that still gives [`FORMER_KEY`].
+pub(crate) type Turned = (Vec<(String, Place)>, Vec<String>);
 
 /// The line that tells that a config gives [`FORMER_KEY`], which turns nothing on.
 fn former(file: &Path, read: &Value) -> Option<String> {
@@ -217,98 +217,124 @@ fn skill_declares(root: &Path) -> bool {
   text.lines().any(|line| line.trim_start().starts_with("furb-"))
 }
 
-/// An official kit, as the crate carries its files: its manifest, its word and its interface, and
-/// its keys, the program of its process and its skill when it has them.
-struct Official {
-  manifest: &'static str,
-  word: &'static str,
-  interface: &'static str,
-  keys: Option<&'static str>,
-  process: Option<&'static str>,
-  skill: Option<&'static str>,
+/// The files of a kit that the crate carries, each with its text, by its name in the folder of that
+/// kit.
+pub(crate) type Files = &'static [(&'static str, &'static str)];
+
+/// Where the files of a kit stand: a folder on the disk, or the crate, which carries them. A kit
+/// gives the same things from both.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Place {
+  Folder(PathBuf),
+  Shipped(Files),
 }
 
-impl Official {
-  /// The manifest of the kit, which `the_crate_holds_each_official_skill` reads whole.
-  fn declared(&self) -> Manifest {
-    manifest(self.manifest).unwrap_or_default()
+impl Place {
+  /// The manifest of the kit, or why the place holds none.
+  fn declared(&self) -> Result<Manifest, String> {
+    match self {
+      Self::Folder(root) => declared(root),
+      Self::Shipped(files) => manifest(carried(files, MANIFEST).unwrap_or_default()),
+    }
+  }
+
+  /// The folder on the disk that holds the files of the kit of a name, which is a copy for a kit
+  /// that the crate carries, or none when the config directory takes no copy. The copy leaves out
+  /// the word and its interface, which a life runs from its record: a new word then moves no
+  /// program, and a word that has the name of a package hides it from no process, as the one of
+  /// `mcp` would.
+  pub(crate) fn folder(&self, name: &str, places: &Places) -> Option<PathBuf> {
+    match self {
+      Self::Folder(root) => Some(root.clone()),
+      Self::Shipped(files) => {
+        let kit = self.declared().ok()?;
+        let runs = [kit.word.as_deref(), kit.interface.as_deref()];
+        let kept = files.iter().copied().filter(|one| !runs.contains(&Some(one.0)));
+        copy(name, &kept.collect::<Vec<_>>(), places)
+      }
+    }
+  }
+
+  /// The text of the file that the manifest of the kit names under a field, or none when the
+  /// manifest, the field or the file cannot be read, since such a kit does not play.
+  fn text(&self, field: impl FnOnce(Manifest) -> Option<String>) -> Option<String> {
+    let file = field(self.declared().ok()?)?;
+    match self {
+      Self::Folder(root) => fs::read_to_string(root.join(file)).ok(),
+      Self::Shipped(files) => carried(files, &file).map(str::to_owned),
+    }
+  }
+
+  /// The path on the disk of the file that the manifest of the kit of a name names under a field,
+  /// or none when the manifest or the field cannot be read.
+  fn path(
+    &self,
+    name: &str,
+    places: &Places,
+    field: impl FnOnce(Manifest) -> Option<String>,
+  ) -> Option<PathBuf> {
+    let file = field(self.declared().ok()?)?;
+    Some(self.folder(name, places)?.join(file))
   }
 }
 
-/// The official kits, in the order a life runs them.
-const OFFICIAL: [Official; 9] = [
-  Official {
-    manifest: include_str!("../.agents/skills/catchup/furb.toml"),
-    word: include_str!("../.agents/skills/catchup/catchup.py"),
-    interface: include_str!("../.agents/skills/catchup/catchup.pyi"),
-    keys: None,
-    process: None,
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/memory/furb.toml"),
-    word: include_str!("../.agents/skills/memory/memory.py"),
-    interface: include_str!("../.agents/skills/memory/memory.pyi"),
-    keys: None,
-    process: None,
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/skills/furb.toml"),
-    word: include_str!("../.agents/skills/skills/skills.py"),
-    interface: include_str!("../.agents/skills/skills/skills.pyi"),
-    keys: None,
-    process: None,
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/compaction/furb.toml"),
-    word: include_str!("../.agents/skills/compaction/compaction.py"),
-    interface: include_str!("../.agents/skills/compaction/compaction.pyi"),
-    keys: None,
-    process: None,
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/naming/furb.toml"),
-    word: include_str!("../.agents/skills/naming/naming.py"),
-    interface: include_str!("../.agents/skills/naming/naming.pyi"),
-    keys: Some(include_str!("../.agents/skills/naming/keys.json")),
-    process: None,
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/furb-kit/furb.toml"),
-    word: include_str!("../.agents/skills/furb-kit/furb-kit.py"),
-    interface: include_str!("../.agents/skills/furb-kit/furb-kit.pyi"),
-    keys: None,
-    process: None,
-    skill: Some(include_str!("../.agents/skills/furb-kit/SKILL.md")),
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/web/furb.toml"),
-    word: include_str!("../.agents/skills/web/web.py"),
-    interface: include_str!("../.agents/skills/web/web.pyi"),
-    keys: None,
-    process: Some(include_str!("../.agents/skills/web/process.py")),
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/mcp/furb.toml"),
-    word: include_str!("../.agents/skills/mcp/mcp.py"),
-    interface: include_str!("../.agents/skills/mcp/mcp.pyi"),
-    keys: Some(include_str!("../.agents/skills/mcp/keys.json")),
-    process: Some(include_str!("../.agents/skills/mcp/process.py")),
-    skill: None,
-  },
-  Official {
-    manifest: include_str!("../.agents/skills/grant/furb.toml"),
-    word: include_str!("../.agents/skills/grant/grant.py"),
-    interface: include_str!("../.agents/skills/grant/grant.pyi"),
-    keys: None,
-    process: None,
-    skill: None,
-  },
+/// The text of a file of a kit that the crate carries, by its name.
+pub(crate) fn carried(files: Files, name: &str) -> Option<&'static str> {
+  files.iter().find(|one| one.0 == name).map(|one| one.1)
+}
+
+/// The files of each official kit, in the order a life runs them.
+const OFFICIAL: [Files; 9] = [
+  &[
+    ("furb.toml", include_str!("../.agents/skills/catchup/furb.toml")),
+    ("catchup.py", include_str!("../.agents/skills/catchup/catchup.py")),
+    ("catchup.pyi", include_str!("../.agents/skills/catchup/catchup.pyi")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/memory/furb.toml")),
+    ("memory.py", include_str!("../.agents/skills/memory/memory.py")),
+    ("memory.pyi", include_str!("../.agents/skills/memory/memory.pyi")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/skills/furb.toml")),
+    ("skills.py", include_str!("../.agents/skills/skills/skills.py")),
+    ("skills.pyi", include_str!("../.agents/skills/skills/skills.pyi")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/compaction/furb.toml")),
+    ("compaction.py", include_str!("../.agents/skills/compaction/compaction.py")),
+    ("compaction.pyi", include_str!("../.agents/skills/compaction/compaction.pyi")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/naming/furb.toml")),
+    ("naming.py", include_str!("../.agents/skills/naming/naming.py")),
+    ("naming.pyi", include_str!("../.agents/skills/naming/naming.pyi")),
+    ("keys.json", include_str!("../.agents/skills/naming/keys.json")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/furb-kit/furb.toml")),
+    ("furb-kit.py", include_str!("../.agents/skills/furb-kit/furb-kit.py")),
+    ("furb-kit.pyi", include_str!("../.agents/skills/furb-kit/furb-kit.pyi")),
+    ("SKILL.md", include_str!("../.agents/skills/furb-kit/SKILL.md")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/web/furb.toml")),
+    ("web.py", include_str!("../.agents/skills/web/web.py")),
+    ("web.pyi", include_str!("../.agents/skills/web/web.pyi")),
+    ("process.py", include_str!("../.agents/skills/web/process.py")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/mcp/furb.toml")),
+    ("mcp.py", include_str!("../.agents/skills/mcp/mcp.py")),
+    ("mcp.pyi", include_str!("../.agents/skills/mcp/mcp.pyi")),
+    ("keys.json", include_str!("../.agents/skills/mcp/keys.json")),
+    ("process.py", include_str!("../.agents/skills/mcp/process.py")),
+  ],
+  &[
+    ("furb.toml", include_str!("../.agents/skills/grant/furb.toml")),
+    ("grant.py", include_str!("../.agents/skills/grant/grant.py")),
+    ("grant.pyi", include_str!("../.agents/skills/grant/grant.pyi")),
+  ],
 ];
 
 /// The word by which a door puts a ceiling on a chain: it loads the official kit `grant`,
@@ -530,12 +556,12 @@ fn checkout(project: &Path) -> Option<PathBuf> {
 )]
 pub fn official() -> Vec<Skill> {
   let whole = "an official kit is whole";
-  OFFICIAL
-    .iter()
-    .map(|one| {
-      let mut kit = manifested(&one.declared(), |_| Ok(one.word)).expect(whole);
-      kit.file = served(&kit.name);
-      kit
+  manifests()
+    .map(|(kit, files)| {
+      let mut one =
+        manifested(&kit, |file| carried(files, file).ok_or_else(|| file.to_owned())).expect(whole);
+      one.file = served(&one.name);
+      one
     })
     .collect()
 }
@@ -549,30 +575,9 @@ pub(crate) fn served(name: &str) -> String {
   format!("{SERVED}{name}")
 }
 
-/// The manifest of each official kit, with the text of its skill when it has one, in the order a
-/// life runs them.
-pub(crate) fn manifests() -> impl Iterator<Item = (Manifest, Option<&'static str>)> {
-  OFFICIAL.iter().map(|one| (one.declared(), one.skill))
-}
-
-/// Each file that the crate carries of the official kit of a name, by its name in the folder
-/// of that kit: its manifest, its word, its interface, its keys, the program of its process and
-/// its skill.
-pub(crate) fn shipped(name: &str) -> Option<Vec<(String, &'static str)>> {
-  OFFICIAL.iter().find_map(|one| {
-    let kit = one.declared();
-    (kit.name == name).then(|| {
-      let named = [
-        (kit.word, Some(one.word)),
-        (kit.interface, Some(one.interface)),
-        (kit.config, one.keys),
-        (kit.process, one.process),
-        (Some(SKILL.to_owned()), one.skill),
-      ];
-      let files = named.into_iter().filter_map(|(file, text)| Some((file?, text?)));
-      [(MANIFEST.to_owned(), one.manifest)].into_iter().chain(files).collect()
-    })
-  })
+/// The manifest of each official kit, with its files, in the order a life runs them.
+pub(crate) fn manifests() -> impl Iterator<Item = (Manifest, Files)> {
+  OFFICIAL.iter().map(|&files| (Place::Shipped(files).declared().unwrap_or_default(), files))
 }
 
 /// The client of the protocol of a kit in Python, which the World copies with [`client`] and puts
@@ -583,28 +588,19 @@ pub(crate) const SDK: [(&str, &str); 2] = [
   ("furb/protocol.py", include_str!("furb/protocol.py")),
 ];
 
-/// The folder of the copy of [`SDK`], `words/furb/<digest>` in the config directory, which
-/// [`copy`] writes when it differs, or none when the directory takes no copy.
+/// The folder of the copy of [`SDK`], which [`copy`] writes when it differs, or none when the
+/// config directory takes no copy.
 pub(crate) fn client(places: &Places) -> Option<PathBuf> {
-  let copied = Some(copy("furb", &SDK, places)).filter(|one| !one.is_empty())?;
-  let file = files::placed(Path::new(""), &copied, places.home.as_deref()).ok()?;
-  Some(file.parent()?.parent()?.to_path_buf())
+  copy("furb", &SDK, places)
 }
 
-/// The name of each official kit, in the order a life runs them, and whether it plays by
-/// default.
-fn names() -> Vec<(String, bool)> {
-  OFFICIAL.iter().map(Official::declared).map(|kit| (kit.name, kit.default)).collect()
-}
-
-/// The path of the copy of the files of the process of an official kit,
-/// `words/<name>/<digest>/<file>` in the config directory, with `~` for the home, which it writes
-/// from those files when that copy differs, or nothing when the directory takes no copy: a program
-/// runs from the disk. The digest is the start of the sha256 of the files, so each build has a
-/// folder of its own: a life of another build that shares the config directory writes its files
-/// beside these, and never over the ones that a process of this life runs. The files after the
-/// first stand in the same folder, by their paths in it, and the digest covers their texts too.
-pub(crate) fn copy(name: &str, files: &[(&str, &str)], places: &Places) -> String {
+/// The folder of the copy of the files of a name, `words/<name>/<digest>` in the config directory,
+/// which it writes from those files when that copy differs, or none when the directory takes no
+/// copy: a program runs from the disk, and finds beside it each file of its kit. The digest is the
+/// start of the sha256 of the files, so each build has a folder of its own: a life of another build
+/// that shares the config directory writes its files beside these, and never over the ones that a
+/// process of this life runs. A file may stand in a folder of its own there, by its path.
+fn copy(name: &str, files: &[(&str, &str)], places: &Places) -> Option<PathBuf> {
   let summed = files.iter().fold(Sha256::new(), |sum, (_, text)| sum.chain_update(text));
   let digest = lower::encode_string(&summed.finalize());
   let held = digest.get(..COPY_DIGEST).unwrap_or(&digest);
@@ -615,12 +611,7 @@ pub(crate) fn copy(name: &str, files: &[(&str, &str)], places: &Places) -> Strin
       || copied.parent().is_some_and(|one| fs::create_dir_all(one).is_ok())
         && fs::write(&copied, text).is_ok()
   };
-  match files.first() {
-    Some((file, _)) if files.iter().all(written) => {
-      files::tilded(&folder.join(file), places.home.as_deref())
-    }
-    _ => String::new(),
-  }
+  files.iter().all(written).then_some(folder)
 }
 
 /// The hex digits of the sha256 of a word that name the folder of its copy.
@@ -712,33 +703,28 @@ pub(crate) fn manifested<T: AsRef<str>>(
   Ok(Skill { name: name.clone(), word, life: life.clone(), root, file })
 }
 
-/// The kits that the configs of the user and of the project turn on, in the order a life runs
-/// them: each
-/// official one unless a config turns it off, then each other one in the order a config first names
-/// it. A config
-/// gives the folder of a kit that is not official by its path, which resolves against the
-/// folder of the
-/// config, `~` being the home, and `true` keeps the path that an earlier config gave.
-/// A kit that does not load does not play, and the second list says why, one line for each.
-/// A config that still gives [`FORMER_KEY`] turns nothing on from it, and the second list says
-/// that the key is now [`KEY`].
+/// The kits that the configs of the user and of the project turn on, in the order a life runs them:
+/// each official one unless a config turns it off, then each other one in the order a config first
+/// names it. A config gives the folder of a kit by its path, which resolves against the folder of
+/// the config, `~` being the home, and `true` keeps the path that an earlier config gave. The
+/// folder of an official kit plays in the place of the one that furb carries. A kit that does not
+/// load does not play, and the second list says why, one line for each. A config that still gives
+/// [`FORMER_KEY`] turns nothing on from it, and the second list says that the key is now [`KEY`].
 pub fn configured(places: &Places, project: &Path) -> Result<(Vec<Skill>, Vec<String>), Fault> {
   let official = official();
   let (turned, moved) = turned_on(places, project)?;
   let mut out = (Vec::new(), moved);
-  for (name, path) in turned {
+  for (name, place) in turned {
     // A copy of an official kit in the folder of the skills of the project prevails over the
     // one that furb carries, for its word and for the file that a chain reads. A skill of that name
     // with no word is a skill of the project alone, and the official one plays.
     let copied = project.join(".furb").join("skills").join(&name);
     let worded = declared(&copied).is_ok_and(|kit| kit.word.is_some());
-    let root = match path {
-      Some(root) => root,
-      None if worded => copied,
-      None => {
-        let one = official.iter().find(|one| one.name == name).cloned();
-        // A name with no folder is an official one, which `official` holds.
-        out.0.extend(one);
+    let root = match place {
+      Place::Folder(root) => root,
+      Place::Shipped(_) if worded => copied,
+      Place::Shipped(_) => {
+        out.0.extend(official.iter().find(|one| one.name == name).cloned());
         continue;
       }
     };
@@ -760,14 +746,11 @@ fn loaded(name: &str, root: &Path, places: &Places, (on, refused): &mut (Vec<Ski
   }
 }
 
-/// The name of each kit that the configs turn on, in the order a life runs them, with the
-/// path of its folder,
-/// which an official kit has not. The second list tells each config that still gives
-/// [`FORMER_KEY`].
+/// The name of each kit that the configs turn on, in the order a life runs them, with the place of
+/// its files. The second list tells each config that still gives [`FORMER_KEY`].
 pub(crate) fn turned_on(places: &Places, project: &Path) -> Result<Turned, Fault> {
-  let official = names();
-  let mut named: Vec<(String, Option<PathBuf>, bool)> =
-    official.iter().map(|(name, on)| (name.clone(), None, *on)).collect();
+  let mut named: Vec<(String, Option<Place>, bool)> =
+    manifests().map(|(kit, files)| (kit.name, Some(Place::Shipped(files)), kit.default)).collect();
   let mut moved = Vec::new();
   for file in configs(&places.config, project) {
     let refused = |why: String| Fault::refused(format!("{why}: {}", file.display()));
@@ -787,55 +770,50 @@ pub(crate) fn turned_on(places: &Places, project: &Path) -> Result<Turned, Fault
         named.push((name.clone(), None, false));
         named.len() - 1
       });
-      let theirs = at >= official.len();
       let Some(one) = named.get_mut(at) else { continue };
       match form {
-        Value::Bool(true) if theirs && one.1.is_none() => {
+        Value::Bool(true) if one.1.is_none() => {
           return Err(refused(format!("No config gives the folder of the skill {name}")));
         }
         Value::Bool(on) => one.2 = *on,
-        Value::String(path) if theirs => (one.1, one.2) = (Some(beside(&file, path, places)), true),
+        Value::String(path) => {
+          (one.1, one.2) = (Some(Place::Folder(beside(&file, path, places))), true);
+        }
         _ => {
-          let form = "is true, false, or the path of its folder when it is not official";
+          let form = "is true, false, or the path of its folder";
           return Err(refused(format!("The skill {name} {form}")));
         }
       }
     }
   }
-  // The official kits stand first, and each other one that is on has the path of its folder.
-  let on = named.into_iter().filter(|one| one.2).map(|(name, path, _)| (name, path)).collect();
-  Ok((on, moved))
+  let on = named.into_iter().filter(|one| one.2);
+  Ok((on.filter_map(|(name, place, _)| Some((name, place?))).collect(), moved))
 }
 
-/// The name and the text of the file of the keys of each kit that the configs turn on and
-/// whose manifest names one, in the order a life runs them. An official kit gives the file
-/// that the crate carries, a folder whose manifest cannot be read gives none, since its kit
-/// does not play, and a file of keys that cannot be read gives none, so the configs stay readable
-/// and writable, and a config can turn that kit off.
+/// The name and the text of the file of the keys of each kit that the configs turn on and whose
+/// manifest names one, in the order a life runs them. A place whose manifest cannot be read gives
+/// none, since its kit does not play, and a file of keys that cannot be read gives none, so the
+/// configs stay readable and writable, and a config can turn that kit off.
 pub(crate) fn contributed(places: &Places, project: &Path) -> Result<Vec<(String, String)>, Fault> {
-  let mut out = Vec::new();
-  for (name, root) in turned_on(places, project)?.0 {
-    let Some(root) = root else {
-      let carried = OFFICIAL.iter().find(|one| one.declared().name == name);
-      out.extend(carried.and_then(|one| one.keys).map(|keys| (name, keys.to_owned())));
-      continue;
-    };
-    out.extend(named_file(&root, |kit| kit.config).map(|text| (name, text)));
-  }
-  Ok(out)
+  texts(places, project, |kit| kit.config)
 }
 
-/// The name and the text of the file of the models of each kit that the configs turn on by its
-/// folder and whose manifest names one under `models`, in the order a life runs them, which the
-/// catalog offers as the models of the provider of the kit.
+/// The name and the text of the file of the models of each kit that the configs turn on and whose
+/// manifest names one under `models`, in the order a life runs them, which the catalog offers as
+/// the models of the provider of the kit.
 pub(crate) fn provided(places: &Places, project: &Path) -> Result<Vec<(String, String)>, Fault> {
-  let folders = turned_on(places, project)?.0.into_iter();
-  let folders = folders.filter_map(|(name, root)| Some((name, root?)));
-  Ok(
-    folders
-      .filter_map(|(name, root)| named_file(&root, |kit| kit.models).map(|text| (name, text)))
-      .collect(),
-  )
+  texts(places, project, |kit| kit.models)
+}
+
+/// The name of each kit that the configs turn on and the text of the file that its manifest names
+/// under a field, as [`Place::text`] reads it, in the order a life runs them.
+fn texts(
+  places: &Places,
+  project: &Path,
+  field: fn(Manifest) -> Option<String>,
+) -> Result<Vec<(String, String)>, Fault> {
+  let on = turned_on(places, project)?.0.into_iter();
+  Ok(on.filter_map(|(name, place)| Some((name, place.text(field)?))).collect())
 }
 
 /// The window part of a kit: its name, and the file of its program, which [`opened`] starts.
@@ -845,16 +823,14 @@ pub struct Part {
   pub program: PathBuf,
 }
 
-/// The window part of each kit that the configs of this machine turn on by its folder and whose
-/// manifest names one under `window`, in the order a life runs them. A folder whose manifest
-/// cannot be read gives none, since its kit does not play, and [`configured`] says why.
+/// The window part of each kit that the configs of this machine turn on and whose manifest names
+/// one under `window`, in the order a life runs them. A place whose manifest cannot be read gives
+/// none, since its kit does not play, and [`configured`] says why.
 pub fn parts(places: &Places, project: &Path) -> Result<Vec<Part>, Fault> {
-  let folders = turned_on(places, project)?.0.into_iter();
-  let folders = folders.filter_map(|(name, root)| Some((name, root?)));
-  let part = |(name, root): (String, PathBuf)| {
-    Some(Part { program: named_path(&root, |kit| kit.window)?, name })
+  let part = |(name, place): (String, Place)| {
+    Some(Part { program: place.path(&name, places, |kit| kit.window)?, name })
   };
-  Ok(folders.filter_map(part).collect())
+  Ok(turned_on(places, project)?.0.into_iter().filter_map(part).collect())
 }
 
 /// A window part that runs on this machine: its child, whose stdin and stdout carry the frames of
@@ -874,18 +850,6 @@ pub async fn opened(part: &Part, places: &Places) -> Result<Running, Fault> {
     Fault::refused(format!("The window part {} of the kit {name} {no}", program.display()))
   })?;
   Ok(Running { child, _group: group })
-}
-
-/// The text of the file that the manifest of the kit of a folder names under a field, or none when
-/// the manifest, the field or the file cannot be read, since such a kit does not play.
-fn named_file(root: &Path, field: impl FnOnce(Manifest) -> Option<String>) -> Option<String> {
-  fs::read_to_string(named_path(root, field)?).ok()
-}
-
-/// The path of the file that the manifest of the kit of a folder names under a field, or none when
-/// the manifest or the field cannot be read.
-fn named_path(root: &Path, field: impl FnOnce(Manifest) -> Option<String>) -> Option<PathBuf> {
-  Some(root.join(field(declared(root).ok()?)?))
 }
 
 /// A path that a config gives, resolved against the folder of the config, with `~` as the home. The
@@ -1230,9 +1194,9 @@ impl Told {
   }
 
   /// A write that lands of a config of the user or of the project, which turns on each kit
-  /// that it gives by its path and that the life does not run, as the configs do at the tip. A
-  /// write in the folder of a kit that the life runs and that a config turns on reloads it when
-  /// its word changed.
+  /// that it gives by its path and that the life does not run with that word, as the configs do at
+  /// the tip. A write in the folder of a kit that the life runs and that a config turns on reloads
+  /// it when its word changed.
   async fn written(
     &self,
     co: &mut Co,
@@ -1258,20 +1222,23 @@ impl Told {
     if configs(&places.config, &project).contains(&file) {
       let (found, refused) = turned(&file, &text.content, places);
       tell(co, &refused);
-      return Ok(Some(found.into_iter().filter(|one| !self.runs(&one.name)).collect()));
+      return Ok(Some(found.into_iter().filter(|one| !self.enabled.contains(one)).collect()));
     }
     let folders = turned_on(places, &project).map(|got| got.0).unwrap_or_default().into_iter();
-    let mine = folders.filter(|(name, root)| root.as_deref() == file.parent() && self.runs(name));
     let mut found = (Vec::new(), Vec::new());
-    for (name, root) in mine.filter_map(|(name, root)| Some((name, root?))) {
-      loaded(&name, &root, places, &mut found);
+    for (name, place) in folders.filter(|one| self.runs(&one.0)) {
+      if let Place::Folder(root) = place
+        && Some(root.as_path()) == file.parent()
+      {
+        loaded(&name, &root, places, &mut found);
+      }
     }
     tell(co, &found.1);
     Ok(Some(found.0.into_iter().filter(|one| !self.enabled.contains(one)).collect()))
   }
 
   /// A change of `skills` in the configs through the host, which plays at once each kit that
-  /// it turns on and that the life does not run, as a write of a config does, and
+  /// it turns on and that the life does not run with that word, as a write of a config does, and
   /// the journal says again the enables that followed it. One that it turns off plays on until the
   /// life ends.
   async fn reconfigured(
@@ -1293,7 +1260,7 @@ impl Told {
       tell(co, &refused);
     }
     let named = |one: &Skill| name.as_ref().is_none_or(|name| *name == one.name);
-    Ok(Some(found.into_iter().filter(|one| !self.runs(&one.name) && named(one)).collect()))
+    Ok(Some(found.into_iter().filter(|one| !self.enabled.contains(one) && named(one)).collect()))
   }
 
   /// The kits that a fact turned on, played on each chain that has them. The root of a new
@@ -1476,3 +1443,7 @@ async fn ring(co: &mut Co, chain: &str, word: Option<Object>) -> Result<(), Faul
   }
   Ok(())
 }
+
+#[cfg(test)]
+#[path = "skill.test.rs"]
+mod test;

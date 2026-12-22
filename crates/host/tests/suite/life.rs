@@ -386,6 +386,19 @@ async fn the_skills_of_a_life_say_how_each_plays_and_a_change_that_turns_one_on_
   // One turned off plays on until the life ends.
   life.send(Command::Configure(turned(false))).await.unwrap();
   assert_eq!(web().await, (true, false, furb(), json!(true)));
+  // A folder that a config gives plays in the place of the one that furb carries, and is the value
+  // that turns the skill on.
+  let own = at.join("own");
+  fs::create_dir_all(&own).unwrap();
+  fs::write(own.join("furb.toml"), "name = \"web\"\nword = \"web.py\"\n").unwrap();
+  fs::write(own.join("web.py"), "own = 1\n").unwrap();
+  life
+    .send(Command::Configure(Change { value: Some(json!("../own")), ..turned(true) }))
+    .await
+    .unwrap();
+  let (plays, on, from, turned_by) = web().await;
+  assert!(plays && on && Path::new(&from).ends_with("own"), "{from}");
+  assert_eq!(turned_by, json!(from));
   fs::remove_dir_all(&at).unwrap();
 }
 

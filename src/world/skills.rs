@@ -19,8 +19,8 @@ use crate::{
   engine::ROOT,
   fact::Fact,
   skill::{
-    ENABLE, MANIFEST, Manifest, Places, SERVED as SCHEME, SKILL, Skill, copy, declared, enabled,
-    frontmatter, imports_furb, kit_in, load, manifested, manifests, rooted, served, shipped,
+    ENABLE, MANIFEST, Manifest, Place, Places, SERVED as SCHEME, SKILL, Skill, carried, declared,
+    enabled, frontmatter, imports_furb, kit_in, load, manifested, manifests, rooted, served,
     turned_on, word,
   },
   value::{Fault, Text, entry},
@@ -42,13 +42,6 @@ const USE: &str = "skill(name) loads a skill: a skill with code plays its word a
                    read(\"skills://<name>\") gives the word of a skill with code, and \
                    read(\"skills://<name>/<file>\") a file of its folder. \
                    read(\"settings://<name>\") gives the keys of a skill in the configs, as JSON.";
-
-/// Where the files of a skill stand: a folder on the disk, the files that the crate carries of an
-/// official kit.
-enum Place {
-  Folder(PathBuf),
-  Shipped(Vec<(String, &'static str)>),
-}
 
 /// One skill or kit that the ear found: its name, what it is for, its manifest when it is a kit,
 /// or why its manifest declares no kit, the text of its skill when it has one, and where its files
@@ -250,11 +243,16 @@ pub fn played(directory: &str, cwd: &str, places: &Places, root: &[Fact]) -> Vec
       Place::Folder(folder) => Some(tilded(folder, places)),
       Place::Shipped(_) => None,
     };
-    let official = shipped(&one.name).is_some();
-    let turned_by = match (&folder, official, one.coded()) {
-      (_, _, false) => Value::Null,
-      (Some(folder), false, _) => Value::String(folder.clone()),
-      _ => Value::Bool(true),
+    // A kit that a config gives by its path plays from there, an official one too.
+    let given = on.iter().find(|two| two.0 == one.name).and_then(|two| match &two.1 {
+      Place::Folder(root) => Some(tilded(root, places)),
+      Place::Shipped(_) => None,
+    });
+    let official = manifests().any(|(kit, _)| kit.name == one.name);
+    let turned_by = match given.or_else(|| folder.clone().filter(|_| !official)) {
+      _ if !one.coded() => Value::Null,
+      Some(path) => Value::String(path),
+      None => Value::Bool(true),
     };
     Played {
       plays: runs.iter().any(|two| two.name == one.name),
@@ -423,7 +421,7 @@ fn copied(one: &Found, target: &Path) -> Result<(), Fault> {
       }
     }
     Place::Shipped(files) => {
-      for (file, text) in files {
+      for (file, text) in *files {
         fs::write(target.join(file), text).map_err(failed)?;
       }
     }
@@ -467,10 +465,7 @@ fn filed(one: &Found, file: &str, path: &str) -> Result<Text, Fault> {
   }
   match &one.place {
     Place::Folder(folder) => read(&folder.join(file), None).map(|got| Text::new(path, got.content)),
-    Place::Shipped(files) => {
-      let text = files.iter().find(|two| two.0 == file).map(|two| two.1).ok_or_else(missing)?;
-      Ok(Text::new(path, text))
-    }
+    Place::Shipped(files) => Ok(Text::new(path, carried(files, file).ok_or_else(missing)?)),
   }
 }
 
@@ -485,7 +480,7 @@ pub(crate) struct Kit {
 /// The kit of a skill that a fact enable names, as a life whose folder is `here` finds it: the
 /// program that the fact names, with the manifest of the nearest folder above it, else the program
 /// that the manifest of the skill of that name names, in its folder or, for an official skill, in
-/// the copy of the file that the crate carries. A fact enable of a build before the program names
+/// the copy of the files that the crate carries. A fact enable of a build before the program names
 /// none, so a life finds the process of such a fact by the name of its skill, as it finds it now.
 /// It is none when the manifest names no process, and when the file leaves the folder.
 pub(crate) fn kit(name: &str, program: Option<&str>, here: &Path, places: &Places) -> Option<Kit> {
@@ -496,16 +491,8 @@ pub(crate) fn kit(name: &str, program: Option<&str>, here: &Path, places: &Place
   }
   let one = found(here, here, places).into_iter().find(|one| one.name == name)?;
   let kit = one.manifest()?;
-  let file = kit.process.as_deref()?;
-  let program = match &one.place {
-    Place::Folder(folder) => programmed(folder, kit)?,
-    Place::Shipped(files) => {
-      let text = files.iter().find(|two| two.0 == file)?.1;
-      let copied = copy(name, &[(file, text)], places);
-      let home = places.home.as_deref();
-      (!copied.is_empty()).then(|| files::placed(Path::new(""), &copied, home).ok()).flatten()?
-    }
-  };
+  kit.process.as_ref()?;
+  let program = programmed(&one.place.folder(name, places)?, kit)?;
   Some(Kit { acts: kit.acts.clone(), program })
 }
 
@@ -531,7 +518,10 @@ fn found(here: &Path, project: &Path, places: &Places) -> Vec<Found> {
   let roots = roots.map(|one| one.join("skills")).chain([places.config.join("skills")]);
   let mut folders: Vec<PathBuf> = roots.flat_map(|root| inside(&root)).collect();
   let configured = turned_on(places, project).map(|got| got.0).unwrap_or_default().into_iter();
-  folders.extend(configured.filter_map(|(_, root)| root));
+  folders.extend(configured.filter_map(|(_, place)| match place {
+    Place::Folder(root) => Some(root),
+    Place::Shipped(_) => None,
+  }));
   let mut out: Vec<Found> = Vec::new();
   let mut keep = |one: Found| {
     if !out.iter().any(|two| two.name == one.name) {
@@ -547,10 +537,9 @@ fn found(here: &Path, project: &Path, places: &Places) -> Vec<Found> {
     let name = folder.file_name().map(|one| one.to_string_lossy().into_owned()).unwrap_or_default();
     keep(Found::of(kit, skill, &name, Place::Folder(folder)));
   }
-  for (kit, skill) in manifests() {
-    let place = Place::Shipped(shipped(&kit.name).unwrap_or_default());
-    let name = kit.name.clone();
-    keep(Found::of(Some(Ok(kit)), skill.map(str::to_owned), &name, place));
+  for (kit, files) in manifests() {
+    let (name, skill) = (kit.name.clone(), carried(files, SKILL).map(str::to_owned));
+    keep(Found::of(Some(Ok(kit)), skill, &name, Place::Shipped(files)));
   }
   out.sort_by(|one, two| one.name.cmp(&two.name));
   out

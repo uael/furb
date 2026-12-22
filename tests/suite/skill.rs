@@ -208,6 +208,37 @@ fn the_configs_turn_on_each_skill_they_give_a_folder_the_project_after_the_user(
   );
 }
 
+/// A person runs another version of a kit that furb carries as he runs any kit: a config gives its
+/// folder or its source.
+#[test]
+fn a_config_that_gives_the_folder_of_an_official_kit_plays_that_one_in_the_place_of_the_carried_one()
+ {
+  let at = place("replaced");
+  let places = places(&at);
+  let project = at.join("project");
+  let played = |name: &str| {
+    let (on, refused) = configured(&places, &project).unwrap();
+    assert_eq!(refused, Vec::<String>::new());
+    (on.iter().position(|one| one.name == name), on.into_iter().find(|one| one.name == name))
+  };
+  let (carried_at, carried) = played("compaction");
+  let theirs = kit("compaction", &[("word", "note.py"), ("life", "note()")]);
+  folder(&at.join("user").join("kits").join("mine"), &theirs, "mine = 1");
+  let user = at.join("user").join("config.json");
+  config(&user, r#"{"skills": {"compaction": "kits/mine"}}"#);
+  let given = played("compaction");
+  assert_eq!(given.0, carried_at, "it plays in the place of the carried one");
+  assert_eq!(given.1.as_ref().map(|one| one.word.as_str()), Some("mine = 1"));
+  let shared = project.join(".furb").join("config.json");
+  config(&shared, r#"{"skills": {"compaction": true}}"#);
+  assert_eq!(played("compaction"), given, "true keeps the folder that an earlier config gave");
+  config(&shared, r#"{"skills": {"compaction": false}}"#);
+  assert_eq!(played("compaction").1, None, "false turns it off");
+  config(&user, r#"{"skills": {"compaction": true}}"#);
+  fs::remove_file(shared).unwrap();
+  assert_eq!(played("compaction").1, carried, "true alone plays the carried one");
+}
+
 #[test]
 fn a_config_that_is_not_of_the_form_is_refused_with_its_path() {
   let at = place("refusals");
@@ -225,10 +256,10 @@ fn a_config_that_is_not_of_the_form_is_refused_with_its_path() {
     refused(r#"{"skills": []}"#),
     format!("A config is a map, whose skills is a map: {shown}")
   );
-  let form = "is true, false, or the path of its folder when it is not official";
+  let form = "is true, false, or the path of its folder";
   assert_eq!(refused(r#"{"skills": {"note": 1}}"#), format!("The skill note {form}: {shown}"));
   assert_eq!(
-    refused(r#"{"skills": {"skills": "."}}"#),
+    refused(r#"{"skills": {"skills": ["."]}}"#),
     format!("The skill skills {form}: {shown}")
   );
   assert_eq!(
@@ -1234,6 +1265,19 @@ fn a_write_of_the_config_of_the_user_turns_on_each_skill_that_it_gives_by_its_pa
   let write = verbs::Write { on: Some("chain1".to_owned()) };
   engine.write(&Text::new("config://config.json".to_owned(), text), write).unwrap();
   assert_eq!(enables(&at), [NOTE.to_owned()]);
+}
+#[test]
+fn a_write_of_a_config_that_gives_another_folder_for_a_kit_that_the_life_runs_reloads_it() {
+  let at = place("replaced-write");
+  fs::create_dir_all(at.join("user")).unwrap();
+  folder(&at.join("kits").join("note"), &kit("note", &[("word", "note.py")]), NOTE);
+  let mut engine = lived(&at, vec![Skill { life: String::new(), ..note("x = 1") }]);
+  let text = r#"{"skills": {"note": "../kits/note"}}"#;
+  for _ in 0..2 {
+    let write = verbs::Write { on: Some("chain1".to_owned()) };
+    engine.write(&Text::new("config://config.json".to_owned(), text), write).unwrap();
+  }
+  assert_eq!(enables(&at), ["x = 1".to_owned(), NOTE.to_owned()], "a word that it runs stays");
 }
 #[test]
 fn a_write_of_a_config_that_gives_the_former_key_tells_the_note_at_each_write() {

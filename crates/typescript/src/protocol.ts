@@ -1463,9 +1463,9 @@ export interface Sent {
  * says too whether it plays in the life now, whether the configs turn it on for the next life,
  * whether it plays by default, the value of its name in `skills` of a config that turns it on,
  * and where it comes from, `furb` for one that furb carries and else its folder. That value is
- * `true` for an official skill, the path of its folder for another with code, and null for a
- * skill with no code, which is prose that a chain reads and plays no word. A skill that the
- * configs turn off plays on until its life ends.
+ * `true` for an official skill that no config gives by a path, the path of its folder for another
+ * with code, and null for a skill with no code, which is prose that a chain reads and plays no
+ * word. A skill that the configs turn off plays on until its life ends.
  */
 export interface Skill {
   name: string;
