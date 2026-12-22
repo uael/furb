@@ -181,6 +181,10 @@ while IFS= read -r line; do
       say '{"type":"message_start"}'
       settle '{"type":"tool_use","id":"t1","name":"Bash","input":{}}' '{"input_tokens":1000,"output_tokens":900,"cache_read_input_tokens":2000,"cache_creation_input_tokens":0}'
       used='{"input_tokens":1010,"output_tokens":905,"cache_read_input_tokens":2020,"cache_creation_input_tokens":3}' ;;
+    # A line that holds HEALED gets, before its message, the note that the real command line says when it took an image
+    # that the API refused out of the conversation and asks again.
+    *HEALED*)
+      echo '{"type":"assistant","message":{"model":"<synthetic>","content":[{"type":"text","text":"API Error: an image in the conversation could not be processed and was removed."}],"usage":{"input_tokens":0,"output_tokens":0}},"error":"invalid_request","api_error":"media_removed"}' ;;
   esac
   begun=
   if [ -f "$here/start" ]; then begun=",\"usage\":$(cat "$here/start")"; fi

@@ -194,6 +194,14 @@ fn a_message_settled_after_its_delta_leaves_the_tokens_out_that_the_delta_said()
 }
 
 #[test]
+fn a_note_of_the_command_line_that_it_removed_an_image_is_no_part_of_the_reply() {
+  let yard = Yard::new("healed");
+  let model = yard.claude(10_000).completion_model("sonnet");
+  let got = asked(&model, &[user("HEALED")], json!({"session": "chain"})).unwrap();
+  assert_eq!(got.choice, [AssistantContent::text("close(\"reply 1\")")]);
+}
+
+#[test]
 fn the_next_turn_of_a_conversation_writes_to_its_process_only_what_it_has_not_heard() {
   let yard = Yard::new("next");
   let model = yard.claude(10_000).completion_model("sonnet");

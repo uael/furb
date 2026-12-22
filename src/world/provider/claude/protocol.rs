@@ -194,9 +194,15 @@ pub(super) enum Delta {
   Other,
 }
 
-/// A message whole: its blocks, and what its request spent when the command line says it.
+/// The model that the command line names on a message of its own, which no model wrote, as the note
+/// that it took an image out of the conversation, since the API refused it, and asks again.
+const SYNTHETIC: &str = "<synthetic>";
+
+/// A message whole: the model that wrote it, its blocks, and what its request spent when the
+/// command line says it.
 #[derive(Deserialize)]
 pub(super) struct Said {
+  model: Option<String>,
   pub(super) content: Vec<Whole>,
   pub(super) usage: Option<Spent>,
 }
@@ -484,8 +490,12 @@ impl<'a> Reply<'a> {
 
   /// A message that the command line says whole: its blocks, and its usage, which grows what the
   /// reply holds, since the command line settles a message with the usage of its start, and may do
-  /// so after the delta that says the whole usage.
+  /// so after the delta that says the whole usage. A message of the command line itself is no part
+  /// of the reply: its text would stand before the word of the model, which then is no python.
   pub(super) fn said(&mut self, message: &Said) {
+    if message.model.as_deref() == Some(SYNTHETIC) {
+      return;
+    }
     if let Some(usage) = &message.usage {
       self.spent.get_or_insert_default().grow(usage);
     }
