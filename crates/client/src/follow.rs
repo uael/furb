@@ -23,6 +23,9 @@ impl Client {
       return Err("A message with an image goes now: send it with Enter.".to_owned());
     }
     let (at, life, thread) = key;
+    if let Some(why) = self.unheard(at).or_else(|| self.shut(at, &life)) {
+      return Err(why);
+    }
     let text = self.unfolded(text.to_owned());
     self.draft.folds.clear();
     // The client holds the life, so its machine pushes each change of the queue.

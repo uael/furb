@@ -4,12 +4,14 @@
 //! background once no window holds it. The same three come when he leaves while a session that
 //! the client holds lives: a thread of it works or asks him.
 
+use std::mem;
+
 use furb_wire::{
   card::Standing,
   protocol::{Card, Verb},
 };
 
-use crate::{Asked, Client};
+use crate::{Asked, Client, outbox::ONLY_READS};
 
 /// The holder of the pin that keeps a session running in the background.
 pub const BACKGROUND: &str = "background";
@@ -145,13 +147,28 @@ impl Client {
     self.controls.push((at, verb));
   }
 
-  /// The verbs of what the operator did to sessions, each with its machine, once each.
+  /// The verbs of what the operator did to sessions, each with its machine, once each. A machine
+  /// that takes none now gets none later, and the client says why.
   pub(crate) fn controls_due(&mut self) -> Vec<(usize, Verb, Asked)> {
-    self.controls.drain(..).map(|(at, verb)| (at, verb, Asked::Running)).collect()
+    let mut due = Vec::with_capacity(self.controls.len());
+    for (at, verb) in mem::take(&mut self.controls) {
+      let reads = || self.only_reads(at).then(|| ONLY_READS.to_owned());
+      if let Some(why) = self.unheard(at).or_else(reads) {
+        self.notice = Some(why);
+        continue;
+      }
+      let asked = match &verb {
+        Verb::Queue { message, .. } => Asked::Queue(message.clone()),
+        _ => Asked::Running,
+      };
+      due.push((at, verb, asked));
+    }
+    due
   }
 
   /// Whether a verb of what the operator did to a session still waits for its answer.
   pub fn controlling(&self) -> bool {
-    !self.controls.is_empty() || self.asked.values().any(|one| *one == Asked::Running)
+    let waits = |one: &Asked| matches!(one, Asked::Running | Asked::Queue(_));
+    !self.controls.is_empty() || self.asked.values().any(waits)
   }
 }

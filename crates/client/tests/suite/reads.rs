@@ -2,7 +2,7 @@
 //! asks each once the machine can answer, again after a loss, and never in a loop after a refusal,
 //! whose reason it keeps.
 
-use furb_client::{Asked, Client, Link, Opened, Target, Thread, Told};
+use furb_client::{Asked, Client, Link, Listing, Opened, Target, Thread, Told};
 use furb_wire::{
   ProtocolError,
   config::{Layer, Setting},
@@ -130,4 +130,18 @@ fn the_accounts_of_a_folder_of_the_home_are_asked_by_its_whole_path_and_a_refusa
   client.answered(0, Asked::Accounts("~/w".to_owned()), Some(refused));
   assert_eq!(client.accounts(), Err(why.as_str()));
   assert!(asked(&mut client).is_empty(), "a refusal is asked again at once");
+}
+
+#[test]
+fn a_refusal_of_a_request_that_the_client_forgot_leaves_the_connection_as_it_stands() {
+  let mut client = client(Link::Listed);
+  let refused = |id| {
+    let error = ProtocolError::Closed { life: LIFE.to_owned() };
+    Ok(Frame::Refused { id: Some(id), why: error.to_string(), error })
+  };
+  // The operator left the thread whose page the machine refuses.
+  assert_eq!(client.listed(0, refused(7), 0), Listing::Same);
+  assert_eq!(client.machines[0].link, Link::Listed);
+  // The refusal of the hello ends the connection.
+  assert!(matches!(client.listed(0, refused(0), 0), Listing::Lost(_)));
 }

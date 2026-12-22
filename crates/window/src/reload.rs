@@ -13,7 +13,7 @@ use std::{
   time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
-use furb_client::{Key, Opened, Place};
+use furb_client::{Anchor, Folded, Key, Opened, Pasted, Place};
 use furb_host::{built, speaks};
 use jiff::{Timestamp, tz::TimeZone};
 use serde::{Deserialize, Serialize};
@@ -34,6 +34,21 @@ pub struct Stood {
   pub top: Option<(usize, isize)>,
   pub draft: String,
   pub python: bool,
+}
+
+/// What a window gives to the one that takes its place: where it stood, and what the marks of its
+/// draft stand for, each image and each long text that a paste folded, with the line that the
+/// message is about. A mark alone would send its own name in the place of what he pasted.
+#[derive(Debug, Default, Serialize, Deserialize)]
+pub(crate) struct Handed {
+  #[serde(flatten)]
+  pub(crate) stood: Stood,
+  #[serde(default)]
+  pub(crate) images: Vec<Pasted>,
+  #[serde(default)]
+  pub(crate) folds: Vec<Folded>,
+  #[serde(default)]
+  pub(crate) anchor: Option<Anchor>,
 }
 
 /// What the operator saw when he sent a message: the size of the window and where it stood, which
@@ -177,8 +192,16 @@ impl Model {
     }
   }
 
+  /// What the window gives to the one that takes its place.
+  pub(crate) fn handed(&self) -> Handed {
+    let draft = &self.client.draft;
+    let (images, folds) = (draft.images.clone(), draft.folds.clone());
+    Handed { stood: self.stood(), images, folds, anchor: draft.anchor.clone() }
+  }
+
   /// The window opened where the window before it stood, which gave it its place.
-  pub(crate) fn resume(&mut self, stood: Stood) {
+  pub(crate) fn resume(&mut self, handed: Handed) {
+    let Handed { stood, images, folds, anchor } = handed;
     if let Some(key) = stood.thread {
       self.client.selected = Some(key);
       self.open_thread();
@@ -190,7 +213,8 @@ impl Model {
       }
     }
     // The editor takes the draft back, and the draft holds it, as a recall of the history does.
-    self.client.draft.python = stood.python;
+    let draft = &mut self.client.draft;
+    (draft.python, draft.images, draft.folds, draft.anchor) = (stood.python, images, folds, anchor);
     if !stood.draft.is_empty() {
       self.client.restore = Some(stood.draft.clone());
       self.client.draft.text = stood.draft;

@@ -98,6 +98,10 @@ const AGES: Duration = Duration::from_secs(20);
 /// configs pick, whose file a person edits.
 const WATCH: Duration = Duration::from_secs(1);
 
+/// How long a new build waits for what he sent and no machine took yet. Past it, each message that
+/// did not go stands in the input of the new build.
+const HOLDS: Duration = Duration::from_secs(60);
+
 /// How many loaders move at once at most: the line that runs and its light, the thought, the mark
 /// and the word of each agent of the dock, and the row of hints.
 const LOADERS: usize = 16;
@@ -160,6 +164,10 @@ struct Window {
   pages: ScrollBox,
   /// The watch of the program of the window, which a build replaces.
   program: Option<Watch>,
+  /// When the window first found the new build that it did not take yet.
+  ready: Option<Instant>,
+  /// Whether the file of the drafts that he emptied took the last write of the window.
+  stash_kept: bool,
   /// The colors of the theme that the configs pick as the last look read them, or why it read none.
   theme: Result<Tokens, String>,
   /// Where the window says that it ended to give its place to a new build of its program.
@@ -377,6 +385,8 @@ fn windowed(
     diff,
     pages,
     program: options.program.map(Watch::new),
+    ready: None,
+    stash_kept: true,
     theme,
     reloads,
     voice: Voice::default(),
@@ -1134,15 +1144,27 @@ impl Window {
 
   /// A look at the program of the window: once a build replaced it and its size and time hold
   /// still between two looks, the window writes where it stands and ends, and the program that ran
-  /// it starts the new one.
+  /// it starts the new one. The build waits while he speaks, and for [`HOLDS`] at most while
+  /// something that he sent is on its way, which the end of the window would lose.
   fn watched(&mut self, app: &App) {
     self.theme_read(app);
     let protocol = self.screen.model.client.machines.first().and_then(|one| one.protocol);
     if !self.program.as_mut().is_some_and(|watch| watch.replaced(protocol)) {
+      self.ready = None;
       return;
     }
-    let (file, stood) = (Stood::file(&self.kept, process::id()), self.screen.model.stood());
-    if let Err(fault) = kept::keep(&file, &stood) {
+    let now = app.now();
+    let waited = now.saturating_duration_since(*self.ready.get_or_insert(now));
+    let sends = self.screen.model.client.sends() && waited < HOLDS;
+    if self.voice.record.is_some() || sends {
+      return;
+    }
+    if !self.screen.model.client.outgoing.is_empty() {
+      let why = "The window took its new build before this message went.".to_owned();
+      self.tell(app, |model| model.client.restore = Some(model.refused(why)));
+    }
+    let (file, handed) = (Stood::file(&self.kept, process::id()), self.screen.model.handed());
+    if let Err(fault) = kept::keep(&file, &handed) {
       let fault = format!("The window cannot give its place to the new build: {fault}");
       return self.tell(app, |model| model.fault = Some(fault));
     }
@@ -1373,12 +1395,12 @@ impl Window {
   fn stood_kept(&mut self, app: &App) {
     self.standing = None;
     let Some(file) = &self.resume else { return };
-    let stood = self.screen.model.stood();
-    if let Err(fault) = kept::keep(file, &stood) {
+    let handed = self.screen.model.handed();
+    if let Err(fault) = kept::keep(file, &handed) {
       let fault = format!("The window cannot keep its place for a resume: {fault}");
       return self.tell(app, |model| model.fault = Some(fault));
     }
-    self.resumed = Some(stood);
+    self.resumed = Some(handed.stood);
   }
 
   /// The window ends because he left it: the terminal drops each record of it, and keeps no
@@ -1436,6 +1458,14 @@ impl Window {
   /// The draft emptied into the stash, or put aside or brought back by the key of the stash, and
   /// the stash written to the file of the window at once, so a draft outlives a window that ends.
   fn stashed(&mut self, app: &App, does: Does) {
+    let file = kept::stash_of(&self.kept);
+    // Each window of his keeps its drafts in this one file, so the window takes what it holds
+    // first, unless its own last write failed and left the file behind.
+    if self.stash_kept
+      && let Some(stash) = kept::held(&file)
+    {
+      self.screen.model.client.stash = stash;
+    }
     if does == Does::Empty {
       self.area.set_text("");
       self.tell(app, |model| model.client.stash_draft());
@@ -1446,7 +1476,8 @@ impl Window {
         model.client.notice = Some(format!("The input is put aside. {key} brings it back."));
       });
     }
-    let written = { kept::keep(&kept::stash_of(&self.kept), &self.screen.model.client.stash) };
+    let written = kept::keep(&file, &self.screen.model.client.stash);
+    self.stash_kept = written.is_ok();
     if let Err(fault) = written {
       self.tell(app, |model| {
         model.fault = Some(format!("The emptied drafts are not kept: {fault}"));
@@ -1877,7 +1908,7 @@ impl Window {
         let Self { askers, screen, .. } = self;
         match ask(askers, &mut screen.model, at, verb) {
           Some(id) => drop(screen.model.client.asked.insert((at, id), Asked::Answer)),
-          None => screen.model.unanswered(screen.model.client.away(at).unwrap_or_default()),
+          None => screen.model.unanswered(screen.model.client.unheard(at).unwrap_or_default()),
         }
         self.tell(app, |_| ());
         true
@@ -2132,7 +2163,7 @@ impl Window {
     let Self { askers, screen, .. } = self;
     match ask(askers, &mut screen.model, at, verb) {
       Some(id) => drop(screen.model.client.asked.insert((at, id), waits)),
-      None => screen.model.fault = screen.model.client.away(at),
+      None => screen.model.fault = screen.model.client.unheard(at),
     }
     self.tell(app, |_| ());
   }

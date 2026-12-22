@@ -546,6 +546,71 @@ fn a_long_draft_comes_back_whole_in_the_window_of_the_new_build() {
 }
 
 #[test]
+fn a_long_paste_of_a_draft_goes_whole_from_the_window_of_the_new_build() {
+  let title = "remove the gate from the engine";
+  let (first, host, second) = (app(), app(), app());
+  let mut daemon = Daemon::bound(&host);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  peer.rested(&sessions.join("gate.jsonl"), &message(title), None);
+  let program = daemon.file("furb-window");
+  fs::write(&program, "the build before").unwrap();
+  let watched = Options { program: Some(program.clone()), ..homed(&daemon) };
+  open(&first, vec![daemon.machine("mac")], watched);
+  card(&first, title);
+  shows(&first, "Two stages hold most");
+  let trace = (1..=40).map(|at| format!("frame {at} of the trace")).collect::<Vec<_>>().join("\n");
+  first.paste(&trace);
+  shows(&first, "≡ paste-1 · 40 lines");
+  fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
+  first.advance(Duration::from_secs(1));
+  first.advance(Duration::from_secs(1));
+  assert!(Stood::file(&homed(&daemon).kept, process::id()).is_file());
+  drop(first);
+  open(&second, vec![daemon.machine("mac")], Options { reloaded: true, ..homed(&daemon) });
+  shows(&second, "≡ paste-1 · 40 lines");
+  second.press("enter");
+  let record = sessions.join("gate.jsonl");
+  let whole = || fs::read_to_string(&record).unwrap_or_default().contains("frame 40 of the trace");
+  assert!(second.wait_until(PATIENCE, whole), "{}", second.text());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_new_build_waits_for_a_message_on_its_way_and_takes_one_that_never_went_as_its_draft() {
+  let title = "remove the gate from the engine";
+  let (app, host) = (app(), app());
+  let mut daemon = Daemon::bound(&host);
+  let sessions = daemon.project("furb");
+  let go = daemon.holding();
+  daemon.served();
+  let mut peer = daemon.peer();
+  peer.rested(&sessions.join("gate.jsonl"), &message(title), None);
+  let program = daemon.file("furb-window");
+  fs::write(&program, "the build before").unwrap();
+  let watched = Options { program: Some(program.clone()), ..homed(&daemon) };
+  open(&app, vec![daemon.machine("mac")], watched);
+  card(&app, title);
+  // The life of the thread opens on a claude command line that waits, so his message waits too.
+  app.paste("and the seed?");
+  app.press("enter");
+  shows(&app, "┃ and the seed?");
+  fs::copy(env!("CARGO_BIN_EXE_furb-window"), &program).unwrap();
+  let stood = Stood::file(&homed(&daemon).kept, process::id());
+  for _ in 0..3 {
+    app.advance(Duration::from_secs(1));
+  }
+  assert!(!stood.exists(), "the window left with his message on its way");
+  for _ in 0..60 {
+    app.advance(Duration::from_secs(1));
+  }
+  let kept = fs::read_to_string(&stood).unwrap();
+  assert!(kept.contains("and the seed?"), "{kept}");
+  fs::write(go, "").unwrap();
+}
+
+#[test]
 fn a_window_that_its_terminal_resumes_opens_where_it_stood_until_he_leaves_it() {
   let (title, draft) = ("remove the gate from the engine", "and the seed?");
   let (first, host, second) = (app(), app(), app());

@@ -136,6 +136,17 @@ impl Client {
     all
   }
 
+  /// The views that a machine served let go, once the connection to it ended: its daemon ends them
+  /// with that connection, and tells the skills of each life again at the next one. The input that
+  /// filled one keeps its text.
+  pub fn unserved(&mut self, at: usize) {
+    self.views.retain(|one| !matches!(one.origin, Origin::Served { at: by, .. } if by == at));
+    self.filled.take_if(|one| !self.views.iter().any(|view| view.viewer == one.viewer));
+    if let Some(told) = self.machines.get_mut(at) {
+      told.served.clear();
+    }
+  }
+
   /// The viewer and the node that take a hold of the space bar: the first hold node that acts.
   pub fn hold_node(&self) -> Option<(String, String)> {
     let mut held = self.acting(|shape| matches!(shape, Shape::Hold { inert: false, .. }));
@@ -308,9 +319,27 @@ impl Client {
     Mount { viewer, life: String::new(), slot: Slot::Footer, skill }
   }
 
+  /// Why what the operator does to a view reaches no skill now: its machine takes no verb. None for
+  /// the view of a window part, which stands on this machine.
+  pub(crate) fn unheard_view(&self, viewer: &str) -> Option<String> {
+    let drawn = self.drawn().find(|(_, one)| one.prompt == viewer).map(|(key, _)| key.0);
+    let served = || match self.views.iter().find(|one| one.viewer == viewer)?.origin {
+      Origin::Served { at, .. } => Some(at),
+      Origin::Here => None,
+    };
+    self.unheard(drawn.or_else(served)?)
+  }
+
   /// What the operator did to a node of a view, which goes to its skill, or which answers the
-  /// prompt of a view that a word draws.
+  /// prompt of a view that a word draws. A machine that takes nothing now gets nothing later, and
+  /// the client says why, but for a view that he closes, which goes all the same.
   pub fn gesture(&mut self, event: ViewEvent) {
+    if !matches!(event.kind, Gesture::Cancel)
+      && let Some(why) = self.unheard_view(&event.viewer)
+    {
+      self.notice = Some(why);
+      return;
+    }
     let drawn =
       self.drawn().find(|(_, one)| one.prompt == event.viewer).map(|(key, _)| key.clone());
     if let Some((at, life, _)) = drawn {

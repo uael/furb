@@ -13,9 +13,10 @@ use base64::{Engine as _, engine::general_purpose::STANDARD};
 use furb_wire::renaming;
 use furb_wire::{PICTURE, anchor::Anchor, protocol::BOUND};
 use jiff::Timestamp;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::{Aim, Client, Opened, Outgoing, Pending, Target, Thread, outbox::ONLY_READS};
+use crate::{Aim, Client, Opened, Outgoing, Pending, Target, Thread};
 
 /// How many emptied drafts the stash keeps, the oldest going first.
 const STASH: usize = 50;
@@ -51,7 +52,7 @@ pub struct Draft {
 }
 
 /// A long text that a paste folded: its name, `paste-<n>`, and the text.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Folded {
   pub name: String,
   pub text: String,
@@ -67,7 +68,7 @@ impl Folded {
 
 /// An image that the operator put in the input: its name, `image-<n>.<extension>`, its bytes in
 /// base64, and the text by which a message names it once the life of its message kept it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Pasted {
   pub name: String,
   pub data: String,
@@ -130,6 +131,9 @@ impl Client {
   /// client dials again, or a life that a fault ended, takes nothing, and the error says why.
   pub fn send(&mut self, text: String) -> Result<(), String> {
     let text = self.unfolded(text);
+    if let Some(why) = self.filled.as_ref().and_then(|one| self.unheard_view(&one.viewer)) {
+      return Err(why);
+    }
     if self.submit_fill(&text) || self.commanded(&text) {
       return Ok(());
     }
@@ -141,14 +145,8 @@ impl Client {
         (at, self.record(&folder), None, Some(folder))
       }
     };
-    if let Some(away) = self.away(at) {
-      return Err(away);
-    }
-    if self.only_reads(at) {
-      return Err(ONLY_READS.to_owned());
-    }
-    if let Some(why) = self.fault_of(at, &life) {
-      return Err(format!("Nothing went: {why}"));
+    if let Some(why) = self.away(at).or_else(|| self.shut(at, &life)) {
+      return Err(why);
     }
     if let Some(word) = self.renamed(&text) {
       let (thread, text) = (None, word?);

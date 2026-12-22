@@ -10,7 +10,7 @@ use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Client, Limited, Seen};
+use crate::{Client, Limited, Seen, outbox::FIRST};
 
 /// What a client hears of a machine: a frame of its daemon, or why the connection ended.
 pub type Heard = Result<Frame, String>;
@@ -116,6 +116,17 @@ impl Client {
       .then(|| format!("{} is away, so nothing went. furb dials it until it answers.", told.name))
   }
 
+  /// Why a machine takes no verb of the operator at this moment: the client dials it, for the first
+  /// time or again. None while it lists its cards.
+  pub fn unheard(&self, at: usize) -> Option<String> {
+    let told = self.machines.get(at)?;
+    match told.link {
+      Link::Listed => None,
+      Link::Lost(_) => self.away(at),
+      Link::Dialing => Some(format!("{} did not answer yet, so nothing went.", told.name)),
+    }
+  }
+
   /// Whether the window only reads on a machine.
   pub fn only_reads(&self, at: usize) -> bool {
     self.reads_on(at).is_some()
@@ -177,6 +188,9 @@ impl Client {
       }
       Ok(Frame::Presence { life, operators }) => drop(told.presence.insert(life, operators)),
       Ok(Frame::Granted { role }) => told.role = Some(role),
+      // A refusal of a request that the client forgot, as the page of a thread that the operator
+      // left, says nothing of the connection, which stands.
+      Ok(Frame::Refused { id: Some(id), .. }) if id >= FIRST => return Listing::Same,
       Ok(Frame::Refused { why, .. }) | Err(why) => {
         told.link = Link::Lost(why.clone());
         return Listing::Lost(why);

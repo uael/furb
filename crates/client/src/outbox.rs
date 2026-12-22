@@ -176,6 +176,9 @@ pub enum Asked {
   Here(String, u64),
   /// What the operator did to a session that runs: its pause, its kill or its pin.
   Running,
+  /// A follow-up that the operator queued on a thread, by its text, which comes back to the input
+  /// when its machine does not take it.
+  Queue(String),
   /// The turns of the chain of a thread, for the kinds of what its answer of a count of tokens
   /// read, or of its turns alone while no answer read it.
   Parts(Key, Option<u64>),
@@ -274,6 +277,32 @@ impl Client {
       due.extend(self.lists_due());
     }
     due
+  }
+
+  /// Why a life takes nothing of the operator while its machine answers: his login only reads
+  /// there, or a fault ended the life.
+  pub(crate) fn shut(&self, at: usize, life: &str) -> Option<String> {
+    let reads = self.only_reads(at).then(|| ONLY_READS.to_owned());
+    reads.or_else(|| self.fault_of(at, life).map(|why| format!("Nothing went: {why}")))
+  }
+
+  /// Whether something that the operator sent waits to go, or waits for the answer of its machine:
+  /// a client that ends now could lose it.
+  pub fn sends(&self) -> bool {
+    let waits = |one: &Asked| {
+      matches!(
+        one,
+        Asked::Say
+          | Asked::Answer
+          | Asked::Back(_)
+          | Asked::Queue(_)
+          | Asked::Running
+          | Asked::Control
+          | Asked::Setting(_)
+      )
+    };
+    let queued = [self.outgoing.is_empty(), self.gestures.is_empty(), self.controls.is_empty()];
+    queued.contains(&false) || self.asked.values().any(waits)
   }
 
   /// The first message of the queue of the input, once no message waits for its answer and the

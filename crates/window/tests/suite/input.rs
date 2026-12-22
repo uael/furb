@@ -1408,6 +1408,29 @@ fn ctrl_s_puts_the_input_aside_brings_it_back_and_trades_it_with_a_new_text() {
 }
 
 #[test]
+fn the_drafts_that_two_windows_empty_all_come_back() {
+  let (first, host, second) = (app(), app(), app());
+  let mut daemon = Daemon::bound(&host);
+  daemon.served();
+  let folder = daemon.file("furb-try");
+  fs::create_dir_all(&folder).unwrap();
+  let options = Options { folder, ..options(&daemon.file("cards.json")) };
+  for app in [&first, &second] {
+    open(app, vec![daemon.machine("mac")], options.clone());
+    shows(app, "No thread yet in this project.");
+  }
+  first.paste("the words of the first window");
+  first.press("ctrl+c");
+  second.paste("the words of the second window");
+  second.press("ctrl+c");
+  // The key of the stash gives the last draft back, then the one before it.
+  second.press("ctrl+s");
+  shows(&second, "the words of the second window");
+  second.press("ctrl+s");
+  shows(&second, "the words of the first window");
+}
+
+#[test]
 fn ctrl_j_breaks_the_line_of_the_input_as_shift_and_enter_do() {
   let app = app();
   let mut daemon = Daemon::bound(&app);

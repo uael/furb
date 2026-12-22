@@ -5,4 +5,5 @@ mod edit;
 mod matched;
 mod open;
 mod reads;
+mod send;
 mod status;

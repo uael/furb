@@ -345,9 +345,15 @@ impl Model {
       self.client.asked.extract_if(|key, _| key.0 == at).map(|one| one.1).collect();
     // A take back that the machine may not have done gives its text back all the same: the input
     // never loses a word, and the thread shows whether the message still runs.
+    let why =
+      format!("{name} went away before it took your message. If the thread shows it, it went.");
     for one in &gone {
       match one {
         Asked::Back(text) => self.client.restore = Some(self.before_draft(text.clone())),
+        Asked::Queue(text) => {
+          self.fault = Some(why.clone());
+          self.client.restore = Some(self.before_draft(text.clone()));
+        }
         Asked::Settings | Asked::Plays | Asked::Setting(_) => self.client.configured(one, None),
         _ => {}
       }
@@ -359,10 +365,9 @@ impl Model {
       self.unanswered(format!("{name} went away before it took the answer. Send it again."));
     }
     if self.client.outgoing.iter().any(|one| one.at == at) {
-      let why =
-        format!("{name} went away before it took your message. If the thread shows it, it went.");
       self.client.restore = Some(self.refused(why));
     }
+    self.client.unserved(at);
     for (_, hold) in self.client.holds.iter_mut().filter(|one| one.0.0 == at) {
       hold.ask = Ask::Due;
     }
@@ -431,6 +436,10 @@ impl Model {
         self.chose(0);
       }
       (Asked::Back(text), Ok(Frame::Reply { .. })) => {
+        self.client.restore = Some(self.before_draft(text));
+      }
+      (Asked::Queue(text), Ok(Frame::Refused { why, .. })) => {
+        self.fault = Some(why);
         self.client.restore = Some(self.before_draft(text));
       }
       (Asked::Answer, Ok(Frame::Refused { why, .. })) => self.unanswered(why),

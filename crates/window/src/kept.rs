@@ -13,7 +13,12 @@ use serde::{Serialize, de::DeserializeOwned};
 /// What a file kept. A file that is missing, or that this build cannot read, keeps nothing: the
 /// machines tell their cards again.
 pub(crate) fn kept<T: DeserializeOwned + Default>(file: &Path) -> T {
-  fs::read(file).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default()
+  held(file).unwrap_or_default()
+}
+
+/// What a file kept, or none for a file that is missing or that this build cannot read.
+pub(crate) fn held<T: DeserializeOwned>(file: &Path) -> Option<T> {
+  fs::read(file).ok().and_then(|text| serde_json::from_slice(&text).ok())
 }
 
 /// The count of the writes of this window, which names the temporary file of each.
