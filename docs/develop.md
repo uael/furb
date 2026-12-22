@@ -74,7 +74,8 @@ faster when a change can.
   python runs; `typescript`, the build, the types, the lint and the tests of the
   bindings; `targets`, clippy for Linux and Windows. A line of prose reaches `form` alone.
 - The lane `rust` runs three tests for each core, since most tests wait on a socket, a timer or a child: a run of 50 s
-  at one test for each core took 38 s, at the same CPU time.
+  at one test for each core took 38 s, at the same CPU time. Its cargo runs one job for each core, whatever
+  `CARGO_BUILD_JOBS` the shell exports, since at a wide change this lane ends last and its tests wait for its build.
 - Each lane builds the crates of the workspace at opt-level 0, by `CARGO_PROFILE_DEV_OPT_LEVEL`, since a change builds
   them again and runs them once. A build of the tree takes the level 2 of `Cargo.toml`, and each dependency stays at 3.
 - Each lane builds in `<target>/check/<lane>`, so no lane waits on the lock of cargo of another, and none writes the
@@ -119,6 +120,11 @@ Faults that come back on this machine:
   branch, since a push to a URL moves no tracking ref.
 - `gh run view --log-failed` refuses while the run runs: take a job id from `gh run view <run> --json jobs`, then
   `gh api repos/<owner>/<repo>/actions/jobs/<id>/logs`.
+- macOS scans each new program at its first start, one program at a time, about a second for each 100 MB. The lane
+  `rust` makes about 18 programs of that size, so its tests start 14 to 22 s after its build ends, and each other lane
+  that starts a new program waits in the same queue. To turn the scan off for the programs that a terminal starts, turn
+  that terminal on in System Settings, Privacy & Security, Developer Tools, then start it again, as [nextest
+  says](https://nexte.st/docs/installation/macos/).
 - macOS has no `timeout` and no `flock`, and its `sed` needs `sed -i ''`.
 - Every worktree shares one git stash and one set of ref locks. Run no `git stash`: to check the old code, run
   `git diff > $TMPDIR/p.patch`, `git checkout -- <file>`, the check, then `git apply $TMPDIR/p.patch`. A `cannot lock

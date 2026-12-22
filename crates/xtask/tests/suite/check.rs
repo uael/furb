@@ -3,10 +3,15 @@
 #[cfg(unix)]
 use std::process;
 use std::{env, fs, path::Path, process::Command};
+#[cfg(unix)]
+use std::{num::NonZero, thread};
 
 use crate::{ended, xtask};
 #[cfg(unix)]
-use crate::{held, yard::Yard};
+use crate::{
+  held, shimmed,
+  yard::{self, Yard},
+};
 
 /// The lines of the plan of the check for these files, from the root of the repository.
 fn plan(files: &[&str]) -> Vec<String> {
@@ -198,6 +203,32 @@ fn a_check_builds_the_crates_with_no_optimization_and_a_tree_builds_them_as_a_re
   for name in ["furb", "furb-wire", "furb-host", "furb-client", "furb-window"] {
     assert!(dev["package"].get(name).is_none(), "{name} has a level of its own");
   }
+}
+
+#[cfg(unix)]
+#[test]
+fn the_build_of_the_tests_takes_each_core_in_a_shell_that_gives_each_other_build_fewer_jobs() {
+  let yard = Yard::new(format!("xtask-check-jobs-{}", process::id()));
+  let files = [
+    ("crates/xtask/budgets.toml", "[local]\n"),
+    ("Cargo.toml", "[workspace]\nmembers = [\"crates/[a-z]*\"]\n"),
+    ("crates/one/Cargo.toml", "[package]\nname = \"one\"\n"),
+    ("crates/one/src/lib.rs", ""),
+    ("shim/kept", ""),
+  ];
+  held(&yard, &files);
+  yard::program(&yard.join("shim/cargo"), "#!/bin/sh\necho \"$1 $CARGO_BUILD_JOBS\"\n");
+  let words = ["check", "--lane", "lint", "--lane", "rust", "--files", "crates/one/src/lib.rs"];
+  let mut task = xtask(&yard, words);
+  task.env("PATH", shimmed(&yard)).env("CARGO_BUILD_JOBS", "1").env_remove("CARGO_TARGET_DIR");
+  let (code, out, err) = ended(&mut task);
+  assert_eq!(code, Some(0), "{out}{err}");
+  let said = |lane: &str| {
+    fs::read_to_string(yard.join(format!("target/check/{lane}.log"))).unwrap_or_default()
+  };
+  let most = thread::available_parallelism().map_or(1, NonZero::get);
+  assert_eq!(said("rust"), format!("nextest {most}\n"));
+  assert_eq!(said("lint"), "clippy 1\n");
 }
 
 #[cfg(unix)]

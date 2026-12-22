@@ -164,7 +164,7 @@ fn plan(
     // Most tests wait on a socket, a timer or a child, so the run used 5 of 14 cores at one test
     // for each core: three tests for each core ran it in 38 s where it took 50 s, at the same CPU
     // time.
-    let threads = (3 * thread::available_parallelism().map_or(1, NonZero::get)).to_string();
+    let threads = (3 * cores()).to_string();
     let mut run =
       [&["nextest", "run"][..], &strs(&packages), &["--no-fail-fast", "--test-threads"]].concat();
     run.push(&threads);
@@ -208,6 +208,11 @@ fn plan(
   }
   lanes.sort_by_key(|lane| lane.name);
   Ok(lanes)
+}
+
+/// The cores of the machine.
+fn cores() -> usize {
+  thread::available_parallelism().map_or(1, NonZero::get)
 }
 
 /// The hooks of a commit on the files, or on each file of the tree.
@@ -311,6 +316,9 @@ impl Lane {
         .stderr(out().map_err(failed)?);
       if self.name == Name::Rust {
         command.env("XDG_CACHE_HOME", &cache).env("FURB_TEST_CACHE", &cache);
+        // The tests wait for the build of each crate, so at a wide change this lane ends last: its
+        // cargo takes each core, also in a shell that gives fewer jobs to each other build.
+        command.env("CARGO_BUILD_JOBS", cores().to_string());
         // A test makes sockets under the temporary folder, whose path takes 104 bytes at most: the
         // folder of a session of an agent is too long for it, so the tests take the short one.
         if cfg!(unix) {
