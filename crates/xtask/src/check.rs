@@ -43,6 +43,10 @@ pub(crate) struct Check {
   /// `pytest -k`, a filter of the files of `bun run test`.
   #[arg(long)]
   tests: Option<String>,
+  /// Leave out this test of python, one that stays red on purpose, by its id, as
+  /// `tests/test_rung.py::test_name`.
+  #[arg(long)]
+  deselect: Vec<String>,
   /// Print the commands of each lane, and run none.
   #[arg(long)]
   plan: bool,
@@ -98,7 +102,7 @@ impl Check {
       println!("No file changed.");
       return Ok(ExitCode::SUCCESS);
     }
-    let lanes: Vec<Lane> = plan(root, files.as_deref(), self.tests.as_deref())?
+    let lanes: Vec<Lane> = plan(root, files.as_deref(), self.tests.as_deref(), &self.deselect)?
       .into_iter()
       .filter(|lane| self.lanes.is_empty() || self.lanes.contains(&lane.name))
       .collect();
@@ -142,7 +146,12 @@ fn target(root: &Path) -> PathBuf {
 }
 
 /// The lanes that the files reach, or every lane for every file.
-fn plan(root: &Path, files: Option<&[String]>, tests: Option<&str>) -> Result<Vec<Lane>, Fault> {
+fn plan(
+  root: &Path,
+  files: Option<&[String]>,
+  tests: Option<&str>,
+  deselect: &[String],
+) -> Result<Vec<Lane>, Fault> {
   let step = |program: &str, args: &[&str]| Step {
     program: program.to_owned(),
     args: args.iter().map(|one| (*one).to_owned()).collect(),
@@ -175,6 +184,9 @@ fn plan(root: &Path, files: Option<&[String]>, tests: Option<&str>) -> Result<Ve
       run.push("--no-cov");
     }
     run.extend(strs(&paths));
+    for one in deselect {
+      run.extend(["--deselect", one.as_str()]);
+    }
     if let Some(words) = tests {
       run.extend(["-k", words]);
     }

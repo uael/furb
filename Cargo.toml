@@ -49,8 +49,9 @@ include = [
 # draws the daemon of the host, and only the frames of the window depend on it, so only a build of those two needs Zig.
 # `crates/typescript` is the addon of N-API of the npm package, and `crates/xtask` the tasks of a developer, which
 # `cargo xtask` runs. `crates/python` is the package of python that maturin builds from this crate, and
-# `crates/reserve` a workspace of its own.
-members = ["crates/*"]
+# `crates/reserve` a workspace of its own. A folder whose name starts with a dot is no crate: napi stages the files of
+# a build in one, with no manifest, and cargo refuses a workspace that has it as a member.
+members = ["crates/[a-z]*"]
 exclude = ["crates/python", "crates/reserve"]
 
 # The one version of furb: each crate takes it, and maturin gives it to the wheel of each crate.

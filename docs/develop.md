@@ -79,6 +79,7 @@ faster when a change can.
   `--base <ref>` takes another start, `--files <files>` names the files, and `--all` takes every file and every lane.
   `--lane <lane>` runs only that lane, `--tests <pattern>` only the tests whose names match, as a regex of nextest, an
   expression of `pytest -k` and a filter of `bun run test`, and `--plan` prints the commands and runs none.
+  `--deselect <test>` leaves out one test of python by its id, for a test that stays red on purpose.
 - The tests of the crates run with `TMPDIR=/tmp`, since a socket path takes 104 bytes at most, and on a cache of their
   own, `/tmp/furb-cache-<first 8 hex of the sha256 of the root>-<pid>`, which `.config/nextest.toml` takes by
   `FURB_TEST_CACHE`. A test ends each life that it starts, so the lane fails when a scratch directory stays in that

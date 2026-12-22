@@ -103,6 +103,28 @@ fn a_filter_of_tests_reaches_each_runner_and_drops_the_coverage_of_the_whole_sui
 }
 
 #[test]
+fn a_test_that_stays_red_on_purpose_leaves_the_suite_of_python_and_no_other_lane() {
+  let red = "tests/test_hygiene.py::test_that_stays_red";
+  let files = ["src/furb/engine.py", "--deselect", red];
+  assert_eq!(command(&files, "python"), format!("uv run --no-sync pytest -q --deselect {red}"));
+  assert!(!command(&files, "rust").contains(red));
+}
+
+#[test]
+fn a_folder_that_a_build_stages_beside_the_crates_is_no_member_of_the_workspace() {
+  // napi stages the files of a build in a folder of `crates` whose name starts with a dot, with no
+  // manifest: a `*` of cargo takes it as a member, and each cargo of another lane then fails.
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let manifest: toml::Table =
+    toml::from_str(&fs::read_to_string(root.join("Cargo.toml")).unwrap_or_default())
+      .unwrap_or_default();
+  let members = manifest["workspace"]["members"].as_array().cloned().unwrap_or_default();
+  let members: Vec<&str> = members.iter().filter_map(toml::Value::as_str).collect();
+  assert!(members.contains(&"crates/[a-z]*"), "{members:?}");
+  assert!(members.iter().all(|one| !one.contains("/*")), "{members:?}");
+}
+
+#[test]
 fn a_file_of_rust_that_the_wheel_builds_reaches_the_whole_suite_of_python_and_one_of_a_program_none()
  {
   for path in

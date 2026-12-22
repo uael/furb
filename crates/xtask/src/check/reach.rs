@@ -176,19 +176,21 @@ fn metadata(root: &Path) -> Result<Vec<(String, String, Vec<String>)>, Fault> {
   let excluded = listed("exclude");
   let mut homes = vec![String::new()];
   for member in listed("members") {
-    match member.strip_suffix("/*") {
-      Some(folder) => {
+    match member.rsplit_once('/') {
+      Some((folder, "[a-z]*")) => {
         let entries = fs::read_dir(root.join(folder))
           .map_err(|source| Fault::Read { path: root.join(folder), source })?;
         let mut found: Vec<String> = entries
           .flatten()
-          .filter(|one| one.path().join("Cargo.toml").is_file())
-          .map(|one| format!("{folder}/{}", one.file_name().to_string_lossy()))
+          .map(|one| one.file_name().to_string_lossy().into_owned())
+          .filter(|name| name.starts_with(|first: char| first.is_ascii_lowercase()))
+          .map(|name| format!("{folder}/{name}"))
+          .filter(|home| root.join(home).join("Cargo.toml").is_file())
           .collect();
         found.sort();
         homes.extend(found);
       }
-      None => homes.push(member),
+      _ => homes.push(member),
     }
   }
   homes.retain(|home| !excluded.contains(home));
