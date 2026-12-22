@@ -24,6 +24,15 @@ Give the audit a record and its sha256, as the person who made the record gives 
    that you or the life made after the last crossing with the act that the record holds, where you is the operator
    of that life.
 
+5. Renders each request of a model again, in each segment of the record, where the record holds the digest of what
+   the model read: its system prompt and its messages. It names the first request that renders otherwise. So a changed
+   thought of an answer, which no word shows, does not agree. It also tells each request that does not start with
+   the request before it on its chain: the model read again what its cache held. A record of a build before
+   the digest holds none, and the audit then checks no request.
+
+A build that renders a turn otherwise than the build that made the record fails step 5 too, since the next request of
+each chain of that record then loses the cache of its model.
+
 The audit cannot make an answer of a model again, or what a command printed, since no model and no command runs. The
 sha256 of step 1 binds those answers. The replay of step 3 proves that the life made each act, and each word that it
 ran, from those answers alone.
@@ -72,6 +81,9 @@ The audit writes its report as JSON on stdout, and in the file that `--report` n
   replay.
 - `words`: for each word that the life ran after the last crossing, the hash of the word in the record, and the hash
   of the word that the replay ran.
+- `requests`: how many requests of a model the audit rendered again.
+- `lost`: the reply of each request that does not start with the request before it on its chain. It is a cost and not
+  a disagreement, so it leaves `agrees` as it is.
 - `wrong`: each thing that does not agree, and `agrees`: whether that list is empty.
 
 ## The hashes
@@ -80,3 +92,6 @@ A hash is the sha256 of a text, as hex. The text of an answer or of an act is it
 holds it: a tuple and a whole float keep their marks there, so an answer that the replay makes again with a list in
 the place of a tuple does not agree. The text of a word is the word as the Kernel runs it: the Python that the model
 wrote, with each quote made a string.
+
+The digest of a request is the sha256 of a list of hashes: the one of its system prompt, then one for each message. An
+image counts by its name in the text, which holds the digest of its bytes, so the audit needs no file of an image.

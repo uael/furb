@@ -207,7 +207,8 @@ report what was broken before.
   <n>` kills the life at random points and opens it again; `baseline <task>` puts the task to the claude command
   line; `turns <task>` inspects the record of a run with no model.
 - `furb audit <record> <sha256> [--report <path>]`: check the sha256 of a record, replay it with no model and no
-  network, and check that each act, word and answer hashes as recorded (`docs/audit.md`).
+  network, and check that each act, word and answer hashes as recorded and that each request of a model renders again
+  (`docs/audit.md`).
 - `cargo xtask opens <furb> <out.tsv> [before.tsv] [--list FILE] [--bound SECONDS]`: open a copy of each record of
   `tests/corpus` and `tests/replay`, or of `--list`, with `furb turns` of that build, with no model and no network, one
   at a time, a line each; given an earlier table, fail when a record that opened then no longer opens.

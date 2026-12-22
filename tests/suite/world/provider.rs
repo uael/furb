@@ -118,7 +118,8 @@ pub(super) fn asked(engine: &mut Engine) -> String {
 /// The facts of the root that the provider said about replies and chains: each kind, what it is
 /// about, and the representation of its first word. A reply and a rung are named by their order
 /// among those facts, as `reply1` for the first reply that the provider took, since the setup of a
-/// chain crafts replies and rungs of its own before them.
+/// chain crafts replies and rungs of its own before them. The digest of each request is left out,
+/// which the tests of the audit read.
 pub(super) fn said(engine: &mut Engine) -> Vec<(String, String, String)> {
   let root = engine.root().to_owned();
   let facts = engine
@@ -128,7 +129,8 @@ pub(super) fn said(engine: &mut Engine) -> Vec<(String, String, String)> {
   let mut counts: HashMap<&str, usize> = HashMap::new();
   facts
     .iter()
-    .filter(|one| one.by() == "provider" && !one.about().starts_with("stand"))
+    .filter(|one| one.by() == "provider" && one.kind() != "digest")
+    .filter(|one| !one.about().starts_with("stand"))
     .map(|one| {
       let word = one.word(0).map(|one| one.py_repr()).unwrap_or_default();
       let about = one.about().to_owned();

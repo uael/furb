@@ -19,6 +19,7 @@ pub mod catalog;
 pub mod claude;
 mod clients;
 pub mod codex;
+mod digest;
 mod hearer;
 pub mod images;
 mod local;
@@ -62,6 +63,7 @@ use self::retry::{LIMIT_POLL, resets};
 use self::thinking::{ENV_THINKING, Thought, thinking};
 use self::word::RAN;
 pub use self::{
+  digest::{Checked, Differs, Requests},
   model::{Class, Model},
   retry::{BACKOFF, Backoff, Retry},
   thinking::Thinking,
@@ -116,6 +118,8 @@ pub struct Provider {
   systems: Systems,
   /// Where a request of a model of the provider of a kit goes, as [`Provider::kits`] says.
   asks: Option<Asks>,
+  /// Where the ear renders each request again, as [`Provider::requests`] says.
+  requests: Option<Requests>,
 }
 
 /// The system prompt of each chain whose model read first an engine that the life does not run:
@@ -262,6 +266,7 @@ impl Provider {
       system: Arc::from(crate::SYSTEM),
       systems: Systems::default(),
       asks: None,
+      requests: None,
     }
   }
 
@@ -315,6 +320,14 @@ impl Provider {
   #[must_use]
   pub(crate) fn kits(mut self, asks: Asks) -> Self {
     self.asks = Some(asks);
+    self
+  }
+
+  /// Where the ear renders again each request that the record holds a digest of, for an audit. A
+  /// life that no audit opens renders none again.
+  #[must_use]
+  pub(crate) fn requests(mut self, requests: Option<Requests>) -> Self {
+    self.requests = requests;
     self
   }
 
@@ -414,6 +427,9 @@ impl Provider {
   /// line at the left edge, outside a quote and a string, that is the head of the tell of an act,
   /// as `#bash12`, and its reply ends as that line ends, before its model writes more. A done of a
   /// reply that the ear did not say ends the call of its model.
+  ///
+  /// The ear says the digest of each request as a fact about its reply, which no model reads, so an
+  /// audit finds a request that a later build renders otherwise.
   ///
   /// The ear says each part of a word that the model finished as a writing of its rung, unless a
   /// pause holds the rung. A reply whose part ran is done with the word that ran when the Kernel

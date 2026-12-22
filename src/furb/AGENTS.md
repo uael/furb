@@ -49,6 +49,8 @@ query and view. This section holds only the names that stand outside the contrac
   Kernel, the schema of the record, the release, and the texts of the engine and of the Kernel. A crossing, of the open
   of a life that ran another engine and keeps its record, writes the fact made of its build alone, which starts a
   segment.
+- digest: the fact by which the provider names in the record what the model of a reply read, one for each request,
+  which no chain reads; an audit renders the request again from it.
 - carry: the entry `checkpoint` by which an open carries the state of a segment, at its end, to the engine of the next
   segment, which no record keeps: plain data with a version of its own shape, `schema`, apart from the version of the
   record. `gathered` of the checkpointer that the next fact made names holds its shape and gives it, and its `seed`

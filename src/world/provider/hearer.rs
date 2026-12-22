@@ -18,7 +18,9 @@ use super::{
   Advertised, Mode, Provider, Refresh, Retries, Search, Settings, Systems, Told, Unrefreshed,
   Writes,
   answer::{Answering, Bill, answered, cut, paying},
+  digest::{DIGEST, Recorded, Requests, digested},
   images::Images,
+  messages::rendered,
   model::{Ask, Model, Tells, requested, standing},
   retry::{Backoff, Retry, failure, overflows, recoverable},
   search::Error as Unsearched,
@@ -63,6 +65,8 @@ pub(super) struct Hearer {
   systems: Systems,
   /// Where a request of a model of the provider of a kit goes, as [`Provider::kits`] says.
   asks: Option<Asks>,
+  /// Where the ear renders each request again, as [`Provider::requests`] says.
+  requests: Option<Requests>,
   native: Search,
   replies: Replies,
   /// The stand that the ear answers next with the standing, and whether a word made it.
@@ -107,6 +111,7 @@ impl Hearer {
       system,
       systems,
       asks,
+      requests,
     } = provider;
     let actor = actor.unwrap_or_else(|| {
       models
@@ -134,6 +139,7 @@ impl Hearer {
       system,
       systems,
       asks,
+      requests,
       native,
       replies: Replies::default(),
       stands: None,
@@ -146,6 +152,7 @@ impl Hearer {
       "reply" if a.question() => self.reply(co, a).await?,
       RAN => self.ran(co, a).await,
       "done" => self.done(a),
+      DIGEST => self.rendered(co, a).await?,
       "search" if a.question() => self.search(co, a),
       "pause" | "wake" => {
         self.held(co).await;
@@ -300,12 +307,22 @@ impl Hearer {
     let (tells, told) = mpsc::unbounded_channel();
     let wrote = written(about, &tells);
     let key = format!("{}/{chain}", self.life);
-    let asked = {
+    let (asked, digest) = {
       let held = self.models.read().unwrap_or_else(PoisonError::into_inner);
       let asked = Ask { system: &system, actor, chain, turns: turns.as_ref(), conversation: &key };
       let made = requested(&held, asked, &mut self.images, wrote);
-      made.map(|(model, asked)| thinks((kitted(model, self.asks.as_ref()), asked), self.thinking))
+      let digest = made.as_ref().ok().map(|(model, asked)| {
+        let digest = digested(&system, &asked.request.chat_history);
+        [Object::string(digest), Object::bool(model.forgets)]
+      });
+      let asked = made
+        .map(|(model, asked)| thinks((kitted(model, self.asks.as_ref()), asked), self.thinking));
+      (asked, digest)
     };
+    // The digest is said before any other fact, so an audit reads the turns that this request read.
+    if let Some(digest) = digest {
+      say(co, Fact::says(DIGEST, about, digest));
+    }
     for uri in self.images.lost() {
       self::told(co, chain, &format!("#{about} lost an image\n{about}_image = '{uri}'"));
     }
@@ -317,6 +334,24 @@ impl Hearer {
     let backoff = self.backoff;
     co.take(about, answered(Answering { id, asked, backoff, tells, told, hold: holds, again }));
     Ok(Call { watch: streams.then(Watch::default), hold, bill: None })
+  }
+
+  /// The request that the record holds a digest of, rendered again for an audit from the turns that
+  /// its chain has at the place of the digest, which are the turns that the request read.
+  async fn rendered(&mut self, co: &mut Co<Replied>, a: &Fact) -> Result<(), Fault> {
+    let Some(requests) = self.requests.clone() else { return Ok(()) };
+    let reply = a.about().to_owned();
+    let asked = co.call("get", vec![Object::string(&reply)], vec![]).await?;
+    let Some(chain) = Fact::of(asked.as_ref()).map(|one| one.on().to_owned()) else {
+      return Ok(());
+    };
+    let turns = co.call("turns", vec![], vec![("on", Object::string(&chain))]).await?;
+    let system = self.system_of(co, &chain).await?;
+    let digest = a.word(0).and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default();
+    let forgets = a.word(1).and_then(|one| one.as_bool()).unwrap_or(false);
+    let messages = rendered(turns.as_ref(), forgets, &mut self.images);
+    requests.again(Recorded { reply, chain, digest, forgets }, &system, messages);
+    Ok(())
   }
 
   /// The system prompt of a chain, as [`Systems`] says: a life that holds no other engine reads

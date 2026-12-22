@@ -85,6 +85,8 @@ enum Taken {
   /// Opened again by its record after its crossing, on this build and on the carry that the
   /// crossing gathered, as [`checkpoint::Crossed::open`] says.
   After(Object),
+  /// By its record, for an audit that renders again each request that the record holds a digest of.
+  Audit(world::Requests),
 }
 
 /// What the open of a life from its image comes to.
@@ -408,6 +410,10 @@ impl Opening {
       Some(lease) => Some(lease),
       None => self.record.as_deref().filter(|_| self.keeps()).map(world::Lease::of).transpose()?,
     };
+    let requests = match &taken {
+      Taken::Audit(requests) => Some(requests.clone()),
+      _ => None,
+    };
     let (image, last, carry) = self.tip(told, taken, lease.as_ref())?;
     // The models of a life read the engine that the life runs: the one that its image holds, or
     // the one that the last segment of its record holds; and each chain that read another engine
@@ -419,11 +425,6 @@ impl Opening {
       Some(image) => image.half.systems.clone(),
       None => checkpoint::systems(carry.as_slice()),
     };
-    let unread = || Fault::refused("this build cannot minify the engine that the life runs");
-    let system = source
-      .filter(|one| one != crate::ENGINE)
-      .map(|one| minify::minified(&one).ok_or_else(unread))
-      .transpose()?;
     let here = Places::here();
     let places = Places {
       config: self.config.clone().map_or(here.config, PathBuf::from),
@@ -454,11 +455,9 @@ impl Opening {
     let (actor, roster) = stood.as_ref().map_or((None, None), |one| offered(one.as_ref()));
     let actor = self.actor.clone().or(actor);
     let (provider, secrets) = self.provider(advertised, actor, roster)?;
-    let provider = provider.places(places.clone()).systems(systems);
-    let provider = match system {
-      Some(one) => provider.system(one.into()),
-      None => provider,
-    };
+    let source = source.as_deref().unwrap_or(crate::ENGINE);
+    let provider = provider.places(places.clone()).requests(requests);
+    let provider = reading(provider, source, systems)?;
     let waited = Waited { places, played, refused, provider, secrets };
     Ok(Prepared { waited, last, carry, image, lease })
   }
@@ -482,14 +481,19 @@ impl Opening {
   /// the last crossing there, so each segment replays on its engine once. A read holds the last
   /// segment alone, so each segment before it is read again, one at a time. A fact made `next`
   /// after the entries is one more crossing, across which the last segment replays too. The carry
-  /// that a crossing of this life gathered, `crossed`, stands at the crossing that ends the
+  /// that a crossing of this life gathered, [`Taken::After`], stands at the crossing that ends the
   /// record, so the life boots on it, reads no kept carry and keeps it.
   fn carried(
     &self,
     record: &world::Last,
     next: Option<&Object>,
-    crossed: Option<Object>,
+    taken: Taken,
   ) -> Result<Option<Object>, Fault> {
+    let (crossed, requests) = match taken {
+      Taken::After(carry) => (Some(carry), None),
+      Taken::Audit(requests) => (None, Some(requests)),
+      _ => (None, None),
+    };
     let mut crossings: Vec<usize> = record.crossings.iter().map(|one| one.0).collect();
     crossings.extend(next.map(|_| record.count()));
     if crossings.is_empty() {
@@ -506,9 +510,15 @@ impl Opening {
     let left: Vec<usize> = crossings.into_iter().filter(|at| *at > from).collect();
     new |= !left.is_empty();
     if !left.is_empty() {
-      let (inspects, waited) = self.inspecting()?;
+      let (inspects, mut waited) = self.inspecting()?;
       for at in left {
         let (mut entries, made) = self.segment(record, from..at, next)?;
+        // An audit renders each request of the segment on the engine that its model read.
+        if let Some(requests) = &requests {
+          let provider = waited.provider.clone().requests(Some(requests.clone()));
+          let source = world::texts(&entries)?.0;
+          waited.provider = reading(provider, &source, checkpoint::systems(carry.as_slice()))?;
+        }
         entries.splice(0..0, carry);
         let mut engine = inspects.inspected(&waited, entries)?;
         carry = Some(checkpoint::carried(&mut engine, &made)?);
@@ -589,14 +599,9 @@ impl Opening {
     let texts = Self::texts(image.as_ref(), last.as_ref())?;
     // Only a life that keeps its record holds its lease, so only such a life crosses.
     let crossing = lease.filter(|_| matches!(taken, Taken::Parts | Taken::Boot));
-    let crossed = match taken {
-      Taken::After(carry) => Some(carry),
-      _ => None,
-    };
     let build = Self::texts(None, None)?;
     let Some(lease) = crossing.filter(|_| texts != build) else {
-      let carry =
-        last.as_ref().map(|last| self.carried(last, None, crossed)).transpose()?.flatten();
+      let carry = last.as_ref().map(|last| self.carried(last, None, taken)).transpose()?.flatten();
       return Ok((image, last, carry));
     };
     (told.0)(Stage::Cross, 0, 0);
@@ -608,7 +613,7 @@ impl Opening {
       None => self.last(&mut |_| {})?.unwrap_or_default(),
     };
     let made = world::running(&[]);
-    let proof = self.carried(&read, Some(&made), None).and_then(|carry| {
+    let proof = self.carried(&read, Some(&made), Taken::Parts).and_then(|carry| {
       let carry = carry.ok_or_else(|| Fault::refused("the crossing gathered no carry"))?;
       self.proved(&carry, &made).map(|()| carry)
     });
@@ -620,7 +625,8 @@ impl Opening {
       Err(no) => {
         self.logged(&format!("the life stays on the texts of its record, since {no}"));
         let last = image.is_none().then_some(read);
-        let carry = last.as_ref().map(|last| self.carried(last, None, None)).transpose()?.flatten();
+        let carry =
+          last.as_ref().map(|last| self.carried(last, None, Taken::Parts)).transpose()?.flatten();
         Ok((image, last, carry))
       }
     }
@@ -807,6 +813,20 @@ impl Opening {
     }
   }
 
+  /// The life that an audit of its record opens by the record, as [`Opening::boot`] boots it, with
+  /// each request of a model that a segment of the record holds a digest of rendered again in
+  /// `requests`.
+  pub fn audited<N: Into<String>>(
+    self,
+    host: impl IntoIterator<Item = (N, Box<dyn Ear>)>,
+    requests: &world::Requests,
+  ) -> Result<(Engine, Vec<Object>), Fault> {
+    let untold = Progress::default();
+    let prepared = self.prepared(&untold, Taken::Audit(requests.clone()), None)?;
+    let host = host.into_iter().map(|(name, ear)| (name.into(), ear)).collect();
+    self.booted(host, prepared, &untold)
+  }
+
   /// The life, booted as [`Opening::boot`] boots it, on the runtime of tokio of the thread that awaits it: each ear of
   /// the crate registers its IO on that runtime, and what the life waits for before it boots runs on a blocking thread
   /// of that runtime, so the thread of the life waits on no command and no server. A panic of that wait goes on in the
@@ -897,7 +917,7 @@ impl Opening {
   fn reread(&self, mut prepared: Prepared) -> Result<Prepared, Fault> {
     prepared.last = self.last(&mut |_| {})?;
     let last = prepared.last.as_ref();
-    prepared.carry = last.map(|one| self.carried(one, None, None)).transpose()?.flatten();
+    prepared.carry = last.map(|one| self.carried(one, None, Taken::Parts)).transpose()?.flatten();
     Ok(prepared)
   }
 
@@ -1017,6 +1037,22 @@ impl Opening {
     engine.pump(Waker::noop())?;
     Ok(Imaged::Life(engine))
   }
+}
+
+/// The provider of a life whose models read this engine, minified, as their system prompt, but for
+/// each chain that read another engine first, as [`world::Systems`] says.
+fn reading(
+  provider: world::Provider,
+  source: &str,
+  systems: world::Systems,
+) -> Result<world::Provider, Fault> {
+  let provider = provider.systems(systems);
+  if source == crate::ENGINE {
+    return Ok(provider.system(crate::SYSTEM.into()));
+  }
+  let system = minify::minified(source)
+    .ok_or_else(|| Fault::refused("this build cannot minify the engine that the life runs"))?;
+  Ok(provider.system(system.into()))
 }
 
 /// The bytes of the record at a path, and 0 for a record that is not there yet.

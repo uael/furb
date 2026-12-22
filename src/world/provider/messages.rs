@@ -60,11 +60,10 @@ pub(super) fn tail(text: &str, most: usize) -> &str {
 /// thought for a model that forgets it, as [`forgotten`] says, or as its python when a provider of
 /// another kind gave them. A record of an earlier build holds turns of a model whose word its gate
 /// refused: such a turn goes on the user side, as a quote under the finding of its rung, so the
-/// model reads it as a word that the chain refused and never as one that it would write again. A
-/// model that takes no image refuses a turn that names one.
-pub(super) fn messages(
+/// model reads it as a word that the chain refused and never as one that it would write again.
+pub(super) fn rendered(
   turns: ObjectRef<'_>,
-  model: &Model,
+  forgets: bool,
   images: &mut Images,
 ) -> Result<Vec<Message>, CompletionError> {
   let mut messages = Vec::new();
@@ -91,7 +90,7 @@ pub(super) fn messages(
       }
       let blocks = entry(&turn, 3)
         .and_then(|one| serde_json::from_value::<Vec<AssistantContent>>(wire::record(one)).ok())
-        .map(|blocks| if model.forgets { forgotten(blocks) } else { blocks })
+        .map(|blocks| if forgets { forgotten(blocks) } else { blocks })
         .filter(|blocks| !blocks.is_empty())
         .unwrap_or_else(|| vec![AssistantContent::text(python)]);
       let (blocks, bared) = unmarked(blocks);
@@ -109,13 +108,23 @@ pub(super) fn messages(
     let seen = images
       .named(python, &mut given)
       .map_err(|no| CompletionError::ProviderError(no.to_string()))?;
-    if !seen.is_empty() && !model.images {
-      return Err(CompletionError::ProviderError(format!(
-        "{} does not accept images.",
-        model.name
-      )));
-    }
     spoken(&mut messages, python, seen, mem::take(&mut joins));
+  }
+  Ok(messages)
+}
+
+/// The turns of a chain as the messages that a model reads, as [`rendered`] gives them. A model
+/// that takes no image refuses a turn that names one.
+pub(super) fn messages(
+  turns: ObjectRef<'_>,
+  model: &Model,
+  images: &mut Images,
+) -> Result<Vec<Message>, CompletionError> {
+  let messages = rendered(turns, model.forgets, images)?;
+  let image = |one: &UserContent| matches!(one, UserContent::Image(_));
+  let names = |one: &Message| matches!(one, Message::User { content } if content.iter().any(image));
+  if !model.images && messages.iter().any(names) {
+    return Err(CompletionError::ProviderError(format!("{} does not accept images.", model.name)));
   }
   Ok(messages)
 }

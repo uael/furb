@@ -113,7 +113,16 @@ fn checked(
     roster: Some(Vec::<String>::new().into()),
     ..Opening::default()
   };
-  let mut engine = match opening.boot(furb_host::silent()) {
+  let requests = world::Requests::default();
+  let opened = opening.audited(furb_host::silent(), &requests);
+  let checked = requests.checked();
+  told["requests"] = json!(checked.count);
+  told["lost"] = json!(checked.lost);
+  if let Some(world::Differs { reply, chain, record, replay }) = checked.differs {
+    let digests = format!("{record} in the record, {replay} in the replay");
+    wrong.push(format!("the request of {reply} on {chain} renders otherwise: {digests}"));
+  }
+  let mut engine = match opened {
     Ok((engine, _)) => engine,
     Err(no) => {
       wrong.push(format!("the replay stops: {no}"));

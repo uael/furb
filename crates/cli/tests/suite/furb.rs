@@ -234,6 +234,52 @@ fn a_word_its_caller_wrote_runs_on_the_root() {
   assert!(!yard.record().exists(), "a life given no record keeps none");
 }
 
+/// The entries of a record, whose facts made name the engine that a change makes of theirs.
+#[expect(clippy::indexing_slicing, reason = "a key that a value of JSON lacks reads as null")]
+fn on_engine(held: &str, change: impl Fn(&str) -> String) -> String {
+  let mut text = String::new();
+  for line in held.split_inclusive('\n') {
+    let mut entry: Value = serde_json::from_str(line).expect("an entry");
+    if entry[0][0] != "made" {
+      text.push_str(line);
+      continue;
+    }
+    let fact = &mut entry[0];
+    let engine = change(fact[7].as_str().expect("the engine"));
+    let texts = [
+      engine.as_str(),
+      fact[8].as_str().expect("the kernel"),
+      fact[9].as_str().expect("the checkpointer"),
+    ];
+    fact[3] = json!(sha256(format!("{}\0", texts.join("\0")).as_bytes()));
+    fact[7] = json!(engine);
+    text.push_str(&entry.to_string());
+    text.push('\n');
+  }
+  text
+}
+
+/// The report of the audit of a record of these entries, whose maker says their hash.
+fn audited(yard: &Yard, text: &str) -> Value {
+  let copy = yard.at.join("audited.jsonl");
+  fs::write(&copy, text).expect("the copy");
+  let mut audit = yard.furb(&["audit"]);
+  audit.arg(&copy).arg(sha256(text.as_bytes()));
+  serde_json::from_slice(&ran(audit, "").stdout).expect("a report of JSON")
+}
+
+/// The replies of a record that the provider took, in order.
+#[expect(clippy::indexing_slicing, reason = "a key that a value of JSON lacks reads as null")]
+fn taken(held: &str) -> Vec<String> {
+  let facts = held.lines().map(|line| serde_json::from_str::<Value>(line).expect("an entry"));
+  let text = |one: &Value| one.as_str().unwrap_or_default().to_owned();
+  facts
+    .map(|entry| [0, 1, 2].map(|at| text(&entry[0][at])))
+    .filter(|[kind, about, by]| kind == "started" && about.starts_with("reply") && by == "provider")
+    .map(|[_, about, _]| about)
+    .collect()
+}
+
 #[test]
 fn a_command_on_a_record_of_another_engine_moves_it_to_this_build_once() {
   let yard = Yard::new("crosses");
@@ -246,25 +292,7 @@ fn a_command_on_a_record_of_another_engine_moves_it_to_this_build_once() {
   let ours = made(&held).last().expect("the fact made of this build")[3].clone();
   // The last segment runs another engine, as a build of the program of this one with a line of
   // comment more names it, and the image of this build goes, as another build would hold none.
-  let mut text = String::new();
-  for line in held.split_inclusive('\n') {
-    let mut entry: Value = serde_json::from_str(line).expect("an entry");
-    if entry[0][0] != "made" {
-      text.push_str(line);
-      continue;
-    }
-    let fact = &mut entry[0];
-    let engine = format!("{}# Another engine.\n", fact[7].as_str().expect("the engine"));
-    let texts = [
-      engine.as_str(),
-      fact[8].as_str().expect("the kernel"),
-      fact[9].as_str().expect("the checkpointer"),
-    ];
-    fact[3] = json!(sha256(format!("{}\0", texts.join("\0")).as_bytes()));
-    fact[7] = json!(engine);
-    text.push_str(&entry.to_string());
-    text.push('\n');
-  }
+  let text = on_engine(&held, |engine| format!("{engine}# Another engine.\n"));
   fs::write(yard.record(), text).expect("the record of another engine");
   fs::remove_file(yard.record().with_extension("jsonl.image")).expect("the image of this build");
   assert_eq!(printed(yard.kept(&["run", "close(k + 1)"]), ""), "2\n");
@@ -947,6 +975,8 @@ fn an_audit_proves_each_segment_of_a_record_and_names_an_act_that_a_changed_word
   };
   let report = audit(&held);
   assert_eq!((report["agrees"].clone(), report["crossings"].clone()), (json!(true), json!(1)));
+  // A record of a build before the digest holds none, so the audit renders none of its requests.
+  assert_eq!((report["requests"].clone(), report["lost"].clone()), (json!(0), json!([])));
   let last = held.lines().rfind(|line| line.contains(r#"["done","reply"#)).expect("an answer");
   let changed = held.replacen(last, &last.replacen("close(", "close(0 or ", 1), 1);
   // The replay stops at the first act that does not agree with the record, and names it: the run
@@ -961,4 +991,72 @@ fn an_audit_proves_each_segment_of_a_record_and_names_an_act_that_a_changed_word
       .is_some_and(|wrong| wrong.iter().any(|one| one.as_str().is_some_and(named))),
     "{report}"
   );
+}
+
+#[test]
+fn an_audit_names_the_first_reply_whose_request_renders_otherwise_than_its_model_read_it() {
+  let yard = Yard::new("audit-request");
+  yard.words(&["await bash('echo first')", "await bash('echo second')", COUNT]);
+  // The message names an image that stands beside the record, which the copy of the audit lacks.
+  let image = b"\x89PNG\r\n\x1a\nan image";
+  let gallery = PathBuf::from(format!("{}.images", yard.record().display()));
+  fs::create_dir_all(&gallery).expect("the directory of the images");
+  let name = format!("{}.png", sha256(image));
+  fs::write(gallery.join(&name), image).expect("the image");
+  let asks = format!("count the lines of ![shot](furb-image://{name}) here");
+  assert_eq!(printed(yard.kept(&["prompt", &asks, "--shape", "int"]), ""), "3\n");
+  let held = fs::read_to_string(yard.record()).expect("the record");
+  let replies = taken(&held);
+  assert_eq!(replies.len(), 3, "{replies:?}");
+  // An answer holds its word, which the life runs, and then its blocks, which only the later
+  // requests of the chain read.
+  let done = format!(r#"[["done","{}""#, replies[0]);
+  let answer = held.lines().find(|line| line.starts_with(&done)).expect("the first answer");
+  let (word, blocks) = answer.rsplit_once("echo first").expect("the blocks of the answer");
+  assert!(word.contains("echo first"), "the answer holds its word before its blocks: {answer}");
+  let changed = held.replacen(answer, &format!("{word}echo other{blocks}"), 1);
+  let report = audited(&yard, &changed);
+  let wrong = report["wrong"].as_array().expect("what does not agree");
+  let named = format!("the request of {} on chain1 renders otherwise: ", replies[1]);
+  assert!(
+    wrong.len() == 1 && wrong[0].as_str().is_some_and(|one| one.starts_with(&named)),
+    "the audit names {}: {wrong:?}",
+    replies[1]
+  );
+  let report = audited(&yard, &held);
+  assert_eq!((report["agrees"].clone(), report["wrong"].clone()), (json!(true), json!([])));
+  assert_eq!((report["requests"].clone(), report["lost"].clone()), (json!(3), json!([])));
+}
+
+#[test]
+fn an_audit_finds_that_the_first_request_after_a_crossing_starts_with_the_one_before_it() {
+  let yard = Yard::new("audit-crossing");
+  yard.words(&["await bash('echo first')", COUNT, COUNT]);
+  let prompt = || yard.kept(&["prompt", "count the lines", "--shape", "int"]);
+  assert_eq!(printed(prompt(), ""), "3\n");
+  let held = fs::read_to_string(yard.record()).expect("the record");
+  let other = on_engine(&held, |engine| format!("{engine}# Another engine.\n"));
+  fs::write(yard.record(), other).expect("the record of another engine");
+  fs::remove_file(yard.record().with_extension("jsonl.image")).expect("the image of this build");
+  assert_eq!(printed(prompt(), ""), "3\n");
+  let held = fs::read_to_string(yard.record()).expect("the record");
+  assert_eq!(taken(&held).len(), 3);
+  let report = audited(&yard, &held);
+  assert_eq!((report["agrees"].clone(), report["crossings"].clone()), (json!(true), json!(1)));
+  assert_eq!((report["requests"].clone(), report["lost"].clone()), (json!(3), json!([])));
+}
+
+#[test]
+fn an_audit_names_each_reply_whose_request_does_not_start_with_the_one_before_it() {
+  let yard = Yard::new("audit-lost");
+  yard.words(&["await bash('echo first')", COUNT]);
+  assert_eq!(printed(yard.kept(&["prompt", "count the lines", "--shape", "int"]), ""), "3\n");
+  let held = fs::read_to_string(yard.record()).expect("the record");
+  // This engine joins the tells of each earlier turn otherwise as the chain grows, so no request
+  // starts with the one before it.
+  let grows = r#"("\n\n" + "\n" * len(transcript(on))).join(sent)"#;
+  let other = on_engine(&held, |engine| engine.replace(r#""\n\n".join(sent)"#, grows));
+  assert_ne!(other, on_engine(&held, str::to_owned), "the engine changes");
+  let report = audited(&yard, &other);
+  assert_eq!(report["lost"], json!(taken(&held)[1..]), "{report}");
 }
