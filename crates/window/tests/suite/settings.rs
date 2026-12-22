@@ -41,6 +41,33 @@ fn the_settings_show_one_group_of_keys_and_the_arrows_and_a_click_show_each_othe
 }
 
 #[test]
+fn the_settings_say_each_key_and_each_value_in_words_and_no_layer_for_a_default() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  daemon.served();
+  let mut peer = daemon.peer();
+  let life = peer.opened(&sessions.join("settings.jsonl"), true);
+  peer.said(&life, "which settings hold here");
+  open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
+  app.click(80, row(&app, "which settings h"));
+  shows(&app, "which settings hold here");
+  app.press("ctrl+x");
+  app.press(",");
+  let frame = shows(&app, "Max thinking tokens");
+  // The chosen row names its key as a config writes it, and no other row does.
+  assert!(frame.contains("Key  max_thinking_tokens"), "{frame}");
+  assert!(!frame.contains("scratch_days"), "{frame}");
+  let shown_at = |name: &str| frame.lines().find(|one| one.contains(name)).unwrap_or_default();
+  assert!(shown_at("Voice ").contains("language auto · task translate"), "{frame}");
+  assert!(shown_at("Automatic ").contains(" none"), "{frame}");
+  assert!(!shown_at("Max thinking tokens").contains("default"), "{frame}");
+  // The key finds its row too, as he reads it in a config.
+  app.type_text("scratch_d");
+  shows(&app, "Key  scratch_days");
+}
+
+#[test]
 fn a_value_that_the_machine_refuses_says_why_in_the_foot_of_the_settings_that_cover_the_hints() {
   let app = app();
   let mut daemon = Daemon::bound(&app);

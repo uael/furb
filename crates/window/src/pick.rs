@@ -130,8 +130,9 @@ pub(crate) enum Choice {
 /// A row of a list part: the part of the list that it stands in, the project that it stands in,
 /// whose badge leads it as it leads a card, its text, the places of the letters of its text that
 /// the filter matched, what follows its text in the column after it, what its right says and its
-/// color when it says a state as a card says it, the hue of its bar while it is chosen, and what it
-/// takes.
+/// color when it says a state as a card says it, the hue of its bar while it is chosen, the key of
+/// the configs that it stands for, which the filter matches and which the chosen row names, and
+/// what it takes.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) struct Entry {
   pub(crate) part: Cow<'static, str>,
@@ -142,6 +143,7 @@ pub(crate) struct Entry {
   pub(crate) right: String,
   pub(crate) tone: Option<Color>,
   pub(crate) hue: Option<usize>,
+  pub(crate) key: String,
   pub(crate) choice: Choice,
 }
 
@@ -312,8 +314,10 @@ impl Model {
       }
       of => self.unfiltered(of, !picker.filter.is_empty()),
     };
-    // The filter matches the text of a row and its right, and lights the letters of its text.
-    let texts: Vec<String> = all.iter().map(|one| format!("{} {}", one.left, one.right)).collect();
+    // The filter matches the text of a row, its right and its key, and lights the letters of its
+    // text.
+    let text = |one: &Entry| format!("{} {} {}", one.left, one.right, one.key);
+    let texts: Vec<String> = all.iter().map(text).collect();
     let mut all: Vec<Option<Entry>> = all.into_iter().map(Some).collect();
     let taken = |one: Matched| {
       let mut entry = all.get_mut(one.at)?.take()?;
@@ -1202,7 +1206,10 @@ impl Model {
       let tone = entry.tone.map_or(muted, |tone| Style::new().fg(tone));
       let right = vec![run(entry.right.clone(), ground(tone)), run(" ", ground(Style::new()))];
       all.push((Some(at), spread(left, right, room, ground(Style::new()))));
-      let lines = if under { described(says, room - indent - 1, chosen) } else { Vec::new() };
+      let mut lines = if under { described(says, room - indent - 1, chosen) } else { Vec::new() };
+      if chosen && !entry.key.is_empty() {
+        lines.push(format!("Key  {}", entry.key));
+      }
       for line in lines {
         let line = vec![
           bar.clone(),

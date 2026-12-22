@@ -1,7 +1,8 @@
-//! The settings of the session of the input, as a list part: each key with what it does, the
-//! value that wins for it and the layer that gives it. Enter flips a boolean or takes the next of
-//! the values of a key that takes some values only. Its skills and kits, as a list part too:
-//! enter opens the view of a kit, where he turns it on or off and reloads it, and adds the
+//! The settings of the session of the input, as a list part: each key in words with what it does,
+//! the value that wins for it as a person says it, and the layer that gives it, which a default
+//! has none of. The chosen row names its key as a config writes it. Enter flips a boolean or takes
+//! the next of the values of a key that takes some values only. Its skills and kits, as a list part
+//! too: enter opens the view of a kit, where he turns it on or off and reloads it, and adds the
 //! mention of a skill with no code to the draft.
 
 use std::borrow::Cow;
@@ -13,7 +14,7 @@ use serde_json::Value;
 
 use crate::{
   keys::Does,
-  line::{cut, wrapped},
+  line::{capital, cut, wrapped},
   model::Model,
   pick::{Choice, Entry},
 };
@@ -45,9 +46,12 @@ impl Model {
       };
       Entry {
         part,
-        left: one.key.join("."),
+        left: named(one),
         says: says.unwrap_or_default(),
         right: stands(one, layers),
+        // A value that a config gives reads bright, so the eye finds what he changed.
+        tone: one.layer.is_some().then_some(self.tokens.text),
+        key: one.key.join("."),
         choice: Choice::Setting(place),
         ..Entry::default()
       }
@@ -121,43 +125,74 @@ impl Model {
       None => (format!("not {takes}"), Some(self.tokens.danger)),
     };
     vec![Entry {
-      left: one.key.join("."),
+      left: named(one),
       says: format!("  {says}It takes {takes}."),
       right,
       tone,
+      key: one.key.join("."),
       choice: Choice::Value(place),
       ..Entry::default()
     }]
   }
 }
 
+/// The key of a setting in words, as `Max thinking tokens` and `Naming · actor`. A key that no
+/// schema names stands as the config writes it.
+fn named(one: &Setting) -> String {
+  if one.property.is_none() && one.key.len() == 1 {
+    return one.key.concat();
+  }
+  capital(&one.key.join(" · ").replace('_', " "))
+}
+
 /// The value that wins for a setting and the layer that gives it at the right of a count of
-/// columns at least, as `32768  default`, each value as the control that an enter is on it: a
-/// truth as a box that it ticks, as `[x] on`, and a value of a key that takes some values only
-/// with the sign that an enter takes the next. An empty value reads `none`, as the description of
-/// a key that takes one says it.
+/// columns at least, as `7  user`, and the value alone when no config gives one. Each value
+/// stands as the control that an enter is on it: a truth as a box that it ticks, as `[x] on`, and
+/// a value of a key that takes some values only with the sign that an enter takes the next.
 fn stands(one: &Setting, layers: usize) -> String {
   let value = match (&one.value, one.property.as_ref()) {
     (Value::Bool(true), _) => "[x] on".to_owned(),
     (Value::Bool(false), _) => "[ ] off".to_owned(),
-    (Value::Null, _) => "none".to_owned(),
-    (Value::String(text), _) if text.is_empty() => "none".to_owned(),
-    (value, Some(property)) if !property.values.is_empty() => format!("{value} ›"),
-    (value, _) => value.to_string(),
+    (value, Some(property)) if !property.values.is_empty() => format!("{} ›", said(value)),
+    (value, _) => said(value),
   };
-  format!("{value}  {:>layers$}", layer(one))
+  let value = cut(&value, VALUE);
+  if layers == 0 { value } else { format!("{value}  {:>layers$}", layer(one)) }
 }
 
-/// The layer that gives the value of a setting.
+/// A value as a person says it: a text with no quotes, the items of a list, each name of an
+/// object with its value, and `none` for one that holds nothing.
+fn said(value: &Value) -> String {
+  let said = match value {
+    Value::Null => String::new(),
+    Value::String(text) => text.clone(),
+    Value::Array(items) => items.iter().map(said).collect::<Vec<_>>().join(", "),
+    // An object of objects, as the providers, holds more than a row says, so the row counts it.
+    Value::Object(named) if named.values().any(|one| one.is_object() || one.is_array()) => {
+      format!("{} set", named.len())
+    }
+    Value::Object(named) => {
+      let pair = |(name, one): (&String, &Value)| format!("{name} {}", said(one));
+      named.iter().map(pair).collect::<Vec<_>>().join(" · ")
+    }
+    other => other.to_string(),
+  };
+  if said.is_empty() { "none".to_owned() } else { said }
+}
+
+/// The most columns of a value in its row, so a long one never takes the room of the name.
+const VALUE: usize = 40;
+
 /// The most columns of where a skill comes from in its row.
 const FROM: usize = 12;
 
+/// The layer that gives the value of a setting, and nothing for a default.
 const fn layer(one: &Setting) -> &'static str {
   match one.layer {
     Some(Layer::User) => "user",
     Some(Layer::Project) => "project",
     Some(Layer::Local) => "local",
-    None => "default",
+    None => "",
   }
 }
 

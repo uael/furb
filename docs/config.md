@@ -47,7 +47,8 @@ key by its name, as the `configuration` of an extension of VS Code does:
 
 The configs hold these keys under the name of the kit, as `{"notes": {"folder": "journal"}}`. An official
 kit carries its file of keys in the crate, as `naming` does for its key `actor`, the actor that names the
-session. `/config` in the window lists the keys of each kit under its name, with what each does, flips a
+session. `/config` in the window lists the keys of each kit under its name, each in words with what it does and its
+value, and names the layer of a value that a config gives. The chosen row names its key as a config writes it. It flips a
 boolean, takes the next of the values of a key that takes some values only, and takes any other value as he writes
 it. A kit
 that takes a name of a key of furb does not load, and the root is told why, so it names no key and no read of
