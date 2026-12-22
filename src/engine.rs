@@ -89,8 +89,9 @@ const TOOK: &str = "peek(__id, ...) is not ... or \
   [x[1] for x in transcript(scope(__id), 'started')].count(__id) > \
   [x[1] for x in transcript(scope(__id), 'journal') if x[0] == 'started'].count(__id)";
 
-/// Whether an act waits: it is not done, and no pause holds it.
-const WAITS: &str = "peek(__id, ...) is ... and not paused(__id)";
+/// Whether an act of the life waits: it is not done, and no pause holds it. A record can show the
+/// start of an act that a carry dropped, which this life does not hold and nothing can wake.
+const WAITS: &str = "get(__id) is not None and peek(__id, ...) is ... and not paused(__id)";
 
 /// The act that the operator made for a key of the client on a chain: the first question that the operator made on
 /// the chain after a key fact of that key and that kind, when it is of that kind, and nothing otherwise.

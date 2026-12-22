@@ -442,3 +442,24 @@ async def test_an_open_prompt_rests_when_it_ran_a_step_no_pause_holds_it_and_no_
   assert (rests()[resting], rests()[working]) == (True, False)
   engine.pause(resting)
   assert rests()[resting] is False
+
+
+async def test_an_open_prompt_that_a_cut_word_awaited_and_did_not_make_stays_in_acts_whoever_it_asks() -> None:
+  """An open prompt that a cut word awaited and did not make stays in acts, whoever it asks."""
+  _, _, root = born()
+  asked = engine.prompt(str, "Mine", on=root)
+  engine.rung(f"await Act({str(asked)!r})", on=root)
+  await settle()
+  data = checkpoint.gathered(vars(engine), definitions, {})
+  assert [a["message"] for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == ["Mine"]
+
+
+async def test_an_act_on_a_lost_prompt_stands_in_acts_on_what_that_prompt_stood_on() -> None:
+  """An act on a lost prompt stands in acts on what that prompt stood on."""
+  _, _, root = born()
+  engine.rung("mine = prompt(str, 'Self?')\nprompt(str, 'Here?', to=OPERATOR, on=mine)\nawait mine", on=root)
+  await settle()
+  data = checkpoint.gathered(vars(engine), definitions, {})
+  assert [(a["message"], a["on"]) for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == [
+    ("Here?", root)
+  ]

@@ -204,6 +204,7 @@ def gathered(names, define, floor):
     and x[2] in cut
     and prompted(x[4])
     and scope(x[4]) == scope(x[2])
+    and names["under"](x[4], get(x[2])[4])
     and not operated(get(x[4])[6] or module(x[4]).get("actor", ""))
     and not over(x[1])
   }
@@ -290,7 +291,10 @@ def gathered(names, define, floor):
     *borne,
   ]:
     a = get(one)
-    d = {"kind": a[0], "id": one, "on": a[3], "by": maker(one)}
+    on = a[3]
+    while on in gone:
+      on = get(on)[3]
+    d = {"kind": a[0], "id": one, "on": on, "by": maker(one)}
     if prompted(one) and not over(one):
       ran = [x[1] for x in transcript(scope(one), "rung") if x[2] == one]
       acts.append(
