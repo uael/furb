@@ -199,7 +199,8 @@ first under a folder, in order, and the longest folder that holds the project ap
 ```
 
 The other accounts follow as `switch` says. With `failover`, which is the default, they keep the order of the list. With
-`spread`, the account that used the least of its limits comes first, by the fullest window of its plan that has not reset.
+`spread`, the account whose plan resets first comes first, since the share that it leaves is lost then. Of two that reset
+together, the one that used the least of its fullest window comes first.
 
 The command line tells the limits of its account at each request. furb keeps them in a file for each account, which each
 furb of the machine reads, so all of them park and order the accounts alike. The window shows them over Context, in

@@ -1197,7 +1197,12 @@ fn every_account_parked_waits_for_the_first_reset_as_the_command_line_says_it() 
 /// it charges the turn to usage credits. The week of a charged turn is refused until an hour from
 /// now.
 fn told(used: f64, charged: bool) -> String {
-  let end = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() + 3600;
+  told_until(used, charged, 3600)
+}
+
+/// What claude tells of the week of an account, which resets `after` seconds from now.
+fn told_until(used: f64, charged: bool, after: u64) -> String {
+  let end = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap().as_secs() + after;
   let status = if charged { "rejected" } else { "allowed" };
   let week = json!({"utilization": used, "resetsAt": end, "status": status});
   let info = json!({
@@ -1248,8 +1253,9 @@ fn spread_gives_a_new_conversation_the_account_that_used_the_least_of_its_limits
   let yard = Yard::new("accounts-spread");
   let claude = yard.claude_as(listed(&yard, &["a", "b"]), Switch::Spread);
   let model = claude.completion_model("sonnet");
-  fs::write(yard.at.join("told.tok-a"), told(0.8, false)).unwrap();
+  // The week of b ends first when a second passes between the two texts.
   fs::write(yard.at.join("told.tok-b"), told(0.2, false)).unwrap();
+  fs::write(yard.at.join("told.tok-a"), told(0.8, false)).unwrap();
   let one = asked(&model, &[user("x")], json!({"session": "s1"})).unwrap();
   asked(&model, &[user("x")], json!({"session": "s2"})).unwrap();
   asked(&model, &[user("x")], json!({"session": "s3"})).unwrap();
@@ -1257,6 +1263,19 @@ fn spread_gives_a_new_conversation_the_account_that_used_the_least_of_its_limits
   let again = asked(&model, &more, json!({"session": "s1"})).unwrap();
   assert_eq!(yard.tokens(), ["tok-a", "tok-b", "tok-b"]);
   assert_eq!(again.raw["account"], json!("a"), "a conversation stays on its account");
+}
+
+#[test]
+fn spread_gives_a_new_conversation_the_account_whose_plan_resets_first() {
+  let yard = Yard::new("accounts-resets");
+  let claude = yard.claude_as(listed(&yard, &["a", "b"]), Switch::Spread);
+  let model = claude.completion_model("sonnet");
+  fs::write(yard.at.join("told.tok-a"), told_until(0.2, false, 500_000)).unwrap();
+  fs::write(yard.at.join("told.tok-b"), told_until(0.8, false, 200_000)).unwrap();
+  for session in ["s1", "s2", "s3"] {
+    asked(&model, &[user("x")], json!({"session": session})).unwrap();
+  }
+  assert_eq!(yard.tokens(), ["tok-a", "tok-b", "tok-b"]);
 }
 
 #[test]

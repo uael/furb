@@ -86,8 +86,10 @@ pub enum Switch {
   /// The order of the list.
   #[default]
   Failover,
-  /// The account that used the least of the fullest window of its plan first, as claude last told
-  /// it, and the order of the list between two that used as much.
+  /// The account whose plan resets first, as claude last told it, since the share that it leaves
+  /// is lost then. Of two that reset together, the one that used the least of its fullest window,
+  /// and then the order of the list. An account that claude told nothing of comes before them: its
+  /// first turn tells its limits.
   Spread,
 }
 
@@ -144,10 +146,11 @@ impl Limits {
     Self { windows: windows.collect(), until }
   }
 
-  /// The share used of the fullest window that has not reset since claude told it.
-  fn used(&self, now: SystemTime) -> f64 {
+  /// What orders the account under [`Switch::Spread`]: the second when the last of its windows that
+  /// are open resets, which ends its plan, and the share used of the fullest one.
+  fn left(&self, now: SystemTime) -> (Option<u64>, f64) {
     let open = self.windows.values().filter(|one| one.resets.is_none_or(|end| end > seconds(now)));
-    open.map(|one| one.utilization).fold(0.0, f64::max)
+    open.fold((None, 0.0), |(end, used), one| (end.max(one.resets), one.utilization.max(used)))
   }
 
   /// The end of the park of the account, when it lasts past now.
@@ -289,9 +292,12 @@ impl Accounts {
     let mut rest: Vec<usize> =
       (0..self.count()).filter(|at| !self.preferred.contains(at)).collect();
     if self.switch == Switch::Spread {
-      let used: Vec<f64> = (0..self.count()).map(|at| self.limits(state, at).used(now)).collect();
-      let of = |at: &usize| used.get(*at).copied().unwrap_or_default();
-      rest.sort_by(|one, other| of(one).total_cmp(&of(other)));
+      let left: Vec<_> = (0..self.count()).map(|at| self.limits(state, at).left(now)).collect();
+      let of = |at: &usize| left.get(*at).copied().unwrap_or_default();
+      rest.sort_by(|one, other| {
+        let ((end, used), (later, more)) = (of(one), of(other));
+        end.cmp(&later).then(used.total_cmp(&more))
+      });
     }
     self.preferred.iter().copied().chain(rest).collect()
   }
