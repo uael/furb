@@ -722,6 +722,29 @@ async def test_a_chain_with_no_source_runs_again_each_word_of_the_setup_that_it_
   assert heads(engine.turns(on=two)).count("#read1") == 1
 
 
+async def test_each_chain_that_no_jump_made_runs_once_more_each_life_word_under_which_an_ear_listens() -> None:
+  """A chain that holds the setup of the root or has a source, and that no jump made, runs once more, in a rung that tells nothing, each life word of the standing, but those of the root alone, under which an ear listens in the life, since a word that a chain runs again makes no ear, so each chain has its own ears of the kits and no turn more."""
+  kits = [*HELD, ["once", "/w/once.py", "n = m + 1", False], ["alone", "/w/held.py", "alone = held()", True]]
+  sand = sown(stands=[*STANDS, "/w/DOCTRINE.md", kits], files={**HELD_FILES, "/w/once.py": "m = 1\n"})
+  _, root = life(sand)
+  await settle()
+
+  def ears(on: str) -> list[str]:
+    return [a[1] for a in engine.transcript(on, "held") if a[0] == "held" and engine.scope(a[1]) == engine.scope(on)]
+
+  two, fork = await chained("two"), await chained("fork", root)
+  assert [len(ears(on)) for on in (root, two, fork)] == [2, 1, 1]
+  for on, label, source in ((root, "root", ""), (two, "two", ""), (fork, "fork", root)):
+    turns = engine.turns(on=on)
+    assert ([one[1] for one in turns].count("held()"), paragraphs(turns)[-1]) == (1, opened(on, label, source))
+    sand.script[on] = ["x = 1", "close(x)"]
+    assert await engine.prompt(int, "go", on=on) == 1
+    assert len([a for a in sand.calls if a[0] == "reply" and a[3] == on]) == 2
+  went = await engine.jump(on=root)
+  await settle()
+  assert engine.scope(root) == went and ears(root) == ears(went) and len(ears(went)) == 2
+
+
 async def test_a_chain_with_a_source_holds_whole_the_setup_that_its_origin_holds() -> None:
   """A chain with a source holds whole the setup that its origin holds, whatever its filter, and its filter applies only to what came after that setup, while the chain that a jump makes holds no act of that setup that drop names."""
   sand, _, root = await taught()

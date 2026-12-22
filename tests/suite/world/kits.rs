@@ -579,7 +579,8 @@ for line in sys.stdin:
 #[test]
 fn a_reply_of_the_model_of_a_kit_pays_the_last_bill_of_its_process_and_names_who_pays_it() {
   let (at, folder) = place("bills");
-  provided(&folder, BILLS, r#"{"bills": {"window": 1000}}"#);
+  // Each reply stays under SHARE of the window, so the kit compaction asks the model nothing.
+  provided(&folder, BILLS, r#"{"bills": {"window": 10000}}"#);
   let mut engine = modeled(&at, "bills");
   let word = "on = chain('billed')\n\
               await prompt(int, 'seven', to='note:bills', on=on)\n\

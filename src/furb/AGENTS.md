@@ -28,9 +28,11 @@ query and view. This section holds only the names that stand outside the contrac
 - kit: python that extends the engine from a rung of a text: its word, which defines its names, and, for one that a host
   gives a life, its life word, which starts its work; an official one may have an ear of the World that answers the
   questions that its word defines.
-- life word: the python of a kit that its rung runs after its word, and that the World plays alone on a chain whose
-  origin had the kit, since that chain made the rung of its origin again. In a setup, the life word of each kit runs as
-  a turn of the default actor, after the turn of the stand.
+- life word: the python of a kit that its rung runs after its word. A chain that holds the setup of the root, or that
+  has a source, runs the words of its kits again, which makes no ear. So the engine runs on it once more, in a rung that
+  tells nothing, each life word under which an ear listens, or, in a life whose standing names no doctrine, the World
+  plays each one there. In a setup, the life word of each kit runs as a turn of the default actor, after the turn of the
+  stand.
 - enable: the fact by which the World turns a kit on in a life, with its name, its word, its life word and, for a kit
   that plays on the root alone, root, and, for a skill that a chain plays, the program of the process of the folder that
   it played the skill from, by which the life starts that process and no other of the same name. The World says it at

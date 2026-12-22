@@ -416,6 +416,8 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
       )
     yield from staged()
     yield from replay()
+    for word in (last[3:] and (parent or copied) and get(id)[2] != parent and setup(last)[1]) or ():
+      any((get(g) or ())[4:5] == (word,) for x in listening() for g in lineage(x)) and rung(word)
     while (a := (yield {id, "stand", "reply"})) and id not in jumped:
       kind, name, by = a[:3]
       r = get(name) or a
