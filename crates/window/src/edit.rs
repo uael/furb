@@ -141,6 +141,12 @@ impl Model {
       self.picker = Some(picker);
     } else {
       self.client.open_setting(place);
+      // What the machine said of another setting says nothing of this one. A draft that it refused
+      // keeps why.
+      let refused = self.client.editor().map(|one| self.client.setting_draft(&one.key).is_some());
+      if refused != Some(true) {
+        self.client.notice = None;
+      }
       self.edit_shown();
     }
   }

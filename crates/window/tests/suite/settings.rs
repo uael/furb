@@ -258,6 +258,15 @@ fn a_part_deep_in_a_setting_stays_in_a_draft_that_the_machine_refused_until_he_d
   let frame = shows(&app, "The change was not kept");
   assert!(frame.contains("not saved"), "{frame}");
   assert_eq!(held(&user), before);
+  // Another setting says nothing of that refusal.
+  takes(&app, "fallbacks");
+  let other = app.wait_until(PATIENCE, || {
+    let frame = app.text();
+    frame.contains("Add a value") && !frame.contains("The change was not kept")
+  });
+  assert!(other, "{}", app.text());
+  app.press("escape");
+  shows(&app, "Search a setting");
   // The setting opens again on what he changed, and drops it when he says so.
   takes(&app, "providers.office");
   takes(&app, "drop");
