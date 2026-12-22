@@ -206,6 +206,14 @@ fn at_tip(record: &Path) -> bool {
     .is_some_and(|key| Key::of(record, None, key.parts.clone()).is_ok_and(|now| now == key))
 }
 
+/// Whether the image beside a record holds the session of another Monty, whose dump this build does
+/// not read. The life of that image opens here by its record alone, on a Monty that can end a word
+/// otherwise than the record says, and it then drifts. A host asks it before it takes the life from
+/// the build that runs it.
+pub fn foreign(record: &Path) -> bool {
+  key(record).is_some_and(|key| !monty::dump_version_loads(key.dump))
+}
+
 /// The key of the image beside a record, when a file holds one.
 fn key(record: &Path) -> Option<Key> {
   let mut key = Vec::new();

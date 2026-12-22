@@ -66,6 +66,13 @@ pub enum DaemonError {
   Unanswered,
   #[error("the daemon that runs answered no frame of the protocol")]
   Unread(#[source] serde_json::Error),
+  /// The daemon that runs holds a life of another Monty, which it cannot cross to the Monty of this
+  /// build. This build reads no image of that life, and its replay of the record could drift.
+  #[error(
+    "the daemon that runs keeps its place, since this build reads no image of the life on the \
+     record {life}: end that life, or hand it first to a build of its Monty that crosses it"
+  )]
+  Monty { life: String },
 }
 
 impl From<LifeError> for ProtocolError {

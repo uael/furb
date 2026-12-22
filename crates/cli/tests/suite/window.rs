@@ -99,6 +99,11 @@ async fn older(local: Local) {
     lines.send(serde_json::to_string(&welcome).unwrap()).await.unwrap();
     let line = lines.next().await.unwrap().unwrap();
     let asked = serde_json::from_str::<Request>(&line).unwrap().verb;
+    if matches!(asked, Verb::List { .. }) {
+      let listed = Frame::Reply { id: 1, answer: Answer::Lives(Vec::new()) };
+      lines.send(serde_json::to_string(&listed).unwrap()).await.unwrap();
+      continue;
+    }
     assert_eq!(asked, Verb::Handover { monty: Some(world::MONTY.to_owned()) });
     drop(listener);
     let handed = Frame::Reply { id: 1, answer: Answer::Handed(Vec::new()) };

@@ -16,6 +16,8 @@
 //! Each life writes its image then, while it goes on, so its end takes no time for one. A build of
 //! another Monty reads no such image and can end a word of the record otherwise, so each life
 //! crosses to that Monty in its place, on the one that ran it, and the new daemon replays no word.
+//! A daemon from before that crossing keeps its place while it holds a life whose image the new
+//! build does not read.
 //! A program that asks the handover meanwhile takes the place of the one that asked before it,
 //! which hears that the daemon stops and ends, so the newest build alone takes the place.
 //! It then waits for each life to end, however long it takes: a life given up before its end would
@@ -48,6 +50,7 @@ use std::{
 
 use furb::{
   engine::OPERATOR,
+  image,
   life::{Answer as Answered, Log, Opening},
   skill::Places,
   value::Fault,
@@ -190,6 +193,9 @@ pub async fn upgrade(
             report(log.as_ref(), &"a later program takes the place of the daemon");
             return Ok(());
           }
+          if let Some(life) = foreign(local.dial().await?, ours).await {
+            return Err(DaemonError::Monty { life });
+          }
           handover(local.dial().await?, ours, from).await
         }
         other => other,
@@ -240,6 +246,36 @@ async fn windowed(log: Option<&Log>) -> bool {
       report(log, &format_args!("the handover waits until {window} speaks protocol {PROTOCOL}"));
     }
     time::sleep(FOLLOW).await;
+  }
+}
+
+/// The first version of the protocol whose daemon crosses its lives, at a handover, to the Monty of
+/// the build that asks it.
+const CROSSES: u32 = 91;
+
+/// A life that the daemon of a stream holds and that this build cannot take with no drift: its
+/// image holds the session of another Monty, so this build would replay its record, and a word that
+/// ends otherwise on this Monty drifts. A daemon from [`CROSSES`] on crosses each of its lives, so
+/// it holds none. A daemon whose list this build does not read names none, and gives its place.
+async fn foreign(stream: <Local as Dialer>::Stream, protocol: u32) -> Option<String> {
+  if protocol >= CROSSES {
+    return None;
+  }
+  let mut lines = Framed::new(stream, LinesCodec::new_with_max_length(BOUND));
+  let hello = Verb::Hello(Hello { protocol, kind: Kind::Daemon, name: None, role: None });
+  for (id, verb) in [(0, hello), (1, Verb::List { config: None })] {
+    lines.send(serde_json::to_string(&Request { id, verb }).ok()?).await.ok()?;
+  }
+  loop {
+    let heard = lines.next().await?.ok()?;
+    match serde_json::from_str::<Frame>(&heard).ok()? {
+      Frame::Reply { answer: Answer::Lives(listed), .. } => {
+        let mut held = listed.into_iter().filter(|one| one.held).map(|one| one.life);
+        return held.find(|life| image::foreign(Path::new(life)));
+      }
+      Frame::Refused { .. } => return None,
+      _ => {}
+    }
   }
 }
 

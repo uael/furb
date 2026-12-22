@@ -614,16 +614,18 @@ once it listens. A second daemon refuses to start there.
   answers its windows. The verb names the Monty of the new build in `monty`. When the daemon that runs has another one,
   each life crosses to the named Monty in place of that image, at the stage `cross`, while it answers the views of its
   windows: the new Monty replays no word that the old one ran, so none can drift. A life that cannot cross says so in a
-  notice and opens by its record. A build before this field names no Monty, and each life then writes its image. The
-  daemon ends each life, which writes no other image when it said no more than 1000 facts after that one, stops to
-  listen and answers `handed` with each life, its folder and its pins. The new daemon listens and opens each life again
-  with its pins, then the old one closes each window and ends. Each window dials again and attaches, and the life goes
-  on from its image when the new build reads it, else from its record. A life that ran another engine, Kernel or
-  checkpointer reaches its tip on them, writes the fact made of the new build, tells each chain the lines of the engine
-  that differ, and goes on with those of the new build, at the stage `cross`. The handover waits for each life to end,
-  however long it takes, and the log of the daemon names each life that it waits for: a life given up before its end
-  would still hold its record and the facts that its record does not hold yet. A life that ends already ends there and
-  goes to no daemon, and the next `open` opens it from its record.
+  notice and opens by its record. A build before this field names no Monty, and each life then writes its image. A
+  daemon of a protocol before 91 crosses no life, so the new daemon first asks its `list`. When that daemon holds a life
+  whose image the new Monty does not read, the new one ends and names that life, and the daemon that runs keeps its
+  place, since a replay of the life could drift. The daemon ends each life, which writes no other image when it said no
+  more than 1000 facts after that one, stops to listen and answers `handed` with each life, its folder and its pins. The
+  new daemon listens and opens each life again with its pins, then the old one closes each window and ends. Each window
+  dials again and attaches, and the life goes on from its image when the new build reads it, else from its record. A
+  life that ran another engine, Kernel or checkpointer reaches its tip on them, writes the fact made of the new build,
+  tells each chain the lines of the engine that differ, and goes on with those of the new build, at the stage `cross`.
+  The handover waits for each life to end, however long it takes, and the log of the daemon names each life that it
+  waits for: a life given up before its end would still hold its record and the facts that its record does not hold yet.
+  A life that ends already ends there and goes to no daemon, and the next `open` opens it from its record.
 - A skill attaches a life as a window does, under its name, and hears its events from the place that it asks. Each verb of
   a skill that says an act or a fact, as `run`, `prompt` or `close`, speaks in the life under `skill/<name>`, but `seen`, `queue`, `unqueue` and `config` speak as the operator, whoever says them, since they are the operator's own, and
   the verbs of a window speak under `operator/<login>`, the member that its transport proved, so a model asks one

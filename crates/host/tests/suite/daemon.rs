@@ -3493,8 +3493,8 @@ async fn the_welcome_names_the_machine_its_build_and_its_program() {
 }
 
 /// A daemon of the protocol before this one, which refuses each hello of another protocol as each
-/// daemon does, and gives no life at its handover.
-async fn older(local: &Local) {
+/// daemon does, lists the lives given, and gives none at its handover.
+async fn older(local: &Local, listed: Vec<Listed>) {
   let mut listener = local.listen().await.unwrap();
   let before = PROTOCOL - 1;
   loop {
@@ -3514,6 +3514,11 @@ async fn older(local: &Local) {
     lines.send(serde_json::to_string(&welcome).unwrap()).await.unwrap();
     let line = lines.next().await.unwrap().unwrap();
     let asked = serde_json::from_str::<Request>(&line).unwrap().verb;
+    if matches!(asked, Verb::List { .. }) {
+      let told = Frame::Reply { id: 1, answer: Answer::Lives(listed.clone()) };
+      lines.send(serde_json::to_string(&told).unwrap()).await.unwrap();
+      continue;
+    }
     assert_eq!(asked, Verb::Handover { monty: Some(MONTY.to_owned()) });
     drop(listener);
     let handed = Frame::Reply { id: 1, answer: Answer::Handed(Vec::new()) };
@@ -3528,22 +3533,12 @@ async fn an_upgrade_takes_the_place_of_a_daemon_of_an_older_protocol_in_its_prot
   let local = Local::new(at.join("sock"));
   let old = tokio::spawn({
     let local = local.clone();
-    async move { older(&local).await }
+    async move { older(&local, Vec::new()).await }
   });
   while local.dial().await.is_err() {
     time::sleep(SHORT).await;
   }
-  let settings = Settings {
-    opening: opening(&at),
-    grace: GRACE,
-    first: STARTING,
-    stall: STALL,
-    tailnet: None,
-    cloud: None,
-    door: None,
-    data: Some(at.join("data")),
-  };
-  let next = local.clone();
+  let (next, settings) = (local.clone(), later(&at));
   let mut new = tokio::spawn(async move { upgrade(&next, settings, None).await });
   // The new daemon refused by the older one ends at once, and the older one waits for ever.
   let gave = tokio::select! {
@@ -3554,6 +3549,60 @@ async fn an_upgrade_takes_the_place_of_a_daemon_of_an_older_protocol_in_its_prot
   listening(&local, &mut new).await;
   let (_, _, program) = welcome(&local).await;
   assert_eq!(program, furb_host::built(&env::current_exe().unwrap()));
+}
+
+/// The settings of a daemon of this build that takes the place of an older one.
+fn later(at: &Path) -> Settings {
+  Settings {
+    opening: opening(at),
+    grace: GRACE,
+    first: STARTING,
+    stall: STALL,
+    tailnet: None,
+    cloud: None,
+    door: None,
+    data: Some(at.join("data")),
+  }
+}
+
+/// A daemon of an older protocol crosses no life to the Monty of the next build. This build would
+/// replay the record of a life whose image it does not read, and a word that ends otherwise on its
+/// Monty drifts, so the older daemon keeps its place.
+#[tokio::test]
+async fn an_upgrade_leaves_an_older_daemon_in_its_place_while_it_holds_a_life_of_another_monty() {
+  let at = place();
+  let life = at.join("a.jsonl").display().to_string();
+  // The first line of an image is its key. No Monty of this build reads that version of a dump.
+  let key = json!({
+    "version": 2, "record": "", "engine": "", "dump": u16::MAX, "bytes": 0, "tail": "",
+    "scratch": false, "body": "", "session": 0, "half": 0,
+  });
+  fs::write(format!("{life}.image"), format!("{key}\n")).unwrap();
+  let held = Listed {
+    life: life.clone(),
+    project: None,
+    used: None,
+    held: true,
+    open: true,
+    watched: false,
+    pins: Vec::new(),
+    name: None,
+  };
+  let local = Local::new(at.join("sock"));
+  let mut old = tokio::spawn({
+    let local = local.clone();
+    async move { older(&local, vec![held]).await }
+  });
+  while local.dial().await.is_err() {
+    time::sleep(SHORT).await;
+  }
+  let refused = tokio::select! {
+    refused = upgrade(&local, later(&at), None) => refused,
+    gave = &mut old => panic!("the older daemon gave its place: {gave:?}"),
+  };
+  let no = refused.unwrap_err().to_string();
+  assert!(no.contains(&format!("the life on the record {life}")), "{no}");
+  assert!(!old.is_finished(), "the older daemon goes on");
 }
 
 /// One project in a folder, which the list of the daemon names, and the folder of its sessions.
