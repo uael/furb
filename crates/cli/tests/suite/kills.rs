@@ -16,7 +16,7 @@
   reason = "the tests block on the runtime that tokio starts for them"
 )]
 
-use crate::yard;
+use crate::{furb::sha256, yard};
 
 use std::{
   fs, io,
@@ -631,4 +631,16 @@ async fn a_daemon_asked_to_stop_ends_each_life_with_its_image() {
     window.unheld().await;
     assert_eq!(yard.lines("out.txt"), ["held"]);
   }
+}
+
+#[tokio::test]
+async fn an_audit_makes_again_a_word_that_names_what_listens_in_a_life_of_the_host() {
+  let (yard, lifeline, daemon, mut window) = begun().await;
+  window.ran(r#"await bash("true # " + " ".join(listening()))"#).await;
+  daemon.killed(libc::SIGTERM).await;
+  lifeline.ended().await;
+  let sha = sha256(&fs::read(yard.life()).unwrap());
+  let audit = yard.furb(&["audit", &yard.life(), &sha]).output().await.unwrap();
+  let report = String::from_utf8_lossy(&audit.stdout);
+  assert!(audit.status.success(), "{report}");
 }

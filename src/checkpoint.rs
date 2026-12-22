@@ -202,7 +202,7 @@ impl Engine {
   /// the record and its image stay as they were, and the life goes on with the texts that it runs.
   /// The proof runs on a blocking thread of the runtime that awaits it.
   pub async fn cross(&mut self, opening: &Opening) -> Result<Crossed, Fault> {
-    if !self.hears("store") {
+    if !self.records() {
       return Err(Fault::refused("a life that keeps no record does not cross"));
     }
     let made = world::running(&[]);

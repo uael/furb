@@ -143,6 +143,10 @@ impl Ear for Masked {
     self.ear.unkept()
   }
 
+  fn records(&self) -> bool {
+    self.ear.records()
+  }
+
   fn restart(&mut self) -> bool {
     self.ear.restart()
   }

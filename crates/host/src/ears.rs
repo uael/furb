@@ -38,12 +38,29 @@ pub(crate) fn ears(
   record: Option<&str>,
 ) -> Vec<(&'static str, Box<dyn Ear>)> {
   let upgrade = upgrade(record.map(str::to_owned));
-  let mut ears = vec![(CONSOLE, console()), ("events", events(told)), (UPGRADE, upgrade)];
+  let mut ears = vec![(CONSOLE, console()), (EVENTS, events(told)), (UPGRADE, upgrade)];
   if let Some(journal) = journal {
-    ears.push(("changes", journal.ear()));
+    ears.push((CHANGES, journal.ear()));
   }
   ears
 }
+
+/// The ears of [`ears`] under the same names in the same order, each with nothing that it hears or
+/// does. A word that names what listens says these names, so a replay of the record of a host makes
+/// that word again only with them.
+pub fn silent() -> Vec<(&'static str, Box<dyn Ear>)> {
+  let ear = || {
+    observing(Some(&[]), |mut co| async move {
+      loop {
+        hear(&mut co).await;
+      }
+    })
+  };
+  [CONSOLE, EVENTS, UPGRADE, CHANGES].into_iter().map(|name| (name, ear())).collect()
+}
+
+const EVENTS: &str = "events";
+const CHANGES: &str = "changes";
 
 /// The console of the operator, which takes each prompt to the operator as every console of furb
 /// takes it. A client sees the prompt in the events of its act, and answers it with a command.

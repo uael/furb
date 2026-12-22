@@ -182,6 +182,12 @@ pub trait Ear {
     0
   }
 
+  /// Whether the ear keeps the record of the life, as the ear of a store does, and any other ear
+  /// does not, whatever its name.
+  fn records(&self) -> bool {
+    false
+  }
+
   /// Whether the ear starts again after it raised: a fresh ear stands in its place and hears from its birth. An ear
   /// that [`lasting`] made does, and any other ear stays over.
   fn restart(&mut self) -> bool {
@@ -272,6 +278,10 @@ impl<H: Hooks> Ear for With<H> {
     self.hooks.unkept(&*self.ear)
   }
 
+  fn records(&self) -> bool {
+    self.ear.records()
+  }
+
   fn image(&self) -> Option<Box<RawValue>> {
     self.ear.image()
   }
@@ -334,6 +344,11 @@ pub trait Kept: Any {
   /// How many entries it holds unkept, as [`Ear::unkept`] says.
   fn unkept(&self) -> usize {
     0
+  }
+
+  /// Whether it keeps the record of the life, as [`Ear::records`] says.
+  fn records(&self) -> bool {
+    false
   }
 }
 
@@ -677,6 +692,10 @@ impl Ear for Coroutine {
 
   fn unkept(&self) -> usize {
     self.kept.as_deref().map_or(0, Kept::unkept)
+  }
+
+  fn records(&self) -> bool {
+    self.kept.as_deref().is_some_and(Kept::records)
   }
 
   /// Each act in flight goes out as the question that the ear heard, with what the body keeps;

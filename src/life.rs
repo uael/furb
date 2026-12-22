@@ -315,6 +315,11 @@ impl Opening {
     let logs = logs.map(|path| world::logging(path, &mut last));
     let record: Vec<Object> = prepared.carry.into_iter().chain(last.entries).collect();
     let mut ears = self.eared(prepared.waited, Some(&record), checkpoint::stood(&record))?;
+    // A word that names what listens says the store and the log too, so a life that inspects holds
+    // them silent.
+    if !self.works() {
+      ears.extend([world::STORE, "log"].map(|name| (name.to_owned(), silent(&[]))));
+    }
     ears.extend(store.map(|store| (world::STORE.to_owned(), store)));
     ears.extend(logs.map(|log| ("log".to_owned(), log)));
     Ok((record, ears))

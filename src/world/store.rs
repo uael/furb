@@ -846,6 +846,10 @@ impl<S: Store + 'static> Kept for Held<S> {
   fn unkept(&self) -> usize {
     self.waiting.len()
   }
+
+  fn records(&self) -> bool {
+    true
+  }
 }
 
 /// A store that a box holds is a store, so a record opens in the store that its format gives.

@@ -191,7 +191,7 @@ fn ran(mut command: Command, input: &str) -> Output {
 }
 
 /// The sha256 of some bytes, as hex, as the maker of a record gives it to its audit.
-fn sha256(bytes: &[u8]) -> String {
+pub(crate) fn sha256(bytes: &[u8]) -> String {
   Sha256::digest(bytes).iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().concat()
 }
 

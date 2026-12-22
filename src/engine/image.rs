@@ -18,7 +18,7 @@ use crate::{
   ear::Ear,
   sand::Sand,
   value::{Fault, Object},
-  world::{self, Systems},
+  world::Systems,
 };
 
 /// The half of the host in the image of a life: what [`Outside`] and [`Engine`] hold of the
@@ -59,7 +59,7 @@ impl Engine {
   /// of it is a cache of its record.
   pub(crate) fn image(&mut self) -> Result<Option<(Half, Vec<u8>)>, Fault> {
     let handed = &self.outside.hosted.handed;
-    if !self.hears(world::STORE)
+    if !self.records()
       || self.stopped.is_some()
       || self.raised.is_some()
       || !handed.calls.is_empty()

@@ -877,9 +877,9 @@ impl Engine {
     }
   }
 
-  /// Whether an ear of the host hears under a name.
-  pub(crate) fn hears(&self, name: &str) -> bool {
-    self.outside.hosted.handed.ears.contains_key(name)
+  /// Whether an ear of the host keeps the record of the life.
+  pub(crate) fn records(&self) -> bool {
+    self.outside.hosted.handed.ears.values().any(|ear| ear.records())
   }
 
   /// How many entries the ears of the host hold that the record did not take yet, as on a full

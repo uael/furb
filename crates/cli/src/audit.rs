@@ -103,6 +103,7 @@ fn checked(
   // The life keeps nothing, enables no new kit and offers no model, and the World is silent
   // in it, so it runs no command, touches no file and reaches no network. It opens by the record,
   // so each engine of the record replays the segment that it made, and makes each act of it again.
+  // It hears under the names of the ears of a host, since a word that names what listens says them.
   let opening = Opening {
     directory: folder.display().to_string(),
     record: Some(copy.display().to_string()),
@@ -112,7 +113,7 @@ fn checked(
     roster: Some(Vec::<String>::new().into()),
     ..Opening::default()
   };
-  let mut engine = match opening.boot::<String>([]) {
+  let mut engine = match opening.boot(furb_host::silent()) {
     Ok((engine, _)) => engine,
     Err(no) => {
       wrong.push(format!("the replay stops: {no}"));
