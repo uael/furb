@@ -1,15 +1,15 @@
 //! The rows of an open thread, from the exchanges that its daemon gave: the message of the operator
-//! on its band, the block of code of the answer, which rolls in seven rows, the thought of its
-//! model on one row, what the answer said as markdown, and the messages of the operator that the
-//! thread does not show yet, each agent under the line of the block that made it, then the dock of
-//! the agents that no line made.
+//! on its band, the block of code of the answer, which rolls in seven rows, what the answer said
+//! as markdown under the line that said it, the thought of its model on one row, and the messages
+//! of the operator that the thread does not show yet, each agent under the line of the block that
+//! made it, then the dock of the agents that no line made.
 
 use std::{cell::Cell, collections::HashMap, mem, path::Path, rc::Rc, time::Duration};
 
 use crate::cells::Cells;
 use furb::view::{
-  Agent, Block, Exchange, Line as Code, Made, Maker, Mark, Retrying, Said, Saying, Standing,
-  Thought, Work, homed, lines, operator, timer,
+  Agent, Block, Exchange, Line as Code, Made, Maker, Mark, Piece, Retrying, Said, Saying, Standing,
+  Stretch, Thought, Work, homed, lines, operator, timer,
 };
 use furb::world::images;
 use furb_client::{
@@ -405,52 +405,64 @@ impl<'a> Feed<'a> {
     Row::clicked(vec![jump, key], Click::Key(Does::Jump))
   }
 
-  /// The rows of one exchange: the message of the operator on its band, the block, the thought,
-  /// and what the answer said. A word of Python that he ran is his message as code: its block on
-  /// the band of his messages, with no head.
+  /// The rows of one exchange: the message of the operator on its band, then each piece of the
+  /// answer in the order of time, its code and what it said under it. A word of Python that he ran
+  /// is his message as code: its block on the band of his messages, with no head.
   fn exchange(&mut self, at: usize, exchange: &Exchange) -> Vec<Row> {
     let his = matches!(exchange.by, Maker::Operator | Maker::Member { .. });
-    let mut rows = Vec::new();
-    match &exchange.block {
-      Some(block) if exchange.python => rows.extend(self.word(&exchange.message, block)),
-      block => {
-        rows.extend(self.message(&exchange.text, his));
-        if let Some(block) = block {
-          // The head of the block takes the blank row under the message.
-          rows.pop();
-          // The model heads a block where it differs from the model of the block before, as a
-          // chat names a sender once for his messages in a row.
-          let before = self.opened.thread.exchanges.range(..at).rev();
-          let before = before.filter(|one| !one.1.python).find_map(|one| one.1.block.as_ref());
-          let named = before.is_none_or(|one| one.maker != block.maker);
-          rows.extend(self.block(&exchange.message, block, named));
+    let coded = exchange.python && exchange.block.is_some();
+    let mut rows = if coded { Vec::new() } else { self.message(&exchange.text, his) };
+    // The model heads a block where it differs from the model of the block before, as a chat names
+    // a sender once for his messages in a row.
+    let before = self.opened.thread.exchanges.range(..at).rev();
+    let before = before.filter(|one| !one.1.python).find_map(|one| one.1.block.as_ref());
+    let maker = exchange.block.as_ref().map(|block| &block.maker);
+    let mut heads = before.map(|block| &block.maker) != maker;
+    let pieces = exchange.pieces();
+    let last = pieces.iter().rposition(|one| matches!(one, Piece::Code(..)));
+    for (at, piece) in pieces.into_iter().enumerate() {
+      match piece {
+        Piece::Code(block, stretch) if coded => {
+          rows.extend(self.word(&exchange.message, (block, &stretch)));
         }
+        Piece::Code(block, stretch) => {
+          // The head of a block takes the blank row above it.
+          rows.pop();
+          let named = mem::take(&mut heads);
+          rows.extend(self.block(&exchange.message, (block, &stretch), named));
+        }
+        Piece::Said(said) => rows.extend(self.said(said)),
+      }
+      if last == Some(at)
+        && let Some(revert) = self.revert(exchange)
+      {
+        // A blank row under the last code, before the blank row that ends it.
+        let end = rows.len().saturating_sub(1);
+        rows.splice(end..end, [Row::default(), revert]);
       }
     }
-    // The last answer that wrote a file that furb knew before offers to revert it, a blank row
-    // under its block or the band of his word, before the blank row that ends the block, to a
-    // window that may write.
-    let reads = self.model.client.only_reads(self.opened.thread.key.0);
-    if self.reverting == Some(exchange.message.as_ref()) && !reads {
-      let mut files: Vec<&str> =
-        writes(exchange).filter(|one| one.known).map(|one| &*one.path).collect();
-      files.sort_unstable();
-      files.dedup();
-      let said = match files.as_slice() {
-        [one] => format!("↶ Revert {}", named(one)),
-        many => format!("↶ Revert {} files", many.len()),
-      };
-      let muted = self.style(Role::Muted);
-      let line = vec![run("  ", Style::new()), run(said, muted), run("  ", muted)];
-      let key = run(self.model.key(Does::Revert), muted);
-      let row = Row::clicked([line, vec![key]].concat(), Click::Key(Does::Revert));
-      let end = rows.len().saturating_sub(1);
-      rows.splice(end..end, [Row::default(), row]);
-    }
-    for said in &exchange.said {
-      rows.extend(self.said(said));
-    }
     rows
+  }
+
+  /// The row by which the last answer that wrote a file that furb knew before offers to revert it,
+  /// to a window that may write.
+  fn revert(&self, exchange: &Exchange) -> Option<Row> {
+    let reads = self.model.client.only_reads(self.opened.thread.key.0);
+    if reads || self.reverting != Some(exchange.message.as_ref()) {
+      return None;
+    }
+    let mut files: Vec<&str> =
+      writes(exchange).filter(|one| one.known).map(|one| &*one.path).collect();
+    files.sort_unstable();
+    files.dedup();
+    let said = match files.as_slice() {
+      [one] => format!("↶ Revert {}", named(one)),
+      many => format!("↶ Revert {} files", many.len()),
+    };
+    let muted = self.style(Role::Muted);
+    let key = run(self.model.key(Does::Revert), muted);
+    let line = vec![run("  ", Style::new()), run(said, muted), run("  ", muted), key];
+    Some(Row::clicked(line, Click::Key(Does::Revert)))
   }
 
   /// A message on a raised band, with a bar in the color of the thread when an operator said it,
@@ -590,20 +602,18 @@ impl<'a> Feed<'a> {
   }
 
   /// The images that the open thread shows, by its machine and its life: those that its messages
-  /// name, and those that the lines of each block that shows each of its lines gave.
+  /// name, and those that the lines of each stretch of a block that shows each of its lines gave.
   pub(crate) fn pictures(&self) -> Vec<Shown> {
     let (at, life, _) = &self.opened.thread.key;
     let thread = &self.opened.thread;
     let pending = thread.pending.iter().map(|one| one.text.as_str());
-    let open = |one: &Exchange| {
-      let folds = self.opened.unfolded.iter();
-      folds.into_iter().any(|fold| matches!(fold, Fold::Block(message) if *message == *one.message))
+    let whole = |(block, stretch): &(&Block, Stretch)| {
+      !block.rolls(stretch) || self.opened.unfolded.contains(&Fold::of(block, stretch))
     };
-    let lines = thread
-      .exchanges
-      .values()
-      .filter_map(|one| one.block.as_ref().filter(|block| !block.rolls() || open(one)));
-    let gave = lines.flat_map(|block| block.lines.iter().flat_map(|line| &line.pictures));
+    let shown = thread.exchanges.values().flat_map(Exchange::stretches).filter(whole);
+    let lines =
+      shown.flat_map(|(block, stretch)| block.lines.get(stretch.lines).unwrap_or_default());
+    let gave = lines.flat_map(|line| &line.pictures);
     let texts = thread.exchanges.values().map(|one| one.text.as_str()).chain(pending);
     let texts = texts.chain(gave.map(String::as_str));
     texts.flat_map(images::references).map(|one| (*at, life.clone(), one.uri)).collect()
@@ -625,12 +635,12 @@ impl<'a> Feed<'a> {
   /// A word of Python that the operator ran: the lines of its block on the band of his messages,
   /// with the bar in the color of the thread and a blank row of the band above and under them, so
   /// his code reads as a message of his, and its numbers stand in the column of those of a model.
-  fn word(&mut self, message: &str, block: &Block) -> Vec<Row> {
+  fn word(&mut self, message: &str, (block, stretch): (&Block, &Stretch)) -> Vec<Row> {
     let t = &self.model.tokens;
     let bar = run("┃", Style::new().fg(self.model.hue(&self.opened.thread.key)).bg(t.raised));
     let blank = Row::of(self.boxed(Vec::new(), t.raised));
     let mut rows = vec![blank.clone()];
-    rows.extend(self.lines(message, block));
+    rows.extend(self.lines(message, (block, stretch)));
     rows.push(blank);
     for row in &mut rows {
       row.line.splice(1..2, [bar.clone()]);
@@ -639,11 +649,16 @@ impl<'a> Feed<'a> {
     rows
   }
 
-  /// The block of an answer, as a block of code of the markdown: the model as its head where it is
-  /// named, on the row above the box at its right, where the times of its lines end, then the
-  /// window of seven rows that rolls, or each line once the operator opened it, each with its
-  /// number in the thread, close to the left of the box. The thought stands under it.
-  fn block(&mut self, message: &str, block: &Block, named: bool) -> Vec<Row> {
+  /// A stretch of the block of an answer, as a block of code of the markdown: the model as its head
+  /// where it is named, on the row above the box at its right, where the times of its lines end,
+  /// then the window of seven rows that rolls, or each line once the operator opened it, each with
+  /// its number in the thread, close to the left of the box. The thought stands under the last one.
+  fn block(
+    &mut self,
+    message: &str,
+    (block, stretch): (&Block, &Stretch),
+    named: bool,
+  ) -> Vec<Row> {
     let maker =
       if named { vec![run(block.maker.shown(), self.style(Role::Muted))] } else { Vec::new() };
     let mut head = spread(Vec::new(), maker.clone(), Gutter::inside(self.inner()), Style::new());
@@ -651,8 +666,10 @@ impl<'a> Feed<'a> {
     let numbers = Gutter::of(block.lines.iter().map(|one| one.number).max().unwrap_or_default());
     let code = PAD + numbers.width + 2;
     let mut rows = vec![Row { inspector: Some((code, maker)), ..Row::of(head) }];
-    rows.extend(self.lines(message, block));
-    if let Some(thought) = &block.thought {
+    rows.extend(self.lines(message, (block, stretch)));
+    if let Some(thought) = &block.thought
+      && stretch.lines.end == block.lines.len()
+    {
       rows.push(Row::default());
       rows.extend(self.thought(message, thought));
     }
@@ -660,11 +677,11 @@ impl<'a> Feed<'a> {
     rows
   }
 
-  /// The lines of a block in its box: the window of seven rows that rolls around the line where
-  /// its word stands, or each line once the operator opened it. A row above says how many lines
-  /// stand above, and a row below how many follow, each a click that opens the block, or that
-  /// more comes.
-  fn lines(&mut self, message: &str, block: &Block) -> Vec<Row> {
+  /// The lines of a stretch of a block in its box: the window of seven rows that rolls around the
+  /// line where its word stands, or each line once the operator opened it. A row above says how
+  /// many lines stand above, and a row below how many follow, each a click that opens the stretch,
+  /// or that more comes.
+  fn lines(&mut self, message: &str, (block, stretch): (&Block, &Stretch)) -> Vec<Row> {
     let t = &self.model.tokens;
     let muted = self.style(Role::Muted);
     let numbers = Gutter::of(block.lines.iter().map(|one| one.number).max().unwrap_or_default());
@@ -672,20 +689,20 @@ impl<'a> Feed<'a> {
     let mut rows = Vec::new();
     let read = self.read(message, block);
     let (colored, naming) = (&read.colors, &read.names);
-    let all = block.lines.len();
-    let fold = Fold::Block(message.to_owned());
+    let fold = Fold::of(block, stretch);
     let open = self.opened.unfolded.contains(&fold);
-    let shown = block.shown(open);
+    let (shown, rolls) = (block.shown(stretch, open), block.rolls(stretch));
+    let above = shown.start - stretch.lines.start;
     let counted = |feed: &Self, mark: &str, count: usize| {
       let line = vec![run(format!("{mark:>gutter$}  {}", lines(count)), muted)];
       Row::clicked(feed.boxed(line, t.raised), Click::Fold(fold.clone()))
     };
-    if open && block.rolls() {
-      rows.push(counted(self, "▴", all));
-    } else if shown.start > 0 {
-      rows.push(counted(self, "…", shown.start));
+    if open && rolls {
+      rows.push(counted(self, "▴", stretch.lines.len()));
+    } else if above > 0 {
+      rows.push(counted(self, "…", above));
     }
-    let (follow, end) = (all - shown.end, shown.end);
+    let (follow, end) = (stretch.lines.end - shown.end, shown.end);
     // A stop ends the answer, so each line under the line that it ended never ran: its code reads
     // muted, as a debugger shows the code that it did not reach.
     let stopped = block.lines.iter().rposition(|one| matches!(one.mark, Mark::Stopped { .. }));
@@ -700,12 +717,12 @@ impl<'a> Feed<'a> {
       let names = naming.get(at).map_or(&[][..], Vec::as_slice);
       rows.extend(self.code(line, (colors, names), numbers));
       rows.extend(self.writes(line, numbers, (&fold, open)));
-      rows.extend(self.pictures_of(line, numbers, open || !block.rolls()));
+      rows.extend(self.pictures_of(line, numbers, open || !rolls));
       rows.extend(self.agents(Some((line, numbers))));
     }
     if follow > 0 {
       rows.push(counted(self, "…", follow));
-    } else if block.more {
+    } else if stretch.more {
       rows.push(Row::of(self.boxed(vec![run(format!("{:>gutter$}", "…"), muted)], t.raised)));
     }
     rows

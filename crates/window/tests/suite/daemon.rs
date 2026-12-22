@@ -561,7 +561,7 @@ impl Peer {
     let stands =
       if [WORKS, THINKS, PONDERS, RETRIES, STREAMS].iter().any(|one| message.contains(one)) {
         "thinks"
-      } else if [LONG, DELEGATES, AWAITS, FANS].iter().any(|one| message.contains(one)) {
+      } else if [LONG, DELEGATES, AWAITS, FANS, REPORTS].iter().any(|one| message.contains(one)) {
         "runs"
       } else if message.contains(ASKS) || QUESTIONS.iter().any(|one| message.contains(one.0)) {
         "asks"
@@ -711,10 +711,16 @@ pub(crate) const FANS: &str = "(the model fans out)";
 /// own, which the word does not await. Its thread stays open, since a prompt does not close while
 /// an act that its word made lives.
 pub(crate) const DRAWS: &str = "(the model draws a view)";
+
+/// The words of a message of a test that make the model tell the operator that a command runs, then
+/// run it for ten minutes.
+pub(crate) const REPORTS: &str = "(the model reports)";
+
 /// The words of [`DELEGATES`] and those that its agents read in their prompts, [`READS`],
 /// [`OPENS`] and [`EDITS`], each with the word that answers it: the first agent answers at once,
 /// and the second waits on its chain.
-const ANSWERED: [(&str, &str); 12] = [
+const ANSWERED: [(&str, &str); 13] = [
+  (REPORTS, "await prompt(None, 'The bench runs.', to=OPERATOR)\nawait bash('sleep 600')"),
   (MARKDOWN, GFM),
   (PRINTS, "out = await bash('seq 1 40')\nclose('It printed 40 lines.')"),
   (

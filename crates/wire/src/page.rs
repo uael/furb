@@ -153,12 +153,13 @@ pub struct Agent {
 /// One message of a thread with all that answers it: its place in the thread, 0 for the prompt of
 /// the thread, the act of the message, the moment that it was said, who said it and its text,
 /// whether it is a word of Python that an operator ran on the thread, whose block holds its code
-/// and which has no text, whether the message still runs, the block of code that answers it once
-/// a model answers, and what the answer says to the operator, in the order it was said. A message
-/// that the operator said on a thread that works is done at once, since its model reads it at its
-/// next step, so only one that asks still runs. A message is the prompt of the thread, what an
-/// operator said on it, or a word that he ran on it, and what answers it is what came after it and
-/// before the next message. A rung that a later message finds at work stands under that message.
+/// and which has no text, whether the message still runs, the block of code that answers it once a
+/// model answers, and what the answer says to the operator, in the order it was said but a
+/// question that waits for him, which stands last. A message that the operator said on a thread
+/// that works is done at once, since its model reads it at its next step, so only one that asks
+/// still runs. A message is the prompt of the thread, what an operator said on it, or a word that
+/// he ran on it, and what answers it is what came after it and before the next message. A rung
+/// that a later message finds at work stands under that message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Exchange {
   pub at: usize,
@@ -328,30 +329,90 @@ pub struct Thought {
 /// How many rows of a block roll while it is folded: the window of the lines of a program.
 pub const ROLLS: usize = 7;
 
+/// Lines of a block that follow each other with nothing said between them, by their places in the
+/// block, and whether more comes after them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Stretch {
+  pub lines: Range<usize>,
+  pub more: bool,
+}
+
+/// A part of an answer in the order of time: lines of its block, or what it says under them.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Piece<'a> {
+  Code(&'a Block, Stretch),
+  Said(&'a Said),
+}
+
+impl Exchange {
+  /// The parts of the answer in the order of time: each thing said stands under the statement that
+  /// said it, so what runs stands under what its word said before, and a question that waits stands
+  /// last. A word that an operator ran is his message, so its block stays whole.
+  pub fn pieces(&self) -> Vec<Piece<'_>> {
+    // A block that no line cuts, and an answer with no block, say all that they say at their end.
+    let cuts = |one: &Said| one.under.is_some() && self.block.is_some() && !self.python;
+    let (told, last) = self.said.split_at(self.said.partition_point(cuts));
+    let mut pieces = Vec::new();
+    let mut from = 0;
+    if let Some(block) = &self.block {
+      for said in told {
+        let under = said.under.unwrap_or_default();
+        let end = block.lines.partition_point(|line| line.number <= under).max(from);
+        if end > from {
+          pieces.push(Piece::Code(block, Stretch { lines: from..end, more: false }));
+        }
+        pieces.push(Piece::Said(said));
+        from = end;
+      }
+      let whole = block.whole();
+      if from < whole.lines.end || whole.lines.is_empty() {
+        pieces.push(Piece::Code(block, Stretch { lines: from..whole.lines.end, ..whole }));
+      }
+    }
+    pieces.extend(last.iter().map(Piece::Said));
+    pieces
+  }
+
+  /// The stretches of the block of the answer, each with its block.
+  pub fn stretches(&self) -> impl Iterator<Item = (&Block, Stretch)> {
+    self.pieces().into_iter().filter_map(|piece| match piece {
+      Piece::Code(block, stretch) => Some((block, stretch)),
+      Piece::Said(_) => None,
+    })
+  }
+}
+
 impl Block {
-  /// Whether the block takes more rows than roll, so it folds.
-  pub fn rolls(&self) -> bool {
-    let mut sums = self.lines.iter().scan(usize::from(self.more), |sum, line| {
+  /// All the lines of the block as one stretch.
+  pub fn whole(&self) -> Stretch {
+    Stretch { lines: 0..self.lines.len(), more: self.more }
+  }
+
+  /// Whether a stretch of the block takes more rows than roll, so it folds.
+  pub fn rolls(&self, stretch: &Stretch) -> bool {
+    let lines = self.lines.get(stretch.lines.clone()).unwrap_or_default();
+    let mut sums = lines.iter().scan(usize::from(stretch.more), |sum, line| {
       *sum += line.rows();
       Some(*sum)
     });
     sums.any(|sum| sum > ROLLS)
   }
 
-  /// The lines of the block that show: each while it is open or while all fits, else those that
-  /// fill the rows that roll around the line where its word stands, which stands as low as the
-  /// lines above it let it, beside one row that says how many lines stand above and one row that
-  /// says how many follow or that more comes. So the box keeps its height while its word runs. The
-  /// line where the word stands shows whatever rows it takes.
-  pub fn shown(&self, open: bool) -> Range<usize> {
-    let all = self.lines.len();
-    let Some(at) = stands(&self.lines).filter(|_| !open && self.rolls()) else {
-      return 0..all;
+  /// The lines of a stretch of the block that show, by their places in the block: each while it is
+  /// open or while all fits, else those that fill the rows that roll around the line where its word
+  /// stands, which stands as low as the lines above it let it, beside one row that says how many
+  /// lines stand above and one row that says how many follow or that more comes. So the box keeps
+  /// its height while its word runs. The line where the word stands shows whatever rows it takes.
+  pub fn shown(&self, stretch: &Stretch, open: bool) -> Range<usize> {
+    let lines = self.lines.get(stretch.lines.clone()).unwrap_or_default();
+    let (top, all) = (stretch.lines.start, lines.len());
+    let Some(at) = stands(lines).filter(|_| !open && self.rolls(stretch)) else {
+      return top..top + all;
     };
-    let taken: Vec<usize> = self.lines.iter().map(Line::rows).collect();
+    let taken: Vec<usize> = lines.iter().map(Line::rows).collect();
     let edges =
-      |first: usize, end: usize| usize::from(first > 0) + usize::from(end < all || self.more);
-    // Each place that the loop reads stands in the lines, as `first > 0` and `end < all` hold.
+      |first: usize, end: usize| usize::from(first > 0) + usize::from(end < all || stretch.more);
+    // Each place that the loop reads stands in the stretch, as `first > 0` and `end < all` hold.
     let rows = |at: usize| taken.get(at).copied().unwrap_or_default();
     let (mut first, mut end, mut used) = (at, at + 1, rows(at));
     loop {
@@ -362,7 +423,7 @@ impl Block {
         used += rows(end);
         end += 1;
       } else {
-        break first..end;
+        break top + first..top + end;
       }
     }
   }
@@ -411,13 +472,18 @@ impl Thought {
 }
 
 /// What an answer says to the operator: the value of the close of its message, a notice, a
-/// question, or the resolve of its message by a person, with its act and its text.
+/// question, or the resolve of its message by a person, with its act, its text and the number of
+/// the line of the block that it stands under: the last line of the statement that said it, or of
+/// its word when no line of it is known, and 0 before the first line. A question that waits for
+/// the operator names no line, since it stands last.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Said {
   #[serde(deserialize_with = "read_name")]
   pub act: Name,
   pub kind: Saying,
   pub text: String,
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub under: Option<usize>,
 }
 
 /// What a said is. A question holds the shape that its answer takes, which `choices`, `ticks` and

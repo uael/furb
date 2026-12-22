@@ -7,7 +7,7 @@ use std::{
 };
 
 use furb_wire::{
-  Agent, Context, Exchange, Mark, OPERATOR, Page, Saying, Standing, Viewed, card,
+  Agent, Block, Context, Exchange, Mark, OPERATOR, Page, Saying, Standing, Stretch, Viewed, card,
   protocol::{Card, Verb},
 };
 
@@ -98,17 +98,25 @@ pub struct Place {
   pub row: isize,
 }
 
-/// What the operator opens or folds in a thread: the block or the thought of the answer to a
-/// message, a line of a block whole, by its number in the thread, or the parts of the context.
+/// What the operator opens or folds in a thread: a stretch of a block, by the number of its first
+/// line in the thread, the thought of the answer to a message, a line of a block whole, by its
+/// number in the thread, or the parts of the context.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Fold {
-  Block(String),
+  Block(usize),
   Thought(String),
   Line(usize),
   /// The whole of what the commands of a line wrote, by the number of the line.
   Output(usize),
   /// The parts of the context.
   Context,
+}
+
+impl Fold {
+  /// The fold of a stretch of a block.
+  pub fn of(block: &Block, stretch: &Stretch) -> Self {
+    Self::Block(block.lines.get(stretch.lines.start).map_or(0, |line| line.number))
+  }
 }
 
 /// How long the number of a line that ended settles, from the accent of its work to the grey of a

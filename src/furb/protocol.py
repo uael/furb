@@ -3223,12 +3223,16 @@ class Block(TypedDict):
 class Said(TypedDict):
   """
   What an answer says to the operator: the value of the close of its message, a notice, a
-  question, or the resolve of its message by a person, with its act and its text.
+  question, or the resolve of its message by a person, with its act, its text and the number of
+  the line of the block that it stands under: the last line of the statement that said it, or of
+  its word when no line of it is known, and 0 before the first line. A question that waits for
+  the operator names no line, since it stands last.
   """
 
   act: str
   kind: Saying
   text: str
+  under: NotRequired[int | None]
 
 
 class Answer18(TypedDict):
@@ -3245,12 +3249,13 @@ class Exchange(TypedDict):
   One message of a thread with all that answers it: its place in the thread, 0 for the prompt of
   the thread, the act of the message, the moment that it was said, who said it and its text,
   whether it is a word of Python that an operator ran on the thread, whose block holds its code
-  and which has no text, whether the message still runs, the block of code that answers it once
-  a model answers, and what the answer says to the operator, in the order it was said. A message
-  that the operator said on a thread that works is done at once, since its model reads it at its
-  next step, so only one that asks still runs. A message is the prompt of the thread, what an
-  operator said on it, or a word that he ran on it, and what answers it is what came after it and
-  before the next message. A rung that a later message finds at work stands under that message.
+  and which has no text, whether the message still runs, the block of code that answers it once a
+  model answers, and what the answer says to the operator, in the order it was said but a
+  question that waits for him, which stands last. A message that the operator said on a thread
+  that works is done at once, since its model reads it at its next step, so only one that asks
+  still runs. A message is the prompt of the thread, what an operator said on it, or a word that
+  he ran on it, and what answers it is what came after it and before the next message. A rung
+  that a later message finds at work stands under that message.
   """
 
   at: int
@@ -3639,4 +3644,4 @@ type Mount = Frame14
 type ViewEvent = Frame16
 type Dispose = Frame18
 
-PROTOCOL = 87
+PROTOCOL = 88

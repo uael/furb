@@ -6,6 +6,7 @@
 use std::{
   collections::{HashMap, HashSet},
   mem,
+  ops::Range,
   sync::Arc,
   time::Duration,
 };
@@ -347,6 +348,14 @@ impl<'a> Answers<'a> {
   }
 }
 
+/// The word of a rung in the block of an answer: how many lines of the thread stand before it, and
+/// the places of its lines in the block.
+struct Worded<'a> {
+  rung: &'a Act,
+  before: usize,
+  lines: Range<usize>,
+}
+
 /// The acts that a host holds, with what it heard of them beside their facts.
 #[derive(Clone, Copy)]
 struct Reader<'a> {
@@ -659,8 +668,7 @@ impl<'a> Reader<'a> {
   /// the lines of the thread before its block, and after it once it returns.
   fn exchange(self, answers: &Answers, number: &mut usize, rendered: &mut Rendered) -> Exchange {
     let mut lines = Vec::new();
-    // Each thing said, at the place in the life where it was said.
-    let mut said = Vec::new();
+    let mut words = Vec::new();
     let last = answers.rungs.len().saturating_sub(1);
     for (at, rung) in answers.rungs.iter().enumerate() {
       // A rung that ended with no word failed, and the rung after it asked its model again, so
@@ -668,29 +676,12 @@ impl<'a> Reader<'a> {
       if at < last && rung.word.is_none() && rung.done() {
         continue;
       }
-      lines.extend_from_slice(rendered.lines(self, rung, *number));
+      let (before, first) = (*number, lines.len());
+      lines.extend_from_slice(rendered.lines(self, rung, before));
       *number += count(rung, self.streams);
+      words.push(Worded { rung, before, lines: first..lines.len() });
     }
-    for asked in &answers.asked {
-      let shape = text(asked.words.first());
-      let kind = if shape == "None" {
-        Saying::Notice
-      } else {
-        Saying::Question { shape, answered: Answered::of(asked) }
-      };
-      let one = Said { act: Arc::clone(&asked.id), kind, text: said_of(asked).to_owned() };
-      said.push((asked.began, one));
-    }
-    for closed in &answers.closes {
-      // A person who closes a message resolves it: what he closed it with is no answer of a model.
-      let kind = match &closed.closer {
-        Some(by @ (Maker::Operator | Maker::Member { .. })) => Saying::Resolved { by: by.clone() },
-        _ => Saying::Answer,
-      };
-      let one = Said { act: Arc::clone(&closed.id), kind, text: text(closed.value()) };
-      said.push((closed.ended.unwrap_or(closed.began), one));
-    }
-    said.sort_by_key(|(place, _)| *place);
+    let said = self.says(answers, &lines, &words);
     let streamed = self.thinker(answers).and_then(|rung| self.streams.wrote.get(&*rung.id));
     let thought = streamed.and_then(|wrote| {
       let took = wrote.thought.map(|ended| ended.saturating_sub(wrote.began) / 1000);
@@ -717,8 +708,55 @@ impl<'a> Reader<'a> {
       python,
       runs: !message.done(),
       block,
-      said: said.into_iter().map(|(_, one)| one).collect(),
+      said,
     }
+  }
+
+  /// What the answer to a message says, in the order it was said, each under the line of its block
+  /// where it stands. A question that waits for the operator stands last, under no line.
+  fn says(self, answers: &Answers, lines: &[Line], words: &[Worded]) -> Vec<Said> {
+    // Each thing said, by whether it waits and the place in the life where it was said.
+    let mut said = Vec::new();
+    for asked in &answers.asked {
+      let shape = text(asked.words.first());
+      let kind = if shape == "None" {
+        Saying::Notice
+      } else {
+        Saying::Question { shape, answered: Answered::of(asked) }
+      };
+      let waits = matches!(kind, Saying::Question { answered: None, .. });
+      let under = (!waits).then(|| self.under((lines, words), asked.began, asked));
+      let (act, text) = (Arc::clone(&asked.id), said_of(asked).to_owned());
+      said.push(((waits, asked.began), Said { act, kind, text, under }));
+    }
+    for closed in &answers.closes {
+      // A person who closes a message resolves it: what he closed it with is no answer of a model.
+      let kind = match &closed.closer {
+        Some(by @ (Maker::Operator | Maker::Member { .. })) => Saying::Resolved { by: by.clone() },
+        _ => Saying::Answer,
+      };
+      let ended = closed.ended.unwrap_or(closed.began);
+      let under = Some(self.under((lines, words), ended, closed));
+      let (act, text) = (Arc::clone(&closed.id), text(closed.value()));
+      said.push(((false, ended), Said { act, kind, text, under }));
+    }
+    said.sort_by_key(|(place, _)| *place);
+    said.into_iter().map(|(_, one)| one).collect()
+  }
+
+  /// The number of the line of a block that a thing said at a place of the life stands under: the
+  /// last line of the statement that said it, in the last word that began before it, else the last
+  /// line of that word. 0 when no word began before it.
+  fn under(self, (lines, words): (&[Line], &[Worded]), place: u64, said: &Act) -> usize {
+    let Some(word) = words.iter().rfind(|one| one.rung.began <= place) else { return 0 };
+    let own = lines.get(word.lines.clone()).unwrap_or_default();
+    let at = if *said.by == *word.rung.id {
+      self.source(said).and_then(|source| at_line(own, word.before, source))
+    } else {
+      closing(own, &said.id)
+    };
+    let end = word.lines.start + at.map_or(own.len(), |at| statement(own, at));
+    lines.get(..end).and_then(<[Line]>::last).map_or(0, |line| line.number)
   }
 
   /// The lines of the word of a rung, numbered from the count of the lines of the thread before
@@ -1062,6 +1100,27 @@ fn changed(act: &str, (path, before): (&str, Option<&str>), after: &str) -> Writ
 /// a line of its source, counted from 0: a quote and a string of many lines show as one line.
 fn at_line(lines: &[Line], before: usize, source: usize) -> Option<usize> {
   lines.iter().rposition(|line| line.number <= before + source + 1)
+}
+
+/// The line of a word that closes a prompt by its name, as `close('Yes.', 'prompt2')` does.
+fn closing(lines: &[Line], prompt: &str) -> Option<usize> {
+  let names = [format!("'{prompt}'"), format!("\"{prompt}\"")];
+  lines.iter().position(|line| {
+    line.text.contains("close(") && names.iter().any(|name| line.text.contains(name))
+  })
+}
+
+/// The place after the statement of a word that holds a line: the lines under it that are blank,
+/// that stand deeper, that close a bracket, or that go on with its `if`, `for` or `try` are of it.
+fn statement(lines: &[Line], at: usize) -> usize {
+  let goes_on = |line: &&Line| {
+    let text = line.text.as_str();
+    let first = text.split(|one: char| !one.is_alphanumeric() && one != '_').next();
+    text.is_empty()
+      || text.starts_with([' ', '\t', ')', ']', '}'])
+      || matches!(first, Some("else" | "elif" | "except" | "finally"))
+  };
+  at + 1 + lines.iter().skip(at + 1).take_while(goes_on).count()
 }
 
 /// The line that the reason of a fault names, counted from 1: the last word `line` with a number

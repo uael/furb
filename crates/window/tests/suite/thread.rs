@@ -15,7 +15,7 @@ use crate::{
   cards::{app, options, row, shows},
   daemon::{
     ANSWERS, DELEGATES, Daemon, EDITS, FAILS, FANS, LONG, OPENS, PATIENCE, PRINTS, Peer, READS,
-    RETRIES, THINKS, WORKS,
+    REPORTS, RETRIES, THINKS, WORKS,
   },
   question,
   screens::{screen, untimed},
@@ -709,6 +709,22 @@ fn the_box_of_the_context_marks_the_cost_of_a_chain_whose_answers_a_subscription
     Some("124k of 1M       $0.75 subscription"),
     "{rows:?}"
   );
+}
+
+#[test]
+fn what_runs_stands_under_what_its_word_said_before_it() {
+  let message = format!("run the bench of the replay\n{REPORTS}");
+  let (app, _daemon, _peer) = opened(&message, "await bash(");
+  let ordered = app.wait_until(PATIENCE, || {
+    let text = app.text();
+    let left = |line: &str| line.chars().take(LEFT).collect::<String>();
+    let place = |shows: fn(&str) -> bool| text.lines().position(|line| shows(&left(line)));
+    let said = place(|line| line.contains("await prompt(None"));
+    let notice = place(|line| line.trim() == "The bench runs.");
+    let runs = place(|line| line.contains("await bash("));
+    said.is_some() && said < notice && notice < runs
+  });
+  assert!(ordered, "{}", app.text());
 }
 
 #[test]

@@ -39,8 +39,10 @@ fn a_line_ends_when_its_work_ends_and_not_when_it_waits_to_run() {
 
 #[test]
 fn what_a_thread_said_last_is_its_last_answer_or_notice_and_never_a_question() {
-  let said =
-    |act: &str, kind: Saying, text: &str| Said { act: act.into(), kind, text: text.to_owned() };
+  let said = |act: &str, kind: Saying, text: &str| {
+    let (act, text) = (act.into(), text.to_owned());
+    Said { act, kind, text, under: None }
+  };
   let mut first = page(Mark::Ran);
   first.exchanges[0].said = vec![said("close1", Saying::Answer, "The first answer.")];
   let mut second = first.exchanges[0].clone();

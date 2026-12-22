@@ -473,20 +473,21 @@ impl Model {
   }
 
   /// The feed moved to the line of the open thread that binds a name, which shows the name in the
-  /// accent: its block opens when the line stands out of the rows that roll, and the feed keeps its
-  /// place when the line shows.
+  /// accent: its stretch opens when the line stands out of the rows that roll, and the feed keeps
+  /// its place when the line shows.
   pub(crate) fn go_to(&mut self, number: usize, name: String) {
     let Some(opened) = self.client.thread.as_mut() else { return };
     let mut exchanges = opened.thread.exchanges.iter();
-    let Some((at, exchange, block)) = exchanges.find_map(|(at, exchange)| {
-      let block = exchange.block.as_ref()?;
-      block.lines.iter().any(|one| one.number == number).then_some((*at, exchange, block))
-    }) else {
-      return;
-    };
-    let place = block.lines.iter().position(|one| one.number == number).unwrap_or_default();
-    let fold = Fold::Block(exchange.message.to_string());
-    if !block.shown(opened.unfolded.contains(&fold)).contains(&place) {
+    let found = exchanges.find_map(|(at, exchange)| {
+      let lines = &exchange.block.as_ref()?.lines;
+      let place = lines.iter().position(|one| one.number == number)?;
+      let (block, stretch) = exchange.stretches().find(|one| one.1.lines.contains(&place))?;
+      let fold = Fold::of(block, &stretch);
+      let open = opened.unfolded.contains(&fold);
+      Some((*at, fold, block.shown(&stretch, open).contains(&place)))
+    });
+    let Some((at, fold, shows)) = found else { return };
+    if !shows {
       opened.unfolded.insert(fold);
     }
     opened.went = Some((number, name));

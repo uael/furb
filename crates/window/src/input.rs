@@ -6,7 +6,7 @@ use std::{borrow::Cow, iter, mem, ops::Range, path::Path};
 
 use crate::cells::Cells;
 use furb::view::{
-  Act, Awaited, Exchange, Maker, RunState, Standing, Written, operator, reason, said, timer,
+  Act, Awaited, Exchange, Maker, Piece, RunState, Standing, Written, operator, reason, said, timer,
 };
 use furb_host::protocol::{Answer, Card, Frame, Model as Offered, Verb};
 use opentui::style::{Color, Span, Style};
@@ -157,7 +157,8 @@ impl Model {
   }
 
   /// The messages of the open thread that the window holds, as Markdown, and how many they are:
-  /// each message under who said it, the code that answered it, and what the answer said.
+  /// each message under who said it, then the code that answered it and what it said, as the feed
+  /// orders them.
   pub(crate) fn exported(&self) -> Option<(String, usize)> {
     let thread = &self.client.thread.as_ref()?.thread;
     let mut parts: Vec<String> = Vec::new();
@@ -169,11 +170,16 @@ impl Model {
         Maker::Engine => "## furb".to_owned(),
       });
       parts.extend((!one.text.trim().is_empty()).then(|| one.text.trim_end().to_owned()));
-      let code: Vec<&str> =
-        one.block.iter().flat_map(|block| &block.lines).map(|line| line.text.as_str()).collect();
-      parts.extend((!code.is_empty()).then(|| format!("```python\n{}\n```", code.join("\n"))));
-      let said = one.said.iter().filter(|said| !said.text.trim().is_empty());
-      parts.extend(said.map(|said| said.text.trim_end().to_owned()));
+      parts.extend(one.pieces().into_iter().filter_map(|piece| match piece {
+        Piece::Code(block, stretch) => {
+          let lines = block.lines.get(stretch.lines)?.iter();
+          let code: Vec<&str> = lines.map(|line| line.text.as_str()).collect();
+          (!code.is_empty()).then(|| format!("```python\n{}\n```", code.join("\n")))
+        }
+        Piece::Said(said) => {
+          (!said.text.trim().is_empty()).then(|| said.text.trim_end().to_owned())
+        }
+      }));
     }
     (!parts.is_empty()).then(|| (parts.join("\n\n") + "\n", thread.exchanges.len()))
   }

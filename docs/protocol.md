@@ -441,7 +441,10 @@ daemon answers requests in any order.
     moment that it was said; `by`, who said it; `text`; `runs`, whether its act still runs, which a `cancel` takes back, since a message said on a thread
     that works is done at once; `block`, the code that answers it once a model answers; and `said`, what the answer says to the
     operator, in the order it was said: each `notice` and `question` of its words, each `answer`, the text that
-    closed a message there, and each `resolved`, a message that a person closed, with `by`, who it was. A `question`
+    closed a message there, and each `resolved`, a message that a person closed, with `by`, who it was. Each holds
+    `under`, the `number` of the line of the block that it stands under: the last line of the statement that said it,
+    or of its word when no line of it is known, and 0 before the first line. A question that waits for the operator
+    has no `under` and stands last, so a window that draws them in this order reads as one line in time. A `question`
     holds the `shape` of its answer and, once it is closed,
     `answered`: `by`, who closed it, and `reply`, its `value` as a person reads it or the reason that `refused` it.
     A question that is not closed waits for the operator: `answer` closes it with a line of its shape, and `close`

@@ -5383,7 +5383,7 @@
         "text",
         "said"
       ],
-      "description": "One message of a thread with all that answers it: its place in the thread, 0 for the prompt of\nthe thread, the act of the message, the moment that it was said, who said it and its text,\nwhether it is a word of Python that an operator ran on the thread, whose block holds its code\nand which has no text, whether the message still runs, the block of code that answers it once\na model answers, and what the answer says to the operator, in the order it was said. A message\nthat the operator said on a thread that works is done at once, since its model reads it at its\nnext step, so only one that asks still runs. A message is the prompt of the thread, what an\noperator said on it, or a word that he ran on it, and what answers it is what came after it and\nbefore the next message. A rung that a later message finds at work stands under that message."
+      "description": "One message of a thread with all that answers it: its place in the thread, 0 for the prompt of\nthe thread, the act of the message, the moment that it was said, who said it and its text,\nwhether it is a word of Python that an operator ran on the thread, whose block holds its code\nand which has no text, whether the message still runs, the block of code that answers it once a\nmodel answers, and what the answer says to the operator, in the order it was said but a\nquestion that waits for him, which stands last. A message that the operator said on a thread\nthat works is done at once, since its model reads it at its next step, so only one that asks\nstill runs. A message is the prompt of the thread, what an operator said on it, or a word that\nhe ran on it, and what answers it is what came after it and before the next message. A rung\nthat a later message finds at work stands under that message."
     },
     "Block": {
       "type": "object",
@@ -5800,6 +5800,14 @@
         },
         "text": {
           "type": "string"
+        },
+        "under": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
         }
       },
       "required": [
@@ -5807,7 +5815,7 @@
         "kind",
         "text"
       ],
-      "description": "What an answer says to the operator: the value of the close of its message, a notice, a\nquestion, or the resolve of its message by a person, with its act and its text."
+      "description": "What an answer says to the operator: the value of the close of its message, a notice, a\nquestion, or the resolve of its message by a person, with its act, its text and the number of\nthe line of the block that it stands under: the last line of the statement that said it, or of\nits word when no line of it is known, and 0 before the first line. A question that waits for\nthe operator names no line, since it stands last."
     },
     "Saying": {
       "oneOf": [
@@ -7039,5 +7047,5 @@
       "description": "An act that stays open in a life that stalled: its name, its kind, and the chain that it stands\nin."
     }
   },
-  "x-protocol": 87
+  "x-protocol": 88
 }
