@@ -158,6 +158,19 @@ fn a_file_of_the_bindings_reaches_their_build_types_lint_and_tests_whose_lint_fa
   assert!(!plan(&["docs/models.md"]).contains(&"typescript".to_owned()));
 }
 
+#[test]
+fn the_build_of_the_addon_selects_no_crate_that_the_addon_does_not_link() {
+  // The lane typescript builds beside the lane rust, so each crate more that it compiles takes the
+  // cores of the tests: over the workspace it built the host, the client and two programs too.
+  let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+  let build = fs::read_to_string(root.join("crates/typescript/build.ts")).unwrap_or_default();
+  assert!(build.contains(r#""crates/typescript/Cargo.toml""#), "{build}");
+  // The arguments after `--` go to cargo as they are, and `--package` selects a crate through napi.
+  for selects in [r#""--","#, r#""--package","#] {
+    assert!(!build.contains(selects), "{selects} in {build}");
+  }
+}
+
 #[cfg(unix)]
 #[test]
 fn the_runner_of_the_tests_of_the_crates_takes_the_cache_that_the_check_gives_it_else_that_of_the_tree()

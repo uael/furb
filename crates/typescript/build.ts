@@ -8,6 +8,8 @@ const release = process.argv.includes("--release");
 const target =
   process.env.CARGO_BUILD_TARGET ??
   Bun.spawnSync(["rustc", "--print", "host-tuple"], { cwd: root }).stdout.toString().trim();
+// The command selects the crate of the addon alone, by its manifest: furb-hack holds the union of the features of the
+// workspace, so cargo resolves the same features here as over the whole workspace.
 const command = [
   process.execPath,
   "x",
@@ -32,16 +34,6 @@ const command = [
   // The dev profile optimizes every dependency, the interpreter among them, so a debug build runs a word as fast as a
   // release and builds many times faster: debug unless asked.
   ...(release ? ["--release"] : []),
-  // The engine comes from one invocation of cargo over the workspace, which the build of the gates and the tests of
-  // the crate select too: a selection of the crate alone resolves other features of the dependencies, and the tests
-  // then build most crates again, 11 minutes on Windows. The window and its frames stay out: no part of this package
-  // reads them, and the build of the window needs Zig or the native library of OpenTUI, which only it has.
-  "--",
-  "--workspace",
-  "--exclude",
-  "furb-window",
-  "--exclude",
-  "furb-frames",
 ];
 const child = Bun.spawn(command, { cwd: root, stdout: "inherit", stderr: "inherit" });
 if (await child.exited) process.exit(1);
