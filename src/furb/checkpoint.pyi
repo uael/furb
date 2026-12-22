@@ -18,6 +18,7 @@ def seed(names: dict[str, object], data: object) -> list[Entry]:
   Each act of the data with a value stands known on its chain with the words that made it and with that value and runs nothing.
   The prefix of a born chain holds no question, started or done of an act on that chain that seed makes again, so each act of the data stands once in the transcript of its chain: after the facts of the prefix, or in the prefix for an act that seed does not make again, whose thread the journal does not know when the act comes, as an act with a value on an open prompt and each act on such an act.
   A born chain with a source keeps in its prefix each fact that its fact carried holds of an act that it inherited, since seed makes that act again on the chain that it is on alone, so a chain whose source is the born chain reads that act.
+  An act of the data that says left is a done prompt whose word the checkpoint cut, and seed makes a prompt of None on it as the operator once each act is made again, so its model goes on with what that word had left.
   Each act of the data with a value is made before each open prompt, so a message that the operator sent on a done prompt while its chain was paused reads that prompt, and its model is asked once a wake comes in the later life.
   birth binds the module of each chain from its fact carried as it hears that fact, with no act, no rung and no run, and the chain holds as its prefix the turns of its fact carried but the question, the started and the done of each act on it that seed makes again, so a birth runs no word of the chain again.
   Each module that a born chain makes again, and the module of each chain that forks it, takes that bind before any word runs on it, so a fork of a born chain replays the bind and then the words after the birth.
@@ -57,6 +58,7 @@ def gathered(names: dict[str, object], define: Callable[[str], str], floor: dict
   An open prompt that a word awaited when the checkpoint cut that word stays in acts when it stands on another chain, as work that the word gave away, or when it asks the operator, whose answer the chain reads when it comes, and is lost when it stands on the chain of the word and asks a model, whose control flow it served.
   An open prompt that a cut word awaited and did not make stays in acts, whoever it asks.
   An act on a lost prompt stands in acts on what that prompt stood on.
+  A done prompt that asked a model names as left each open rung of its thread that the checkpoint cut, as a loop that a word goes on with after it closed its prompt, since nothing else asks that model again.
   An open prompt rests when it ran a step, no pause holds it and no rung that it made is open at the tip, as a thread after its third barren step, and acts says that it rests, so a later life asks its model nothing until a fact makes it due.
   paused says whether a pause stands over the chain at the tip, and no prompt of it pauses it, so a later life goes on as the tip left it.
   Each chain and each act of the data names who made it as by: the maker that a fact carried names for it, since a birth made it again, else the maker that its question says.

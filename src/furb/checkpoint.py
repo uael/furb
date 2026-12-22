@@ -38,12 +38,17 @@ def seed(names, data):
   for x in sorted(data["acts"], key=lambda a: "value" not in a):
     if x["on"] in home:
       home[x["id"]], kinds[x["id"]] = home[x["on"]], x["kind"]
-  asking = {home.get(a["id"]) for a in data["acts"] if "value" not in a}
+  asking = {home.get(a["id"]) for a in data["acts"] if "value" not in a or a.get("left")}
+  # A build before the word left names none. Each prompt that asks for the rest of a cut word takes the next number.
+  rest = [a for a in data["acts"] if a.get("left") and a["id"] in home]
+  left = {f"prompt{data['taken']['prompt'] + n}": a for n, a in enumerate(rest, 1)}
   # The maker of each chain and each act that the data names stands in the fact carried of the chain that the act is
   # on, or of the first chain, since the seed makes each again as the operator or the journal.
   made = {c["id"]: {} for c in data["chains"]}
   for x in [*data["chains"], *data["acts"]]:
     "by" in x and made[home.get(x["id"], data["chains"][0]["id"])].update({x["id"]: x["by"]})
+  for one, x in left.items():
+    made[home[x["id"]]][one] = x["left"][0]
   # Each chain is made before any chain holds its prefix, so a chain with a source takes no turn of its source again.
   # A chain that jumped is made too, in the order of the numbers, and goes on as the chain that it jumped to.
   # A chain whose source the data does not make again, as a fork whose source a fault ended, is made with no source,
@@ -78,6 +83,12 @@ def seed(names, data):
     )
   for kind, most in data["taken"].items():
     put(kind, f"{kind}{most + 1}")
+  for one, x in left.items():
+    runs = ", ".join(x["left"])
+    note = (
+      f"The life that ran {runs} ended before {runs} did, after this prompt closed: go on with what {runs} had left."
+    )
+    put("prompt", one, operator, x["id"], "None", note, "")
   # Each life word plays in a rung that the rung of the birth makes before it awaits any, so a life word that never
   # ends, or that a crash cut, holds no life word after it.
   for c in data["chains"]:
@@ -208,7 +219,13 @@ def gathered(names, define, floor):
     and not operated(get(x[4])[6] or module(x[4]).get("actor", ""))
     and not over(x[1])
   }
-  named = {x[1] for x in asked if x[0] in ("prompt", "bash")}
+  # A word that goes on after it closed its prompt, as a loop, has nobody to start it again once the checkpoint cuts it.
+  left = {}
+  for one in (get(r)[4] for r in cut):
+    thread = next((g for g in lineage(one) if prompted(g)), "")
+    if thread and over(thread) and not get(one)[5] and paused(one) == paused(scope(one)):
+      operated(get(thread)[6] or module(thread).get("actor", "")) or left.setdefault(thread, []).append(one)
+  named = {*left, *(x[1] for x in asked if x[0] in ("prompt", "bash"))}
 
   def kept(held):
     got, gone = {}, []
@@ -308,7 +325,9 @@ def gathered(names, define, floor):
         }
       )
     elif over(one):
-      literal(peek(one), set()) and acts.append({**d, "words": a[4:], "value": peek(one)})
+      literal(peek(one), set()) and acts.append(
+        {**d, "words": a[4:], "value": peek(one), **({"left": left[one]} if one in left else {})}
+      )
     else:
       cut.append(one)
       acts.append({**d, "value": refused(one + " was interrupted: the life that ran it ended before it did")})

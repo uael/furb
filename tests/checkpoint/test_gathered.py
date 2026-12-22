@@ -463,3 +463,23 @@ async def test_an_act_on_a_lost_prompt_stands_in_acts_on_what_that_prompt_stood_
   assert [(a["message"], a["on"]) for a in data["acts"] if a["kind"] == "prompt" and "value" not in a] == [
     ("Here?", root)
   ]
+
+
+async def test_a_done_prompt_whose_word_the_checkpoint_cut_says_left_unless_it_asked_the_operator() -> None:
+  """A done prompt that asked a model names as left each open rung of its thread that the checkpoint cut, as a loop that a word goes on with after it closed its prompt, since nothing else asks that model again."""
+  _, _, root = born("close('on')\nawait prompt(str, 'Next?')")
+  thread = engine.prompt(str, "work", on=root)
+  await until(lambda: engine.over(thread))
+  await settle()
+  [loop] = [x[1] for x in engine.transcript(root, "rung") if x[2] == thread and not engine.over(x[1])]
+  data = checkpoint.gathered(vars(engine), definitions, {})
+  assert {a["id"]: a["left"] for a in data["acts"] if "left" in a} == {thread: [loop]}
+  asked = engine.prompt(str, "Which?", to=OPERATOR, on=root)
+  token = engine.site.set(asked)
+  engine.rung("await wait(600, chain('far'))", on=root)
+  engine.site.reset(token)
+  engine.close("this", asked)
+  await settle()
+  assert [a["id"] for a in checkpoint.gathered(vars(engine), definitions, {})["acts"] if "left" in a] == [thread]
+  engine.pause(thread)
+  assert not [a for a in checkpoint.gathered(vars(engine), definitions, {})["acts"] if "left" in a]

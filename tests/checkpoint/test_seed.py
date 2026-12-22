@@ -657,3 +657,19 @@ async def test_a_chain_of_the_data_whose_source_the_data_does_not_make_again_is_
   await settle()
   assert engine.get(fork)[3:6] == (root, "fork", "")
   assert str(engine.chain("next", source=fork, on=root)).startswith("chain")
+
+
+async def test_seed_asks_the_model_of_a_done_prompt_to_go_on_with_a_word_that_the_checkpoint_cut_after_that_prompt_was_done() -> (
+  None
+):
+  """An act of the data that says left is a done prompt whose word the checkpoint cut, and seed makes a prompt of None on it as the operator once each act is made again, so its model goes on with what that word had left."""
+  _, _, root = born("close('on')\nawait prompt(str, 'Next?')")
+  thread = engine.prompt(str, "work", on=root)
+  await until(lambda: engine.over(thread))
+  await settle()
+  entries = checkpoint.seed(vars(engine), checkpoint.gathered(vars(engine), lambda word: word, {}))
+  log, _ = life(sown(script={root: ["close(None)"]}), entries)
+  await settle()
+  asked = [x for x in said(log, "prompt") if x[2:5] == (OPERATOR, thread, "None")]
+  assert [engine.over(x[1]) for x in asked] == [True]
+  assert engine.peek(thread) == "on"
