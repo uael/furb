@@ -6,12 +6,6 @@ mod tailscale;
 #[path = "../../../../tests/common/yard.rs"]
 mod yard;
 
-/// The allocator that counts each byte that the process holds, which the memory bench reads.
-#[global_allocator]
-static COUNTED: counted::Counted = counted::Counted;
-
-mod counted;
-
 mod corpus;
 
 mod apart;

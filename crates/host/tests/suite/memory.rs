@@ -17,7 +17,7 @@
 )]
 #![expect(clippy::expect_used, reason = "a helper of the test fails it by a panic")]
 
-use crate::{apart, counted::Counted, yard};
+use crate::{apart, yard};
 
 use std::{
   collections::{BTreeMap, HashSet},
@@ -303,7 +303,7 @@ async fn the_heap_of_a_life_grows_with_its_facts_and_no_more(
   budget: Option<usize>,
 ) {
   let at = yard::Yard::new(format!("furb-host-memory-{}", process::id()));
-  let base = Counted::live();
+  let base = furb_heap::live();
   fs::write(at.join("big.txt"), "y".repeat(FILE - 1) + "\n").expect("the file is written");
   let life = Life::spawn(opening(&at)).expect("the life has a thread");
   let mut events = Box::pin(life.events(0));
@@ -313,9 +313,9 @@ async fn the_heap_of_a_life_grows_with_its_facts_and_no_more(
   let started = Instant::now();
   let mut biggest = (0, 0);
   for &size in sizes {
-    let (from, calls) = (facts, Counted::calls());
+    let (from, calls) = (facts, furb_heap::calls());
     while facts < size {
-      let heap = Counted::live();
+      let heap = furb_heap::live();
       assert!(heap < MOST, "the process holds {heap} bytes at {facts} facts, past {MOST}");
       eprintln!("{:?}\t{facts} facts\t{} MB", started.elapsed(), heap >> 20);
       let word = format!(
@@ -333,9 +333,9 @@ async fn the_heap_of_a_life_grows_with_its_facts_and_no_more(
       let (end, after) = until(&mut events, done(asked)).await;
       (facts, last) = (facts + more + after, seq.max(end));
     }
-    let allocs = (Counted::calls() - calls) / (facts - from).max(1);
+    let allocs = (furb_heap::calls() - calls) / (facts - from).max(1);
     time::sleep(Duration::from_millis(200)).await;
-    let heap = Counted::live().saturating_sub(base);
+    let heap = furb_heap::live().saturating_sub(base);
     let (count, bytes, parts, events, acts) = attached(&life, last).await;
     println!(
       "{facts}\t{}\t{}\t{allocs}\t{count}\t{}\t{}",
@@ -359,7 +359,7 @@ async fn a_part_that_comes_alone_costs_a_bounded_count_of_allocations() {
   let mut events = Box::pin(life.events(0));
   let mut replied = async |parts: usize| {
     ALONE.store(parts, Ordering::Relaxed);
-    let calls = Counted::calls();
+    let calls = furb_heap::calls();
     let prompt = Command::Prompt {
       shape: "str".to_owned(),
       message: "Say ok.".to_owned(),
@@ -368,7 +368,7 @@ async fn a_part_that_comes_alone_costs_a_bounded_count_of_allocations() {
     };
     let asked = made(&life, prompt).await;
     until(&mut events, done(asked)).await;
-    Counted::calls() - calls
+    furb_heap::calls() - calls
   };
   // The first reply opens what each later reply finds open.
   replied(0).await;
@@ -525,11 +525,11 @@ async fn a_window_that_reads_slowly_holds_no_copy_of_the_log(window: (usize, usi
     last = rung;
   }
   time::sleep(Duration::from_millis(500)).await;
-  let before = Counted::live();
+  let before = furb_heap::live();
   let mut slow = Peer::dialed(&local).await;
   slow.said(Verb::Attach { life: life.clone(), from: 0 }).await;
   time::sleep(Duration::from_secs(wait)).await;
-  let taken = Counted::live().saturating_sub(before);
+  let taken = furb_heap::live().saturating_sub(before);
   println!("a slow window on a life of {facts} facts: the daemon took {} KiB", taken >> 10);
   assert!(
     taken < most,
@@ -544,10 +544,10 @@ async fn a_window_that_reads_slowly_holds_no_copy_of_the_log(window: (usize, usi
 /// under `memory_allocs_per_frame` of `crates/xtask/budgets.toml`.
 async fn read_at_once(local: &Local, life: String, last: &str) {
   let mut fast = Peer::dialed(local).await;
-  let calls = Counted::calls();
+  let calls = furb_heap::calls();
   fast.said(Verb::Attach { life, from: 0 }).await;
   let frames = fast.until_done(last).await.1;
-  let allocs = (Counted::calls() - calls) / frames.max(1);
+  let allocs = (furb_heap::calls() - calls) / frames.max(1);
   println!("a window that reads {frames} frames at once: {allocs} allocations for each frame");
   bounded("memory_allocs_per_frame", allocs, "each frame of a window that attaches");
 }

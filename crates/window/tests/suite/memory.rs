@@ -16,9 +16,7 @@ use opentui::testing::TestApp;
 
 use crate::{
   cards::{app, options, row, shows},
-  counted::Counted,
   daemon::{ANSWERS, Daemon, MARKDOWN, PATIENCE, PONDERS, Peer, STREAMED, STREAMS},
-  here::Here,
 };
 
 /// The most allocations that a gesture makes, on the system that measured it. The count holds each
@@ -90,16 +88,16 @@ fn held(draws: usize) -> (usize, usize) {
 /// and folds its facts for a window in its own time, so a heap that moved less than [`CALM`] for
 /// [`STILL`] says that it is done.
 fn settled(app: &TestApp) -> usize {
-  let (mut last, mut since) = (Counted::live(), Instant::now());
+  let (mut last, mut since) = (furb_heap::live(), Instant::now());
   let calm = app.wait_until(PATIENCE, || {
-    let now = Counted::live();
+    let now = furb_heap::live();
     if now.abs_diff(last) >= CALM {
       (last, since) = (now, Instant::now());
     }
     since.elapsed() >= STILL
   });
   assert!(calm, "the heap of the process never settled: {last} bytes");
-  Counted::live()
+  furb_heap::live()
 }
 
 #[test]
@@ -146,9 +144,9 @@ fn a_move_of_the_pointer_that_changes_nothing_asks_no_frame_and_lays_out_nothing
   // slow runner, so the least move is the cost of a move of the pointer.
   let mut moves = usize::MAX;
   for (x, y) in blank {
-    let calls = Here::calls();
+    let calls = furb_heap::calls_here();
     app.hover(x, y);
-    moves = moves.min(Here::calls() - calls);
+    moves = moves.min(furb_heap::calls_here() - calls);
     assert!(!app.needs_frame(), "a move to {x},{y} asks a frame:\n{}", app.text());
   }
   println!("a move of the pointer that changes nothing makes {moves} allocations");
@@ -184,10 +182,10 @@ fn a_key_typed_in_the_input_lays_out_no_part_of_the_feed_again() {
   // cost of a key alone.
   let keys = "bcdefghijk";
   let typed = keys.chars().map(|key| {
-    let calls = Here::calls();
+    let calls = furb_heap::calls_here();
     app.type_text(key.encode_utf8(&mut [0; 4]));
     app.present().expect("a frame");
-    Here::calls() - calls
+    furb_heap::calls_here() - calls
   });
   let typed = typed.min().unwrap_or_default();
   println!("a key typed in the input makes {typed} allocations");
@@ -241,7 +239,7 @@ fn streamed_part(answer: &str, count: usize) -> usize {
   settled(&app);
   let (process, parts): (Vec<usize>, Vec<usize>) = (0..STREAMED)
     .map(|part| {
-      let calls = (Counted::calls(), Here::calls());
+      let calls = (furb_heap::calls(), furb_heap::calls_here());
       File::create(daemon.file(&format!("part{part}"))).expect("a part");
       assert!(app.wait_until(PATIENCE, || app.needs_frame()), "part {part} shows nothing");
       app.present().expect("a frame");
@@ -249,7 +247,7 @@ fn streamed_part(answer: &str, count: usize) -> usize {
       while app.wait_until(QUIET, || app.needs_frame()) {
         app.present().expect("a frame");
       }
-      (Counted::calls() - calls.0, Here::calls() - calls.1)
+      (furb_heap::calls() - calls.0, furb_heap::calls_here() - calls.1)
     })
     .unzip();
   println!("under {count} of {answer}, the parts make {parts:?} in the window, {process:?} in all");
@@ -301,10 +299,10 @@ fn a_step_of_the_wheel_on_a_long_thread_stays_in_its_bound() {
   settled(&app);
   let steps: Vec<usize> = (0..10)
     .map(|_| {
-      let calls = Here::calls();
+      let calls = furb_heap::calls_here();
       app.scroll(30, 10, false);
       app.present().expect("a frame");
-      Here::calls() - calls
+      furb_heap::calls_here() - calls
     })
     .collect();
   println!("the steps of the wheel make {steps:?} allocations");
@@ -323,11 +321,11 @@ const WORKS: Duration = Duration::from_secs(181);
 fn second(app: &TestApp) -> usize {
   (0..3)
     .map(|_| {
-      let calls = Here::calls();
+      let calls = furb_heap::calls_here();
       for _ in 0..25 {
         app.advance(Duration::from_millis(40));
       }
-      Here::calls() - calls
+      furb_heap::calls_here() - calls
     })
     .min()
     .unwrap_or_default()

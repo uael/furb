@@ -33,7 +33,7 @@ use serde::Serialize;
 use serde_json::{Value, value::to_raw_value};
 use tokio::runtime;
 
-use crate::{peak, yard::Yard};
+use crate::yard::Yard;
 use furb::life::{Answer, Opening, Progress, Stage};
 use furb::{
   Act, Ear, Engine, Fact, Object, Text,
@@ -82,13 +82,13 @@ fn a_host_that_asks_for_no_entries_boots_a_life_with_no_second_copy_of_its_recor
   }
   drop(first);
   let booted = |entries| {
-    let before = peak::mark();
+    let before = furb_heap::mark();
     let (engine, given) = life(entries, false).boot::<String>([]).unwrap();
-    let most = peak::most() - before;
-    let with = peak::held();
+    let most = furb_heap::most() - before;
+    let with = furb_heap::held();
     let count = given.len();
     drop(given);
-    let size = with - peak::held();
+    let size = with - furb_heap::held();
     drop(engine);
     (most, count, size)
   };

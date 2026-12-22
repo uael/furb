@@ -79,6 +79,8 @@ faster when a change can.
   `CARGO_BUILD_JOBS` the shell exports, since at a wide change this lane ends last and its tests wait for its build.
 - Each lane builds the crates of the workspace at opt-level 0, by `CARGO_PROFILE_DEV_OPT_LEVEL`, since a change builds
   them again and runs them once. A build of the tree takes the level 2 of `Cargo.toml`, and each dependency stays at 3.
+  `crates/heap`, the allocator of the suites, stays at 2, since each allocation of a test passes it and no change of
+  furb builds it again.
 - Each lane builds in `<target>/check/<lane>`, so no lane waits on the lock of cargo of another, and none writes the
   programs of `target/debug` that a window and a daemon follow. Its log stands there as `<lane>.log`. The task prints
   one line for each lane, and the lines of each failure. It starts nothing on a disk with less room than `room_gb` of

@@ -13,8 +13,6 @@ mod drive;
 #[path = "../common/opened.rs"]
 #[expect(clippy::disallowed_methods, reason = "a test blocks on its runtime and fails by a panic")]
 mod opened;
-#[path = "../common/peak.rs"]
-mod peak;
 #[path = "../common/yard.rs"]
 mod yard;
 
@@ -25,10 +23,6 @@ use yard::Yard;
 use yard::Yard as Base;
 #[cfg(unix)]
 use yard::program;
-
-/// Each test counts the bytes that its thread holds, so a test bounds the memory of a step.
-#[global_allocator]
-static COUNTED: peak::Counted = peak::Counted;
 
 /// The script of a life of the suite takes each word under the bound of a turn of the engine.
 fn answered(_nth: usize) {}

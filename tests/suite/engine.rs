@@ -61,7 +61,6 @@ use furb::{
 
 use crate::{
   drive::{block_on, waker},
-  peak,
   yard::Yard,
 };
 use furb::{value::ObjectRef, wire};
@@ -2207,15 +2206,15 @@ fn a_boot_drops_each_entry_of_its_record_once_the_sandbox_holds_it() {
       block_on(engine.prompt(Object::string("str"), with).unwrap()).unwrap();
     }
   }
-  let before = peak::mark();
+  let before = furb_heap::mark();
   let (record, store) = world::store(path).unwrap();
-  let read = peak::held() - before;
+  let read = furb_heap::held() - before;
   let ears = [
     ("provider", provider(at.to_path_buf(), VecDeque::new(), mpsc::channel().0)),
     ("store", store),
   ];
   let engine = Engine::boot(record, ears).unwrap();
-  let most = peak::most() - before;
+  let most = furb_heap::most() - before;
   drop(engine);
   // The sandbox holds the entries, the journal and each word that runs again, about four times the
   // record, and a list of the host held through the replay is a fifth.

@@ -48,9 +48,10 @@ include = [
 # none of its dependencies. The host holds each life of a machine, on the public API of the crate alone. The window
 # draws the daemon of the host, and only the frames of the window depend on it, so only a build of those two needs Zig.
 # `crates/typescript` is the addon of N-API of the npm package, and `crates/xtask` the tasks of a developer, which
-# `cargo xtask` runs. `crates/python` is the package of python that maturin builds from this crate, and
-# `crates/reserve` a workspace of its own. A folder whose name starts with a dot is no crate: napi stages the files of
-# a build in one, with no manifest, and cargo refuses a workspace that has it as a member.
+# `cargo xtask` runs. `crates/heap` is the allocator of the suites, which counts their memory and which no program
+# links. `crates/python` is the package of python that maturin builds from this crate, and `crates/reserve` a workspace
+# of its own. A folder whose name starts with a dot is no crate: napi stages the files of a build in one, with no
+# manifest, and cargo refuses a workspace that has it as a member.
 members = ["crates/[a-z]*"]
 exclude = ["crates/python", "crates/reserve"]
 
@@ -232,6 +233,10 @@ ruff_text_size = "0.0.10"
 # packages that a command selects builds this crate once.
 furb-hack = { version = "0.1", path = "crates/hack" }
 
+[dev-dependencies]
+# The allocator of the suites, which counts what each thread holds, so a test bounds the memory of one step.
+furb-heap = { path = "crates/heap" }
+
 [target.'cfg(unix)'.dependencies]
 # The process group of a command, which the World ends whole.
 rustix = { version = "1", features = ["fs", "process"] }
@@ -291,4 +296,9 @@ opt-level = 0
 # The frames draw each screen of a recording as an image, and the images of the README at a density of two, thousands
 # of screens for one GIF, which take minutes at opt-level 0.
 [profile.dev.package.furb-frames]
+opt-level = 2
+
+# The allocator of the suites, which each of their allocations passes. With no optimization it took 8 to 24% of the
+# CPU time of the longest tests, and at 2 it takes 1 to 2%. No change of furb builds it again.
+[profile.dev.package.furb-heap]
 opt-level = 2

@@ -203,6 +203,9 @@ fn a_check_builds_the_crates_with_no_optimization_and_a_tree_builds_them_as_a_re
   for name in ["furb", "furb-wire", "furb-host", "furb-client", "furb-window"] {
     assert!(dev["package"].get(name).is_none(), "{name} has a level of its own");
   }
+  // Each allocation of a suite passes its allocator, which no change of furb builds again.
+  let heap = dev["package"].get("furb-heap").and_then(|one| one["opt-level"].as_integer());
+  assert_eq!(heap, Some(2), "the allocator of the suites takes no optimization in a check");
 }
 
 /// A workspace of one crate, whose change reaches the lanes of the crates, with the folder of the

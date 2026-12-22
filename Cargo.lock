@@ -1376,6 +1376,7 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "furb-hack",
+ "furb-heap",
  "furb-wire",
  "futures",
  "getrandom 0.4.4",
@@ -1525,6 +1526,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "furb-heap"
+version = "0.1.0"
+dependencies = [
+ "furb-hack",
+]
+
+[[package]]
 name = "furb-host"
 version = "0.4.2"
 dependencies = [
@@ -1535,6 +1543,7 @@ dependencies = [
  "form_urlencoded",
  "furb",
  "furb-hack",
+ "furb-heap",
  "furb-wire",
  "futures",
  "getrandom 0.4.4",
@@ -1575,6 +1584,7 @@ dependencies = [
  "furb",
  "furb-client",
  "furb-hack",
+ "furb-heap",
  "furb-host",
  "futures",
  "insta",
