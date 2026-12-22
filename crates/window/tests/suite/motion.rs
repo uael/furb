@@ -9,12 +9,13 @@ use opentui::{style::Color, testing::TestApp};
 
 use crate::{
   cards::{app, options, row, shows},
-  daemon::{ASKS, AWAITS, Daemon, LONG, PONDERS, THINKS},
+  daemon::{ASKS, AWAITS, Daemon, LONG, PONDERS, Peer, THINKS},
 };
 
 /// A window on a machine with one session whose thread says a message, opened by a click on its
-/// card, once the thread shows a text.
-fn opened(message: &str, shown: &str) -> (TestApp, Daemon) {
+/// card, once the thread shows a text. The peer holds the life: work that runs holds nothing, so a
+/// life that no window attached yet would end with it.
+fn opened(message: &str, shown: &str) -> (TestApp, Daemon, Peer) {
   let app = app();
   let mut daemon = Daemon::bound(&app);
   let sessions = daemon.project("furb");
@@ -25,7 +26,7 @@ fn opened(message: &str, shown: &str) -> (TestApp, Daemon) {
   open(&app, vec![daemon.machine("mac")], options(&daemon.file("cards.json")));
   app.click(80, row(&app, &message[..15]));
   shows(&app, shown);
-  (app, daemon)
+  (app, daemon, peer)
 }
 
 /// The color of each letter of a text in a frame, on the last row that shows it from a column.
@@ -66,7 +67,8 @@ fn front(colors: &[Color]) -> Option<usize> {
 
 #[test]
 fn a_light_coasts_over_the_word_of_work_from_its_left_then_whitens_it_whole_then_fades() {
-  let (app, _daemon) = opened(&format!("where does the time of a resume go\n{LONG}"), "Working ·");
+  let (app, _daemon, _peer) =
+    opened(&format!("where does the time of a resume go\n{LONG}"), "Working ·");
   let tokens = Tokens::on(None);
   // Two beats of the light, on the row under the input.
   let frames = over(&app, "Working", 0, 4800);
@@ -87,17 +89,18 @@ fn a_light_coasts_over_the_word_of_work_from_its_left_then_whitens_it_whole_then
 
 #[test]
 fn a_light_passes_over_the_word_of_a_model_that_thinks_and_not_once_it_thought() {
-  let (app, _daemon) = opened(&format!("why is the seed slow\n{PONDERS}"), "thinks ·");
+  let (app, _daemon, _peer) = opened(&format!("why is the seed slow\n{PONDERS}"), "thinks ·");
   let frames = over(&app, "thinks", 0, 2400);
   assert!(frames.iter().any(|one| front(one).is_some()), "{frames:?}");
-  let (app, _daemon) = opened(&format!("why is the seed slow\n{THINKS}"), "thought ·");
+  let (app, _daemon, _peer) = opened(&format!("why is the seed slow\n{THINKS}"), "thought ·");
   let frames = over(&app, "thought", 0, 2400);
   assert!(frames.iter().all(|one| *one == frames[0]), "{frames:?}");
 }
 
 #[test]
 fn the_call_of_prompt_that_a_line_awaits_shines_while_its_agent_works() {
-  let (app, _daemon) = opened(&format!("count the lines of the record\n{AWAITS}"), "lines = await");
+  let (app, _daemon, _peer) =
+    opened(&format!("count the lines of the record\n{AWAITS}"), "lines = await");
   let frames = over(&app, "prompt(", 0, 2400);
   assert!(frames.iter().any(|one| front(one).is_some()), "{frames:?}");
   // The rest of the line keeps its colors.
@@ -107,7 +110,8 @@ fn the_call_of_prompt_that_a_line_awaits_shines_while_its_agent_works() {
 
 #[test]
 fn the_arrow_of_an_agent_pulses_from_muted_to_its_color_and_back() {
-  let (app, _daemon) = opened(&format!("count the lines of the record\n{AWAITS}"), "lines = await");
+  let (app, _daemon, _peer) =
+    opened(&format!("count the lines of the record\n{AWAITS}"), "lines = await");
   let tokens = Tokens::on(None);
   let frames = over(&app, "↳", 0, 1200);
   let colors: Vec<Color> = frames.iter().map(|one| one[0]).collect();
