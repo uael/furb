@@ -652,7 +652,10 @@ are versioned with the protocol, and `@uael/furb/protocol` gives them to TypeScr
   a notice, where a window opens its settings on the keys of a kit for `settings://<kit>`; or, during a hold of its
   `hold` node, gives the level of the microphone (`level`, from 0 to 100) and the text of the hold
   (`spoken {text, done}`), which stands above the input until it is done and then goes in at the caret where the hold
-  began.
+  began. The skill says one done text after each `release`, an empty one when it has none, and none after a `cancel`. A
+  notice during a hold says what its text waits on: the window shows it in the row of the record until a text comes. A
+  done text with no hold, as one that a `command` node asks again, goes in at the caret. A window refuses a window part
+  the done text of a hold that a key ended before any text of it came, so the part can offer it again.
 - `view.dispose {viewer}`: the view ends in its window. The window says it, and the skill hears it. When the skill goes,
   the daemon says it to the window.
 

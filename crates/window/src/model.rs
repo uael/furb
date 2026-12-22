@@ -38,7 +38,7 @@ use crate::{
   pick::Picker,
   thread,
   tokens::{BESIDE, CALL, LIST, LISTS, MEASURE, Tokens},
-  voice::Listening,
+  voice::{Listening, Step},
 };
 
 /// The rows at the top of the list that never scroll.
@@ -633,7 +633,13 @@ impl Model {
     let pulses =
       self.client.called.values().any(|since| self.client.moved.saturating_sub(*since) < CALL);
     let views = || self.kit_rows().iter().any(|row| !row.loaders.is_empty());
-    pulses || self.steps() || self.client.settled.iter().any(works) || views() || self.checks_wait()
+    let says = || views() || self.checks_wait() || self.writes();
+    pulses || self.steps() || self.client.settled.iter().any(works) || says()
+  }
+
+  /// Whether he let the bar go and the final text of his voice comes.
+  pub(crate) fn writes(&self) -> bool {
+    self.listening.as_ref().is_some_and(|one| one.step == Step::Writes)
   }
 
   /// Whether the rows of the left side change with each moment, past the cells of its loaders: a

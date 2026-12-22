@@ -62,7 +62,7 @@ use crate::{
   status,
   thread::{Boxed, Rows, Spot},
   tokens::{AWAY, Role, Tokens},
-  voice::{self, Ear, RELEASED, Record, Run, Said, Space, Stage, Voice},
+  voice::{self, Ear, Late, QUIET, RELEASED, Record, Run, Said, Space, Stage, Step, Voice},
 };
 
 /// Whether the configs let the window tell a terminal the state of its threads: the key
@@ -106,6 +106,12 @@ const LOADERS: usize = 16;
 
 /// How each notice of the program of the speech starts, so its next notice takes its place.
 const VOICE: &str = "The voice ";
+
+/// The notice that the speech is ready.
+const SPEAK: &str = "The voice is ready: hold the space bar to speak.";
+
+/// Why the input holds no text of a record that a key ended before any text of it came.
+const UNWRITTEN: &str = "Your voice left no text: you wrote first.";
 
 /// How long the notice that the speech is ready stays.
 const READY: Duration = Duration::from_secs(5);
@@ -231,6 +237,8 @@ enum Input {
   Unready(String),
   /// A look at the record of his voice after a pause of the repeats of the space bar.
   Hold,
+  /// The time for the first text of the record that began at a moment ended.
+  Quiet(Instant),
   /// The time for the final text of the record that stopped at a moment ended.
   Lost(Instant),
 }
@@ -943,10 +951,7 @@ impl Window {
       Input::Tick => self.tick(app),
       Input::Age => self.steadily(app, |_| ()),
       Input::Watch => self.watched(app),
-      Input::Settle => {
-        self.settles = None;
-        self.rest(app);
-      }
+      Input::Settle => self.settled(app),
       Input::Keep => self.kept(app),
       Input::Stand => self.stood_kept(app),
       Input::Turned => self.turned(app),
@@ -958,6 +963,7 @@ impl Window {
         self.tell(app, |model| drop(model.client.notice.take_if(|one| *one == ready)));
       }
       Input::Hold => self.holds(app),
+      Input::Quiet(began) => self.quiet(app, began),
       Input::Lost(begun) => self.lost(app, begun),
     }
   }
@@ -1324,6 +1330,12 @@ impl Window {
       app.set_program_status(status::clear());
     }
     app.quit();
+  }
+
+  /// The timer of the rest ran out.
+  fn settled(&mut self, app: &App) {
+    self.settles = None;
+    self.rest(app);
   }
 
   /// The list settled: now when the hand is away from it, else once the hand was away for long
@@ -2241,19 +2253,47 @@ impl Window {
     let typed = text.iter().take(caret).rev().take(spaces).take_while(|one| **one == ' ').count();
     let before = text.iter().take(caret.saturating_sub(typed)).collect();
     let after = text.iter().skip(caret).collect();
-    self.voice.record =
-      Some(Record { before, after, last: app.now(), stops: false, ear: ear.clone() });
+    let began = app.now();
+    self.voice.record = Some(Record {
+      before,
+      after,
+      began,
+      last: began,
+      drafted: false,
+      stops: false,
+      ear: ear.clone(),
+    });
     if let Ear::View { viewer, node } = ear {
       let hold = ViewEvent { viewer, node, kind: Gesture::Hold, value: None };
       self.tell(app, |model| model.client.gesture(hold));
     }
     self.tell(app, |model| {
       model.listening = Some(voice::Listening::default());
-      // The notice of the speech said all it had to once he speaks.
-      model.client.notice.take_if(|one| one.starts_with(VOICE));
+      // The row of the record shows the notice, so it holds only what the record waits on, as a
+      // model that the program of the speech still prepares.
+      drop(model.client.notice.take_if(|one| !one.starts_with(VOICE) || one == SPEAK));
     });
     self.spoken(app, "");
     self.held(app);
+    self.after(app, QUIET, Input::Quiet(began));
+  }
+
+  /// How far the record came, which its row says.
+  fn stepped(&mut self, app: &App, step: Step) {
+    self.tell(app, |model| {
+      if let Some(listening) = &mut model.listening {
+        listening.step = step;
+      }
+    });
+  }
+
+  /// The record that began at a moment, looked at once its first text had its time: while none
+  /// came, its row says so.
+  fn quiet(&mut self, app: &App, began: Instant) {
+    let waits = |one: &Record| one.began == began && !one.drafted && !one.stops;
+    if self.voice.record.as_ref().is_some_and(waits) {
+      self.stepped(app, Step::Quiet);
+    }
   }
 
   /// The text of the voice so far written in the input at the caret where the record began, with a
@@ -2393,6 +2433,18 @@ impl Window {
     let refused = |why| Frame::refused(Some(id), ProtocolError::Refused { why });
     let drawn = match verb {
       Verb::ViewTree(tree) => Frame::ViewTree(Tree { viewer: viewer.to_owned(), ..tree }),
+      // The refusal tells the part that its text is lost, so it can offer to say it again.
+      Verb::ViewEffect(ViewEffect {
+        effect: effect @ (Effect::Spoken { .. } | Effect::Level { .. }),
+        ..
+      }) => {
+        let holds = self.view_spoke(app, ViewEffect { viewer: viewer.to_owned(), effect });
+        return Some(if holds {
+          Frame::Reply { id, answer: Answer::Done }
+        } else {
+          refused(UNWRITTEN.to_owned())
+        });
+      }
       Verb::ViewEffect(told) => Frame::ViewEffect(ViewEffect { viewer: viewer.to_owned(), ..told }),
       Verb::Config { config: Config::Get, .. } => {
         let part = self.parts.iter().find(|one| one.viewer == viewer)?;
@@ -2432,6 +2484,12 @@ impl Window {
     let mut part = self.parts.remove(at);
     let gone = Frame::ViewDispose(Dispose { viewer: viewer.to_owned() });
     self.tell(app, |model| model.client.drew(&gone));
+    // Its record ends with the text so far, and no text of it comes late.
+    let heard = self.voice.record.as_ref().map(|one| &one.ear);
+    if matches!(heard, Some(Ear::View { viewer: by, .. }) if by == viewer) {
+      self.ended(app);
+      self.voice.late = None;
+    }
     let (Some(said), hand) = (part.said.take(), self.hand.clone()) else { return };
     let name = mem::take(&mut part.name);
     drop(part);
@@ -2457,14 +2515,13 @@ impl Window {
     };
     match said {
       Ok(Said::Ready { .. }) => {
-        let ready = format!("{VOICE}is ready: hold the space bar to speak.");
         let said = self.tell(app, |model| {
           let loading = model.client.notice.as_deref().is_some_and(|one| one.starts_with(VOICE));
-          loading.then(|| model.client.notice = Some(ready.clone())).is_some()
+          loading.then(|| model.client.notice = Some(SPEAK.to_owned())).is_some()
         });
         // The notice leaves by itself a few seconds later, unless another took its place.
         if said {
-          self.after(app, READY, Input::Unready(ready));
+          self.after(app, READY, Input::Unready(SPEAK.to_owned()));
         }
       }
       // The progress of the voice takes the place of a notice of its own alone, so it never wipes
@@ -2480,7 +2537,9 @@ impl Window {
         }
       }),
       Ok(Said::Level { level }) => self.level(app, level),
-      Ok(Said::Text { text, ends }) => self.dictated(app, text, ends),
+      Ok(Said::Text { text, ends }) => {
+        self.dictated(app, text, ends);
+      }
       Ok(Said::Fault { error }) => self.dropped(app, Some(error)),
       Err(why) => {
         self.voice.listener = None;
@@ -2491,8 +2550,9 @@ impl Window {
   }
 
   /// What the skill of a view said of the record that its hold node hears, as a line of the program
-  /// says it. A view that hears no record of the bar says nothing.
-  fn view_spoke(&mut self, app: &App, ViewEffect { viewer, effect }: ViewEffect) {
+  /// says it. A view that hears no record of the bar says nothing. Whether the input holds what it
+  /// said: a done text that it leaves out is lost.
+  fn view_spoke(&mut self, app: &App, ViewEffect { viewer, effect }: ViewEffect) -> bool {
     let heard = self
       .voice
       .record
@@ -2500,8 +2560,12 @@ impl Window {
       .is_none_or(|record| matches!(&record.ear, Ear::View { viewer: by, .. } if *by == viewer));
     match effect {
       Effect::Spoken { text, done } if heard => self.dictated(app, text, done),
-      Effect::Level { level } if heard => self.level(app, level),
-      _ => {}
+      Effect::Spoken { text, done } => !done || text.is_empty(),
+      Effect::Level { level } if heard => {
+        self.level(app, level);
+        true
+      }
+      _ => true,
     }
   }
 
@@ -2517,28 +2581,55 @@ impl Window {
     });
   }
 
-  fn dictated(&mut self, app: &App, text: String, ends: bool) {
-    if let Some(until) = self.voice.late.take()
-      && app.now() < until
+  /// A text that an ear said of a record: a draft, above the input or in it while it holds no other
+  /// text, or the final text, at the caret where the record began. A final text with no record,
+  /// as a command of a view asks it again, goes in at the caret. Whether the input holds the text:
+  /// the final text of a record that a key ended before any text of it came is lost.
+  fn dictated(&mut self, app: &App, text: String, ends: bool) -> bool {
+    // An ear says no draft once it heard the release, so a late text is a final one: a draft always
+    // belongs to the record that runs, also when the ear never ended the record before it.
+    if ends
+      && let Some(late) = self.voice.late.take()
+      && app.now() < late.until
     {
-      // The text belongs to the record that the window let go of, until its final text.
-      self.voice.late = (!ends).then_some(until);
-      return;
+      return !late.lost || text.is_empty();
     }
-    let Some(record) = self.voice.record.as_ref() else { return };
-    if !ends && (!record.before.is_empty() || !record.after.is_empty()) {
-      self.tell(app, |model| {
-        if let Some(listening) = &mut model.listening {
-          listening.preview = text;
-        }
-      });
-      return;
+    let Some(record) = self.voice.record.as_mut() else {
+      if ends && !text.is_empty() {
+        let before = self.area.text().chars().take(self.caret()).last();
+        let word = before.is_some_and(|one| !one.is_whitespace());
+        self.area.insert(if word { format!(" {text}") } else { text });
+        // A notice of the part, as that it sends the recording again, ends with its text.
+        self.tell(app, |model| model.client.notice = None);
+      }
+      return true;
+    };
+    let (alone, came) = (record.before.is_empty() && record.after.is_empty(), !text.is_empty());
+    record.drafted |= came;
+    let speaks = !record.stops;
+    if ends || alone {
+      self.spoken(app, &text);
     }
-    self.spoken(app, &text);
     if ends {
       self.voice.record = None;
-      self.tell(app, |model| model.listening = None);
     }
+    self.tell(app, |model| {
+      // What the record waited on came.
+      if came {
+        model.client.notice = None;
+      }
+      if ends {
+        model.listening = None;
+      } else if let Some(listening) = &mut model.listening {
+        if came && speaks {
+          listening.step = Step::Speaks;
+        }
+        if !alone {
+          listening.preview = text;
+        }
+      }
+    });
+    true
   }
 
   /// The record looked at after each pause of the repeats of the bar.
@@ -2565,35 +2656,41 @@ impl Window {
     let (begun, ear) = (record.last, record.ear.clone());
     let waits = ear.waits();
     self.stop(app, ear, Gesture::Release);
+    self.stepped(app, Step::Writes);
+    // It said what the drafts waited on.
+    self.tell(app, |model| model.client.notice = None);
     self.after(app, waits, Input::Lost(begun));
   }
 
   /// The record that stopped at a moment, which its program never ended with a final text.
   fn lost(&mut self, app: &App, begun: Instant) {
-    if self.voice.record.as_ref().is_some_and(|one| one.stops && one.last == begun) {
-      self.ended(app);
-      self.tell(app, |model| {
-        model.client.notice = Some("The speech gave no final text: the text so far stays.".into());
-      });
-    }
+    let stopped = self.voice.record.as_ref().filter(|one| one.stops && one.last == begun);
+    let Some(record) = stopped else { return };
+    let (waits, drafted) = (record.ear.waits().as_secs(), record.drafted);
+    self.ended(app);
+    let so = if drafted { "the text so far stays" } else { "hold the space bar to say it again" };
+    let why = format!("The speech gave no final text in {waits} s: {so}.");
+    self.tell(app, |model| model.client.notice = Some(why));
   }
 
   /// The record ended at once with the text so far, as a key that is no space ends it: the program
-  /// stops, and its final text, which comes to no record, writes nothing.
+  /// stops, and its final text, which comes to no record, writes nothing. With no text so far, the
+  /// window says that the input leaves out what he said.
   fn ended(&mut self, app: &App) {
     let Some(record) = self.voice.record.as_ref() else { return };
-    let waits = record.ear.waits();
-    if !record.stops {
-      let ear = record.ear.clone();
+    let (ear, stops, lost) = (record.ear.clone(), record.stops, !record.drafted);
+    let waits = ear.waits();
+    if !stops {
       self.stop(app, ear, Gesture::Release);
     }
-    self.voice.late = app.now().checked_add(waits);
     if let Some(listening) = self.tell(app, |model| model.listening.take())
       && !listening.preview.is_empty()
     {
       self.spoken(app, &listening.preview);
     }
+    self.voice.late = app.now().checked_add(waits).map(|until| Late { until, lost });
     self.voice.record = None;
+    self.tell(app, |model| model.client.notice = lost.then(|| UNWRITTEN.to_owned()));
   }
 
   /// The record dropped, with the input as it stood before it, and why when a fault ended it. The
@@ -2607,7 +2704,8 @@ impl Window {
     }
     // A view that hears the cancel says no more of its hold, so no text of it comes late.
     if record.stops || matches!(record.ear, Ear::Program) {
-      self.voice.late = app.now().checked_add(record.ear.waits());
+      let until = app.now().checked_add(record.ear.waits());
+      self.voice.late = until.map(|until| Late { until, lost: false });
     }
     let text = format!("{}{}", record.before, record.after);
     let caret = record.before.chars().count();

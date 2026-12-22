@@ -38,6 +38,9 @@ const STOPPED: Duration = Duration::from_secs(3);
 /// he types ends the wait sooner.
 const WRITTEN: Duration = Duration::from_secs(60);
 
+/// How long a record runs with no text before its row says that none came yet.
+pub(crate) const QUIET: Duration = Duration::from_secs(4);
+
 /// How long the repeats of the bar stop before the record ends: he let the bar go.
 pub(crate) const RELEASED: Duration = Duration::from_millis(200);
 
@@ -57,8 +60,21 @@ const CARRIED: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/listen"));
 /// its pastes intact until the final words arrive.
 #[derive(Default)]
 pub(crate) struct Listening {
+  pub(crate) step: Step,
   pub(crate) levels: Vec<u8>,
   pub(crate) preview: String,
+}
+
+/// How far a record came, which its row says, so he never waits on a row that says nothing.
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Step {
+  /// He speaks.
+  #[default]
+  Speaks,
+  /// He speaks, and no text came for [`QUIET`].
+  Quiet,
+  /// He let the bar go, and the ear writes the final text.
+  Writes,
 }
 
 /// The spaces that he typed one after the other, the program of the speech while it runs, and the
@@ -72,10 +88,8 @@ pub(crate) struct Voice {
   /// Escape ends the recording before the operator lets go of the bar. Its repeats still
   /// belong to that hold, even when another key comes between them.
   pub(crate) cancelled: bool,
-  /// Until when the ear of a record that the window let go of before its final text may still say
-  /// the text of that record, up to its final text, after the next record starts: that text writes
-  /// nothing. An ear that gives no final text holds it for [`Ear::waits`] at most.
-  pub(crate) late: Option<Instant>,
+  /// The record that the window let go of before its final text, while that text may still come.
+  pub(crate) late: Option<Late>,
   pub(crate) listener: Option<Listener>,
   pub(crate) record: Option<Record>,
 }
@@ -87,12 +101,23 @@ pub(crate) struct Listener {
   says: UnboundedSender<&'static str>,
 }
 
-/// A record of his voice: the text of the input around the caret where the voice writes, the last
-/// repeat of the bar, whether the window told its ear to stop, and that ear.
+/// A record that the window let go of before its final text: that text writes nothing, also after
+/// the next record starts. An ear that gives no final text holds it for [`Ear::waits`] at most.
+pub(crate) struct Late {
+  pub(crate) until: Instant,
+  /// Whether the input holds no text of the record, which he did not drop.
+  pub(crate) lost: bool,
+}
+
+/// A record of his voice: the text of the input around the caret where the voice writes, when it
+/// began, the last repeat of the bar, whether a text of it came, whether the window told its ear to
+/// stop, and that ear.
 pub(crate) struct Record {
   pub(crate) before: String,
   pub(crate) after: String,
+  pub(crate) began: Instant,
   pub(crate) last: Instant,
+  pub(crate) drafted: bool,
   pub(crate) stops: bool,
   pub(crate) ear: Ear,
 }

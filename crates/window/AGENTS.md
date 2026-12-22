@@ -160,6 +160,9 @@ and the skill expert names the design skills.
 - Dictation is a kit. It matches or improves on `pi-live-dictation`, with the same speech models and the same connection
   to OpenRouter. Hold Space to dictate: animate the recording, show a live draft and refine the text on release.
   Write the draft and the final text in the target language of the config, English by default, or as spoken.
+- Each wait shows what it waits on, and each failure says at once what the operator can do: a row that stands still and
+  says nothing is a defect. While he holds the bar with no draft, the row of the record says that no text came yet and
+  what it waits for. After the release it says that the text comes, and a lost text says how to have it again.
 - Shift+Enter adds a new line. Up recalls history with no cancel. After an explicit cancel, an edit and a send replace
   the cancelled message in the feed. Typing in the prompt goes on while `/` or `@` suggests completions.
 - `:` opens the emoji picker. Highlight file references and pasted images inline as small colored interactive marks.

@@ -2,7 +2,7 @@
 //! key of the operator does to it. Where it sends and what it sends stand in the input of
 //! `furb-client`.
 
-use std::{borrow::Cow, mem, ops::Range, path::Path};
+use std::{borrow::Cow, iter, mem, ops::Range, path::Path};
 
 use crate::cells::Cells;
 use furb::view::{
@@ -24,6 +24,7 @@ use crate::{
   review::shown_at,
   thread::{Click, Hot, Row, columns, width},
   tokens::{APART, Loader, Role, WORKS},
+  voice::{Listening, Step},
 };
 
 /// The fewest rows of text that the input grows to before its text scrolls: it grows to a third of
@@ -692,19 +693,31 @@ impl Model {
   }
 
   /// While his voice records: the word that says so, then the last levels of the microphone as
-  /// bars that rise and fall with his voice, then the keys that end the record.
+  /// bars that rise and fall with his voice, then what the record waits on, as its ear says it or
+  /// else once no text came for a while, or how to end it, and the key that drops it. Once he let
+  /// the bar go, the row says that the final text comes, after the mark of a model that writes.
   fn listening_hints(&self) -> Option<Line> {
-    let levels = &self.listening.as_ref()?.levels;
+    let Listening { step, levels, .. } = self.listening.as_ref()?;
     let (accent, muted) = (Style::new().fg(self.tokens.accent), self.tokens.style(Role::Muted));
-    let bars: String = (0..LEVELS)
+    let (prose, waits) = (self.tokens.style(Role::Prose), self.client.notice.clone());
+    let drops = run(format!(" · {} drop", self.key(Does::Close)), muted);
+    if *step == Step::Writes {
+      let waits = waits.map(|one| run(format!(" · {one}"), prose));
+      let writes = run("    Writes your text", accent);
+      return Some(iter::once(writes).chain(waits).chain([drops]).collect());
+    }
+    let waits = waits.or_else(|| (*step == Step::Quiet).then(|| "no text yet".to_owned()));
+    // A narrow row keeps the words, which say more than the levels.
+    let shown = if waits.is_some() { LEVELS / 3 } else { LEVELS };
+    let says = waits.map_or_else(|| run("let go to write", muted), |one| run(one, prose));
+    let bars: String = (0..shown)
       .map(|at| {
-        let level = (at + levels.len()).checked_sub(LEVELS).and_then(|at| levels.get(at));
+        let level = (at + levels.len()).checked_sub(shown).and_then(|at| levels.get(at));
         let step = usize::from(level.copied().unwrap_or_default()) * (BARS.len() - 1) / 100;
         BARS.get(step).or(BARS.last()).copied().unwrap_or(' ')
       })
       .collect();
-    let keys = format!("  let go to write · {} drop", self.key(Does::Close));
-    Some(vec![run("  ● Listening ", accent), run(bars, accent), run(keys, muted)])
+    Some(vec![run("  ● Listening ", accent), run(bars + "  ", accent), says, drops])
   }
 
   /// The bar of the input: the color of his turn while it holds the form of a question, else the
@@ -1076,10 +1089,12 @@ impl Model {
     let shown = self.client.thread.as_ref().and_then(|one| self.why(one));
     let notice = self.client.notice.clone().map(|one| (one, t.muted));
     let (does, name) = self.hint_key();
-    let key = vec![run(format!("{} {name}", self.key(does)), muted)];
+    // Any key ends a record, so its row names only the keys of the record.
+    let key = self.listening.is_none().then(|| run(format!("{} {name}", self.key(does)), muted));
+    let key: Line = key.into_iter().collect();
     // A second press says what it does in the room that the key at the right leaves.
     let armed = self.armed_says(wide.saturating_sub(2 + width(&key) + 2));
-    // While his voice records, the record takes the row, over any notice.
+    // While his voice records, the row of the record shows the notice, as what the record waits on.
     let notice = notice.filter(|_| self.listening.is_none());
     let says = armed.map(|one| (one, t.attention)).or(notice);
     let fault = self.fault.as_ref().filter(|one| Some(one.as_str()) != shown);
@@ -1095,7 +1110,10 @@ impl Model {
       (None, Some((says, color))) => {
         (vec![run(format!("  {says}"), Style::new().fg(color))], vec![])
       }
-      (None, None) if keyed.is_some() => (keyed.unwrap_or_default(), vec![]),
+      (None, None) if keyed.is_some() => {
+        let writes = self.writes().then_some((2, Loader::Model));
+        (keyed.unwrap_or_default(), writes.into_iter().collect())
+      }
       (None, None) if let Some((hints, loader)) = word => (hints, loader.into_iter().collect()),
       (None, None) if let Some(stands) = stands => {
         hot.extend(stands.hot);

@@ -627,3 +627,122 @@ fn a_sign_in_that_connects_starts_each_window_part_again_so_that_it_reads_the_ne
   escape(&app);
   shows(&app, "Dictate 2");
 }
+
+/// A window part whose text of a hold comes a second after the release, whatever he does since. It
+/// says how to have a text again that the window refused, and says that text at its command.
+const PART_LATE: &str = r#"#!/bin/sh
+n=0
+say() { n=$((n+1)); echo "{\"id\":$n,\"verb\":\"view.effect\",\"viewer\":\"$viewer\",\"effect\":$1}"; }
+while read -r line; do
+  case $line in
+    *'"frame":"view.mount"'*)
+      viewer=$(printf '%s' "$line" | sed 's/.*"viewer":"\([^"]*\)".*/\1/')
+      n=$((n+1))
+      bar='{"id":"bar","node":"hold","label":"Dictate","inert":false}'
+      voice='{"id":"voice","node":"command","name":"voice","says":"sends the last recording again","inert":false}'
+      echo "{\"id\":$n,\"verb\":\"view.tree\",\"viewer\":\"$viewer\",\"slot\":{\"slot\":\"footer\"},\"version\":1,\"tree\":{\"id\":\"part\",\"node\":\"box\",\"axis\":\"row\",\"gap\":1,\"border\":false,\"children\":[$bar,$voice]}}" ;;
+    *'"kind":"release"'*) sleep 1; say '{"effect":"spoken","text":"open the kit.","done":true}' ;;
+    *'"frame":"refused"'*) say '{"effect":"notice","text":"/voice retry sends it again"}' ;;
+    *'"node":"voice"'*) say '{"effect":"spoken","text":"open the kit.","done":true}' ;;
+  esac
+done
+"#;
+
+#[test]
+fn a_record_says_what_it_waits_on_and_that_the_final_text_comes_after_the_release() {
+  let app = app();
+  let (_daemon, mut skill, viewer) = held_by_a_view(&app);
+  let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
+  let notice = |text: &str| {
+    let effect = Effect::Notice { text: text.to_owned() };
+    Verb::ViewEffect(ViewEffect { viewer: viewer.clone(), effect })
+  };
+  app.paste("please");
+  hold_told(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  let frame = shows(&app, "● Listening ");
+  assert!(frame.contains("let go to write") && !frame.contains("no text yet"), "{frame}");
+  // The bar is held, and its ear says nothing.
+  for _ in 0..3 {
+    app.advance(Duration::from_millis(1500));
+    space(&app, KeyEventKind::Repeat);
+  }
+  shows(&app, "no text yet");
+  // The ear says what it waits on, in the row of the record.
+  assert_eq!(skill.ask(notice("no text yet, waiting for the model")), Answer::Done);
+  let frame = shows(&app, "no text yet, waiting for the model");
+  assert!(frame.contains("● Listening "), "{frame}");
+  // A draft ends that wait.
+  assert_eq!(skill.ask(says_text(&viewer, "open the", false)), Answer::Done);
+  let frame = shows(&app, "open the");
+  assert!(frame.contains("let go to write") && !frame.contains("no text yet"), "{frame}");
+  space(&app, KeyEventKind::Release);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+  let frame = shows(&app, "Writes your text");
+  assert!(!frame.contains("● Listening"), "{frame}");
+  assert_eq!(skill.ask(notice("waiting for the exact model")), Answer::Done);
+  let frame = shows(&app, "waiting for the exact model");
+  assert!(frame.contains("Writes your text"), "{frame}");
+  assert_eq!(skill.ask(says_text(&viewer, "open the kit.", true)), Answer::Done);
+  typed(&app, "please open the kit.");
+  let frame = app.text();
+  assert!(!frame.contains("Writes your text") && !frame.contains("waiting for"), "{frame}");
+}
+
+#[test]
+fn a_hold_shows_its_drafts_although_the_view_never_ended_the_hold_before_it() {
+  let app = app();
+  let (_daemon, mut skill, viewer) = held_by_a_view(&app);
+  let event = |frame: &Frame| matches!(frame, Frame::ViewEvent(_));
+  app.paste("please");
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  app.advance(Duration::from_millis(400));
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Release));
+  // The view gives no final text, and he holds the bar again.
+  hold(&app);
+  assert_eq!(skill.heard(&app, event), gestured(&viewer, Gesture::Hold));
+  assert_eq!(skill.ask(says_text(&viewer, "open the", false)), Answer::Done);
+  shows(&app, "open the");
+}
+
+#[test]
+fn a_text_that_a_key_left_out_says_so_and_a_command_of_its_part_writes_it_again() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  parted(&app, &mut daemon, PART_LATE);
+  shows(&app, "Dictate");
+  hold(&app);
+  shows(&app, "● Listening ");
+  app.advance(Duration::from_millis(400));
+  shows(&app, "Writes your text");
+  // He writes before the text comes: the window says at once that the input leaves it out.
+  app.type_text("x");
+  shows(&app, "Your voice left no text: you wrote first.");
+  // The part hears that its text is lost, and says how to have it again.
+  shows(&app, "/voice retry sends it again");
+  typed(&app, "x");
+  app.press("backspace");
+  app.type_text("/voi");
+  shows(&app, "Sends the last recording again");
+  app.press("enter");
+  typed(&app, "/voice");
+  app.type_text("retry");
+  app.press("enter");
+  typed(&app, "open the kit.");
+}
+
+#[test]
+fn a_window_part_that_ends_during_a_hold_ends_its_record_and_says_why() {
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let dies = PART.replace(
+    r#"*'"kind":"hold"'*) say '{"effect":"spoken","text":"open the","done":false}'"#,
+    r#"*'"kind":"hold"'*) echo "no microphone" >&2; exit 3"#,
+  );
+  parted(&app, &mut daemon, &dies);
+  shows(&app, "Dictate");
+  hold(&app);
+  let frame = shows(&app, "The window part of the kit dictation");
+  assert!(!frame.contains("● Listening") && !frame.contains("Writes your text"), "{frame}");
+}
