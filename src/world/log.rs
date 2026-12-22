@@ -296,22 +296,42 @@ fn lines(path: &Path) -> Option<(usize, BufReader<File>)> {
   Some((entries, file))
 }
 
-/// The lines of the log at a path that come before a place of the record, with its head, and each
-/// name that they show: nothing when the log does not agree with the entries that the record holds
-/// before that place, of which it is given the count and the questions, as [`agreed`] reads it. A
-/// log of a life that went on after that place holds a line of keep for the entry there, where
-/// they end.
+/// The name that a line is about, read from its head alone, unless the head holds an escape.
+fn about(text: &str) -> Option<Cow<'_, str>> {
+  let (kind, rest) = text.strip_prefix("[\"")?.split_once('"')?;
+  let name = rest.strip_prefix(",\"").and_then(|one| one.split_once('"')).map(|one| one.0);
+  if kind.contains('\\') || name.is_some_and(|one| one.contains('\\')) {
+    let value = serde_json::from_str::<Value>(text).ok()?;
+    return value.get(1)?.as_str().map(|one| Cow::Owned(one.to_owned()));
+  }
+  name.map(Cow::Borrowed)
+}
+
+/// Copies the lines of the log at a path that come before a place of the record, with its head, to
+/// a file, and gives how many bytes they take and each name that they show: nothing when the log
+/// does not agree with the entries that the record holds before that place, of which it is given
+/// the count and the questions, as [`agreed`] reads it, and the file then holds lines that do not
+/// count. A log of a life that went on after that place holds a line of keep for the entry there,
+/// where they end. A log can be larger than memory, so no more than one line stands in memory.
 fn earlier(
   log: &Path,
   before: usize,
   mut asked: HashSet<String>,
-) -> Option<(String, HashSet<String>)> {
+  to: &File,
+) -> Option<(u64, HashSet<String>)> {
   let (mut entries, mut lines) = lines(log)?;
-  let (mut kept, mut seen) = (format!("{}\n", header(entries)), HashSet::new());
+  let mut out = BufWriter::with_capacity(BUFFER, to);
+  let first = format!("{}\n", header(entries));
+  out.write_all(first.as_bytes()).ok()?;
+  let (mut bytes, mut seen) = (first.len() as u64, HashSet::new());
   let mut line = String::new();
-  while lines.read_line(&mut line).ok()? > 0 {
+  loop {
+    line.clear();
+    if lines.read_line(&mut line).ok()? == 0 {
+      break;
+    }
     let whole = line.strip_suffix('\n')?;
-    let value = serde_json::from_str::<Value>(whole).ok()?;
+    serde_json::from_str::<de::IgnoredAny>(whole).ok()?;
     match Line::of(whole) {
       Line::Keep(at) => {
         let at = at?;
@@ -328,13 +348,14 @@ fn earlier(
       }
       Line::Head | Line::Other => {}
     }
-    if let Some(about) = value.get(1).and_then(Value::as_str).filter(|one| !one.is_empty()) {
-      seen.insert(about.to_owned());
+    if let Some(name) = about(whole).filter(|one| !one.is_empty() && !seen.contains(one.as_ref())) {
+      seen.insert(name.into_owned());
     }
-    kept.push_str(&line);
-    line.clear();
+    out.write_all(line.as_bytes()).ok()?;
+    bytes += line.len() as u64;
   }
-  (entries == before && asked.is_empty()).then_some((kept, seen))
+  out.flush().ok()?;
+  (entries == before && asked.is_empty()).then_some((bytes, seen))
 }
 
 /// Whether the speaker of a question is an ear of the outside, and not an act, the operator or the
@@ -379,8 +400,15 @@ impl Log {
     let path = beside(record, ".log");
     let fresh = beside(record, ".log.new");
     let tip = before.as_ref().map_or(0, |one| one.0);
-    let earlier =
-      before.and_then(|(at, asked)| earlier(&path, at, asked).map(|(text, seen)| (at, text, seen)));
+    // A log that cannot be opened is not written: the record holds each fact, and a later life
+    // writes the log again from it, so the life goes on with no log and loses nothing.
+    let mut file = OpenOptions::new().create(true).write(true).truncate(true).open(&fresh).ok();
+    let earlier = before.and_then(|(at, asked)| {
+      earlier(&path, at, asked, file.as_ref()?).map(|(bytes, seen)| (at, bytes, seen))
+    });
+    if earlier.is_none() {
+      file = file.filter(|mut one| one.set_len(0).is_ok() && one.rewind().is_ok());
+    }
     // A log that goes on from an earlier one shows each act of the entries before the last
     // segment, and a new log each act of the record, which is read again before that segment.
     let mut owed = Owed::default();
@@ -391,9 +419,6 @@ impl Log {
     for one in held {
       owed.take(one);
     }
-    // A log that cannot be opened is not written: the record holds each fact, and a later life
-    // writes the log again from it, so the life goes on with no log and loses nothing.
-    let file = OpenOptions::new().create(true).write(true).truncate(true).open(&fresh).ok();
     let entries = tip + held.len();
     let mut log = Self {
       path,
@@ -403,13 +428,11 @@ impl Log {
       owed: owed.owed,
     };
     match earlier {
-      Some((at, mut text, seen)) => {
-        log.tip.seen = seen;
+      Some((at, bytes, seen)) => {
+        (log.tip.seen, log.tip.bytes) = (seen, bytes);
         for n in at + 1..=entries {
-          text.push_str(&keep(n));
-          text.push('\n');
+          log.line(&keep(n));
         }
-        log.put(&text);
         log.sink.flush();
       }
       None => log.line(&header(entries)),

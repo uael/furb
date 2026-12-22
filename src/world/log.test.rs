@@ -2,11 +2,11 @@
 //! and the read of a line by its head alone, which is a cost that no door shows. The suite proves
 //! what a reader takes of a log, and a log after a crossing, through the doors of a host.
 
-use std::fs;
+use std::{collections::HashSet, fs};
 
 use serde_json::json;
 
-use super::{Line, Log};
+use super::{BUFFER, Line, Log};
 use crate::testing::Yard;
 use std::process;
 
@@ -56,4 +56,24 @@ fn a_line_is_read_from_its_head_alone() {
     matches!(Line::of("[\"b\\u0061sh\",\"bash3\",\"rung1\"]"), Line::Question(name) if name == "bash3")
   );
   assert!(matches!(Line::of("[1,2]"), Line::Other));
+}
+
+#[test]
+fn a_log_that_goes_on_from_the_one_before_it_holds_none_of_its_lines_in_memory() {
+  let record = place("streamed");
+  let (path, fresh) =
+    (format!("{}.log", record.display()), format!("{}.log.new", record.display()));
+  let filler = "x".repeat(4 * BUFFER);
+  let before = format!(
+    "{{\"entries\":1,\"version\":2}}\n[\"tell\",\"bash1\",\"operator\",[\"{filler}\"]]\n[\"keep\",\"\",2]\n"
+  );
+  fs::write(&path, format!("{before}[\"keep\",\"\",3]\n")).unwrap();
+  let log = Log::open(&record, &[], Some((2, HashSet::new())));
+  assert!(fs::read_to_string(&fresh).unwrap() == before, "the lines before the place alone");
+  assert_eq!((log.tip.bytes, log.tip.seen.contains("bash1")), (before.len() as u64, true));
+  assert!(log.sink.waiting.capacity() < BUFFER, "{}", log.sink.waiting.capacity());
+  // The lines of a log that does not agree with the record go.
+  let mut other = Log::open(&record, &[], Some((5, HashSet::new())));
+  other.sink.flush();
+  assert_eq!(fs::read_to_string(&fresh).unwrap(), "{\"entries\":5,\"version\":2}\n");
 }
