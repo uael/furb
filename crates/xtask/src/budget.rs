@@ -102,12 +102,39 @@ pub(crate) fn within(
   Ok(ExitCode::from(verdict.code))
 }
 
+/// The least GB that a build finds free on its disk, `room_gb` of the table of this machine, and
+/// none where no table names one, as for a runner, whose disk is small and new for each job.
+pub(crate) fn room(root: &Path) -> Result<Option<u64>, Fault> {
+  let home = home(root);
+  // The clone of another project, as the one of a test, holds no file of limits.
+  if !home.is_file() {
+    return Ok(None);
+  }
+  let least = table(&home, named())?.and_then(|one| one.get("room_gb")?.as_integer());
+  Ok(least.and_then(|one| u64::try_from(one).ok()))
+}
+
+/// The file of the limits, which `FURB_BUDGETS` moves.
+fn home(root: &Path) -> PathBuf {
+  env::var_os("FURB_BUDGETS").map_or_else(|| root.join("crates/xtask/budgets.toml"), PathBuf::from)
+}
+
+/// The name of the table of this machine: CI picks the one of a runner.
+fn named() -> &'static str {
+  if env::var_os("CI").is_some() { "ci" } else { "local" }
+}
+
+/// A table of the file of the limits, none when the file holds none of that name.
+fn table(home: &Path, name: &str) -> Result<Option<toml::Value>, Fault> {
+  let text =
+    fs::read_to_string(home).map_err(|source| Fault::Read { path: home.to_owned(), source })?;
+  Ok(toml::from_str::<toml::Table>(&text).ok().and_then(|all| all.get(name).cloned()))
+}
+
 impl Machine {
   /// This machine, as its environment says: CI picks the table of a runner, `FURB_BUDGETS` moves
   /// the limits, `FURB_BUDGET_LOAD` gives the load and `FURB_WATCH_LOG` moves the log.
   fn this(root: &Path) -> Result<Self, Fault> {
-    let home = env::var_os("FURB_BUDGETS")
-      .map_or_else(|| root.join("crates/xtask/budgets.toml"), PathBuf::from);
     let log = env::var_os("FURB_WATCH_LOG")
       .map_or_else(|| env::temp_dir().join("furb-memwatch.log"), PathBuf::from);
     let load =
@@ -116,8 +143,7 @@ impl Machine {
       .map_or(1.0, |one| f64::from(u32::try_from(one.get()).unwrap_or(1)));
     let folder =
       env::current_dir().map_err(|source| Fault::Read { path: PathBuf::from("."), source })?;
-    let table = if env::var_os("CI").is_some() { "ci" } else { "local" };
-    Ok(Self { home, table, load, cores, log, folder })
+    Ok(Self { home: home(root), table: named(), load, cores, log, folder })
   }
 
   /// The run of the command of a part, judged by its limits: by its wall time, or by its CPU time
@@ -167,10 +193,7 @@ impl Machine {
 
   /// The limits of a part in its table, none when the table holds none.
   fn limits(&self, part: &str) -> Result<Limits, Fault> {
-    let text = fs::read_to_string(&self.home)
-      .map_err(|source| Fault::Read { path: self.home.clone(), source })?;
-    let table =
-      toml::from_str::<toml::Table>(&text).ok().and_then(|all| all.get(self.table).cloned());
+    let table = table(&self.home, self.table)?;
     let limit = |key: &str| {
       let seconds = table.as_ref().and_then(|one| one.get(key)).and_then(toml::Value::as_integer);
       seconds.and_then(|one| u32::try_from(one).ok()).map_or(0.0, f64::from)

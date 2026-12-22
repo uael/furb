@@ -21,6 +21,7 @@ mod pack;
 mod paths;
 mod promise;
 mod prove;
+mod room;
 mod scope;
 mod targets;
 mod tree;
@@ -69,7 +70,8 @@ enum Task {
   /// bindings of TypeScript and the lint of Linux and Windows. Each builds in a target folder of
   /// its own, `<target>/check/<lane>`, and writes its log there. The task prints one line for each
   /// lane and the lines of each failure, and fails past the wall of `check` in
-  /// crates/xtask/budgets.toml, as the task budget judges it.
+  /// crates/xtask/budgets.toml, as the task budget judges it. It starts nothing on a disk with less
+  /// room than `room_gb` there.
   Check(check::Check),
   /// Run one suite, or each suite at once when none is named, each into a log of its own.
   ///
@@ -445,6 +447,12 @@ enum Fault {
     "the head conflicts with {0}, so the rebase is aborted: rebase the tree there by hand, then land again"
   )]
   Conflict(String),
+  #[error(
+    "the disk of {} has {free} GB free, and a build needs {need}: close a tree that no work \
+     needs with cargo xtask tree close, or remove its target. These trees hold a build: {built}",
+    path.display()
+  )]
+  Full { path: PathBuf, free: u64, need: u64, built: String },
   #[error("{0} moved 5 times while the head landed: land again")]
   Moved(String),
   #[error(

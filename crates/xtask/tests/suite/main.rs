@@ -17,6 +17,7 @@ mod opens;
 mod pack;
 mod paths;
 mod promise;
+mod room;
 mod scope;
 mod tree;
 mod unused;

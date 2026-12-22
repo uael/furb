@@ -46,11 +46,51 @@ pub(crate) struct Asked {
   pub(crate) wait: Duration,
 }
 
+/// The folder of a render, which holds a copy of the record and of its image, gigabytes for a long
+/// life. It goes with the render, also when the render fails, and one that a killed render left
+/// goes with the next render, which finds its lock free.
+struct Yard {
+  at: PathBuf,
+  /// The lock of the folder, which the system frees when the process dies, however it dies.
+  _lock: fs::File,
+}
+
+impl Yard {
+  fn new() -> Result<Self, Error> {
+    let temp = env::temp_dir();
+    let locked = |path: PathBuf| {
+      let made = fs::File::create(&path).and_then(|file| file.lock().map(|()| file));
+      made.map_err(|source| Error::Write { path, source })
+    };
+    // One render at a time makes its folder or removes others, so none takes a folder whose lock
+    // its render did not take yet.
+    let _alone = locked(temp.join("furb-render.lock"))?;
+    for one in fs::read_dir(&temp).into_iter().flatten().flatten() {
+      let left = one.file_name().to_string_lossy().starts_with("furb-render-")
+        && fs::File::open(one.path().join("lock")).is_ok_and(|lock| lock.try_lock().is_ok());
+      if left {
+        fs::remove_dir_all(one.path()).ok();
+      }
+    }
+    let at = temp.join(format!("furb-render-{}", process::id()));
+    fs::create_dir_all(&at).map_err(|source| Error::Write { path: at.clone(), source })?;
+    let lock = locked(at.join("lock"))?;
+    Ok(Self { at, _lock: lock })
+  }
+}
+
+impl Drop for Yard {
+  fn drop(&mut self) {
+    fs::remove_dir_all(&self.at).ok();
+  }
+}
+
 /// The frame of the window at the moment, written in `out` as `frame.txt`, `frame.json` and
 /// `frame.png`, and the path of its text.
 pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
   let (record, stood, moment, size) = placed(asked)?;
-  let yard = env::temp_dir().join(format!("furb-render-{}", process::id()));
+  let held = Yard::new()?;
+  let yard = &held.at;
   let copy = copied(&record, &yard.join("project/.furb/sessions"), moment)?;
   CLOCK.get_or_init(|| millis_at(&record, moment.unwrap_or(u64::MAX)).unwrap_or_else(now));
   // The copy ends at the moment, so the thread shows its tip, which is the moment.
@@ -61,7 +101,7 @@ pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
   fs::create_dir_all(&window).map_err(|source| Error::Write { path: window, source })?;
   put(&Stood::file(&kept, process::id()), &serde_json::to_vec(&stood)?)?;
   let app = TestApp::new(to_u16(size.cols), to_u16(size.rows));
-  let machine = served(&app, &yard, &copy, asked.wait)?;
+  let machine = served(&app, yard, &copy, asked.wait)?;
   let options = Options::here().map_err(|no| Error::Render(no.to_string()))?;
   let options = Options {
     folder: yard.join("project"),
@@ -77,7 +117,6 @@ pub(crate) fn render(asked: &Asked) -> Result<PathBuf, Error> {
   };
   open(&app, vec![machine], options);
   let frame = settled(&app, asked.wait);
-  fs::remove_dir_all(&yard).ok();
   written(&frame, &asked.out)
 }
 

@@ -21,7 +21,7 @@ use clap::ValueEnum;
 use fancy_regex::Regex;
 use sha2::{Digest as _, Sha256};
 
-use crate::{Fault, budget, git};
+use crate::{Fault, budget, git, room};
 
 /// The options of the task, which `cargo xtask check --help` gives.
 #[derive(clap::Args)]
@@ -115,6 +115,7 @@ impl Check {
       }
       return Ok(ExitCode::SUCCESS);
     }
+    room::kept(root, &target)?;
     budget::within(root, "check", || ran(root, &target, &lanes))
   }
 }

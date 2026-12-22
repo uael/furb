@@ -76,7 +76,8 @@ faster when a change can.
   at one test for each core took 38 s, at the same CPU time.
 - Each lane builds in `<target>/check/<lane>`, so no lane waits on the lock of cargo of another, and none writes the
   programs of `target/debug` that a window and a daemon follow. Its log stands there as `<lane>.log`. The task prints
-  one line for each lane, and the lines of each failure.
+  one line for each lane, and the lines of each failure. It starts nothing on a disk with less room than `room_gb` of
+  `crates/xtask/budgets.toml`, and then names each tree of the clone that holds a build; `tree new` refuses there too.
 - The files are those that differ from the commit where HEAD left its upstream, else `origin/main`, with each new file.
   `--base <ref>` takes another start, `--files <files>` names the files, and `--all` takes every file and every lane.
   `--lane <lane>` runs only that lane, `--tests <pattern>` only the tests whose names match, as a regex of nextest, an

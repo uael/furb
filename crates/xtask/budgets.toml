@@ -31,6 +31,9 @@ pytest_cpu = 240
 cargo = 60
 cargo_cpu = 360
 probe_ms = 560
+# The least GB free on the disk before `cargo xtask check` or `cargo xtask tree new` starts: the lanes of a check that
+# builds from nothing take 18 GB, 12-22, and a second build can run beside it.
+room_gb = 40
 
 [ci]
 pytest = 180

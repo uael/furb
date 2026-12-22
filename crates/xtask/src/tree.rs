@@ -13,7 +13,7 @@ use clap::Subcommand;
 #[cfg(target_vendor = "apple")]
 use rustix::fs::{CloneFlags, fclonefileat};
 
-use crate::{Fault, git};
+use crate::{Fault, git, room};
 
 /// The build folders that a new tree takes from the nearest tree: the target of cargo, the
 /// packages of bun, the build of the TypeScript package and the configs of its tests.
@@ -35,7 +35,9 @@ pub(crate) enum Verb {
   /// A branch that stands in this clone or on origin is checked out, and a local branch that lags
   /// behind origin moves up to it; a new branch starts from the base. The tree then makes its own
   /// .venv with uv sync, and builds the TypeScript package on the warm target. A file system with
-  /// no copy on write gives a plain tree, which builds from nothing.
+  /// no copy on write gives a plain tree, which builds from nothing. A copy takes no room until a
+  /// build changes it, so the task refuses on a disk with less room than a build needs, `room_gb`
+  /// of crates/xtask/budgets.toml.
   New {
     /// The folder of the new tree.
     path: PathBuf,
@@ -94,6 +96,7 @@ pub(crate) fn run(root: &Path, verb: Verb) -> Result<ExitCode, Fault> {
 fn new(root: &Path, path: &Path, branch: &str, base: Option<&str>) -> Result<(), Fault> {
   let path =
     path::absolute(path).map_err(|source| Fault::Read { path: path.to_owned(), source })?;
+  room::kept(root, &path)?;
   let main = checkout(root)?;
   fetched(&main)?;
   // The hooks print only what fails. The setting is shared by each tree of the clone, and one

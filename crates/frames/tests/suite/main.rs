@@ -10,6 +10,7 @@ mod compare;
 mod image;
 mod motion;
 mod probe;
+mod render;
 mod replay;
 
 use std::{
