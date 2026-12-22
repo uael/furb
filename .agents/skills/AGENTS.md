@@ -43,19 +43,16 @@ life runs a kit.
   the chain read or wrote, the time since the last life when it is more than one hour, and the head of git.
 - After a crossing, a chain that jumped holds no transcript: a kit that reads the transcript of the source of a chain
   reads it in the life that made the jump.
-- A new word of a kit binds its definitions again on each chain, but a name that the new word drops stays bound, as
-  `importlib.reload` keeps it, and a jump plays it again. Do not remove a name from the module of the kits while a
-  definition uses it: bind it again.
+- A new word of a kit binds its definitions again on each chain, but a name that the new word drops stays bound, and a
+  jump plays it again: while a definition uses a name of the module of the kits, bind it again and never remove it.
 - A life plays the word of each kit as it loaded it at its open or at its last `await reload()`, whatever the build
   serves after. After a change of a kit lands, reload the life that needs it, then check `read("skills://<name>")`
   there.
-- `skill(name)` enables the word of a kit only the first time on a life, so a later call binds no definition again. To
-  play the whole word of a kit again on a chain, run `await rung(read("skills://<name>", HIDDEN))`, whose text runs in
-  the module of the kits.
-- Before a word of a kit calls a name that another kit defines, such as `briefed` of `compaction`, check that the life
-  binds it with `callable(module().get(name))`. A life runs the words of the build that it opened on, so a name that the
-  tree adds is missing until the life moves to a newer build, and a reload of the calling kit alone breaks it: load the
-  other kit from the tree first with `skill(name)`.
+- `skill(name)` enables the word of a kit only the first time on a life. To play the whole word of a kit again on a
+  chain, run `await rung(read("skills://<name>", HIDDEN))`, whose text runs in the module of the kits.
+- A life runs the words of the build that it opened on, so a name that the tree adds is missing until the life moves to
+  a newer build, and a reload of the calling kit alone breaks it. Before a word of a kit calls a name that another kit
+  defines, check `callable(module().get(name))`, and load the other kit from the tree first with `skill(name)`.
 
 ## Test a kit
 
@@ -63,12 +60,10 @@ life runs a kit.
   peer that a test attaches by hand, which can reach a path that no kit reaches.
 - The suite of a kit with a window part builds the client of that part as a folder that holds `furb/skill.py` and
   `furb/protocol.py` alone, since `import furb` from `src` of a checkout loads the native engine.
-- `uv run --script` can give two copies of one program at different paths two cached environments. For an official kit,
-  check the path of the program under the config folder of the test and `UV_CACHE_DIR` before you think that a run uses
-  an environment again. Fill the cache with the Python of the entry point of the test, and compare `version_info` in
-  each `pyvenv.cfg`: wheels for one interpreter can leave another with no offline resolve.
-- When a Python kit imports its own word in place of a package, read the paths in the traceback, and run the same case
-  with `PYTHONSAFEPATH=1` to find whether the folder of the script hides the package.
+- `uv run --script` can give two copies of one program at different paths two cached environments: check the path of the
+  program under the config folder of the test and `UV_CACHE_DIR` before you think that a run uses an environment again.
+  Fill the cache with the Python of the entry point of the test: wheels for one interpreter can leave another with no
+  offline resolve.
 
 ## The official kits
 
@@ -80,13 +75,12 @@ life runs a kit.
 - Specify the subscriptions to acts, their order and the synchronization of replies. A World part can advertise the acts
   that it answers, and the order of the advertisements decides which part takes an act, so a kit of permissions can
   refuse a command or a read before another ear does it.
-- When it plays, the kit `compaction` adds the command `/compact`.
 - Keep the configuration of each kit apart. When the limits of spend get a control, the kit `grant` gives it, on until a
   user turns it off, with a small part of the window of its own.
 - The skill `furb` teaches the command line and introduces kits, `furb-kit` teaches how to make and use a kit, and each
   other skill `furb-<part>` teaches its part. Each user starts with a request such as a task list or a review interface,
   so this teaching is necessary.
-- The repository holds a copy of the skill `gh-stack`. Find other skills that serve the bar on skills.sh.
+- Find other skills that serve the bar on skills.sh.
 
 ## Extend a session
 
@@ -111,3 +105,18 @@ life runs a kit.
     ChatGPT.
 - The kit interface and its schema have a version. Older kits work through mappings of compatibility when necessary. A
   breaking change comes only for a serious defect, and only in the parts that it touches.
+
+## Providers and accounts
+
+A provider is added or removed through the window or the JSON of the config, and a life reloads it live: the standing
+takes only the change. The Claude command line is a default provider, and one action of the window adds a subscription
+of OpenAI. A valid model that is missing or that cannot be used is a defect, and each model sees images. The thinking
+budget is a key of the config, 32k by default, which reaches Claude Code too as `MAX_THINKING_TOKENS`. Never turn
+thinking off, for Qwen too, and keep the thinking that a provider marks apart from the text.
+
+Tell a subscription from access to an API, mirror the windows and the defaults that a provider configures, and describe
+each model of the roster, with a mark on each cheap one. The config gives the command of Claude with its wrapper and its
+arguments. A life survives a replacement of that program during an update, and resumes a wait on a limit at once when
+the command or the account changes. Named accounts with a policy of switch can replace a wrapper. The config gives an
+ordered list of fallbacks for any provider: when the model or the account of an ask reaches its quota, the ask moves to
+the next one, and an automatic task, such as the name of a session, takes the same list.
