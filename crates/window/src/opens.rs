@@ -80,7 +80,8 @@ impl Model {
     {
       opened.thread.fault = Some(why.clone());
     }
-    (!self.client.outgoing.is_empty()).then(|| self.refused(why))
+    self.client.next_to(at, &life.1)?;
+    Some(self.refused(why, |one| one.at == at && one.life == life.1))
   }
 
   /// The end of a life that a fault ended, which its machine tells a window that attached: the
@@ -105,8 +106,9 @@ impl Model {
     let hold = self.client.holds.entry(key).or_insert_with(gone);
     hold.ask = Ask::Failed(fault.clone());
     let actor = hold.actor.clone();
-    if !self.client.outgoing.is_empty() {
-      self.client.restore = Some(self.refused(fault));
+    if self.client.next_to(at, life).is_some() {
+      let text = self.refused(fault, |one| one.at == at && one.life == life);
+      self.client.restore = Some(text);
       // The model that he chose for the session that did not open stays his choice.
       if let Some(actor) = actor {
         self.took_actor(actor);

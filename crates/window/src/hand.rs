@@ -861,14 +861,20 @@ fn shown(model: &mut Model) {
   model.client.show_wholes(&wholes);
 }
 
-/// The first message of the queue of the input, then the wake of its thread when a pause holds
-/// that thread, on the same connection, so the daemon takes the message first.
+/// The next message of the queue of the input to each life that takes one, then the wake of its
+/// thread when a pause holds that thread, on the same connection, so the daemon takes the message
+/// first.
 fn said(askers: &mut [Asker], model: &mut Model) {
-  let Some((at, verb)) = model.client.due() else { return };
-  let Some(id) = ask(askers, model, at, verb) else { return };
-  model.client.asked.insert((at, id), Asked::Say);
-  if let Some(id) = model.client.wake_due().and_then(|wake| ask(askers, model, at, wake)) {
-    model.client.asked.insert((at, id), Asked::Control);
+  while let Some((at, verb, asked)) = model.client.due() {
+    let Some(id) = ask(askers, model, at, verb) else { return };
+    let wake = match &asked {
+      Asked::Say(life) => model.client.wake_due(at, life),
+      _ => None,
+    };
+    model.client.asked.insert((at, id), asked);
+    if let Some(id) = wake.and_then(|wake| ask(askers, model, at, wake)) {
+      model.client.asked.insert((at, id), Asked::Control);
+    }
   }
 }
 
@@ -1161,7 +1167,7 @@ impl Window {
     }
     if !self.screen.model.client.outgoing.is_empty() {
       let why = "The window took its new build before this message went.".to_owned();
-      self.tell(app, |model| model.client.restore = Some(model.refused(why)));
+      self.tell(app, |model| model.client.restore = Some(model.refused(why, |_| true)));
     }
     let (file, handed) = (Stood::file(&self.kept, process::id()), self.screen.model.handed());
     if let Err(fault) = kept::keep(&file, &handed) {

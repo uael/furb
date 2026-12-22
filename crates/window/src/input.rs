@@ -13,7 +13,7 @@ use furb_host::protocol::{Answer, Frame, Model as Offered, Verb};
 use opentui::style::{Color, Span, Style};
 use serde_json::Value;
 
-use furb_client::{Aim, Anchor, Asked, Chosen, FOLDED, Opened, Outgoing, Pending, RENAME, Where};
+use furb_client::{Aim, Anchor, Chosen, FOLDED, Opened, Outgoing, Pending, RENAME, Where};
 
 use crate::{
   keys::Does,
@@ -340,18 +340,14 @@ impl Model {
     }
   }
 
-  /// His last message that still runs: the last one of the queue that is not on its way, else the
-  /// one on its way, else the last one that the daemon took and the page does not show yet, else
-  /// his last one on the open thread while its act runs, so a take back never reaches past a later
-  /// message to an earlier one, as the message that began the thread.
+  /// His last message that still runs: the last one of the queue, which waits there or is on its
+  /// way, else the last one that the daemon took and the page does not show yet, else his last one
+  /// on the open thread while its act runs, so a take back never reaches past a later message to an
+  /// earlier one, as the message that began the thread.
   fn last_own(&self) -> Option<Back> {
-    let flying = self.client.asked.values().any(|one| *one == Asked::Say);
-    let queued = self.client.outgoing.iter().enumerate().skip(usize::from(flying)).next_back();
-    if let Some((at, one)) = queued {
-      return Some(Back::Queued(at, one.text.clone()));
-    }
-    if let Some(one) = self.client.outgoing.front().filter(|_| flying) {
-      return Some(Back::Flying(one.text.clone()));
+    if let Some((at, one)) = self.client.outgoing.iter().enumerate().next_back() {
+      let (text, flies) = (one.text.clone(), self.client.flies(at));
+      return Some(if flies { Back::Flying(text) } else { Back::Queued(at, text) });
     }
     let opened = self.client.thread.as_ref()?;
     let mut taken = opened.thread.pending.iter().rev();
@@ -416,15 +412,16 @@ impl Model {
     }
   }
 
-  /// The answer to the first message of the queue, with the act that it made: a new thread opens
-  /// in the window under its prompt, and each message that waits for it goes to it. An answer to
-  /// an image of the message is the text by which the message names it.
-  pub(crate) fn replied(&mut self, answer: Answer) {
+  /// The answer to the next message of the queue to a life, with the act that it made: a new thread
+  /// opens in the window under its prompt, and each message that waits for it goes to it. An answer
+  /// to an image of the message is the text by which the message names it.
+  pub(crate) fn replied(&mut self, at: usize, life: &str, answer: Answer) {
+    let Some(place) = self.client.next_to(at, life) else { return };
     if let Answer::Value(Value::String(named)) = answer {
-      return self.client.imaged(named);
+      return self.client.imaged(place, named);
     }
     let Answer::Act(act) = answer else { return };
-    let Some(sent) = self.client.outgoing.pop_front() else { return };
+    let Some(sent) = self.client.outgoing.remove(place) else { return };
     self.client.ask_history();
     // A word on a thread stands in the feed of that thread, as a rewind does, so the row of hints
     // keeps only a word that no thread shows.
@@ -516,17 +513,22 @@ impl Model {
     }
   }
 
-  /// A request of the input that the daemon refused, and why: each message that waits comes back
-  /// to the input before what the operator wrote since, and the thread shows none of them. The
-  /// text that the input holds now.
-  pub(crate) fn refused(&mut self, why: String) -> String {
+  /// A request of the input that the daemon refused, and why: each message that waits and that `of`
+  /// names comes back to the input before what the operator wrote since, and the thread shows none
+  /// of them. The text that the input holds now.
+  pub(crate) fn refused(&mut self, why: String, of: impl Fn(&Outgoing) -> bool) -> String {
     self.fault = Some(why);
+    let queue = mem::take(&mut self.client.outgoing);
+    let (gone, kept) = queue.into_iter().partition::<Vec<_>, _>(|one| of(one));
+    self.client.outgoing = kept.into();
+    let open = self.client.thread.as_ref().map(|one| &one.thread.key);
+    let shown = open.is_some_and(|key| gone.iter().any(|one| one.at == key.0 && one.life == key.1));
     let mut back = Vec::new();
-    for one in mem::take(&mut self.client.outgoing) {
+    for one in gone {
       self.client.draft.images.extend(one.images);
       back.push(one.text);
     }
-    if let Some(opened) = self.client.thread.as_mut() {
+    if let Some(opened) = self.client.thread.as_mut().filter(|_| shown) {
       opened.thread.pending.retain(|one| one.act.is_some());
       if opened.thread.key.2.is_empty() {
         self.client.thread = None;

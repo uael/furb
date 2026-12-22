@@ -1,9 +1,10 @@
 //! What a client sends: where its input sends, each message that waits to be sent, and each
 //! request that waits for its answer, with what it asked.
 //!
-//! Each message waits in one queue, and only one request of the queue is asked at a time, so each
-//! message goes after the one before it, and a message that goes to the thread that the message
-//! before it made knows that thread when it goes.
+//! Each message waits in one queue, of which each life takes one request at a time, so a message to
+//! a life goes after the one before it, and a message that goes to the thread that the message
+//! before it made knows that thread when it goes. A life that opens, or that answers nothing, holds
+//! back its own messages alone.
 
 use furb_wire::{
   ProtocolError,
@@ -154,7 +155,8 @@ pub struct Outgoing {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Asked {
   Open,
-  Say,
+  /// A message, or an image of it, by the record of the life that takes it.
+  Say(String),
   Control,
   Back(String),
   Answer,
@@ -292,7 +294,7 @@ impl Client {
     let waits = |one: &Asked| {
       matches!(
         one,
-        Asked::Say
+        Asked::Say(_)
           | Asked::Answer
           | Asked::Back(_)
           | Asked::Queue(_)
@@ -305,18 +307,39 @@ impl Client {
     queued.contains(&false) || self.asked.values().any(waits)
   }
 
-  /// The first message of the queue of the input, once no message waits for its answer and the
-  /// daemon answered the open of its life, each of its images first. The daemon holds it until
-  /// that life stands.
-  pub fn due(&self) -> Option<(usize, Verb)> {
-    if self.asked.values().any(|asked| *asked == Asked::Say) {
-      return None;
-    }
-    let next = self.outgoing.front().filter(|next| self.stands(next.at, &next.life))?;
+  /// The place in the queue of the next message to a life.
+  pub fn next_to(&self, at: usize, life: &str) -> Option<usize> {
+    self.outgoing.iter().position(|one| one.at == at && one.life == life)
+  }
+
+  /// Whether a message to a life waits for its answer.
+  fn says(&self, at: usize, life: &str) -> bool {
+    let to = |asked: &Asked| matches!(asked, Asked::Say(one) if one == life);
+    self.asked.iter().any(|(key, asked)| key.0 == at && to(asked))
+  }
+
+  /// Whether the message at a place of the queue is on its way to its life.
+  pub fn flies(&self, place: usize) -> bool {
+    self.outgoing.get(place).is_some_and(|one| {
+      self.says(one.at, &one.life) && self.next_to(one.at, &one.life) == Some(place)
+    })
+  }
+
+  /// The first message of the queue of the input that goes now, with its machine and what it asks:
+  /// the next one to a life whose open the daemon answered, while no message to that life waits for
+  /// its answer, each of its images first. The daemon holds it until that life stands.
+  pub fn due(&self) -> Option<(usize, Verb, Asked)> {
+    let goes = |(place, one): &(usize, &Outgoing)| {
+      self.stands(one.at, &one.life)
+        && !self.says(one.at, &one.life)
+        && self.next_to(one.at, &one.life) == Some(*place)
+    };
+    let (_, next) = self.outgoing.iter().enumerate().find(goes)?;
     let life = next.life.clone();
+    let asked = Asked::Say(life.clone());
     if let Some(image) = next.images.iter().find(|one| one.named.is_none()) {
       let (name, data) = (image.name.clone(), image.data.clone());
-      return Some((next.at, Verb::Image { life, name, data }));
+      return Some((next.at, Verb::Image { life, name, data }, asked));
     }
     let message = next.said();
     // A message waits for its answer, on a thread as on a new one: it is a question.
@@ -327,16 +350,16 @@ impl Client {
     } else {
       Verb::Prompt { life, shape: "str".to_owned(), message, to: None, on: next.thread.clone() }
     };
-    Some((next.at, verb))
+    Some((next.at, verb, asked))
   }
 
-  /// The wake of the thread of the first message of the queue, while a pause holds that thread: a
+  /// The wake of the thread of the next message to a life, while a pause holds that thread: a
   /// message wakes a paused thread. It goes right after the message, so the model reads the message
   /// at the ask that the wake makes.
-  pub fn wake_due(&self) -> Option<Verb> {
-    let next = self.outgoing.front()?;
+  pub fn wake_due(&self, at: usize, life: &str) -> Option<Verb> {
+    let next = self.outgoing.get(self.next_to(at, life)?)?;
     let thread = next.thread.clone()?;
-    self.wake(&(next.at, next.life.clone(), thread)).map(|(_, wake)| wake)
+    self.wake(&(at, next.life.clone(), thread)).map(|(_, wake)| wake)
   }
 
   /// The open of each life that the client holds and did not ask yet, with its machine: the daemon

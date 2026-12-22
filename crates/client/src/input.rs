@@ -1,8 +1,8 @@
 //! The input of a client: where it sends, and what it sends.
 //!
 //! The input sends to its target: the open thread, a new thread of a session, or a new session in
-//! the project of the folder of the client. Each message waits in one queue, and only one request
-//! of the queue is asked at a time, so each message goes after the one before it, and a message
+//! the project of the folder of the client. Each message waits in one queue, of which each life
+//! takes one request at a time, so a message to a life goes after the one before it, and a message
 //! that goes to the thread that the message before it made knows that thread when it goes. His
 //! message shows in the thread at once, and a message that the daemon refuses comes back to the
 //! input with the message after it.
@@ -314,10 +314,10 @@ impl Client {
     Ok(mark)
   }
 
-  /// The text by which the life of the first message of the queue names the first of its images
-  /// that it did not keep yet.
-  pub fn imaged(&mut self, named: String) {
-    let next = self.outgoing.front_mut().into_iter().flat_map(|one| one.images.iter_mut());
+  /// The text by which the life of the message at a place of the queue names the first of its
+  /// images that it did not keep yet.
+  pub fn imaged(&mut self, place: usize, named: String) {
+    let next = self.outgoing.get_mut(place).into_iter().flat_map(|one| one.images.iter_mut());
     if let Some(image) = next.into_iter().find(|one| one.named.is_none()) {
       image.named = Some(named);
     }

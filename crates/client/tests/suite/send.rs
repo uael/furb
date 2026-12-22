@@ -1,7 +1,11 @@
 //! What the operator sends to a machine: each thing goes once its machine takes it, or the client
 //! says why it did not go.
 
-use furb_client::{Asked, Client, Control, Link, Listing, Opened, Thread, Told};
+use std::time::Duration;
+
+use furb_client::{
+  Ask, Asked, Client, Control, Hold, Link, Listing, Opened, Outgoing, Thread, Told,
+};
 use furb_wire::protocol::{Frame, Verb};
 
 /// The record of the session of the open thread.
@@ -54,4 +58,34 @@ fn a_view_of_a_machine_that_was_lost_mounts_again_once_its_life_serves_it() {
   client.unserved(0);
   assert_eq!(client.listed(0, served(), 0), Listing::Changed);
   assert_eq!((mounts(&mut client), mounts(&mut client)), (1, 0));
+}
+
+#[test]
+fn a_life_that_opens_or_answers_nothing_holds_back_no_message_to_another_life() {
+  const OTHER: &str = "/w/.furb/sessions/two.jsonl";
+  let mut client = client(Link::Listed);
+  let hold = |ask| {
+    let (since, steps) = (Duration::ZERO, Vec::new());
+    Hold { cwd: None, actor: None, ask, since, stood: true, steps }
+  };
+  let waits = |life: &str, text: &str| {
+    let (life, text) = (life.to_owned(), text.to_owned());
+    Outgoing { at: 0, life, thread: None, text, python: false, images: Vec::new() }
+  };
+  let next = |client: &Client| match client.due() {
+    Some((0, Verb::Prompt { message, .. }, asked)) => Some((message, asked)),
+    _ => None,
+  };
+  client.holds.insert((0, LIFE.to_owned()), hold(Ask::Sent(2)));
+  client.holds.insert((0, OTHER.to_owned()), hold(Ask::Answered));
+  client.outgoing.extend([waits(LIFE, "one"), waits(OTHER, "two"), waits(OTHER, "three")]);
+  // The first life opens still, so the first message to the other one goes.
+  let second = Asked::Say(OTHER.to_owned());
+  assert_eq!(next(&client), Some(("two".to_owned(), second.clone())));
+  client.asked.insert((0, 3), second);
+  assert_eq!(next(&client), None);
+  assert!(client.flies(1) && !client.flies(0) && !client.flies(2));
+  // The other life did not answer yet when the first one stands.
+  client.holds.insert((0, LIFE.to_owned()), hold(Ask::Answered));
+  assert_eq!(next(&client), Some(("one".to_owned(), Asked::Say(LIFE.to_owned()))));
 }

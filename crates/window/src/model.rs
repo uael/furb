@@ -365,7 +365,7 @@ impl Model {
       self.unanswered(format!("{name} went away before it took the answer. Send it again."));
     }
     if self.client.outgoing.iter().any(|one| one.at == at) {
-      self.client.restore = Some(self.refused(why));
+      self.client.restore = Some(self.refused(why, |one| one.at == at));
     }
     self.client.unserved(at);
     for (_, hold) in self.client.holds.iter_mut().filter(|one| one.0.0 == at) {
@@ -419,6 +419,19 @@ impl Model {
     self.placed();
   }
 
+  /// The answer of a daemon to the next message of the queue to a life: a refusal gives back each
+  /// message to that life.
+  fn answered_message(&mut self, at: usize, life: &str, heard: Heard) {
+    match heard {
+      Ok(Frame::Reply { answer, .. }) => self.replied(at, life, answer),
+      Ok(Frame::Refused { why, .. }) => {
+        let text = self.refused(why, |one| one.at == at && one.life == life);
+        self.client.restore = Some(text);
+      }
+      _ => {}
+    }
+  }
+
   /// The answer of a daemon to a request of the input, with its id and what it asked.
   fn answered_input(&mut self, at: usize, (id, asked): (u64, Asked), heard: Heard) {
     if asked.read_here() {
@@ -429,7 +442,7 @@ impl Model {
       (Asked::Open, Ok(Frame::Refused { why, .. })) => {
         self.client.restore = self.unopened(at, id, why);
       }
-      (Asked::Say, Ok(Frame::Reply { answer, .. })) => self.replied(answer),
+      (Asked::Say(life), heard) => self.answered_message(at, &life, heard),
       (Asked::Parts(key, read), heard) => self.client.parted(&key, read, replied(heard)),
       (asked @ (Asked::Settings | Asked::Setting(_) | Asked::Plays | Asked::SignIn), heard) => {
         self.client.configured(&asked, heard.ok());
@@ -479,8 +492,6 @@ impl Model {
       }
       // Where he writes is a hint to the other windows: a reader, who writes nothing to the life,
       // is refused it, and nothing changes.
-      (Asked::Answer | Asked::Writes, _) => {}
-      (_, Ok(Frame::Refused { why, .. })) => self.client.restore = Some(self.refused(why)),
       _ => {}
     }
   }

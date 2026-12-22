@@ -440,6 +440,43 @@ fn a_session_that_a_fault_ended_shows_its_thread_and_why_and_takes_no_message() 
   shows(&app, "Nothing went: the record comes from");
 }
 
+#[cfg(unix)]
+#[test]
+fn a_session_that_opens_holds_back_no_message_to_another_session() {
+  let (slow, quick) = ("remove the gate from the engine", "run the bench of the replay");
+  let app = app();
+  let mut daemon = Daemon::bound(&app);
+  let sessions = daemon.project("furb");
+  let go = daemon.holding();
+  daemon.served();
+  let mut peer = daemon.peer();
+  let (gate, bench) = (sessions.join("gate.jsonl"), sessions.join("bench.jsonl"));
+  peer.rested(&gate, &message(slow), None);
+  let life = peer.opened(&bench, true);
+  peer.said(&life, &message(quick));
+  open(&app, vec![daemon.machine("mac")], homed(&daemon));
+  let took = |record: &Path, text: &str| {
+    app.wait_until(PATIENCE, || fs::read_to_string(record).unwrap_or_default().contains(text))
+  };
+  // The life of the first thread opens on a claude command line that waits, and his message too.
+  card(&app, slow);
+  app.paste("and the seed?");
+  app.press("enter");
+  shows(&app, "┃ and the seed?");
+  // The life of the other thread stands, so it takes his next message at once.
+  card(&app, quick);
+  shows(&app, "Two stages hold most");
+  app.paste("and the boot?");
+  app.press("enter");
+  assert!(took(&bench, "and the boot?"), "{}", app.text());
+  // The open that waits ends by a bound of its own, after which both messages go in any window: the
+  // first one must still wait here.
+  let first = fs::read_to_string(&gate).unwrap();
+  assert!(!first.contains("and the seed?"), "the second message went only after the first");
+  fs::write(go, "").unwrap();
+  assert!(took(&gate, "and the seed?"), "{}", app.text());
+}
+
 #[test]
 fn a_window_gives_its_place_to_a_new_build_of_its_program_where_it_stood() {
   const OTHER: &str = "FURB_OTHER_CARDS";
