@@ -581,6 +581,23 @@ fn a_thread_chosen_under_the_arrow_of_the_input_opens_as_a_click_on_its_card_ope
 }
 
 #[test]
+fn the_open_thread_chosen_under_the_arrow_takes_back_the_input_that_turned_to_a_new_thread() {
+  let (app, _daemon, _sessions) = started();
+  sent(&app, &format!("how long does an open take {ANSWERS}"));
+  shows(&app, "Two stages hold most");
+  app.press("ctrl+n");
+  shows(&app, "┃ Ask in a new thread");
+  app.press("ctrl+x");
+  app.press("o");
+  shows(&app, "Search a thread");
+  app.type_text("open take");
+  app.press("enter");
+  let frame = shows(&app, "┃ A reply opens this thread again");
+  assert!(frame.contains("→ how"), "{frame}");
+  assert!(!frame.contains("Search a thread"), "{frame}");
+}
+
+#[test]
 fn a_mention_offers_the_files_of_the_project_and_takes_one_by_its_path() {
   let (app, daemon, _) = started();
   let deep = daemon.file("furb-try").join("src/deep/storage.py");

@@ -354,7 +354,13 @@ impl Model {
 
   /// The thread of a card selected and opened at its end, also when it is open already, and the
   /// input turned to it: a click on its card and a row of a list part that names it go there alike.
+  /// The thread of an agent of it gives way to it, and an input turned to a new thread turns back.
   pub(crate) fn went(&mut self, key: Key) {
+    let open = self.client.thread.as_ref().is_some_and(|one| one.root().thread.key == key);
+    if open {
+      while self.up() {}
+      self.client.aim = None;
+    }
     self.client.selected = Some(key);
     self.open_thread();
     self.jump();

@@ -453,6 +453,22 @@ fn each_agent_stands_under_the_line_that_made_it_and_a_click_opens_its_thread() 
 }
 
 #[test]
+fn a_thread_chosen_under_the_arrow_of_the_input_opens_in_place_of_the_thread_of_its_agent() {
+  let message = format!("measure the open on three chains\n{DELEGATES}");
+  let (app, _daemon, _peer) = opened(&message, "README.md");
+  shows(&app, "└ await wait(600, chain)");
+  clicked(&app, "└ await wait(600, chain)", 0, 2);
+  shows(&app, " Back ");
+  app.press("ctrl+x");
+  app.press("o");
+  shows(&app, "Search a thread");
+  app.type_text("three chains");
+  app.press("enter");
+  let frame = shows(&app, " Resolve ");
+  assert!(!frame.contains(" Back "), "{frame}");
+}
+
+#[test]
 fn the_pointer_on_a_line_that_awaits_an_agent_lights_the_row_of_that_agent() {
   let message = format!("measure the open on three chains\n{DELEGATES}");
   let (app, _daemon, _peer) = opened(&message, "README.md");

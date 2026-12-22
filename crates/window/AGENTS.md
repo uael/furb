@@ -106,6 +106,8 @@ and the skill expert names the design skills.
   chain are no thread.
 - Use one scrolling list of thread cards with the logos of projects. Group worktrees with their projects. Give chains
   labels and a picker of their own.
+- The arrow of the input lists the threads of the list, under the same parts, and a choice there opens the thread as a
+  click on its card does. It is a second entry, not the only one: the list shows activity and questions with no action.
 - Give each thread and each project its own color.
 - The feed reads as one line in time: what runs now shows with no scroll up, and pending work always stands last.
 - Group the feed by thread from the first frame, also after a switch of branch or a fork. Put closed threads above open
