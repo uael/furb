@@ -243,6 +243,7 @@ def module(on: str = "") -> dict:
   """module gives the globals of a chain: the dict that the last module of its transcript carries, in which every rung of the chain runs.
   A chain that holds no module gives an empty dict.
   The module of a rung of a text, and of a rung that retells one, is the module of the kits of its chain, a dict that the module of the chain holds under __kits__ and makes at its first use as a copy of the names of the engine, so what a word of the chain binds never reaches it.
+  A replay of a chain and the chain that a jump makes keep the module of the kits of the chain, so an ear that a word of a kit made reads each name that a later word of a kit binds, as a reload of the kit binds it.
   """
 
 def program(on: str = "") -> dict[str, str]:

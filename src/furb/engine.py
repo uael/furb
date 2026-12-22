@@ -368,7 +368,9 @@ def chain(label="", source="", filter: Filter | list[str] | None = None, on="") 
             del ladder[whose]
             cancel(whose)
       if fresh:
-        yield "module", id, {**globals(), "__name__": id, "actor": stood}
+        src = id if of else parent * (get(id)[2] == parent)
+        kits = src and module(src).get("__kits__")
+        yield "module", id, {**globals(), "__name__": id, "actor": stood, **({"__kits__": kits} if kits else {})}
         for whose, said in ladder.items():
           said and rung(said, whose)
       if words:
