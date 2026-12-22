@@ -9,7 +9,7 @@ use std::{
   fs, io,
   path::{Path, PathBuf},
   process::{self as std_process, Command, Stdio},
-  time::Duration,
+  time::{Duration, SystemTime},
 };
 
 use rustix::process;
@@ -27,10 +27,11 @@ pub(crate) struct Yard {
 
 impl Yard {
   pub(crate) fn new(name: &str) -> Self {
-    // The name holds the id of the process, as every yard of the tests of the crate does: two runs
-    // of the suite at once, as a hook and a check in two checkouts, would otherwise remove the
-    // files of each other.
-    let at = Base::new(format!("furb-claude-{name}-{}", std_process::id()));
+    // The name holds the id of the process and the time, so no two yards share a path, at once or
+    // ever: two runs of the suite at once would remove the files of each other, and the system
+    // gives the id of an ended process to a later one, whose yard would then find the
+    // conversations that furb keeps for a day by the path of the program, and resume them.
+    let at = Base::new(format!("furb-claude-{name}-{}-{}", std_process::id(), started()));
     let bin = at.join("claude");
     ran(&program(&bin, FAKE));
     Self { at }
@@ -91,6 +92,12 @@ impl Yard {
   pub(crate) fn back(&self) {
     fs::rename(self.at.join("away"), self.at.join("claude")).expect("the fake comes back");
   }
+}
+
+/// The time since the epoch in nanoseconds, which tells apart two processes that the system gave
+/// one id.
+fn started() -> u128 {
+  SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |since| since.as_nanos())
 }
 
 /// The fake run once, so the system examines the new file before the clock of any test starts: a
