@@ -383,6 +383,13 @@ fn a_seed_begins_with_the_context_that_the_command_line_told_a_conversation_of_i
     })
     .collect();
   assert_eq!(kinds, ["environment", "model", "date", "user", "assistant"]);
+  let models: Vec<_> = entries.iter().map(|one| one["message"]["model"].clone()).collect();
+  let named = json!("x-sonnet-1");
+  assert_eq!(
+    models,
+    [Value::Null, Value::Null, Value::Null, Value::Null, named],
+    "a reply kept with no model"
+  );
   assert_eq!(entries[0]["parentUuid"], Value::Null);
   let chained: Vec<_> =
     entries.windows(2).map(|pair| pair[1]["parentUuid"] == pair[0]["uuid"]).collect();

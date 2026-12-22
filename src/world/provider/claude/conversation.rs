@@ -195,13 +195,7 @@ impl Conversation {
   /// context that [`context`] gives. It says whether it wrote a turn.
   fn seed(&mut self, past: &[Message]) -> Result<bool, CompletionError> {
     let at = home()?;
-    let store = match (&self.store, env::var_os("CLAUDE_CONFIG_DIR")) {
-      (Some(dir), _) => dir.clone(),
-      (None, Some(dir)) => PathBuf::from(dir),
-      (None, None) => env::home_dir()
-        .ok_or_else(|| failed("no home holds the config dir of claude"))?
-        .join(".claude"),
-    };
+    let store = self.store()?;
     let cwd = at.to_string_lossy();
     let name: String =
       cwd.chars().map(|one| if one.is_ascii_alphanumeric() { one } else { '-' }).collect();
@@ -212,7 +206,10 @@ impl Conversation {
     }
     let folder = store.join("projects").join(name);
     let (mut lines, mut parent) = (Vec::new(), None);
-    for mut entry in context(&folder, &self.name) {
+    let told = context(&folder, &self.name);
+    let named = told.iter().find_map(|one| one.pointer("/attachment/identity/modelId")?.as_str());
+    let named = named.map(str::to_owned);
+    for mut entry in told {
       let id = uuid()?;
       if let Some(fields) = entry.as_object_mut() {
         let chained =
@@ -230,6 +227,8 @@ impl Conversation {
         continue;
       }
       let id = uuid()?;
+      let model = model.as_deref().or(named.as_deref());
+      let model = model.filter(|_| matches!(role, Role::Assistant));
       let entry = Entry {
         kind: *role,
         uuid: &id,
@@ -239,7 +238,7 @@ impl Conversation {
         sidechain: false,
         user: "external",
         timestamp: &now,
-        message: Turn { role: *role, content, model: model.as_deref() },
+        message: Turn { role: *role, content, model },
       };
       // A value writes to a Vec with no fault.
       serde_json::to_writer(&mut lines, &entry).ok();
@@ -250,6 +249,18 @@ impl Conversation {
     disk::write(&file, &lines, Access::Shared).map_err(|no| failed(no.to_string()))?;
     self.resumed = true;
     Ok(true)
+  }
+
+  /// The config dir that keeps this conversation: the one of its account, else the one that the
+  /// environment names, else `.claude` in the home.
+  fn store(&self) -> Result<PathBuf, CompletionError> {
+    Ok(match (&self.store, env::var_os("CLAUDE_CONFIG_DIR")) {
+      (Some(dir), _) => dir.clone(),
+      (None, Some(dir)) => PathBuf::from(dir),
+      (None, None) => env::home_dir()
+        .ok_or_else(|| failed("no home holds the config dir of claude"))?
+        .join(".claude"),
+    })
   }
 
   /// What the command line holds of this conversation once it resumes the turns before the last
@@ -768,7 +779,8 @@ struct Entry<'a> {
 /// The message of a turn: its role, what it holds, and the model that wrote a reply. The command
 /// line drops each thought of a reply that names no model, or another model than its own, when it
 /// resumes a conversation, so a seed with no model sends the turns without the thoughts that the
-/// API cached.
+/// API cached. A reply that the conversation kept with no model, as one kept by an earlier build,
+/// takes the model that the context of the store names.
 #[derive(Serialize)]
 struct Turn<'a> {
   role: Role,
