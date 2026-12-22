@@ -82,11 +82,33 @@ pub(crate) async fn dial(folder: &Path) -> Result<Dialed, TransportError> {
 
 /// The login of the peer, who must be the user of the daemon.
 pub(crate) fn login(stream: &Accepted) -> Result<String, TransportError> {
-  let uid = stream.peer_cred().map_err(TransportError::Accept)?.uid();
+  let uid = owner(stream).map_err(TransportError::Accept)?;
   if uid != user() {
     return Err(TransportError::Stranger { uid });
   }
   named(uid)
+}
+
+/// The user of the peer alone. The credentials that tokio gives hold the process of the peer too,
+/// and macOS names no process once the peer left, as one that only looks whether a daemon listens
+/// does at once.
+#[cfg(target_os = "macos")]
+#[expect(
+  unsafe_code,
+  reason = "only libc reads the user alone: rustix has no such call, and nix takes one more crate"
+)]
+fn owner(stream: &Accepted) -> io::Result<u32> {
+  use std::os::fd::AsRawFd;
+
+  let (mut uid, mut gid): (libc::uid_t, libc::gid_t) = (0, 0);
+  // SAFETY: the stream holds its descriptor open for the call, and each pointer is valid for it.
+  let code = unsafe { libc::getpeereid(stream.as_raw_fd(), &raw mut uid, &raw mut gid) };
+  if code == 0 { Ok(uid) } else { Err(io::Error::last_os_error()) }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn owner(stream: &Accepted) -> io::Result<u32> {
+  Ok(stream.peer_cred()?.uid())
 }
 
 /// The login of the user of the daemon.

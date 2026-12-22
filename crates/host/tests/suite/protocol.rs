@@ -728,6 +728,20 @@ async fn each_verb_makes_a_round_trip_on_the_local_transport() {
   }
 }
 
+/// A look for a daemon that listens dials and leaves at once, and the daemon reports each peer that
+/// it cannot name.
+#[tokio::test]
+async fn a_peer_that_left_before_the_daemon_looks_at_it_is_who_it_was() {
+  let place = folder();
+  let local = Local::new(place.to_path_buf());
+  let mut listener = local.listen().await.unwrap();
+  let _here = local.dial().await.unwrap();
+  let here = local.identify(&listener.accept().await.unwrap()).await.unwrap();
+  drop(local.dial().await.unwrap());
+  let left = local.identify(&listener.accept().await.unwrap()).await.unwrap();
+  assert_eq!(left, here);
+}
+
 #[tokio::test]
 async fn a_second_daemon_cannot_listen_where_one_listens() {
   let place = folder();

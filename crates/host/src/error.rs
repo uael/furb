@@ -94,14 +94,14 @@ pub enum TransportError {
   TooLong { place: String, length: usize, bound: usize },
   #[error("no daemon answers at {place}")]
   Dial { place: String, source: io::Error },
-  #[error("the transport accepts no peer")]
+  #[error("the transport accepts no peer: {0}")]
   Accept(#[source] io::Error),
   /// A peer of another user reached the socket.
   #[error("a peer of the user {uid} is not of this user")]
   Stranger { uid: u32 },
-  #[error("the login of the user cannot be read")]
+  #[error("the login of the user cannot be read: {0}")]
   Login(#[source] io::Error),
-  #[error("the stream of a peer broke")]
+  #[error("the stream of a peer broke: {0}")]
   Peer(#[from] LinesCodecError),
   #[error("a frame cannot be written as JSON")]
   Unwritten(#[from] serde_json::Error),
@@ -118,7 +118,7 @@ pub enum TransportError {
   /// A peer of the door of the windows gave no token of the daemon, or another.
   #[error("a peer of the door of the windows gave no token of the daemon")]
   Tokenless,
-  #[error("the WebSocket of a peer did not open")]
+  #[error("the WebSocket of a peer did not open: {0}")]
   Upgrade(#[source] Box<tungstenite::Error>),
   #[error("{} cannot be read", path.display())]
   Keys { path: PathBuf, source: io::Error },
@@ -132,7 +132,7 @@ pub enum TransportError {
   Named { place: String },
   /// A peer of TLS that did not prove itself by a certificate that an authority of the daemon
   /// signed, or whose TLS broke.
-  #[error("a peer of TLS did not prove itself")]
+  #[error("a peer of TLS did not prove itself: {0}")]
   Handshake(#[source] io::Error),
   /// The certificate of a peer of TLS names no DNS name, which would name its operator.
   #[error("the certificate of a peer of TLS names no operator")]

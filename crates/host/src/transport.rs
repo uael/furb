@@ -107,6 +107,7 @@ impl Identity for Local {
   type Stream = Accepted;
 
   /// The login of the user, who writes: no other user reaches the transport.
+  /// A peer that left already is named too, so the daemon hears what it said before it left.
   fn identify(
     &self,
     stream: &Accepted,
