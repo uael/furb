@@ -629,6 +629,39 @@ fn the_review_lists_the_changed_files_of_the_project_and_the_diff_of_each_and_th
 }
 
 #[test]
+fn the_review_stands_beside_the_list_and_a_step_back_closes_it_and_a_step_forward_opens_it() {
+  let (app, daemon, _) = started();
+  let project = daemon.file("furb-try");
+  let git = |args: &[&str]| {
+    let done = Command::new("git").arg("-C").arg(&project).args(args).status().unwrap();
+    assert!(done.success(), "git {args:?}");
+  };
+  fs::write(project.join("a.py"), "one = 1\n").unwrap();
+  git(&["init", "-q", "-b", "trunk"]);
+  git(&["add", "a.py"]);
+  git(&["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "a"]);
+  fs::write(project.join("a.py"), "one = 2\n").unwrap();
+  sent(&app, &format!("Change one. {ANSWERS}"));
+  shows(&app, "The open takes");
+  app.press("ctrl+x");
+  app.press("g");
+  let shown = shows(&app, "one = 2");
+  // The card of the thread and the box of its context stay beside the diff, and the changed files
+  // stand in the part of the changes.
+  assert!(shown.contains("Change one."), "{shown}");
+  assert!(shown.contains("Context"), "{shown}");
+  assert!(shown.contains("Changes  1 file"), "{shown}");
+  // The back key of a mouse closes the review, and its forward key opens it again.
+  app.feed(b"\x1b[<128;10;10M\x1b[<128;10;10m");
+  let gone = app.wait_until(PATIENCE, || !app.text().contains("one = 2"));
+  assert!(gone, "{}", app.text());
+  shows(&app, " Forward ");
+  app.feed(b"\x1b[<129;10;10M\x1b[<129;10;10m");
+  let shown = shows(&app, "one = 2");
+  assert!(shown.contains("Changes  1 file"), "{shown}");
+}
+
+#[test]
 fn a_click_on_the_number_of_a_line_of_the_diff_starts_a_comment_under_it_that_he_writes() {
   let (app, daemon, sessions) = started();
   let project = daemon.file("furb-try");

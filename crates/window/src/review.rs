@@ -1,10 +1,10 @@
 //! The review of the changes of a project as the window draws it, in the frame of the thread: the
 //! diff of the file that he reads where the feed stands, under a head that names the project, its
-//! branch and that file, and the changed files where the list stands, on its panel, the chosen one
-//! on the ground of a selected card. The diff of OpenTUI draws its line numbers, its grounds and
-//! the colors of its grammar. What the review holds stands in the client.
+//! branch and that file, and the changed files in the part of the changes of the list, which stays
+//! beside it, the chosen one on the ground of a selected card. The diff of OpenTUI draws its line
+//! numbers, its grounds and the colors of its grammar. What the review holds stands in the client.
 
-use std::{iter, mem};
+use std::{iter, mem, ops::Range};
 
 use crate::cells::Cells;
 use opentui::style::Style;
@@ -18,22 +18,19 @@ use crate::{
   keys::Does,
   line::{Line, cut, edged, run, spread},
   model::Model,
-  tokens::{BESIDE, Role},
+  pull::{Changing, Piece},
+  tokens::Role,
 };
-
-/// The rows of the panel above its first file: its head and a blank row.
-const ABOVE: u16 = 2;
 
 /// The width of the column of the marks of the sub threads, at the left of the diff.
 pub(crate) const MARKS: u16 = 1;
 
-/// The review as the window draws it: the head of the diff, the rows of the panel, which shows
-/// only where the list would, the foot, the diff of the file that he reads with the kind of its
-/// text, and whether its old and new lines stand side by side.
+/// The review as the window draws it: the head of the diff, the foot, the diff of the file that he
+/// reads with the kind of its text, whether its old and new lines stand side by side, and the marks
+/// of its sub threads.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Shown {
   pub(crate) head: Line,
-  pub(crate) side: Option<Vec<Line>>,
   pub(crate) foot: Line,
   pub(crate) diff: String,
   pub(crate) kind: Option<&'static str>,
@@ -45,16 +42,12 @@ impl Model {
   /// The review, while one stands.
   pub(crate) fn reviewing(&self) -> Option<Shown> {
     let review = self.client.review.as_ref()?;
-    let changes = self.client.changes(review.at, &review.folder);
     let read = self.client.reviewed();
     let diff = review.diff.as_ref().filter(|one| Some(&one.0) == read.map(|one| &one.path));
     let diff = diff.map(|one| one.1.clone()).unwrap_or_default();
-    let mut side = vec![self.review_sums(changes), Line::new()];
-    side.extend(self.review_files(review.chosen, changes));
     let split = self.splits(&diff);
     Some(Shown {
       head: self.review_head(review),
-      side: self.sided().then_some(side),
       foot: self.review_foot(),
       marks: read.map(|one| self.review_marks(&one.path, &diff, split)).unwrap_or_default(),
       split,
@@ -70,7 +63,7 @@ impl Model {
     let t = &self.tokens;
     let pointed = self
       .pointer
-      .filter(|(x, _)| !self.on_side(*x) && self.on_numbers(*x, diff, split))
+      .filter(|(x, _)| !self.on_list(*x) && self.on_numbers(*x, diff, split))
       .and_then(|(_, y)| Some(usize::from(y.checked_sub(2)?) + self.review_top));
     let mark = |(row, sub): (usize, Option<&Agent>)| match sub {
       Some(agent) => {
@@ -117,7 +110,7 @@ impl Model {
   }
 
   /// The head of the diff, as the head of a thread: the project and its branch muted, the file
-  /// that he reads, and the lines that it adds and removes at the right. With no panel, it says
+  /// that he reads, and the lines that it adds and removes at the right. With no list, it says
   /// which file of how many he reads.
   fn review_head(&self, review: &Review) -> Line {
     let (changes, read) = (self.client.changes(review.at, &review.folder), self.client.reviewed());
@@ -128,7 +121,7 @@ impl Model {
     let mut left = vec![run(project, muted)];
     left.extend(read.map(|one| run(one.path.clone(), self.tokens.style(Role::Title))));
     let count = changes.map_or(0, |one| one.files.len());
-    if !self.sided() && count > 1 {
+    if !self.listed() && count > 1 {
       left.push(run(format!("  {} of {count}", review.chosen + 1), muted));
     }
     let counts = read.map(|one| self.counts(one.added, one.removed)).unwrap_or_default();
@@ -136,8 +129,8 @@ impl Model {
     spread(left, counts, self.diff_width() + 2, Style::new())
   }
 
-  /// The head of the panel, as the head of the list: what it holds, and the lines that all the
-  /// changes add and remove.
+  /// The head of the changed files in the part of the changes of the list: what it holds, and the
+  /// lines that all the changes add and remove.
   fn review_sums(&self, changes: Option<&Changes>) -> Line {
     let files = changes.map(|one| &one.files[..]).unwrap_or_default();
     let (added, removed) =
@@ -156,16 +149,14 @@ impl Model {
   }
 
   /// A row for each changed file, as a card of the list: how it differs, its name and its folder,
-  /// and the lines that it adds and removes. The chosen one stands on the lifted ground with a bar
-  /// in the color of how it differs, and the name of the one under the pointer goes bright. With
-  /// no file, one row says why.
-  fn review_files(&self, chosen: usize, changes: Option<&Changes>) -> Vec<Line> {
+  /// and the lines that it adds and removes, with the columns of its name, which take a click. The
+  /// chosen one stands on the lifted ground with a bar in the color of how it differs. With no
+  /// file, one row says why.
+  fn review_files(&self, chosen: usize, changes: Option<&Changes>) -> Vec<(Line, Range<usize>)> {
     let t = &self.tokens;
     let files = changes.map(|one| &one.files[..]).unwrap_or_default();
-    let pointed = self.pointer.filter(|(x, _)| self.on_side(*x)).map(|(_, y)| y);
     let room = usize::from(self.list_width()) - 5;
-    let row = |(place, slot): (usize, Slot<'_>)| {
-      let lit = pointed.and_then(|y| y.checked_sub(ABOVE)).map(usize::from) == Some(place);
+    let row = |slot: Slot<'_>| {
       let at = match slot {
         // A folder takes a sub thread as a line does, and its row marks the one about it.
         Slot::Folder(folder) => {
@@ -173,13 +164,14 @@ impl Model {
           let mark = self.sub_of(&path).map_or(run("  ", Style::new()), |agent| {
             run("◆ ", Style::new().fg(if rests(agent) { t.muted } else { t.accent }))
           });
-          let muted = t.style(Role::Muted);
-          let style = if lit { muted.fg(t.hover) } else { muted };
-          return vec![mark, run(cut(&format!("{path}/"), room), style)];
+          let name = cut(&format!("{path}/"), room);
+          let line = vec![mark, run(name.clone(), t.style(Role::Muted))];
+          let taken = columns(&line, &name);
+          return (line, taken);
         }
         Slot::File(at) => at,
       };
-      let Some(one) = files.get(at) else { return Vec::new() };
+      let Some(one) = files.get(at) else { return (Vec::new(), 0..0) };
       let ground = (at == chosen).then_some(t.lifted);
       let on = |style: Style| ground.map_or(style, |bg| style.bg(bg));
       let (mark, color) = match one.state {
@@ -190,24 +182,26 @@ impl Model {
         Change::Untracked => ("U", t.added),
       };
       let name = one.path.rsplit_once('/').map_or(one.path.as_str(), |(_, name)| name);
-      let name_style = if lit { t.style(Role::Prose).fg(t.hover) } else { t.style(Role::Prose) };
       let counts = self.counts(one.added, one.removed).into_iter();
       let counts: Line = counts.map(|one| run(one.content, on(one.style))).collect();
       let used = 6 + counts.iter().map(|one| one.content.width()).sum::<usize>();
+      let name = cut(name, room.saturating_sub(used));
       let left = vec![
         run(format!("  {mark} "), on(Style::new().fg(color))),
-        run(cut(name, room.saturating_sub(used)), on(name_style)),
+        run(name.clone(), on(t.style(Role::Prose))),
       ];
-      edged(color, ground, spread(left, counts, room, on(Style::new())))
+      let line = edged(color, ground, spread(left, counts, room, on(Style::new())));
+      let taken = columns(&line, &name);
+      (line, taken)
     };
-    let mut rows: Vec<Line> = slots(files).into_iter().enumerate().map(row).collect();
+    let mut rows: Vec<(Line, Range<usize>)> = slots(files).into_iter().map(row).collect();
     if rows.is_empty() {
       let says = match changes {
         None => "Reading the changes…",
         Some(one) if one.branch.is_none() => "No change, or no checkout of git here.",
         Some(_) => "No change since the last commit.",
       };
-      rows.push(vec![run(format!("  {says}"), t.style(Role::Muted))]);
+      rows.push((vec![run(format!("  {says}"), t.style(Role::Muted))], 0..0));
     }
     rows
   }
@@ -308,16 +302,10 @@ impl Model {
     added.into_iter().chain(gap).chain(removed).collect()
   }
 
-  /// The columns of the diff: those that the panel leaves, less the column of the marks and one
+  /// The columns of the diff: those that the list leaves, less the column of the marks and one
   /// before it, and two after it, so its band ends where the band of a thread ends.
   pub(crate) fn diff_width(&self) -> usize {
-    let panel = if self.sided() { self.panel_width() } else { 0 };
-    usize::from(self.size.0.saturating_sub(panel + 3 + MARKS))
-  }
-
-  /// Whether the panel of the files shows: where the list shows beside a thread.
-  fn sided(&self) -> bool {
-    self.size.0 >= BESIDE
+    usize::from(self.size.0.saturating_sub(self.beside() + 3 + MARKS))
   }
 
   /// Whether a diff stands with its old lines beside its new ones: only when it removes and adds,
@@ -332,12 +320,6 @@ impl Model {
     changed('-') && changed('+') && 2 * side <= self.diff_width()
   }
 
-  /// Whether a column of the window stands on the panel of the review.
-  pub(crate) fn on_side(&self, x: u16) -> bool {
-    x >= self.size.0.saturating_sub(self.list_width())
-  }
-
-  /// The file of the review at a cell of the window, which a click reads.
   /// The line of the file that the review reads at a row of its diff, from its first row, in the
   /// column of a pointer: in the split view, the old file stands at the left and the new one at the
   /// right.
@@ -350,29 +332,49 @@ impl Model {
     Some(Anchor { path, at: Where::Line { line, before, quote } })
   }
 
-  pub(crate) fn review_at(&self, x: u16, y: u16) -> Option<usize> {
-    match self.slot_at(x, y)? {
-      Slot::File(at) => Some(at),
-      Slot::Folder(_) => None,
-    }
+  /// The rows of the part of the changes of the list while the review stands: its head, with the
+  /// count of the changed files and the lines that they add and remove, then the changed files and
+  /// their folders, up to half of the rows of the window around the file that he reads, and a blank
+  /// row. The name of each takes a click.
+  pub(crate) fn review_rows(&self) -> Vec<Piece> {
+    let Some(review) = self.client.review.as_ref() else { return Vec::new() };
+    let changes = self.client.changes(review.at, &review.folder);
+    let files = changes.map(|one| &one.files[..]).unwrap_or_default();
+    let chosen = |one: &Slot<'_>| matches!(one, Slot::File(at) if *at == review.chosen);
+    let read = slots(files).iter().position(chosen).unwrap_or_default();
+    let rows = self.review_files(review.chosen, changes);
+    let most = usize::from(self.size.1 / 2).max(4);
+    let first = read.saturating_sub(most / 2).min(rows.len().saturating_sub(most));
+    let piece = |(place, (line, taken)): (usize, (Line, Range<usize>))| {
+      (line, vec![(taken, Changing::File(place))])
+    };
+    let mut pieces = vec![(self.review_sums(changes), Vec::new())];
+    pieces.extend(rows.into_iter().enumerate().skip(first).take(most).map(piece));
+    pieces.push((Vec::new(), Vec::new()));
+    pieces
   }
 
-  /// The folder of the review at a cell of the window, as its path in the project, which a click
-  /// makes the place of the next message.
-  pub(crate) fn folder_at(&self, x: u16, y: u16) -> Option<String> {
-    match self.slot_at(x, y)? {
-      Slot::Folder(folder) => Some(folder_path(folder)),
-      Slot::File(_) => None,
-    }
-  }
-
-  /// The row of the panel of the review at a cell of the window.
-  fn slot_at(&self, x: u16, y: u16) -> Option<Slot<'_>> {
-    let row = usize::from(y.checked_sub(ABOVE)?);
-    self.reviewing()?.side.filter(|_| self.on_side(x))?;
-    let review = self.client.review.as_ref()?;
+  /// A click on a changed file or folder of the review, by its place among them: a file is read,
+  /// and a folder opens the sub thread about it, or turns the input to a message about it.
+  pub(crate) fn slot_clicked(&mut self, place: usize) {
+    let Some(review) = self.client.review.as_ref() else { return };
     let files = self.client.changes(review.at, &review.folder).map(|one| &one.files[..]);
-    slots(files.unwrap_or_default()).get(row).copied()
+    let slot = slots(files.unwrap_or_default()).get(place).copied();
+    let folder = match slot {
+      Some(Slot::File(at)) => {
+        if let Some(review) = self.client.review.as_mut() {
+          review.chosen = at;
+        }
+        return;
+      }
+      Some(Slot::Folder(folder)) => folder_path(folder),
+      None => return,
+    };
+    self.client.review = None;
+    match self.sub_of(&folder).map(|one| one.card.prompt.to_string()) {
+      Some(sub) => self.open_agent(sub),
+      None => self.client.draft.anchor = Some(Anchor { path: folder, at: Where::Folder }),
+    }
   }
 
   /// The sub thread of the open thread that is about a folder.
@@ -381,6 +383,19 @@ impl Model {
     let about = |one: &Anchor| one.at == Where::Folder && one.path == folder;
     opened.thread.agents.iter().find(|agent| agent.anchor.as_ref().is_some_and(about))
   }
+}
+
+/// The columns of the first run of a line that holds a text.
+fn columns(line: &Line, text: &str) -> Range<usize> {
+  let mut at = 0;
+  for one in line {
+    let wide = one.content.width();
+    if *one.content == *text {
+      return at..at + wide;
+    }
+    at += wide;
+  }
+  0..0
 }
 
 /// Where an anchor stands, as a row names it: the name of its file and its line, as `engine.rs:12`,

@@ -41,7 +41,7 @@ use furb::world::{
   config::{KEY_PROGRAM_STATUS, KEY_VOICE, Layers},
   images,
 };
-use furb_client::{ASIDE, Anchor, Asked, CD, Folded, Pasted, Picture, Where, mentioned};
+use furb_client::{ASIDE, Asked, CD, Folded, Pasted, Picture, mentioned};
 
 use crate::{
   Machine, Options, Screen, cells,
@@ -435,20 +435,22 @@ fn drawn(app: &App, model: Model, widgets: &Widgets) -> Screen<Model> {
   screen
 }
 
-/// The transcript of the chain of the open thread over the whole window, while one stands, in the
-/// frame of the review: its head, its rows in a box that scrolls, and its foot.
+/// The transcript of the chain of the open thread over the left side, beside the list, while one
+/// stands, in the frame of the review: its head, its rows in a box that scrolls, and its foot.
 fn transcribed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, pages: &ScrollBox) {
   let text = || Text::new(app, "").wrap(WrapMode::None);
   let (head, body, foot) = (text(), text(), text());
   let page = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Left, 0);
-  let page = page.position(Edge::Right, 0).position(Edge::Bottom, 0).bg(tokens.base);
+  let page = page.position(Edge::Bottom, 0).bg(tokens.base);
   let head = head.absolute().position(Edge::Top, 0).position(Edge::Left, 0);
   let pages = pages.child(&body).absolute().position(Edge::Top, 2).position(Edge::Left, 0);
   let pages = pages.position(Edge::Right, 0).position(Edge::Bottom, 2);
   let foot = foot.absolute().position(Edge::Bottom, 0).position(Edge::Left, 0);
   app.root().child(&page.child(&head).child(&pages).child(&foot).z_index(4).visible(false));
-  screen.part(Model::transcribing, move |shown| {
+  let transcribing = |model: &mut Model| (model.transcribing(), model.beside());
+  screen.part(transcribing, move |(shown, beside)| {
     page.visible(shown.is_some());
+    page.position(Edge::Right, *beside);
     if let Some(shown) = shown {
       head.set_text(shown.head.clone());
       body.set_text(written(shown.body.iter()));
@@ -564,13 +566,13 @@ fn staged(screen: &mut Screen<Model>, stage: &View) {
   );
 }
 
-/// The review of the changes of a project over the whole window, while one stands, in the frame of
-/// a thread: the head, the diff of the file that he reads in a box that scrolls, and the foot at
-/// the left, and the changed files on the panel of the list at the right.
+/// The review of the changes of a project over the left side, beside the list, while one stands,
+/// in the frame of a thread: the head, the diff of the file that he reads in a box that scrolls,
+/// and the foot. The changed files stand in the part of the changes of the list.
 fn reviewed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, shown: (&ScrollBox, &Diff)) {
   let (scroll, diff) = shown;
   let text = || Text::new(app, "").wrap(WrapMode::None);
-  let (head, side, foot) = (text(), text(), text());
+  let (head, foot) = (text(), text());
   let diff = diff.line_numbers(true).colors(tokens.diff()).syntax_theme(theme().clone());
   // The marks of the sub threads stand in a column beside the diff, so they scroll with it.
   let marks = Text::new(app, "").wrap(WrapMode::None).width(u32::from(MARKS)).shrink(0.0);
@@ -590,25 +592,19 @@ fn reviewed(app: &App, screen: &mut Screen<Model>, tokens: &Tokens, shown: (&Scr
     },
   );
   let page = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Left, 0);
-  let page = page.position(Edge::Right, 0).position(Edge::Bottom, 0).bg(tokens.base);
-  let panel = View::new(app).absolute().position(Edge::Top, 0).position(Edge::Right, 0);
-  let panel = panel.position(Edge::Bottom, 0).bg(tokens.panel).padding_edge(Edge::Left, 1);
-  let panel = panel.child(&side);
+  let page = page.position(Edge::Bottom, 0).bg(tokens.base);
   let head = head.absolute().position(Edge::Top, 0).position(Edge::Left, 0);
   let scroll = scroll.absolute().position(Edge::Top, 2).position(Edge::Left, 1);
-  let scroll = scroll.position(Edge::Bottom, 2);
+  let scroll = scroll.position(Edge::Right, 2).position(Edge::Bottom, 2);
   let foot = foot.absolute().position(Edge::Bottom, 0).position(Edge::Left, 0);
-  let page = page.child(&head).child(&scroll).child(&foot).child(&panel);
+  let page = page.child(&head).child(&scroll).child(&foot);
   app.root().child(&page.z_index(3).visible(false));
-  let reviewing = |model: &mut Model| (model.reviewing(), model.panel_width());
-  screen.part(reviewing, move |(shown, width)| {
+  let reviewing = |model: &mut Model| (model.reviewing(), model.beside());
+  screen.part(reviewing, move |(shown, beside)| {
     page.visible(shown.is_some());
-    panel.width(*width);
+    page.position(Edge::Right, *beside);
     if let Some(shown) = shown {
       head.set_text(shown.head.clone());
-      panel.visible(shown.side.is_some());
-      side.set_text(written(shown.side.iter().flatten()));
-      scroll.position(Edge::Right, if shown.side.is_some() { width + 2 } else { 2 });
       foot.set_text(shown.foot.clone());
       let view = if shown.split { DiffView::Split } else { DiffView::Unified };
       diff.set_diff(shown.diff.clone()).filetype(shown.kind).view(view);
@@ -1078,6 +1074,8 @@ impl Window {
   /// The pointer while the transcript stands: the wheel scrolls it, and a click on the row under a
   /// long piece folds it or opens it whole.
   fn read_at(&mut self, app: &App, event: MouseEvent) {
+    // The row of the list that the pointer left goes dark.
+    self.steadily(app, |model| model.pointer = Some((event.x, event.y)));
     let scrolled = self.pages.scroll_position().1;
     let rows = f64::from(WHEEL);
     match event.kind {
@@ -1654,13 +1652,11 @@ impl Window {
     true
   }
 
-  /// The pointer while the review of the changes stands: a click on a file reads it, the name of
-  /// the file or the folder under it goes bright, a click on a folder opens the sub thread about
-  /// it, or turns the input to a message about it, a click on the numbers of a line opens the sub
-  /// thread about it, or starts a comment on it under the line, a click on its code does nothing,
-  /// and the wheel scrolls the diff.
+  /// The pointer on the diff of the review of the changes: a click on the numbers of a line opens
+  /// the sub thread about it, or starts a comment on it under the line, a click on its code does
+  /// nothing, and the wheel scrolls the diff. The changed files stand in the part of the changes of
+  /// the list, which takes its own clicks.
   fn looked_at(&mut self, app: &App, event: MouseEvent) {
-    let file = self.screen.model.review_at(event.x, event.y);
     // The diff stands under the two rows of the head, from the row where its box scrolled.
     let scrolled = self.scroll.scroll_position().1;
     let row = event.y.checked_sub(2).map(|y| whole(f64::from(y) + scrolled));
@@ -1668,19 +1664,7 @@ impl Window {
       model.pointer = Some((event.x, event.y));
       model.review_top = whole(scrolled);
       let down = matches!(event.kind, MouseEventKind::Down(MouseButton::Left));
-      if let (Some(file), true) = (file, down)
-        && let Some(review) = model.client.review.as_mut()
-      {
-        review.chosen = file;
-      } else if down && let Some(folder) = model.folder_at(event.x, event.y) {
-        // A folder opens the sub thread about it, or turns the input to a message about it.
-        model.client.review = None;
-        match model.sub_of(&folder).map(|one| one.card.prompt.to_string()) {
-          Some(sub) => model.open_agent(sub),
-          None => model.client.draft.anchor = Some(Anchor { path: folder, at: Where::Folder }),
-        }
-      } else if down
-        && !model.on_side(event.x)
+      if down
         && model.gutter_at(event.x)
         && let Some(row) = row
       {
@@ -2043,9 +2027,11 @@ impl Window {
       }
       return;
     }
-    let client = &self.screen.model.client;
-    if client.transcript.is_some() || client.review.is_some() {
-      if client.transcript.is_some() {
+    let model = &self.screen.model;
+    let viewed = model.client.transcript.is_some() || model.client.review.is_some();
+    // The list stands beside a view over the left side, and takes the pointer as beside the feed.
+    if viewed && !model.on_list(event.x) {
+      if model.client.transcript.is_some() {
         self.read_at(app, event);
       } else {
         self.looked_at(app, event);

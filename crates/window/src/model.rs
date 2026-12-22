@@ -518,6 +518,8 @@ impl Model {
       Some(Row::Key(does, _)) => return Some(does),
       Some(Row::Card(at, _) | Row::Resolved(at)) => {
         if let Some(key) = self.client.settled.get(at).map(|one| one.1.clone()) {
+          // A card opens its thread in place of the view over the feed.
+          (self.client.review, self.client.transcript) = (None, None);
           self.went(key);
         }
       }
@@ -607,7 +609,13 @@ impl Model {
 
   /// The columns that the list leaves to the left side while the list shows.
   fn side(&self) -> u16 {
-    self.size.0.saturating_sub(if self.listed() { self.panel_width() } else { 0 })
+    self.size.0.saturating_sub(self.beside())
+  }
+
+  /// The columns of the list and of the column of its panel while the list shows, which each view
+  /// over the left side, as the review and the transcript, leaves to it.
+  pub(crate) fn beside(&self) -> u16 {
+    if self.listed() { self.panel_width() } else { 0 }
   }
 
   /// Whether each machine answered or was lost, so the window knows what stands.

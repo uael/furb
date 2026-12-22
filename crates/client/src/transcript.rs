@@ -33,6 +33,7 @@ impl Client {
   /// The transcript of the chain of the open thread opened, whole or of one kind alone, or closed
   /// when it shows already as it is asked.
   pub fn transcript(&mut self, only: Option<Content>) {
+    self.trail.closed = None;
     let Some(key) = self.thread.as_ref().map(|one| one.thread.key.clone()) else { return };
     if self.transcript.as_ref().is_some_and(|one| one.key == key && one.only == only) {
       self.transcript = None;

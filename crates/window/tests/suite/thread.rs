@@ -631,6 +631,33 @@ fn the_box_of_the_context_says_how_full_the_window_of_the_chain_is_and_a_click_s
 }
 
 #[test]
+fn the_transcript_stands_beside_the_list_and_a_step_back_closes_it_and_a_step_forward_opens_it() {
+  let message = format!("read the trace of the open\n{READS}");
+  let (app, _daemon, _peer) = opened(&message, "each chain.");
+  let got = app.wait_until(PATIENCE, || boxed(&app)[0].contains('%'));
+  assert!(got, "{}", app.text());
+  let (x, y) = at(&app, "Context", LEFT);
+  app.click(x, y);
+  shows(&app, "Engine");
+  // A click on a kind of content opens the transcript on it alone, and the card of the thread and
+  // the open box of its context stay beside it.
+  clicked(&app, "Doctrine", LEFT, 0);
+  let shown = shows(&app, "Transcript · read the trace");
+  place(&shown, "read the trace", LEFT);
+  place(&shown, "Context ▾", LEFT);
+  // The box takes its clicks beside the transcript too: another kind shows in its place.
+  clicked(&app, "Turns", LEFT, 0);
+  shows(&app, " · Turns");
+  // The back key of a mouse closes the transcript, and its forward key opens it again.
+  app.feed(b"\x1b[<128;10;10M\x1b[<128;10;10m");
+  let gone = app.wait_until(PATIENCE, || !app.text().contains("Transcript · "));
+  assert!(gone, "{}", app.text());
+  shows(&app, " Forward ");
+  app.feed(b"\x1b[<129;10;10M\x1b[<129;10;10m");
+  shows(&app, " · Turns");
+}
+
+#[test]
 fn the_box_of_the_context_estimates_a_chain_that_jumped_until_the_new_chain_answers() {
   let app = app();
   let mut daemon = Daemon::bound(&app);

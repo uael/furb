@@ -5,25 +5,26 @@
 
 use std::collections::HashMap;
 
-use crate::{Client, Opened};
+use crate::{Client, Opened, Review, Transcript};
 
 /// The most places that the trail keeps on each side, the oldest of which goes first: each holds a
 /// whole thread as the operator read it.
 const KEPT: usize = 50;
 
-/// The places behind the one that the operator reads, the last left last, and those ahead of it
-/// that he went back from, the nearest last.
+/// The places behind the one that the operator reads, the last left last, those ahead of it that
+/// he went back from, the nearest last, and the view over the feed that a step back closed.
 #[derive(Debug, Default)]
 pub struct Trail {
   behind: Vec<Option<Opened>>,
   ahead: Vec<Option<Opened>>,
+  pub(crate) closed: Option<Closed>,
 }
 
 impl Trail {
-  /// Whether a place stands ahead.
+  /// Whether a place, or a view that a step back closed, stands ahead.
   #[must_use]
   pub fn ahead(&self) -> bool {
-    !self.ahead.is_empty()
+    !self.ahead.is_empty() || self.closed.is_some()
   }
 }
 
@@ -34,6 +35,7 @@ impl Client {
   pub fn leave(&mut self) {
     let left = self.thread.take().filter(|one| !one.root().thread.key.2.is_empty());
     self.trail.ahead.clear();
+    self.trail.closed = None;
     if left.is_none() && self.trail.behind.last().is_some_and(Option::is_none) {
       return;
     }
@@ -49,6 +51,7 @@ impl Client {
       (&mut self.trail.ahead, &mut self.trail.behind)
     };
     let Some(place) = from.pop() else { return false };
+    self.trail.closed = None;
     let here = self.thread.take().filter(|one| !one.root().thread.key.2.is_empty());
     kept(to, here.map(asks_again));
     self.selected = place.as_ref().map(|one| one.root().thread.key.clone());
@@ -63,7 +66,39 @@ impl Client {
   /// A step between a thread and its agent: no place stands ahead of it any more.
   pub fn went_on(&mut self) {
     self.trail.ahead.clear();
+    self.trail.closed = None;
   }
+
+  /// The view over the feed that a step back closes, the transcript over the review, kept ahead so
+  /// a step forward opens it again as it stood. Whether one stood.
+  pub fn close_beside(&mut self) -> bool {
+    let closed = if let Some(one) = self.transcript.take() {
+      Closed::Transcript(one)
+    } else if let Some(one) = self.review.take() {
+      Closed::Review(one)
+    } else {
+      return false;
+    };
+    self.trail.closed = Some(closed);
+    true
+  }
+
+  /// The view that a step back closed, open again as it stood. Whether one stood ahead.
+  pub fn reopen_beside(&mut self) -> bool {
+    match self.trail.closed.take() {
+      Some(Closed::Review(one)) => self.review = Some(one),
+      Some(Closed::Transcript(one)) => self.transcript = Some(one),
+      None => return false,
+    }
+    true
+  }
+}
+
+/// A view over the feed that a step back closed, which a step forward opens again.
+#[derive(Debug, Clone)]
+pub(crate) enum Closed {
+  Review(Review),
+  Transcript(Transcript),
 }
 
 /// A place kept on a side of the trail, past which the oldest goes.

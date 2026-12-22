@@ -8,6 +8,7 @@
 use std::{mem, ops::Range};
 
 use crate::cells::Cells;
+use furb_host::protocol::Pull;
 use opentui::style::Style;
 
 use crate::{
@@ -23,6 +24,8 @@ pub(crate) enum Changing {
   Pull,
   Diff,
   Checks,
+  /// A changed file or folder of the review, by its place among them.
+  File(usize),
 }
 
 /// A row of the part: its runs, and the columns of the list that take a click.
@@ -30,9 +33,16 @@ pub(crate) type Piece = (Line, Vec<(Range<usize>, Changing)>);
 
 impl Model {
   /// The rows of the part of the changes: its head, the two lines of its card and a blank row,
-  /// while a thread is open in a checkout with a branch; none else.
+  /// while a thread is open in a checkout with a branch; the changed files while the review stands;
+  /// none else.
   pub(crate) fn changes_rows(&self) -> Vec<Piece> {
-    if self.client.thread.is_none() || !self.listed() {
+    if !self.listed() {
+      return Vec::new();
+    }
+    if self.client.review.is_some() {
+      return self.review_rows();
+    }
+    if self.client.thread.is_none() {
       return Vec::new();
     }
     let Some((at, folder)) = self.client.target_folder() else { return Vec::new() };
@@ -73,17 +83,7 @@ impl Model {
     let wide: usize = counts.iter().map(|one| one.content.width()).sum();
     hot.push((column..column + wide, Changing::Diff));
     left.extend(counts);
-    let checks =
-      changes.pull.as_ref().and_then(|pull| match (pull.failing, pull.pending, pull.passing) {
-        (0, 0, 0) => None,
-        (0, 0, _) => Some(vec![run("✓ passing", Style::new().fg(t.added))]),
-        (0, _, _) => {
-          let frame = Loader::Command.frame(self.client.moved);
-          Some(vec![run(format!("{frame} pending"), Style::new().fg(t.attention))])
-        }
-        (failing, ..) => Some(vec![run(format!("✕ {failing} failing"), Style::new().fg(t.danger))]),
-      });
-    let right = checks.unwrap_or_default();
+    let right = changes.pull.as_ref().map(|pull| self.checks_line(pull)).unwrap_or_default();
     let shown: usize = right.iter().map(|one| one.content.width()).sum();
     if shown > 0 {
       hot.push((1 + inner - shown..1 + inner, Changing::Checks));
@@ -91,6 +91,18 @@ impl Model {
     let second = (indented(spread(left, right, inner, Style::new())), hot);
     let head = (indented(vec![run("Changes", muted)]), Vec::new());
     vec![head, first, second, (Vec::new(), Vec::new())]
+  }
+
+  /// How the checks of a pull request stand, or nothing for one with no check.
+  fn checks_line(&self, pull: &Pull) -> Line {
+    let t = &self.tokens;
+    let (text, color) = match (pull.failing, pull.pending, pull.passing) {
+      (0, 0, 0) => return Vec::new(),
+      (0, 0, _) => ("✓ passing".to_owned(), t.added),
+      (0, _, _) => (format!("{} pending", Loader::Command.frame(self.client.moved)), t.attention),
+      (failing, ..) => (format!("✕ {failing} failing"), t.danger),
+    };
+    vec![run(text, Style::new().fg(color))]
   }
 
   /// A row of the part as the list draws it: the thing under the pointer that takes a click goes
@@ -112,11 +124,15 @@ impl Model {
     let column = self.list_column(self.pointer?.0)?;
     let rows = self.changes_rows();
     let does = rows.get(row)?.1.iter().find(|one| one.0.contains(&column))?.1;
+    if let Changing::File(place) = does {
+      self.slot_clicked(place);
+      return None;
+    }
     let pull = self.client.target_folder().and_then(|(at, folder)| {
       self.client.changes(at, &folder)?.pull.as_ref().map(|one| one.url.clone())
     });
     let to = match (does, pull) {
-      (Changing::Diff, _) | (_, None) => return Some(Does::Changes),
+      (Changing::Diff | Changing::File(_), _) | (_, None) => return Some(Does::Changes),
       (Changing::Checks, Some(url)) => format!("{url}/checks"),
       (Changing::Pull, Some(url)) => url,
     };

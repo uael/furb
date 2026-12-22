@@ -417,15 +417,19 @@ impl Model {
     leaves
   }
 
-  /// A step back or forward, as the side keys of a mouse step in a browser: back from a part
-  /// that stands over the feed, from the thread of an agent back to the thread that it came from,
-  /// forward to the agent that he went back from, and else to the place that he left before, or
-  /// that he went back from.
+  /// A step back or forward, as the side keys of a mouse step in a browser: back from a part or a
+  /// view that stands over the feed, forward to the view that he went back from, from the thread of
+  /// an agent back to the thread that it came from, forward to the agent that he went back from,
+  /// and else to the place that he left before, or that he went back from.
   pub(crate) fn walk(&mut self, back: bool) {
-    // A part that stands over the feed was the last move, so a step back closes it first.
-    let over = self.picker.is_some() || self.client.review.is_some();
-    if back && over {
-      (self.picker, self.client.review) = (None, None);
+    // A part that stands over the feed was the last move, so a step back closes it first, and a
+    // step forward opens again the view over the feed that a step back closed, as it stood.
+    if back && self.picker.take().is_some() {
+      return;
+    }
+    let viewed = if back { self.client.close_beside() } else { self.client.reopen_beside() };
+    if viewed {
+      self.armed = None;
       return;
     }
     let went = if back { self.up() } else { self.down() };

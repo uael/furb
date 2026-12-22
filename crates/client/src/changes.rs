@@ -152,6 +152,7 @@ impl Client {
   /// The review of the changes of the target of the input opened, from its first file, and asked
   /// again; or closed when it stands.
   pub fn review(&mut self) {
+    self.trail.closed = None;
     if self.review.take().is_some() {
       return;
     }

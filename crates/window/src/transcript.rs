@@ -1,8 +1,8 @@
-//! The transcript of the chain of the open thread over the whole window, as the review of the
-//! changes stands: a head that names its thread and the kind that it shows, then the system prompt
-//! and each turn that the chain reads, as Python, each under a row that says who wrote it and its
-//! kind, and a foot of its keys. A piece longer than a screen folds to its first lines, and a click
-//! on the row under them opens it whole or folds it again.
+//! The transcript of the chain of the open thread over the left side, beside the list, as the
+//! review of the changes stands: a head that names its thread and the kind that it shows, then the
+//! system prompt and each turn that the chain reads, as Python, each under a row that says who
+//! wrote it and its kind, and a foot of its keys. A piece longer than a screen folds to its first
+//! lines, and a click on the row under them opens it whole or folds it again.
 
 use furb_client::{Content, Transcript};
 use opentui::style::Style;
