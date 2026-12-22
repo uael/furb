@@ -10,6 +10,12 @@ use std::{
 };
 
 #[cfg(unix)]
+use nix::sys::{
+  resource::{UsageWho, getrusage},
+  time::TimeValLike,
+};
+
+#[cfg(unix)]
 use crate::{ended, xtask, yard::Yard};
 
 /// The code of the task and what it printed, for a part and its command, in a yard whose table of
@@ -87,8 +93,7 @@ fn a_kill_is_named_as_one_of_the_guard_of_memory_only_from_a_line_of_its_log_of_
   let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |since| since.as_secs());
   let ours = yard.join("target/debug/deps/furb-3bfcea354560c7bc").to_string_lossy().into_owned();
   // The guard writes its line while the run runs, so the command writes the line of this run
-  // with the time at which it ends, after the probe of the speed, which a loaded machine makes
-  // last seconds.
+  // with the time at which it ends.
   let killed = |old: String, fresh: &str, said: &str| {
     fs::write(yard.join("watch.log"), old).unwrap_or_else(|no| panic!("the log: {no}"));
     let log = yard.join("watch.log");
@@ -143,7 +148,8 @@ fn the_check_and_the_gates_run_each_part_through_the_one_home_of_its_limits() {
 
 #[cfg(unix)]
 #[test]
-fn the_speed_that_a_probe_measures_during_a_run_scales_its_cpu_limit() {
+fn the_speed_that_a_probe_measures_scales_a_cpu_limit_and_a_run_with_none_to_scale_takes_no_probe()
+{
   let yard = Yard::new(format!("xtask-budget-probe-{}", process::id()));
   // A probe always takes more than 1 ms of CPU, so this machine reads as slower than its quiet
   // time, and the limit of 1 s of CPU grows past the 1.2 s that the command uses.
@@ -155,4 +161,24 @@ fn the_speed_that_a_probe_measures_during_a_run_scales_its_cpu_limit() {
   let limits = "pytest = 100\npytest_cpu = 1\nprobe_ms = 1000000\n";
   let (code, said) = ran(&yard, (limits, "0"), "pytest", &["python3", "-c", "pass"]);
   assert!(code == Some(1) && said.contains("the CPU limit of pytest is 0 s"), "{said}");
+  // The two probes of a run are nearly all of its CPU time, so a run that takes none uses far less.
+  let used = |limits: &str| {
+    let before = spent();
+    let (code, said) = ran(&yard, (limits, "0"), "pytest", &["true"]);
+    assert_eq!(code, Some(0), "{said}");
+    spent() - before
+  };
+  let probed = used("pytest = 100\npytest_cpu = 100\nprobe_ms = 1\n");
+  for limits in ["pytest = 100\n", "pytest = 100\npytest_cpu = 100\n"] {
+    let bare = used(limits);
+    assert!(4 * bare < probed, "{limits}: {bare} ms of CPU, and {probed} ms with the probes");
+  }
+}
+
+/// The CPU milliseconds of each child that this process waited for: the runner gives each test a
+/// process of its own, so they are those of the test.
+#[cfg(unix)]
+fn spent() -> i64 {
+  let used = getrusage(UsageWho::RUSAGE_CHILDREN).unwrap_or_else(|no| panic!("the usage: {no}"));
+  used.user_time().num_milliseconds() + used.system_time().num_milliseconds()
 }

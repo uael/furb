@@ -154,17 +154,20 @@ impl Machine {
     work: impl FnOnce() -> Result<(Option<i32>, Vec<String>), Fault>,
   ) -> Result<Verdict, Fault> {
     let limits = self.limits(part)?;
-    let first = probed();
+    // A probe keeps each core busy, so only a run whose CPU limit the speed scales takes one.
+    let scales = limits.cpu > 0.0 && limits.quiet > 0.0;
+    let speed = || if scales { probed() } else { None };
+    let first = speed();
     let (began, start, used) = (epoch(), Instant::now(), cpu(Of::Children));
     let (status, lines) = work()?;
     let took = start.elapsed().as_secs_f64();
     let worked = cpu(Of::Children).zip(used).map(|(now, before)| now - before);
-    let speed = first.zip(probed()).map(|(one, other)| f64::midpoint(one, other));
+    let speed = first.zip(speed()).map(|(one, other)| f64::midpoint(one, other));
     // With no count of CPU, as on Windows, the wall time alone judges.
     let mut limits = Limits { cpu: if worked.is_some() { limits.cpu } else { 0.0 }, ..limits };
-    let mut scaled = None;
-    if let Some(probe) = speed.filter(|_| limits.cpu > 0.0 && limits.quiet > 0.0) {
-      scaled = Some(format!(
+    let mut probe_line = None;
+    if let Some(probe) = speed {
+      probe_line = Some(format!(
         "budget: the probe of the speed took {:.0} ms of CPU, against {:.0} ms on this machine when quiet, so the CPU limit of {part} is {:.0} s.",
         probe * 1000.0,
         limits.quiet * 1000.0,
@@ -173,7 +176,7 @@ impl Machine {
       limits.cpu *= probe / limits.quiet;
     }
     let mut said = vec![limits.heading(part, took, worked)];
-    said.extend(scaled);
+    said.extend(probe_line);
     if status != Some(0) {
       let ended = self.watched(began, epoch(), &lines.join("\n"))?;
       if !ended.is_empty() {

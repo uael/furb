@@ -15,10 +15,10 @@
 # cargo nextest run --workspace, 11-15, warm, at a load of 5 to 20 on 14 cores: 38 to 49 s of wall and 281 s of CPU, since
 # each test runs in a process of its own and no test program waits for another.
 # The CPU time of the same work grows with the load on a Mac, whose load moves part of a run from its 10 cores of
-# performance to its 4 cores of efficiency, where it costs 3 to 4 times as many CPU seconds. So each run measures the speed
-# of the machine with a probe of fixed work, at its start and at its end, and scales each CPU limit by the ratio of the
-# probe to probe_ms, the CPU milliseconds that the probe takes on this machine when quiet: the least of 10 probes on 11-16,
-# at a load of 40 to 51. A quieter measure only lowers it.
+# performance to its 4 cores of efficiency, where it costs 3 to 4 times as many CPU seconds. So a run with a CPU limit
+# measures the speed of the machine with a probe of fixed work, at its start and at its end, and scales the limit by the
+# ratio of the probe to probe_ms, the CPU milliseconds that the probe takes on this machine when quiet: the least of 10
+# probes on 11-16, at a load of 40 to 51. A quieter measure only lowers it.
 [local]
 # cargo xtask check, each lane at once in a target of its own, warm, on the typical changes of docs/develop.md, 12-22 at
 # a load of 19 to 48 on 14 cores: one Markdown line 3 s, one test of python 4 s, a file of the window 51 s and 194 s of

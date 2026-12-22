@@ -186,8 +186,9 @@ mod unix {
     unsafe { libc::signal(libc::SIGXFSZ, libc::SIG_IGN) };
     let full = size(&at);
     limited(full);
-    // Five words of the draws, so no step of a word nears the bound of a turn on a slow machine.
-    for _ in 0..5 {
+    // Each draw is two facts of the record, so four words of the draws pass the 20 000 facts that
+    // the record may lack, and no step of a word nears the bound of a turn on a slow machine.
+    for _ in 0..4 {
       let word = format!("for i in range({DRAWS}):\n  chance()");
       let made = life.send(Command::Rung { word, on: None }).await;
       assert!(matches!(made, Ok(Reply::Act(_))), "the word did not run: {made:?}");
@@ -223,7 +224,7 @@ mod unix {
     assert!(matches!(life.send(Command::End).await, Ok(Reply::Done)));
     let kept = lines(&at);
     let draws = kept.iter().filter(|line| line.starts_with("[[\"done\",\"chance")).count();
-    assert_eq!(draws, 5 * DRAWS, "the record holds each fact that waited");
+    assert_eq!(draws, 4 * DRAWS, "the record holds each fact that waited");
     for one in [root.as_str(), &apart] {
       assert_eq!(controls(&kept, one), (1, 1), "the life paused and woke {one} once");
     }
