@@ -111,9 +111,10 @@ def program(at: Path, text: str) -> Path:
   if not shared.exists() or shared.read_text(encoding="utf-8") != text:
     # Each process writes a copy of its own, then moves it in place, so no test starts a file that another process still
     # writes. The file is read-only: a write through the link of one test would change the program of each other test.
+    # On Windows it stays writable, since there no file, as the second program of a test, replaces a read-only one.
     own = shared.with_name(f"{shared.name}-{os.getpid()}")
     own.write_text(text, encoding="utf-8")
-    own.chmod(0o555)
+    own.chmod(0o755 if sys.platform == "win32" else 0o555)
     own.replace(shared)
   fresh = at.with_name(f".{at.name}.new")
   os.link(shared, fresh)
