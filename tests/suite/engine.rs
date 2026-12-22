@@ -887,6 +887,35 @@ fn a_word_that_calls_the_operating_system_or_imports_a_module_that_monty_lacks_r
 }
 
 #[test]
+fn an_exception_whose_arguments_are_no_text_ends_the_word_or_the_ear_that_raised_it_and_the_life_goes_on()
+ {
+  let raised = ["ValueError(1)", "KeyError(('a', 1))", "ValueError('a', 2)", "RuntimeError(None)"];
+  let ear = "def bad(id):\n  yield 'started', id\n  while True:\n    match (yield):\n      \
+             case ('cd', *_):\n        raise ValueError(2)\nact('bad', '', bad)\ncd('.')";
+  let mut first = Lived::new("arguments", &[], true).unwrap();
+  let root = first.root();
+  let run = |lived: &mut Lived, word: String| {
+    let rung = verbs::Rung { word: Some(word), on: on(&root), ..Default::default() };
+    lived.engine.rung(rung).map(|act| (act.id().to_owned(), block_on(act)))
+  };
+  let mut rungs = Vec::new();
+  for one in raised {
+    let (id, came) = run(&mut first, format!("raise {one}")).unwrap();
+    assert!(came.is_err(), "the word ends with what it raised: {one}");
+    rungs.push(id);
+  }
+  run(&mut first, ear.to_owned()).unwrap().1.unwrap();
+  let shown = format!("close([repr(peek(x)) for x in {rungs:?}] + [str(peek('bad1'))])");
+  let want = "['ValueError(1)', \"KeyError(('a', 1))\", \"ValueError('a', 2)\", \
+              'RuntimeError(None)', 'bad1 raised ValueError(2)']";
+  assert_eq!(run(&mut first, shown.clone()).unwrap().1.unwrap().as_ref().py_repr(), want);
+  let _yard = first.end();
+  let mut second = Lived::new("arguments", &[], false).unwrap();
+  assert!(second.engine.raised().is_none(), "{:?}", second.engine.raised());
+  assert_eq!(run(&mut second, shown).unwrap().1.unwrap().as_ref().py_repr(), want);
+}
+
+#[test]
 fn the_work_an_earlier_life_left_is_pending_until_a_wake_that_this_life_says() {
   let (root, _yard) = {
     let mut first = Lived::new("pending", &[], true).unwrap();
