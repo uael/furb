@@ -12,7 +12,7 @@ async def test_birth_gives_the_ear_of_the_outside_that_binds_the_module_of_each_
   life(sown())
   life(sown(), checkpoint.seed(vars(engine), {"taken": {"chain": 1, "stand": 1}, "chains": [root], "acts": [stand]}))
   await settle()
-  assert engine.module("chain1")["SIZE"] == 6 and "birth" in engine.listening()
+  assert engine.module("chain1")["SIZE"] == 6
 
 
 async def test_birth_makes_each_chain_that_jumped_go_on_as_the_chain_that_it_went_on_as_when_it_hears_the_fact_jumped_that_seed_gives_of_it() -> (

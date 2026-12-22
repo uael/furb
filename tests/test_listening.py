@@ -24,20 +24,30 @@ def brief(on=''):
 lasting, short = pinged(), brief()"""
 
 
-async def test_listening_gives_the_ear_of_each_act_and_of_each_outside_that_still_hears_by_its_name_in_the_order_that_boot_drove_them() -> (
+async def test_listening_gives_the_ear_of_each_act_that_still_hears_by_its_name_in_the_order_that_the_life_drove_them() -> (
   None
 ):
-  """listening gives the ear of each act and of each outside that still hears, by its name, in the order that boot drove them."""
+  """listening gives the ear of each act that still hears, by its name, in the order that the life drove them."""
   _, _, root = born()
   asked = engine.prompt(str, "Which?", to=OPERATOR, on=root)
   await settle()
   names = list(engine.listening())
-  assert names[0] == OPERATOR and names.index("world") < names.index(asked)
+  assert names.index(root) < names.index(asked)
   engine.close("this one", asked)
   await settle()
   world_says("ping", root)
   await settle()
   assert asked not in engine.listening()
+
+
+async def test_it_names_no_ear_of_the_outside_since_each_host_drives_its_own_so_a_word_that_reads_it_goes_the_same_on_each_host() -> (
+  None
+):
+  """It names no ear of the outside, since each host drives its own, so a word that reads it goes the same on each host."""
+  _, _, root = born()
+  await engine.rung("heard = [x for x in listening() if not get(x)]", on=root)
+  await settle()
+  assert engine.module(root)["heard"] == []
 
 
 async def test_an_ear_lives_from_its_drive_until_it_returns_a_lasting_ear_lives_past_the_done_of_its_act_as_the_ear_of_mcp_index_hears_mcp_changed_after_it() -> (

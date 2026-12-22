@@ -1158,7 +1158,7 @@ def boot(record=(), **outside):
     dispatch()
 
   def listening():
-    return dict(alive)
+    return {name: g for name, g in alive.items() if name in known}
 
   def get(about):
     return known.get(about)

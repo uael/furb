@@ -395,7 +395,7 @@ async def test_it_is_given_what_the_world_kept_of_the_life_before_it() -> None:
   """It is given the record, which holds what the World kept of the life before it, and the generators of the outside, the Kernel and the World among them, each under the name it is to hear by, and it brings them to life with its own."""
   sand, log, _ = await lived()
   assert [a[2] for a in said(log, "done") if a[1] == "reply1"] == [WORLD]
-  assert {WORLD, "kernel"} <= set(engine.listening())
+  assert any(engine.question(("run", a[1])) for a in said(log, "done"))
   again, _ = await relived(Sand(), list(sand.record))
   assert [a[1] for a in said(again, "bash")] == [a[1] for a in said(log, "bash")]
 
