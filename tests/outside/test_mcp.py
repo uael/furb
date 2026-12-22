@@ -244,10 +244,10 @@ class Place:
     env = {**os.environ, "HEADERS": str(self.at / "headers"), **more}
     command = [sys.executable, str(self.at / "server.py"), transport, str(port)]
     self.servers.append(subprocess.Popen(command, env=env, stdin=subprocess.PIPE))  # noqa: S603
-    for _ in range(200):
-      with socket.socket() as one:
-        if one.connect_ex(("127.0.0.1", port)) == 0:
-          return f"http://127.0.0.1:{port}"
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+      if listens(port):
+        return f"http://127.0.0.1:{port}"
       time.sleep(0.05)
     why = f"the server over {transport} did not listen"
     raise AssertionError(why)
@@ -641,8 +641,10 @@ def test_a_server_of_the_tests_ends_when_the_process_that_served_it_ends(tmp_pat
 
 
 def listens(port: int) -> bool:
-  """Whether a server of the machine listens on a port of the loopback."""
+  """Whether a server of the machine listens on a port of the loopback. Windows tries a refused connection again for two
+  seconds, and a server that listens takes one at once, so the ask ends after a short time."""
   with socket.socket() as one:
+    one.settimeout(0.25)
     return one.connect_ex(("127.0.0.1", port)) == 0
 
 
