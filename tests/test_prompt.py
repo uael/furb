@@ -684,6 +684,15 @@ async def test_a_prompt_tells_its_message_and_its_binding_where_it_is_made() -> 
   (message,) = [a for a in said(log, "tell") if a[1] == after]
   assert log.index(message) > next(log.index(a) for a in said(log, "done") if a[1] == setup)
   engine.cancel(after)
+  asking = engine.rung("n = await prompt(int, 'n?', to='operator')", to="m/low", on=root)
+  await settle()
+  (asked,) = [a[1] for a in said(log, "prompt") if a[2] == asking]
+  assert [a[1] for a in said(log, "tell") if a[1] == asked] == [asked] and not engine.over(asking), (
+    "a question to the operator tells its open while the rung that awaits it is open"
+  )
+  engine.close(4, asked)
+  await settle()
+  assert engine.over(asking) and engine.module(root)["n"] == 4
 
 
 async def test_a_prompt_to_a_model_takes_its_own_act() -> None:

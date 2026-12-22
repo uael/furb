@@ -134,7 +134,7 @@ async def test_a_wake_that_this_life_says_puts_every_pending_act_it_is_over_on_t
   command = engine.bash("sleep 9", on=root)
   waited = engine.wait(100.0, root, on=root)
   shown = engine.prompt(str, "why?", to=OPERATOR, on=root)
-  engine.prompt(int, "count", on=root)
+  counting = engine.prompt(int, "count", on=root)
   await settle()
   engine.pause(root)
   engine.wake(root)
@@ -150,6 +150,13 @@ async def test_a_wake_that_this_life_says_puts_every_pending_act_it_is_over_on_t
   assert [a[1] for a in later.calls if a[0] in TAKEN] == [command, waited, shown, pending]
   assert isinstance(engine.peek(command), Refused) and "interrupted" in str(engine.peek(command))
   assert "k = 1" in later.turns[pending][-1][1]
+  # An act that ends after the life opened and before the wake is pending no more, so no model is asked for it.
+  spared = Sand()
+  _, over = await relived(spared, plain(sand.record))
+  engine.cancel(counting)
+  engine.wake(over)
+  await settle()
+  assert [a[1] for a in spared.calls if a[0] in TAKEN] == [command, waited, shown]
   first, _, root = born(auto=False)
   engine.bash("sleep 9", on=root)
   await engine.rung(f"wake({root!r})", on=root)

@@ -4,7 +4,7 @@ from asyncio import CancelledError
 
 import pytest
 
-from conftest import Dead, born, paragraphs, plain, relived, said, settle
+from conftest import Dead, born, paragraphs, plain, relived, said, settle, world_says
 from furb import engine
 
 
@@ -39,6 +39,21 @@ async def test_jump_makes_at_rest_a_chain_with_the_chain_as_its_source() -> None
   await settle()
   new = await engine.jump(on=root)
   assert (engine.scope(root), engine.over(waits), engine.over(said(log, "bash")[0][1])) == (new, False, False)
+  # A reply on the way holds the jump, also once its answer came and a pause holds that answer, so the word of the
+  # answer runs at the wake, before the jump, and no model is asked for it again.
+  _, log, root = born(auto=False)
+  asked = engine.prompt(int, "the k", on=root)
+  await settle()
+  went = engine.jump(on=root)
+  await settle()
+  assert engine.peek(went, ...) is ...
+  engine.pause(root)
+  world_says("done", said(log, "reply")[0][1], ("assistant", "close(4)", None, None))
+  await settle()
+  assert (engine.peek(went, ...), engine.peek(asked, ...)) == (..., ...)
+  engine.wake(root)
+  await settle()
+  assert (engine.peek(went, ...), engine.peek(asked, ...), len(said(log, "reply"))) == ("chain2", 4, 1)
   # A bad parent must not reserve the name of the next chain before the jump opens it.
   sand, log, root = born()
   bad = engine.rung("chain(on=cd)", on=root)
