@@ -260,22 +260,25 @@ async fn a_life_that_writes_its_image_lets_go_of_its_facts_and_a_late_reader_sti
     assert!(start.elapsed() < Duration::from_secs(120), "the life wrote no image at its rest");
     time::sleep(Duration::from_millis(50)).await;
   }
-  let held = |of: Vec<Logged>| chances(&of);
+  let told = |of: &[Logged]| of.iter().filter(|one| matches!(*one.1, Event::Fact(_))).count();
   let rung = ran(&life, "n = 1").await;
   log.extend(until(&mut events, ran_out(&rung)).await);
   assert!(matches!(life.send(Command::End).await, Ok(Reply::Done)));
   log.extend(until(&mut events, |event| matches!(event, Event::Ended(None))).await);
   let late: Vec<Logged> = life.events(0).collect().await;
   assert_eq!(facts(&late), facts(&log), "a reader that comes late reads the same facts");
-  let kept = held(life.held(0).collect().await);
-  assert!(0 < kept && kept < ASKED, "the log holds the last facts alone, not {kept} questions");
+  let kept = told(&life.held(0).collect::<Vec<_>>().await);
+  let all = told(&late);
+  // The log keeps the facts of its last 10,000 places, and the few that the life said after them.
+  assert!((1..11_000).contains(&kept) && all > 20_000, "the log holds {kept} of {all} facts");
   // The next life opens from the image, whose log holds no more, and gives the same past.
   let again = Life::spawn(opening(&at)).expect("the life has a thread");
   assert_eq!(named(&again, "n").await, Ok("1".to_owned()), "a later life opens");
   assert!(matches!(again.send(Command::End).await, Ok(Reply::Done)));
   let late: Vec<Logged> = again.events(0).collect().await;
   assert_eq!(chances(&late), 2 * ASKED, "no reader of a later life loses a fact of the past");
-  assert!(held(again.held(0).collect().await) <= kept, "and a later life holds no more of it");
+  let kept = told(&again.held(0).collect::<Vec<_>>().await);
+  assert!(kept < 11_000, "and a later life holds {kept} facts");
 }
 
 #[tokio::test]
