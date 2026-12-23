@@ -248,6 +248,37 @@ async fn a_reader_that_comes_late_reads_each_fact_that_the_log_let_go_as_a_reade
 }
 
 #[tokio::test]
+async fn a_life_that_writes_its_image_lets_go_of_its_facts_and_a_late_reader_still_reads_each() {
+  let at = place("goes");
+  let image = at.join("record.jsonl.image");
+  let life = Life::spawn(opening(&at)).expect("the life has a thread");
+  let mut events = Box::pin(life.events(0));
+  let busy = ran(&life, &format!("for i in range({}):\n  chance()", 2 * ASKED)).await;
+  let mut log = until(&mut events, ran_out(&busy)).await;
+  let start = time::Instant::now();
+  while !image.is_file() {
+    assert!(start.elapsed() < Duration::from_secs(120), "the life wrote no image at its rest");
+    time::sleep(Duration::from_millis(50)).await;
+  }
+  let held = |of: Vec<Logged>| chances(&of);
+  let rung = ran(&life, "n = 1").await;
+  log.extend(until(&mut events, ran_out(&rung)).await);
+  assert!(matches!(life.send(Command::End).await, Ok(Reply::Done)));
+  log.extend(until(&mut events, |event| matches!(event, Event::Ended(None))).await);
+  let late: Vec<Logged> = life.events(0).collect().await;
+  assert_eq!(facts(&late), facts(&log), "a reader that comes late reads the same facts");
+  let kept = held(life.held(0).collect().await);
+  assert!(0 < kept && kept < ASKED, "the log holds the last facts alone, not {kept} questions");
+  // The next life opens from the image, whose log holds no more, and gives the same past.
+  let again = Life::spawn(opening(&at)).expect("the life has a thread");
+  assert_eq!(named(&again, "n").await, Ok("1".to_owned()), "a later life opens");
+  assert!(matches!(again.send(Command::End).await, Ok(Reply::Done)));
+  let late: Vec<Logged> = again.events(0).collect().await;
+  assert_eq!(chances(&late), 2 * ASKED, "no reader of a later life loses a fact of the past");
+  assert!(held(again.held(0).collect().await) <= kept, "and a later life holds no more of it");
+}
+
+#[tokio::test]
 async fn a_reader_of_the_log_that_holds_no_past_hears_each_act_and_no_fact_that_the_log_let_go() {
   let (_at, life) = recalled("held").await;
   let mut events = Box::pin(life.events(0));

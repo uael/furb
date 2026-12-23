@@ -97,6 +97,7 @@ struct Reply {
 /// or a wake covers.
 #[derive(Default, Serialize, Deserialize)]
 pub struct Fold {
+  #[serde(with = "super::texts::named")]
   acts: HashMap<Name, Act>,
   /// The long values of the acts, which an act shares from the first event that tells it. An image
   /// holds none, so the first fact that the fold hears makes them from its acts.

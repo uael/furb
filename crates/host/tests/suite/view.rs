@@ -7,8 +7,8 @@ use std::iter;
 use std::sync::Arc;
 
 use furb::view::{
-  Act, Answer, Attention, ChainThread, Concern, Held, Kind, Maker, Name, NoteRun, Origin, Pause,
-  Phase, Read, Rows, RunState, Spend, State, ThreadNode, Tick, Words, as_of, attention,
+  Act, Answer, Attention, ChainThread, Concern, Fold, Held, Kind, Maker, Name, NoteRun, Origin,
+  Pause, Phase, Read, Rows, RunState, Spend, State, ThreadNode, Tick, Words, as_of, attention,
   chain_notes, chain_threads, choices, concerns, desk, hint, moments_of, nest_threads, open,
   operator, order_threads, restate, takes_nothing, ticks, wants, working,
 };
@@ -785,4 +785,32 @@ fn a_view_writes_each_long_text_of_its_acts_once_and_reads_each_act_back_whole()
   assert_eq!(read.as_of(u64::MAX), held.as_of(u64::MAX));
   let torn = written.replacen(&long, "x", 1);
   assert!(serde_json::from_str::<Held>(&torn).is_err(), "a mark of no text is no act");
+}
+
+/// The ear of the events keeps its fold in the image too, where the word of each rung stands in the
+/// act of its rung, in that of its run and in each chain that takes it.
+#[test]
+fn a_fold_writes_each_long_text_of_its_acts_once_and_goes_on_from_either_form() {
+  let long = "y = 2 + 2; ".repeat(40);
+  let (mut fold, mut full) = (Fold::default(), serde_json::Map::new());
+  for fact in [
+    json!(["chain", "chain1", "operator", "", "root", null]),
+    json!(["rung", "rung1", "operator", "chain1", long, null, null]),
+    json!(["run", "run1", "chain1", "chain1", "rung1", long]),
+  ] {
+    let told = fold.recorded(&fact);
+    full.extend(told.iter().map(|act| (act.id.to_string(), json!(act))));
+  }
+  let written = serde_json::to_string(&fold).unwrap();
+  assert_eq!(written.matches(&long).count(), 1, "one act alone holds the text: {written}");
+  // An image of a build before holds the acts as a map, each text in full.
+  let mut before: Value = serde_json::from_str(&written).unwrap();
+  before["acts"] = Value::Object(full);
+  let next = json!(["done", "run1", "chain1", null]);
+  let whole = fold.recorded(&next);
+  assert!(whole.iter().any(|act| act.id.as_ref() == "rung1"), "the end of a run ends its rung");
+  for form in [written, before.to_string()] {
+    let mut read: Fold = serde_json::from_str(&form).unwrap();
+    assert_eq!(read.recorded(&next), whole);
+  }
 }

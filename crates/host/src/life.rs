@@ -68,7 +68,7 @@ use crate::{
   event::{Event, Seq},
   opens::{Heard, Opens, Told, WHOLE, thousandths},
   queue::{QUEUE, Queue},
-  rebirth::{self, Imaging, Watch},
+  rebirth::{self, Imaging, TAIL, Watch},
 };
 
 /// How many events a reader may stand behind the life before it reads them again from the log of
@@ -469,15 +469,17 @@ fn version<'de, D: serde::Deserializer<'de>>(read: D) -> Result<u32, D::Error> {
 }
 
 /// The facts that the log of a life let go: each one before the last crossing of the record, which
-/// the record holds, and each fact that an open told but a fact of keep, which the file of the log
-/// of the record holds, so a log holds the facts of one birth and not those of a whole life, and
-/// no fact that an open says again. The log keeps the place and the digest of each, and a reader
-/// behind them reads them again from the record or from that file, as [`Retell`] says.
+/// the record holds, each fact that an open told but a fact of keep, and each fact of before the
+/// last places when the life took its image, which the file of the log of the record holds, so a
+/// log holds the last facts and not those of a whole life, and no fact that an open says again. The
+/// log keeps the place and the digest of each, and a reader behind them reads them again from the
+/// record or from that file, as [`Retell`] says.
 #[derive(Clone, Default, Serialize, Deserialize)]
 struct Gone {
   /// The place in the log of each fact let go that the record holds, in order, with its digest.
   places: Vec<(Seq, Digest)>,
-  /// The place in the log of each fact let go that an open told, in order, with its digest.
+  /// The place in the log of each fact let go that the file of the log holds, in order, with its
+  /// digest.
   logged: Vec<(Seq, Digest)>,
   /// The length of the log when it last let go, from which the next let go reads.
   scanned: usize,
@@ -795,6 +797,7 @@ impl Life {
   /// later event.
   fn imaged(&mut self, kept: Kept, progress: &Progress) {
     self.kept = kept;
+    self.let_go_logged();
     self.named();
     self.stale = true;
     (progress.0)(Stage::Log, 0, 0);
@@ -890,6 +893,32 @@ impl Life {
       *slot = None;
     }
     self.kept.gone.scanned = self.kept.log.len();
+  }
+
+  /// Each fact of the log let go but those of its last [`TAIL`] places, since the file of the log of
+  /// the record holds them: a life that never crosses would else hold each fact that it ever said,
+  /// twice with the fact that says the record kept it, in memory and in each image, as one that held
+  /// 6 GB of them after a day. A reader a little behind still finds its facts here and reads no
+  /// file. The record holds each fact that the life said when it calls this, so the file does too.
+  /// The facts of keep that an open told and the facts made stay, as in [`Life::let_go`].
+  fn let_go_logged(&mut self) {
+    if self.record.is_none() {
+      return;
+    }
+    let gone = &mut self.kept.gone;
+    let end = self.kept.log.len().saturating_sub(usize::try_from(TAIL).unwrap_or(usize::MAX));
+    let slots = self.kept.log.iter_mut().enumerate().take(end).skip(gone.scanned);
+    for (at, slot) in slots {
+      let Some(fact) = slot.as_ref().and_then(Slot::fact) else { continue };
+      let keep = fact[0] == "keep";
+      let opened = || gone.opened.iter().any(|one| one.contains(&at));
+      if keep && (kept_kind(fact) == Some(world::MADE) || opened()) {
+        continue;
+      }
+      gone.logged.push((at as Seq, Digest::of(fact)));
+      *slot = None;
+    }
+    gone.scanned = gone.scanned.max(end);
   }
 
   /// The birth after the past of the record: each event told so far, then each fact let go, since
@@ -1703,6 +1732,7 @@ async fn ended(engine: Engine, life: &mut Life, mut imaging: Imaging) -> Option<
   if imaging.landed() && life.kept.watch.near() {
     return None;
   }
+  life.let_go_logged();
   // The next life opens from this image, so it stands on one.
   life.kept.watch.imaged();
   let record = life.record.as_deref().map(Path::new);
@@ -1721,6 +1751,7 @@ fn owed_image(engine: &mut Engine, life: &mut Life, record: Option<&str>, imagin
   let (Some(record), true) = (record, ready) else { return imaging.replied() };
   imaging.takes();
   life.told(None);
+  life.let_go_logged();
   life.kept.watch.imaged();
   life.kept.held.shown(&mut life.kept.streams);
   // The part of the host goes to the write as its text, which one buffer holds, where a copy of

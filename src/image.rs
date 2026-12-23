@@ -39,7 +39,7 @@ use std::{
   fmt::Display,
   fs::{self, File},
   io::{self, BufRead, BufReader, BufWriter, IntoInnerError, Read, Seek, SeekFrom, Write},
-  ops::Range,
+  ops::{Range, RangeInclusive},
   path::{Path, PathBuf},
 };
 
@@ -58,7 +58,11 @@ use crate::{
 /// the build that reads an image of before to another meaning with no fault of the parse, as a
 /// field that keeps its name and its type and holds another thing, raises it, and the test of the
 /// image of the corpus then asks for its image again.
-const VERSION: u32 = 2;
+///
+/// Version 3 holds each long text of the fold of the acts once. Version 2 holds each in full, which
+/// the fold reads as well, so a life opens from an image of either.
+const VERSION: u32 = 3;
+const READS: RangeInclusive<u32> = 2..=VERSION;
 
 /// What an image names, by which a reader checks it before it trusts a byte of its body.
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
@@ -104,17 +108,18 @@ impl Key {
   }
 
   /// Whether this key is the one that this build writes for the body that it names, at the bytes
-  /// of the record that it names, but for a dump of an earlier version that monty still reads and
-  /// for the texts of the engine, of the Kernel and of the checkpointer and the python of the
+  /// of the record that it names, but for an earlier version of [`READS`], for a dump of an earlier
+  /// version that monty still reads and for the texts of the engine, of the Kernel and of the checkpointer and the python of the
   /// record, which the session holds and this build runs as it replays a record of them, and which
   /// a crossing then moves to those of this build: the record holds those bytes as the life
   /// of the image left them. A record only grows, so the bytes after them are entries that a later
   /// life kept, and a life of the image goes on from it only while none of them is a birth of its
   /// own.
   fn stands(&self, record: &Path) -> bool {
-    let read = monty::dump_version_loads(self.dump);
+    let read = READS.contains(&self.version) && monty::dump_version_loads(self.dump);
     let ours = Self::of(record, Some(self.tip.bytes), self.parts.clone());
     let held = |now: Self| Self {
+      version: self.version,
       dump: self.dump,
       engine: self.engine.clone(),
       record: self.record.clone(),

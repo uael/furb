@@ -10,12 +10,16 @@
 
 use std::{
   collections::{HashMap, HashSet, hash_map::Entry},
+  fmt,
   hash::{Hash, Hasher},
   iter,
   sync::Arc,
 };
 
-use serde::{Deserialize, Deserializer, Serializer, de};
+use serde::{
+  Deserialize, Deserializer, Serializer,
+  de::{self, MapAccess, SeqAccess, Visitor},
+};
 use serde_json::Value;
 
 use furb_wire::{Act, Phase, Word};
@@ -119,10 +123,18 @@ fn hashed(value: &Value, state: &mut impl Hasher) {
   }
 }
 
-/// A null, and the acts in order, each long text in the first act that holds it.
+/// The acts of a list, as [`written`] writes them.
 pub(super) fn serialize<S: Serializer>(acts: &[Arc<Act>], to: S) -> Result<S::Ok, S::Error> {
+  written(acts.iter().map(|act| &**act), to)
+}
+
+/// A null, and the acts in order, each long text in the first act that holds it.
+fn written<'a, S: Serializer>(
+  acts: impl Iterator<Item = &'a Act>,
+  to: S,
+) -> Result<S::Ok, S::Error> {
   let mut places = HashMap::new();
-  let marked = acts.iter().map(|act| {
+  let marked = acts.map(|act| {
     Some(mapped(act, &mut |text| {
       if text.starts_with(MARK) {
         return format!("{MARK}{text}");
@@ -143,10 +155,15 @@ pub(super) fn serialize<S: Serializer>(acts: &[Arc<Act>], to: S) -> Result<S::Ok
   to.collect_seq(iter::once(None).chain(marked))
 }
 
-/// The acts that [`serialize`] wrote, each with its texts in full, or the acts of a list with no
+/// The acts of a list that [`serialize`] wrote, as [`read`] gives them.
+pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Arc<Act>>, D::Error> {
+  Ok(read(from)?.into_iter().map(Arc::new).collect())
+}
+
+/// The acts that [`written`] wrote, each with its texts in full, or the acts of a list with no
 /// null before them as they stand. The acts share their long values. A mark that names no text
 /// before it is of no image that this build wrote, so the read fails.
-pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Arc<Act>>, D::Error> {
+fn read<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Act>, D::Error> {
   let (mut texts, mut torn) = (Vec::<String>::new(), false);
   let mut full = |text: &str| match text.strip_prefix(MARK) {
     None => {
@@ -162,19 +179,66 @@ pub(super) fn deserialize<'de, D: Deserializer<'de>>(from: D) -> Result<Vec<Arc<
       held.unwrap_or_default()
     }
   };
-  let written = Vec::<Option<Act>>::deserialize(from)?;
-  let marked = written.first().is_some_and(Option::is_none);
+  let held = Vec::<Option<Act>>::deserialize(from)?;
+  let marked = held.first().is_some_and(Option::is_none);
   let mut shares = Shares::default();
   let whole = |act: Act| {
     let mut act = if marked { mapped(&act, &mut full) } else { act };
     shares.share(&mut act);
-    Arc::new(act)
+    act
   };
-  let acts = written.into_iter().flatten().map(whole).collect();
+  let acts = held.into_iter().flatten().map(whole).collect();
   if torn {
     Err(de::Error::custom("an act names a text that no act before it holds"))
   } else {
     Ok(acts)
+  }
+}
+
+/// The acts of a fold by their names, which an image holds as a list, each long text once. An image
+/// of before holds them as a map of each name to its act, with each text in full.
+pub(super) mod named {
+  use super::{
+    Act, Arc, Deserializer, HashMap, MapAccess, SeqAccess, Serializer, Visitor, de, fmt,
+  };
+  use de::value::SeqAccessDeserializer;
+  use furb_wire::Name;
+
+  pub(in super::super) fn serialize<S: Serializer>(
+    acts: &HashMap<Name, Act>,
+    to: S,
+  ) -> Result<S::Ok, S::Error> {
+    super::written(acts.values(), to)
+  }
+
+  pub(in super::super) fn deserialize<'de, D: Deserializer<'de>>(
+    from: D,
+  ) -> Result<HashMap<Name, Act>, D::Error> {
+    from.deserialize_any(Acts)
+  }
+
+  /// The acts in either form.
+  struct Acts;
+
+  impl<'de> Visitor<'de> for Acts {
+    type Value = HashMap<Name, Act>;
+
+    fn expecting(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+      out.write_str("the acts of a fold")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, seq: A) -> Result<Self::Value, A::Error> {
+      let acts = super::read(SeqAccessDeserializer::new(seq))?;
+      Ok(acts.into_iter().map(|act| (Arc::clone(&act.id), act)).collect())
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+      let mut acts = HashMap::new();
+      while let Some((name, act)) = map.next_entry()? {
+        acts.insert(name, act);
+      }
+      Ok(acts)
+    }
   }
 }
 
