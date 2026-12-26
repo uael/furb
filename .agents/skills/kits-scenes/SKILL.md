@@ -17,7 +17,7 @@ def waits(w):
   got = w.go("await write('deep/b.txt', 'x')")
   assert "Deep rule" in got and not (w.folder / "deep/b.txt").exists(), got
 
-prove("kits/memory", {waits: ("old text", "new text")}, files={"deep/AGENTS.md": "Deep rule"})
+prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, files={"deep/AGENTS.md": "Deep rule"})
 ```
 
 ## Play it with no wait
@@ -32,7 +32,7 @@ prove("kits/memory", {waits: ("old text", "new text")}, files={"deep/AGENTS.md":
 | Whether a planted fault was seen for its own reason | Print what the law read, with the fault in a copy. A step waits 5 s for its words, so at a high load a play can break at a step before the fault, and proves nothing: `see/20 WORDS` gives it time |
 
 - What a time limit ends behind `| tail` shows nothing at all, and `python` keeps what it printed: write to a file with `PYTHONUNBUFFERED=1`, and read the end of that file. Eight plays told nothing until then.
-- Build a next step in a copy, `$TMPDIR/w/NAME`, so that the tree holds no half edit: `check/kit.py` and `prove` take the folder of a kit wherever it lies.
+- Build a next step in a copy, `$TMPDIR/w/NAME`, so that the tree holds no half edit: `check/kit.py` and `prove` take the folder of a kit wherever it lies, so its `check.py` calls `prove` with its own folder, as above: with "kits/NAME" there a copy proves the tree.
 
 ## A law
 
