@@ -22,7 +22,7 @@ SHORT, LONG = 40, 700  # turns of a session
 AGENTS, RUNS = 12, 60  # the crowd: agents, and the commands that they run
 SIZE = 200, 57
 UP, DOWN = "\x1b[<64;40;15M", "\x1b[<65;40;15M"
-MENUS = {"the second button": ("\x1b[<2;40;15M\x1b[<2;40;15m", "find in this session"), "ctrl+p": ("\x10", "Go to +type to find"), "/": ("/", "/begin +Begin a session"), "@": ("@", "a\\.py +file")}  # what a person does, and what stands in the menu that it opens
+MENUS = {"the second button": ("\x1b[<2;40;15M\x1b[<2;40;15m", "All that you can do"), "ctrl+p": ("\x10", "Search commands, sessions and settings"), "/": ("/", "/model +Change the model"), "@": ("@", "≡ a\\.py")}  # what a person does, and what stands in the menu that it opens
 TURNS = '''for turn in range(%d):
   say(f"""## Part {turn}
 
@@ -58,7 +58,7 @@ def slower():
 
 @contextlib.contextmanager
 def opened(turns, size=SIZE, kit="", crowd=False):
-  steps = ("$ mkfifo hold", "window 1", "send go", "see/60 ALL IS SAID", *([f"holds/20 test $(pgrep -f 'cat hold' | wc -l) -ge {RUNS}"] if crowd else []), "wait 1.5")  # each command of the crowd waits at the pipe, and ends with the play
+  steps = ("$ mkfifo hold", "window 1", "send go", "holds/60 furb log main | grep 'began say.*ALL IS SAID'", "window 1", "key end", "wait 0.5", "key end", "see/20 ALL IS SAID", *([f"holds/20 test $(pgrep -f 'cat hold' | wc -l) -ge {RUNS}"] if crowd else []), "wait 1.5")  # each command of the crowd waits at the pipe, and ends with the play
   with motion.opened(TURNS % turns + CROWD * crowd + ENDS, STREAM, kit=kit, size=f"{size[0]}x{size[1]}", steps=steps) as (world, w): yield world, w
 
 def turned(w, many, key):
