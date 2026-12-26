@@ -50,6 +50,7 @@ def planned(files, to):
   for n in range(3):
     if guard[n::3]: those.append((f"{len(guard[n::3])} laws of the hand", python + ["check/hands.py", "--once", *guard[n::3]]))
   if rust: those.append(("whether the Rust compiles", ["cargo", "check", "-q", "--message-format", "short", *(word for one in sorted({one.split("/")[1] for one in rust if one.startswith("crates/")}) for word in ("-p", one))]))
+  if any(one.startswith("crates/furb-machine/") for one in rust): those.append(("what Linux alone compiles of furb-machine", ["cargo", "clippy", "-q", "--message-format", "short", "--target", "x86_64-unknown-linux-gnu", "-p", "furb-machine", "--all-targets", "--", "-D", "warnings"]))
   for kit in sorted({one.split("/")[1] for one in files if one.startswith("kits/") and one.count("/") > 1}):
     if (to / f"kits/{kit}/check.py").exists(): those.append((f"the laws of the kit {kit} that it touches", python + [f"kits/{kit}/check.py"])); left.append(f"the other laws of {kit}")
   built = (ROOT / "target/debug/furb").stat().st_mtime
