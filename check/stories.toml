@@ -1703,29 +1703,16 @@ once w03
 once w04
 once w05
 once w06'''
-answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last
+answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 say Hello
 see heard: Hello
-file links.py import json, os, socket\nclass Link:\n  def __init__(self):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n  def says(self, key, do, where="main", **words): self.link.sendall(json.dumps({"key": key, "in": where, "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      try: (kind, what), = json.loads(self.lines.readline()).items()\n      except OSError: return "nothing"\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", "", folder=os.getcwd())\n    self.hears(key)\nold = Link()\nold.is_read("one")\nnew = Link()\nnew.is_read("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nprint("the new link hears", new.hears("word"))\n
+file links.py import json, os, socket\nclass Link:\n  def __init__(self):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n  def says(self, key, do, where="main", **words): self.link.sendall(json.dumps({"key": key, "in": where, "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      try: (kind, what), = json.loads(self.lines.readline()).items()\n      except OSError: return "nothing"\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", "", folder=os.getcwd())\n    self.hears(key)\nold = Link()\nold.is_read("one")\nnew = Link()\nnew.is_read("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nold.says("last", "say", text="the last door")\nprint("the new link hears", new.hears("word"))\n
 $ python3 links.py
 see the new link hears kept
 say Go on
 see heard: Go on
-once a red door'''
-again = '''core real 7 | What is said again while the first one still waits is taken once, and all that came beside it arrives too
-say Hello
-see heard: Hello
-file twice.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nlines = [{"do": "run", "key": "busy", "code": "sum(i * i for i in range(2_000_000))"}, *[{"do": "say", "key": key, "text": text} for key, text in [("a", "the first"), ("b", "a red door"), ("b", "a red door"), ("c", "the last")]]]\nlink.sendall(b"".join(json.dumps({**line, "in": "main"}).encode() + bytes([10]) for line in lines))\nfor line in link.makefile():\n  (kind, what), = json.loads(line).items()\n  if kind in ("kept", "refused"): print(kind, what["key"], what.get("why", ""))\n  if kind in ("kept", "refused") and what["key"] == "c": break\n
-$ python3 twice.py
-see kept a
-see kept b
-see kept c
-gone refused
-say Go on
-see heard: Go on
-once the first
 once a red door
-once the last'''
+once the last door'''
 newest = '''core real 7 | A newer furb takes over while work runs, in two seconds at most, and no program, command or reply is cut
 model pause 3\nawait bash("sleep 2; echo x >> ran")\nsay("crossed")
 say Go
@@ -4427,6 +4414,14 @@ holds/20 furb log two | grep "began say.*it came back"
 holds/20 furb log three | grep "began say.*thought it through"
 holds/20 furb log four | grep "began say.*told of its end"
 holds test $(cat ../ran | wc -l) = 1'''
+piped = '''core real 9 | The exit of each part of a pipe that failed can be asked for behind it, so a check that fails before `| tail` is no success
+run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))
+see it was 1 0
+see then 0 3 4 0'''
+its-end = '''core real 9 | The last line of a long output is what the command wrote last, and its first one names the file that holds all of it
+run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1]); print(out.path)
+see last: the very end
+see its two ends: all of it stands in'''
 held = '''core real 9 | A command whose supervisor went down with the machine says how much memory it had held
 say Hello
 see heard: Hello
