@@ -3794,6 +3794,29 @@ see I stand in sub
 wait 1
 type @a.p
 see a.py'''
+from-home = '''core window 2 | An agent that went to a folder by ~ stands there for all: /cd lists what lies there, an agent that it begins there works there, and its list finds that one, also once the folder has another name
+$ mkdir -p ~/far/needle ~/far/.git
+open
+send /cd ~/far
+wait 1
+type /cd nee
+see needle/
+key ctrl+u
+$ furb run main 'one = await call("furb", {"do": "begin", "folder": me.cwd, "name": "below"}); print("it works in", one["folder"]); print(len(await call("furb", {"do": "sessions", "folder": me.cwd})), "found there")' 2>&1 | sed "s|$(cd ~/far && pwd -P)|that place|"
+see it works in that place
+see 1 found there
+$ cd ~/far && furb run below 'me.cwd = "~/far/needle"' && cd .. && mv far near
+holds/20 cd ~/near && furb run below 'print("now in", me.cwd)' | grep "now in .*/near/needle"'''
+many-projects = '''core window 3 | In a folder that holds all his projects @ and /cd find each project by its name, however many files the others have
+$ python3 -c 'import os; [(os.makedirs(at := f"../all/many/deep/{n}"), [open(f"{at}/{k}", "w").close() for k in range(1000)]) for n in range(21)]'; mkdir -p ../all/his/needle-app
+open
+send /cd ../all
+wait 1
+type @needle
+see his/needle-app/
+key ctrl+u
+type /cd needle
+see his/needle-app/'''
 twins = '''client window 2 | A session of another project that bears the same name is offered with its project, and his message goes to that one
 begin loop
 $ mkdir -p ../Recipes ../Third && cd ../Recipes && git init -q . && furb begin loop && cd ../Third && git init -q . && furb begin only && for n in 1 2 3 4 5 6 7 8 9; do furb begin many$n; done
