@@ -10,9 +10,9 @@ def say(**line): print(json.dumps(line), flush=True)
 
 
 def echo(ask):
-  turns = [n for n, (name, _) in enumerate(ask["history"]) if name == "turn"]
-  ran = max((n for n, (name, _) in enumerate(ask["history"]) if name[:8] == "program "), default=0)
-  words = [text for name, text in ask["history"][min(turns[-2], ran) if turns[1:] else 0:] if re.match(r"@|ask\d", name)]
+  asked = {text.split(",")[0]: n for n, (name, text) in enumerate(ask["history"]) if name == "turn"}
+  since = max((asked.get(name[8:], 0) for name, _ in ask["history"] if name[:8] == "program "), default=0)  # what the last reply that ran was asked with is answered
+  words = [text for name, text in ask["history"][since:] if re.match(r"@|ask\d", name)]
   yield "".join("".join(re.findall(r"(?ms)^```\w*\n(.*?)^```", text)) or "say(%r)\n" % text for text in words) or "pass\n"
 
 
