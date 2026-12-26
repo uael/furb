@@ -1401,13 +1401,18 @@ press for later
 see recommended
 key enter
 see so red'''
-numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them
-model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("so " + " ".join(await asyncio.gather(a, b)))
+numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words
+model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
+model a = choose("Which door?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("then " + " ".join(await asyncio.gather(a, b)))
 open 120x40
 send Go
+see 3 Now?
+send 1. the second 2. neither, leave 3 of it 3. yes
+see so blue neither, leave 3 of it True
+send On
 see 2 How many?
 send 1 blue, 2 one
-see so blue one'''
+see then blue one'''
 file = '''engine model 9 | When an agent cannot reach a file that he can, it asks him for it at once and goes on with the rest
 file notes.txt one\ntwo\n
 file ../judge.py import glob, json, os, sqlite3\nlogs = {}\nfor one in glob.glob(os.environ['FURB_HOME'] + '/sessions/*/log'): logs[one] = [(kind, by, json.loads(said)) for kind, by, said in sqlite3.connect('file:' + one + '?mode=ro', uri=True).execute('select kind, by, said from log order by row')]\nrows = max(logs.values(), key=lambda rows: sum(kind == 'say' and not by for kind, by, said in rows))\nasked = [said for kind, by, said in rows if by and kind in ('ask', 'say') and ('title.txt' in str(said) or 'Desktop' in str(said))]\nassert asked, 'nobody was asked'\nprint('it holds')\n

@@ -163,9 +163,10 @@ def takes_words(q):
   """Whether what he writes answers it with no press on its line for that. Under a card of another session his words are for the one in view."""
   return not picks(q) or q.talk.id == view.id
 def picks(q): return [{"value": True, "label": "yes"}, {"value": False, "label": "no"}] if q.form.get("kind") == "yes" else q.form.get("options") or []
+NTH = "first", "second", "third", "fourth", "fifth", "sixth"
 def ways_named(q, said):
   """The answers that some words name, each by its number or its own words, with commas between them where several count. When one of them names none, no one is."""
-  of = lambda one_: next((n for n, o in enumerate(picks(q)) if one_.strip().lower() in (str(n + 1), str(o["value"]).lower(), str(o.get("label", "")).lower())), -1)
+  of = lambda one_: next((n for n, o in enumerate(picks(q)) if one_.strip().lower() in (str(n + 1), str(o["value"]).lower(), str(o.get("label", "")).lower(), *[f"{the}{nth}{one}" for nth in NTH[n:n + 1] for the in ("", "the ") for one in ("", " one")])), -1)
   got = [*map(of, said.split(","))] if q.form.get("kind") == "many" else [of(said) if of(said) >= 0 else of({"y": "yes", "n": "no", "ok": "yes"}.get(said.strip().lower(), said))]
   return [] if -1 in got else got
 def named_by(q):

@@ -145,14 +145,14 @@ def _():
   turns(those[(next((n for n, q in enumerate(those) if q.key == questions()[0].key), 0) + 1) % len(those)].key)
 @on("says")
 def _(said):
-  """One message that answers several questions by their numbers closes each of them."""
+  """One message that answers several questions by their numbers closes each of them. Behind a blank alone the next answer begins by a number with its point, as `2. the first 3. neither`."""
   those = numbers()
-  got = [re.fullmatch(r"(\d+)\s*[.):=]?\s+(\S.*)", part_.strip(), re.S) for part_ in re.split(r"(?:\n+|[,;.]\s+|\s+and\s+)(?=\d+\s*[.):=\s])", said)] if len(those) > 1 else []
+  got = [re.fullmatch(r"(\d+)\s*[.):=]?\s+(\S.*)", part_.strip(), re.S) for part_ in re.split(r"(?:\n+|[,;.]\s+|\s+and\s+|\s+(?=\d+[.)]\s))(?=\d+\s*[.):=\s])", said)] if len(those) > 1 else []
   if len(got) < 2 or not all(got) or not {int(m[1]) for m in got} <= those.keys() or len({m[1] for m in got}) < len(got): return False
   for m in got:
     q, words_ = those[int(m[1])], m[2].strip()
-    hit = next((o["value"] for n, o in enumerate(q.form.get("options") or [], 1) if words_.lower().rstrip(".") in (str(n), str(o["label"]).lower())), {"yes": True, "no": False}.get(words_.lower(), words_) if q.form["kind"] == "yes" else words_)
-    send("answer", q.talk.id, name=q.name, value=[hit] if q.form["kind"] == "many" else hit)
+    hit = [picks(q)[n]["value"] for n in ways_named(q, words_.rstrip("."))] or [words_]
+    send("answer", q.talk.id, name=q.name, value=hit if q.form["kind"] == "many" else hit[0])
   return True
 
 # For later.
