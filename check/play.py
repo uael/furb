@@ -412,6 +412,8 @@ class Story:
     code = "\n".join(one for one in self.steps if one[:6] == "model ")
     early = [words for one in self.steps if one[:5] == "holds" for _, words in re.findall(r"""furb log .*?grep (?:-F )?(['"])(.+?)\1""", one) if words in code]
     if early: self.steps = [f"early, since the log holds the code of a reply before that code runs: seek `began say.*{early[0]}`"]
+    bare = [one for one in self.steps if re.fullmatch(r"gone(/\S+)? [\d ]+", one)]
+    if bare: self.steps = [f"chance, since the folder of a play can hold the number of `{bare[0]}`: seek it with a word beside it"]
 
 def stories():
   """All of them, in the order in which he meets them."""
