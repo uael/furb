@@ -2,15 +2,15 @@
 
 Each step takes a minute or two and works by itself.
 
-1. **Open it.** `cd my-project`, then `furb`. Come back in a month, and `furb` in this folder opens the same session. Ctrl+N begins another one beside it, and until your first word the row under the input sets its folder, name, kits and model.
+1. **Open it.** `cd my-project`, then `furb`. Come back in a month, and `furb` in this folder opens the session that you used last. Ctrl+N begins another one beside it, and until your first word the row under the input sets its folder, model, effort and kits.
 2. **Say something real.** Take a task that you had to do today anyway, and say it as you would to a colleague. You see the program grow, and each line begins to run before the next is written. Beside a line stands what came of it. Press it to see more.
-3. **Interrupt.** Write while it works and press Enter: it goes on from there with your words. `■ stop` beside a command ends that one alone, and Esc twice ends all.
+3. **Interrupt.** Write while it works and press Enter: it goes on from there with your words. `■ stop` beside a command, pressed twice, ends it with the program that waits for it, and Esc twice ends all.
 4. **Hand it things.** `@` brings a file, an image, a folder or an agent, `$` a skill and `/` a command. Ctrl+V pastes an image.
-5. **Look at an agent.** When furb begins others, they stand in the side. Press one: you see its work and can talk with it.
-6. **Try its Python.** Ctrl+Y turns the input into a line of Python that runs where the agent runs, with every name that it has bound.
+5. **Look at an agent.** When furb begins others, they stand in the side as long as they are needed. Press one: you see its work and can talk with it. `/sessions` still has those that ended, below Archived.
+6. **Try its Python.** Ctrl+Y turns the input into a line of Python that runs where the agent runs, such as `print(await bash("ls"))`, with each name that a program of the agent has bound.
 7. **Take another model.** F2 lists the models that answer here, and → sets how much one thinks. `/login` adds more.
-8. **Hold it.** `/pause`, `/resume` and `/stop` take the name of anything that runs, or none for the agent itself.
-9. **Go away.** Close the window. The work goes on, and the next `furb` shows what happened since.
+8. **Hold it.** `/pause`, `/resume` and `/stop` take the name of anything that runs, which they list behind a space, or none for the agent itself.
+9. **Go away.** Close the window by Ctrl+C twice. While something runs it asks whether that goes on, pauses or ends, and the next `furb` shows what happened since.
 10. **Make it yours.** Say what you miss: "Put the state of CI at the top of the window." furb writes a kit for it, and your open window has it without a restart. [Write a kit](../kits/README.md) says how that works. Others are made already, such as a browser, your voice and git: `/store` lists them, and Enter installs one.
 
 When furb or a session does not start, `furb repair` in a shell mends what it can and says what was wrong.

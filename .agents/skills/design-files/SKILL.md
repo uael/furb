@@ -43,7 +43,6 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 - A `Text` knows the folder in which it was read, and what it was made from, also through `+` (90). By its path alone (0) a program that changed `me.cwd` wrote into another file of that name.
   Here: it knows its path and what the file had. After a change of `me.cwd` the write is refused when a file of that name stands there with other lines, and makes one when none does.
 - A change of a text that stays, such as an `AGENTS.md`, is told by its words where a long line kept half of them, and else by its lines (86). By lines alone (45) a day cost 723,000 letters in place of 417,000.
-  Here: the kit memory tells it by whole lines.
 - Two kits that give one verb: the later one answers, and all are told once with the setting that turns one off (87). Refuse the second kit (50): all else that it brings is lost for one name.
   Here: `kits/README.md` says that a name of another kit is refused.
 - `defined` takes a name, its parameters and a brace for a method, and the headings of a file whose path ends as Markdown does (85). To guess Markdown from its lines (30) fails: `# word` is a comment in Python.

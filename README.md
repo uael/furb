@@ -88,9 +88,9 @@ Ten tasks are too few to say which one solves more. These are builds of December
 
 | When | What happens |
 |---|---|
-| You change your mind | Write while it works, and it goes on with your words. `■ stop` ends one command, Esc twice ends all. A file that it changed stays changed, so `git diff` is your way back |
+| You change your mind | Write while it works, and it goes on with your words. `■ stop` ends one command with the program that waits for it, Esc twice ends all. A file that it changed stays changed, so `git diff` is your way back |
 | A program fails half way | What ran stays done, as in any script. The model reads the error with all that came before it, and goes on from there |
-| You close the window | The work goes on. `furb` in the same folder shows it again |
+| You close the window | It asks whether the work goes on, pauses or ends. `furb` in the same folder shows it again |
 | furb is killed, or updated while it works | Commands keep running, and the session takes them up again |
 | The machine goes down | What was said, the variables and each finished result are kept. The agent hears which command was cut, and none begins again by itself |
 | The log of a session is damaged | It goes on from a second copy, about a minute old at most, and says what it no longer knows. The damaged one stays beside it |
