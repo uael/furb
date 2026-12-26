@@ -49,6 +49,8 @@ def planned(files, to):
   guard = [*{f.__name__: 0 for f, faults, _ in hands.LAWS if {one[0] for one in faults} & {*files} and f.__name__ not in wrote}]  # a name can stand for two
   for n in range(3):
     if guard[n::3]: those.append((f"{len(guard[n::3])} laws of the hand", python + ["check/hands.py", "--once", *guard[n::3]]))
+  if drawn := [one for one in files if re.search(r"^crates/furb-client/widgets/.*\.py$|/window\.py$", one) and (to / one).is_file()]:
+    those += [(f"check/{name}.py", python + [f"check/{name}.py", *with_]) for name, with_ in (("faces", []), ("inks", []), ("patterns", drawn))]
   if rust: those.append(("whether the Rust compiles", ["cargo", "check", "-q", "--message-format", "short", *(word for one in sorted({one.split("/")[1] for one in rust if one.startswith("crates/")}) for word in ("-p", one))]))
   if any(one.startswith("crates/furb-machine/") for one in rust): those.append(("what Linux alone compiles of furb-machine", ["cargo", "clippy", "-q", "--message-format", "short", "--target", "x86_64-unknown-linux-gnu", "-p", "furb-machine", "--all-targets", "--", "-D", "warnings"]))
   for kit in sorted({one.split("/")[1] for one in files if one.startswith("kits/") and one.count("/") > 1}):

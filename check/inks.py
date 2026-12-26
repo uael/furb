@@ -7,7 +7,7 @@ import ast, collections, functools, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 WINDOW = root / "crates/furb-client/widgets/window.py"
-NAMES = {"PYTHON", "SLASHED", "QUOTED", "GRAMMARS", "LANGUAGES", "python", "changed", "grammar", "code"}
+NAMES = {"PYTHON", "SLASHED", "QUOTED", "GRAMMARS", "LANGUAGES", "python", "changed", "grammar", "code", "keeping"}
 SAMPLES = [  # a text, its language, and each piece that has a color of its own
   ("fn a<'a>(x: &'a str) -> char { 'b' } // it's", "rs", "fn keyword|'b' string|// it's faint"),
   ('r#"a " // b"# /* a /* b */ c */ let', "rust", 'r#"a " // b"# string|/* a /* b */ c */ faint|let keyword'),
