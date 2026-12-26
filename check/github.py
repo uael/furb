@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
       - run: curl -LsSf https://astral.sh/uv/install.sh | sh
 """
 BUILDS = """      - uses: actions/cache@v6
