@@ -69,4 +69,4 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 
 ## Where a rule goes
 
-Into the first of these that can hold it, and there once: a type, one door that all must take, a refusal of one line, a check, a comment at the code, the `AGENTS.md` of the folder, a skill, this file. Its size is paid by everyone who reads it, so it sharpens or replaces the line that comes nearest. An `AGENTS.md` below this one is for what surprised somebody there twice and that no code can hold. Its story stands in the commit.
+Into the first of these that can hold it, and there once: a type, one door that all must take, a refusal of one line, a check, a comment at the code, the `AGENTS.md` of the folder, a skill, this file. Everyone who reads it pays its size, and its whole line again at each change of a word, so keep a line short, and sharpen or replace the one that comes nearest. An `AGENTS.md` below this one is for what surprised somebody there twice and that no code can hold. Its story stands in the commit.
