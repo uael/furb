@@ -8,7 +8,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, and `paste TEXT` and `size 70x28` are there too
   say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `in NAME: say Hi` or `run` speaks in it, and `set NAME VALUE` is a setting of the person
   $ COMMAND             in a shell of that folder. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
-  see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows and the state, or in what the command wrote, whichever acted last
+  see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
   still/3 TEXT, reads   in each frame of three seconds the text stands there and goes one way alone, or each letter has a contrast of 3 to its paper
   moves/3, calm/3 TEXT  its letters change their colors within three seconds, or never do
   raw REGEX, clip TEXT  the window wrote it, as \\x1b\\[\\?1049l, or it lies in the clipboard, by OSC 52 or pbcopy
@@ -105,7 +105,7 @@ class Link:
     if kind == "refused": raise Red(f"{do} is refused: {value}")
     self.last = value
     return value
-  def text(self): return flat([[row for row in [*self.rows.values()] if row.get("name") != "first"], self.state, getattr(self, "last", "")])  # what an agent reads at its start holds nearly each word
+  def text(self): return flat([[row for row in [*self.rows.values()] if row.get("name") != "first" and row["did"] != "wrote"], self.state, getattr(self, "last", "")])  # what an agent reads at its start holds nearly each word, and the code of a reply what it will say before it ran
   def now(self): return flat(self.state)
   def brief(self): return "\n".join([*(flat([row["row"], row["did"], row.get("name", ""), row.get("text") or row.get("words") or row.get("error") or ""])[:240].replace("\n", " ") for row in [*self.rows.values()][-16:]), f"so it stands: {self.now()[:300]}", f"the last answer: {flat(getattr(self, 'last', ''))[-600:]}"])
   def once(self, text): return sum(text in flat([row.get("text"), row.get("words")]) for row in [*self.rows.values()] if row["did"] == "said" or row["did"] == "call" and row["kind"] != "say")

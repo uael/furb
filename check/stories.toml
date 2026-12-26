@@ -748,13 +748,13 @@ holds test $(wc -l < ran) = 1'''
 wakes = '''core real 7 | A program or a kit that wakes itself again and again with nothing new is stopped alone within a second, by name
 model while True: await asyncio.sleep(0)
 say Go
-see/15 while True
+holds/15 furb log main | grep "reply.* wrote"
 say Hi
 see/15 heard: Hi'''
 endless = '''core real 7 | A program that computes without end is stopped alone, and its agent reads why
 model while True: pass
 say Go
-see/15 while True
+holds/15 furb log main | grep "reply.* wrote"
 say Hi
 see/15 heard: Hi'''
 down = '''core real 7 | After the machine went down the agent of each command that was cut reads so, and he reads once for how long and what
@@ -2052,7 +2052,7 @@ $ sqlite3 "$FURB_HOME/index" "update session set busy = 9 where name = 'two'"
 kill daemon
 say Again
 see heard: Again
-$ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.05; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; perl -e 'alarm 60; exec @ARGV' furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
+$ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; perl -e 'alarm 60; exec @ARGV' furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
 see two stands aside
 once The daemon that ran was ended
 see it ended with 0
@@ -4114,7 +4114,7 @@ begin two
 model pause 4\nprint("one")
 model say("next is " + me.name)
 say Go
-state scripted
+holds/9 furb log main | grep "began reply"
 run say("Work", "two")
 holds/20 furb log two | grep "next is two"
 wait 4
@@ -4434,7 +4434,7 @@ see another way'''
 off = '''core real 9 | A provider that he turns off writes nothing more from that moment
 model say("begun")\npause 2\nawait bash("echo x >> ran")
 say Go
-see begun
+holds/9 furb log main | grep "reply.* wrote"
 set kits.scripted.on false
 wait 4
 holds test ! -e ran'''
@@ -4443,7 +4443,7 @@ $ grep ^model $FURB_HOME/furb.toml | cut -d'"' -f2 > ../model
 try home 'a=text say("begun")\\n | pause 15 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $FURB_HOME/furb.toml
 model await bash("touch ../beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
 say Go
-see begun
+holds/9 furb log main | grep "reply.* wrote"
 $ furb begin two --model $(cat ../model)
 in two: say Go
 holds/20 test -e ../beside
@@ -4477,7 +4477,7 @@ try home 'a=text say("begun")\\n | pause 9 | text await bash("echo quill >> ran"
 $ cd $FURB_HOME/kits && cp -R $R/kits/providers asks && sed -i.old 's/with = "providers"/with = "asks"/' maker/kit.toml && sed -i.old 's/kits.providers/kits.asks/' ../furb.toml
 set kits.providers.on false
 say Go
-see begun
+holds/9 furb log main | grep "reply.* wrote"
 $ cd $FURB_HOME/kits && for one in maker asks; do mv $one ../$one && sleep 2 && mv ../$one $one; done
 holds/20 grep quill ran
 holds test $(wc -l < ran) = 1'''
@@ -4947,7 +4947,7 @@ see /clear'''
 each = '''core real 9 | Each setting can be changed by saying it, in the window, by /config and in its file, and acts within a second
 set model "scripted/echo"
 say Bare words
-see/9 say('Bare words')
+holds/9 furb log main | grep -F "say('Bare words')"
 $ cat ../h/furb.toml
 see scripted/echo'''
 wrong = '''core real 9 | A wrong value names its file, its line and what fits, and with no file furb works
