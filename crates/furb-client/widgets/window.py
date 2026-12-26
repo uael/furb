@@ -151,13 +151,18 @@ def has_keys(q): return q.talk.id == view.id or q.key == choice.up
 def takes_keys(key_):
   """A question of another session is answered here from now on, until esc puts it back. What he had begun to write stays a message."""
   if key_ != choice.up and not key_.startswith(f"{view.id} "): choice.up, came.setdefault(key_, [0, False])[1] = key_, bool(state("draft").text)
+def an_order(said): return re.match(r"/([\w:-]+)(\s|$)", said)  # and no path, which can be an answer
 def his_own(q): return choice.of == q.key and choice.at == -2  # he turned to his own words, until he lights an answer
+def he_lit(q):
+  """Whether an answer is lit by an act of his, so that what he writes since the question came goes with it. Where nobody can undo it his words are an answer of their own, since a program acts on the other one before it reads them."""
+  return choice.of == q.key and choice.by is not None and not q.form.get("final") and not came.get(q.key, [0, False])[1] and bool(choice.marks if q.form.get("kind") == "many" else choice.at >= 0)
+def goes_along(q): return state("draft").text if he_lit(q) and not ways_named(q, state("draft").text) else ""
 def gives(q):
-  """What enter does while this question waits, which the card, the row under the input and the foot all say: "answer" gives the one on which he stands, "words" gives what he wrote, and "message" sends what he had begun before it came, so it stays open. Who lights an answer after his last letter means that one, and his draft stays."""
-  if not has_keys(q): return "message"
-  if his_own(q): return "words"
+  """What enter does while this question waits, which the card, the row under the input and the foot all say: "answer" gives the one on which he stands, "words" gives what he wrote, and "message" sends what he had begun before it came, so it stays open. Who lights an answer means that one, and a draft of before the question stays."""
   said = state("draft").text
-  if not said or (choice.of, choice.by) == (q.key, said): return "answer"
+  if not has_keys(q) or an_order(said): return "message"
+  if his_own(q): return "words"
+  if not said or (choice.of, choice.by) == (q.key, said) or he_lit(q): return "answer"
   return "message" if hasty(q) or came[q.key][1] else "answer" if named_by(q) else "words" if takes_words(q) else "message"
 def takes_words(q):
   """Whether what he writes answers it with no press on its line for that. Under a card of another session his words are for the one in view."""
@@ -175,7 +180,7 @@ def named_by(q):
   return ways_named(q, said) if said.strip() and not his_own(q) and (choice.of, choice.by) != (q.key, said) else []
 def stands_at(q):
   """The answer that enter gives, or -1 where he has to choose it himself, since nobody can undo it."""
-  if choice.of != q.key: choice.of, choice.at, choice.marks = q.key, -1 if q.form.get("final") else 0, []
+  if choice.of != q.key: choice.of, choice.at, choice.marks, choice.by = q.key, -1 if q.form.get("final") else 0, [], None
   return (named_by(q) or [choice.at])[0]
 def those_marked(q): return named_by(q) or (choice.marks if choice.of == q.key else [])
 def could_answer(q):

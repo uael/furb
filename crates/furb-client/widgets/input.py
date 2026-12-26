@@ -317,12 +317,14 @@ def ticks(q, n):
   choice.at, choice.marks, choice.by = n, sorted({*those_marked(q)} ^ {n}), draft.text
 def ready(q): return not his_own(q) and bool(those_marked(q) if q.form.get("kind") == "many" else stands_at(q) >= 0)  # whether enter has an answer to give
 def chosen(q):
-  """Enter: the answer on which he stands, or that his draft names, or all that he marked."""
+  """Enter: the answer on which he stands, or that his draft names, or all that he marked, and behind it the words that go along."""
   those, several, said = picks(q), q.form.get("kind") == "many", draft.text if named_by(q) else ""
   if not ready(q): return notice("write your answer first" if his_own(q) else "mark an answer first: space, or a press" if several else "choose an answer first", "warn", of="chooses")
-  value = [those[n]["value"] for n in those_marked(q)] if several else those[stands_at(q)]["value"]
-  if said: empties()
+  value, along = [those[n]["value"] for n in those_marked(q)] if several else those[stands_at(q)]["value"], goes_along(q) and whole().strip()
+  if along: keeps(along)
+  if said or along: empties()
   answers(q, value, said)
+  if along: send("say", q.talk.id, text=along, about=f"{short(unmarked(q.text), 60)} {told(value)}")
 def asked_here(): return next((q for q in questions()[:1] if has_keys(q)), None)  # the one on the card, once his keys answer it
 def lit(q): return stands_at(q) if gives(q) == "answer" else -1
 def faster():
@@ -449,7 +451,7 @@ def sends(took=False):
     return
   if q and (hasty(q) or gives(q) == "message"): q = None  # it was meant for what stood there before
   goes_on()
-  if not said or q and gives(q) == "answer": return chosen(q) if q and picks(q) else None
+  if not said or q and gives(q) == "answer" and not goes_along(q): return chosen(q) if q and picks(q) else None
   if draft.text[:draft.caret].endswith("\\"): return change(draft.caret - 1, draft.caret, "\n")
   to, rest = addressed(said)
   if to and not rest: fills(""); return goes_to(to["id"])
@@ -458,11 +460,12 @@ def sends(took=False):
     draft.asked = ""
     return notice(f"The question for which you wrote this is over. {keyed('enter')} again {'answers the one that waits now' if q else f'sends it to {view.talk.name}'}", "warn")
   if emit("says", said): keeps(said); return empties()  # a kit had a use for it, as one message for several questions
-  slash = re.match(r"/([\w:-]+)(\s|$)", said)
+  slash = an_order(said)
   if slash and (why := why_not(said)):  # and his words stay
     if said == slash[0] and command_of(slash[1]): fills(f"{said} ")
     return None if nobody() or found() else notice(why, "warn")
-  if q and said[0] != "/":
+  if q and goes_along(q): return chosen(q)
+  if q and not slash:
     try: value = meant(q, said)
     except ValueError as why: return notice(f"not taken: {why}", "bad", 60)
     if value: keeps(said); empties(); return answers(q, value[0], said)
@@ -641,7 +644,7 @@ def typed(below):
   if q and not draft.python:
     does_, those = gives(q), picks(q)
     which = ", ".join(str(those[n].get("label") or told(those[n]["value"])) for n in (those_marked(q) if q.form.get("kind") == "many" else [stands_at(q)]) if n >= 0) if draft.text and does_ == "answer" else ""
-    under = text(("goes to " if does_ == "message" else "answers ", "dim"), (name if does_ == "message" else q.talk.name or "furb", "warn"), ("  the question stays open" if does_ == "message" else f"  with {short(which, 24)}{', your message stays here' * (not named_by(q))}" if which else "", "faint"), right=quiet(), cut=True)
+    under = text(("goes to " if does_ == "message" else "answers ", "dim"), (name if does_ == "message" else q.talk.name or "furb", "warn"), ("  the question stays open" if does_ == "message" else f"  with {short(which, 24)}{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
   else: goes_ = [] if draft.python else goes_out(name); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, at[min(draft.caret, len(at) - 1)], hint=hint, rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if asked_here() else "accent"))
 def goes_out(name):

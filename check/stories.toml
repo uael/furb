@@ -1140,6 +1140,21 @@ see It went
 gone await kits
 gone resumed
 gone ask('May'''
+with-words = '''client window 9 | He picks an answer of a question and writes on: his pick stays lit, the row under his words says that both go, and the agent gets the answer and then his words
+model v = await choose("What shall it be?", {"web": [60, "A page that anybody opens"], "cli": [55, "A command for those who type"], "app": [50, "A program with a sign of its own"]})\nsay("so" + " " + v)
+model say("then " + next(text for who, text in history[::-1] if who[:1] == "@"))
+open 70x55
+send Go
+see A command for those
+wait 1
+press 2  cli
+type but keep it tiny
+see with cli and your words
+press Submit
+see/9 so cli
+see/9 then but keep it tiny
+gone waits for you
+'''
 own-words = '''client window 9 | He answers a question of another session in his own words by the arrows alone or by a tap, and what he sends without that goes where he is, as the foot says
 $ mkdir ../far && cd ../far && furb begin apps
 open 70x55

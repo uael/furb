@@ -289,7 +289,7 @@ def came_out(hand):
   h.step(["told", {"grows": {"in": "main", "name": two, "from": 0, "text": "row one\nrow two\nrow three\nrow four\n"}}]); h.rests()
   assert "row one" not in h.page and all(f"row {n}" in h.page for n in ("two", "three", "four")), h.page
 
-@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said): return "answer"', 'if not said: return "answer"'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else', '"answer" if q else'), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
+@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said) or', 'if not said or'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else', '"answer" if q else'), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
 def enter_gives(hand):
   """What enter does while a question waits is one thing in the card, under the input and in the foot. What he began before it came is a message. An answer that he lights then is his answer, and his draft stays. What he writes after it came are his own words."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
@@ -302,6 +302,19 @@ def enter_gives(hand):
   assert all(node[1].get("fill") for node in nodes(h.tree, "tcr") if str(node[1].get("on")).split(" ")[0] in ("answer", "ownwords")), h.tree  # the whole row takes the press
   h.types("neither"); assert h.lit() == f"ownwords main {one}" and "Your own answer" in h.page and "Submit" in h.page, h.page
   h.key("enter"); assert h.of("answer")[-1]["value"] == "neither", h.said
+
+@law((WINDOW, " or he_lit(q)", ""), (INPUT, "if along: send(", "if 0: send("), (WINDOW, " or an_order(said)", ""), (WINDOW, 'not q.form.get("final") and ', ""), (INPUT, " and not goes_along(q): return", ": return"), (INPUT, "if q and not slash:", 'if q and said[0] != "/":'))
+def words_go_along(hand):
+  """An answer that he lit stays lit as he writes on, and his words go right behind it. An order and words for another session are none of these. Where nobody can undo it his words, also a path, are an answer of their own."""
+  h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
+  one = h.asks("Which one?", *two, free=True); h.rests(); h.press("blue"); h.types("but tiny")
+  assert h.lit() == f"answer main {one} 2" and "with blue and your words" in h.page, h.page
+  h.key("enter"); assert h.of("answer")[-1]["value"] == "blue" and (h.of("say")[-1]["text"], h.of("say")[-1]["about"]) == ("but tiny", "Which one? blue") and not h.draft, h.said
+  one = h.asks("And now?", *two, free=True); h.rests(); h.press("It is blue"); h.types("/help"); assert "the question stays open" in h.page and not h.lit(), h.page
+  h.key("ctrl+c"); h.stands("far"); h.knows(); h.types("@far go on"); h.key("enter"); assert len(h.of("answer")) == 1, h.said
+  h.press("It is blue"); h.key("enter"); assert len(h.of("answer")) == 2 and len(h.of("say")) == 2, h.said
+  h.asks("Gone for good?", *two, free=True, final="It is gone"); h.rests(3); h.press("It is blue"); h.types("/tmp/x"); assert (h.lit() or "").startswith("ownwords"), h.page
+  h.key("enter"); assert h.of("answer")[-1]["value"] == "/tmp/x", h.said
 
 @law((INPUT, "short(name, max(8, left_))", "name"), (INPUT, "pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways())", "pays()"))
 def names_the_model(hand):
