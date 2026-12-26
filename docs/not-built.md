@@ -17,7 +17,6 @@ Read the part of a kit before you build more of it. Each decision was held by a 
 | A row says what an agent is for: the first sentence of its first task that no other agent was given too. An expert is there for the paths that it owns | 88. The first sentence alone (45): of 14 agents nine began with the same words. A word that who begins one must write (55) |
 | A `consult` that is stopped while its agent begins ends that agent | Nobody else knows its name |
 | An agent begins as a copy of one of another session | 35. The daemon can do it, and `fork()` copies only the agent that calls it |
-| `/pause` holds a program before a line that he chooses | 20 |
 
 ## compact
 
@@ -47,7 +46,6 @@ Read the part of a kit before you build more of it. Each decision was held by a 
 
 | Decision | Weight, and the strongest other |
 |---|---|
-| A skill whose metadata names this organization, repository or branch as `github` stands first in the list and is cut last | 80. It is turned on by itself (50): one alone can cost 20,000 tokens |
 | The list keeps the order of the moment at which he opened it, since a second enter would meet another row. tab puts a skill into the message | 88. A view with a card below (70): a second list to learn |
 | An open call to people says which skills are on, with their tokens, and the window reads that | 86. The names in the context (60): one that he turned off stands there until the next compaction |
 | A look names the digest of each head that it holds and gets those alone that changed | 90. All (20): 287 kB for one skill that changed, 20 times in five minutes |
@@ -55,20 +53,6 @@ Read the part of a kit before you build more of it. Each decision was held by a 
 | The places are looked at once as an agent begins, and a second after the last of several kits that come. A look holds a reply for two seconds at most, but to its end while a skill that a message names is on its way | 90. At each kit (15): sixteen looks in each of 36 agents held the word of a person for minutes |
 | The code of a skill of a project runs once a person said yes to its very text, asked for all of them at the start of the first agent | 95. Only when one is turned on (70): he is asked in the middle of the work. To run it unasked (0): a cloned repository ran a command |
 | The setting `without` leaves skills out by name, where `*` fits any part | 84. To lower them in the list (40): a model still loads one by its name |
-
-## headroom: when the processors are full
-
-Bring it back once a full machine holds up the work of its person.
-
-| Decision | Weight, and the strongest other |
-|---|---|
-| Others are slowed on macOS by `setpriority(PRIO_DARWIN_PROCESS, pid, PRIO_DARWIN_BG)`, which `0` takes back, and on Linux by `SCHED_IDLE` | 88. `nice` (30): only root takes it back. A share by STOP and CONT (40): a third of each second with nothing done on an idle core |
-| Only what used 30 s of the processor, and nothing with a commit, push, pull, merge or rebase of git | 90. Each command (15): `git status` stood for 190 s and held the lock for a commit |
-| While the load is over 1.5 for each core, until it is under 0.8 | 84. Always (35) |
-| A third of them goes at full pace at each look, in turn, each with all that it started | 88. The background class alone (20): a typecheck stood for ten minutes. One in every second look (35): a test got 6 s in 18 minutes |
-| Of the others one over a sixteenth of the memory works at a time, in their order, for ten minutes at most | 86. All at once (30): two of 5 and 7 GB pushed each other into 8 GB of swap. By the name of the program (20) |
-| `full_pace("bash12")` of its agent lets one go first for which a person waits, by a file `ahead` in the folder of its job | 82. The guard finds it out (0): nothing tells it |
-| What is left behind ends when it has no parent and its folder below that of the sessions is gone, at two looks a minute apart | 86. By its age or name (20): a server that a person wants is old too |
 
 ## remote: a node of its own
 
@@ -118,5 +102,4 @@ What such a loop rests on:
 
 | Decision | Weight, and the strongest other |
 |---|---|
-| A setting, a command that prints the commit that he uses. One command waits until it holds what the agent wrote, and the row says `Not in use yet`, then `In use since 07:20`. The first commit of the file since it was written has to be part of what he uses, whatever lies open beside it | 45, since it costs 620 tokens in the kit and one `git merge-base --is-ancestor` says it. The word of the agent (20): it says done once its test holds |
 | A fresh model names from his words alone how he will try it, while the work begins, and who works on it reads that. A run that held before he said it again is refused once | 86. A look at the proof at its end (60): it named four of eight old faults in 2 min, this one five in 1 |
