@@ -18,8 +18,9 @@ NEVER = [(what, re.compile(form)) for what, form in (  # each begins at fixed si
 class Fault(Exception):
   """What a person can do about it stands in its words."""
 
+def ran(*words): return subprocess.run(words, capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0", GH_PROMPT_DISABLED="1"))
 def git(at, *words, fails=False):
-  out = subprocess.run(["git", "-C", str(at), "-c", "user.name=furb", "-c", "user.email=furb@localhost", *words], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, GIT_TERMINAL_PROMPT="0"))
+  out = ran("git", "-C", at, "-c", "user.name=furb", "-c", "user.email=furb@localhost", *words)
   if out.returncode and not fails: raise Fault((out.stderr or out.stdout).strip()[-1500:])
   return None if out.returncode else out.stdout.strip()
 
@@ -129,7 +130,7 @@ def remove(name):
   return str(left)
 
 def gh(*words):
-  try: out = subprocess.run(["gh", *words], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=dict(os.environ, GH_PROMPT_DISABLED="1"))
+  try: out = ran("gh", *words)
   except FileNotFoundError: raise Fault("This needs gh, the program of GitHub: https://cli.github.com. Then `gh auth login` signs you in.")
   if out.returncode: raise Fault("gh %s: %s" % (" ".join(words[:2]), out.stderr.strip()[-600:]))
   return out.stdout
