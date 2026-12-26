@@ -951,7 +951,7 @@ class Act:
   known = lines = gone = cause = last = cut = upto = heard = 0  # known: so many letters of its code stand in rows. upto: so many bytes of its output are here, and heard is when the first of them came. last: the row of its end. cut: what is left out of its words, as left is of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
-    self.rows = [row]  # each row of the past that tells of it
+    self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each of its ends: a way back ends what ran at that moment once more
   @property
   def stood(self):
     """How long it stood still, since somebody paused it."""
@@ -996,7 +996,7 @@ class Talk:
     if did == "said": self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], re.sub(r"\n\[[^\n]* asks[^\n]*\]\Z", "", r["text"]) if r.get("ask") else r["text"], about=r.get("about", ""), to=self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))  # without what tells the model how to answer
     elif did == "call": self.calls(r)
     elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "The past was cut, and the agent goes on with what it kept", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"]))
-    elif did == "back": self.away.append((r["to"], row)); self.log.append(Said(self, row, at, "", "Went back, and what stood here since then is no part of the past any more", sort="note", sign="back"))
+    elif did == "back": self.away.append((r["to"], row)); self.log.append(Said(self, row, at, "", "Went back, and what stood here since then is no part of the past any more", sort="note", sign="back")); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
@@ -1052,16 +1052,19 @@ class Talk:
         a.printed += r["text"] + "\n"
         a.halted = a.halted or r["text"][:7] == "stopped"
         if r.get("fault"): a.fault = {**r["fault"], "cause": r["cause"]}
-      case "ended":
-        a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r.get("error", ""), r["value"], r["code"], r.get("lines", 0), r.get("gone", 0), r["cause"], r["row"]
-        a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or a.halted
-        if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
-        if had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == "stop" and a.name in s.names), None): had.place = r["row"] + 0.5  # it stands below what it ended
-        if a.kind in ("reply", "run"): a.wrote = r["at"]
-        else:
-          a.end = r["at"]
-          if (up := self.acts.get(a.by)) and up.end: up.end = max(up.end, a.end)  # one that was stopped ends before its calls do
-        if a.kind in ("bash", "write", "look"): me.did = me.now
+      case "ended": a.ends[r["row"]] = r; self.over(a)
+  def over(self, a):
+    """How it ended, by the last of its ends that is part of the past."""
+    r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
+    a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r.get("error", ""), r["value"], r["code"], r.get("lines", 0), r.get("gone", 0), r["cause"], r["row"]
+    a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or r.get("error", "")[:28] == "cut: the agent went back to " or len(a.ends) < 2 and a.halted
+    if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
+    if had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == "stop" and a.name in s.names), None): had.place = r["row"] + 0.5  # it stands below what it ended
+    if a.kind in ("reply", "run"): a.wrote = r["at"]
+    else:
+      a.end = r["at"]
+      if (up := self.acts.get(a.by)) and up.end: up.end = max(up.end, a.end)  # one that was stopped ends before its calls do
+    if a.kind in ("bash", "write", "look"): me.did = me.now
   def lets_go(self, most):
     """Once more than so many things are here, let go of the older half, for their keys. They come again as he goes up to them. What runs, or ended since, stays whole."""
     if len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []
