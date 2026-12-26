@@ -71,7 +71,7 @@ def sizes():
 def count(now):
   missing, since = [], now - DAY
   tasks = [json.loads(row) for (row,) in opened(PROJECT + "/tasks").execute("select row from task")] if os.path.exists(PROJECT + "/tasks") else []
-  done = [one for one in tasks if one["state"] == "done" and one["ended"] >= since]
+  done = [one for one in tasks if one["state"] == "done" and one["ended"] >= since and any(who[0] == "@" for who, _ in one["words"])]  # what an agent lists for itself is no wish
   (new, past, first, works, waits), (parts, near) = used(since, missing), sizes()
   last, landed = titles(now - 3 * DAY), len(titles(max(since, first)))  # what was committed before these sessions cost them nothing
   if not done: missing.append("wait and again: no wish of the list ended")
