@@ -28,13 +28,13 @@ born = '''core real 9 | A setting that changes in the moment in which a session 
 set kits.compact.limit 150000
 say Hello
 see/30 heard: Hello'''
-at-once = '''tui window 1 | What he types and sends in the first moment, before anything stands there, is sent too
+at-once = '''client window 1 | What he types and sends in the first moment, before anything stands there, is sent too
 open/0
 send Hello
 send /rename blue moon
 see/9 heard: Hello
 holds/9 furb sessions | grep "blue moon"'''
-repair = '''providers model 9 | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing
+repair = '''engine model 9 | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing
 file calc.py def middle(values):\n  "The median."\n  values = sorted(values)\n  half = len(values) // 2\n  return values[half] if len(values) % 2 else (values[half] + values[half + 1]) / 2\n
 file test.sh python3 -c 'from calc import middle; assert middle([3, 1, 2]) == 2; assert middle([4, 1, 3, 2]) == 2.5; print("ok")'\n
 file slow.sh echo x >> slow-ran; sleep 15; echo "slow is over"\n
@@ -121,14 +121,14 @@ thin = '''core real 1 | A word goes in, a model writes a program, a command runs
 model got = await bash("echo from the shell")\nsay("it says " + got)
 say Hello
 see it says from the shell'''
-window = '''tui window 1 | The same in the window that furb opens
+window = '''client window 1 | The same in the window that furb opens
 model got = await bash("echo from the shell")\nsay("it says " + got)
 open
 send Hello
 see/9 it says from the shell'''
 
 [accounts]
-login = '''providers window 9 | He signs in by /login, sees why it failed when it does, and has the models at once
+login = '''engine window 9 | He signs in by /login, sees why it failed when it does, and has the models at once
 try home
 open
 send /login quill
@@ -144,26 +144,26 @@ see/9 ada@example.com
 key esc
 send Go
 see/9 login'''
-open-tools = '''providers count 9 | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
+open-tools = '''engine count 9 | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
 try own_name
 see exit 0'''
-machine = '''providers real 9 | With no account named the login of this machine answers, and the first screen says so
+machine = '''engine real 9 | With no account named the login of this machine answers, and the first screen says so
 try home login=
 say Go
 state login'''
-next = '''providers real 9 | At a limit the next account answers the same request, and no statement runs twice
+next = '''engine real 9 | At a limit the next account answers the same request, and no statement runs twice
 try home 'a=limit 3600' 'b=text await bash("echo x >> ran")\nsay("once")\n'
 say Go
 see once
 holds test $(wc -l < ran) = 1'''
-order = '''providers real 9 | A new order moves the talk under way, one command puts an account first, and a folder can have its own order
+order = '''engine real 9 | A new order moves the talk under way, one command puts an account first, and a folder can have its own order
 try home 'a=text say("the first")\n' b=
 say Go
 see the first
 try home 'b=text say("the other")\n' a=
 say Again
 see the other'''
-first = '''providers window 9 | One command puts an account first and tries it at once, and says until when it has a free reset, which is then used up before
+first = '''engine window 9 | One command puts an account first and tries it at once, and says until when it has a free reset, which is then used up before
 try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 open
 send Go
@@ -176,14 +176,14 @@ send /first_account a free=2099-12-31
 see/9 a has a free reset
 send /usage
 see/9 free reset'''
-lifted = '''providers real 9 | A limit that he lifted by hand is seen within seconds
+lifted = '''engine real 9 | A limit that he lifted by hand is seen within seconds
 try home 'a=limit 3600\ntext say("lifted")\n'
 say Go
 state a: at its
 wait 11
 say Again
 see lifted'''
-bars = '''providers window 9 | /usage has each account with a bar for each limit, their order, which one serves and when each comes back
+bars = '''engine window 9 | /usage has each account with a bar for each limit, their order, which one serves and when each comes back
 try home 'a=limit 3600' 'b=text say("served by b")\n'
 open
 send Go
@@ -193,22 +193,22 @@ see in the order in which they serve
 see/15 100%
 see back at
 see new at'''
-full = '''providers real 9 | When all are full he reads which one opens when, and the work goes on by itself then
+full = '''engine real 9 | When all are full he reads which one opens when, and the work goes on by itself then
 try home 'a=limit 3600' 'b=limit 6\ntext say("open again")\n'
 say Go
 state/15 a: at its
 state b: at its
 see/15 open again'''
-unused = '''providers count 9 | The account whose limit or free reset would end unused goes first, and he sees who still has a reset
+unused = '''engine count 9 | The account whose limit or free reset would end unused goes first, and he sees who still has a reset
 try unused
 see exit 0'''
-hours = '''providers count 9 | An account with a limit of hours goes before one that has a week alone, so the other one fills its gaps and the work stands still less
+hours = '''engine count 9 | An account with a limit of hours goes before one that has a week alone, so the other one fills its gaps and the work stands still less
 try hours
 see exit 0'''
-maker = '''providers count 9 | A model of another maker steps in last
+maker = '''engine count 9 | A model of another maker steps in last
 try maker
 see exit 0'''
-signed-out = '''providers window 9 | When nobody is signed in to any account the talk says within seconds which one to sign in and how, and goes on by itself once he did
+signed-out = '''engine window 9 | When nobody is signed in to any account the talk says within seconds which one to sign in and how, and goes on by itself once he did
 try home 'a=status 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired' 'b=text say("fine")\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired\nstatus 401 expired'
 open 70x40
 send Go
@@ -225,7 +225,7 @@ send good
 see/9 a is signed in
 key esc
 see/9 What had held it'''
-one-out = '''providers window 9 | Of two accounts the one that is signed out is told once, the other one answers from then on, and the side says how to sign in
+one-out = '''engine window 9 | Of two accounts the one that is signed out is told once, the other one answers from then on, and the side says how to sign in
 try home 'a=status 401 expired\nstatus 401 expired' 'b=text say("the first")\ntext say("the second")'
 open 120x40
 send Go
@@ -234,14 +234,14 @@ see/9 not signed
 send More
 see/20 the second
 once What had held it'''
-back = '''providers window 9 | An account that gives no answer is told at the side, and no more once it answers
+back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home 'a=status 529 Overloaded\nstatus 529 Overloaded\ntext say("it is back")\n'
 open 120x40
 send Go
 see/20 no reply since
 see/40 it is back
 gone/20 no reply since'''
-safe = '''providers real 9 | Nothing that furb does puts his account at risk with its provider
+safe = '''engine real 9 | Nothing that furb does puts his account at risk with its provider
 try home 'a=text say("heard")\n'
 say Go
 see heard
@@ -826,7 +826,7 @@ skill-broken = '''engine real 9 | A skill that is broken says so when it is turn
 file .agents/skills/bad/SKILL.md ---\nname: [\n
 say $bad Hello
 read bad/SKILL.md'''
-held-up = '''providers window 9 | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
+held-up = '''engine window 9 | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
 try home 'a=limit 100000' 'b=limit 200000'
 open 140x42
 send Go
@@ -880,7 +880,7 @@ see/20 It went on after
 gone cannot go on
 press kid
 see/20 It went on after'''
-sign-in = '''providers window 9 | When a sign-in ends in the work he reads what to do as a word that he presses, and once it goes on only what had held it, above the answer
+sign-in = '''engine window 9 | When a sign-in ends in the work he reads what to do as a word that he presses, and once it goes on only what had held it, above the answer
 try home "a=$(printf 'status 401 OAuth token has expired\nstatus 401 OAuth token has expired\nstatus 401 OAuth token has expired\ntext say("I am here")')"
 open 140x42
 send Go
@@ -893,7 +893,7 @@ see/40 It went on after
 see What had held it: a: OAuth token has expired
 gone It waits for you
 see I am here'''
-service = '''providers window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait
+service = '''engine window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait
 try home 'a=status 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\n'
 open
 begin two
@@ -1024,14 +1024,14 @@ window 1
 gone/20 counts as not there'''
 
 [calls-me]
-elsewhere = '''tui window 9 | When a question waits, or work ends or stands still, and he looks elsewhere, his terminal tells him within a minute
+elsewhere = '''client window 9 | When a question waits, or work ends or stands still, and he looks elsewhere, his terminal tells him within a minute
 model pause 1\nawait ask(str, "Which color?", "@people")
 open
 type Go
 key enter blur
 see/20 Which color?
 raw \x07|\x1b\]9;|\x1b\]777;|\x1b\]99;'''
-over = '''tui window 5 | When all work ended while he looks elsewhere his terminal calls him once, with what was said last
+over = '''client window 5 | When all work ended while he looks elsewhere his terminal calls him once, with what was said last
 open
 model pause 1\nsay("The doors are **red**")
 type Go
@@ -1085,7 +1085,7 @@ see heard: The red door
 gone ◆
 window 1
 gone ◆'''
-tab = '''tui window 9 | The tab of the terminal says which session stands there and how many questions wait
+tab = '''client window 9 | The tab of the terminal says which session stands there and how many questions wait
 open
 send /rename blue moon
 raw \x1b\][02];[^\x07\x1b]*blue moon'''
@@ -1655,7 +1655,7 @@ see move `index` and `sessions` out of
 see it is as it was
 $ mkdir ../away; mv ../h/index* ../h/sessions ../away; furb begin two; furb ask two "Good day"
 see heard: Good day'''
-torn = '''tui window 9 | What a killed window left and nobody can read any more stays on the disk, and the next window says so
+torn = '''client window 9 | What a killed window left and nobody can read any more stays on the disk, and the next window says so
 $ mkdir -p "$FURB_HOME/waits" && printf '[{"do": "say", "te' > "$FURB_HOME/waits/x.json"
 open 100x40
 see cannot be read
@@ -2201,7 +2201,7 @@ see 5 of 5 in all
 see What is left of the old'''
 
 [comes-back]
-links = '''tui window 7 | The window links again by itself, says what it waits for, and keeps his draft
+links = '''client window 7 | The window links again by itself, says what it waits for, and keeps his draft
 open
 type half
 see half
@@ -2210,7 +2210,7 @@ wait 1
 see half
 send _more
 see/9 heard: half_more'''
-place = '''tui window 7 | After a kill of window, terminal or machine it stands there within a second with draft, caret, place, view and folds
+place = '''client window 7 | After a kill of window, terminal or machine it stands there within a second with draft, caret, place, view and folds
 open
 type a draft that stays
 see a draft that stays
@@ -2218,7 +2218,7 @@ wait 1
 kill window
 open
 see/2 a draft that stays'''
-build = '''tui window 7 | He sees which build runs and whether a newer one waits, and a key takes it with the draft kept
+build = '''client window 7 | He sees which build runs and whether a newer one waits, and a key takes it with the draft kept
 open
 type keep this
 see keep this
@@ -2270,7 +2270,7 @@ window 1
 key f7
 holds/20 pgrep -f "[/]u/.local/bin/furb( main| [0-9a-f]+)?$"
 see/9 keep this'''
-clears = '''tui window 7 | He clears the kept draft before the window stands, and only what he writes after it is sent
+clears = '''client window 7 | He clears the kept draft before the window stands, and only what he writes after it is sent
 open
 type keep this
 see keep this
@@ -2308,7 +2308,7 @@ gone 8s
 press resume
 see Running
 see 4s'''
-progress = '''tui window 9 | While a long session is read the window says within a second that it opens, and takes what he types
+progress = '''client window 9 | While a long session is read the window says within a second that it opens, and takes what he types
 say Hello
 state heard: Hello
 open
@@ -2330,7 +2330,7 @@ wait 1
 kill window
 open
 see a drafts'''
-shell = '''tui window 7 | However the window ends, by a key, a fault or a signal, the shell has its keys, pointer and screen as before
+shell = '''client window 7 | However the window ends, by a key, a fault or a signal, the shell has its keys, pointer and screen as before
 open
 type Hello
 see Hello
@@ -2339,14 +2339,14 @@ send /quit
 raw \x1b\[\?1049l
 raw \x1b\[\?25h
 raw \x1b\[\?2004l'''
-held = '''tui window 7 | Keys that came at once go in steps of a dozen, so a held one ends no window, whatever each of them costs
+held = '''client window 7 | Keys that came at once go in steps of a dozen, so a held one ends no window, whatever each of them costs
 file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
 file ../h/kits/tried/window.py times = []\n@key("f9")\ndef slow():\n  """costs much"""\n  for _ in range(2000000): pass\n  times.append(0); notice(f"it went {len(times)} times")\n
 open
 see/20 kits ▾
 key f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9
 see/40 it went 30 times'''
-fault = '''tui window 7 | After a kit computed without end the window stands there again by itself, with the draft and all other kits. It says which one is off until he brings it back
+fault = '''client window 7 | After a kit computed without end the window stands there again by itself, with the draft and all other kits. It says which one is off until he brings it back
 file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
 file ../h/kits/tried/window.py @key("f9")\ndef loops():\n  """computes without end"""\n  while True: pass\n@command\ndef tries():\n  """Try it"""\n  notice("it was tried")\n
 file ../h/kits/other/kit.toml title = "Other"\nabout = "A part of the window"\n
@@ -2370,7 +2370,7 @@ send /reload
 gone/20 tried computed too long
 send /tries
 see it was tried'''
-ended = '''tui window 7 | It calls a session ended only once nothing of it runs and no link can come back
+ended = '''client window 7 | It calls a session ended only once nothing of it runs and no link can come back
 model await bash("echo $$ > pid; exec sleep 29.25")
 open
 send Go
@@ -2476,7 +2476,7 @@ key ctrl+y
 see Message main
 send /help
 see Write Python in place of words'''
-tap = '''tui window 2 | A tap on a phone leaves the keys at the foot, which are his buttons there, and no tip outlives what it was for
+tap = '''client window 2 | A tap on a phone leaves the keys at the foot, which are his buttons there, and no tip outlives what it was for
 model c = await choose("Which one", {"red": [80, "it is warm", "a red wall"], "blue": [75, "it is cold", "a blue wall"], "green": [70, "it is calm", "a green wall"]})\nsay("you took " + c)
 open 70x28
 send Go
@@ -2492,7 +2492,7 @@ see you took green
 wait 1
 gone click to answer
 see / commands'''
-reads = '''tui window 2 | Each word can be read on dark and on light paper
+reads = '''client window 2 | Each word can be read on dark and on light paper
 model say("""# A title\n\nHello `code` and a [link](https://a.b).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```python\nx = 1  # why\ny = x + 2\n```""")
 open 120x40 light
 send Go
@@ -2670,12 +2670,12 @@ open 100x40
 see Search sessions
 key ctrl+r
 see main moon'''
-editor = '''tui window 7 | He writes his draft in his own editor and has it back, also when that editor fails
+editor = '''client window 7 | He writes his draft in his own editor and has it back, also when that editor fails
 open
 type first words
 key ctrl+g
 see first words and more'''
-disk = '''tui window 7 | While the disk refuses to write nothing takes the window from him, and one that must end leaves his words in the terminal
+disk = '''client window 7 | While the disk refuses to write nothing takes the window from him, and one that must end leaves his words in the terminal
 open
 type my words
 wait 1
@@ -3217,7 +3217,7 @@ see/200 heard: Hello
 see furb/python/3'''
 
 [newest-models]
-list = '''providers window 2 | The list of models is current, by maker, the one in use first, with version and size, and what needs a sign-in last beside the way to it
+list = '''engine window 2 | The list of models is current, by maker, the one in use first, with version and size, and what needs a sign-in last beside the way to it
 try home login= && mkdir -p $FURB_HOME/providers/lists && echo '{"quill-small": {"model": "quill-small-5", "reads": 200000, "price": [1, 5, 0.1, 1.25]}}' > $FURB_HOME/providers/lists/quill.json
 open 100x40
 send /model
@@ -3226,7 +3226,7 @@ see quill-small current quill-small-5, 200k context
 see chatgpt not ready: nobody is signed in to ChatGPT
 send chatgpt
 see/20 Sign in at codex'''
-version = '''providers real 9 | An answer says once when a name stands for another version
+version = '''engine real 9 | An answer says once when a name stands for another version
 try home login= && mkdir -p $FURB_HOME/providers/lists && echo '{"quill-small": {"model": "quill-small-4", "price": [1, 5, 0.1, 1.25]}}' > $FURB_HOME/providers/lists/quill.json
 open
 send Go
@@ -3237,7 +3237,7 @@ see/20 Done
 wait 1
 gone from now on'''
 tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with fewer tokens'''
-cache = '''providers model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache
+cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache
 file notes.txt one\ntwo\nthree\n
 say Read notes.txt. Then, each in a reply of its own: write it in capitals to a.txt, count its lines, run `sleep 330` as one command that you await with timeout=600, and write b.txt with its lines the other way round. Then say READY.
 see/600 READY
@@ -3278,18 +3278,18 @@ see ValueError: boom
 gone yyyy
 gone it was stopped
 holds test "$(furb log main --faults --last 1 --json)" = "$(furb log main --faults --json | tail -n 1)"'''
-code-python = '''apps count 9 | He drives a session from Python in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
+code-python = '''kits count 9 | He drives a session from Python in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
 $ uv run -q --no-project -p 3.14 --with pyte python -B check/clients.py python
 see python: it does what the page shows, and each planted fault is seen'''
-code-ts = '''apps count 9 | He drives a session from TypeScript in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
+code-ts = '''kits count 9 | He drives a session from TypeScript in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
 $ uv run -q --no-project -p 3.14 --with pyte python -B check/clients.py ts
 see ts: it does what the page shows, and each planted fault is seen'''
-code-rust = '''apps count 9 | He drives a session from Rust in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
+code-rust = '''kits count 9 | He drives a session from Rust in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
 $ uv run -q --no-project -p 3.14 --with pyte python -B check/clients.py rust
 see rust: it does what the page shows, and each planted fault is seen'''
 
 [first-minutes]
-built-in = '''apps window 9 | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
+built-in = '''kits window 9 | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
 open 120x50
 see/20 Describe a task
 send /kits
@@ -3307,7 +3307,7 @@ see Starters
 see 11 on
 $ ls $R/kits | grep -v '[.]md$' | tr '\n' ' '
 see agents choose compact images import memory providers skills starters store'''
-offers = '''providers window 9 | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work
+offers = '''engine window 9 | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $FURB_HOME/furb.toml
 open 100x40
@@ -3319,7 +3319,7 @@ press Watch furb repair a program
 see/60 a discount is a share of the price now
 $ cat $FURB_HOME/starters/shop/cart.py
 see 1 - percent / 100'''
-doctor = '''providers window 9 | /doctor says what does not work here and repairs it by a press
+doctor = '''engine window 9 | /doctor says what does not work here and repairs it by a press
 $ printf 'colour = 1\n' | cat - $FURB_HOME/furb.toml > x && mv x $FURB_HOME/furb.toml
 $ for one in bad:window worse:agent; do d=$FURB_HOME/kits/${one%:*}; mkdir -p $d; printf 'title = "x"\nabout = "x"\n' > $d/kit.toml; echo 'x = 1 / 0' > $d/${one#*:}.py; done
 open 100x40
@@ -3339,7 +3339,7 @@ key enter
 see/20 Each kit that is on works
 $ head -1 $FURB_HOME/furb.toml
 see # colour = 1'''
-import = '''providers real 9 | /import takes over what another program holds in a project, a session of Claude Code too, and can be taken back
+import = '''engine real 9 | /import takes over what another program holds in a project, a session of Claude Code too, and can be taken back
 file .cursorrules Use tabs
 file talk.jsonl {"type": "user", "uuid": "u0", "parentUuid": null, "timestamp": "2026-12-20T10:00:00Z", "message": {"role": "user", "id": "m0", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "u1", "parentUuid": "u0", "timestamp": "2026-12-20T10:01:00Z", "message": {"role": "user", "id": "m1", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "u2", "parentUuid": "u1", "timestamp": "2026-12-20T10:02:00Z", "message": {"role": "assistant", "id": "m2", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
 $ d=$HOME/.claude/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p $d && mv talk.jsonl $d/3f2a.jsonl
@@ -3380,7 +3380,7 @@ open
 see What shall we do
 press commands
 see /find'''
-claude-code = '''providers window 9 | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
+claude-code = '''engine window 9 | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile; echo '#!/bin/sh' > ../claude; chmod +x ../claude
 holds/20 test -x ../python3
 $ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-subscription && cd ../them/uael/furb-subscription && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
@@ -3394,7 +3394,7 @@ press Install it
 see is on
 send Hello
 see/20 served'''
-no-model = '''providers window 9 | With no kit that asks models he reads once how to turn one on, and then his message is answered
+no-model = '''engine window 9 | With no kit that asks models he reads once how to turn one on, and then his message is answered
 try home login= && echo 'on = false' >> $FURB_HOME/furb.toml
 open
 send Hello
@@ -3438,7 +3438,7 @@ gone ??
 gone .furb'''
 
 [more-than-words]
-images = '''apps window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, and the model sees it behind them
+images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, and the model sees it behind them
 $ echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > one.png; for n in two three four; do cp one.png $n.png; done; printf '#!/bin/sh\ncat %s\n' $P/one.png > ../wl-paste; printf '#!/bin/sh\nexec /usr/bin/osascript "$@" furb-play\n' > ../osascript; chmod +x ../wl-paste ../osascript
 $ test ! -x /usr/bin/osascript || /usr/bin/osascript -l JavaScript -e "ObjC.import('AppKit'); const b = $.NSPasteboard.pasteboardWithName('furb-play'); b.clearContents; b.setDataForType($.NSData.dataWithContentsOfFile('$P/one.png'), 'public.png')"
 file ../u/.profile export PATH="$P/..:$PATH"\n
@@ -3459,7 +3459,7 @@ send /image three.png
 wait 1
 key enter
 holds cat ../m/ask*.json | grep -qE 'three[.]png: [0-9x]*.n.image [0-9a-f]{64}''''
-blind = '''apps window 2 | A model that takes no images says so above his words, before he sends one, and another one is a press away
+blind = '''kits window 2 | A model that takes no images says so above his words, before he sends one, and another one is a press away
 file ../h/kits/blind/kit.toml title = "Blind"\nabout = "A model that takes words alone"\n\n[provider]\nprogram = "ask.py"\nmodels = ["blind/*"]\n
 file ../h/kits/blind/ask.py print('{"models": {"blind/one": {"takes": []}}}')\n
 open 120x40
@@ -3476,7 +3476,7 @@ type echo
 key enter
 see ⊡ image-1.png
 gone sees no images'''
-looks = '''apps window 9 | He sees what the agent looked at
+looks = '''kits window 9 | He sees what the agent looked at
 $ echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > one.png
 model await view_image('one.png'); say('done')
 open 120x40 kitty(0.41.1)
@@ -3485,7 +3485,7 @@ see/20 done
 wait 1
 press one.png
 raw/20 \x1b_Ga=T'''
-film = '''apps window 9 | A film plays in the talk
+film = '''kits window 9 | A film plays in the talk
 $ echo R0lGODlhAQABAIAAAP8AAAAA/yH5BAAZAAAALAAAAAABAAEAAAICRAEAIfkEABkAAAAsAAAAAAEAAQAAAgJMAQA7 | base64 -d > two.gif
 $ test -x /usr/bin/osascript || { echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > 1.png; echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC | base64 -d > 2.png; printf '#!/bin/sh\necho 0.25\n' > ../ffprobe; printf '#!/bin/sh\nfor to; do :; done\ncp %s/[12].png "$(dirname "$to")"\n' $P > ../ffmpeg; chmod +x ../ff*; }
 file ../u/.profile export PATH="$P/..:$PATH"\n
@@ -3493,7 +3493,7 @@ model say('![two.gif](two.gif)')
 open 120x40 kitty(0.41.1)
 send Show it
 raw/20 (?s)\x1b_Ga=T[^;]*i=(\d+),.*\x1b_Ga=T[^;]*i=(?!\1)'''
-dropped = '''apps window 2 | An image that a terminal hands over as a path, in quotes or with its blanks marked, shows above his words, and the model sees it
+dropped = '''kits window 2 | An image that a terminal hands over as a path, in quotes or with its blanks marked, shows above his words, and the model sees it
 $ mkdir "a b" && echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > "a b/one two.png" && cp "a b/one two.png" "a b/three four.png"
 open 120x40 kitty(0.41.1)
 wait 1
@@ -3506,7 +3506,7 @@ key enter
 holds test $(cat ../m/ask*.json | grep -oE 'image-[12][.]png|images/[0-9]+[.]png: [0-9x]*.n.image [0-9a-f]{64}' | sort -u | wc -l) -ge 2'''
 
 [never-lags]
-key = '''tui window 1 | A key shows in the next frame and each turn of the wheel counts, in a session of any length, a folder of 100,000 files and a draft of 5,000 words
+key = '''client window 1 | A key shows in the next frame and each turn of the wheel counts, in a session of any length, a folder of 100,000 files and a draft of 5,000 words
 $ mkdir many && cd many && seq 1 20000 | xargs touch
 model say(chr(10).join(f"- row {n} of the talk" for n in range(4000)))
 open
@@ -3518,13 +3518,13 @@ type a
 wait 1
 type b
 see/0.1 ab'''
-still = '''tui window 1 | Nothing flickers or jumps while text streams or the size changes
+still = '''client window 1 | Nothing flickers or jumps while text streams or the size changes
 model say("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)\npause 0.6\nsay("word " * 40)
 open
 send Go now
 see/9 word
 still/3 Go now'''
-whole = '''tui window 1 | Once the work is over no word of his stays cut off above empty rows
+whole = '''client window 1 | Once the work is over no word of his stays cut off above empty rows
 model say((chr(10) * 2).join("Alpha Beta Gamma Delta Epsilon Zeta Eta".split()))
 model a = 1\nb = 2\nc = 3\nd = 4\ne = 5\nf = 6\ng = 7\nh = 8\nawait bash("sleep 1")\ni = 9\nj = 10\nk = 11\nl = 12\nsay("It is done")
 open 74x40
@@ -3533,7 +3533,7 @@ see Alpha
 send Go
 see It is done
 see My first words'''
-terminal = '''tui year 9 | After months of rows what furb draws makes his terminal hold no more memory
+terminal = '''client year 9 | After months of rows what furb draws makes his terminal hold no more memory
 $ echo iVBORw0KGgoAAAANSUhEUgAAAFAAAAA8CAAAAADUTGJQAAAAG0lEQVR42u3BAQ0AAADCoPdPbQ8HFAAAAAB8GhL8AAFOICKkAAAAAElFTkSuQmCC | base64 -d > shot.png
 model say("""![the door](shot.png)""")\nfor n in range(100): say(f"row {n}")
 open 100x30 kitty(0.41.1)
@@ -3626,7 +3626,7 @@ gone The bottom
 key end
 see The bottom
 gone more lines'''
-turned-early = '''tui window 9 | What a window says before furb is there stands after each turn of the phone, and counts the seconds
+turned-early = '''client window 9 | What a window says before furb is there stands after each turn of the phone, and counts the seconds
 $ rm -rf "$HOME/.cache/furb/made"
 open/0 70x55
 see/20 Getting furb ready
@@ -3721,7 +3721,7 @@ key end
 see Row 699 of a long day
 wait 1
 gone more lines'''
-mouse = '''tui window 2 | What the mouse takes is what was said, with no mark and no gutter
+mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter
 open
 send Hello
 see heard: Hello
@@ -3761,7 +3761,7 @@ read two
 read heard: The red door'''
 
 [writes]
-paste = '''tui window 2 | A long paste stands as a few rows and slows no key
+paste = '''client window 2 | A long paste stands as a few rows and slows no key
 open
 paste aaaa\nbbbb\ncccc\ndddd\neeee\nffff\ngggg\nhhhh\nLAST
 see 9 lines
@@ -3832,7 +3832,7 @@ key down
 key enter
 key enter
 gone The red door is open'''
-all = '''tui window 2 | Behind a bare / the arrows and the wheel reach every command, and the last row says how many more there are
+all = '''client window 2 | Behind a bare / the arrows and the wheel reach every command, and the last row says how many more there are
 open 70x40
 type /
 see/20 more  type to find one
@@ -4365,7 +4365,7 @@ wait 1
 model say("x")
 in two: say Go
 read 42'''
-clipboard = '''tui window 9 | It puts a text into the clipboard of the person, at home and over ssh, and one line says what lies there
+clipboard = '''client window 9 | It puts a text into the clipboard of the person, at home and over ssh, and one line says what lies there
 model say("/copy for you", about="/")\nsay("done")
 open
 send Go
@@ -4421,7 +4421,7 @@ say Hello
 see heard: Hello
 $ furb run main 'say("packs " + " ".join((await bash("git config gc.auto; git config maintenance.auto")).split()))'; sleep 1; furb log main
 see packs 0 false'''
-comes-back = '''tui window 9 | Once his terminal itself began anew, as after a restart of the machine, it opens each window of furb again with the session that stood there. What he closed himself stays closed
+comes-back = '''client window 9 | Once his terminal itself began anew, as after a restart of the machine, it opens each window of furb again with the session that stood there. What he closed himself stays closed
 $ at=$(command -v furb); printf '#!/bin/sh\n[ $# = 0 ] && echo $$ > ../pid\nexport OSC7577_TOKEN=a-secret\nexec %s "$@"\n' "$at" > ../furb; chmod +x ../furb
 open
 see to main
@@ -4532,36 +4532,36 @@ press echo
 send Bare words
 see Bare words
 gone heard: Bare words'''
-own = '''providers count 9 | A model on his own machine is found by itself, takes as many requests at once as he says, and so does the provider of a stranger
+own = '''engine count 9 | A model on his own machine is found by itself, takes as many requests at once as he says, and so does the provider of a stranger
 try local at_once limit.desk
 see exit 0'''
-by_key = '''providers count 8 | By a key of OpenAI a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
+by_key = '''engine count 8 | By a key of OpenAI a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
 try by_responses cache.openai
 see exit 0'''
-half = '''providers real 9 | A text that the network cuts in its middle five times in a row comes whole and once after it, and nobody asks him
+half = '''engine real 9 | A text that the network cuts in its middle five times in a row comes whole and once after it, and nobody asks him
 try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n'
 say Go
 see/40 and the second
 holds test $(furb log main | grep -c 'began say') = 1'''
-words = '''providers real 9 | What a model says in plain words, with no program, reaches him and is paid once
+words = '''engine real 9 | What a model says in plain words, with no program, reaches him and is paid once
 try home 'a=text It is done, and all holds.'
 say Go
 see/20 It is done, and all holds.
 wait 2
 holds test $(cat $(find $FURB_HOME -name asked) | wc -l) = 1'''
-cut = '''providers real 9 | A reply that the network cuts is asked again by itself, and nothing of it runs twice
+cut = '''engine real 9 | A reply that the network cuts is asked again by itself, and nothing of it runs twice
 try home 'a=cut\nstatus 503 busy\ntext await bash("echo x >> ran")\\none = 1\\n | pause 1 | cut\ntext await bash("echo y >> ran")\\none = 2\\n | pause 1 | cut\ntext await bash("echo z >> ran")\\none = 3\\n | pause 1 | cut\ntext say("whole again")'
 say Go
 see/30 whole again
 holds test "$(paste -sd , ran)" = x,y,z'''
-network = '''providers window 9 | While the network is gone he reads since when, and the work goes on alone once it is back
+network = '''engine window 9 | While the network is gone he reads since when, and the work goes on alone once it is back
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\n'
 open
 send Go
 see/20 No network
 see asks again by itself
 see/30 and on it goes'''
-safety = '''providers real 9 | When a safety check refuses the same words again he is told so once, with a way on
+safety = '''engine real 9 | When a safety check refuses the same words again he is told so once, with a way on
 try home 'a=refused\ntext say("another way")\n'
 say Go
 see refused
@@ -4573,7 +4573,7 @@ holds/9 furb log main | grep "reply.* wrote"
 set kits.scripted.on false
 wait 4
 holds test ! -e ran'''
-brought-off = '''providers real 9 | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins
+brought-off = '''engine real 9 | A service that another kit brings goes off alone: its reply is cut at once, that of another model goes on, and once it is on again the work that waited begins
 $ grep ^model $FURB_HOME/furb.toml | cut -d'"' -f2 > ../model
 try home 'a=text say("begun")\\n | pause 15 | text await bash("echo quill >> ran")\ntext say("it is back")' && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $FURB_HOME/furb.toml
 model await bash("touch ../beside")\nx = 1\npause 12\nawait bash("echo other >> ran")
@@ -4588,7 +4588,7 @@ holds/20 grep other ran
 set kits.maker.on true
 see/20 it is back
 holds test "$(cat ran)" = other'''
-brought-with = '''providers real 9 | A kit that brings a service says why it is off while the one that asks for it is off, and is on again with it
+brought-with = '''engine real 9 | A kit that brings a service says why it is off while the one that asks for it is off, and is on again with it
 try home 'a=text say("served")\ntext say("it is back")'
 open 200x42
 send Go
@@ -4601,13 +4601,13 @@ window 1
 gone the kit maker is off
 send Again
 see/20 it is back'''
-brought-torn = '''providers real 9 | A service whose file does not begin says so and which kit it is, and answers as soon as it is mended
+brought-torn = '''engine real 9 | A service whose file does not begin says so and which kit it is, and answers as soon as it is mended
 try home 'a=text await bash("echo served > ran")' && echo 'def' >> $FURB_HOME/kits/maker/quill.py
 say Go
 state/20 the kit maker does not begin (SyntaxError
 $ cp $R/check/maker/quill.py $FURB_HOME/kits/maker/quill.py
 holds/20 grep served ran'''
-brought-anew = '''providers real 9 | A kit that is laid down anew while its service writes a reply cuts nothing of it, and the one that asks for it neither
+brought-anew = '''engine real 9 | A kit that is laid down anew while its service writes a reply cuts nothing of it, and the one that asks for it neither
 try home 'a=text say("begun")\\n | pause 9 | text await bash("echo quill >> ran")'
 $ cd $FURB_HOME/kits && cp -R $R/kits/providers asks && sed -i.old 's/with = "providers"/with = "asks"/' maker/kit.toml && sed -i.old 's/kits.providers/kits.asks/' ../furb.toml
 set kits.providers.on false
@@ -4620,10 +4620,10 @@ loops = '''engine real 9 | A reply that writes the same statement again and agai
 model x = 1\nx = 2\nx = 2\nx = 2\nx = 2\nx = 2\nx = 2\nx = 2\nsay("late")
 say Go
 read came five times'''
-limit = '''providers count 9 | He names what goes on while a model is at its limit, the first that is open again comes back by itself, and /agents says which limit and until when
+limit = '''engine count 9 | He names what goes on while a model is at its limit, the first that is open again comes back by itself, and /agents says which limit and until when
 try fallback models
 see exit 0'''
-adds = '''providers window 9 | He adds a provider by its name alone, with its address, prices and sizes
+adds = '''engine window 9 | He adds a provider by its name alone, with its address, prices and sizes
 try home
 open
 send /login deepseek
@@ -4681,14 +4681,14 @@ gone ABOVE'''
 nothing = '''engine count 9 | No reply is paid that brings nothing, and after a few a person is asked
 $ uv run -q --no-project -p 3.14 --with python-minifier python -B check/engine.py 50
 see holds: Replies with nothing new end in a question'''
-day = '''providers model 9 | One or two agents at work all day stay well inside a subscription'''
+day = '''engine model 9 | One or two agents at work all day stay well inside a subscription'''
 whole = '''dx count 8 | All files have 1,000,000 tokens at most and the code 25,000 lines, and the bounds see each way around them
 $ uv run -q check/bounds.py | grep all
 see all, lines
 gone ABOVE
 $ uv run -q --no-project -p 3.14 python -B check/test_bounds.py
 see exit 0'''
-account = '''providers wire 9 | An account that is full in the middle of his work is followed by the next one. That writes the past once, and all after it is read
+account = '''engine wire 9 | An account that is full in the middle of his work is followed by the next one. That writes the past once, and all after it is read
 service first second
 answers run seq -f 'row %g of the stock' 2000
 answers says It counts 2000 rows.
@@ -4708,7 +4708,7 @@ passes 2 min
 say And shelves?
 see/20 There are 90 shelves
 grows'''
-rest = '''providers wire 9 | After a short break nothing is paid twice, and after a long one the past is written once
+rest = '''engine wire 9 | After a short break nothing is paid twice, and after a long one the past is written once
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers says It counts 2000 rows.
@@ -4724,7 +4724,7 @@ answers says There are 9 doors.
 say And doors?
 see/20 There are 9 doors
 anew 1 because rest'''
-night = '''providers wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little
+night = '''engine wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little
 service first
 set kits.compact.rest 10000
 answers run seq -f 'row %g of the stock' 2000
@@ -4736,7 +4736,7 @@ answers shorter The stock has 2000 rows.
 passes 20 min
 see/20 The stock has 2000 rows
 grows'''
-shorter = '''providers wire 9 | A past that he makes short is read once more to choose what stays, and only what stays is written
+shorter = '''engine wire 9 | A past that he makes short is read once more to choose what stays, and only what stays is written
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers says It counts 2000 rows.
@@ -4760,7 +4760,7 @@ answers says There are 8 windows.
 say And windows?
 see/20 There are 8 windows
 grows'''
-images = '''providers wire 9 | Many images in one turn leave the past before them in the cache
+images = '''engine wire 9 | Many images in one turn leave the past before them in the cache
 service first
 $ mkdir -p ../h/images && for n in $(seq 12); do python3 -c 'import struct, sys; sys.stdout.buffer.write(b"\x89PNG" + bytes(12) + struct.pack(">2I", 600, 400) + bytes(99))' > ../h/images/$n.png; done
 answers run seq -f 'row %g of the stock' 1000
@@ -4772,7 +4772,7 @@ answers says They are gray.
 say Look at my images.
 see/20 They are gray
 grows'''
-restart = '''providers wire 9 | A daemon that dies between two words and in the middle of a reply costs nothing twice
+restart = '''engine wire 9 | A daemon that dies between two words and in the middle of a reply costs nothing twice
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers says It counts 2000 rows.
@@ -4788,7 +4788,7 @@ kill daemon
 passes 30 s
 see/30 There are 900 labels
 grows'''
-cut = '''providers wire 9 | A reply that breaks off in the middle of its program is gone on with, and the past before it is read
+cut = '''engine wire 9 | A reply that breaks off in the middle of its program is gone on with, and the past before it is read
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers cut run seq -f 'label %g' 900 then run seq -f 'door %g' 9
@@ -4800,7 +4800,7 @@ answers says There are 8 windows.
 say And windows?
 see/20 There are 8 windows
 grows'''
-busy = '''providers wire 9 | A service that is busy is asked again, and what it holds is read
+busy = '''engine wire 9 | A service that is busy is asked again, and what it holds is read
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers busy
@@ -4808,7 +4808,7 @@ answers says It counts 2000 rows.
 say How many rows are there?
 see/40 It counts 2000 rows
 grows'''
-copies = '''providers wire 9 | Two copies of an agent begin with its past, which the service holds already
+copies = '''engine wire 9 | Two copies of an agent begin with its past, which the service holds already
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers says It counts 2000 rows.
@@ -4822,7 +4822,7 @@ say Count the doors and the windows side by side.
 see/30 Both are counted
 grows
 spends read 80 of 100'''
-second-agent = '''providers wire 9 | A new agent reads what the one before it in the same folder has written into the cache
+second-agent = '''engine wire 9 | A new agent reads what the one before it in the same folder has written into the cache
 service first
 file AGENTS.md rules of the till
 $ for n in $(seq 900); do echo "Rule $n: a shelf of the till bears a label of its own"; done >> AGENTS.md
@@ -4833,7 +4833,7 @@ say Let another one count the doors.
 see/30 They are counted
 grows
 spends read 60 of 100'''
-leaves = '''providers wire 9 | After a cut an agent begins with some 45,000 tokens at most, whatever it would keep, since it reads them again with each reply
+leaves = '''engine wire 9 | After a cut an agent begins with some 45,000 tokens at most, whatever it would keep, since it reads them again with each reply
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers run seq -f 'row %g of the hall' 2000
@@ -4852,7 +4852,7 @@ see/20 Each has 2000 rows
 say And doors?
 see/20 There are 9 doors
 spends at most 45000'''
-long-reply = '''providers wire 9 | A reply that is written for longer than the service keeps a past pays for none of it again
+long-reply = '''engine wire 9 | A reply that is written for longer than the service keeps a past pays for none of it again
 service first
 answers run seq -f 'row %g of the stock' 2000
 answers says It counts 2000 rows.
@@ -4867,7 +4867,7 @@ answers says There are 9 doors.
 say And doors?
 see/20 There are 9 doors
 grows'''
-once = '''providers wire 9 | One message asks the model once, also when the daemon dies in the middle of its answer
+once = '''engine wire 9 | One message asks the model once, also when the daemon dies in the middle of its answer
 service first
 answers slow 20 s run seq 3 then says There are three.
 say How many are there?
@@ -4927,7 +4927,7 @@ see/20 There are 7 lamps
 anew 1 because system
 run print(newer())
 see The engine is new'''
-for-nobody = '''providers wire 9 | Once a past was cut at rest nobody keeps the one of before: no request goes out that no reply reads again
+for-nobody = '''engine wire 9 | Once a past was cut at rest nobody keeps the one of before: no request goes out that no reply reads again
 service first
 set kits.compact.rest 10000
 answers run seq -f 'row %g of the stock' 2000
@@ -4941,7 +4941,7 @@ passes 40 min
 spends 5 request'''
 
 [makes-it-his]
-store = '''apps window 9 | He finds the kits of others in one list, installs one, and a newer one comes only after his yes with his own change kept
+store = '''kits window 9 | He finds the kits of others in one list, installs one, and a newer one comes only after his yes with his own change kept
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
 holds/20 test -x ../python3
 $ printf '[kits.hail]\non = false\n' >> ../h/furb.toml
@@ -4962,7 +4962,7 @@ holds ! grep -q 'on = false' ../h/furb.toml
 type /store
 key enter
 see Installed'''
-late = '''apps window 6 | On a slow machine his list says that it still looks for what he installed, and shows it as soon as it knows
+late = '''kits window 6 | On a slow machine his list says that it still looks for what he installed, and shows it as soon as it knows
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
 holds/40 test -x ../python3
 $ git init -q ../h/kits/rain; echo 'title = "Rain"' > ../h/kits/rain/kit.toml; git -C ../h/kits/rain remote add origin https://github.com/them/furb-rain
@@ -4986,7 +4986,7 @@ file hello/kit.toml title = "Hello"\nabout = "It greets"\n
 file hello/agent.py """hello: it greets."""\ndef greet(who):\n  return "Good day, " + who\n
 $ python3 -B $R/check/kit.py hello 'print(greet("Ada"))'
 see Good day, Ada'''
-part = '''tui window 9 | A part of the window shows half a second after its text ends, and the draft and the caret stay
+part = '''client window 9 | A part of the window shows half a second after its text ends, and the draft and the caret stay
 file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): return column(below(), text("the first word"))
 open
@@ -4996,7 +4996,7 @@ file ../h/kits/tried/window.py @draws("top")\ndef top(below): return column(belo
 see/2 another word
 type ft
 see/1 my draft'''
-broken = '''tui window 9 | A part that is wrong, computes without end or asks to be drawn without end shows its fault in its place, and all else works
+broken = '''client window 9 | A part that is wrong, computes without end or asks to be drawn without end shows its fault in its place, and all else works
 file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): raise ValueError("planted")\n@draws("foot")\ndef foot(below):\n  again(0)\n  return column(below(), text("again and again"))
 open
