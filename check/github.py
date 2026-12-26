@@ -3,7 +3,7 @@
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     these files go along as they lie open in the tree. It is Linux, and with --mac a Mac, only for what Linux cannot say: the account has five
 With --times each story plays so often, as check/times.py does: so ask for a new or a changed one, which may be red by chance.
 With no Rust among them it takes the program that the newest run built, 1 to 2 minutes, else it builds, 3 to 10. It pushes one commit to a branch of its own that goes
-again at the end, and touches neither the tree nor its index. Nobody waits for a place here, so take it for each play of over a minute, and for what is red on Linux alone."""
+once its run began, and touches neither the tree nor its index. Nobody waits for a place here, so take it for each play of over a minute, and for what is red on Linux alone."""
 import os, pathlib, subprocess, sys, tempfile, time
 from reds import REPO, ROOT
 
@@ -65,9 +65,9 @@ def main(words):
     for _ in range(40):
       if run := ran("gh", "run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId"): break
       time.sleep(3)
-    while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(15)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
-    rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
-  finally: ran(*push, "--delete", branch, fails=True)
+  finally: ran(*push, "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
+  while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(15)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
+  rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
   begin = next((n for n, row in enumerate(rows) if row.startswith("### ")), 0)
   end = next((n for n in range(begin, len(rows)) if rows[n].startswith(("Post job", " Post job"))), len(rows))
   print(f"run {run}, on {head[:9]}", *rows[begin:end], sep="\n")
