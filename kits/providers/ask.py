@@ -246,7 +246,7 @@ class Program:
 
 
 def patient(t):
-  """Each line that comes. A model that gives no word for long is told, also while its service sends signs of life. It is a fault once nothing at all came for `stall`, or no word for six times as long, since a thought that nobody shows looks the same."""
+  """Each line that comes. A service that sends nothing for long is told. While signs of life come the model thinks, which each window says by itself. It is a fault once nothing at all came for `stall`, or no word for six times as long, since a thought that nobody shows looks the same."""
   box, told, quiet, stall = queue.Queue(), False, t.settings["quiet"], t.settings["stall"]
 
   def pump():
@@ -260,9 +260,9 @@ def patient(t):
   try:
     while True:
       end = min(came + stall, t.spoke + 6 * stall)
-      if time.time() >= t.spoke + quiet: told = not tells("No word from %s for %d seconds" % (t.account.name, quiet), t.spoke + (6 if came > t.spoke else 1) * stall, turn=True)
+      if time.time() >= came + quiet: told = not tells("No word from %s for %d seconds" % (t.account.name, quiet), end, turn=True)
       elif told: told = tells("")
-      try: line = box.get(timeout=max(0.01, (end if told else min(end, t.spoke + quiet)) - time.time()))
+      try: line = box.get(timeout=max(0.01, (end if told else min(end, came + quiet)) - time.time()))
       except queue.Empty:
         if time.time() >= end: raise Fault("hangs", "no word for %d seconds" % (time.time() - t.spoke))
         continue

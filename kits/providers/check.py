@@ -343,17 +343,16 @@ def down(world):
 
 @play("quill", "codex", "desk")
 def hangs(world):
-  """Silence is told and ends the ask, before the first line, where it is asked again, and in the middle, where what ran stays. Signs of life of the service are no word of the model."""
+  """Silence is told and ends the ask, before the first line, where it is asked again, and in the middle, where what ran stays. While signs of life come the model thinks, and nobody reads that it is silent."""
   one = world(a="pause 60").ask(quiet=1, stall=2).done()
   holds("No word from a" in one.waits and one.text, one.rows)
   one = world(a="text x = 1\\ny | pause 60").ask(quiet=1, stall=2).done("cut: no word for 2 seconds")
   holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
-  lives = "stray | pause 0.4 | "
-  w = world(a="text x = 1\\n | " + lives * 9 + "text y = 2\\n\n" + lives * 30)
-  one = w.ask(quiet=1, stall=2).done()
-  holds("No word from a" in one.waits and one.text == "x = 1\ny = 2\n", one.rows)
-  holds(not world(a="text x = 1\\n | pause 1.2 | " * 3 + "text y = 2\\n").ask(quiet=2).done().waits, "a model that writes is called silent")
-  holds("no word for 6 seconds" in w.ask(quiet=9, stall=1).done().waits, "it is waited for without end:", w.replies[-1].rows)
+  lives = "stray | pause 0.9 | "
+  w = world(a=lives * 3 + "text x = 1\\n | " + lives * 11 + "text y = 2\\n\n" + lives * 16)
+  one = w.ask(quiet=3, stall=2).done("", 40)
+  holds(not one.waits and one.text == "x = 1\ny = 2\n", "a model that thinks is called silent:", one.rows)
+  holds("no word for 12 seconds" in w.ask(quiet=9, stall=2).done("", 40).waits, "it is waited for without end:", w.replies[-1].rows)
 
 
 @play("quill", "codex", "desk")
@@ -795,7 +794,7 @@ FAULTS = [
   ("disk", "common.py", "      held.update(known)\n", ""),
   ("disk", "ask.py", "tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],"),
   ("down", "ask.py", 'known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since"),
-  *[("hangs", "ask.py", old, new) for old, new in (("if time.time() >= end: raise", "if time.time() >= end and not t.heard: raise"), ("t.spoke = time.time()\n        if", "if"), ("min(came + stall, t.spoke + 6 * stall)", "t.spoke + stall"), ("min(came + stall, t.spoke + 6 * stall)", "came + stall"), ("      came = time.time()\n", "      came = t.spoke = time.time()\n"))],
+  *[("hangs", "ask.py", old, new) for old, new in (("came + quiet: told", "t.spoke + quiet: told"), ("if time.time() >= end: raise", "if time.time() >= end and not t.heard: raise"), ("t.spoke = time.time()\n        if", "if"), ("min(came + stall, t.spoke + 6 * stall)", "t.spoke + stall"), ("min(came + stall, t.spoke + 6 * stall)", "came + stall"), ("      came = time.time()\n", "      came = t.spoke = time.time()\n"))],
   *[("unseen", "ask.py", old, new) for old, new in (("known.update(self.way.unseen)", "pass"), (" or [*self.pictures]\n", "\n"), ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not'), ("if name in self.unseen: self", "if False: self"))],
   ("stray", "ask.py", 'if line.startswith(b"{"): yield line', "yield line"),
   *[("in_words", "common.py", words, other) for words, other in (("(usage|spend)[", "(spend)["), ("(usage|spend)[", "(usage)["), ("credit balance", "$^"), ("out of (extra )?usage", "$^"), ("limit.*resets", "$^"))],
