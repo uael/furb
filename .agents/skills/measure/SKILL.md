@@ -91,8 +91,7 @@ For memory, on macOS `footprint <pid>` and never RSS, which misses the compresse
 | To know | Command, whose head says how it begins. `--plant` proves each with no model that costs |
 | --- | --- |
 | What the replies of a day cost by kind, how much came from the cache, and what was paid again and why | `check/tokens.py [HOURS] [FURB_HOME]..`, or for each reply of one session with its folder alone |
-| Whether a changed text makes a model do better, or chance did | `check/better.py OTHER [STORY or aware]..` plays the open tree and another commit in turns. Each run costs money |
-| Whether a model understands the engine | `check/aware.py [MODEL] [SESSIONS]` asks 20 questions. sonnet had 19 right in each of three sessions |
+| Whether a changed text makes a model do better, or chance did | `check/better.py OTHER [STORY]..` plays the open tree and another commit in turns, and by the story `gets-better.aware` whether it understands the engine. Each run costs money |
 
 - What a reply costs: what is new, what is written into the cache, what comes out, and a tenth or so of what comes from the cache. Give the four apart. The sum of all hides which one moved.
 - The cache holds what stands before the first byte that changed. A time, a count or an order that changes near the front makes all behind it new, at each reply.

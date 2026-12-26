@@ -1,13 +1,13 @@
 """Does another text make a real model do better? It plays the stories of the way `model` in check/stories.toml on two texts in turn, some runs each, and says how often each one held, what it took, and whether chance alone explains the difference.
 
-uv run -q --no-project -p 3.14 --with pyte python -B check/better.py OTHER [STORY | aware].. [runs=4] [model=sonnet]    by the accounts of FURB_ACCOUNTS, so each run costs something
+uv run -q --no-project -p 3.14 --with pyte python -B check/better.py OTHER [STORY].. [runs=4] [model=sonnet]    by the accounts of FURB_ACCOUNTS, so each run costs something
 uv run -q --no-project -p 3.14 --with pyte python -B check/better.py --plant                                            a sentence that is missing in one text is seen, by a model that costs nothing
 
 OTHER is a commit, as HEAD, or a folder with a tree of furb in it, and is held against the open tree. Both are copied at the start, so no edit of anybody else falls between two runs. Both run on the program in FURB_PLAYED or target/debug/furb: a text that
-it no longer fits is red with each run. `aware` counts the right answers of check/aware.py in place of a story. Without a name it plays `aware` and each story of the way `model`. Name the one that your change is for: a whole one takes minutes and dollars.
+it no longer fits is red with each run. Without a name it plays each story of the way `model`. Name the one that your change is for: a whole one takes minutes and dollars.
 It ends with 1 when the open tree did worse and chance explains that in 1 of 20 draws at most. With 4 runs that takes 4 beside 0."""
-import concurrent.futures, math, os, pathlib, random, shutil, sqlite3, statistics, subprocess, sys, tempfile, threading, time
-import aware, play, tokens
+import concurrent.futures, math, os, pathlib, re, shutil, sqlite3, statistics, subprocess, sys, tempfile, threading, time
+import play, tokens
 
 here = threading.local()  # which text the play of this thread runs on, and what it used
 
@@ -16,7 +16,7 @@ class Seen(play.World):
   def __init__(self, way="", kits=()):
     super().__init__(way, kits)
     self.env |= {"FURB_ROOT": str(here.text), "FURB_INTERPRETER": str(play.CACHE / "interpreter")}  # which a folder with the texts alone does not name
-    if way == "model": (self.home / "furb.toml").write_text(aware.of(here.model))
+    if way == "model": (self.home / "furb.toml").write_text(re.sub(r"(?m)\A(?!model)|^model = .*\n", "", pathlib.Path(os.environ["FURB_ACCOUNTS"]).expanduser().read_text()).join((f'model = "{here.model}"\n', "")))
   def end(self):
     here.used = []
     for log in self.home.glob("sessions/*/log"):
@@ -37,14 +37,8 @@ def laid(which, at):
 def one(name, text, model, seed):
   """One run: how many of how many it had right, why not, its seconds, and what it used."""
   here.text, here.model, here.used, here.faults, begun = text, model, [], 0, time.monotonic()
-  if name == "aware":
-    wrong, why = aware.asks(model, seed)
-    all_ = len(aware.QUESTIONS)
-    got = all_ - len(wrong) if wrong is not None else 0, all_, why or ", ".join(question["name"] for question, _ in wrong)
-  else:
-    why = play.play(STORIES[name])
-    got = not why, 1, why and why[0]
-  return *got, time.monotonic() - begun, {word: sum(used.get(word) or 0 for used in here.used) for word in ("read", "written", "new", "out", "usd")} | {"replies": len(here.used), "faults": here.faults}
+  why = play.play(STORIES[name])
+  return not why, 1, why and why[0], time.monotonic() - begun, {word: sum(used.get(word) or 0 for used in here.used) for word in ("read", "written", "new", "out", "usd")} | {"replies": len(here.used), "faults": here.faults}
 
 def chance(a, n, b, m):
   """How often a draw gives one of the two so many more, when both are equally good (Fisher, one side)."""
@@ -84,7 +78,7 @@ def told(name, rows):
     lines += [f"    run {n}: {why}" for n, (_, _, why, *_) in enumerate(rows[side], 1) if why]
   return "\n".join(lines)
 
-SAYS = "People speak at any time."
+SAYS = "Ask what code cannot decide."
 STORIES = {story.name: story for story in play.stories()}
 STORIES["planted"] = play.Story("planted", f'''dx real 1 | A model that does right only with a sentence of the engine
 file ../m/model.py def reply(ask): yield "say(" + repr("verdict: " + ("right" if {SAYS!r} in ask["system"] else "wrong")) + ")\\\\n"\\n
@@ -105,9 +99,9 @@ def main(*words):
   if words == ("--plant",): return bool(fault := planted()) | bool(print(fault or "the plants are seen: a text that lacks a sentence is worse in 4 of 4 runs, and the same text is no better"))
   given = dict(word.split("=") for word in words if "=" in word)
   other, *names = [word for word in words if "=" not in word] or sys.exit(__doc__)
-  if none := {*names} - {*STORIES, "aware"}: sys.exit(f"no story is named {none}")
+  if none := {*names} - {*STORIES}: sys.exit(f"no story is named {none}")
   with tempfile.TemporaryDirectory() as at:
-    rows = compared(names or ["aware", *(name for name, story in STORIES.items() if story.way == "model")], {"now": laid(play.root, pathlib.Path(at, "now")), "other": laid(other, pathlib.Path(at, "other"))}, given.get("model", "sonnet"), int(given.get("runs", 4)))
+    rows = compared(names or [name for name, story in STORIES.items() if story.way == "model"], {"now": laid(play.root, pathlib.Path(at, "now")), "other": laid(other, pathlib.Path(at, "other"))}, given.get("model", "sonnet"), int(given.get("runs", 4)))
   print(*(told(name, one) for name, one in rows.items()), sep="\n")
   return any(verdict(one)[0] == "worse" for one in rows.values())
 
