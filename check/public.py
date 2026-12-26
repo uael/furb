@@ -15,9 +15,10 @@ import pathlib, re, subprocess, sys, tempfile
 KINDS = {f"a key of {kind}" if kind != "no maker" else "a key": re.compile(form) for kind, form in {
   "Anthropic": r"\bsk-ant-[\w-]{16,}", "OpenAI or OpenRouter": r"\bsk-(?!ant-)(?:proj-|or-|svcacct-)?[\w-]{24,}", "GitHub": r"\b(?:gh[pousr]_[A-Za-z0-9]{30,}|github_pat_\w{30,})",
   "AWS": r"\bAKIA[0-9A-Z]{16}\b", "Google": r"\bAIza[\w-]{30,}|\bya29\.[\w-]{20,}", "Slack": r"\bxox[abposr]-[0-9A-Za-z-]{10,}",
-  "another service": r"\b(?:npm_|hf_|glpat-|figd_|ntn_|secret_)[A-Za-z0-9]{20,}|\beyJ[\w-]{15,}\.eyJ[\w-]{15,}\.[\w-]{10,}",
+  "another service": r"\b(?:npm_|hf_|glpat-|figd_|ntn_|secret_)[A-Za-z0-9]{20,}|\btskey-\w{4,}|\beyJ[\w-]{15,}\.eyJ[\w-]{15,}\.[\w-]{10,}",
   "no maker": r"-----BEGIN [A-Z ]*PRIVATE KEY-----|(?i:api_?key|token|secret|password)[\"']?\s*[:=]\s*[\"'][\w\-/+]{28,}[\"']"}.items()}
 KINDS["an image or another binary file that the title does not name"] = re.compile("^\0$")
+KINDS["the name of a private network or a team"] = re.compile(r"\btail[0-9a-f]{4,}\.ts\.net|\bDEVELOPMENT_TEAM\W+[A-Z0-9]{10}\b")
 KINDS["the path of a home folder"] = re.compile(re.escape(str(pathlib.Path.home())) + r"\b|/Users/(?!(?:me|you|name|x|ada|bob|runner)\b)\w+")
 
 def git(*words, at): return subprocess.run(["git", "-c", "core.quotePath=false", *map(str, words)], cwd=at, check=True, stdout=subprocess.PIPE).stdout.decode(errors="replace")
@@ -56,7 +57,7 @@ def refusal(found): return f"strangers would read this at GitHub: {'; '.join(fou
 
 def control():
   """Each kind once, at each place where it can stand."""
-  keys = ["sk-" + "ant-" + "a1" * 12, "sk-" + "or-" + "b2" * 14, "gh" + "p_" + "c3" * 18, "AK" + "IA" + "D4" * 8, "AI" + "za" + "e5" * 17, "xo" + "xb-" + "1234567890-ab", "hf" + "_" + "f6" * 12, "-----BEGIN RSA " + "PRIVATE KEY-----", "tok" + "en = '" + "g7" * 16 + "'"]
+  keys = ["sk-" + "ant-" + "a1" * 12, "sk-" + "or-" + "b2" * 14, "gh" + "p_" + "c3" * 18, "AK" + "IA" + "D4" * 8, "AI" + "za" + "e5" * 17, "xo" + "xb-" + "1234567890-ab", "hf" + "_" + "f6" * 12, "-----BEGIN RSA " + "PRIVATE KEY-----", "tok" + "en = '" + "g7" * 16 + "'", "tsk" + "ey-auth-h8"]
   home, wrong = "/Us" + "ers/somebody/src", []
   with tempfile.TemporaryDirectory() as folder:
     at = pathlib.Path(folder).resolve()
@@ -74,6 +75,7 @@ def control():
     sees("nothing private", [], ("A tidy change of /Users/me/x", {"old.txt": "one\ntwo sk-short\n"}))
     for n, key in enumerate(keys): sees(f"key {n}", ["a.txt:2 holds a key"], ("a key", {"a.txt": f"line {n}\n{key}\n"}))
     sees("a home", ["b.txt:3 holds the path of a home"], ("a path", {"b.txt": f"1\n2\nat {home}\n4\n"}))
+    sees("a network and a team", ["n.txt:1 holds the name of a", "n.txt:2 holds the name of a"], ("both", {"n.txt": "at a.tail" + "0a1b.ts.net\nDEVELOPMENT_TEAM " + "= AB12CD34EF\nDEVELOPMENT_TEAM = $(TEAM)\n"}))
     sees("a word", ["c.txt:1 holds what line 1"], ("a word", {"c.txt": "the Red Door\n"}))
     sees("a message", ["the message of"], ("about the red door", {"old.txt": "three\n"}))
     sees("an image", ["shot.png holds an image"], ("a screen", {"shot.png": "\0one"}))
