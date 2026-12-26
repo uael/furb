@@ -1,24 +1,21 @@
 # docs: what a person can do with furb, and where it goes
 
-`knowledge` owns these pages, and `product` what comes next. Load the skill `stories` before you change what is wanted: `check/stories.toml` is the one list of it, its head and `check/wall.py` say the rest.
+`knowledge` owns these pages and what comes next. Load the skill `stories` before you change what is wanted: `check/stories.toml` is the one list of it, its head and `check/wall.py` say the rest.
 
 | You | Do |
 |---|---|
-| hear a person say what he wants or what is wrong | begin when it is yours. Then `await ask(str, "<what it means, in one or two sentences>", "product")`, unless a story says it already |
+| hear a person say what he wants or what is wrong | begin when it is yours. Then `await ask(str, "<what it means, in one or two sentences>", "knowledge")`, unless a story says it already |
 | look for work | `check/wall.py OWNER --red`, the first one first, those that need the same files together. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
 | have shown a line | give it its play, and play that name once. Fill one with no play first |
-| cannot make a line hold | say why, and what can hold in its place, to `product` |
-| want to take a line, or a power that one names, away | ask `product` first, also when nobody uses it yet: each line stands for words of a person |
+| cannot make a line hold | say why, and what can hold in its place, to `knowledge` |
+| want to take a line, or a power that one names, away | ask `knowledge` first, also when nobody uses it yet: each line stands for words of a person |
 | play furb as a person does | the head of `check/look.py` |
-
-- Only the owner moves a bound, in `check/bounds.py`. A text names it and does not say its number again.
-- What is true of one person or one machine stands in `AGENTS.local.md`.
 
 ## The pages
 
 - For people `README.md`, `start.md` and `kits/README.md`, and why furb is as it is `design.md`. `not-built.md` holds what was decided for a kit and stands nowhere yet: what is built leaves it. `/help` and `/config` say each command and each setting, from the program itself. A new word in `README.md` needs two readers. `python3 -B docs/check.py` is red when a page names what is not there.
 - Play each command of a page as it stands, behind `check/door.py`, whose `HOME` is new, and once where it refuses. What a stranger lacks shows only there. Begin his shell by `env -i`, since the door names this tree in `FURB_ROOT`, and an installed furb then takes the kits of the tree.
-- Two bare readers who use other harnesses say what they do not believe. They leave at a number that differs from its table and at a claim with no figure. `loop` checks each sentence on a measure or another harness.
+- Two bare readers who use other harnesses say what they do not believe. They leave at a number that differs from its table and at a claim with no figure. Check each sentence on a measure or another harness.
 - The first screen says what furb is not: no tool calls, no code mode inside of a call, and an agent that extends itself while it runs, each by one real run and never by an adjective.
 - Look up "the first", "the only" and "no other" before they stand there, in the words that a rival would use of himself: a claim to be the first agent with no tool calls fell in one search. What holds is the exact form that nobody else has, with "we know of no other".
 - The film is one real run, drawn by `film.py` as text in `window.svg` (92; a script of ours 45, since nobody believed it). The command demo of the kit starters plays one for a person too. Make it anew once a week at most: each stays in the history for ever.
@@ -26,7 +23,7 @@
 
 ## Hold the direction until all criteria hold
 
-- What is red, then what he meets first, and nothing new of later. Who is done takes lines from who has most.
+- What is red, then what he meets first, and nothing new of later.
 - Play a criterion at GitHub first, on what is pushed: `gh workflow run prove.yml`. 1,000 kills took three minutes there on four machines. What is red there and holds here on the same commit is a fault of the check. What needs a session of his or macOS stays here.
 - A judge of images gets the names of the files by code that fails at none.
 - A check that only reads files plays on what is committed and never in the tree, which holds the open edits of others: `git clone -q --shared . $TMPDIR/docs-try`, copy your files in, play it there, and delete it.
