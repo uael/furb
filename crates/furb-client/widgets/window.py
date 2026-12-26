@@ -1349,8 +1349,8 @@ def hears(said):
       if x == view.id: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or send("sessions", "", then=listed_, folder=None, ended=False)
     case "notice": notice(x, "warn", 30)
     case "kept" if s := sent.get(x["key"]):
-      s.got, s.row = True, x["row"]
-      if s.line["do"] not in ("say", "ask", "run") or not (s.then and s.line["do"] == "run") and (not (t := talks.get(s.line.get("in"))) or x["row"] and x["row"] in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
+      s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # his program begins in the row behind the one that asks for it, which no window gets
+      if s.line["do"] not in ("say", "ask", "run") or not (s.then and s.line["do"] == "run") and (not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
     case "given": answered(x["key"], x["value"])
     case "refused": why = x["why"].rstrip(); answered(x["key"], x.get("printed"), re.sub(r"^(furb\.)?Refused: ", "", why.split("\n")[-1]) if why[:10] == "Traceback " else why)  # of a program that raised its last line is the reason
   emit(kind, x)
