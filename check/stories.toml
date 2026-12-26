@@ -3358,6 +3358,11 @@ install = '''knowledge real 9 | One command installs it from a release on a Mac 
 $/120 sh $R/release/try.sh
 see a newer one says what changed
 see his sessions stay, and nothing else'''
+follows = '''knowledge real 9 | A commit that is green at GitHub comes into his furb by itself, a red one does not, and one that cannot come says why
+$/240 sh $R/release/follows.sh
+see a green commit comes, and says what is new
+see a red commit does not come
+see with no answer from GitHub nothing changes'''
 screen = '''client window 1 | The first screen shows what furb can do, and the first useful thing
 open
 see What shall we do
