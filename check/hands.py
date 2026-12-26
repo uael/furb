@@ -628,11 +628,11 @@ def held_open(hand):
 
 @law((INPUT, "key_for(name) or (command_of(name)", "(command_of(name)"), (INPUT, 'if not guess and not any(', 'if not any('), (INPUT, 'return all(one_ in rest_ for one_ in low)', 'return False'))
 def guessed(hand):
-  """A command tells its key, and letters that lie apart in its name find it: enter then only writes it, and runs it once he read it."""
-  h = hand(); h.types("/mod"); assert "f2" in next(row for row in h.page.split("\n") if "/model" in row), h.page
+  """A command tells its key, and letters that lie apart in its name find it: an arrow lights it, enter then only writes it, and runs it once he read it."""
+  h = hand(); h.state(commands=ALLOW()); h.types("/mod"); assert "f2" in next(row for row in h.page.split("\n") if "/model" in row), h.page
   h.key("ctrl+u"); h.types("/cg"); assert "/config" in h.page, h.page
   h.key("ctrl+u"); h.types("/mdl"); assert "/model" in h.page, h.page
-  h.key("enter"); assert h.draft.strip() == "/model" and not h.said and "type to filter" not in h.page.lower(), (h.draft, h.page)
+  h.key("down", "enter"); assert h.draft.strip() == "/model" and not h.said and "type to filter" not in h.page.lower(), (h.draft, h.page)
   h.key("enter"); assert "type to filter" in h.page.lower() and "swift" in h.page, h.page
 
 @law((WINDOW, 'and show(one_.sort, one_) is None', "and 0"))
@@ -744,17 +744,18 @@ def many_rows(hand):
 # What stands over it.
 
 ALLOW = lambda *who: [{"name": "allow", "kit": "people", "about": "Give a person a right", "words": [{"name": "who", "type": "str", "must": True, "choices": [*who]}, {"name": "may", "type": "", "must": True, "choices": ["read", "read all", "github:"]}]}]
-@law((INPUT, "if slash and (why := why_not(said)):", "if 0:"), (INPUT, "difflib.get_close_matches(low, [w[0] for w in those], 2)", "()"), (INPUT, 'f". Did you mean', 'f"'), (INPUT, 'if said == slash[0] and command_of(slash[1]): fills(f"{said} ")', "pass"), (INPUT, "if names_ and said_ not in", "if 0 and said_ not in"))
+@law((INPUT, "and not is_guess(*got[0])", ""), (INPUT, "if not to and hand.pick < 0 and is_guess", "if 0 and is_guess"), (INPUT, "if slash and (why := why_not(said)):", "if 0:"), (INPUT, "difflib.get_close_matches(low, [w[0] for w in those], 2)", "()"), (INPUT, 'f". Did you mean', 'f"'), (INPUT, 'if said == slash[0] and command_of(slash[1]): fills(f"{said} ")', "pass"), (INPUT, "if names_ and said_ not in", "if 0 and said_ not in"))
 def refused(hand):
-  """A command that cannot run as he wrote it stays in the input and says why, or opens the list of what it needs. One that he mistyped names the one that is near."""
+  """A command that cannot run as he wrote it stays in the input and says why, or opens the list of what it needs. One that he mistyped names the one that is near, and enter never puts that in its place."""
   h = hand(); h.state(commands=ALLOW())
   def kept(said, why):
     h.sends(said); assert h.draft.rstrip() == said and why in h.page, (h.draft, h.page)
     h.key("ctrl+c"); h.rests(9)
   kept("/effort", "medium"); kept("/effort hihg", "hihg is no level: default, low, medium, high, max"); kept("/cd", "/cd needs folder: Work in another folder"); kept("/modle opus", "Did you mean /model?")
   kept("/allow", "/allow needs who and may: Give a person a right"); kept("/allow bob", "/allow needs may"); kept("/allow bob reed", "reed is no may: read, read all, github:"); assert not h.said, h.said
-  h.types("/modle"); assert "Change the model" in h.page and "nothing is named" not in h.page, h.page
-  h.key("enter"); assert h.draft == "/model ", h.draft
+  h.types("/modle"); h.key("enter", "enter"); assert "Change the model" in h.page and "nothing is named /modle. ↓" in h.page and "enter" not in h.page and h.draft == "/modle" and not h.said, (h.draft, h.page)
+  h.key("down", "enter"); assert h.draft == "/model ", h.draft
+  h.key("ctrl+c"); h.types("/odel"); h.key("enter", "enter", "tab"); assert h.draft == "/odel" and not h.said, (h.draft, h.said)
   h.key("ctrl+c"); h.sends("/allow bob read"); assert "allow" in h.said[-1]["code"] and not h.draft, h.said
 @law((INPUT, "len(got) - lo - fit", "0"), (INPUT, "max(lit_name(), 0) + rows", "0"), (INPUT, 'else lo} more"', 'else 0} more"'))
 def reaches_all(hand):

@@ -131,7 +131,8 @@ press("writes", tip="click to write it")(lambda said: change(*(picked() or (draf
 # The names behind / and @ and $, and the words of a command.
 
 OLDER = dict(begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", refresh="reload", restart="reload", keys="help", hotkeys="help",
-  exit="quit", install="kits", publish="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", graph="agents", unsay="rewind", undo="rewind", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
+  exit="quit", install="kits", publish="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", graph="agents", unsay="rewind", undo="rewind", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context", autocompact="config")
+@still
 def all_commands():
   """Each command: those of the window, then those that kits bring to the session."""
   own = {}
@@ -208,7 +209,7 @@ def found(whole_=False):
   if hand.shut or not (at := word()): return []
   sign, low, _ = at
   low = low.lower()
-  if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (rank_of(c["name"]) if not low else 99, c.get("kit", "furb") != "furb", c["name"]))]
+  if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (rank_of(c["name"]) if not low else 99, c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
   elif sign == "@":
     those, paths = callable_(), [[path, "folder" if path[-1:] == "/" else "file"] for path in files_for(at[1])]
     if not low: paths = [[path, "file"] for path in changed_()] + sorted((one for one in paths if one[0] not in changed_()), key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
@@ -225,7 +226,7 @@ def found(whole_=False):
     for w in got: at_.setdefault(file_(w), len(at_))
     got.sort(key=lambda w: (at_[file_(w)], w[0].count("/")))
   if sign == "/" and low: got += [[OLDER[w], f"/{w} is this one here"] for w in OLDER if w.startswith(low) and command_of(OLDER[w]) and OLDER[w] not in [g[0] for g in got] and OLDER[w] != low][:2]
-  if sign == "/" and len(low) > 1 and not is_off(low): got = got or [w for w in those if apart(low, w[0].lower())] or [w for name in difflib.get_close_matches(low, [w[0] for w in those], 2) for w in those if w[0] == name]
+  if sign == "/" and len(low) > 1 and not is_off(low) and not unsure(): got = got or [w for w in those if apart(low, w[0].lower())] or [w for name in difflib.get_close_matches(low, [w[0] for w in those], 2) for w in those if w[0] == name]
   if named_so.word != (view.id, sign, at[1]) or me.now - named_so.since < 0.3: return got
   names_ = {tuple(w[:2]) for w in named_so.seen}
   return [*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]  # what he sees stays under his finger, and enter takes it, also when the list was read anew meanwhile
@@ -237,6 +238,7 @@ def takes(to=None):
   """Put the name that he chose in the place of the letters."""
   got, at = found(), word()
   if not got: return
+  if not to and hand.pick < 0 and is_guess(*got[0]): hand.pick = 0; return  # a tab lights it first
   name, sort, *id_ = next((w for w in got if to in (w[0], f"{w[0]} {w[1]}")), got[max(lit_name(), 0) % len(got)])
   draft.caret = next((n for n in range(draft.caret, len(draft.text)) if draft.text[n].isspace() or ord(draft.text[n]) >= SIGN), len(draft.text))  # all of the name around the caret goes
   gap = " " * (not draft.text[draft.caret:draft.caret + 1].isspace() and name[-1:] not in "/:")
@@ -246,14 +248,19 @@ def takes(to=None):
 press("take", tip="click to take this one")(takes)
 @wheel("take")
 def rolls(rows): hand.pick = max(0, min(max(lit_name(), 0) + rows, len(found()) - 1))
+def is_guess(name, about, *_):
+  """Whether his letters behind a slash begin no word of this name. He takes such a one by an arrow or a press, and never by enter alone, which cleared his talk."""
+  sign, low, _ = word()
+  return sign == "/" and about[:1] != "/" and not re.search(rf"(?:^|[\W_]){re.escape(low.lower())}", name.lower())
 def takes_it():
   """Whether enter takes the lit name of the list, and does not send what he wrote."""
-  return bool(found()) and (hand.pick >= 0 or not found(True) and (bool(word()[1]) or word()[0] in ("/", "@", "$") or bool(word()[0].get("must"))))
+  return bool(got := found()) and (hand.pick >= 0 or not found(True) and not is_guess(*got[0]) and (bool(word()[1]) or word()[0] in ("/", "@", "$") or bool(word()[0].get("must"))))
 def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # the name that enter takes, by its place in the list, and -1 while it takes none: a command that can do without the word runs as it stands
 def unsure():
-  """Whether the session still looks for the file that he writes."""
-  had = seen.get(json.dumps(["paths", view.id, {"word": word()[1], "folders": False}])) if word() and word()[0] == "@" else None
-  return bool(had and had["got"] is None and me.now - had["at"] < 1.5)
+  """Whether the session still looks for the file or the skill that he writes."""
+  if not (at := word()) or at[0] not in ("@", "/", "$"): return False
+  those = [seen.get(json.dumps(["paths", view.id, {"word": at[1], "folders": False}]))] if at[0] == "@" else [had for asked_, had in seen.items() if asked_[:7] == '["look"' and '"name": "skills"' in asked_ and not had["why"]]
+  return any(had and had["got"] is None and me.now - had["at"] < 1.5 for had in those)
 def nobody():
   """The name behind a sign that he writes now and that nobody has, or nothing."""
   sign, low, _ = word() or ("", "", 0)
@@ -290,7 +297,7 @@ def listed(below):
     if kind := sort(about):
       told_ = f"{about}, {HOW.get(does(stands[id_[0]]) if id_[0] in stands else '', 'idle')}" if kind == "agent" and id_ else ""
       return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - len(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "" if on_ else "dim"), w=len(told_)), text(" ", w=2), **o)
-    look_, key_ = "rose " * (sign == "$") + "bold" * on_, (key_for(name) or (command_of(name) or {}).get("kit", "furb") * bool(low)) if sign == "/" else ""
+    look_, key_ = "rose " * (sign == "$") + "bold" * on_, (key_for(name) or (command_of(name) or {"kit": "skill"}).get("kit", "furb") * bool(low)) if sign == "/" else ""
     return row(text(" ", w=2), text((sign, look_), *lettered(tailed(name, wide - 2 - len(sign)), low, look_, look_), w=wide - 2, cut=True), text(" ", w=2), text((says(about), "" if on_ else "dim"), grow=True, cut=True), *[text((f"  {key_}", "" if on_ else "faint"), w=len(key_) + 2)] * bool(key_), text(" ", w=2), **o)
   cut_ = lambda w: not sort(w[1]) and len(says(w[1])) > room_ - wide
   all_, seen_ = says(got[at][1]), got[lo:lo + fit]
@@ -299,7 +306,8 @@ def listed(below):
   named_so.rows, named_so.at, named_so.seen = rows_now, me.now, got[:lo + fit]
   under = ["", text((short(all_, 2 * room_ - 16) * cut_(got[at]), ""), lead="  "), *[""] * (len(all_) <= room_ - 2 or not cut_(got[at]))] if 2 * sum(map(cut_, got)) >= len(got) and any(map(cut_, seen_)) else []
   more_ = len(got) - lo - fit
-  return plate(column(*[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more") if more_ > 0 else ("↑ ", "faint"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", pad=1, on="tell take")
+  near_ = [text((f"nothing is named {sign}{low}. ", "warn"), ("↓ takes what is near", "dim"), lead="  ", cut=True)] * is_guess(*got[0])
+  return plate(column(*near_, *[drawn_(n, *w) for n, w in enumerate(seen_, lo)], *[text(icon("more") if more_ > 0 else ("↑ ", "faint"), (f"{more_ if more_ > 0 else lo} more" + "  type to find one" * (not low), "faint"), lead="  ")] * (len(got) > fit), *[""] * (rows_now - len(seen_) - (len(got) > fit)), *under), "fill", pad=1, on="tell take")
 
 # What the agent asks him.
 
@@ -434,8 +442,9 @@ def sends(took=False):
   got, at, q, said = found(), word(), asked_here(), whole().strip()
   if not got and at and at[1] and unsure(): return waits_for("enter")
   if not took and takes_it():
+    guess = is_guess(*got[max(hand.pick, 0) % len(got)]) if at[0] == "/" else False
     takes()
-    guess, (w, low, _) = all(at[1].lower() not in name.lower() and about[:1] != "/" for name, about, *_ in got), word() or ("", "", 0)
+    w, low, _ = word() or ("", "", 0)
     if not guess and not any(w["must"] for w in command_of(draft.text[1:].strip())["words"]) if at[0] == "/" else isinstance(at[0], dict) and (low[-1:] == " " or w["type"].strip("'\"") == "folder"): sends(True); hand.ran = draft.text, me.now
     return
   if q and (hasty(q) or gives(q) == "message"): q = None  # it was meant for what stood there before
@@ -471,7 +480,7 @@ def why_not(line):
   name, _, rest = line[1:].partition(" ")
   if not (c := command_of(name)):
     if why := is_off(name): return why
-    near_ = next(iter(difflib.get_close_matches(name, [c["name"] for c in all_commands()], 1)), "")
+    near_ = OLDER[name] if command_of(OLDER.get(name)) else next(iter(difflib.get_close_matches(name, [c["name"] for c in all_commands()], 1)), "")
     return (f"no command is named /{name}" + f". Did you mean /{near_}?" * bool(near_)) if commands() else ""  # those of the session are not here yet
   if needs := as_call(c, rest)[1]: return f"/{name} needs {' and '.join(needs)}: {c['about']}"
   for w, said_ in zip(c["words"], rest.split()):
@@ -725,7 +734,7 @@ def hints(those, stands_=(), all_=False):
 @draws("hints")
 def offered(below):
   """What stands in the foot while the input has the keys, as (key, what it does) or with a press of its own behind them. What a kit adds comes last, and goes first where no room is."""
-  if found(): return [("enter", "select" if takes_it() else "run" if draft.python else "send"), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
+  if got := found(): return [*[("enter", "select" if takes_it() else "run" if draft.python else "send")] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
   first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if view.talk.state.get("does") == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]

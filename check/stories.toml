@@ -3796,6 +3796,37 @@ press gave this window /sessions
 see Search sessions'''
 
 [finds-words]
+never-guesses = '''client window 1 | Behind / his skills stand too, a word that he wrote whole goes as it stands, and enter puts no command in its place that he did not choose
+file .agents/skills/learn/SKILL.md ---\nname: learn\ndescription: How to note what was found\n---\nWrite it down.\n
+model say("The red door is open")
+model say("It is noted")
+open
+send Go
+see The red door is open
+type /lea
+see How to note what was found
+type rn
+wait 1
+key enter
+key enter
+see It is noted
+see Read the skill learn
+see The red door is open
+type /autocompact 300k
+key enter
+key enter
+see no command is named /autocompact
+key ctrl+u
+type /clera
+wait 1
+key enter
+key enter
+see nothing is named /clera
+see The red door is open
+key down
+key enter
+key enter
+gone The red door is open'''
 all = '''tui window 2 | Behind a bare / the arrows and the wheel reach every command, and the last row says how many more there are
 open 70x40
 type /
