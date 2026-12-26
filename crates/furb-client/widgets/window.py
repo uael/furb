@@ -1140,7 +1140,7 @@ def note(name, value):
   send("note", "", name=name, value=value)
 def run(code, to=None, then=None, says="", **values):
   """Run a program in the session, in the name of this person. Each {name} of values becomes that value as Python writes it, and a tuple a command line with each word quoted:
-  run("await bash({line})", line=("git", "switch", branch)). So no text that somebody else wrote is ever code. says tells in words what he did, as says="Pause “Read news”", and stands in the talk in place of a program that he never wrote."""
+  run("await bash({line})", line=("git", "switch", branch)). So no text that somebody else wrote is ever code. then(value, why) hears its end: what it printed, and why it failed. says tells in words what he did, as says="Pause “Read news”", and stands in the talk in place of a program that he never wrote."""
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
@@ -1344,9 +1344,9 @@ def hears(said):
     case "notice": notice(x, "warn", 30)
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"]
-      if s.line["do"] not in ("say", "ask", "run") or not (t := talks.get(s.line.get("in"))) or x["row"] and x["row"] in t.here: answered(x["key"], None)
+      if s.line["do"] not in ("say", "ask", "run") or not (s.then and s.line["do"] == "run") and (not (t := talks.get(s.line.get("in"))) or x["row"] and x["row"] in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
     case "given": answered(x["key"], x["value"])
-    case "refused": answered(x["key"], None, x["why"])
+    case "refused": why = x["why"].rstrip(); answered(x["key"], x.get("printed"), re.sub(r"^(furb\.)?Refused: ", "", why.split("\n")[-1]) if why[:10] == "Traceback " else why)  # of a program that raised its last line is the reason
   emit(kind, x)
 def his(f, *x):
   """Do what a key or a press of his asked for and what could not come at once. It speaks for him as that did."""
