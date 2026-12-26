@@ -8,9 +8,9 @@ import json, os, pathlib, socket, sys, time
 import hands
 
 MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds that a step takes at most here
-KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b"]
+KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b", "f2", "esc", "f3", "esc", "f4", "pagedown", "pageup", "esc"]
 # By the words that name it.
-PLANTS = {"planted": ((hands.PARTS, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.PARTS, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
+PLANTS = {"in his context": ((f"{hands.WIDGETS}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.PARTS, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.PARTS, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
 LONG = []
 
 def nothing(why): sys.exit(print(f"No real session was judged: {why}"))
@@ -31,13 +31,16 @@ def asked(*lines):
   nothing("the daemon ended")
 
 def lives(page, change=(), kits=()):
-  """What fails on the page of a session, or nothing."""
+  """What fails on the page of a session and on that of its context, or nothing."""
+  page, context = page
   h = None
   try:
     for act, what in [("open", ""), ("told", {"rows": {**page, "in": "main"}}), *(("key" if key[1:] else "type", key) for key in KEYS)]:
       begun = time.process_time()
       if h: h.step([act, what])
-      else: h = hands.Hand(change, kits)
+      else:
+        h = hands.Hand(change, kits)
+        h.gives["context"] = context
       LONG.append(took := time.process_time() - begun)
       if took > MOST: return f"{act} {'its rows' if act == 'told' else what or 'a window'} took {took:.1f} s of the processor"
   except AssertionError as why: return str(why)
@@ -46,15 +49,15 @@ def main():
   words = sys.argv[1:]
   those = [one for one in asked({"do": "sessions", "folder": None, "ended": True})[0] if not words or any(word in one["name"] for word in words)]
   those = sorted(those, key=lambda one: -one["last"])[:MANY]
-  pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS})[0] for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
+  pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS}, {"do": "context", "in": one["id"]}) for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
   if not pages: nothing("none is there")
-  seen = {name: lives(max(pages, key=lambda page: len(page["rows"])), change) for name, change in PLANTS.items()}
+  seen = {name: lives(max(pages, key=lambda page: len(page[0]["rows"])), change) for name, change in PLANTS.items()}
   if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
   print(*(f"A planted fault is seen: {why}" for why in seen.values()), sep="\n")
   LONG.clear()
   kits = [str(one.parent) for one in sorted(hands.ROOT.glob("kits/*/window.py"))]
   red = [f"RED {one['name']}: {why}" for one, page in zip(those, pages) if (why := lives(page, (), kits))]
-  print("\n".join([*red, f"{len(pages)} real sessions of up to {max(len(page['rows']) for page in pages)} rows, {len(red)} red, the longest step {max(LONG):.3f} s"]))
+  print("\n".join([*red, f"{len(pages)} real sessions of up to {max(len(page['rows']) for page, _ in pages)} rows, {len(red)} red, the longest step {max(LONG):.3f} s"]))
   sys.exit(bool(red))
 
 if __name__ == "__main__": main()
