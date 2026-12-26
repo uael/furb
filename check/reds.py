@@ -11,7 +11,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panicked"
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # check/github.py takes it from here too
 
-def gh(*words): return subprocess.run(["gh", *map(str, words)], check=True, stdout=subprocess.PIPE).stdout.decode(errors="replace")
+def gh(*words):
+  """What GitHub answers. Now and then it refuses a log that it gives a moment later."""
+  for rest in (3, 20, 0):
+    got = subprocess.run(["gh", *map(str, words)], check=not rest, stdout=subprocess.PIPE)
+    if not got.returncode: return got.stdout.decode(errors="replace")
+    time.sleep(rest)
 
 def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
