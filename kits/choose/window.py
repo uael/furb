@@ -110,7 +110,7 @@ def _(below, q):
   hidden[:] = [way_name(one_[0]), "\n\n".join(filter(None, [f"**{way_name(one_[0])}**" * (longer > 0), one_[0].get("said"), shown_])), ("preview" if shown_ else "more") * cut_] if one_ else []
   def way(n, o):
     ticked = [icon("ticked" if mine_ and n in those_marked(q) else "unticked")] * several
-    head = text(*map(tuple, inline(way_name(o), "bold")), ("  recommended" * (not n and not final), "accent"), lead=[numbered(n, n == on_), *ticked], right=[*[(f"  {word_}", "accent", "preview") for word_ in hidden[2:] if word_ and n == at], (f"  {o['weight']:g}", "dim", *["preview"] * bool(cut_ and n == at))], cut=n != at or longer > own)
+    head = text(*map(tuple, inline(way_name(o), "bold")), ("  recommended" * (not n and not final and o["weight"] > max((x.get("weight", 0) for x in those[1:]), default=0)), "accent"), lead=[numbered(n, n == on_), *ticked], right=[*[(f"  {word_}", "accent", "preview") for word_ in hidden[2:] if word_ and n == at], (f"  {o['weight']:g}", "dim", *["preview"] * bool(cut_ and n == at))], cut=n != at or longer > own)
     said = closed(o.get("said", ""))
     return column(head, box(column(markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, 0, "dim"), **{"most": own - longer} if low else {}), edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(o_.get("said") for o_ in those)) + [way(n, o)])]

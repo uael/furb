@@ -1388,6 +1388,15 @@ see It fades. Which color?
 wait 1
 send blue
 see so blue'''
+equal = '''choose window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
+model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\nsay("so " + v)
+open 120x40
+send Go
+see weight of 100
+gone recommended
+wait 1
+key enter
+see so red'''
 read = '''choose window 1 | After his answer the row says that its agent has read it, and opens to all that was asked
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
 open 120x40
