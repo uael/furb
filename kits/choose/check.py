@@ -49,4 +49,12 @@ def beside(w):
   w.go('="blue"')
   assert "He answered: blue" in w.go("+5") + w.go("1 + 1")
 
-prove("kits/choose", {clear: ('top - rest[0] >= settings["lead"]', "False"), close: ("not (many or his) and", "True or"), his: ("not (many or his)", "not many"), back: ('in ("?", ', 'in ("!", '), silent: ("  a.set_result(best)", "  pass"), beside: ("await asyncio.sleep(3)", "return"), away: ("me.away, took = \"\", me.took", "took = []")})
+def order(w):
+  """His own words to one of several questions reach the agent at once, and an answer that was offered waits for the others"""
+  two = CLOSE.split("\n")[0].replace("v = await ", "")
+  for said, heard in (("blue", False), ("stop all agents", True)):
+    w.go(f"await asyncio.gather({two}, {two})"); w.go(f'="{said}"')
+    assert (f"He answered: {said}" in w.go("+5") + w.go("1 + 1")) == heard
+    w.go('="red"')
+
+prove("kits/choose", {order: ("if not own and any(", "if any("), clear: ('top - rest[0] >= settings["lead"]', "False"), close: ("not (many or his) and", "True or"), his: ("not (many or his)", "not many"), back: ('in ("?", ', 'in ("!", '), silent: ("  a.set_result(best)", "  pass"), beside: ("await asyncio.sleep(3)", "return"), away: ("me.away, took = \"\", me.took", "took = []")})

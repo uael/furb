@@ -15,7 +15,7 @@ def choose(question, options: dict, many=False, his="", within=0, to="@people"):
   words = "ask", to, "list[str]" if many else "str", str(question), {"kind": "many" if many else "one", "options": rows, "free": True, "final": his, "led": led, "until": within and loop.time() + within}
   best = [row["value"] for row in rows if row["weight"] >= min(top, 70)]
   if not led:
-    a = _his(call(*words, made=_many if many else _one))
+    a = _his(call(*words, made=_many if many else _one), options)
     if within: a.late = loop.create_task(_late(a, within, best if many else best[0]))
     return a
   send("stop", send(*words))  # the log keeps it with its weights, and nobody is asked
@@ -31,18 +31,20 @@ async def _late(a, within, best):
   tell(a.id, "Nobody answered in time, so your best holds")
   a.set_result(best)
 
-def _his(a):
-  a.his = True
+def _his(a, ways=()):
+  a.his, a.ways = True, [*ways]
   return a
 
 @on("done")
 async def _beside(id, *_):
-  """An answer turns nothing while its program waits for something slow beside it, so its agent is asked for it."""
+  """An answer turns nothing while its program waits for something slow beside it, so its agent is asked for it. While another question stands there only his own words do that: they can be an order."""
   if not getattr(a := calls.get(id), "his", False): return
   if late := getattr(a, "late", None): late.cancel()
   await asyncio.sleep(3)
   slow = [b for b in calls.values() if b.program == a.program and not b.done()]
-  if a.program not in running or not slow or a.exception() or any(getattr(b, "his", False) for b in slow): return
+  if a.program not in running or not slow or a.exception(): return
+  own = any(isinstance(one, str) and one not in getattr(a, "ways", ()) for one in (a.result() if isinstance(a.result(), list) else [a.result()]))
+  if not own and any(getattr(b, "his", False) for b in slow): return
   tell(id, f"He answered: {a.result()}\n{a.program} still waits for {', '.join(b.id for b in slow)}, so nothing acts on it yet. Do now what it asks for, while that runs", "reply")
 
 def _many(*got):
@@ -54,7 +56,7 @@ def _one(*got): return _many("".join(got))[0]
 def ask(answer_type, message, to=""):
   if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. Take it by choose(), which keeps it for him, or leave it out and say so at the end")
   a = furb.ask(answer_type, message, to)
-  return _his(a) if to[:1] == "@" else a
+  return _his(a, typing.get_args(answer_type)) if to[:1] == "@" else a
 
 def away(task=""):
   """For a person who goes away or wants to be asked nothing: choose() takes the best answer until he writes again."""

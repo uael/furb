@@ -1401,6 +1401,24 @@ press for later
 see recommended
 key enter
 see so red'''
+order = '''choose window 9 | An order that he writes while several questions stand reaches the agent within seconds, and the other questions stay open. An answer that was offered waits for the others
+model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = choose("Which door?", {"left": [60, "It is near"], "right": [55, "It is wide"]})\nsay("so " + " ".join(await asyncio.gather(a, b, c)))
+model say("nobody" + " works on")
+model say("too" + " early")
+open 120x40
+send Go
+see 3 Which door?
+wait 1
+send stop all agents now
+see/9 nobody works on
+see Which door?
+wait 1
+send 1
+gone/5 too early
+see Which door?
+wait 1
+send 1
+see so stop all agents now one left'''
 numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words
 model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
 model a = choose("Which door?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("then " + " ".join(await asyncio.gather(a, b)))
