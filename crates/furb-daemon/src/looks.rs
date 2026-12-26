@@ -3,7 +3,7 @@
 use crate::{core::Act, paths::paths, settings::{secret, set as write}, site::{Counts, Info, Site}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::files::digest;
-use furb_protocol::{Bytes, Did, Line, Page, Part, Row, Scope, Settings, Spoken, Told, What};
+use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Settings, Spoken, Told, What};
 use serde_json::{Value, json};
 use std::{fs, path::{Path, PathBuf}};
 
@@ -49,11 +49,11 @@ pub(crate) struct Of {
 pub(crate) fn look(site: &Site, line: &Line, of: &Of) -> Told {
   let key = line.key.clone();
   if of.info.id.is_empty() && !matches!(line.what, What::Settings | What::Set { .. } | What::Models) {
-    return Told::Refused { key, why: "say which session, by `in`".to_owned() };
+    return Told::refused(key, "say which session, by `in`");
   }
   match asked(site, of, line) {
     Ok(value) => Told::Given { key, value },
-    Err(why) => Told::Refused { key, why: why.0 },
+    Err(why) => Told::refused(key, why.0),
   }
 }
 
@@ -167,17 +167,29 @@ fn base64(data: &[u8]) -> String {
   }).collect()
 }
 
-/// The answer to an ask, or nothing while it has none, or what a program of somebody printed.
-pub(crate) fn recall(site: &Site, info: &Info, row: i64) -> Result<Option<Value>> {
+/// The answer to an ask, or nothing while it has none, or what a program of somebody printed. One that raised or was stopped is refused with that.
+pub(crate) fn recall(site: &Site, info: &Info, key: &str, row: i64) -> Result<Option<Told>> {
   let log = log(site, info)?;
   let event = log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?;
   let after = log.after(row)?;
+  let given = |value| Told::Given { key: key.to_owned(), value };
   if event.kind() == "say" {
     let answer = after.iter().find(|one| one.by.is_some() && one.kind() == "answer" && one.text(1) == event.text(1));
-    return answer.map(|answer| if answer.text(3).is_empty() { Ok(answer.said.get(2).cloned().unwrap_or_default()) } else { Err(Fault(answer.text(3).to_owned())) }).transpose();
+    return Ok(answer.map(|answer| if answer.text(3).is_empty() { given(answer.said.get(2).cloned().unwrap_or_default()) } else { Told::refused(key, answer.text(3)) }));
   }
   let name = format!("run{}", row + 1);
-  Ok(Some(after.iter().filter_map(|one| view::row(one, true, |_| None)).filter_map(|one| if let Did::Told { name: of, text, .. } = one.did && of == name { Some(text + "\n") } else { None }).collect::<String>().into()))
+  let (mut printed, mut why) = (String::new(), "");
+  for one in &after {
+    match one.kind() {
+      "told" if one.by.is_some() && one.text(1) == name && one.text(3).is_empty() => printed.extend([one.text(2), "\n"]),
+      "told" if one.by.is_some() && one.text(1) == name && why.is_empty() => why = one.text(2).trim_end(),
+      // One that computes too long says nothing of its end: furb does, by its name.
+      "say" if one.text(1) == "furb" && one.text(2).starts_with(&format!("{name} ")) => why = one.text(2),
+      "stop" if one.text(1) == name && why.is_empty() => why = "it was stopped",
+      _ => {}
+    }
+  }
+  Ok(Some(if why.is_empty() { given(json!(printed)) } else { Told::Refused { key: key.to_owned(), why: why.to_owned(), printed } }))
 }
 
 /// Whether an act is one that waits for the disk alone.

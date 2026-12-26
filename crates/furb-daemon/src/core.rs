@@ -139,6 +139,27 @@ enum Phase {
   Apart { why: String, until: f64 },
 }
 
+/// How far the work on an open call is. No log holds it, since a start of the daemon begins each open call again.
+enum Goes {
+  /// It has no place yet, for this reason, and each look tries it again.
+  Waits(Stuck),
+  /// Somebody has it. With a reason it does not get on.
+  Runs(Option<Stuck>),
+  /// No model can answer it until a setting, a kit, an account or the model is another one.
+  Vain(Stuck),
+}
+
+impl Goes {
+  const fn stuck(&self) -> Option<&Stuck> {
+    match self {
+      Self::Waits(stuck) | Self::Vain(stuck) | Self::Runs(Some(stuck)) => Some(stuck),
+      Self::Runs(None) => None,
+    }
+  }
+
+  const fn vain(&self) -> bool { matches!(self, Self::Vain(_)) }
+}
+
 struct Session {
   info: Info,
   /// The folder of its project.
@@ -147,15 +168,12 @@ struct Session {
   phase: Phase,
   /// What came and is in no log yet.
   inbox: Vec<Came>,
-  /// The calls that a thread has already.
-  started: BTreeSet<String>,
+  /// How far each open call is, by its row, and one that is not here is new. A step takes the stand along and gives it back as it was, so this stands beside it.
+  calls: BTreeMap<i64, Goes>,
   /// The rows of its outbox that others have by now.
   heard: BTreeSet<i64>,
   /// Who follows it. One that still waits for the past keeps here what came meanwhile.
   faces: BTreeMap<u64, Option<Vec<Told>>>,
-  stuck: BTreeMap<String, Stuck>,
-  /// The replies that nobody can answer until a setting, a kit, an account or the model is another one.
-  unanswered: BTreeSet<String>,
   commands: Vec<Command>,
   /// Who waits for what a program of his prints.
   prints: BTreeMap<String, (Whom, String)>,
@@ -238,8 +256,11 @@ pub(crate) struct Core {
 
 impl Session {
   fn new(info: Info, stand: Stand, top: PathBuf) -> Self {
-    Self { info, top, stand, phase: Phase::Away, inbox: Vec::new(), started: BTreeSet::new(), heard: BTreeSet::new(), faces: BTreeMap::new(), stuck: BTreeMap::new(), unanswered: BTreeSet::new(), commands: Vec::new(), prints: BTreeMap::new(), asks: 0, leaves: None, later: None, plays: None, spared: (0.0, 0), shown: String::new() }
+    Self { info, top, stand, phase: Phase::Away, inbox: Vec::new(), calls: BTreeMap::new(), heard: BTreeSet::new(), faces: BTreeMap::new(), commands: Vec::new(), prints: BTreeMap::new(), asks: 0, leaves: None, later: None, plays: None, spared: (0.0, 0), shown: String::new() }
   }
+
+  /// Whether somebody has an open call already.
+  fn works(&self, row: i64) -> bool { matches!(self.calls.get(&row), Some(Goes::Runs(_))) }
 
   fn stands(&self) -> Stands {
     let stand = &self.stand;
@@ -256,7 +277,7 @@ impl Session {
     } else if does == Does::Waits && let Some((row, one)) = stand.waits() {
       why = if one.text.is_empty() { format!("{}{row}", one.kind) } else { head(&one.text, 200) };
       on.clone_from(&one.to);
-    } else if does == Does::Works && let Some(one) = self.stuck.values().next() {
+    } else if does == Does::Works && let Some(one) = self.calls.values().find_map(Goes::stuck) {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
@@ -273,7 +294,7 @@ impl Session {
   fn state(&self, roots: &Places, unread: Vec<i64>) -> State {
     let mut runs = self.stand.runs();
     for one in &mut runs {
-      one.stuck = self.stuck.get(&one.name).cloned();
+      one.stuck = row_of(&one.name).and_then(|row| self.calls.get(&row)?.stuck().cloned());
     }
     State { stands: self.stands(), cwd: self.real(roots, "."), runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
   }
@@ -457,23 +478,18 @@ impl Core {
       Happened::Came { id, came } => self.comes(&id, came),
       Happened::Grows { id, name, thinks, from, text } => self.follow(&id, &Told::Grows { session: id.clone(), name, thinks, from, text }),
       Happened::Stuck { id, name, stuck } => {
-        if let Some(one) = self.sessions.get_mut(&id) {
-          let (is, was) = (stuck.is_some(), match stuck {
-            Some(stuck) => one.stuck.insert(name, stuck),
-            None => one.stuck.remove(&name),
-          });
-          if is != was.is_some() {
+        if let Some(one) = self.sessions.get_mut(&id) && let Some(Goes::Runs(was)) = one.stand.named(&name).and_then(|row| one.calls.get_mut(&row)) {
+          if stuck.is_some() != was.is_some() {
             // A limit was met or is over, so what the accounts said before is old. The next look at the settings asks them.
             self.offered = 0.0;
           }
+          *was = stuck;
         }
         self.show(&id);
       }
       Happened::Unanswered { id, name, why } => {
-        if let Some(one) = self.sessions.get_mut(&id) {
-          one.started.remove(&name);
-          one.stuck.insert(name.clone(), Stuck { why, until: None, turn: false });
-          one.unanswered.insert(name);
+        if let Some(one) = self.sessions.get_mut(&id) && let Some(row) = one.stand.named(&name) {
+          one.calls.insert(row, Goes::Vain(Stuck { why, until: None, turn: false }));
         }
         self.show(&id);
       }
@@ -603,7 +619,7 @@ impl Core {
 
   /// Begins each reply again that nobody could answer.
   fn tries(&mut self) {
-    let all: Vec<String> = self.sessions.iter_mut().filter_map(|(id, one)| (!mem::take(&mut one.unanswered).is_empty()).then(|| id.clone())).collect();
+    let all: Vec<String> = self.sessions.iter_mut().filter_map(|(id, one)| (one.calls.extract_if(.., |_, goes| goes.vain()).count() > 0).then(|| id.clone())).collect();
     for id in all {
       self.begins(&id);
       self.show(&id);
@@ -684,13 +700,13 @@ impl Core {
   fn full(&self, model: &str) -> bool {
     let Limits { most, models, names, .. } = &self.limits;
     let real = |word: &str| names.get(word.split('/').next().unwrap_or_default()).map_or_else(|| word.to_owned(), String::clone);
-    let work = |head: &str| self.sessions.values().filter(|one| one.stand.open.iter().any(|(row, open)| open.kind == "reply" && real(&open.text).starts_with(head) && one.started.contains(&format!("reply{row}")))).count() as u64;
+    let work = |head: &str| self.sessions.values().filter(|one| one.stand.open.iter().any(|(row, open)| open.kind == "reply" && real(&open.text).starts_with(head) && one.works(*row))).count() as u64;
     *most > 0 && work("") >= *most || models.iter().any(|(head, most)| real(model).starts_with(head.as_str()) && work(head) >= *most)
   }
 
   /// Begins the replies that waited for a place, the oldest first.
   fn places(&mut self) {
-    let mut waits: Vec<(f64, String)> = self.sessions.iter().filter_map(|(id, one)| Some((one.stand.open.iter().find(|(row, open)| open.kind == "reply" && !one.started.contains(&format!("reply{row}")))?.1.since, id.clone()))).collect();
+    let mut waits: Vec<(f64, String)> = self.sessions.iter().filter_map(|(id, one)| Some((one.stand.open.iter().find(|(row, open)| open.kind == "reply" && !one.works(**row))?.1.since, id.clone()))).collect();
     waits.sort_by(|one, other| one.0.total_cmp(&other.0));
     for (_, id) in waits {
       self.begins(&id);
@@ -779,11 +795,8 @@ impl Core {
     if let Some(kits) = kits {
       one.commands = commands(&kits);
     }
-    let open: BTreeSet<String> = one.stand.open.iter().map(|(row, open)| format!("{}{row}", open.kind)).collect();
-    one.started.retain(|name| open.contains(name));
-    one.stuck.retain(|name, _| open.contains(name));
     // With another model somebody may answer.
-    one.unanswered.retain(|name| open.contains(name) && !other);
+    one.calls.retain(|row, goes| one.stand.open.contains_key(row) && !(other && goes.vain()));
     one.phase = match &halted {
       Some(why) => Phase::Halted { why: why.clone(), at: now },
       None => Phase::Ready { since: now, body },
@@ -798,14 +811,14 @@ impl Core {
     for came in refused {
       // A stop holds also while the agent cannot hear it: what it began ends, and it reads so once it goes on.
       if came.kind() == "run" && came.text(1).lines().last() == Some("stop()") && let Some(one) = self.sessions.get(id) {
-        let runs = one.stand.open.iter().filter(|(_, open)| open.kind != "ask").map(|(row, open)| format!("{}{row}", open.kind)).filter(|name| one.started.contains(name));
+        let runs = one.stand.open.iter().filter(|(row, open)| open.kind != "ask" && one.works(**row)).map(|(row, open)| format!("{}{row}", open.kind));
         self.acts.extend(runs.map(|name| Act::Stop { id: id.to_owned(), name, anew: None }));
       }
       self.unheard(&name, &came, halted.as_deref().unwrap_or_default());
     }
     for (key, why) in no {
       if let Some(waits) = self.waits.remove(&key) {
-        self.tell(&waits.whom, Told::Refused { key: waits.key, why });
+        self.tell(&waits.whom, Told::refused(waits.key, why));
       }
     }
     for (key, row, again) in kept {
@@ -853,7 +866,7 @@ impl Core {
   fn unheard(&mut self, to: &str, came: &Came, why: &str) {
     let Some(key) = &came.key else { return };
     if let Some(waits) = self.waits.remove(key) {
-      self.tell(&waits.whom, Told::Refused { key: waits.key, why: why.to_owned() });
+      self.tell(&waits.whom, Told::refused(waits.key, why));
     } else if came.kind() == "say" && let Some((from, name)) = key.split_once(' ') {
       let why = format!("{to} did not hear it: {why}");
       let said = if name.starts_with("ask") { json!(["done", name, null, why]) } else { json!(["say", "furb", format!("{why}. You said: {}", head(came.text(2), 200))]) };
@@ -870,7 +883,7 @@ impl Core {
       }
       if again && row == 0 {
         self.waits.remove(key);
-        self.tell(&whom, Told::Refused { key: own, why: "this question is over: somebody answered it, or it was taken back".to_owned() });
+        self.tell(&whom, Told::refused(own, "this question is over: somebody answered it, or it was taken back"));
         return;
       }
       let Some(one) = self.sessions.get_mut(id) else { return };
@@ -945,7 +958,7 @@ impl Core {
       Whom::Call(id, name) => {
         let done = match told {
           Told::Given { value, .. } => json!(["done", name, value, null]),
-          Told::Refused { why, .. } => json!(["done", name, null, why]),
+          Told::Refused { why, printed, .. } => json!(["done", name, null, printed + &why]),
           Told::Kept { row, .. } => {
             let does = self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)?.form.get("do")?.as_str());
             if matches!(does, Some("ask" | "run")) {
@@ -964,22 +977,19 @@ impl Core {
   fn begins(&mut self, id: &str) {
     let Some(one) = self.sessions.get(id).filter(|_| !self.limits.full) else { return };
     let now = one.stand.at;
-    let new: Vec<(i64, Open)> = one.stand.open.iter().filter(|(row, open)| {
-      let name = format!("{}{row}", open.kind);
-      open.kind != "run" && !open.waits && !one.started.contains(&name) && !one.unanswered.contains(&name)
-    }).map(|(row, open)| (*row, open.clone())).collect();
+    let new: Vec<(i64, Open)> = one.stand.open.iter().filter(|(row, open)| open.kind != "run" && !open.waits && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(row, open)| (*row, open.clone())).collect();
     for (row, open) in new {
       let name = format!("{}{row}", open.kind);
       let Some(one) = self.sessions.get_mut(id) else { return };
       let model = one.stand.model.clone();
       if open.kind == "reply" && !open.first && self.full(&model) {
         if let Some(one) = self.sessions.get_mut(id) {
-          one.stuck.insert(name, Stuck { why: "as many agents work as the settings allow".to_owned(), until: None, turn: true });
+          one.calls.insert(row, Goes::Waits(Stuck { why: "as many agents work as the settings allow".to_owned(), until: None, turn: true }));
         }
         continue;
       }
       let Some(one) = self.sessions.get_mut(id) else { return };
-      one.started.insert(name.clone());
+      one.calls.insert(row, Goes::Runs(None));
       if matches!(open.kind.as_str(), "furb" | "look") {
         // What a face can ask, an agent can. Said again after a start of the daemon it bears the same key, so it counts once.
         let mut line = open.form;
@@ -991,7 +1001,6 @@ impl Core {
           Err(why) => self.comes(id, Came::new(json!(["done", name, null, format!("this line says nothing that furb knows: {why}")]))),
         }
       } else if open.kind != "ask" {
-        one.stuck.remove(&name);
         self.acts.push(Act::Start { info: one.info.clone(), name, model });
       } else if !open.asks_people() && open.to != one.info.name {
         let kind = open.form.get("type").and_then(Value::as_str).unwrap_or("str").to_owned();
@@ -1047,7 +1056,7 @@ impl Core {
   /// Gives an answer, or why there is none, to who asked with this key.
   fn answers(&mut self, key: &str, asked: &str, value: Value, why: &str) {
     if let Some(waits) = self.waits.remove(asked) {
-      let told = if why.is_empty() { Told::Given { key: waits.key, value } } else { Told::Refused { key: waits.key, why: why.to_owned() } };
+      let told = if why.is_empty() { Told::Given { key: waits.key, value } } else { Told::refused(waits.key, why) };
       self.tell(&waits.whom, told);
     } else if let Some((from, name)) = asked.split_once(' ') && self.sessions.contains_key(from) {
       let error = if why.is_empty() { Value::Null } else { Value::String(why.to_owned()) };
@@ -1060,9 +1069,8 @@ impl Core {
   fn renews(&mut self, id: &str, other: bool) {
     let Some(one) = self.sessions.get(id) else { return };
     for (row, _) in one.stand.open.iter().filter(|(_, open)| open.kind == "reply" && !open.began) {
-      let name = format!("reply{row}");
-      if one.started.contains(&name) && (other || one.stuck.get(&name).is_some_and(|stuck| !stuck.turn)) {
-        self.acts.push(Act::Stop { id: id.to_owned(), name, anew: Some(one.stand.model.clone()) });
+      if let Some(Goes::Runs(stuck)) = one.calls.get(row) && (other || stuck.as_ref().is_some_and(|stuck| !stuck.turn)) {
+        self.acts.push(Act::Stop { id: id.to_owned(), name: format!("reply{row}"), anew: Some(one.stand.model.clone()) });
       }
     }
   }
@@ -1077,7 +1085,7 @@ impl Core {
       self.unheard(&info.name, came, "its session was removed");
     }
     for (whom, key) in prints.into_values() {
-      self.tell(&whom, Told::Refused { key, why: "its session was removed".to_owned() });
+      self.tell(&whom, Told::refused(key, "its session was removed"));
     }
     for (name, asked) in stand.asked {
       self.answers(&format!("{id} stop {name}"), &asked, Value::Null, "its session was removed");
@@ -1103,14 +1111,18 @@ impl Core {
       return;
     }
     let Some((row, open)) = one.stand.named(name).and_then(|row| Some((row, one.stand.open.get(&row)?.clone()))) else { return };
-    if kind != "stop" && !one.started.contains(name) {
+    let begun = one.works(row);
+    if kind != "stop" && !begun {
       if let Some(open) = one.stand.open.get_mut(&row) {
         open.waits = kind == "pause";
       }
       self.acts.push(Act::Hold { id: id.to_owned(), name: name.to_owned(), on: kind == "pause" });
       return;
     }
-    let begun = !one.started.insert(name.to_owned());
+    if !begun {
+      // Nobody begins it any more until it hears its end, which comes below.
+      one.calls.insert(row, Goes::Runs(None));
+    }
     if open.kind == "ask" && !open.asks_people() {
       // There it bears the name with which it came, whoever has another one by now. One that nobody heard yet is heard no more.
       let key = format!("{id} {name}");
@@ -1237,7 +1249,7 @@ impl Core {
   fn line(&mut self, whom: &Whom, line: Line, now: f64) {
     let key = line.key.clone();
     if let Err(why) = self.does(whom, line, now) {
-      self.tell(whom, Told::Refused { key, why });
+      self.tell(whom, Told::refused(key, why));
     }
   }
 
@@ -1501,7 +1513,7 @@ impl Core {
   fn speaks(&mut self, id: &str, whom: &Whom, key: String, full: String, said: Value, ask: bool, run: bool) {
     if let Some(one) = self.sessions.get(id).filter(|one| matches!(one.phase, Phase::Apart { until, .. } if until.is_infinite())) {
       let why = format!("{} stands aside, since furb ended again and again as it opened. `furb repair` lets it open again", one.info.name);
-      return self.tell(whom, Told::Refused { key, why });
+      return self.tell(whom, Told::refused(key, why));
     }
     // The links of one person are read in any order, and a word that he said on the old one can come behind the same word on the new one, which alone still waits.
     let newest = match (self.waits.get(&full).map(|one| &one.whom), whom) {

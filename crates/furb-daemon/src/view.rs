@@ -29,12 +29,10 @@ fn short(value: &Value, left: &mut u64, most: usize) -> Value {
   }
 }
 
-/// Where a program failed, when a text is its traceback.
-fn failed(text: &str) -> Option<Failed> {
-  text.starts_with("Traceback ").then(|| {
-    let line = text.lines().filter_map(|line| line.trim_start().strip_prefix("File \"")?.split_once(", line ")?.1.split(',').next()?.parse().ok()).next_back();
-    Failed { line, why: text.lines().rfind(|line| !line.trim().is_empty() && !line.starts_with(' ')).unwrap_or_default().to_owned() }
-  })
+/// Where a program failed, from its traceback.
+fn failed(text: &str) -> Failed {
+  let line = text.lines().filter_map(|line| line.trim_start().strip_prefix("File \"")?.split_once(", line ")?.1.split(',').next()?.parse().ok()).next_back();
+  Failed { line, why: text.lines().rfind(|line| !line.trim().is_empty() && !line.starts_with(' ')).unwrap_or_default().to_owned() }
 }
 
 /// One row for a face, or nothing for what no face draws. With `whole` no text is cut. `call` finds the call of an end.
@@ -61,7 +59,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, call: impl Fn(i64) -> Option<Entry
     (Some(_), "told") if call(entry.cause).is_some_and(|event| event.kind() == "say" && event.text(1) == entry.text(1) || event.kind() != "begin" && entry.text(1) == "past") => return None,
     (Some(_), "told") => {
       let text = entry.text(2);
-      Did::Told { name: owned(1), text: cut(text, true, &mut left, most), fault: failed(text) }
+      Did::Told { name: owned(1), text: cut(text, true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(text)) }
     }
     (Some(by), kind) => {
       let words = entry.said.get(1..).unwrap_or_default();

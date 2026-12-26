@@ -127,7 +127,7 @@ pub enum What {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     refused: String,
   },
-  /// Command. Runs a program in the agent, with no model between, and gives what it printed. Each command that reaches an agent is one: `stop("bash12")`, `me.cwd = "src"`.
+  /// Command. Runs a program in the agent, with no model between, and gives what it printed. One that raises or is stopped is refused with that. Each command that reaches an agent is one: `stop("bash12")`, `me.cwd = "src"`.
   Run {
     /// The program.
     code: String,
@@ -328,7 +328,15 @@ pub enum Told {
     key: String,
     /// Why, for a person.
     why: String,
+    /// What a program had printed when it raised or was stopped.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    printed: String,
   },
+}
+
+impl Told {
+  /// That a line changed nothing, and why.
+  pub fn refused(key: impl Into<String>, why: impl Into<String>) -> Self { Self::Refused { key: key.into(), why: why.into(), printed: String::new() } }
 }
 
 /// Whom the daemon takes the face for, and what it is.
@@ -633,7 +641,7 @@ pub enum Did {
     name: String,
     /// The text.
     text: String,
-    /// What failed, when the text is a fault.
+    /// Where it failed, when its program raised there.
     fault: Option<Failed>,
   },
   /// A call ended.
@@ -1029,7 +1037,7 @@ fn as_other(mut mouth: Mouth, mut ears: Ears) -> Result<(Mouth, Ears)> {
     loop {
       match ears.hear()? {
         Some(Told::Kept { key, .. }) if key == own => break,
-        Some(Told::Refused { key, why }) if key == own => return Err(Fault(why)),
+        Some(Told::Refused { key, why, .. }) if key == own => return Err(Fault(why)),
         Some(_) => {}
         None => return Err(Fault("the daemon ended the link".to_owned())),
       }

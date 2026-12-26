@@ -86,7 +86,10 @@ impl Link {
           Ok(Comes::Typed(text)) => next.extend(waits.typed(text.trim()).map(|(of, what)| to(&of, what))),
           Ok(Comes::Told(told)) => match told {
             Told::Given { key, value } if key == line.key => return Ok(value),
-            Told::Refused { key, why } if key == line.key => return Err(Fault(why)),
+            Told::Refused { key, why, printed } if key == line.key => {
+              print!("{printed}");
+              return Err(Fault(why));
+            }
             Told::Kept { key, row } if key == line.key && !signs => {
               if !(asks || runs) {
                 return Ok(json!(row));

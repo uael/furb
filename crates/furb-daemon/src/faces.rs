@@ -73,7 +73,7 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
       }
       Err(why) => {
         let key = serde_json::from_slice::<serde_json::Value>(&line).ok().and_then(|line| Some(line.get("key")?.as_str()?.to_owned())).unwrap_or_default();
-        drop(says.send(Happened::Answered { whom: Whom::Face(face), told: Told::Refused { key, why: format!("this line says nothing that furb knows: {why}") } }));
+        drop(says.send(Happened::Answered { whom: Whom::Face(face), told: Told::refused(key, format!("this line says nothing that furb knows: {why}")) }));
       }
     }
     line.clear();

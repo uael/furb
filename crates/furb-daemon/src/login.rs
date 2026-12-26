@@ -20,7 +20,7 @@ impl Logins {
     self.open().remove(of);
     let told = match done {
       Ok(says) => Told::Given { key, value: says.into() },
-      Err(why) => Told::Refused { key, why: why.0 },
+      Err(why) => Told::refused(key, why.0),
     };
     say(Happened::Answered { whom: Whom::Face(face), told });
     say(Happened::Accounts(site.renewed(0.0).accounts));
@@ -57,7 +57,7 @@ impl Logins {
   pub(crate) fn types(&self, (face, key): (u64, String), of: &str, text: &str) -> Happened {
     let of = (face, of.to_owned());
     let took = if text.trim().is_empty() { self.open().remove(&of).is_some() } else { self.open().get_mut(&of).is_some_and(|gives| writeln!(gives, "{}", text.trim()).is_ok()) };
-    Happened::Answered { whom: Whom::Face(face), told: if took { Told::Kept { key, row: 0 } } else { Told::Refused { key, why: "that sign-in is over: begin it again".to_owned() } } }
+    Happened::Answered { whom: Whom::Face(face), told: if took { Told::Kept { key, row: 0 } } else { Told::refused(key, "that sign-in is over: begin it again") } }
   }
 
   /// A face left, and its sign-ins with it.

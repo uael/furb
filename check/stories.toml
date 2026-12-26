@@ -3296,6 +3296,19 @@ see ValueError: boom
 gone yyyy
 gone it was stopped
 holds test "$(furb log main --faults --last 1 --json)" = "$(furb log main --faults --json | tail -n 1)"'''
+run-fails = '''core real 9 | A script reads by the exit code of furb run that its program raised, was stopped or computed too long, and why, beside what it had printed
+$ furb begin one; furb run one 'print("so f" + "ar"); raise ValueError("bo" + "om")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(tail -n 1 ../why)"
+see ended 1 after so far: ValueError: boom
+$ (furb run one 'print("be" + "gun"); await bash("sleep 37")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(cat ../why)" > ../end) > /dev/null 2>&1 &
+holds furb log one | grep -q "began.*sleep 37"
+$ furb run one 'stop()'
+holds grep "ended 1 after begun: furb: stopped at line 1" ../end
+$ furb run one 'a = bash("sleep 3" + "8.7")'; furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
+see/60 too long, so 1
+see it computed for too long
+holds pgrep -f "^sleep 38[.]7"
+$ furb run one 'print("Traceback " + "of before")'; echo "a printed one is no fault: $?"
+see a printed one is no fault: 0'''
 code-python = '''kits count 9 | He drives a session from Python in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
 $ uv run -q --no-project -p 3.14 --with pyte python -B check/clients.py python
 see python: it does what the page shows, and each planted fault is seen'''

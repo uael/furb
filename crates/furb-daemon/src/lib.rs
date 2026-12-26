@@ -279,7 +279,7 @@ impl Shell {
       Act::Remove { info, whom, key } => drop(thread::Builder::new().name("remove".to_owned()).spawn(move || {
         say(Happened::Answered { whom, told: match site.remove(&info) {
           Ok(()) => Told::Kept { key, row: 0 },
-          Err(why) => Told::Refused { key, why: why.0 },
+          Err(why) => Told::refused(key, why.0),
         } });
       })?),
       Act::Hold { id, name, on } => self.holds(id, name, on),
@@ -288,7 +288,7 @@ impl Shell {
           let (own, of, made) = (info.model.clone(), copy.is_some(), site.begin(&mut info, copy));
           say(match made {
             Ok(project) => Happened::Begun { whom, key, chosen: if own.is_empty() { info.model.clone() } else { String::new() }, info, project, copy: of },
-            Err(why) => Happened::Answered { whom, told: Told::Refused { key, why: why.0 } },
+            Err(why) => Happened::Answered { whom, told: Told::refused(key, why.0) },
           });
         });
       }
@@ -336,11 +336,11 @@ fn looks(site: &Site, act: Act, say: &impl Fn(Happened)) {
       let wrote = jobs::wrote(site, &info.id, runs);
       say(Happened::Opened { face, id: info.id, page, commands, wrote });
     }
-    Act::Recall { whom, key, info, row } => match looks::recall(site, &info, row) {
-      Ok(None) => {}
-      Ok(Some(value)) => say(Happened::Answered { whom, told: Told::Given { key, value } }),
-      Err(why) => say(Happened::Answered { whom, told: Told::Refused { key, why: why.0 } }),
-    },
+    Act::Recall { whom, key, info, row } => {
+      if let Some(told) = looks::recall(site, &info, &key, row).unwrap_or_else(|why| Some(Told::refused(key, why.0))) {
+        say(Happened::Answered { whom, told });
+      }
+    }
     Act::Look { whom, line, of } => {
       let models = matches!((&whom, &line.what), (Whom::Face(_), What::Models));
       say(Happened::Answered { whom, told: looks::look(site, &line, &of) });

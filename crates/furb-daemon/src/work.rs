@@ -367,11 +367,18 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
 
 /// An event that no step could hear is told, and what it was for is stopped.
 fn blame(came: &Came, stand: &Stand, why: &str, queue: &mut VecDeque<Came>) {
-  let program = |name: &str| furb_log::row_of(name).and_then(|row| stand.open.get(&row)).map(|open| open.by.clone());
+  // A program that computes too long, or the one that waited for the end of something.
+  let program = |name: &str| match stand.named(name).and_then(|row| stand.open.get(&row)) {
+    Some(open) if open.by.is_empty() && matches!(open.kind.as_str(), "run" | "reply") => name.to_owned(),
+    open => open.map_or_default(|open| open.by.clone()),
+  };
   let (what, stops) = match came.kind() {
     "set" => (came.text(1).strip_prefix("load(\"").and_then(|kit| kit.split_once('"')).map_or_else(|| "furb could not put something in place".to_owned(), |(kit, _)| format!("the kit {kit} is off")), None),
     "wrote" => (format!("{} was stopped", came.text(1)), Some(came.text(1).to_owned())),
-    "done" => (format!("the end of {} could not be heard", came.text(1)), Some(program(came.text(1)).unwrap_or_default())),
+    "done" => {
+      let stops = program(came.text(1));
+      (if stops.is_empty() { format!("the end of {} could not be heard", came.text(1)) } else { format!("{stops} was stopped") }, Some(stops))
+    }
     kind => (format!("furb could not hear {kind}"), Some(String::new())),
   };
   // Who asked for a kit hears by that call why it is off.
