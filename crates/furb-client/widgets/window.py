@@ -1141,14 +1141,15 @@ def run(code, to=None, then=None, says="", **values):
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
-  """What the daemon answers to a line that reads: the last answer, or None before the first. It is asked again after so many seconds while it shows."""
-  had = seen.setdefault(json.dumps([do_, view.id, words_]), {"at": -99, "got": None, "way": False, "why": ""})
+  """What the daemon answers to a line that reads: the last answer, or None before the first. While it shows it is asked again so many seconds after it answered, so a slow one has its rest too."""
+  had = seen.setdefault(json.dumps([do_, view.id, words_]), {"at": -99, "took": 0, "of": words_.get("kit"), "got": None, "way": False, "why": ""})
   had["used"] = me.now
   def takes(got, why):
-    had.update(got=got if got is not None else had["got"], why=why, way=False, came=True)
+    known = why == had["why"]
+    had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"])
     me.seq += 1
-    if why and do_ == "look": notice(f"{words_['kit']} cannot look: {why}", "bad", 20)
-  due = had["at"] + (2 if me.did > had["at"] else every)
+    if do_ == "look" and not known and why: notice(f"{', '.join(sorted({one_['of'] for one_ in seen.values() if one_['of'] and one_['why'] == why}))} cannot look: {why}", "bad", 20, f"look {why}")  # once for each cause, whoever meets it
+  due = had["at"] + had["took"] + (2 if me.did > had["at"] else every)
   if me.linked and not had["way"] and me.now > due: had.update(at=me.now, way=True); send(do_, then=takes, **words_)
   if not had["way"] and due < me.now + 3600: again(due - me.now)  # what shows it may have no other reason to be drawn
   return had["got"]

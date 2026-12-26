@@ -1302,6 +1302,19 @@ def reaches_own_words(hand):
   h.key("down", "enter"); assert h.of("answer")[-1]["value"] == "green", h.said
   h.asks("Which door?", *two, free=True, to="apps"); h.knows(); h.rests(20); h.types("oak"); h.key("tab"); h.rests(); h.key("enter"); assert h.of("answer")[-1]["value"] == "oak" and not h.of("say"), h.said
 
+@law((WINDOW, 'had["at"] + had["took"] + (2', 'had["at"] + (2'), (WINDOW, "not known and why", "why"), (WINDOW, '20, f"look {why}")', "20)"))
+def late_look(hand):
+  """A look that is late leaves what stood there, says nothing, and is asked again its seconds after that. One that fails says so once, and all that fail for one reason stand in one line."""
+  h = hand(); asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
+  gives = lambda kit, how, **told: (h.step(["told", {how: {"key": asked[kit][-1], **told}}]), h.rests(0.2))
+  h.links({"kits": [{"name": kit, "title": "", "about": "", "on": True, "window": f'@draws("foot")\ndef _(below): return column(below(), text(look("{kit}", "says", every=5) or "{kit} still looks"))', "settings": {}, "folder": ""} for kit in ("slow", "old")]}); h.rests()
+  h.rests(11); gives("slow", "given", value=None); assert "slow still looks" in h.page and "cannot look" not in h.page, h.page
+  h.rests(3); assert len(asked["slow"]) == 1, asked
+  h.rests(3); assert len(asked["slow"]) == 2, asked
+  for kit in asked: gives(kit, "refused", why="no door")
+  assert "old, slow cannot look: no door" in h.page and h.page.count("no door") == 1, h.page
+  h.rests(25); gives("slow", "refused", why="no door"); assert "cannot look" not in h.page, h.page
+
 # Once nothing runs.
 
 @law((RESTS, 'or rested.called: return []', ': return []'), (RESTS, 'if me.now - rested.at < 2:', 'if 0:'), (RESTS, 'if any(not still(s) for s in works_here()):', 'if works_here():'), (RESTS, 'if me.focused: rested.called = False', 'pass'))

@@ -5112,6 +5112,23 @@ holds ! grep -rqwE "low|none" ../h/sessions/*/furb.toml
 kill daemon
 run print("still", kits["loud"]["settings"]["shown"])
 see still True'''
+late-look = '''client window 7 | What a kit looks up and gets no answer to in time says nothing in red: what stood there stays, and it is asked again. A fault of its code is told once, and an agent that waits for the answer reads why none came
+file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\ndefault = true\n
+file ../h/kits/slow/look.py import os, time\ndef says():\n  if os.path.exists("late"): time.sleep(30)\n  if os.path.exists("bad"): raise ValueError("no door")\n  return "the red door"\n
+file ../h/kits/slow/window.py @draws("foot")\ndef _(below): return column(below(), text(look("slow", "says", every=1) or "still looking", lead="  "))\n
+open 100x30
+see/20 the red door
+$ touch late
+window 1
+wait 14
+gone/0 cannot look
+see/1 the red door
+$ mv late bad
+window 1
+see/30 slow cannot look: ValueError: no door
+see/1 the red door
+$ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
+see/20 it had no end after 10 seconds'''
 groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one that could not be loaded stands above them with the reason
 file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
 file ../h/kits/bad/window.py 1/0\n
