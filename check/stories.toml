@@ -4157,6 +4157,17 @@ see heard: Fresh
 unread Blue it is
 read past('words') finds it'''
 [many-agents]
+by-project = '''core real 9 | A session is found by the name of its project where it is the only one there, and where there are several who asks reads their names
+$ mkdir ../apps; cd ../apps; furb begin main
+run print("so", await ask(str, "How far?", "apps"))
+see so heard: How far?
+$ furb say apps "From the shell"
+holds/20 furb log main@apps | grep "heard: From the shell"
+$ cd ../apps; furb begin kid
+run say("And you", "apps")
+see Nobody heard your words: the project apps has several sessions. Say whom you mean: kid@apps, main@apps
+$ furb log apps
+see several sessions'''
 renamed = '''engine real 9 | One that was asked once ends with its answer also when the session that asked got another name meanwhile, and a copy of that one ends nobody
 model v = await consult(str, "Which color?", start_agent("judge"))\nsay("It is " + v)
 model await bash("until test -e go; do sleep 0.2; done")\nanswer("blue", [*asks][-1])

@@ -1004,12 +1004,12 @@ impl Core {
         self.acts.push(Act::Start { info: one.info.clone(), name, model });
       } else if !open.asks_people() && open.to != one.info.name {
         let kind = open.form.get("type").and_then(Value::as_str).unwrap_or("str").to_owned();
-        match self.named(id, &open.to) {
-          Some(to) => {
+        match self.found(&self.person(id), id, &open.to) {
+          Ok(to) => {
             let from = self.called(id, &to);
             self.comes(&to, Came::keyed(format!("{id} {name}"), json!(["say", format!("{from}.{name}"), format!("{}\n[{from} asks and waits for {kind}]", open.text), kind])));
           }
-          None => self.comes(id, Came::new(json!(["done", name, null, format!("nobody is named {:?}", open.to)]))),
+          Err(why) => self.comes(id, Came::new(json!(["done", name, null, why]))),
         }
       }
     }
@@ -1020,13 +1020,13 @@ impl Core {
     let key = format!("{id} {}", call.row);
     match call.kind() {
       "say" => {
-        match self.named(id, call.text(1)) {
-          Some(to) => {
+        match self.found(&self.person(id), id, call.text(1)) {
+          Ok(to) => {
             let from = self.called(id, &to);
             let who = if call.text(2).is_empty() { from } else { format!("{from} about {}", call.text(2)) };
             self.comes(&to, Came::keyed(key, json!(["say", who, call.text(3)])));
           }
-          None => self.comes(id, Came::keyed(key, json!(["say", "furb", format!("nobody is named {:?}, so nobody heard your words", call.text(1))]))),
+          Err(why) => self.comes(id, Came::keyed(key, json!(["say", "furb", format!("Nobody heard your words: {why}")]))),
         }
       }
       "answer" => {
@@ -1127,7 +1127,7 @@ impl Core {
       // There it bears the name with which it came, whoever has another one by now. One that nobody heard yet is heard no more.
       let key = format!("{id} {name}");
       let there = self.sessions.iter().find_map(|(to, one)| Some((to.clone(), one.stand.asked.iter().find(|(_, asked)| **asked == key)?.0.clone())));
-      let there = there.or_else(|| self.named(id, &open.to).map(|to| (to.clone(), format!("{}.{name}", self.called(id, &to)))));
+      let there = there.or_else(|| self.found(&self.person(id), id, &open.to).ok().map(|to| (to.clone(), format!("{}.{name}", self.called(id, &to)))));
       if begun && let Some((to, ask)) = there {
         let who = self.called(id, &to);
         let Some(one) = self.sessions.get_mut(&to) else { return };
@@ -1162,20 +1162,31 @@ impl Core {
     all.max_by(|one, other| rank(one).cmp(&rank(other)).then(one.info.born.total_cmp(&other.info.born))).map(|one| one.info.id.clone())
   }
 
+  /// The session of this name, or else the one that is open in the project of this name.
+  fn found(&self, who: &str, near: &str, name: &str) -> Result<String, String> {
+    if let Some(id) = self.named(near, name) {
+      return Ok(id);
+    }
+    let all: Vec<&Session> = self.sessions.values().filter(|one| one.place() == name && !one.info.ended && one.info.id != near).collect();
+    if let [one] = *all { Ok(one.info.id.clone()) } else { Err(self.whom(who, name, &format!("the project {name} has several sessions"), &all)) }
+  }
+
+  /// The words when a name means none of these sessions for sure.
+  fn whom(&self, who: &str, name: &str, why: &str, all: &[&Session]) -> String {
+    let others: BTreeSet<String> = all.iter().filter(|one| self.right(who, &one.info.project).is_some()).map(|one| format!("{}@{}", one.info.name, one.place())).collect();
+    if others.is_empty() { format!("no session is named {name:?}") } else { format!("{why}. Say whom you mean: {}", Vec::from_iter(others).join(", ")) }
+  }
+
   /// The session that a line means. A name that a person gives in a folder is one of the project there, and reaches no other project in silence.
   fn meant(&self, who: &str, near: &str, from: Option<&Path>, name: &str) -> Result<String, String> {
-    let nobody = || format!("no session is named {name:?}");
-    if self.sessions.contains_key(near) || self.sessions.contains_key(name) || name.contains('@') {
-      return self.named(near, name).ok_or_else(nobody);
-    }
     let all: Vec<&Session> = self.sessions.values().filter(|one| one.bears(name)).collect();
+    if all.is_empty() || self.sessions.contains_key(near) || self.sessions.contains_key(name) || name.contains('@') {
+      return self.found(who, near, name);
+    }
     let project = from.map_or_else(|| all.first().map(|one| &one.info.project), |from| self.project(from));
     let here = |one: &Session| Some(&one.info.project) == project;
     let sure = if from.is_some() { all.iter().any(|one| here(one)) } else { all.iter().all(|one| here(one)) };
-    Self::best(name, project, all.iter().copied().filter(|one| sure && here(one))).ok_or_else(|| {
-      let others: BTreeSet<String> = all.iter().filter(|one| self.right(who, &one.info.project).is_some()).map(|one| format!("{}@{}", one.info.name, one.place())).collect();
-      if others.is_empty() { nobody() } else { format!("no session of this project is named {name:?}. Say whom you mean: {}", Vec::from_iter(others).join(", ")) }
-    })
+    Self::best(name, project, all.iter().copied().filter(|one| sure && here(one))).ok_or_else(|| self.whom(who, name, &format!("no session of this project is named {name:?}"), &all))
   }
 
   /// The name of a session for another one: in another project its folder stands behind it, since one of the same name can be there too.
