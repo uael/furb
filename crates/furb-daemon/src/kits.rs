@@ -1,6 +1,6 @@
 //! What a kit does outside of any agent: its functions in `look.py`, its program for a window, and the models that its program knows.
 
-use crate::{pool::held, settings::{Joined, secret}, site::{Info, Site}};
+use crate::{looks::Of, note, pool::held, settings::{Joined, secret}, site::{Info, Site}};
 use furb_machine::{Fault, Result, now};
 use furb_protocol::{Account, Kit, Model};
 use rustix::process::{Pid, Signal, kill_process_group};
@@ -43,8 +43,13 @@ impl Offers {
   }
 }
 
-/// Runs a program to its end for what it wrote. Past its time all that it began ends with it.
-pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result<String> {
+/// Runs a program to its end for what it wrote, where none in time is a fault.
+pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result<String> { ends(program, stdin, most)?.ok_or_else(|| late(most)) }
+
+fn late(most: Duration) -> Fault { Fault(format!("it had no end after {} seconds, so it was stopped", most.as_secs())) }
+
+/// The same, and nothing past its time: all that it began ends with it.
+fn ends(program: &mut Command, stdin: &str, most: Duration) -> Result<Option<String>> {
   let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn()?;
   let (gives, out, err) = (child.stdin.take(), child.stdout.take().map(reads), child.stderr.take().map(reads));
   if let Some(mut gives) = gives {
@@ -58,14 +63,14 @@ pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result
       None if begun.elapsed() > most => {
         let _gone = kill_process_group(Pid::from_child(&child), Signal::KILL);
         child.wait()?;
-        return Err(Fault(format!("it had no end after {} seconds, so it was stopped", most.as_secs())));
+        return Ok(None);
       }
       None => thread::sleep(Duration::from_millis(3)),
     }
   };
   // A process that it left behind can hold its output open for ever.
   let text = |stream: Option<Receiver<String>>| stream.and_then(|stream| stream.recv_timeout(Duration::from_secs(1)).ok()).unwrap_or_default();
-  if end.success() { Ok(text(out)) } else { Err(Fault(reason(&text(err)))) }
+  if end.success() { Ok(Some(text(out))) } else { Err(Fault(reason(&text(err)))) }
 }
 
 fn reads(mut stream: impl Read + Send + 'static) -> Receiver<String> {
@@ -90,16 +95,20 @@ fn reason(told: &str) -> String {
 }
 
 impl Site {
-  /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works.
-  pub(crate) fn look(&self, info: &Info, cwd: &Path, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
-    let counts = self.counts(info);
+  /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works. When it is late, a window gets null, as before its first
+  /// answer, and asks again: a busy machine is no fault to show. An agent reads it as one, since it goes on with what it got.
+  pub(crate) fn look(&self, Of { info, cwd, agent, .. }: &Of, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
+    let (counts, most) = (self.counts(info), Duration::from_secs(10));
     let (folder, _) = counts.kits.get(kit).ok_or_else(|| Fault(format!("no kit is named {kit}")))?;
     if !folder.join("look.py").exists() {
       return Err(Fault(format!("the kit {kit} has no look.py")));
     }
     let mut program = Command::new("python3");
     program.args(["-B", "-c", LOOK]).envs(self.env(info)).current_dir(if cwd.is_dir() { cwd } else { &self.home.0 });
-    let out = runs(&mut program, &json!([folder, name, words]).to_string(), Duration::from_secs(10)).map_err(|why| Fault(if why.0.is_empty() { format!("{name} of the kit {kit} failed with no word") } else { why.0 }))?;
+    let Some(out) = ends(&mut program, &json!([folder, name, words]).to_string(), most).map_err(|why| Fault(if why.0.is_empty() { format!("{name} of the kit {kit} failed with no word") } else { why.0 }))? else {
+      note(&format!("{name} of the kit {kit}: {}", late(most)));
+      return if *agent { Err(late(most)) } else { Ok(Value::Null) };
+    };
     Ok(serde_json::from_str(out.trim_end().rsplit('\n').next().unwrap_or_default())?)
   }
 

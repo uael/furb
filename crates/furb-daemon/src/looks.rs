@@ -36,6 +36,8 @@ pub(crate) struct Of {
   pub(crate) row: i64,
   /// Whether a person has it open, or asks himself, so it goes before those of all others.
   pub(crate) first: bool,
+  /// Whether an agent asks, and no face.
+  pub(crate) agent: bool,
   /// Who asks.
   pub(crate) who: String,
   /// Whether that is somebody else than the owner of this machine: he finds the files of the project alone, and no key.
@@ -85,7 +87,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       }
       Ok(json!(parts.into_iter().enumerate().filter(|(n, _)| part.is_none_or(|part| part == *n)).map(|(_, (name, text))| Part { name, size: text.len() as u64, head: first(&text, 120), text: if part.is_some() { text } else { String::new() } }).collect::<Vec<_>>()))
     }
-    What::Look { kit, name, words } => site.look(info, cwd, kit, name, words),
+    What::Look { kit, name, words } => site.look(of, kit, name, words),
     What::Models => Ok(json!(site.models(info))),
     What::Settings => {
       let mut all = settings(site, info);

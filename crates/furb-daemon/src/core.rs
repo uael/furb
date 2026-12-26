@@ -1424,7 +1424,7 @@ impl Core {
         self.tell(whom, Told::Given { key, value });
       }
       What::Past { .. } | What::Sent { .. } | What::Whole { .. } | What::Find { .. } | What::Context { .. } | What::Paths { .. } | What::Bytes { .. } | What::Settings | What::Set { .. } | What::Models | What::Look { .. } => {
-        let mut of = Of { first: matches!(whom, Whom::Face(_)), guest: person != self.hello.you, who: person, ..Of::default() };
+        let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), guest: person != self.hello.you, who: person, ..Of::default() };
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
           (of.info, of.cwd, of.row) = (one.info.clone(), one.info.folder.join(&one.stand.cwd), one.stand.row);
           of.first |= !one.faces.is_empty();
