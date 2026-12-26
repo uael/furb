@@ -55,8 +55,25 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: release, path: out }
       - run: sh release/try.sh out
+  windows:  # as Windows has it: WSL 2, the Ubuntu of `wsl --install`, and a user who is not root
+    needs: join
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env: { WSL_UTF8: "1" }
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - uses: actions/download-artifact@v8
+        with: { name: release, path: out }
+      - run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          wsl --install Ubuntu --no-launch
+          wsl -d Ubuntu -u root -e /usr/sbin/useradd -m -s /bin/bash you
+          wsl -d Ubuntu -u root -e sh -c 'cp -r . /home/you/furb && chown -R you /home/you/furb'
+          wsl -d Ubuntu -u you -e sh -c 'cd ~/furb && sh release/try.sh out'
   draft:
-    needs: try
+    needs: [try, windows]
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
