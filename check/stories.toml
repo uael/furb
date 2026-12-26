@@ -372,6 +372,15 @@ see 1 failed, 2 passed
 gone [0m
 see fatal: cannot
 gone Run the tests'''
+not-said = '''client window 9 | What an agent says behind a command that still runs stands dim and says so, with no hole for what it does not know yet, until it is said
+model r = await bash("sleep 3; echo ready")\nsay(f"The command ended and printed {r}")
+open 120x40
+send Go
+see Not said yet
+see The command ended and printed
+gone printed …
+see/20 The command ended and printed ready
+gone Not said yet'''
 unasked = '''engine window 9 | When no model could be asked he reads why, and each answer of his is one more try
 model done no such account
 model done no such account
