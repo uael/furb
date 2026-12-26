@@ -21,16 +21,7 @@ It comes with furb, since what installs the kits of others cannot itself be one 
 
 ## What an agent makes for its session
 
-No verb is here for it: an agent writes a kit into `$FURB_HOME/kits/NAME` as any file, and an open session takes it with each change. For one session alone it runs `load(NAME, code)`, and `load(NAME)` ends that. These are the reasons of `make_kit`, for who builds it again.
-
-| Question | Decision | Weight, and the strongest other |
-|---|---|---|
-| The same for others | `make_kit("tools", [land])` writes a kit into `.furb/kits/tools` of the folder of this session, where furb looks first, off by default and turned on by the settings of this session alone. So it has all that a kit has | 90. In `.furb/kits` of the project (40): two sessions there wrote over the kit of each other. Defs in a store of the session (55): a second mechanism beside kits, and none for the window |
-| What a shared def is | One text, which each agent runs in a module of its own. A new text reaches each of them | 92. One object (0): each agent is a sandbox of its own |
-| One that proved itself | The same call with `place="project"` or `"mine"`, the words of `/config`, moves the folder out of the session, with no code given again, and its setting with it. So one text runs, and never two | 90. A copy (45): the one of the session is found first and hides the other. A verb of its own (50): one more text in each start |
-| A kit of that name that stands there | Nothing changes, and the refusal names its folder: from there on its files are changed as any file | 90. Write over it (15): it is the work of somebody else, perhaps in no commit |
-| When others get it | New code first runs in this session, and one that cannot run stays there with its reason. Going to the project or to the person it also needs an `about` that names no agent, and a docstring for each command | 90. Told after the move (30): all who work there had a kit that does not run |
-| Where he finds what was made here | At the top of `/kits`, with what each kit changes, read from its code. enter turns one on or off, and its page keeps or alters it | 88. A list of its own, `/made` (55): a second list of the same things. In the settings among all other kits (45): nobody knows which one was a try |
+No verb is here for it: an agent writes a kit into `$FURB_HOME/kits/NAME` as any file, and an open session takes it with each change. For one session alone it runs `load(NAME, code)`, and `load(NAME)` ends that.
 
 ## The list `/store`
 
