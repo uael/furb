@@ -2,7 +2,8 @@
 # Installs furb as a stranger does, in a home of its own: an older one, this one over it while a session is open, a damaged one, and takes it away again.
 #   release/try.sh [DIR]    DIR is a release of release/make.py. With none it makes one from target/debug/furb
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd); at=$(cd "$(mktemp -d /tmp/fi.XXXXXX)" && pwd -P)
+root=$(cd "$(dirname "$0")/.." && pwd); 
+at=$(mktemp -d /tmp/fi.XXXXXX 2> /dev/null || mktemp -d "${TMPDIR:?}/fi.XXXXXX"); at=$(cd "${at:?}" && pwd -P)  # one after the other: `cd ""` stays where it is, and the end takes this folder away
 his() { env -i HOME="$at/h" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/sh TERM=dumb LANG=C.UTF-8 sh -c "cd ~/p; $1" 2>&1; }
 trap 'his "~/.local/bin/furb restart" > /dev/null || :; rm -rf "$at"' EXIT
 wants() { said=$(his "$1" || :); case $said in *"$2"*) echo "holds: $3" ;; *) echo "RED: $3. Wanted '$2' and got: $said"; exit 1 ;; esac; }
