@@ -46,7 +46,8 @@ def reply(ask):
       yield float(rest) if word == "pause" else {word: rest} if word in ("done", "thinks", "waits") else row
     return
   turns = [n for n, (name, _) in enumerate(ask["history"]) if name == "turn"]
-  new = [(name.split()[0], text) for name, text in ask["history"][turns[-2] if turns[1:] else 0:] if re.search(r"^@|ask\d+$", name)]
+  ran = max((n for n, (name, _) in enumerate(ask["history"]) if name[:8] == "program "), default=0)  # a reply that was let go before it wrote has answered nothing
+  new = [(name.split()[0], text) for name, text in ask["history"][min(turns[-2], ran) if turns[1:] else 0:] if re.search(r"^@|ask\d+$", name)]
   kept = "keep:\nWhat was so far"
   yield "".join(f"answer({kept if 'Its first line names' in text else 'heard: ' + text!r}, {name!r})\n" if re.search(r"ask\d+$", name) else f"say({'heard: ' + text!r})\n" for name, text in new) or "pass\n"
 """

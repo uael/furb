@@ -11,7 +11,8 @@ def say(**line): print(json.dumps(line), flush=True)
 
 def echo(ask):
   turns = [n for n, (name, _) in enumerate(ask["history"]) if name == "turn"]
-  words = [text for name, text in ask["history"][turns[-2] if turns[1:] else 0:] if re.match(r"@|ask\d", name)]
+  ran = max((n for n, (name, _) in enumerate(ask["history"]) if name[:8] == "program "), default=0)
+  words = [text for name, text in ask["history"][min(turns[-2], ran) if turns[1:] else 0:] if re.match(r"@|ask\d", name)]
   yield "".join("".join(re.findall(r"(?ms)^```\w*\n(.*?)^```", text)) or "say(%r)\n" % text for text in words) or "pass\n"
 
 
