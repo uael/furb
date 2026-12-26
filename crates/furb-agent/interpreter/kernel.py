@@ -109,7 +109,7 @@ def python(text):
   return text
 
 def face(name, words=True):
-  """The verbs of a kit as a model reads them, behind the words of the kit itself."""
+  """The verbs of a kit as a model reads them, behind its words."""
   node = shown(ast.parse(source(name)))
   node.body = [one for one in node.body if words or hasattr(one, "name")]
   return ast.unparse(node)
@@ -133,7 +133,7 @@ def share():
 def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\1", repr(t))
 
 def fits(v, t):
-  """Whether a value is of an answer type. A refusal is of each."""
+  """Whether a value is of an answer type, as each refusal is."""
   if isinstance(t, str): t = eval(t)
   o, a = typing.get_origin(t), typing.get_args(t)
   if isinstance(v, furb.Refused) or t is typing.Any: return True
@@ -158,7 +158,7 @@ def written(a, text):
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
 def statements(text, id):
-  """Its statements. A bare coroutine is awaited, as that of a command."""
+  """Its statements, each bare coroutine awaited."""
   for node in ast.parse(text, id).body:
     if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("came ", ast.Load()), [node.value], []))
     yield ast.fix_missing_locations(node)
@@ -186,7 +186,7 @@ class Loop(asyncio.BaseEventLoop):
   def create_task(self, coro, **k): return Task(coro, loop=self, **k)
   def call_exception_handler(self, context):
     row = ["fault", furb.fault(context["exception"]) if "exception" in context else context["message"]]
-    row in furb.history or furb.tell(*row)
+    "no end after" in row[1] or row in furb.history or furb.tell(*row)  # a look of a hook that is late: no program awaits it, and the hook asks again
   def drain(self):
     while True:
       ready = [*self.waits, *self._ready]

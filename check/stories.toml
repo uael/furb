@@ -3561,6 +3561,17 @@ $ furb begin other; furb run other "for _ in range(200): call('look', 'slow', 'w
 window 1
 send Again
 see/5 heard: Again'''
+late-look = '''engine real 9 | What a kit looks up by itself and gets too late is no error in the talk, and it looks again with the next message
+file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\n
+file ../h/kits/slow/look.py import time\ndef waits():\n  time.sleep(60)\n
+file ../h/kits/slow/agent.py "slow: takes its time."\n@on("say")\nasync def _asks(*_): await call("look", "slow", "waits", [])\n
+say Hello
+see heard: Hello
+holds/30 furb log main | grep 'no end after'
+say Again
+see heard: Again
+unread no end after
+holds/30 [ $(furb log main | grep -c 'no end after') = 2 ]'''
 opens = '''core real 9 | A session of usual size answers within a second after he opens it
 say Hello
 see heard: Hello

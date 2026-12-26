@@ -36,7 +36,7 @@ The builder runs `kernel.py` as the module `kernel`, imports what each heap shal
 | `["commands", by, kits]` | none: for each kit `{name: [parameters, about]}`, each parameter as Python writes it, `"show=None"` |
 | `["begin", by, state, names]` | none: the heap ends, and a new one gets both words |
 | `["furb", by, line]` | `line` is one of `furb-protocol` without its key. It has the rights of the agent, whose session stands in for an empty `in`. The value is that of `Given`, or the row of `Kept`. `Refused` is the error. An `ask` or a `run` of another session waits for its end |
-| `["look", by, kit, function, words]` | the JSON that this function of its `look.py` gives |
+| `["look", by, kit, function, words]` | the JSON that this function of its `look.py` gives. The error of one that is late has `it had no end after`: where a hook asked and no program awaits it, nobody is told |
 | any other | an error |
 
 ## The host

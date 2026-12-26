@@ -540,6 +540,16 @@ def _():
   w.wrote(id, "1\n")
   assert "x = 1" in w.past() and "a.py, 2 lines" not in w.past() and w.past().count("make ran") == 1
 
+@law("What a hook asked and what came too late is no fault. Any other is told, once", '"no end after" in row[1] or ', "")
+def _():
+  KITS["asks"] = "@on('say')\nasync def _asks(*_): await call('look', 'asks', 'now', [])\n"
+  try: w, _ = start()
+  finally: del KITS["asks"]
+  for why, told in ("it had no end after 10 seconds, so it was stopped", 0), ("it broke", 1), ("it broke", 1):
+    w.end([id for id, one in w.open.items() if one[1] == "asks"][-1], None, why)
+    assert w.past("fault").count("Refused") == told, w.past("fault")
+    w.say("And?")
+
 @law("A kit that loads again as it was tells nothing", "if old != reads(name, False):", "if 1:")
 def _():
   w, _ = start()
