@@ -1359,4 +1359,15 @@ def reads_first(hand):
   h.key("enter"); ran = h.of("run")[-1]; assert ran["code"] == "opens('blue')" and h.key("esc") is None, ran
   h.begins("run", ran["code"], "@ada", ran["did"]); h.rests(); assert h.finds("Open the blue door", 1, True) == "dim" and "opens(" not in h.page and "#" not in h.page, h.page
 
+@law((WINDOW, 'x["row"] and x["row"] + (s.line["do"] == "run")', 'x["row"]'))
+def program_once(hand):
+  """A program that he sent stands once on the page while it runs, whichever comes first, its row or the word that it was received."""
+  for first in (False, True):
+    h = hand(); h.says("Good morning"); h.key("ctrl+y"); h.deaf = True; h.sends("make()"); key = next(one["key"] for kind, one, _ in h.did if kind == "send" and one["do"] == "run")
+    h.row += 1; kept = ["told", {"kept": {"key": key, "row": h.row}}]
+    if first: h.step(kept)
+    h.begins("run", "make()", "@ada")
+    if not first: h.step(kept)
+    h.rests(3); assert h.page.count("make()") == 1, h.page
+
 if __name__ == "__main__": prove()
