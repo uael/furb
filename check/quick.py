@@ -11,7 +11,7 @@ if not importlib.util.find_spec("pyte"): os.execvp("uv", ["uv", "run", "-q", "--
 sys.path[:0] = [str(ROOT / "check"), str(ROOT / ".agents/skills/testing")]
 import trial
 
-OWNERS = [("crates/furb-agent", "engine"), ("crates/furb-client/widgets", "client tui"), ("crates/furb-client", "tui client"), ("crates/furb-tui", "tui client"), ("crates", "core"), ("kits/providers", "providers"), ("kits/starters", "providers"), ("kits/import", "providers"), ("kits/store", "apps"), ("kits/images", "apps"), ("kits/choose", "client"), ("kits", "engine client"), ("clients", "apps"), ("release", "knowledge")]
+OWNERS = [("crates/furb-agent", "engine"), ("crates/furb-client", "client"), ("crates/furb-tui", "client"), ("crates", "core"), ("kits/providers", "engine"), ("kits/starters", "engine"), ("kits/import", "engine"), ("kits/store", "kits"), ("kits/images", "kits"), ("kits/choose", "client"), ("kits", "engine client"), ("clients", "kits"), ("release", "knowledge")]
 LONG = re.compile(r"check/|wait \d\d|/\d{3} ")  # a play that begins a whole check, or waits for minutes
 
 def words(text): return re.findall(r"[a-z]{3,}", re.sub(r"([a-z])([A-Z])", r"\1 \2", text).lower())

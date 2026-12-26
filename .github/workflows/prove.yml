@@ -137,6 +137,19 @@ jobs:
     permissions: { contents: write }
     strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4] } }
     steps: *plays
+  hand:  # what a person feels under it. It measures time, so each has a machine of its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { judge: [smooth.py, smooth.py --control, motion.py, motion.py --control] } }
+    steps:
+      - uses: actions/checkout@v7
+      - *uv
+      - *takes
+      - env: *played
+        run: |
+          ln -s ~/.cache/furb/interpreter interpreter
+          uv run -q --with pyte python check/play.py work-day.thin  # the first one compiles the interpreter
+          uv run -q --with pyte python check/${{ matrix.judge }}
   crates:
     strategy: { fail-fast: false, matrix: { machine: [macos-15, ubuntu-latest] } }
     runs-on: ${{ matrix.machine }}

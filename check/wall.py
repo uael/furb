@@ -9,7 +9,7 @@ import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, 
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
 import door, play
 
-EXPERTS = "product", "engine", "core", "providers", "client", "tui", "apps", "kits", "voice", "dx", "loop", "knowledge"
+EXPERTS = "knowledge", "engine", "core", "client", "kits", "dx"
 PLACES = int(os.environ.get("WALL", 9))  # how many plays and checks of kits run at once on a machine of 14 cores, for all walls together
 FIRST = {"real": "work-day.thin", "window": "work-day.window"}  # without these no other play of that kind can hold, and each would wait for its time
 

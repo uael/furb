@@ -81,13 +81,16 @@ def opens(w):
   costs = collections.defaultdict(list)
   def step(did, key, sign, there):
     film = motion.Film(w)
+    shown = lambda: any(re.search(sign, row) for row in film.frames[-1].texts) == there
+    if shown(): raise play.Red(f"menu: what shows {did} stands before it:\n{w.brief()}")
     began, late, stood = work(w.process.pid), time.monotonic() + 5, 0
     w.put(key)
-    while any(re.search(sign, row) for row in film.frames[-1].texts) != there:
+    while not shown():
       if film.many: stood, film.many = work(w.process.pid), 0  # before the frame is drawn here, since the window goes on meanwhile
       film.looks()
       time.sleep(0.001)
       if time.monotonic() > late: raise play.Red(f"menu: {did} shows nothing:\n{w.brief()}")
+    if film.many: stood = work(w.process.pid)  # the frame that shows it came between the two looks
     costs[did].append((stood - began) / slow)
     film.ends()
     time.sleep(0.3)
@@ -108,7 +111,7 @@ def judged(kit="", plays=((SHORT, False), (LONG, False), (SHORT, True))):
   broken, costs = [], []
   with concurrent.futures.ProcessPoolExecutor(3) as pool: got = [*pool.map(played, *zip(*plays), [kit] * len(plays))]
   for (turns, crowd), (cost, went, waste, late, menus) in zip(plays, got):
-    if not cost or not all(menus.values()): broken.append(f"blind: a cost of nothing was not measured: {cost} {menus}")
+    if min(cost, *menus.values(), 1) <= 0: broken.append(f"blind: a cost of nothing was not measured: {cost} {menus}")
     usual = statistics.mode(went)
     print(f"  {turns} turns{f', {AGENTS} agents and {RUNS} commands' * crowd} at {SIZE[0]}x{SIZE[1]}: {cost:.1f} ms of a processor for each turn of the wheel, {usual} rows down at each, {waste} frames too many, {late} moves after the last, on a machine that takes {slower():.2f} of the usual time")
     if menus: print("  a menu there: " + ", ".join(f"{one:.1f} ms for {name}" for name, one in menus.items()))
