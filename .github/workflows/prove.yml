@@ -20,8 +20,8 @@ jobs:
         if: github.event_name != 'schedule'
         env: { BEFORE: "${{ github.event.pull_request.base.sha || github.event.before }}" }
         run: |
-          git cat-file -e "$BEFORE^{commit}" 2> /dev/null || BEFORE=HEAD^
-          uv run -q check/bounds.py --range "$BEFORE..HEAD"
+          git rev-list --first-parent HEAD | grep -qx "$BEFORE" || BEFORE=HEAD^  # another history, as that of a second parent, is not judged
+          for one in $(git rev-list --first-parent --reverse "$BEFORE..HEAD"); do uv run -q check/bounds.py --range "$one^!" || red=1; done; exit ${red:-0}
       - run: uv run -q check/bounds.py && uv run -q python check/test_bounds.py
       - run: python3 -B docs/check.py
       - name: The laws of the engine and those of each kit, side by side
