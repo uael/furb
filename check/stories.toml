@@ -1412,6 +1412,7 @@ file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n--
 run await skill("tone")
 file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it loudly.\n
 run forget((), "short")
+holds/9 furb log main | grep -F "Say it loudly."
 say Hi
 read Say it loudly.
 run await skill("tone", False)
