@@ -8,6 +8,7 @@ LOOK = "import json, sys; folder, name, words = json.load(sys.stdin); sys.path.i
 
 class Kit(engine.World):
   """One agent with these kits. furb is a function from a line of a face to its answer, or a class of such ones, since no daemon is here."""
+  most = 10  # the seconds after which a command counts as a long one. A law whose command begins something slow, as a browser, says w.most = 40
   def __init__(self, *folders, model="scripted/echo", furb=None, files={}, plant=()):
     self.held = tempfile.TemporaryDirectory()  # it goes with this world
     self.folder, self.furb, self.asked, self.waits = pathlib.Path(self.held.name), furb() if isinstance(furb, type) else furb, [], set()
@@ -39,7 +40,7 @@ class Kit(engine.World):
     if id in self.open: super().end(id, value, error)
   def do_bash(self, id, command, stdin, timeout, cwd, ok):
     one = subprocess.Popen(["bash", "-o", "pipefail", "-c", command], cwd=self.folder / cwd, stdin=-1, stdout=-1, stderr=-2, text=True, start_new_session=True, env=self.env)
-    try: text, _ = one.communicate(stdin, timeout=10)
+    try: text, _ = one.communicate(stdin, timeout=self.most)
     except subprocess.TimeoutExpired: return os.killpg(one.pid, signal.SIGKILL)  # it stays open, as a long command does
     fine = ok is None or one.returncode in ok or one.returncode == 1 and not text
     return [f"$ {command[:80]}" + f", exit {one.returncode}" * bool(one.returncode), text, one.returncode, not fine], None
