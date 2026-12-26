@@ -11,7 +11,7 @@ def compact(keep=""):
   if len(_must) == 1: start(_shrink)
 
 def clear():
-  transcript[:] = [t for t in transcript if t[0] in asks]
+  transcript[:] = [t for t in transcript if t[0] in ("first", "names", *asks)]
   said = "A person began anew here by /clear. What was said before stands no more in your past, and await past('words') finds it: look there before you say that something is not here."
   note("past", said)
   send("told", "past", said, True)  # a face tells it from a compact by that
@@ -56,8 +56,7 @@ def _rooms(sizes):
 def _parts(names, mine=""):
   """What stays: the newest work, whatever is named, and the named parts that fit. Of the words of people some 8,000 tokens, and the newest six images."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
-  rows = _rows()
-  was = [*map(tuple, rows)]
+  was = [*map(tuple, rows := _rows())]
   for t in rows:
     if t[1][:10] == "The skill " or t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"  # until the next start, which brings them anew
   sizes, stay, said, six = _sizes(rows), [], 24000, itertools.count()
@@ -90,14 +89,14 @@ async def _shrink():
 Below it stands what you must know of all else: what is under way and its next step, which words of people are still open, each rule that somebody gave, exact paths, numbers and errors, what is not proved yet and what failed. Later past("words") finds the rest.
 By themselves stay the newest {work:,.0f} tokens of work, what you owe, the last words of people, and your defs, plain values and Texts.
 """, me.name)
-    got, late = await a, _must[1:]
+    got, late, mine = await a, _must[1:], [k for k, v in names.items() if k[0] != "_" and not isinstance(v, Call)][-40:] * any(a.id not in source(one) for one in running)
     news.update(who for who in _why | me.why if not re.match("ask|@", who) and a.id not in source(who))  # a try to answer this wakes nobody
     keep, off = (re.findall(r"[\w:-]+", " ".join(re.findall(rf"(?m)^\W*{word}:(.*)", got))) for word in ("keep", "off"))
     for name in off:
       if name in vars(me).get("skills", ()): await skill(name, False)
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]
-    forget(stay, "What people said above is done, but for what is open here.\n" + f"These found no room, and past('words') finds them: {', '.join(lost)}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|off):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
+    forget(stay, "What people said above is done, but for what is open here.\n" + f"You bound: {', '.join(mine)}\n" * bool(mine) + f"These found no room, and past('words') finds them: {', '.join(lost)}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|off):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
     me.tried = -1
   finally: _must.clear(), _why.clear()
 
@@ -112,12 +111,12 @@ async def _full(id, value, error, *_):
 
 async def _due():
   """After each reply and each load of this kit: a past that is too long is cut, and one at rest before its maker forgets it."""
-  if me.used <= me.tried * 7 / 6: return
-  if me.used > _most(): compact()
-  elif me.forgets and me.used > settings["rest"]:
-    sent = me.sent
+  sent, size = me.sent, me.used * (me.used > me.tried * 7 / 6)
+  if size > _most(): return compact()
+  if me.forgets and (me.anew or size > settings["rest"]):
     await asyncio.sleep(max(0, me.forgets - loop.time()))
-    if me.sent == sent: compact()
+    if me.sent == sent and size > settings["rest"]: compact()
+    elif me.sent == sent and not running: me.sent = 0  # the next reply pays all anew, so a start that waited since the cut is free now
 start(_due)
 
 @on("begin")

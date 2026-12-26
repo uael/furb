@@ -155,7 +155,7 @@ def resume(name=""):
   send("resume", str(name))
 
 def forget(keep=(), text=""):
-  """Cut your past: text stands for what goes. Words of people, what you owe or have not read, what runs and the parts that keep names stay. Once no program runs you begin anew with your calls, defs, plain values and Texts."""
+  """Cut your past: text stands for what goes. Words of people, what you owe or have not read, what runs and the parts that keep names stay, with your calls, defs, plain values and Texts."""
   stay = {"first", "names", *keep, *asks, *news, *running} - {program.get()}
   transcript[:] = [t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay]
   tell("past", text)
@@ -174,7 +174,7 @@ async def begin(own):  # what all agents of a folder read alike, then your own n
   for _, one in transcript: one[:15] == "history.append(" and ran(one)
   share()  # what these lines bound
 
-def reads(name, words=True):  # what a model reads of a kit: nothing where it has no verb for one, all of it, or its words as an entry of more_kits. With no words what it can call: the verbs, or that there is an entry
+def reads(name, words=True):  # what a model reads of a kit: nothing where it has no verb, all of it, or an entry of more_kits. With no words only what it can call
   if not (all := face(name, False)): return ""
   if kits[name]["settings"]["shown"]: return face(name) if words else all
   return ran(f"more_kits[{name!r}] = {kits[name].get('__doc__', '').partition(': ')[2]!r}") if words else name
@@ -279,7 +279,7 @@ def ask_model():
     if a.done() and a.program not in running:
       del calls[a.id]
       if not a.heard and (got := a.exception() or a.result()) is not None: tell(a.id, got, a.program)
-  if me.anew and not running: return send("begin", *pack())
+  if me.anew and not (running or me.sent): return send("begin", *pack())  # behind a reply it writes all anew
   new = {who for who in news if who.strip("@") not in running}
   outside = {a.id: a for a in calls.values() if a.program and not a.done() and a.id not in asks}
   replies = [id for id in outside if id[:5] == "reply"]

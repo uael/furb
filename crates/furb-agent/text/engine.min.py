@@ -74,7 +74,7 @@ def stop(name=''):
 	send('stop',name)
 def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
-def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what you owe or have not read, what runs and the parts that keep names stay. Once no program runs you begin anew with your calls, defs, plain values and Texts.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
+def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what you owe or have not read, what runs and the parts that keep names stay, with your calls, defs, plain values and Texts.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
 	me.sent=me.anew=0;program.set('first');running['first']=asyncio.current_task();alike=await asyncio.gather(*map(starts,kits));del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*sum(alike,[]),*bound('more_kits',more_kits))if one]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
 	for row in rows:send('told',*row)
@@ -145,7 +145,7 @@ def ask_model():
 		if a.done()and a.program not in running:
 			del calls[a.id]
 			if not a.heard and(got:=a.exception()or a.result())is not None:tell(a.id,got,a.program)
-	if me.anew and not running:return send('begin',*pack())
+	if me.anew and not(running or me.sent):return send('begin',*pack())
 	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not a.done()and a.id not in asks};replies=[id for id in outside if id[:5]=='reply'];thinks=[id for id in replies if not source(id)];his='@'in str(new);owes='@'in str(news-asks.keys()-{'@'+id for id in running if source(id)})
 	if''in held or'@'in held and not asks.keys()&calls or'first'in''.join(running)or len(replies)>('reply'in str(new)and'@'in str(me.why)or his)or thinks and not his or not new and(outside or sleeps()or not{*asks,*running}-held):return
 	for id in thinks:running[id].cancel()

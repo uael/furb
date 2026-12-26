@@ -179,7 +179,13 @@ def _():
   for word in "One", "Two":
     w.say(word)
     w.reply(f"say('to {word}')\n")
-  assert w.log.count(None) == 1 and "Two" in w.read
+  w.done()
+  assert w.log.count(None) == 1 and "Two" in w.read and "Read a page." in w.past("first")
+  w.say("Three")
+  w.reply("say('so')\nforget()\n")
+  assert w.log.count(None) == 2
+law("A start that a program held back waits for the next cut once a reply has read the past", "(running or me.sent)", "running")(LAWS[-1][1])
+law("While a program runs a cut stays in its heap", '"first", "names", *keep', "*keep")(LAWS[-1][1])
 
 @law("A person who hears nothing is not left waiting: one reply after the other is asked for, until one speaks", 'news.add("@" + a.id)', 'news.add(a.id)')
 def _():
@@ -460,16 +466,6 @@ def _():
     except Exception: continue
     raise AssertionError(code)
   assert heap([w.loads("own", "me.jobs = [1]")]).furb.me.jobs == [1]
-
-@law("While a program runs a cut stays in its heap", '"first", "names", *keep', "*keep")
-def _():
-  w, id = start()
-  w.wrote(id, "await bash('long')\n")
-  w.say("Cut")
-  w.reply("say('So')\nforget()\n")
-  assert w.log.count(None) == 1 and "Read a page." in w.past("first")
-  w.done()
-  assert w.log.count(None) == 2
 
 @law("A model is asked after the first programs and once somebody spoke", ' or "first" in "".join(running)', "")
 def _():

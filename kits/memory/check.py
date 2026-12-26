@@ -41,7 +41,7 @@ def holds(w):
 def stays(w):
   """After a compact the rules stand there once and as they are now, also of a folder where the agent wrote and where it works. A program that writes on behind the cut waits for them once"""
   w.go("forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')")
-  w.go("later = 1")
+  w.go("me.sent = 0")  # as once its cache ended
   assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1, w.past()
   w.put("AGENTS.md", "New rule")
   for step in "forget()", f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()":
