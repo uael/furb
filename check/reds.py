@@ -1,8 +1,10 @@
 """reds.py COMMIT: waits until the run at GitHub that plays this commit has ended, and writes each story that is red there, with its owner and what stood there. It ends with 0 when all is green.
 reds.py [FILE]: what the last push that was played whole by prove.yml turned red, by who owns it, as {owner: [rows]}. It prints nothing while that run holds or none is there.
 
-A job of `dx` asks the second each hour and gives each owner his rows. FILE is a kept log in place of the one at GitHub, and `check/wall.py > FILE` writes one too."""
-import json, os, re, subprocess, sys, time
+reds.py --chance: what fell at its first try in more than one of the last 12 runs, as {owner: [rows]}, also when all held at the second.
+
+A job of `dx` asks the second each hour and the third each day, and gives each owner his rows. FILE is a kept log in place of the one at GitHub, and `check/wall.py > FILE` writes one too."""
+import concurrent.futures, json, os, re, subprocess, sys, time
 
 REPO = "uael/furb2"  # by its name, since the tree has no remote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -49,7 +51,21 @@ def shown(run):
       if name not in seen or not name: print(f"RED {who.get(name, 'dx')} {name or job['name']}, in {job['name']}\n{stood}\n")
       seen.add(name)
 
+def chances(most=12):
+  """Each play that fell at its first try in several of the last runs, by its owner. No verdict shows it, since what holds at its second try is green."""
+  who, way, met, told = {}, "", {}, {}
+  for row in open(os.path.join(ROOT, "check/stories.toml")):
+    if one := re.match(r"\[([\w-]+)\]$|([\w-]+) = \W+([\w-]+) ", row): way = one[1] or way; who[f"{way}.{one[2]}"] = one[3]
+  runs = [run for run in pushes(["--status", "completed"], 2 * most) if run["conclusion"] in ("success", "failure")][:most]
+  with concurrent.futures.ThreadPoolExecutor(4) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
+  for run, log in zip(runs, logs):
+    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.{,160})", log): met.setdefault(name, []).append((system, run["headSha"][:9], why))
+  for name, those in sorted(met.items(), key=lambda one: -len(one[1])):
+    if those[1:]: told.setdefault(who.get(name, "dx"), []).append(f"{name} fell first {len(those)} times in {len(runs)} runs, on {' and '.join(sorted({one[0] for one in those}))}, last on {those[0][1]}: {those[0][2]}")
+  return told
+
 def main():
+  if sys.argv[1:] == ["--chance"]: return print(json.dumps(chances(), indent=1))
   if sys.argv[1:] and not os.path.exists(sys.argv[1]):
     run = ended(sys.argv[1])
     if run["conclusion"] != "success": shown(run)

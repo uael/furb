@@ -5598,6 +5598,11 @@ see 0 of 4 red
 $ python3 -B $T/check/times.py 6 sh -c 'echo "RED it leans"; echo by the wall; exit 1'
 see 4 of 4 red
 once by the wall'''
+chance = '''dx count 9 | A play that holds only at its second try is told to its owner once it fell so in two runs, though each of them is green
+file gh #!/bin/sh\ncase "$2" in\nlist) echo '[{"databaseId": 1, "conclusion": "success", "headSha": "aaaaaaaaaa"}, {"databaseId": 2, "conclusion": "success", "headSha": "bbbbbbbbbb"}, {"databaseId": 3, "conclusion": "cancelled", "headSha": "c"}]';;\nview) printf 'plays-mac (1)\\tx\\tZ ::warning::work-day.thin was red: at `see it`: it never shows: it\\n'; [ $3 = 1 ] || printf 'plays-mac (2)\\tx\\tZ ::warning::work-day.window was red: once\\n';;\nesac\n
+$ chmod +x gh; PATH=$PWD:$PATH /usr/bin/python3 -B $R/check/reds.py --chance
+see "work-day.thin fell first 2 times in 2 runs, on mac, last on aaaaaaaaa: at `see it`
+gone work-day.window'''
 windows = '''dx real 9 | A change after which the window of a kit does not load, or a drawing of it fails, is refused, and names that kit, the line and its last commit
 $ cd $R && uv run -q --no-project -p 3.14 python -B check/windows.py --plant
 see furb-loads: window.py of loads has an error
