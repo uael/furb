@@ -4,7 +4,7 @@ python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     the
 With --times each story plays so often, as check/times.py does: so ask for a new or a changed one, which may be red by chance.
 With no Rust among them it takes the program that the newest run built, 1 to 2 minutes, else it builds, 3 to 10. It pushes one commit to a branch of its own that goes
 once its run began, and touches neither the tree nor its index. Nobody waits for a place here, so take it for each play of over a minute, and for what is red on Linux alone."""
-import os, pathlib, subprocess, sys, tempfile, time
+import os, pathlib, re, subprocess, sys, tempfile, time
 from reds import REPO, ROOT
 
 HEAD = """name: linux
@@ -49,6 +49,8 @@ def main(words):
   words = [one for one in words if one != "--mac" and one[:8] != "--times="]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if not names: sys.exit(__doc__)
+  stories = pathlib.Path(ROOT, "check/stories.toml").read_text()
+  if lost := [one for one in names if "." in one and not re.search(r"(?ms)^\[{}\]$(?:(?!^\[).)*?^{}".format(*map(re.escape, one.split(".", 1))), stories)]: sys.exit(f"No story here is named {', '.join(lost)}, so no machine is asked")
   rust, branch = any(one.endswith((".rs", ".toml")) and one.startswith(("crates/", "Cargo")) for one in paths), f"try-linux-{os.getpid()}"
   yml = HEAD.replace("BRANCH", branch) + (BUILDS.replace("RUN", newest("interpreter")) if rust else TAKES.replace("RUN", newest(f"furb-{system}")).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "")
   if system == "macOS": yml = yml.replace("ubuntu-latest", "macos-15")
