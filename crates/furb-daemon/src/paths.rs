@@ -2,7 +2,7 @@
 
 use crate::kits::runs;
 use furb_machine::files::Places;
-use std::{collections::BTreeSet, fs, path::Path, process::Command, time::Duration};
+use std::{collections::{BTreeSet, VecDeque}, fs, path::Path, process::Command, time::Duration};
 
 /// So many paths a face gets.
 const MOST: usize = 100;
@@ -62,12 +62,13 @@ fn below(folder: &Path) -> Vec<String> {
 }
 
 fn walked(folder: &Path) -> Vec<String> {
-  let (mut all, mut left) = (Vec::new(), vec![String::new()]);
-  while let Some(at) = left.pop() {
+  let (mut all, mut left) = (Vec::new(), VecDeque::from([String::new()]));
+  // What stands near comes first, so one project with many files hides no other.
+  while let Some(at) = left.pop_front() {
     for one in inside(&folder.join(&at)).into_iter().filter(|one| !one.starts_with('.') && one != "node_modules/" && one != "target/") {
       let path = format!("{at}{one}");
       if one.ends_with('/') {
-        left.push(path.clone());
+        left.push_back(path.clone());
       }
       all.push(path);
     }

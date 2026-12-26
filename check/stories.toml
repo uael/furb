@@ -3825,16 +3825,13 @@ see it works in that place
 see 1 found there
 $ cd ~/far && furb run below 'me.cwd = "~/far/needle"' && cd .. && mv far near
 holds/20 cd ~/near && furb run below 'print("now in", me.cwd)' | grep "now in .*/near/needle"'''
-many-projects = '''core window 3 | In a folder that holds all his projects @ and /cd find each project by its name, however many files the others have
+many-projects = '''core real 9 | In a folder that holds all his projects @ and /cd find each project by its name, however many files the others have
 $ python3 -c 'import os; [(os.makedirs(at := f"../all/many/deep/{n}"), [open(f"{at}/{k}", "w").close() for k in range(1000)]) for n in range(21)]'; mkdir -p ../all/his/needle-app
-open
-send /cd ../all
-wait 1
-type @needle
-see his/needle-app/
-key ctrl+u
-type /cd needle
-see his/needle-app/'''
+do {"do": "begin", "folder": "$P/../all", "name": "two"}
+do {"do": "paths", "in": "two", "word": "needle", "folders": false}
+see/9 his/needle-app/
+do {"do": "paths", "in": "two", "word": "needle", "folders": true}
+see/9 his/needle-app/'''
 twins = '''client window 2 | A session of another project that bears the same name is offered with its project, and his message goes to that one
 begin loop
 $ mkdir -p ../Recipes ../Third && cd ../Recipes && git init -q . && furb begin loop && cd ../Third && git init -q . && furb begin only && for n in 1 2 3 4 5 6 7 8 9; do furb begin many$n; done
