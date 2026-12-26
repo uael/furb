@@ -5007,6 +5007,19 @@ passes 40 min
 spends 5 request'''
 
 [makes-it-his]
+kit-hears = '''client window 9 | A command of a kit of his says how each program that it began for him ended: with what it printed, why it raised, or that he stopped it
+file ../h/kits/tried/window.py @command\ndef tries():\n  "Try it"\n  run("raise Refused('the door is shut')", then=lambda value, why: notice(f"one said: {why}"))\n  run("print('blue')", then=lambda value, why: notice(f"two said: {value.strip()} {why or 'and no fault'}"))\n  run("await bash('sleep 60')", then=lambda value, why: notice(f"three said: {why}"))\n
+file ../h/kits/tried/kit.toml title = "Tried"\n
+open 120x40
+send Go
+see heard: Go
+send /tries
+see/9 one said: the door is shut
+see/9 two said: blue and no fault
+state/9 sleep 60
+run stop()
+window 1
+see/9 three said: stopped at line 1'''
 store = '''kits window 9 | He finds the kits of others in one list, installs one, and a newer one comes only after his yes with his own change kept
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
 holds/20 test -x ../python3
