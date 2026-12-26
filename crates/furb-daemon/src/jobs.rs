@@ -327,9 +327,6 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
   let code = if (231..240).contains(&is) { 1 } else { is };
   let place = folder.join("out");
   let Output { text: mut out, cut } = job::output(&place);
-  if cut {
-    out = [out, format!("\n[This holds both ends. All of it stands in {}]", place.display())].concat();
-  }
   if end.left {
     out.push_str("\n[A part of it still runs after its end]");
   }
@@ -345,7 +342,9 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
   let takes = || call.said.get(5).is_none_or(|ok| ok.as_array().is_none_or(|ok| ok.iter().any(|one| one.as_i64() == Some(i64::from(code)))));
   let fails = !own || !takes() && code != 141 && !unfound(command, is, &out);
   let head: String = command.chars().take(80).collect();
-  let first = if own && code != 0 { format!("$ {head}, exit {code}") } else { format!("$ {head}") };
+  let exit = if own && code != 0 { format!(", exit {code}") } else { String::new() };
+  let whole = if cut { format!(", its two ends: all of it stands in {}", place.display()) } else { String::new() };
+  let first = format!("$ {head}{exit}{whole}");
   ended(json!([first, out, own.then_some(code), fails]), why, end.how == How::Stopped)
 }
 

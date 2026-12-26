@@ -23,7 +23,7 @@ The builder runs `kernel.py` as the module `kernel`, imports what each heap shal
 
 | Call | Value that `done` gives |
 |---|---|
-| `["bash", by, command, stdin, timeout, cwd, ok]` | `[first line, output, code, fails]`, also where it was stopped, the first line as `$ cargo test, exit 1`. `fails`: its program hears it as a fault, which the host judges by `ok`, as the text of `bash()` says. One with no code of its own has null, and `error` says why |
+| `["bash", by, command, stdin, timeout, cwd, ok]` | `[first line, output, code, fails]`, also where it was stopped, the first line as `$ cargo test, exit 1, its two ends: all of it stands in PATH`. `fails`: a fault for its program, which the host judges by `ok`, as the text of `bash()` says. One with no code of its own has null, and `error` says why |
 | `["read", by, path, cwd, code]` | `[path, text]`, for a folder its names. With `code` it is a def, and its text is that code |
 | `["write", by, path, text, cwd, before]` | `[path, text]` as it stands then. With what somebody else changed at other lines since `before` it is `[path, both, null, text]`. The same lines are an error. For `furb://__main__/name` it sends `["set", "define(path, text, names)"]` first, for `furb://web/name` it writes the file of the kit and loads it, for `furb://furb/name` the file of the engine |
 | `["ask", by, to, type, text]` | the value |
