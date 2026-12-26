@@ -99,7 +99,8 @@ def news(name=""):
     if not (new := newer(at)): continue
     if git(at, "config", "furb.owner", fails=True) != owned(at): raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
     base = git(at, "merge-base", "HEAD", new)
-    had, more = may(files_of(at, base)), [one for one in may(files_of(at, new)) if one not in may(files_of(at, base))]
+    had = may(files_of(at, base))
+    more = [one for one in may(files_of(at, new)) if one not in had]
     diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
     said = ["**%s** has something newer:" % at.name, "\n".join("- " + row for row in git(at, "log", "--format=%s", base + ".." + new).split("\n")[:20]), "What it did not before: it %s." % ", ".join(more) if more else "It can do no more than before."]
     said += ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60) + ["What you changed in it stays on top."] * changed(at)

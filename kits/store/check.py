@@ -10,13 +10,13 @@ class GitHub(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
   def do_GET(self):
     way = self.path.split("?")[0].split("/")[1:]
-    if way[0] == "search": said = json.dumps({"items": [{"full_name": "them/furb-hail", "stargazers_count": 42, "pushed_at": "2026-12-01T10:00:00Z"}, {"full_name": "them/furb-old", "stargazers_count": 9, "pushed_at": "2026-01-01T10:00:00Z"}]})
+    if way[0] == "search": said = json.dumps({"items": [{"full_name": "them/furb-hail", "stargazers_count": 42, "pushed_at": "2026-12-01T10:00:00Z"}, {"full_name": "them/furb-old"}]})
     elif way[0] == "repos": said = json.dumps({"id": 1, "owner": owner})
-    else: said = (theirs / "/".join([*way[:2], *way[3:]])).read_text() if (theirs / "/".join([*way[:2], *way[3:]])).exists() else None
+    else: said = file.read_text() if (file := theirs / "/".join([*way[:2], *way[3:]])).exists() else ""
     self.send_response(200 if said else 404)
-    self.send_header("Content-Length", str(len((said or "").encode())))
+    self.send_header("Content-Length", str(len(said.encode())))
     self.end_headers()
-    self.wfile.write((said or "").encode())
+    self.wfile.write(said.encode())
 
 def git(*words): subprocess.run(["git", "-C", str(theirs / "them/furb-hail"), "-c", "user.name=them", "-c", "user.email=them@example.com", *words], check=True, stdout=subprocess.DEVNULL)
 def commits(what, **files):
@@ -26,7 +26,7 @@ def commits(what, **files):
 
 def fresh():
   """The kit of a stranger, as he made it first."""
-  subprocess.run(["rm", "-rf", str(theirs / "them")], check=True)
+  shutil.rmtree(theirs / "them", ignore_errors=True)
   (theirs / "them/furb-hail").mkdir(parents=True)
   owner["id"] = 7
   git("init", "-q")
@@ -35,17 +35,18 @@ def fresh():
 def installs(w):
   """A kit stands there once he read what it can do and said yes, and not before"""
   fresh()
+  mine = w.folder / "home/kits/hail/agent.py"
   w.furb = lambda line: sets.append(line) or {"keys": []}
   sets = []
   w.go("/install('them/furb-hail')")
-  assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not (w.folder / "home/kits/hail").exists(), w.asked
+  assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
   got = w.go('="Install it"')
-  assert (w.folder / "home/kits/hail/agent.py").exists() and sets[-1]["name"] == "kits.hail.on" and "is on" in got, (sets, got)
+  assert mine.exists() and sets[-1]["name"] == "kits.hail.on" and "is on" in got, (sets, got)
+  return mine
 
 def upgrades(w):
   """What is newer runs after his yes to what changes, with his own change on top"""
-  installs(w)
-  mine = w.folder / "home/kits/hail/agent.py"
+  mine = installs(w)
   mine.write_text(mine.read_text().replace('say("bye")', 'say("see you")'))
   commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"))
   w.go("/upgrade()")
@@ -56,8 +57,7 @@ def upgrades(w):
 
 def clashes(w):
   """Where both changed one line nothing moves, and he reads which file"""
-  installs(w)
-  mine = w.folder / "home/kits/hail/agent.py"
+  mine = installs(w)
   mine.write_text(mine.read_text().replace("hello", "good day"))
   commits("Shorter", agent_py=mine.read_text().replace("good day", "hi"))
   w.go("/upgrade()")
@@ -75,14 +75,13 @@ def sold(w):
 
 def leaves(w):
   """A kit that he takes away leaves what he changed in it"""
-  installs(w)
-  (w.folder / "home/kits/hail/agent.py").write_text("mine = 1\n")
+  (mine := installs(w)).write_text("mine = 1\n")
   got = w.go("/uninstall('hail')")
-  assert not (w.folder / "home/kits/hail").exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got, got
+  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got, got
 
 def gives(w):
   """A kit of his goes out as one commit with what he read, once nothing private stands in it"""
-  subprocess.run(["rm", "-rf", str(theirs / "ada")], check=True)
+  shutil.rmtree(theirs / "ada", ignore_errors=True)
   for name, text in {"kit.toml": 'title = "Own"\nabout = "Adds up"\n', "README.md": "# Own\n", "LICENSE": "MIT\n", "check.py": "", "agent.py": 'def own():\n  """Of Ada Lovelace."""\n', "notes.local.md": "mine"}.items(): w.put("home/kits/own/" + name, text)
   got = w.go("start(publish, 'own')")
   assert "`agent.py:2` holds `Ada Lovelace`" in str(w.asked) + got and not (theirs / "ada").exists(), (w.asked, got)
@@ -97,8 +96,7 @@ def gives(w):
 
 def slow(w):
   """Where git is slow a look still ends and says which kits it has not seen yet. The next one goes on from there, and asks for none again that did not change"""
-  installs(w)
-  kits, looks = w.folder / "home/kits", lambda most: w.do_look("", "store", "here", [most])[0]["got"]
+  kits, looks = installs(w).parent.parent, lambda most: w.do_look("", "store", "here", [most])[0]["got"]
   for n in range(9): shutil.copytree(kits / "hail", kits / f"hail{n}")
   w.put("bin/git", f"#!/bin/sh\necho >> {w.folder}/gits\nsleep .3\nexec {shutil.which('git')} \"$@\"\n")
   (w.folder / "bin/git").chmod(0o755)

@@ -109,22 +109,17 @@ function run([out, name]) {
 
 def clip(path, *board):
   """Put the image of the clipboard at this path, and give nothing, or else the words that the clipboard holds."""
-  held = clipped(path, *board)
-  if held is None: raise ValueError("the clipboard holds no image")
-  return held
-
-def clipped(path, *board):
   at = whole(path)
   os.makedirs(os.path.dirname(at), exist_ok=True)
   if sys.platform == "darwin":  # a copied file comes before its image, which is only an icon. Each start of osascript takes 0.1 to 0.6 s, so one asks for all
     kind, _, held = ran("osascript", "-l", "JavaScript", "-e", CLIP, at, *board).decode(errors="replace")[:-1].partition(" ")
-    if kind != "file" or not size(held): return held or None
-    if held != at: keep(os.path.basename(at), open(held, "rb").read())
-    return ""
-  take = lambda kind: ran("wl-paste", "-n", "-t", kind) or ran("xclip", "-selection", "clipboard", "-o", "-t", kind)
-  image = take("image/png")
-  if image: keep(os.path.basename(at), image)
-  return "" if image else take("text/plain").decode(errors="replace") or None
+    if (image := kind == "file" and size(held)) and held != at: keep(os.path.basename(at), open(held, "rb").read())
+  else:
+    take = lambda kind: ran("wl-paste", "-n", "-t", kind) or ran("xclip", "-selection", "clipboard", "-o", "-t", kind)
+    if image := take("image/png"): keep(os.path.basename(at), image)
+    else: held = take("text/plain").decode(errors="replace")
+  if not image and not held: raise ValueError("the clipboard holds no image")
+  return "" if image else held
 
 MAC = """ObjC.import('AppKit'); ObjC.import('AVFoundation'); ObjC.import('CoreMedia')
 function run([path, out, most, wide]) {
