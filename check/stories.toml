@@ -5495,6 +5495,21 @@ $ chmod +x ../u/bin/ssh; mkdir ../h2; cp ../h/furb.toml ../h2; export PATH="$P/.
 see only a person can say that
 see main@
 gone @owner: From an agent'''
+far-window = '''core window 9 | With furb --at he works in his window on a session of another machine, reads why when the link is lost, and goes on once it is back
+file ../u/bin/ssh #!/bin/sh\ncd "$(dirname "$0")"\nwhile test "$1" != --; do shift; done\ntest ! -e cut && test "$2" = box || { echo "ssh: connect to host $2: No route to host" >&2; exit 255; }\necho $$ >> links\nunset FURB_AT\nexport FURB_HOME="$(cd ../../h2 && pwd)"\nexec sh -c "$3"\n
+$ chmod +x ../u/bin/ssh; mkdir ../h2; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
+open
+send Hello
+see heard: Hello
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links)
+window 1
+see/9 No route to host
+send Again
+$ rm ../u/bin/cut
+window 1
+see/30 heard: Again
+see The session is here again
+holds test $(ls ../h2/sessions | wc -l) = 1 -a ! -e ../h/sessions'''
 names = '''core real 9 | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @
 say Hello
 see heard: Hello
