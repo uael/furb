@@ -19,17 +19,16 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `crates/furb-log/`, `crates/furb-machine/` | the log of an agent, and files and commands that outlive a kill | `src/lib.rs` | core |
 | `crates/furb-protocol/` | each line between the daemon and a face, with its right | `src/lib.rs` | core |
 | `crates/furb-daemon/`, `crates/furb/` | the sessions of a person on this machine, and the program `furb` | `src/lib.rs` | core |
-| `crates/furb-client/widgets/` | the views, in Python | `crates/furb-client/src/lib.rs` | client |
-| `crates/furb-client/src/`, `crates/furb-tui/` | what lays the views out, and the terminal that draws them | `src/lib.rs` | tui |
-| `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model | `providers/`, `starters/` and `import/` providers, `choose/` client, `store/` and `images/` apps, all else engine |
-| `clients/` | one file for each of Python, TypeScript and Rust, which a person copies beside his program | `docs/drive.md` | apps |
+| `crates/furb-client/`, `crates/furb-tui/` | the views in `widgets/`, in Python, what lays them out, and the terminal that draws them | `src/lib.rs` | client |
+| `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model | `choose/` client, `store/` and `images/` kits, all else engine |
+| `clients/` | one file for each of Python, TypeScript and Rust, which a person copies beside his program | `docs/drive.md` | kits |
 | `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` | dx, `check/engine.py` engine |
 | `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` | knowledge |
-| `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` | knowledge, `measure/` loop |
+| `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` | knowledge, `measure/` dx |
 
-A folder has one owner, with all in it, its `AGENTS.md` and its `window.py` too, unless the table names another one. Only what lies directly in the root, in `crates/` and in `kits/` goes by its name: `Cargo.*`, `.cargo/` and `rust-toolchain.toml` core, `.gitignore` dx, `kits/README.md` engine, `kits/PROVIDER.md` providers, all else knowledge.
+A folder has one owner, with all in it, its `AGENTS.md` and its `window.py` too, unless the table names another one. Only what lies directly in the root, in `crates/` and in `kits/` goes by its name: `Cargo.*`, `.cargo/` and `rust-toolchain.toml` core, `.gitignore` dx, `kits/README.md` and `kits/PROVIDER.md` engine, all else knowledge.
 
-A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories: such a kit belongs to `apps`, `kits` or `voice`. What comes next is for `product`, and how the work goes for `loop`.
+A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories: such a kit belongs to `kits`, unless the page of another owner names it. What comes next is for `knowledge`, and how the work goes for `dx`.
 
 ## Make a change
 
