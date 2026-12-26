@@ -6,7 +6,8 @@ CODE = "metadata:\n  furb: tone.py\n"
 FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to speak", "Speak low", CODE), ".agents/skills/tone/tone.py": "def low(text):\n  \"\"\"In small letters.\"\"\"\n  return text.lower()\n",
   "home/kits/far/skills/hail/SKILL.md": skill("hail", "How to greet", "Hail"),
   "home/.claude/skills/red/SKILL.md": skill("red", "About red", "Red is warm"), "home/.claude/skills/tone/SKILL.md": skill("tone", "Another", "Far away"),
-  "home/.claude/commands/ship.md": "Ship it well", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
+  "home/.claude/skills/red/SKILL.local.md": "Red is far from here",
+  "home/.claude/commands/ship.md": "Ship it well", "home/.claude/commands/ship.local.md": "Ship by sea", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
   "home/.claude/settings.json": '{"enabledPlugins": {"plug@shop": true, "off@shop": false}}', "home/.claude/plugins/installed_plugins.json": '{"plugins": {"plug@shop": [{"installPath": "home/plug"}]}}'}
 
 def lists(w):
@@ -72,6 +73,11 @@ def broken(w):
   got = w.go("await skill('torn')")
   assert "torn/SKILL.md, is broken: its head has no end" in got and "Text" in got, got
 
+def notes(w):
+  """What is true of one machine alone comes with the skill beside which it stands, and is no skill of its own"""
+  assert "Red is warm\n\nRed is far from here" in w.go("await skill('red')") and "Ship it well\n\nShip by sea" in w.go("await skill('ship')"), w.past()
+  assert "ship.local" not in w.past("first"), w.past("first")
+
 def finds(w):
   """Each word counts, the nearest one stands first, and none that fits is said"""
   got = w.go("print(await skills('red about speak'))")
@@ -86,6 +92,7 @@ def bound(w):
 
 prove("kits/skills", {
   finds: ("-fits[name]", "0"),
+  notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: ('if room > 0 else ""', ""),
   broken: ("bool(wrong)}\\n{text}", "0}\\n{text}"),
   lists: ("found.setdefault(", "found.__setitem__("),

@@ -39,6 +39,7 @@ def skills(cwd, kit):
   files += [(one + "/*/skills/*/SKILL.md", False, "") for one in (kit + "/..", os.environ["FURB_HOME"] + "/kits")] + [(folder + "/skills/*/SKILL.md", False, name + ":") for name, folder in plugins()]
   for pattern, foreign, prefix in files:
     for path in sorted(glob.glob(os.path.expanduser(pattern))):
+      if path.endswith(".local.md"): continue
       rows, text, wrong = head(path)
       name = rows["name"] if re.fullmatch(r"[\w:.-]+", rows.get("name", "")) else (os.path.basename(os.path.dirname(path)) if path.endswith("/SKILL.md") else os.path.basename(path)[:-3])
       about = rows.get("description") or text.strip().split("\n")[0][:200]
@@ -46,8 +47,8 @@ def skills(cwd, kit):
   return found
 
 def text(path):
-  """The text of a skill, the code that it brings, and what is wrong with it."""
+  """The text of a skill with what stands beside it for this machine alone, the code that it brings, and what is wrong with it."""
   rows, body, wrong = head(path)
   name = rows.get("code")
   code = load(os.path.join(os.path.dirname(path), name)) if name else ""
-  return body.strip(), code, wrong or (f"its code {name} is gone" if name and not code else "")
+  return (body.strip() + "\n\n" + load(path[:-3] + ".local.md")).strip(), code, wrong or (f"its code {name} is gone" if name and not code else "")
