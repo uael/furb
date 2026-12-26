@@ -277,11 +277,13 @@ def _(below, wide):
   over = 2 + max((len(clock(most[2])) for _, most, _ in those if most and most[2]), default=-2)  # when it opens again
   if wide - first - 8 - over < 5: over = 0
   line = wide - first - 8 - over
+  opens_ = lambda most: clock(most[2]) if most and most[2] and (over or most[1] > 0.8) else ""
   def left_(most, says):
     if not most: return says
-    _, share, until = most
-    return text(*(bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line) if line > 3 else []), right=[(f"  {clock(until)}" if until and (over or share > 0.8) else "", "faint"), (f"{min(share, 1):>6.0%}", "warn" if share > 0.8 else "dim")], cut=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if over else "used", "faint")), *[row(text(short(name, first), w=first + 2), left_(most, says)) for name, most, says in those], "")
+    share, hour = most[1], opens_(most)  # without room for both the hour stands in place of the bar
+    line_ = [*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line), (hour.rjust(over), "faint")] if over or not hour else [(hour.rjust(line), "faint")]
+    return text(*line_, right=(f"{min(share, 1):>6.0%}", "warn" if share > 0.8 else "dim"), cut=True)
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text(short(name, first), w=first + 2), left_(most, says)) for name, most, says in those], "")
 @draws("side")
 def _(below):
   """What stands at the right of a wide window: the list has the rows that the others leave."""
