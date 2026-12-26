@@ -5,7 +5,7 @@ python3 -B kits/providers/check.py home a="SCRIPT" b=    puts such accounts of t
 
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,
 so what has to have run before a cut stands above one more line and a pause: `text await bash("echo x >> ran")\\none = 1\\n | pause 1 | cut`. The steps of a reply stand between ` | `:
-  text CODE, thinks WORDS, words WORDS (beside a call), pause 2, told (how much is used), limit SECONDS [of that model alone], status 503 WORDS, refused, cut, torn, stray (a line that is no event)"""
+  text CODE, thinks WORDS, words WORDS (beside a call), pause 2, told (how much is used), limit SECONDS [of that model alone], status 503 WORDS (000: nobody answers), refused, cut, torn, stray (a line that is no event)"""
 import ast, base64, concurrent.futures, contextlib, fcntl, http.server, itertools, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse
 sys.dont_write_bytecode = True
 KIT = os.path.dirname(os.path.abspath(__file__))
@@ -116,7 +116,7 @@ class Service(http.server.BaseHTTPRequestHandler):
   def delta(self, delta, why=None): self.tell(model=self.body["model"], choices=[{"delta": delta, "finish_reason": why}])
   def call(self, piece): self.delta({"tool_calls": [{"index": 0, "id": "c1", "function": {"arguments": piece}}]})
   def limit(self, end, _): self.gives(429, {"error": {"type": "usage_limit_reached", "message": "The usage limit has been reached", "resets_at": end}})
-  def status(self, code, why): self.gives(code, {"error": {"message": why}})
+  def status(self, code, why): code and self.gives(code, {"error": {"message": why}})
   def begins(self, read, new):
     self.used = read, new
     self.send_response(200)
@@ -295,6 +295,11 @@ def cut(world):
   w = world(a='thinks x | cut\nstatus 503 overloaded\ntorn\ntext x = 1\\ny | cut')
   one = w.ask().done("cut", 30)
   holds(one.text == "x = 1\n" and len(w.asked()) == 4 and "No reply from a since" in one.waits, one.rows)
+  w = world(a="status 000 no network\n\nstatus 413 x")
+  one = w.ask().done()
+  holds("No network to" in one.waits, "nobody hears that the network is gone:", one.rows)
+  one.process.wait(20)
+  holds(not w.ask().done("too long").last("used")["was"], "a try that failed names another model")
 
 
 @play("quill", "codex", "desk")
@@ -785,6 +790,7 @@ FAULTS = [
   ("limit", "ask.py", "for place in reversed(self.places) if", "for place in self.places if"),
   ("full", "common.py", 'if mine: known["tried"] = time.time()', "pass"),
   ("cut", "ask.py", "if program.text or no.kind in FINAL:", "if no.kind in FINAL:"),
+  ("cut", "ask.py", 'no.kind == "no network"', "False"),
   ("disk", "common.py", "tidy(lambda: save(path, known) or held.clear())", "save(path, known)"),
   ("disk", "common.py", "      held.update(known)\n", ""),
   ("disk", "ask.py", "tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],"),

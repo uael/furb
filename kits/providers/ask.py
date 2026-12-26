@@ -201,7 +201,7 @@ class Try:
     who = known.get("who")
     keeps = self.maker.KEEPS
     return dict(used, kept=round(self.kept), lasts=round(self.read + keeps + (keeps - 50) * self.settings["keep"] - time.time()) if keeps else None, usd=usd, plan="key" not in self.account.given and (self.maker is not openai or self.way.service == "local") and not known.get("billed"),
-      by=self.account.name + (" (%s)" % who if who else ""), model=used.get("model") or self.name, was=was if was != used.get("model") else None, reads=used.get("reads") or one.get("reads"), limits=known.get("limits") or {})
+      by=self.account.name + (" (%s)" % who if who else ""), model=used.get("model") or self.name, was=was if used.get("model", was) != was else None, reads=used.get("reads") or one.get("reads"), limits=known.get("limits") or {})
 
 
 class Program:
@@ -418,7 +418,8 @@ def main():
     known = load(path)
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
-    wait("No reply from %s since %s: %s" % (way.account.name, CLOCK(since), str(no).rstrip(".")), until, lambda: time.time() >= until, down=round(since))
+    gone = "No network to " + way.service if no.kind == "no network" else "No reply from " + way.account.name
+    wait("%s since %s: %s" % (gone, CLOCK(since), str(no).rstrip(".")), until, lambda: time.time() >= until, down=round(since))
 
 
 def sweep():

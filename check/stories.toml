@@ -4478,6 +4478,13 @@ try home 'a=cut\nstatus 503 busy\ntext await bash("echo x >> ran")\\none = 1\\n 
 say Go
 see/30 whole again
 holds test "$(paste -sd , ran)" = x,y,z'''
+network = '''providers window 9 | While the network is gone he reads since when, and the work goes on alone once it is back
+try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\n'
+open
+send Go
+see/20 No network
+see asks again by itself
+see/30 and on it goes'''
 safety = '''providers real 9 | When a safety check refuses the same words again he is told so once, with a way on
 try home 'a=refused\ntext say("another way")\n'
 say Go
