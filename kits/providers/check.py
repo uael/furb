@@ -845,6 +845,7 @@ FAULTS = [
   ("together", "ask.py", "in (first, len(rows))", "== len(rows)"),
   ("together", "ask.py", "wrote and read and not made", "False"),
   ("keeps", "ask.py", 'if over.is_set() or load(agent).get("ask") != START: return', "pass"),
+  ("keeps", "ask.py", "    while True:  #", "    while time.time() < t.read + t.maker.KEEPS - 50:  #"),
   ("keeps", "ask.py", "left and left - 1", "left"),
   ("keeps", "ask.py", "t.kept = 0  #", "pass  #"),
   ("models", "ask.py", 'says("first") or', ""),
