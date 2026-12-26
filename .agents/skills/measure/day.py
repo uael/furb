@@ -56,7 +56,7 @@ def used(since, missing):
   return new, past, first, works, waits
 
 def sizes():
-  """The whole of what git holds: this repository, whose bounds see nothing beside it, and each kit in a repository of its own. Then the areas with less than 1 % of their room left, whose owner will wait for more."""
+  """The whole of what git holds: this repository, whose bounds see nothing beside it, and each kit in a repository of its own. Then each bound with less than 1 % of its room left, whose owner will wait for more."""
   import bounds
   made, near = {}, []
   for folder in [str(ROOT), *sorted(os.path.dirname(path) for path in glob.glob(HOME + "/kits/*/.git"))]:
@@ -65,7 +65,7 @@ def sizes():
     made["furb" if folder == str(ROOT) else os.path.basename(folder)] = sum(held["all, tokens"].values())
     if folder == str(ROOT):
       most = bounds.bounds(files)
-      near = [f"{key} ({left:,} left)" for area in bounds.AREAS for kind in ("tokens", "lines") if (key := f"{area}, {kind}") in most and (left := most[key] - sum(held[key].values())) < most[key] / 100]
+      near = [f"{key} ({left:,} left)" for key, top in most.items() if (left := top - sum(held[key].values())) < top / 100]
   return made, near
 
 def count(now):
@@ -84,13 +84,15 @@ def count(now):
 
 def worse(rows):
   """What to look at now, in words."""
-  *old, now = rows
-  old = [one for one in old if one["at"] <= now["at"] - DAY / 2]
-  room = [f"Hardly any room left, so main gives more before somebody waits for it: {', '.join(now['near'])}"] if now["near"] else []
-  if not old: return room
-  said = room + [f"{now[key]:,} {what}, and {old[-1][key]:,} on {old[-1]['hour']}" for key, what in SAYS.items() if key != "whole" and None not in (now[key], old[-1].get(key)) and now[key] > old[-1][key] * MOST]
-  if len(old) > 1 and now["whole"] > old[-1]["whole"] > old[-2]["whole"]: said.append(f"The whole grew two days in a row: {old[-2]['whole']:,}, {old[-1]['whole']:,}, {now['whole']:,} tokens")
-  return said + [f"not counted any more: {SAYS[key]}" for key in SAYS if now[key] is None and old[-1].get(key) is not None]
+  *rows, now = rows
+  told = [one.split(" (")[0] for row in rows[-1:] for one in row["near"]]
+  full = [one for one in now["near"] if one.split(" (")[0] not in told]
+  room = [f"Hardly any room left, so main gives more before somebody waits for it: {', '.join(full)}"] if full else []
+  before = lambda one: next((row for row in reversed(rows) if row["at"] <= one["at"] - DAY / 2), None)  # a count by hand is no day of its own
+  if not (last := before(now)): return room
+  said = room + [f"{now[key]:,} {what}, and {last[key]:,} on {last['hour']}" for key, what in SAYS.items() if key != "whole" and None not in (now[key], last.get(key)) and now[key] > last[key] * MOST]
+  if (first := before(last)) and now["whole"] > last["whole"] > first["whole"]: said.append(f"The whole grew two days in a row: {first['whole']:,}, {last['whole']:,}, {now['whole']:,} tokens")
+  return said + [f"not counted any more: {SAYS[key]}" for key in SAYS if now[key] is None and last.get(key) is not None]
 
 if __name__ == "__main__":
   path = pathlib.Path(PROJECT, "days.jsonl")
