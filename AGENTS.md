@@ -27,7 +27,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` | knowledge |
 | `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` | knowledge, `measure/` loop |
 
-A folder has one owner, with all in it, its `AGENTS.md` and its `window.py` too. Only what lies directly in the root, in `crates/` and in `kits/` goes by its name: `Cargo.*`, `.cargo/` and `rust-toolchain.toml` core, `.gitignore` dx, `kits/README.md` engine, `kits/PROVIDER.md` providers, all else knowledge.
+A folder has one owner, with all in it, its `AGENTS.md` and its `window.py` too, unless the table names another one. Only what lies directly in the root, in `crates/` and in `kits/` goes by its name: `Cargo.*`, `.cargo/` and `rust-toolchain.toml` core, `.gitignore` dx, `kits/README.md` engine, `kits/PROVIDER.md` providers, all else knowledge.
 
 A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories: such a kit belongs to `apps`, `kits` or `voice`. What comes next is for `product`, and how the work goes for `loop`.
 
