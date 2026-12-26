@@ -6,12 +6,15 @@ def is_his(one_): return not isinstance(one_, list) and one_.who == me.who and (
 def speaks(one_): return isinstance(one_, Said) and one_.writes
 def born(one_): return (one_[0] if isinstance(one_, list) else one_).row
 def says_it(one_): return isinstance(one_, Said) and one_.sort == "talk" and not is_his(one_)
+def is_new(one_): return one_.key != news.past if speaks(one_) else not isinstance(one_, Act) and born(one_) > place.seen and not is_his(one_)
+def first_new(rows): return next((n for n, one_ in enumerate(rows) if is_new(one_)), len(rows))
+new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands
 def unseen():
   """The rows of the page from the first one that came since he saw its end. What he wrote himself is not new, and what runs only once it speaks: the foot tells of it."""
   if not place.seen: return []
-  rows = page()
-  at = next((n for n, one_ in enumerate(rows) if (one_.key != news.past if speaks(one_) else not isinstance(one_, Act) and born(one_) > place.seen and not is_his(one_))), len(rows))
-  return rows[at:]
+  rows, last = settled()[0], last_rows()
+  if new_from.rows is not rows or new_from.by != (place.seen, news.past): new_from.rows, new_from.by, new_from.at = rows, (place.seen, news.past), first_new(rows)
+  return [*rows[new_from.at:], *last] if new_from.at < len(rows) else last[first_new(last):]
 def lacks():
   """Whether some that he has not seen stand before the rows that are here."""
   return bool(place.seen and view.talk.first > place.seen + 1 and not view.talk.whole and not hides())
@@ -74,7 +77,7 @@ def first_row(rows):
   if (those := unseen()) and news.start != key_of(those[0]):
     news.start = key_of(those[0])
     if (news.opens or not me.focused or place.key) and starts(those) not in (news.met, news.past): news.line = news.start
-  if news.first in map(key_of, rows): return news.first
+  if news.first and news.first in map(key_of, rows): return news.first
   if place.key or not those: return ""
   if news.opens: return "" if lacks() else news.start  # too much came to begin where it begins
   return next((key_of(one_) for one_ in those if says_it(one_) and one_.key != news.past and (speaks(one_) or me.laid.get(key_of(one_), 1 << 30) > me.room)), "")
