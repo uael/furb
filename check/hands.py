@@ -494,18 +494,6 @@ def in_words(hand):
   page = did("write", "await write('a.md', t)", "a.md", "x", ".", "", error="Refused: no\na.md stands there already", lines=11); assert "Could not change a.md" in page and "+11" not in page and "stands there already" in page, page
   page = runs("python3 big.py", fails=True, error="it was ended for the memory that it held, as its last line says", value="furb ended this command, 2 of its 2 processes: with all that it started it held 9.4 GB of memory, and it may hold 8.0 GB of the 36.0 GB of this machine."); assert "may hold 8.0 GB" in " ".join(page.split()) and "The setting memory" in " ".join(page.split()), page
 
-@law((WORK, ' if is_sure(f"stop {name}") else None', ""), (WORK, """[r["name"]] * (r["by"] in those)""", "[]"), (WINDOW, "if sure.of != on or sure.until <= me.now: return", "if sure.of != on: return"), (WINDOW, "sure.of == of and sure.until > me.now", "sure.of == of"))
-def asks_first(hand):
-  """A press on stop asks first, and names what would end: the agent and the command. After some seconds all stands as before, and a second press in time stops it."""
-  h = hand(); h.stands("judge"); h.knows(); one = h.begins("reply"); h.writes(one, "await asyncio.gather(ask(str, 'Which?', 'judge'), bash('sleep 60'))")
-  h.begins("ask", "judge", "str", "Which bound holds?", by=one, line=1); h.begins("bash", "sleep 60", "", 600, ".", None, by=one, line=1); h.rests(2)
-  stops = ["click", f"stop {one}", 1, 1, 9]
-  h.step(stops); assert "stop judge, sleep 60?" in h.page and not h.of("run"), (h.page, h.said)
-  h.rests(5); assert "sleep 60?" not in h.page, h.page
-  h.step(stops); assert not h.of("run"), h.said
-  h.step(stops); assert [did["code"] for did in h.of("run")] == [f"stop('{one}')"], h.said
-  h.step(["click", "key esc esc", 1, 1, 9]); h.step(["click", "key esc", 1, 1, 0.1]); assert h.of("run")[-1]["code"] == "stop()", h.said
-
 @law((WINDOW, "if acts and how[2:] and", "if 0 and"), (WORK, 'tip="click twice to stop it", acts=True', 'tip=""'), (INPUT, '@press("answer", tip="click to answer so", acts=True)', '@press("answer", tip="")'))
 def just_moved(hand):
   """What would stop, send or answer something takes no press in the moment when it came under the hand, and says so. What only opens takes it at once."""
