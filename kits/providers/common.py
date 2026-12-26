@@ -267,8 +267,11 @@ def keyed(given, page, key=""):
   return dict(given, key={"file": key})
 
 
-def by_page(page, port=0):
-  """The code that a page gives once a person allows it there, and the proof that it was asked here. It comes to a port of this machine, or he pastes the address of the page that found nobody."""
+def proved(proof): return base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
+
+
+def by_page(page, port=0, host="localhost"):
+  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. It comes to a port of this machine, or he pastes the address of the page that found nobody."""
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
 
   class Back(http.server.BaseHTTPRequestHandler):
@@ -280,11 +283,10 @@ def by_page(page, port=0):
       found.put(self.path)
   try: server = Door(("127.0.0.1", port), Back)
   except OSError: raise Fault("person", "another sign-in runs on port %d" % port)
-  back = "http://localhost:%d/auth/callback" % server.server_address[1]
-  challenge = base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()
+  back = "http://%s:%d/auth/callback" % (host, server.server_address[1])
   threading.Thread(target=server.serve_forever, daemon=True).start()
   threading.Thread(target=lambda: [found.put(line) for line in sys.stdin] + [found.put("")], daemon=True).start()
-  say(open=page(back, state, challenge), says="Allow furb on this page")
+  say(open=page(back, state, proved(proof)), says="Allow furb on this page")
   say(asks="When the browser stands on another machine: the address of the page that it cannot open")
   until = time.time() + 900
   while time.time() < until:
@@ -293,7 +295,7 @@ def by_page(page, port=0):
     if not said: raise Fault("person", "the sign-in was given up")
     words = dict(urllib.parse.parse_qsl(said.partition("?")[2]))
     if words.get("state", state) != state: continue
-    if "code" in words: return words["code"], proof, back
-    if "error" in words: raise Fault("person", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
+    if "code" in words: return words, proof, back
+    if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
     if said[0] != "/": say(asks="No code stands in that. A few digits from a mail belong into the page. Here goes the whole address of the page that the browser cannot open")
   raise Fault("person", "nobody signed in within 15 minutes")

@@ -26,7 +26,7 @@ PROSE = re.compile(r"([A-Z][\w']*,? [\w'`].*[.:!])\s*$|([A-Z][\w']*,? [\w'`].*?[
 CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
 
 
-MAKERS, BROUGHT = {"codex": chatgpt}, {}  # by the service: each maker but openai, and what furb tells of one that another kit brings
+MAKERS, BROUGHT = {"codex": chatgpt, "chatgpt": chatgpt}, {}  # by the service: each maker but openai, and what furb tells of one that another kit brings
 
 
 def brings(settings):
@@ -464,7 +464,7 @@ def models():
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
-  first = says("first") or next((name for name in able if named(name)[0] in ("codex", "local")), None)
+  first = says("first") or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local")), None)
   cheap = says("cheap", able) or first
   say(first=first, names={"cheap": cheap} if cheap else {}, models=told, accounts=sorted(rows, key=lambda row: services.index(row["of"])))
 

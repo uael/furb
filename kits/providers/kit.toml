@@ -13,7 +13,7 @@ about = "Who answers, in your order. /login writes it. With none, the sign-ins o
 
 [settings.accounts.fields]
 name = { type = "text", about = "What you call it" }
-of = { type = "text", about = "Its service, the first word of its models: codex, openrouter, local, one that another kit brings, or your own, such as desk for desk/qwen3" }
+of = { type = "text", about = "Its service, the first word of its models: codex, chatgpt, openrouter, local, one that another kit brings, or your own, such as desk for desk/qwen3" }
 token = { type = "secret", about = "Of a service that another kit brings: a token, as { file = \"~/a.token\" }, { env = \"NAME\" } or { keychain = \"service\" }" }
 folder = { type = "text", about = "The same: a folder where its program is signed in" }
 login = { type = "secret", about = "ChatGPT: the file of the sign-in" }

@@ -6,14 +6,14 @@ python3 -B kits/providers/check.py home a="SCRIPT" b=    puts such accounts of t
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,
 so what has to have run before a cut stands above one more line and a pause: `text await bash("echo x >> ran")\\none = 1\\n | pause 1 | cut`. The steps of a reply stand between ` | `:
   text CODE, thinks WORDS, words WORDS (beside a call), pause 2, told (how much is used), limit SECONDS [of that model alone], status 503 WORDS, refused, cut, torn, stray (a line that is no event)"""
-import ast, base64, concurrent.futures, contextlib, fcntl, http.server, itertools, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time
+import ast, base64, concurrent.futures, contextlib, fcntl, http.server, itertools, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse
 sys.dont_write_bytecode = True
 KIT = os.path.dirname(os.path.abspath(__file__))
 if __name__ == "__main__":  # a maker takes `steps` from here, also in a copy with no check/ beside it
   sys.path.insert(0, KIT + "/../../check")
   import door
   del sys.path[0]
-from common import Door, load, save
+from common import Door, load, proved, save
 
 
 def row(name, text):
@@ -90,17 +90,23 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.wfile.write(json.dumps(value).encode())
   def do_GET(self):
     if self.path[:6] == "/late/": time.sleep(1)
-    known = {"/v1/models": {"data": [{"id": "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]}, "/backend-api/wham/rate-limit-reset-credits": {"credits": []},
-      "/backend-api/codex/models": {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}}.get(self.path.partition("?")[0].replace("/late", ""))
+    plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
+    known = {"/v1/models": dict(plan, data=[{"id": "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan}.get(self.path.partition("?")[0].replace("/late", ""))
     if "wrong" in (self.headers["Authorization"] or ""): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
   def do_POST(self):
     self.body = self.rfile.read(int(self.headers["Content-Length"]))
-    if self.path not in ("/oauth/token", "/v1/chat/completions", "/backend-api/codex/responses"): return self.gives(404, None)
-    if self.path != "/oauth/token":
+    if self.path not in ("/oauth/token", "/api/accounts/oauth/token", "/v1/chat/completions", "/v1/responses", "/backend-api/codex/responses"): return self.gives(404, None)
+    if self.path[-6:] != "/token":
+      if self.path == "/v1/responses" and not self.headers["session_id"]: return self.gives(404, None)  # its cache needs it
       self.body, plays, who = json.loads(self.body), self.plays, self.headers["chatgpt-account-id"]
-      if who: self.__class__ = ChatGPT
+      if self.path[-10:] == "/responses": self.__class__ = ChatGPT
       return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], (self.body.get("input") or self.body["messages"]) + [self.body.get("tools")], self.body["model"])
+    if self.path != "/oauth/token":
+      asks = dict(urllib.parse.parse_qsl(self.body.decode()))
+      with open(self.plays + "/traded", "a") as file: file.write(json.dumps(asks) + "\n")
+      code, nonce = asks.get("code"), proved(asks.get("code_verifier", ""))
+      return self.gives(200, {"access_token": "a", "refresh_token": "r2", "expires_in": 3600, "scope": "openid" + " chatgpt.tokens.use.direct" * (code != "less"), "id_token": signs({"iss": "https://auth.openai.com", "aud": asks["client_id"], "nonce": "x" if code == "other" else nonce})})
     with open(self.plays + "/renewed", "a") as file: file.write("x")
     time.sleep(1)  # so that each other one comes meanwhile
     self.gives(200, {"access_token": token("a", time.time() + 9999), "refresh_token": "r2", "expires_in": 9999})
@@ -143,7 +149,10 @@ class ChatGPT(Service):
   def end(self, _): self.tell(type="response.completed", response={"usage": {"input_tokens": sum(self.used), "input_tokens_details": {"cached_tokens": self.used[0]}, "output_tokens": 9}})
 
 
-def token(who, ends): return "x.%s.x" % base64.urlsafe_b64encode(json.dumps({"exp": ends, "https://api.openai.com/auth": {"chatgpt_account_id": who}}).encode()).decode().rstrip("=")
+def signs(claims): return "x.%s.x" % base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
+
+
+def token(who, ends): return signs({"exp": ends, "https://api.openai.com/auth": {"chatgpt_account_id": who}})
 
 
 def service(plays):
@@ -152,7 +161,7 @@ def service(plays):
   return "http://127.0.0.1:%d" % server.server_address[1]
 
 
-SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "desk": ("desk/m", "desk/n")}  # by the service: a small model and another one
+SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "chatgpt": ("chatgpt/gpt-6-luna", "chatgpt/x"), "desk": ("desk/m", "desk/n")}  # by the service: a small model and another one
 MAKER = os.path.join(os.path.dirname(os.path.dirname(KIT)), "check", "maker")
 BROUGHT = {"quill": lambda plays: {"kit": "maker", "path": MAKER + "/quill.py", "models": ["quill*"], "settings": {"plays": plays}}}  # what furb tells of a maker that another kit brings
 
@@ -161,10 +170,10 @@ def home(plays, service, scripts, url=""):
   """The settings under which these accounts answer by their scripts."""
   accounts = []
   for name, script in scripts.items():
-    for file, text in ((name, script), (name + ".key", name), (name + ".json", json.dumps({"access": token(name, time.time() + 9999), "refresh": "r", "expires": (time.time() + 9999) * 1000, "account": name}))):
+    for file, text in ((name, script), (name + ".key", name), (name + ".json", json.dumps(dict({"access": name, "client": "oaiapp_" + name} if service == "chatgpt" else {"access": token(name, time.time() + 9999), "account": name}, refresh="r", expires=(time.time() + 9999) * 1000)))):
       with open(plays + "/" + file, "w") as out: out.write(text)
     key = {"file": plays + "/" + name + ".key"}
-    accounts.append(dict({"name": name, "of": service}, **{"token": key} if service in BROUGHT else {"login": {"file": plays + "/" + name + ".json"}} if service == "codex" else {"url": url + "/v1", "key": key}))
+    accounts.append(dict({"name": name, "of": service}, **{"token": key} if service in BROUGHT else {"login": {"file": plays + "/" + name + ".json"}} if service in ("codex", "chatgpt") else {"url": url + "/v1", "key": key}))
   return {"accounts": [one for one in accounts if one["name"] != "login"], "order": "list", "makers": [one(plays) for one in BROUGHT.values()]}
 
 
@@ -174,7 +183,7 @@ class World:
     self.at, self.kit, self.of, self.replies = tempfile.mkdtemp(prefix="fm"), kit, service_, []
     self.known = "%s/home/providers/accounts/%s_a.json" % (self.at, self.of)
     self.url = service(self.at) if service_ not in BROUGHT else ""
-    self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url)
+    self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, USER="ada")
     self.settings = dict(home(self.at, service_, scripts, self.url), fallback=[], keep=0, quiet=30, stall=600, ports=[])
     for one in self.settings["makers"]: one["path"] = os.path.join(folder or os.path.dirname(one["path"]), os.path.basename(one["path"]))
     self.history = [["@ada", "Go"], ["turn", "0"]]
@@ -456,7 +465,7 @@ def missed(world):
   lost("rest")
 
 
-@play("quill", "codex", "desk")
+@play("quill", "codex", "chatgpt", "desk")
 def cache(world):
   """Each reply reads all that stood before from the cache, with its thoughts and with an image."""
   w = world(a="\n".join("thinks one%d | thinks two%d | text x = \"é%d\"\\n" % (n, n, n) for n in range(6)))
@@ -727,6 +736,31 @@ def models(world):
   holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small or "desk/m"]["by"] == "b" and said["names"].get("cheap") == small, said)
 
 
+@play("chatgpt")
+def own_name(world):
+  """By the way for open tools he says yes first, furb is registered once under its own name, and one account answers him alone."""
+  w = world()
+  path = w.at + "/home/providers/keys/plan/chatgpt.json"
+  def enters(code, yes="yes", name="chatgpt"):
+    said = w.runs("login", "chatgpt", name, said="%s\nhttp://127.0.0.1:1/auth/callback?client_id=oaiapp_1&code=%s\n" % (yes, code))
+    for one in said: w.settings.update(one.get("set", {}))
+    return said[-1]["done"], dict(urllib.parse.parse_qsl("".join(one.get("open", "") for one in said).partition("?")[2]))
+  for why, *words in (("without your yes", "a", "no"), ("no leave", "less"), ("not for furb", "other")): holds(why in enters(*words)[0] and not load(path), "no word of", why)
+  (no, first), (none, again) = enters("a"), enters("a")
+  holds(not no and [first["client_id"], first["agent_name_hint"], first["redirect_uri"][:17]] == ["dynamic_agent_client", "furb", "http://127.0.0.1:"], no, first)
+  holds(not none and again["client_id"] == "oaiapp_1" and again["ext_agent_host_id"] == first["ext_agent_host_id"], "furb is registered twice:", none, again)
+  holds("one account" in enters("a", name="b")[0], "a second account is taken")
+  enters("other")
+  holds(enters("a")[1]["client_id"] == "dynamic_agent_client", "a registration that failed is asked for again")
+  save(path, dict(load(path), expires=1000))
+  w.puts("a")
+  w.goes_on(w.ask().done(), ["@bob", "On"])
+  with open(w.at + "/traded") as file: last = json.loads(file.read().splitlines()[-1])
+  holds([last["grant_type"], last["client_id"], last["resource"]] == ["refresh_token", "oaiapp_1", w.url + "/v1"], last)
+  w.ask().done("refused")
+  holds(len(w.asked()) == 1, "OpenAI is asked for another person")
+
+
 @play("desk")
 def login(world):
   """A key goes into a file of its own, and never into a line. One that is refused changes nothing."""
@@ -767,7 +801,7 @@ FAULTS = [
   ("stays", "ask.py", '"model": self.used.get("model"), **kept, "account": self.account.name', '"model": self.used.get("model"), "account": self.account.name, **kept'),
   ("keeps", "ask.py", "left and left - 1", "left - 1 if left else 0"),
   ("cache", "openai.py", "/chat/completions", "/completions"),
-  ("cache", "chatgpt.py", "/codex/responses", "/responses"),
+  ("cache", "chatgpt.py", 'API + "/codex"', "API"),
   ("cache", "ask.py", "t.thought.append(value)", "t.thought[:] = [value]"),
   ("newer", "ask.py", 'self.model = warm.get("model") if', "self.model = None if"),
   ("stays", "ask.py", "way.account.name != warm.get(way.model)", "False"),
@@ -817,6 +851,7 @@ FAULTS = [
   ("hours", "common.py", "limits and not self.free() and", "limits and"),
   ("hours", "common.py", "weekly = limits and", "weekly = not limits or"),
   ("renews", "chatgpt.py", "with locked(os.path.splitext(path)[0]):", "if True:"),
+  *[("own_name", "chatgpt.py", old, new) for old, new in (('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"), ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""), ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host"))],
   ("without", "openai.py", "return t.way.without.add(what)", "break"),
   ("without", "openai.py", "status == 404", "False"),
   ("at_once", "common.py", "fcntl.LOCK_EX | fcntl.LOCK_NB", "fcntl.LOCK_SH | fcntl.LOCK_NB")]

@@ -216,8 +216,8 @@ def login(name, account, settings):
   given, service = dict(account.given), account.of
   if service == "openrouter":
     page = lambda back, state, challenge: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": back, "code_challenge": challenge, "code_challenge_method": "S256", "key_label": "furb"})
-    code, proof, _ = by_page(page)
-    return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": code, "code_verifier": proof, "code_challenge_method": "S256"})["key"])
+    words, proof, _ = by_page(page)
+    return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": words["code"], "code_verifier": proof, "code_challenge_method": "S256"})["key"])
   if service in SERVICES or given.get("url"): return keyed(given, (SERVICES.get(service) or ["", "", ""])[2])
   one = provider(service)
   if not re.fullmatch(r"https://[^${}\s]+", one.get("api") or ""): raise Fault("person", "models.dev knows no address of %s. Any service that speaks as OpenAI does goes into kits.providers.accounts with its url" % service)

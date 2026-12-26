@@ -144,6 +144,9 @@ see/9 ada@example.com
 key esc
 send Go
 see/9 login'''
+open-tools = '''providers count 9 | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
+try own_name
+see exit 0'''
 machine = '''providers real 9 | With no account named the login of this machine answers, and the first screen says so
 try home login=
 say Go

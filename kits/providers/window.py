@@ -1,5 +1,5 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
-KNOWN = [["codex", "ChatGPT, by your subscription"], ["openrouter", "the models of all makers, by its page"]]
+KNOWN = [["codex", "ChatGPT, by your subscription"], ["chatgpt", "ChatGPT by its way for open tools. Shows no usage"], ["openrouter", "the models of all makers, by its page"]]
 WIDE = 24
 outside = lambda: {name: (title, kit) for name, title, kit in look("providers", "outside", every=60) or [] if kit.partition("/furb-")[2] not in me.kits}  # each program here that only a kit asks which he lacks
 services = lambda: KNOWN + [[name, f"{title} is on this machine, and the kit {kit} asks it"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in dict(KNOWN)]  # those that a kit brings, and his own
@@ -14,7 +14,7 @@ class Accounts(Sheet):
       made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == serves else ""))
       does, name = [("enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"]))], f"{a['of']} {a['name']}"
       back = f"back at {clock(a['until'])}" if a.get("until") else ""
-      if a.get("why") or not a["limits"]: made.append(item(name, (a.get("why") or "no limit is known", "warn" if a.get("why") else "faint"), (back, "bold"), does))
+      if a.get("why") or not a["limits"]: made.append(item(name, (a.get("why") or ("chatgpt.com/settings/usage tells its limits" if a["of"] == "chatgpt" else "no limit is known"), "warn" if a.get("why") else "faint"), (back, "bold"), does))
       for limit, share, until in a["limits"]:
         full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
         if limit == "free reset": made.append(item(f"{name} {limit}", [(f"{limit:<11}", ""), (f"until {clock(until)}", "good")], does=does)); continue
