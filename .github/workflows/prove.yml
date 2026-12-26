@@ -33,17 +33,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps: [{ uses: actions/checkout@v7 }, *uv, { run: uv run -q python check/year.py }]
-  plays-linux:  # all begin at once. The first gives furb to the others: from the cache while nothing changed of which it is built, else it builds
+  plays-linux:  # all begin at once. The first that comes gives furb to the others: from the cache while nothing changed of which it is built, else it builds
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions: { contents: write }  # each takes its next plays by a ref below refs/claims
-    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5, 6, 7, 8] } }
+    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4, 5] } }
     steps: &plays
       - uses: actions/checkout@v7
         with: { fetch-depth: 0 }  # a release says what changed since the one before
       - *uv
+      - id: first  # by a ref that one alone can make, since any of them can wait minutes for its machine. A pull request may make none
+        env: { CLAIMS: "${{ github.event_name != 'pull_request' && format('refs/claims/{0}-{1}-{2}/{3}-{4}', github.event_name, github.ref_name, runner.os, github.run_id, github.run_attempt) || '' }}" }
+        run: |
+          echo "CLAIMS=$CLAIMS" >> "$GITHUB_ENV"
+          if [ -z "$CLAIMS" ]; then [ ${{ matrix.share }} = 1 ] || echo "gives=no" >> "$GITHUB_OUTPUT"; exit; fi
+          mine=$(echo "$CLAIMS ${{ matrix.share }}" | git hash-object -w --stdin)
+          until held=$(git ls-remote origin "$CLAIMS-furb" | cut -f1) && [ -n "$held" ]; do git push -q origin "$mine:$CLAIMS-furb" || sleep 1; done
+          [ "$held" = "$mine" ] || echo "gives=no" >> "$GITHUB_OUTPUT"
       - id: has
-        if: matrix.share == 1
+        if: steps.first.outputs.gives != 'no'
         uses: actions/cache/restore@v6
         with: &furb
           path: |
@@ -51,10 +59,10 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/registry/index
             target/debug/furb
-          key: furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', '.github/workflows/prove.yml') }}
+          key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
       - &interpreter
         id: interpreter
-        if: matrix.share < 2 && steps.has.outputs.cache-hit != 'true'  # a job with no share counts as below 2
+        if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'  # a job with no such step builds too
         uses: actions/cache/restore@v6
         with: &out { path: out, key: "interpreter-${{ hashFiles('crates/furb-agent/interpreter/interpreter.lock') }}", enableCrossOsArchive: true }
       - if: steps.interpreter.outcome == 'success' && steps.interpreter.outputs.cache-hit != 'true' && runner.os == 'macOS'  # interpreter.lock names a compiler for it alone
@@ -83,25 +91,26 @@ jobs:
           key: prove-${{ runner.os }}-${{ github.job == 'crates' && 'crates' || runner.os == 'macOS' && 'mac' || 'linux' }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - if: steps.kept.outcome == 'success'  # a play costs less than it, and many play. The first start compiles the interpreter for all
         run: cargo build -p furb && uv run -q --with pyte python check/play.py work-day.thin
-        env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup", CLAIMS: "${{ github.event_name != 'pull_request' && format('refs/claims/{0}-{1}-{2}/{3}-{4}', github.event_name, github.ref_name, runner.os, github.run_id, github.run_attempt) || '' }}" }
+        env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup" }
       - &keeps
         if: always() && steps.kept.outcome == 'success' && steps.kept.outputs.cache-hit != 'true'  # before a play, so a red one compiles nothing again
         uses: actions/cache/save@v6
         with: *target
       - name: What each play took at the last three green runs, by which they are put in a row, goes to the others with furb
-        if: "!cancelled() && matrix.share == 1"  # also with no furb in it, or they would wait for ever
+        if: "!cancelled() && steps.first.outputs.gives != 'no'"  # also with no furb in it, or they would wait for ever
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           for id in $(gh run list -w prove -e push -s success -L 3 --json databaseId -q '.[].databaseId'); do gh run download $id -p "took-$RUNNER_OS-*" -D took/$id & done; wait
           jq -s '[.[] | to_entries[]] | group_by(.key) | map({key: .[0].key, value: (map(.value) | sort | .[length / 2 | floor])}) | from_entries' took/*/*/took.json > target/took.json || echo '{}' > target/took.json
           tar c -C ~ .cache/furb .cargo/registry/cache .cargo/registry/index -C "$PWD" target/took.json target/debug/furb | gzip -1 > "$RUNNER_TEMP/furb.tar.gz"
-      - if: "!cancelled() && matrix.share == 1"
+      - if: "!cancelled() && steps.first.outputs.gives != 'no'"
         uses: actions/upload-artifact@v7
-        with: { name: "furb-${{ runner.os }}", path: "${{ runner.temp }}/furb.tar.gz", compression-level: 0, retention-days: 3 }
+        with: { name: "furb-${{ runner.os }}", path: "${{ runner.temp }}/furb.tar.gz", compression-level: 0, retention-days: 3, overwrite: true }
       - if: steps.kept.outcome == 'success'
         uses: actions/cache/save@v6
         with: *furb
-      - if: matrix.share != 1
+      - &takes
+        if: steps.has.outcome != 'success'
         timeout-minutes: 20
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -111,7 +120,7 @@ jobs:
       - env: *played
         run: |
           [ -e interpreter ] || ln -s ~/.cache/furb/interpreter interpreter
-          [ ${{ matrix.share }} != 1 ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS/" | xargs git push -q origin --delete &  # those of the run before
+          [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs git push -q origin --delete &  # those of the run before
           uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }}
       - &shows
         if: failure() && hashFiles('target/wall.json') != ''
@@ -147,3 +156,31 @@ jobs:
           python3 -B check/door.py cargo test --workspace || red=1
           wait $year && exit ${red:-0}
       - *keeps
+  packs:  # furb as it is installed, by the first Mac that is free once Linux is green. release/ready.py takes it from the newest run that is green as a whole
+    needs: [text, year, plays-linux]
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - *uv
+      - id: parts
+        uses: actions/cache/restore@v6
+        with: &parts { path: parts, key: *built }
+      - if: steps.parts.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with: *out
+      - if: steps.parts.outputs.cache-hit != 'true'
+        run: mkdir -p ~/.cache/furb && cp -R out ~/.cache/furb/interpreter && python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
+      - if: steps.parts.outputs.cache-hit != 'true'  # before a play, so a red one builds nothing again
+        uses: actions/cache/save@v6
+        with: *parts
+      - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
+      - name: Its first plays hold, and who works in the last green one goes on in it
+        run: |
+          gh run download "$(gh run list -w prove -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
+          uv run -q --with pyte python -B release/ready.py --plays packed was
+      - uses: actions/upload-artifact@v7
+        with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }

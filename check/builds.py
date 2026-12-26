@@ -1,4 +1,4 @@
-"""builds.py: whether the Rust that is about to be committed compiles, as it would stand on main. Rust that does not stops all who work in this tree, and release/ready.py for everybody.
+"""builds.py: whether the Rust that is about to be committed compiles, as it would stand on main. Rust that does not stops all who work in this tree.
 
 It asks for this machine and for Linux, which on a Mac needs `rustup target add x86_64-unknown-linux-gnu` once and no compiler of C. Without that target GitHub alone says it.
 check/hooks/pre-commit asks it for each commit with Rust. It lays the index of that commit, and no open edit, into target/commit, where only what changed is compiled again.
