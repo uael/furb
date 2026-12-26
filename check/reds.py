@@ -64,9 +64,9 @@ def chances(most=12):
   runs = [run for run in pushes(["--status", "completed"], 2 * most) if run["conclusion"] in ("success", "failure")][:most]
   with concurrent.futures.ThreadPoolExecutor(4) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
   for run, log in zip(runs, logs):
-    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.{,160})", log): met.setdefault(name, []).append((system, run["headSha"][:9], why))
+    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.{,160})", log): met.setdefault(name, []).append((system, run["databaseId"], why))
   for name, those in sorted(met.items(), key=lambda one: -len(one[1])):
-    if those[1:]: told.setdefault(who.get(name, "dx"), []).append(f"{name} fell first {len(those)} times in {len(runs)} runs, on {' and '.join(sorted({one[0] for one in those}))}, last on {those[0][1]}: {those[0][2]}")
+    if those[1:]: told.setdefault(who.get(name, "dx"), []).append(f"{name} fell first {len(those)} times in {len(runs)} runs, on {' and '.join(sorted({one[0] for one in those}))}, last in run {those[0][1]}: {those[0][2]}")
   return told
 
 def main():

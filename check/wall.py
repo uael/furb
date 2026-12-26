@@ -151,7 +151,7 @@ def main():
   new = lambda one, got: got and got[0] != last.get(one.name, [""])[0]
   again, fell = [one for one in go if new(one, why.get(one.name))], [kit for kit in kits if any(new(*one) for one in its[kit])]
   first = [(one, why[one.name]) for one in again] + [pair for kit in fell for pair in its[kit] if new(*pair)]
-  print(f"{time.strftime('%H:%M')} Once more, with less beside them:", *(f"\n{'::warning::' * bool(part)}{one.name} was red: {got[0][:300]}" for one, got in first), flush=True)
+  print(f"{time.strftime('%H:%M')} Once more, with less beside them:", *(f"\n{'::warning::' * bool(part)}{one.name} was red: {got[0][:300]}" + f"\n::group::what stood there\n{got[1][-4000:]}\n::endgroup::" * bool(part) for one, got in first), flush=True)  # a play that is red by chance is repaired by its page alone
   with concurrent.futures.ProcessPoolExecutor(3) as pool:
     runs = [pool.submit(told, kit) for kit in fell]
     for one, got in zip(again, pool.map(judged, again, [kills] * len(again))): why[one.name] = got
