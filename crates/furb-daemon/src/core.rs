@@ -8,7 +8,7 @@ use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person,
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}};
 
-/// A session that hears nothing for so many seconds lets its Python go.
+/// A session that hears nothing for so many seconds lets its Python go, unless somebody looks at it.
 const STAYS: f64 = 10.0;
 /// After so many seconds what found no place in a log is tried again.
 const AGAIN: f64 = 15.0;
@@ -132,7 +132,8 @@ enum Phase {
   Away,
   /// A thread has it.
   Busy,
-  Ready { since: f64, body: Option<Box<Body>> },
+  /// It has nothing to do, and lets its Python go at this moment.
+  Ready { until: f64, body: Option<Box<Body>> },
   /// It could not go on, at this moment.
   Halted { why: String, at: f64 },
   /// The daemon ended several times in a row as it opened. So it opens again at this moment and not before, whatever comes for it, and all others go on.
@@ -326,8 +327,8 @@ impl Session {
     match &self.phase {
       Phase::Busy => None,
       Phase::Away => clock,
-      Phase::Ready { since, body } => {
-        let rests = since + if body.as_ref().is_some_and(|body| body.dear()) { 0.0 } else { STAYS };
+      Phase::Ready { until, body } => {
+        let rests = if body.as_ref().is_some_and(|body| body.dear()) { 0.0 } else { *until };
         Some(clock.map_or(rests, |clock| clock.min(rests)))
       }
       Phase::Halted { at, .. } => (!self.inbox.is_empty()).then_some(at + AGAIN),
@@ -788,7 +789,8 @@ impl Core {
       self.answers(&format!("{id} stop {name}"), &asked, Value::Null, "its session went back to before this question");
     }
     let Some(one) = self.sessions.get_mut(id) else { return };
-    let later = one.later.take();
+    let looks = one.faces.keys().filter_map(|face| self.faces.get(face)).any(|face| now < face.here + HERE);
+    let (later, until) = (one.later.take(), now + if looks { HERE } else { STAYS });
     one.plays = None;
     let heard: BTreeSet<String> = one.stand.words.iter().filter(|word| !stand.words.contains(word)).chain(stand.words.iter().filter(|word| !one.stand.words.contains(word))).map(|(from, _)| from.clone()).collect();
     one.stand = stand;
@@ -799,7 +801,7 @@ impl Core {
     one.calls.retain(|row, goes| one.stand.open.contains_key(row) && !(other && goes.vain()));
     one.phase = match &halted {
       Some(why) => Phase::Halted { why: why.clone(), at: now },
-      None => Phase::Ready { since: now, body },
+      None => Phase::Ready { until, body },
     };
     let (mut refused, newer) = (Vec::new(), mem::take(&mut one.inbox));
     for came in unheard {
@@ -856,7 +858,7 @@ impl Core {
       self.line(&whom, line, now);
     }
     self.leaves(id);
-    let ready: Vec<(f64, String)> = self.sessions.iter().filter_map(|(id, one)| if let Phase::Ready { since, .. } = one.phase { Some((since, id.clone())) } else { None }).collect();
+    let ready: Vec<(f64, String)> = self.sessions.iter().filter_map(|(id, one)| if let Phase::Ready { until, .. } = one.phase { Some((until, id.clone())) } else { None }).collect();
     if ready.len() > MOST && let Some((_, oldest)) = ready.into_iter().min_by(|one, other| one.0.total_cmp(&other.0)) {
       self.rests(&oldest);
     }
@@ -1439,8 +1441,17 @@ impl Core {
         self.acts.push(Act::End);
       }
       What::Here => {
-        if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face) {
+        if let Whom::Face(id) = whom && let Some(face) = self.faces.get_mut(id) {
           face.here = now;
+          // What he looks at is awake when his next word comes.
+          let looks: Vec<String> = self.sessions.iter().filter(|(_, one)| one.faces.contains_key(id) && !one.info.ended).map(|(id, _)| id.clone()).collect();
+          for id in looks {
+            match self.sessions.get_mut(&id).map(|one| &mut one.phase) {
+              Some(Phase::Ready { until, .. }) => *until = now + HERE,
+              Some(Phase::Away) => self.steps(&id, true),
+              _ => {}
+            }
+          }
         }
       }
       What::Back { row } => self.speaks(&own()?, whom, key, full, json!(["back", row]), false, false),

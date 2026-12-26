@@ -3560,6 +3560,14 @@ key enter
 holds test $(cat ../m/ask*.json | grep -oE 'image-[12][.]png|images/[0-9]+[.]png: [0-9x]*.n.image [0-9a-f]{64}' | sort -u | wc -l) -ge 2'''
 
 [never-lags]
+awake = '''core window 9 | While he looks at a session it stays awake, so the work on his next message begins at once, and one that nobody looks at goes to rest
+open
+send Hello
+see heard: Hello
+begin two
+in two: say Hello
+wait 20
+holds/2 l() { lsof -t ../h/sessions/$(sqlite3 ../h/index "select id from session where name = '$1'")/log; }; l main && ! l two'''
 key = '''client window 1 | A key shows in the next frame and each turn of the wheel counts, in a session of any length, a folder of 100,000 files and a draft of 5,000 words
 $ mkdir many && cd many && seq 1 20000 | xargs touch
 model say(chr(10).join(f"- row {n} of the talk" for n in range(4000)))
