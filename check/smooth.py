@@ -129,7 +129,7 @@ def judged(kit="", plays=((SHORT, False), (LONG, False), (SHORT, True))):
   return broken
 
 PLANTS = {  # each fault as the window.py of a kit
-  "cost": '@draws("top")\ndef slow(below):\n  sum(len(str(a)) for _ in range(40) for a in view.talk.log)\n  return below()\n',
+  "cost": '@draws("top")\ndef slow(below):\n  sum(len(str(a)) for _ in range(80) for a in view.talk.log)\n  return below()\n',
   "crowd": '@draws("top")\ndef slow(below):\n  for _ in range(60_000): running()\n  return below()\n',
   "menu": '@on("menu")\ndef slow(*_): sum(n * n for n in range(1_000_000))\n',
   "even": 'count = [0]\n@on("wheel")\ndef turns(*_): count[0] += 1\n@draws("foot")\ndef uneven(below): return column(below(), text("one row more")) if count[0] // 3 % 2 else below()\n',
