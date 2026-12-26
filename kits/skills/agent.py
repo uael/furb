@@ -43,7 +43,7 @@ async def skill(name: "skill", on=True):
 
 async def _on_again():
   room, on_ = 75000, {}  # letters, some 30,000 tokens
-  for name, text in sorted([(name, await skill(name)) for name in me.skills], key=lambda one: len(one[1])):
+  for name, text in sorted([(name, await skill(name)) for name in [*me.skills]], key=lambda one: len(one[1])):
     room -= len(text)
     on_[name] = text if room > 0 else f"{await skill(name, False)}, since those that were on had over 30,000 tokens. skill({name!r}) reads it again"
   return on_

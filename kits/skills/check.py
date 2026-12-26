@@ -51,6 +51,11 @@ def heavy(w):
   past = w.past("first")
   assert w.heap.furb.me.skills == ["two", "three"] and "one is off, since" in past and "two two" in past and "one one" not in past, w.heap.furb.me.skills
 
+def beside(w):
+  """One that is turned on while a start brings those that are on is not brought twice"""
+  for name in "red", "ship": w.go(f"_ = await skill('{name}')")
+  assert "brought 2" in w.go("print('brought', len((await asyncio.gather(kits['skills']['_on_again'](), skill('hail')))[0]))"), w.past()
+
 def says(w):
   """One that a person names stands there before the model is asked, and the words of an agent turn none on"""
   w.say("Take $red for it", "judge")
@@ -102,4 +107,5 @@ prove("kits/skills", {
   says: [('running[own := f"first skills{next(_count)}"] =', "_, own ="), ('who[0] != "@" or not named', "not named")],
   both: ('f"first skills{next(_count)}"', '"first skills"'),
   heavy: ("if room > 0 else f", "if 1 else f"),
+  beside: ("in [*me.skills]]", "in me.skills]"),
 }, files=FILES)
