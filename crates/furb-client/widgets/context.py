@@ -176,7 +176,7 @@ def panel(wide):
     rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[text((tailed(p.title, wide - 10) if "/" in p.title else p.first if p.kind == "Results" and p.first else p.title, "bold" if p.at == v.part else ""), lead="  ", right=(size(max(1, p.tokens)), "" if p.at == v.part else "dim"), cut=True, fill="mark" if p.at == v.part else "", on=f"reading {p.at}") for p in largest], ""]
   if cuts_:
     first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the one that is open is always among them
-    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}" if not n else f"{clock(cuts_[n - 1][1])} to {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "" if row_ == past_ else "faint") if (n_ := sum(one_["size"] for one_ in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
+    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "" if row_ == past_ else "faint") if (n_ := sum(one_["size"] for one_ in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.by == name else "dim", f"by {name}")
   rows += [text(way("Kind"), *[way("Cache")] * (not past_)), ""]
   if past_ or reads.by == "Kind":
@@ -188,7 +188,7 @@ def panel(wide):
   else:
     paid = [text(kind, lead=icon("swatch", CACHE[kind][0]), right=[(size(n), "dim"), (f"{n / (used or 1):>7.1%}", "faint")], cut=True, on=f"paid {kind}") for kind, n in paid_by().items() if n >= 1]
     if lasts := 0 if fresh_cut() else s.get("lasts", 0):
-      paid.append(text((f"The cache holds until {clock(lasts)}" if lasts > me.now else f"The cache ended at {clock(lasts)}", "dim"), cut=True))
+      paid.append(text((f"The cache ends at {clock(lasts)}" if lasts > me.now else f"The cache ended at {clock(lasts)}", "dim"), cut=True))
       if lasts > me.now: again(lasts - me.now)
     rows += paid + [""] * (2 + len(all_) + bool(whole_) - len(paid))  # the switch stays under the pointer
   return [*rows, ""]

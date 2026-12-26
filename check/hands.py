@@ -1059,7 +1059,7 @@ def earlier_ones(hand):
   h.key("left"); h.rests(); assert "Paint it green" in h.page and "Paint it blue" not in h.page and "as it stood until" in h.page, h.page
   h.key("right", "right"); h.rests(); assert "Repair the total" in h.page and "Paint it" not in h.page, h.page
   h.step(["click", "past 5", 1, 1]); h.rests(); h.step(["click", "past 5", 1, 1]); h.rests(); assert "Repair the total" in h.page and "Paint it" not in h.page, h.page
-  h.press("Cache"); assert all(re.search(said, h.page) for said in ("From the cache *20k", "Added to it *6k", "Not cached *4k", "The cache holds until")), h.page
+  h.press("Cache"); assert all(re.search(said, h.page) for said in ("From the cache *20k", "Added to it *6k", "Not cached *4k", "The cache ends at")), h.page
   h.rests(700); assert "The cache ended at" in h.page, h.page
 
 @law((CONTEXT, 's.get("read"), cut_.row if cut_ else 0\n', 's.get("read")\n'))
