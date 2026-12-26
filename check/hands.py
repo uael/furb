@@ -87,6 +87,15 @@ class Hand:
     return those[n]
   def press(self, said, n=0): self.step(["click", self.finds(said, n), 1, 1])
   def rests(self, far=1.0): self.step(far=far / 2); self.step(far=far / 2)
+  def lies(self, turns=1):
+    """The painter says how tall each part of the talk is, where each text has a row of its own: the rows that he then sees."""
+    rows = lambda node: "\n".join("".join(one[0] for one in row) for row in drawn(node)).split("\n")
+    for _ in range(turns):
+      _, o, made = talk = nodes(self.tree, "f")[0]; at = [key for key, _ in made].index(o["first"]) if o["first"] else 0
+      below = max(0, len(rows(["f", o, made[at:]])) - 34) if o["first"] else o["skip"]
+      self.laid = {key: len(rows(node)) for key, node in [*made, *o["far"], *((one[1]["named"], one) for one in nodes(talk, "c") if "named" in one[1])]}
+      self.step(["laid", [*self.laid.items()], below, [0], 0, 34], far=1)
+    return rows(talk)[:-below or None][-34:]
   @property
   def page(self):
     """The page as text, with nothing laid out: no row wraps here, so a law on a height asks h.own["tall"](node, columns). What no act of his brought is drawn five times a second at most, as a rest of the pointer or what another session does: h.rests() stands before it."""
@@ -656,7 +665,7 @@ def both_drafts(hand):
 def silent(hand):
   """A row below what he reads goes, and the painter says nothing, since all that he sees stands as it did: the next frame and his wheel go on from there."""
   for turns in (False, True):
-    h = hand(); feed = lambda node: node if node[:1] == ["f"] else next((got for one in node if isinstance(one, list) and (got := feed(one))), None)
+    h = hand(); feed = lambda node: nodes(node, "f")[0]
     h.sends("Go"); h.says("Go", who="@ada"); one = h.begins("reply"); h.writes(one, "say(" + repr("\n".join(f"- row {n} of it" for n in range(90))) + ")"); h.rests()
     first = feed(h.tree)[1]["first"]; assert first, h.page[-900:]
     for _ in range(2): h.step(["laid", [[first, 92], [one, 2]], 60, [0], 0, 34], far=1)
@@ -668,23 +677,28 @@ def silent(hand):
 @law((PARTS, "if news.opens and reaches(", "if 0 and reaches("), (NEWS, 'return "" if lacks() else news.start', "return news.start"), (NEWS, "if way_ and lacks() and me.linked:", "if 0:"), (PARTS, "[*unknown_, *(", "[*unknown_[:9], *("), (NEWS, "else high_ - 1)", "else high_)"), (NEWS, "'over ' * (sure_ and", "'over ' * (0 and"))
 def opens_at_new(hand):
   """A session in which hundreds of rows came opens where that begins which he has not seen, and says how much of it is below him, less as he reads. Where it is more than a window holds it opens at the end and says that too, and one press leads there."""
-  h = hand(); own = h.own
-  def feed(node): return node if node[:1] == ["f"] else next((got for one in node if isinstance(one, list) and (got := feed(one))), None)
-  def lies(many=20):
-    for _ in range(many):  # what the painter says of a page whose rows are two lines each
-      _, o, rows = feed(h.tree)[:3]; keys = [key for key, _ in rows]
-      h.step(["laid", [[key, 2] for key, _ in [*rows, *o.get("far", [])]], max(0, 2 * (len(keys) - keys.index(o["first"])) - 34) if o.get("first") else o.get("skip", 0) if isinstance(o.get("skip", 0), int) else 0, [0], 0, 34], far=1)
+  h = hand(); own = h.own; first_ = lambda: nodes(h.tree, "f")[0][1]["first"]
   def comes(name, n):
     h.stands(name, by="main"); h.knows(); said = lambda word: h.makes("call", name, name="say#", kind="say", by="", line=None, words=["", "", word])
     seen = said("Old"); [said(f"Word {k}") for k in range(n)]
     h.notes[f"window.{name}"] = {"place": {"seen": seen}}; h.step(["told", {"notes": h.notes}]); own["goes_to"](name); h.rests(); return str(seen + 1)
   more = lambda: int((re.search(r"(\d+) more lines", h.page) or "00")[1])
-  first = comes("kid", 900); assert feed(h.tree)[1]["first"] == first, h.page[:900]
-  lies(); assert more() == 883, h.page[-900:]
-  h.key("pagedown"); lies(1); assert 870 < more() < 880, h.page[-900:]
-  own["lets"].most = 300; first = comes("far", 900); assert not feed(h.tree)[1]["first"], h.page[:900]
-  lies(); assert re.search(r"↑ over \d{3} new lines", h.page), h.page[-900:]
-  h.press("new lines"); h.rests(); assert feed(h.tree)[1]["first"] == first, h.page[:900]
+  first = comes("kid", 900); assert first_() == first, h.page[:900]
+  h.lies(20); assert more() == 884, h.page[-900:]
+  h.key("pagedown"); h.lies(); assert 870 < more() < 880, h.page[-900:]
+  own["lets"].most = 300; first = comes("far", 900); assert not first_(), h.page[:900]
+  h.lies(20); assert re.search(r"↑ over \d{3} new lines", h.page), h.page[-900:]
+  h.press("new lines"); h.rests(); assert first_() == first, h.page[:900]
+
+@law((PARTS, "(least > high or most + tall < low)", "0"), (PARTS, "if sight.parts.get(key_) != part_: me", "if 0: me"), (PARTS, "(skip - me.height, skip + 2 * me.height)", "(skip + 9, skip + 9)"), (PARTS, "one_ if tall and tall <= 3 * me.height else afar(one_,", "one_ if (tall or 0) <= 3 * me.height else afar(one_,"))
+def near_alone(hand):
+  """A page holds of a message of 1,200 rows those near the screen alone, and each that he sees: at its beginning, its end, on the way up, and once a part far away changed."""
+  h = hand(); many = lambda n, said="": "".join(f"- row {k}{said}\n" for k in range(n))
+  def sees(row="", turns=1): seen = h.lies(turns); assert row in "\n".join(seen) and all(any(seen[n:n + 4]) for n in range(31)) and len(json.dumps(nodes(h.tree, "f"))) < 50_000, seen
+  h.sends("Go"); h.says(f"{many(900)}<details open><summary>A fold</summary>\n\n{many(99, ' inside')}</details>\n{many(200, ' behind')}"); h.rests(); sees("row 9")
+  h.key("end"); sees("row 199 behind", 4); high = h.laid[(one := str(h.row))]
+  h.own["folds"].update({"part 1 A fold": False}); h.rests(); sees("row 199 behind", 2); assert h.laid[one] == high - 99, h.laid[one]
+  for _ in range(14): h.key("pageup"); sees()
 
 @law((PARTS, "leaves(t.id)", "0"), (PARTS, "[:-200]: del", "[:0]: del"), (WINDOW, "if len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []", "return []"), (WINDOW, "self.here.difference_update(a.rows)", "None"), (WINDOW, 'case "rows" if x["in"] not in left', 'case "rows"'), (WINDOW, "size > most and", "0 and"), (WINDOW, "if len(a.acts) > most // 4 and not rests(a)]", "if 0]"))
 def lets(hand):

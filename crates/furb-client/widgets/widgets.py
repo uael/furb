@@ -126,7 +126,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0)  # the last row that he sees and how many of its own are below, or no key at the end, and the row up to which he saw all
-sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0)  # hold: the row that he pressed
+sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0, parts={})  # hold: the row that he pressed
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
   if did: return did
@@ -151,6 +151,26 @@ def drawn_row(one):
   if me.due is None: sight.drawn[key_] = (me.seq, me.width, me.height), node
   me.due = min((t for t in (due, me.due) if t), default=None)
   return node
+
+def afar(node, name, low, high, parts):
+  """A tall widget with what stands far from the screen as so many empty rows, since each key writes and lays out all that a page holds.
+
+  low and high: between which of its rows, counted from its end, all has to stand as it is. A height counts for the very part that was laid out, and one that is not known makes no other part look further away. What has none yet is named in all its levels, so one page learns them all."""
+  kind, how, *inside = node
+  if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
+  if kind != "c": return node
+  those, made, least, most = inside[0], [], 0, 0
+  many = 64 if len(those) > 64 else 1  # counted from its beginning, so what is written behind it leaves the parts before as they are
+  for n in reversed(range(0, len(those), many)):
+    part_, key_ = those[n:n + many], f"{name} {n}"
+    if sight.parts.get(key_) != part_: me.laid.pop(key_, None)
+    parts[key_], tall = part_, me.laid.get(key_)
+    if tall and (least > high or most + tall < low): made.append(text("\n" * (tall - 1)))
+    else:
+      one_ = part_[0] if many == 1 else column(*part_)
+      made.append(column(one_ if tall and tall <= 3 * me.height else afar(one_, key_, low - most, high - least, parts), named=key_))
+    least, most = least + (tall or 0), most + (1 << 60 if tall is None else tall)
+  return [kind, how, made[::-1]]
 
 @draws("room")
 def room(below):
@@ -182,13 +202,20 @@ def room(below):
   sight.last, sight.ends, sight.keys = keys[at], at == len(rows) - 1, keys
   tall = [*map(me.laid.get, keys, itertools.repeat(4))]
   below_, all_ = sum(tall[at + 1:]) + skip, sum(tall)
-  made, left = [], me.height * 3 // 2 + skip
+  made, left, parts = [], me.height * 3 // 2 + skip, {}
+  low, high = (-1 << 60, 1 << 60) if first or sight.seek or sight.to or sight.hold else (skip - me.height, skip + 2 * me.height)  # what he goes to, seeks or opens can stand anywhere
   unknown_ = [n for n in range(min(at + 1, keys.index(news.start) if news.start in keys else at + 1), len(rows)) if keys[n] not in me.laid]
   far = [[keys[n], with_line(keys[n], drawn_row(rows[n]) or "")] for n in [*unknown_, *(n for n in range(at + 1, len(rows)) if keys[n] in me.laid and isinstance(rows[n], Act))][:120]]  # how much stands below, and above it of what is new
   if unknown_[120:]: again(0.05)
   while at >= 0 and left > 0:
-    if node := drawn_row(rows[at]): made.append([keys[at], with_line(keys[at], lit_row(keys[at], node))]); left -= me.laid.get(keys[at], 1)
+    if node := drawn_row(rows[at]):
+      node, tall_ = lit_row(keys[at], node), me.laid.get(keys[at])
+      if not tall_ or tall_ > 3 * me.height: node = afar(node, f"part {keys[at]}", low, high, parts)
+      made.append([keys[at], with_line(keys[at], node)])
+      left, low, high = left - (tall_ or 1), low - (1 << 60 if tall_ is None else tall_), high - (tall_ or 0)
     at -= 1
+  for key_ in sight.parts.keys() - parts.keys(): me.laid.pop(key_, None)
+  sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); made.append(["older", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
   return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, far=far, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
