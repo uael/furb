@@ -46,7 +46,7 @@ def main():
   words = sys.argv[1:]
   those = [one for one in asked({"do": "sessions", "folder": None, "ended": True})[0] if not words or any(word in one["name"] for word in words)]
   those = sorted(those, key=lambda one: -one["last"])[:MANY]
-  pages = asked(*({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS} for one in those)) if those else []
+  pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS})[0] for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
   if not pages: nothing("none is there")
   seen = {name: lives(max(pages, key=lambda page: len(page["rows"])), change) for name, change in PLANTS.items()}
   if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
