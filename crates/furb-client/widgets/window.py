@@ -15,7 +15,7 @@ import ast, base64, bisect, collections, difflib, functools, inspect, itertools,
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, rests="", rests_at=(0, 0), rows=[0], skip=0, hits=0, laid={}, theme=None,
-  status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", own="", waits=None, off={}, bare=0.0)
+  status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0)
 out, made, doors, notices = [], [], {}, []
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
 
@@ -1149,6 +1149,7 @@ def given(do_, every=10, **words_):
   had["used"] = me.now
   def takes(got, why):
     known = why == had["why"]
+    if "came" not in had: me.near = me.now  # what was never known shows at once
     had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"])
     me.seq += 1
     if do_ == "look" and not known and why: notice(f"{', '.join(sorted({one_['of'] for one_ in seen.values() if one_['of'] and one_['why'] == why}))} cannot look: {why}", "bad", 20, f"look {why}")  # once for each cause, whoever meets it
@@ -1365,7 +1366,7 @@ def lists(those):
   me.seq += 1
 def links():
   """The link stands, for the first time or again: follow each session after the last row that is here, and say again what has no answer."""
-  if view.id and me.why and me.now - me.since >= 1: notice(f"The session is here again after {seconds(me.now - me.since)}. What had stopped it: {me.why}", "dim", 20)
+  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is here again after {seconds(me.now - me.since)}. What had stopped it: {me.why}", "dim", 20)
   me.linked, me.why = True, ""
   for s in [*sent.values()]:
     if s.line["do"] not in ("open", "sessions"): do("send", s.line)
@@ -1393,17 +1394,19 @@ def receive(kind, *x):
   """An event of the terminal or of the link."""
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "focused", "size", "rest"): me.near = me.now
-  if me.acting: me.focused, notices[:] = True, [n for n in notices if n[1] != "bad"]  # his next act ends it
+  if me.acting: me.focused, me.marks, me.held, notices[:] = True, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
-      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", began=me.now, since=me.now, waits=about.get("waits"))
+      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", began=me.now, since=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
       sent.update({line["key"]: types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=None, acted=True) for line in me.waits or ()})
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why
     case ["told", said]: me.heard = me.now; me.seq += "grows" not in said; guarded("furb", "a line of the session", hears, said)
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
-    case ["laid", those, skip, rows, hits, *room]: me.laid.update(those); me.skip, me.rows, me.hits, me.room = skip, rows, hits, *(room or [me.height - 6])
+    case ["laid", those, skip, rows, hits, *room]:
+      if not me.laid: me.near = me.now  # what is measured first moves the bar, so it shows at once
+      me.laid.update(those); me.skip, me.rows, me.hits, me.room = skip, rows, hits, *(room or [me.height - 6])
     case ["paper", color]: me.paper = color
     case ["focused", value]: me.focused = bool(value)
     case ["note", said]: notice(said, "bad", 30)
@@ -1424,9 +1427,13 @@ def receive(kind, *x):
   if kind != "told": emit(kind, *x)
   me.acting = False
 
+def not_yet():
+  """Whether the first page waits for the session that he named, 0.6 s at most. The terminal keeps what stood there until then, so a window that begins anew shows no page that is not his."""
+  return not me.began or me.now < me.held and not me.drawn and not (view.talk.come and view.talk.state)
 def draw():
   """The page as a tree, or None when nothing changed that must show now: what others write shows five times a second."""
   waits()
+  if not_yet(): return again(me.held - me.now)
   if me.near != me.now and me.now < me.drawn + 0.2 and not me.dirty: me.due = min(me.due or 1e300, me.drawn + 0.2); return None
   notices[:] = [n for n in notices if n[2] > me.now]
   if me.bare > me.now: again(me.bare - me.now)

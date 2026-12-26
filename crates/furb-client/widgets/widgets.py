@@ -47,7 +47,7 @@ def _(end): folded.symmetric_difference_update({float(end)})
 def halts():
   """Why nothing goes on here until he acts: the daemon refuses his home, or this session does not open. It stands whole, since its last words say what he can do."""
   s = view.talk.state
-  return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 1)
+  return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
 def screen(below):
   """The page. What stands over the input are the views that stand by the facts, such as the card of a question. What is lifted lies over the rows before it, so nothing moves when it comes or goes."""
@@ -96,6 +96,10 @@ def welcome(below):
   answers_ = (f"{name} is not ready. {one_['why']}", "bad", "view model") if one_.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text("What shall we do", *[" in ", (at.rpartition("/")[2] or "/", "bold", "folder")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
+def is_gone():
+  """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, and nothing blinks for that."""
+  if me.linked or not view.talk.come or me.now - me.since >= 2: return not me.linked
+  return again(2 + me.since - me.now)
 @draws("top")
 def top(below):
   """Where he is, what is wrong with the way there, who works beside it and how full the past is."""
@@ -103,7 +107,7 @@ def top(below):
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # the only session of a folder needs no name
   why = [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else []
-  if not me.linked or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
+  if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   if not breadth() and (not why or me.width >= 80):  # with no side beside the talk
     others_ = [s for s, _ in near() if s["id"] != view.id]
     beside_ = [(*one_[:2], "view sessions") for one_ in counted([s for s, _ in near()])]  # with the one in view, as each other count of them
@@ -121,6 +125,7 @@ press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capita
 @draws("status")
 def status(below):
   """What the tab of the terminal says, and behind that, when he looks elsewhere, for what it calls him and with which words."""
+  takes_newer()
   if those := questions(): return ["asks", (said := short(unmarked(those[0].text), 80)), those[0].key, f"furb asks: {said}"]
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
 

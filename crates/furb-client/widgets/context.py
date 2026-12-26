@@ -207,7 +207,7 @@ def costs(wide):
 def _(below, wide, whole=False):
   """The context at the side: its share, its bar and what it cost on the last three rows, and above them what fills it while it is open. whole: also while it is folded."""
   (_, all_), open_ = filling(), reads.open or whole
-  used, whole_ = sum(all_.values()), most_()
+  used, whole_ = sum(all_.values()) or view.talk.state.get("used", 0) * (not known.parts), most_()
   mine = paid_by() if open_ and reads.by == "Cache" and not fresh_cut() and not past_of() else all_
   counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")] if not open_ or not whole_ else []
   return column(*(panel(wide) if open_ else []), text(("Context", "bold"), icon(" open" if open_ else " folded"), right=[*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], cut=True, on="context"),

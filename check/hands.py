@@ -38,7 +38,7 @@ def nodes(node, of="t"):
 
 class Hand:
   """A window on one session, `main`, whose clock moves with each step. It is its daemon too, which keeps rows, notes and questions, and answers each line at once, or not while `deaf`."""
-  deaf = False
+  deaf, first = False, None  # first: the first page that it drew
   def __init__(self, change=(), kits=(), notes=None, waits=(), wide=120, high=40, opens={}, **stands):
     self.change, self.now, self.n, self.row, self.tree, self.said, self.did, self.faults = change, 1.8e9, 0, 0, None, [], [], []
     self.notes, self.rows, self.sessions, self.gives, self.settings = {} if notes is None else notes, {}, {}, {}, []
@@ -70,6 +70,7 @@ class Hand:
       self.now, self.n = self.now + far, self.n + 1
       made = json.loads(self.kernel.step(json.dumps([self.now, self.n, events])))
       self.tree = made["page"] or self.tree
+      self.first = self.first or made["page"]
       self.faults += [said for said, *_ in self.furb.notices if " failed: " in said and said not in self.faults]
       assert not self.faults, self.faults
       events, far = [["told", one] for kind, one, more in made["calls"] for one in (self.hears(one) if kind == "send" and not self.deaf else self.did.append([kind, one, more]) or ())], 0.01
@@ -149,13 +150,13 @@ class Hand:
     """What the daemon answers to a line of the window."""
     do, key, name = line["do"], line["key"], line.get("in") or "main"
     given = lambda value: [{"given": {"key": key, "value": value}}]
-    if do in ("say", "answer", "run", "ask", "set", "back", "begin", "end", "remove", "name"): self.said.append({k: v for k, v in line.items() if k != "key"})
+    if do in ("say", "answer", "run", "ask", "set", "back", "begin", "end", "remove", "name", "restart"): self.said.append({k: v for k, v in line.items() if k != "key"})
     match do:
       case "sessions": return given([self.brief(one) for one in self.sessions])
       case "open":
         rows = [row for row in self.rows.get(name, []) if row["row"] > (line["after"] or 0)]
         few = rows if line["after"] else rows[-line["most"]:]
-        return [{"rows": {"in": name, "rows": few, "first": len(few) == len(rows)}}, {"state": self.sessions[name]}, *given(None)]
+        return [{"state": self.sessions[name]}, {"rows": {"in": name, "rows": few, "first": len(few) == len(rows)}}, *given(None)]
       case "note": self.notes[line["name"]] = line["value"]; return [{"kept": {"key": key, "row": 0}}]
       case "settings": return given({"in": name, "keys": self.settings, "wrong": []})
       case "say":
@@ -431,12 +432,26 @@ def bound(hand):
   h.sends("/skills git"); assert h.of("run")[-1]["code"] == "__builtins__['skills']('git')", h.said
   h.begins("run", h.of("run")[-1]["code"], "@ada", ""); assert "/skills git" in h.page and "__builtins__" not in h.page, h.page
 
-@law((INPUT, 'if why: return notice(f"The newest furb', 'if 0: return notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'))
+@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "+ 30 - me.now", "- me.now"), (RESTS, "found() or questions()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"))
 def stays(hand):
-  """A window takes the newest furb only once that one has drawn a page, and else it stays with his draft and says why."""
+  """A window takes the newest furb only once that one has drawn a page, and else it stays with his draft and says why. By itself it does so once he let it be for half a minute with nothing open, and it tries none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: [one for kind, one, _ in h.did if kind == "anew"]
   h.step(["ended", "anew", "dyld: Library not loaded"]); assert goes() == [True] and "dyld" in h.page and h.draft == "a long plan", (goes(), h.page)
   h.key("f7"); h.step(["ended", "anew", ""]); assert goes() == [True, True, None], goes()
+  h = hand(); h.step(["told", {"newer": "b"}]); h.asks("Which one?", "red", "blue"); h.rests(60); assert not goes(), goes()
+  h.key("ctrl+c"); h.types("a plan"); h.rests(20); h.step(["marked", [["a row", False, 0, 0]]]); h.rests(60); assert not goes(), goes()
+  h.key("left"); h.rests(31); assert goes() == [True], goes()
+  h.types("x"); h.step(["ended", "anew", ""]); h.rests(20); assert goes() == [True], goes()
+  h.rests(11); h.step(["ended", "anew", "torn"]); h.rests(60); assert goes() == [True, True] and h.draft == "a plaxn", (goes(), h.draft)
+  h.step(["told", {"newer": "c"}]); h.rests(1); h.step(["ended", "anew", ""]); assert goes() == [True, True, True, None] and h.of("restart"), goes()
+
+@law((WINDOW, "if not_yet(): return", "if 0: return"), (WINDOW, 'held=me.now + 0.6 if', "held=0.0 if"), (WINDOW, "me.now < me.held and", ""), (WINDOW, 'kind == "marked", 0.0, [', 'kind == "marked", me.held, ['))
+def one_page(hand):
+  """A window that begins on a session draws no page before that one is there, so what stood on the terminal stays. It waits 0.6 s at most, and never once he types."""
+  h = hand(opens={"session": "main"}); assert "What shall we do" in str(h.first), h.first
+  def begins(): h.furb.me.drawn, h.furb.me.held, h.furb.view.talk.come, h.tree = 0.0, h.now + 0.6, False, None; h.step(far=0.1); assert not h.tree, h.page
+  begins(); h.step(far=0.6); assert h.tree
+  begins(); h.types("a"); assert h.tree
 
 @law((INPUT, 'startswith(draft.text.lower())]', 'startswith(draft.text.lower()[:1])]'), (INPUT, "fault_in(a) for a in reversed", "None for a in reversed"), (INPUT, "any(got is not None and path not in", "any(0 and path not in"))
 def grey(hand):

@@ -686,7 +686,7 @@ def standing(below):
   does, why = s.get("does", "rests"), waits_on(s) or short(bared(s.get("why", "")), max(24, me.width // 3))
   ago = lambda at: (f" {seconds(int(me.now - at))}" if at and me.now - at >= 1 else " ", "faint")
   works = lambda word_, at: [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
-  if view.id and not me.linked: again(1 - me.now % 1); return [("Gone", "warn"), ago(me.since)]
+  if view.id and is_gone(): again(1 - me.now % 1); return [("Gone", "warn"), ago(me.since)]
   if does == "opens": return [*shine("Opening"), ("  its past plays again" + f": {why}" * bool(why), "dim")]  # which share of it, so no time stands beside it
   mine_ = [*unsent(), *filter(None, [waits_still()])]
   if does in ("rests", "waits") and mine_ and not any(a.kind == "reply" for a in running()): return works("Preparing", mine_[0].at)
@@ -839,13 +839,15 @@ def effort(level: "effort"):
 @command
 def reload():
   """Refresh this window: it takes the newest furb, and what runs goes on."""
+  me.tries = ""
   do("anew", True)
 key("f7")(reload)
 @on("ended")
 def _(name, why):
   """The newest furb has drawn a page beside this window, or this one stays as it is."""
   if name != "anew": return
-  if why: return notice(f"The newest furb does not run, so this window stays in the one that it has: {why}", "bad", 60)
+  if why: notice(f"The newest furb does not run, so this window stays in the one that it has: {why}", "warn" if me.tries else "bad", 60); me.tries = me.newer; return
+  if me.tries and is_used(): me.tries = ""; return  # he came back meanwhile
   if me.newer not in ("", me.root): his(send, "restart", "")
   do("anew")
 @command
