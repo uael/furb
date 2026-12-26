@@ -80,14 +80,14 @@ def trades(path, client=None, nonce="", **fields):
 def heads(held): return {"Authorization": "Bearer " + held["access"], "User-Agent": "furb", **({} if "client" in held else {"chatgpt-account-id": held["account"], "originator": "furb"})}
 
 
-def base(held): return OPEN if "client" in held else API + "/codex"
+def base(held): return held.get("url") or OPEN if "client" in held else API + "/codex"
 
 
-def begin(t):
+def begin(t, held=None):
   """All agents with the same instructions share one session, since OpenAI looks for its cache there alone. The system text is the first message: in the field `instructions` gpt-6.3-astra read none of it from the cache."""
-  t.held, t.beside_it, session = credential(t.account, getattr(t.way, "refused", None)), "", hashlib.sha256(t.system.encode()).hexdigest()[:32]
+  t.held, t.beside_it, session = held or credential(t.account, getattr(t.way, "refused", None)), "", hashlib.sha256(t.system.encode()).hexdigest()[:32]
   said = [name for _, read in t.turns for name, _ in read if name[:1] == "@"]
-  if "client" in t.held and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself, or take another model by /model" % (said[-1], HIM))
+  if t.held.get("client") and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself, or take another model by /model" % (said[-1], HIM))
   parts = lambda rows: [{"type": "input_text", "text": one} if isinstance(one, str) else {"type": "input_image", "image_url": "data:image/%s;base64,%s" % one} for one in t.pieces(rows)]
   said = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": t.system}]}]
   for n, (words, read) in enumerate(t.turns):
@@ -97,8 +97,10 @@ def begin(t):
       said.append({"type": "custom_tool_call", "call_id": "call_%d" % n, "name": TOOL["name"], "input": words})
       said.append({"type": "custom_tool_call_output", "call_id": "call_%d" % n, "output": parts(data)})
     if spoken: said.append({"type": "message", "role": "user", "content": parts(spoken)})
+  if held and "marks" not in t.way.without:  # by a key its cache finds only what ends at a mark or with a last message, and new agents share the system text and the row `first`
+    for one in [one for one in said if "role" in one][:2]: one["content"][0]["prompt_cache_breakpoint"] = {"mode": "explicit"}
   body = {"model": t.name, "input": said, "tools": [TOOL], "tool_choice": "auto", "parallel_tool_calls": False, "store": False, "stream": True, "include": ["reasoning.encrypted_content"], "prompt_cache_key": session,
-    "reasoning": dict({"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
+    "reasoning": dict({} if "summary" in t.way.without else {"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
   more = {"session-id": session, "x-client-request-id": session, **({"session_id": session} if "client" in t.held else {"openai-beta": "responses=experimental"}), "Accept": "text/event-stream", "Content-Type": "application/json"}
   yield from stream(t, urllib.request.Request(base(t.held) + "/responses", json.dumps(body).encode(), dict(heads(t.held), **more)), lambda headers: limits(t.account, headers))
 
@@ -118,9 +120,10 @@ def hear(t, event):
     raise Fault("too much", "it was longer than the model may write") if why == "max_output_tokens" else Fault("refused", "it stopped: %s" % why)
   elif kind in ("response.completed", "response.done"):
     used = answer.get("usage") or {}
-    read = (used.get("input_tokens_details") or {}).get("cached_tokens") or 0
+    details = used.get("input_tokens_details") or {}
+    read, written = details.get("cached_tokens") or 0, details.get("cache_write_tokens") or 0
     if t.beside_it: yield "text", t.beside_it
-    yield "used", {"read": read, "new": (used.get("input_tokens") or 0) - read, "out": used.get("output_tokens") or 0}
+    yield "used", {"read": read, "written": written, "new": (used.get("input_tokens") or 0) - read - written, "out": used.get("output_tokens") or 0}
     yield "end", None
 
 

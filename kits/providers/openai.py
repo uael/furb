@@ -84,7 +84,11 @@ def loaded(name, settings):
 
 
 def begin(t):
-  url, key = where(t.account, t.settings, t.name)
+  (url, key), t.hears = where(t.account, t.settings, t.name), None
+  if t.way.service == "openai" and "responses" not in t.way.without:
+    import chatgpt  # here, since it rests on this file
+    t.hears = chatgpt.hear
+    return (yield from chatgpt.begin(t, {"access": key, "client": "", "url": url}))
   router, claude, without = t.way.service == "openrouter", t.name.startswith("anthropic/"), t.way.without
   calls = not claude and "tool" not in without  # Claude writes a program as text, and refuses a forced call while it thinks
   parts = lambda rows: [{"type": "text", "text": one} if isinstance(one, str) else {"type": "image_url", "image_url": {"url": "data:image/%s;base64,%s" % one}} for one in t.pieces(rows)]
@@ -113,6 +117,7 @@ def begin(t):
 
 
 def hear(t, event):
+  if t.hears: return (yield from t.hears(t, event))
   if event.get("error"): raise refusal(500, json.dumps(event))
   if event.get("over"):
     if t.why == "length": raise Fault("too much", "it was longer than the model may write")
@@ -159,10 +164,12 @@ def joined(blocks, piece):
 
 
 def refuses(t, status, body, headers):
-  """A model that takes no effort, no thought back or no tool is asked at once without it."""
+  """A model that takes no effort, no thought back or no tool is asked at once without it, and one that Responses refuses by Chat Completions."""
+  no = refusal(status, body, headers)
+  if t.hears and status in (400, 404, 422) and no.kind in ("refused", "person") and not re.search("image|policy", body):
+    return t.way.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.way.without), "responses"))
   for what, words in ("effort", "reasoning_effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"), ("tool", "tool"):
     if status in (400, 404, 422) and what not in t.way.without and re.search(words, body): return t.way.without.add(what)
-  no = refusal(status, body, headers)
   if no.kind != "person" or status not in (400, 401, 404): return no
   return Fault("person", "%s answers: %s" % (where(t.account, t.settings, t.name)[0], no) if status == 404 else "%s. /login %s" % (no, t.way.service))
 
@@ -188,14 +195,15 @@ def looks(account, settings):
   """What a service has, once a day. Its own word goes before that of models.dev."""
   url, key = where(account, settings)
   said, known = got(url + "/models", heads={"Authorization": "Bearer " + key} if key else {}), {}
-  if url.startswith("https://") and account.of != "openrouter":
+  if (account.of in SERVICES or url.startswith("https://")) and account.of != "openrouter":
     try: known = provider(account.of, url).get("models") or {}
     except NONSENSE: pass
   found = {}
   for one in said if isinstance(said, list) else said.get("data") or []:
     name = re.sub("^models/", "", one["id"])
     more, thinks = known.get(name) or {}, one.get("supported_parameters")
-    found[name] = {"reads": most(one) or (more.get("limit") or {}).get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else [], "price": priced(more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
+    limit = more.get("limit") or {}
+    found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "price": priced(more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
   lists(account.of, found)
   with account.changes() as known: known.update(looked=time.time(), who="billed by use" if key else "")
 

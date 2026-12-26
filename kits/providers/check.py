@@ -91,7 +91,8 @@ class Service(http.server.BaseHTTPRequestHandler):
   def do_GET(self):
     if self.path[:6] == "/late/": time.sleep(1)
     plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
-    known = {"/v1/models": dict(plan, data=[{"id": "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan}.get(self.path.partition("?")[0].replace("/late", ""))
+    known = {"/v1/models": dict(plan, data=[{"id": "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
+      "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
     if "wrong" in (self.headers["Authorization"] or ""): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
   def do_POST(self):
@@ -101,7 +102,7 @@ class Service(http.server.BaseHTTPRequestHandler):
       if self.path == "/v1/responses" and not self.headers["session_id"]: return self.gives(404, None)  # its cache needs it
       self.body, plays, who = json.loads(self.body), self.plays, self.headers["chatgpt-account-id"]
       if self.path[-10:] == "/responses": self.__class__ = ChatGPT
-      return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], (self.body.get("input") or self.body["messages"]) + [self.body.get("tools")], self.body["model"])
+      return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], (self.body.get("input") or self.body["messages"]) + [self.body.get("reasoning") or self.body.get("reasoning_effort"), self.body.get("tools")], self.body["model"])
     if self.path != "/oauth/token":
       asks = dict(urllib.parse.parse_qsl(self.body.decode()))
       with open(self.plays + "/traded", "a") as file: file.write(json.dumps(asks) + "\n")
@@ -146,7 +147,7 @@ class ChatGPT(Service):
   def words(self, words): self.tell(type="response.output_text.delta", delta=words)
   def thinks(self, words): self.tell(type="response.output_item.done", item={"type": "reasoning", "summary": [], "encrypted_content": words})
   def refused(self, _): self.tell(type="response.failed", response={"error": {"code": "cyber_policy", "message": "stopped"}})
-  def end(self, _): self.tell(type="response.completed", response={"usage": {"input_tokens": sum(self.used), "input_tokens_details": {"cached_tokens": self.used[0]}, "output_tokens": 9}})
+  def end(self, _): self.tell(type="response.completed", response={"usage": {"input_tokens": sum(self.used), "input_tokens_details": {"cached_tokens": self.used[0], "cache_write_tokens": self.used[1] * (self.path == "/v1/responses")}, "output_tokens": 9}})
 
 
 def signs(claims): return "x.%s.x" % base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
@@ -161,7 +162,7 @@ def service(plays):
   return "http://127.0.0.1:%d" % server.server_address[1]
 
 
-SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "chatgpt": ("chatgpt/gpt-6-luna", "chatgpt/x"), "desk": ("desk/m", "desk/n")}  # by the service: a small model and another one
+SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "chatgpt": ("chatgpt/gpt-6-luna", "chatgpt/x"), "desk": ("desk/m", "desk/n"), "openai": ("openai/gpt-6-luna", "openai/x")}  # by the service: a small model and another one
 MAKER = os.path.join(os.path.dirname(os.path.dirname(KIT)), "check", "maker")
 BROUGHT = {"quill": lambda plays: {"kit": "maker", "path": MAKER + "/quill.py", "models": ["quill*"], "settings": {"plays": plays}}}  # what furb tells of a maker that another kit brings
 
@@ -470,7 +471,7 @@ def missed(world):
   lost("rest")
 
 
-@play("quill", "codex", "chatgpt", "desk")
+@play("quill", "codex", "chatgpt", "desk", "openai")
 def cache(world):
   """Each reply reads all that stood before from the cache, with its thoughts and with an image."""
   w = world(a="\n".join("thinks one%d | thinks two%d | text x = \"é%d\"\\n" % (n, n, n) for n in range(6)))
@@ -711,6 +712,19 @@ def without(world):
   holds("/v1/x answers: " in w.ask().until(lambda one: one.last("waits")).waits, "no address")
 
 
+@play("openai")
+def by_responses(world):
+  """By a key of OpenAI a model thinks with its effort. Who may read no thought goes on without that, and an older model by Chat Completions."""
+  w = world(a="status 400 You must be verified to generate reasoning summaries\ntext x\\n\nstatus 400 No custom tools\ntext y\\n\nstatus 400 Flagged by our usage policy\n")
+  for text in "x\n", "y\n": holds(w.ask(model="openai/gpt-6-luna/high").done().text == text, "it does not go on to", text)
+  w.ask().done("refused")
+  asked, used, whole = [one["body"] for one in w.asked()], w.replies[0].last("used"), {"summary": "auto", "effort": "high"}
+  holds([one[-2] for one in asked] == [whole, {"effort": "high"}, whole, "high", {"summary": "auto"}], "not its effort, or a policy is asked twice:", [one[-2] for one in asked])
+  holds(used["written"] and not used["new"] and str(asked[0]).count("prompt_cache_breakpoint") == 2, "what new agents share is written again, or at a wrong price:", used)
+  w.replies[0].until(lambda _: load(w.at + "/home/providers/lists/openai.json"))  # it comes after the reply
+  holds("There are: low, max" in w.ask(model="openai/m/high").until(lambda one: one.last("waits")).waits, "nobody says its efforts")
+
+
 @play("quill", "desk")
 def at_once(world):
   w = world(a="pause 1 | text x\\n\n" * 2)
@@ -864,6 +878,7 @@ FAULTS = [
   *[("own_name", "chatgpt.py", old, new) for old, new in (('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"), ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""), ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host"))],
   ("without", "openai.py", "return t.way.without.add(what)", "break"),
   ("without", "openai.py", "status == 404", "False"),
+  *[("by_responses", file, old, new) for file, old, new in (("openai.py", '"responses" not in t.way.without', "False"), ("openai.py", '("summary", "summar"), ', ""), ("chatgpt.py", 'details.get("cache_write_tokens")', "0"), ("chatgpt.py", '"marks" not in t.way.without', "False"))],
   ("at_once", "common.py", "fcntl.LOCK_EX | fcntl.LOCK_NB", "fcntl.LOCK_SH | fcntl.LOCK_NB")]
 
 

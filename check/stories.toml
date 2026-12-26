@@ -4474,6 +4474,9 @@ gone heard: Bare words'''
 own = '''providers count 9 | A model on his own machine is found by itself, takes as many requests at once as he says, and so does the provider of a stranger
 try local at_once limit.desk
 see exit 0'''
+by_key = '''providers count 8 | By a key of OpenAI a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
+try by_responses cache.openai
+see exit 0'''
 half = '''providers real 9 | A text that the network cuts in its middle five times in a row comes whole and once after it, and nobody asks him
 try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n'
 say Go
