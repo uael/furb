@@ -1,6 +1,6 @@
 # The kit compact: what stays of a past that is too long
 
-Each answer of a model says how long its past is. One that was asked before a cut speaks of the past from before, so `_full` looks at no reply that is older than `me.anew`, the row of the cut. While a program waits, which can be hours, no new start comes, and none once a reply has read the cut past, which it would write into the cache again: $14 in an hour. The next cut comes all the same, or the start as the cache ends. Ask that before you take any number from an answer.
+Each answer of a model says how long its past is. One that was asked before a cut speaks of the past from before, so `_full` looks at no reply that is older than `me.anew`, the row of the cut. Ask that before you take any number from an answer. While a program waits, which can be hours, no new start comes. What a reply has read by then stays word for word, with what is new of the start behind it, since to write it all into the cache again cost $14 in an hour.
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|

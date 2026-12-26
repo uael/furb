@@ -27,7 +27,6 @@ program, hand = contextvars.ContextVar("program", default=""), contextvars.Conte
 class Refused(Exception): pass
 
 class Text(str):
-  """A str with its path"""
   shown = False  # whether you read just now what show picked of it
   def __new__(cls, path, text="", disk=None, *_):
     self = super().__new__(cls, text)
@@ -162,14 +161,13 @@ def forget(keep=(), text=""):
   me.sent, me.anew = 0, loop.row  # a reply from here on reads the new past
 
 async def begin(own):  # what all agents of a folder read alike, then your own names
-  me.sent = me.anew = 0
   program.set("first")
-  running["first"] = asyncio.current_task()
-  alike = await asyncio.gather(*map(starts, kits))
+  running["first"], me.anew = asyncio.current_task(), 0
+  alike = sum(await asyncio.gather(*map(starts, kits)), [])
   del running["first"]
-  rows = [["first", one] for one in (ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"), *sum(alike, []), *bound("more_kits", more_kits)) if one] + [["names", "\n".join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"), *own])]]
+  rows = [["first", one] for one in (ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"), *alike, *bound("more_kits", more_kits)) if one and ["first", one] not in transcript] + [["names", "\n".join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"), *own])]]
   for row in rows: send("told", *row)
-  transcript[:0] = rows  # your past is these lines, the start in front
+  transcript[me.sent and 10 ** 9:0] = rows  # your past is these lines, the start in front. One that a reply has read since the cut stays, for the cache, and what is new in it stands behind
   history.clear()
   for _, one in transcript: one[:15] == "history.append(" and ran(one)
   share()  # what these lines bound
@@ -279,7 +277,7 @@ def ask_model():
     if a.done() and a.program not in running:
       del calls[a.id]
       if not a.heard and (got := a.exception() or a.result()) is not None: tell(a.id, got, a.program)
-  if me.anew and not (running or me.sent): return send("begin", *pack())  # behind a reply it writes all anew
+  if me.anew and not running: return send("begin", *pack())
   new = {who for who in news if who.strip("@") not in running}
   outside = {a.id: a for a in calls.values() if a.program and not a.done() and a.id not in asks}
   replies = [id for id in outside if id[:5] == "reply"]
@@ -297,7 +295,7 @@ def ask_model():
   if mute or me.idle >= 4:
     me.idle = 0
     program.set("reply")  # which is who asks
-    ask(str, f"No model answers: {last}. Try again?" if mute else f'My last replies brought nothing new for "{me.about}". Say how to go on, or what else to do', "@people")
+    ask(str, f"No model answers: {last}. Try again?" if mute else f'My last replies brought nothing new for "{me.about}". How do I go on?', "@people")
     return program.set("")
   loop.create_task(run(a := call("reply", f"{time.strftime('%c %z', time.localtime(loop.time()))}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a word'] * owes]) or 'nothing'}. What runs: {', '.join(k + f' (goes on from line {calls[k].line})' * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
   if owes: news.add("@" + a.id)

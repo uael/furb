@@ -62,7 +62,7 @@ def finds(w):
   assert "Blue" not in w.past() and "past('words') finds it" in w.past("past") and "def past(" in w.past("first"), w.past()
   assert [more for who, _, *more in w.told if who == "past"] == [[True]], "a face knows it from a compact"
   w.go("@Which color?")
-  w.go("me.sent = 0")
+  w.go("later = 1")
   row = w.heap.loop.row
   w.go("past('Blue')")
   assert asked[0] is None and 0 < (asked[-1] or 0) <= row, (asked, row)
@@ -133,22 +133,12 @@ def rests(w):
     assert bool(w.state["asks"]) == (more == "+15"), (used, lasts)
 
 def late(w):
-  """A start that a program held back comes shortly before the past leaves the cache, and the cut names what the agent bound"""
+  """A cut names what the agent bound while a program holds the new start back"""
   w.do_bash = lambda *_: None
   w.go("apple = 7\nawait bash('sleep 9000')")
   used(w, 260000)
   chosen(w)
   assert "You bound: apple\n" in w.past("past"), w.past("past")
-  for n in (90000, 90000, 120000): used(w, n)
-  w.go("stop()")
-  w.go("@Go on")
-  while w.replies():
-    w.step("wrote", w.last(), "say('so')\n")
-    w.end(w.last(), {"lasts": 800})
-  w.go("+760")
-  assert w.log.count(None) == 1 and w.heap.furb.me.anew and not w.heap.furb.running
-  w.go("+15")
-  assert w.log.count(None) == 2 and not w.replies() and not w.state["asks"]
 
 def newest(w):
   """The newest work stays word for word but for a key, whatever is named, a program beside what it printed, and the question about it never"""
@@ -230,7 +220,7 @@ def walks(w):
 
 prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
-  begins: [("size > _most()", "size > 9 * _most()"), ("me.tried * 7 / 6", "0")],
+  begins: [("me.used > _most()", "me.used > 9 * _most()"), ("me.tried * 7 / 6", "0")],
   once: [("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [("if state: me.cut", "if 0: me.cut"), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ("said, True)", "said)")],
@@ -238,8 +228,8 @@ prove("kits/compact", {
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
-  rests: [("lasts - 30", "lasts + 30"), ('(me.anew or size > settings["rest"])', "size")],
-  late: [("(me.anew or size", "(size"), ("* any(a.id not in source(one)", "* any(a.id in ()"), ("me.sent = 0  #", "pass  #")],
+  rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0")],
+  late: ("* any(a.id not in source(one)", "* any(a.id in ()"),
   newest: [("work > 0 and", "0 and"), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
   small: [("me.tried < 0", "0"), ("me.tried = loop.row, 0, -1", "me.tried = loop.row, 0, 0"), ("key=len, ", "key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9")],
   lost: ("if name in sizes and", "if 0 and"),

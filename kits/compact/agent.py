@@ -111,12 +111,12 @@ async def _full(id, value, error, *_):
 
 async def _due():
   """After each reply and each load of this kit: a past that is too long is cut, and one at rest before its maker forgets it."""
-  sent, size = me.sent, me.used * (me.used > me.tried * 7 / 6)
-  if size > _most(): return compact()
-  if me.forgets and (me.anew or size > settings["rest"]):
+  if me.used <= me.tried * 7 / 6: return
+  if me.used > _most(): compact()
+  elif me.forgets and me.used > settings["rest"]:
+    sent = me.sent
     await asyncio.sleep(max(0, me.forgets - loop.time()))
-    if me.sent == sent and size > settings["rest"]: compact()
-    elif me.sent == sent and not running: me.sent = 0  # the next reply pays all anew, so a start that waited since the cut is free now
+    if me.sent == sent: compact()
 start(_due)
 
 @on("begin")

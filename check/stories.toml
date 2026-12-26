@@ -1510,7 +1510,7 @@ see both made
 run forget((), "short")
 run print(f"mark {apple.mark}")
 see mark 7'''
-cut-once = '''engine real 8 | A past that was cut while a program runs is sent anew once, and what else a start brings waits for the next cut
+cut-once = '''engine real 8 | A past that was cut while a program runs is sent anew once, and the new start then stands behind what was read
 run await bash("while [ ! -e go ]; do sleep 0.1; done")
 run forget()
 say Hello
@@ -1518,8 +1518,7 @@ see heard: Hello
 $ touch go
 say More
 see heard: More
-run print("waits", me.anew > 0)
-see waits True'''
+holds/9 furb run main 'print("behind", [who for who, _ in transcript].count("names") == 2)' | grep 'behind True''''
 offers = '''engine count 9 | The skills of a person, a project and his plugins are one list of 3,000 tokens at most
 $ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/skills/check.py
 see holds The list has 3,000 tokens at most'''
@@ -4333,7 +4332,7 @@ model I think that four is right
 model I think that five is right
 model I think that six is right
 say Go
-see/60 My last replies brought nothing new for "Go". Say how to go on, or what else to do
+see/60 My last replies brought nothing new for "Go". How do I go on?
 unread five is right'''
 twice = '''engine real 3 | What an agent has read already is named to it and not given again, so its past stays small
 $ seq 1000 1400 > long.txt

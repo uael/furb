@@ -11,7 +11,7 @@ news,held,hooks=set(),set(),collections.defaultdict(list)
 program,hand=contextvars.ContextVar('program',default=''),contextvars.ContextVar('hand',default='')
 class Refused(Exception):0
 class Text(str):
-	'A str with its path';shown=False
+	shown=False
 	def __new__(cls,path,text='',disk=None,*_):self=super().__new__(cls,text);self.path,self.disk=path,text if disk is None else disk;return self
 	def __repr__(self):return f"{self.path}, {len(self.lines)} lines"
 	@property
@@ -76,9 +76,9 @@ def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';h
 def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what you owe or have not read, what runs and the parts that keep names stay, with your calls, defs, plain values and Texts.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
-	me.sent=me.anew=0;program.set('first');running['first']=asyncio.current_task();alike=await asyncio.gather(*map(starts,kits));del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*sum(alike,[]),*bound('more_kits',more_kits))if one]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
+	program.set('first');running['first'],me.anew=asyncio.current_task(),0;alike=sum(await asyncio.gather(*map(starts,kits)),[]);del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*alike,*bound('more_kits',more_kits))if one and['first',one]not in transcript]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
 	for row in rows:send('told',*row)
-	transcript[:0]=rows;history.clear()
+	transcript[me.sent and 10**9:0]=rows;history.clear()
 	for(_,one)in transcript:one[:15]=='history.append('and ran(one)
 	share()
 def reads(name,words=True):
@@ -145,14 +145,14 @@ def ask_model():
 		if a.done()and a.program not in running:
 			del calls[a.id]
 			if not a.heard and(got:=a.exception()or a.result())is not None:tell(a.id,got,a.program)
-	if me.anew and not(running or me.sent):return send('begin',*pack())
+	if me.anew and not running:return send('begin',*pack())
 	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not a.done()and a.id not in asks};replies=[id for id in outside if id[:5]=='reply'];thinks=[id for id in replies if not source(id)];his='@'in str(new);owes='@'in str(news-asks.keys()-{'@'+id for id in running if source(id)})
 	if''in held or'@'in held and not asks.keys()&calls or'first'in''.join(running)or len(replies)>('reply'in str(new)and'@'in str(me.why)or his)or thinks and not his or not new and(outside or sleeps()or not{*asks,*running}-held):return
 	for id in thinks:running[id].cancel()
 	news.intersection_update({'@'+id for id in running});me.why=new
 	for a in outside.values():a.program=='reply'and a.cancel()
 	who,last=history[-1];mute=who[:5]=='reply'and not source(who)and last[:3]not in'cut too refused';me.idle+=last[:3]!='cut'or .2
-	if mute or me.idle>=4:me.idle=0;program.set('reply');ask(str,f"No model answers: {last}. Try again?"if mute else f'My last replies brought nothing new for "{me.about}". Say how to go on, or what else to do','@people');return program.set('')
+	if mute or me.idle>=4:me.idle=0;program.set('reply');ask(str,f"No model answers: {last}. Try again?"if mute else f'My last replies brought nothing new for "{me.about}". How do I go on?','@people');return program.set('')
 	loop.create_task(run((a:=call('reply',f"{time.strftime("%c %z",time.localtime(loop.time()))}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a word"]*owes])or"nothing"}. What runs: {", ".join(k+f" (goes on from line {calls[k].line})"*(k in running)for k in running|outside if k not in thinks)or"nothing"}"))))
 	if owes:news.add('@'+a.id)
 	me.sent=len(transcript)

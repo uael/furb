@@ -32,11 +32,11 @@ def heap(kits=()):
 class World:
   """The host of one agent: it keeps the log, does what is called for, and begins a new heap when the agent says so."""
   def __init__(self):
-    self.log, self.open, self.read, self.said, self.told, self.now, self.row, self.file = [], {}, "", [], [], 0, 0, "x = 1\ny = 2\n"
+    self.log, self.open, self.read, self.said, self.told, self.now, self.row, self.file, self.sent = [], {}, "", [], [], 0, 0, "x = 1\ny = 2\n", []
     self.born()
   def born(self, *state):
     self.image = [self.loads(name, KITS[name]) for name in KITS]
-    self.heap, self.sent = heap(self.image), []
+    self.heap = heap(self.image)
     self.log.append(None)
     self.step("set", "me.name, me.model, me.cwd = 'main', '', '.'")
     self.step("begin", *state)
@@ -179,12 +179,15 @@ def _():
   for word in "One", "Two":
     w.say(word)
     w.reply(f"say('to {word}')\n")
-  w.done()
+  sent = [*w.sent]
   assert w.log.count(None) == 1 and "Two" in w.read and "Read a page." in w.past("first")
+  w.done()
+  w.end(w.last("bash"), ["$ rules", "New", 0])
   w.say("Three")
-  w.reply("say('so')\nforget()\n")
-  assert w.log.count(None) == 2
-law("A start that a program held back waits for the next cut once a reply has read the past", "(running or me.sent)", "running")(LAWS[-1][1])
+  behind = w.sent[len(sent):]
+  assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who for who, _ in behind].count("first") == 1 and "'a.md': 'New'" in w.past("first", behind), behind
+law("A start that a reply has read since the cut stays word for word, and what is new in it stands behind all", "if furb.me.sent or", "if")(LAWS[-1][1])
+law("What stands at the start already is not told again behind it", ' and ["first", one] not in transcript', "")(LAWS[-1][1])
 law("While a program runs a cut stays in its heap", '"first", "names", *keep', "*keep")(LAWS[-1][1])
 
 @law("A person who hears nothing is not left waiting: one reply after the other is asked for, until one speaks", 'news.add("@" + a.id)', 'news.add(a.id)')
@@ -374,7 +377,7 @@ def _():
   w.reply("page\n")
   assert "NameError" in w.past() and w.past("kit web") == "kits.pop('web', 0)\n"
 
-@law("A kit that shows a model nothing leaves no empty row in its past, from a start or a load", " if one] + [[", "] + [[")
+@law("A kit that shows a model nothing leaves no empty row in its past, from a start or a load", " if one and [", " if [")
 def _():
   KITS["quiet"] = "'quiet: it hears.'\n_kept = 1\n"
   try: w, _ = start()
@@ -597,7 +600,7 @@ def _():
   w.say("Go on")
   w.reply("page('there')\nprint('now', kept, names, loaded)\n")
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]
-law("After a cut each kit stands there once, and its verbs work at the first call", ' if t[0] not in ("first", "names")]', "]")(LAWS[-1][1])
+law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] not in ("first", "names")]', "]")(LAWS[-1][1])
 
 @law("Each row of the past is Python, also what a model wrote as prose", "part = python(a.rest[:at])", "part = a.rest[:at]")
 def _():
@@ -683,7 +686,7 @@ def _():
   w.say("Do it\nNow", "judge.ask7", "bool")
   w.say("What stays?", "ask0", "bool")
   for _ in range(9): w.replies() and w.reply("print('same')\n")
-  assert w.open[w.last("ask")][3] == 'My last replies brought nothing new for "Do it". Say how to go on, or what else to do' and not w.replies(), w.open
+  assert w.open[w.last("ask")][3] == 'My last replies brought nothing new for "Do it". How do I go on?' and not w.replies(), w.open
   assert '["ask", "reply", "@people"' in str(w.log), "who asks"
   w.end(w.last("ask"), "Try b")
   assert w.replies()

@@ -28,6 +28,12 @@ def turns(w):
   past = w.past()
   assert "Speak high" in past and "Speak low" not in past and "def low" in past and len(w.asked) == 1, past
 
+def stands(w):
+  """A skill that came behind a cut while a program ran stands there once when the new start comes"""
+  w.do_bash = lambda *_: None
+  for step in "await bash('sleep 9')", "forget()", "await skill('tone')", "=true", "stop()", "@Go on": w.go(step)
+  assert w.log.count(None) == 2 and w.past().count("Speak low") == 1, w.past()
+
 def asks(w):
   """Code of a project that changed since the yes of a person runs only after another yes"""
   turns(w)
@@ -101,6 +107,7 @@ prove("kits/skills", {
   bound: ('if room > 0 else ""', ""),
   broken: ("bool(wrong)}\\n{text}", "0}\\n{text}"),
   lists: ("found.setdefault(", "found.__setitem__("),
+  stands: ("if any(text in said", "if 0 and any(text in said"),
   turns: ("and foreign and", "and not foreign and"),
   ends: ("me.skills.remove(name)", "pass"),
   asks: [("me.trusts.get(name) != code", "name not in me.trusts"), ('else: code = ""', "else: pass")],

@@ -54,8 +54,8 @@ def dump(x):
 def loaded(data): return pickle.loads(base64.b64decode(data))
 
 def pack():
-  """The past, and each name in its order, as code and data."""
-  rows = {"me.history": ("transcript[:] = _", [t for t in furb.transcript if t[0] not in ("first", "names")])}  # plain, so that a face can read what stays
+  """The past and each name, in order, as code and data."""
+  rows = {"me.history": ("transcript[:] = _", [t for t in furb.transcript if furb.me.sent or t[0] not in ("first", "names")])}  # plain, so that a face can read what stays
   for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())]:
     if k[:2] == "__" or k == "_" or isinstance(v, furb.Call) and v.done() and k == v.id: continue
     mine = getattr(v, "__module__", "") == "__main__" and getattr(v, "__qualname__", "") == k
@@ -65,7 +65,7 @@ def pack():
   return dump({k: vars(furb)[k] for k in ("asks", "news", "held", "calls")}), rows
 
 def small(v):
-  """Whether a value stands in the past whole, so that its line there is the one that binds it."""
+  """Whether a value stands in the past whole, so that its line there binds it."""
   try: return len(text := repr(v)) < 300 and ast.literal_eval(text) == v
   except Exception: return False
 
