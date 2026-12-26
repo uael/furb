@@ -278,7 +278,7 @@ def came_out(hand):
   h.step(["told", {"grows": {"in": "main", "name": two, "from": 0, "text": "row one\nrow two\nrow three\nrow four\n"}}]); h.rests()
   assert "row one" not in h.page and all(f"row {n}" in h.page for n in ("two", "three", "four")), h.page
 
-@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said): return "answer"', 'if not said: return "answer"'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else "send"', '"answer" if q else "send"'), (INPUT, '("  the question stays open" if', '("" if'))
+@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said): return "answer"', 'if not said: return "answer"'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else "send"', '"answer" if q else "send"'), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
 def enter_gives(hand):
   """What enter does while a question waits is one thing in the card, under the input and in the foot. What he began before it came is a message. An answer that he lights then is his answer, and his draft stays. What he writes after it came are his own words."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
@@ -288,6 +288,7 @@ def enter_gives(hand):
   h.types("x"); assert "the question stays open" in h.page and not h.lit(), h.page
   h.key("backspace", "enter"); assert h.of("answer")[-1]["value"] == "blue" and h.draft == "half" and not h.of("say"), h.said
   h.key("ctrl+c"); one = h.asks("And now?", *two, free=True); h.rests(); assert h.lit() == f"answer main {one} 1", h.page
+  assert all(node[1].get("fill") for node in nodes(h.tree) if str(node[1].get("on")).split(" ")[0] in ("answer", "ownwords")), h.tree  # the whole row takes the press
   h.types("neither"); assert h.lit() == f"ownwords main {one}" and "Your own answer" in h.page and "Submit" in h.page, h.page
   h.key("enter"); assert h.of("answer")[-1]["value"] == "neither", h.said
 
@@ -396,7 +397,7 @@ def elsewhere(hand):
   h.key("enter"); n.step(["told", {"notes": json.loads(json.dumps(h.notes))}]); assert n.draft == "", n.draft
   n.types("my own"); h.sends("another"); n.step(["told", {"notes": json.loads(json.dumps(h.notes))}]); assert n.draft == "my own", n.draft
 
-@law((INPUT, "if draft.asked and draft.asked != (q and q.key)", "if 0"), (INPUT, "if why and whole() == said: draft.asked", "if 0: draft.asked"))
+@law((INPUT, "if draft.asked and draft.asked not in", "if 0 and draft.asked not in"), (INPUT, "if why and whole() == said: draft.asked", "if 0: draft.asked"))
 def late(hand):
   """What he wrote to a question that somebody else answered first goes nowhere until he says so once more."""
   h = hand(); one = h.asks("Ship it?", kind="yes"); h.rests(); h.types("yes"); h.ends(one, False)
@@ -449,14 +450,14 @@ def nearest(hand):
   assert ["docs/old" in rows[2], rows[0].split()[0], rows[1].split()[0]] == [True, "≡", "≡"] and " docs/notes.md" in rows[1] and " notes.md" in rows[0], rows
   h.key("tab"); assert h.draft.split() == ["read", "@notes.md", "twice"], h.draft
 
-@law((WORK, "elif not is_prose(said) or len(said) < 60: continue", "elif True: continue"), (WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * s.quiet', 'base=""'))
+@law((WORK, "elif not is_prose(said) or len(said) < 60: continue", "elif True: continue"), (WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_ = any(b.end", "waits_ = True or any(b.end"))
 def comes(hand):
   """A long text that a program builds and says afterwards comes as the words that it is, quietly, and as the answer once its say() stands there. A file of code comes as code."""
   h = hand(); one = h.begins("reply"); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
   grows = lambda name, more, at=0: (h.step(["told", {"grows": {"in": "main", "name": name, "from": at, "text": more}}]), h.rests())
   code = 'essay = """' + text; grows(one, code)
   assert "helps a person see" in h.page and not any(sign in h.page for sign in ("**", "essay", "Writing code")) and "dim" in h.finds("helps", look=True), h.page
-  grows(one, code + '"""\nsay(essay)'); assert "say(" not in h.page and "dim" not in h.finds("helps", look=True), h.page
+  grows(one, code + '"""\nsay(essay)'); assert "say(" not in h.page and "dim" not in h.finds("helps", look=True) and "Not said yet" not in h.page, h.page
   h.writes(one, code + '"""\nsay(essay)'); h.makes("call", name="say#", kind="say", by=one, line=5, words=["", "", text]); h.tells(); h.ends(one); h.rests()
   assert h.page.count("helps") == 1 and "Computed" not in h.page, h.page
   two = h.begins("reply"); grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n'); assert "Writing code" in h.page and "return cost(x)" in h.page, h.page

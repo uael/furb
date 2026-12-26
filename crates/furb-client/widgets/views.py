@@ -118,7 +118,7 @@ def group_(name=""):
 
 # Where a new session works.
 
-def fresh(): return bool(view.id and view.talk.come and not page())  # what furb or a kit told the agent alone is no row there
+def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not page())  # what furb or a kit told the agent alone is no row there
 def begins_in(folder):
   """Begin a session in another folder. One in view that has no word yet makes place for it, and his draft comes along."""
   keys.on = ""

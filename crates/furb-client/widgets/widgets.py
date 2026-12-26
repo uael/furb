@@ -160,7 +160,8 @@ def room(below):
   rows[last:last] = new = unsent()  # above what runs, as it will stand once the log has it
   keys[last:last] = map(key_of, new)
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
-  if not rows or not new and fresh(): return middle("" if halts() else show("welcome") if t.come else text(*shine("Loading the session", "dim")) if me.now - me.began >= 1 else again(1) or "")
+  if not rows and t.come and not fresh(): older()
+  if not rows: return middle("" if halts() else show("welcome") if fresh() else text(*shine("Loading the session", "dim")) if me.now - me.began >= 1 else again(1) or "")
   if news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - me.near >= 1 else again(1) or "")
   if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
   settles()
@@ -369,7 +370,7 @@ def talk(below, s):
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=[("  ", ""), *right], cut=True, left=2, inset=2, on=f"more {s.key}"))
     return column("", box(column(text(*names, right=[*right, icon(" open")], cut=True, on=f"more {s.key}"), markdown(said_)), edge="none", left=2, inset=2))
-  return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * s.quiet), [], s.key)), edge="none", left=2, inset=2))
+  return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", left=2, inset=2))
 
 cuts = state("cuts", sizes={})  # by the row of each cut, from how many tokens the past came to how many
 @draws("cut")

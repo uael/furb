@@ -10,6 +10,7 @@ def taken(b):
   those = ways(b)
   return [o["label"] for o in those if b.words[3]["kind"] == "many" and o["weight"] >= min(those[0]["weight"], 70)] or [those[0]["label"]]
 def way_name(o): return re.sub(r"^\d+[.)]\s+", "", o["label"])  # the card numbers them itself
+def weight_of(o): return f"  {o['weight']:g}" if "weight" in o else ""  # a kit can ask with none
 def off(): return me.notes.get("later") or []
 def puts_off(keys_):
   me.notes["later"] = [*keys_]
@@ -192,11 +193,11 @@ class Just(View):
   def draw(self):
     again(1)
     b = self.of()
-    return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {short(unmarked(str(b.words[2])), 80)}", "faint"), right=[("  change", "accent", f"instead {b.name}")], lead="  ", cut=True), "")
+    return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {short(unmarked(str(b.words[2])), 80)}", "faint"), right=[("  change", "accent", f"instead {b.name}")] * (not b.words[3].get("final")), lead="  ", cut=True), "")
 class Instead(Sheet):
   """The other answers of a question that he has just answered."""
   over, of = True, ""
-  def rows(self): return [item(o["label"], [(way_name(o), "")], [(f"{o['weight']:g}", "dim")], [("enter", "take this instead", lambda o=o: instead(view.talk.acts[self.of], o["label"]))], said=unmarked(o["said"])) for o in ways(view.talk.acts[self.of]) if o["label"] not in holds_(view.talk.acts[self.of])]
+  def rows(self): return [item(o["label"], [(way_name(o), "")], [(weight_of(o), "dim")], [("enter", "take this instead", lambda o=o: instead(view.talk.acts[self.of], o["label"]))], said=unmarked(o["said"])) for o in ways(view.talk.acts[self.of]) if o["label"] not in holds_(view.talk.acts[self.of])]
 press("instead", tip="click to take another answer")(lambda name: show_view("Instead", title="What holds instead?", of=name))
 
 @draws("gave ask")
@@ -210,7 +211,7 @@ def _(below, b):
   """All that was asked, each way with what spoke for it, and what holds."""
   if not ways(b): return None
   held = holds_(b)
-  rows = [column(text((o["label"], "bold" if o["label"] in held else ""), ("  holds" * (o["label"] in held), "accent"), right=(f"  {o['weight']:g}", "dim"), cut=True), box(markdown(closed(o["said"]), 0, "dim"), edge="none", left=2)) for o in ways(b)]
+  rows = [column(text((o["label"], "bold" if o["label"] in held else ""), ("  holds" * (o["label"] in held), "accent"), right=(weight_of(o), "dim"), cut=True), box(markdown(closed(o["said"]), 0, "dim"), edge="none", left=2)) for o in ways(b)]
   own = [text((v, "bold"), ("  holds, in his own words", "accent")) for v in held if b.value is not None and v not in [o["label"] for o in ways(b)]]
   return column(markdown(str(b.words[2])), "", *rows, *own)
 @draws("stop")
@@ -223,8 +224,8 @@ class Decisions(Sheet):
   """What was decided without him in this session, the newest first."""
   empty = "Nothing was decided without you here"
   def rows(self):
-    return [item(b.name, [(short(unmarked(str(b.words[2])), 80), "")], [(", ".join(taken(b)), "accent"), (f"  {ways(b)[0]['weight']:g}", "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: self.takes_back(b))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]
-  def told(self, b): return [text((o["label"], "bold" if o["label"] in taken(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(f"  {o['weight']:g}", "dim"), cut=True) for o in ways(b)]
+    return [item(b.name, [(short(unmarked(str(b.words[2])), 80), "")], [(", ".join(taken(b)), "accent"), (weight_of(ways(b)[0]), "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: self.takes_back(b))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]
+  def told(self, b): return [text((o["label"], "bold" if o["label"] in taken(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(weight_of(o), "dim"), cut=True) for o in ways(b)]
   def takes_back(self, b):
     self.asks("What holds instead?", lambda to: instead(b, to), those=[(o["label"], o["label"]) for o in ways(b) if o["label"] not in taken(b)])
 @command

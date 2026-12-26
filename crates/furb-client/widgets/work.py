@@ -358,8 +358,8 @@ def said_lines(code):
   return frozenset(n for node in says for n in range(node.lineno, node.end_lineno + 1)), quiet
 @draws("empty")
 def empty(below, a):
-  """Whether what ended did nothing that a person can see: a program that only said words, or only waited, or a control of his whose own row tells it, or a word of a kit to the agent."""
-  if a.kind == "run": return bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip())) and not a.fault
+  """Whether what ended did nothing that a person can see: a program that only said words, or only waited, or a control of his whose own row tells it, or what a kit asks him or tells the agent."""
+  if a.kind == "run": return bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)" + r"|await kits\[.*\]\(.*\)" * (not a.did), a.code.strip())) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (not a.code or said_lines(a.code)[1] or stopped(a)) and not wrong(a)
 
 @draws("programs")
@@ -585,7 +585,8 @@ def spread(below, a):
   lines_, above_, below_ = code_.split("\n"), [], []
   for t in unsaid(a, texts_):
     if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
-    (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, t[2], by=a.name, own=True, writes=True, quiet=t[3] == "quiet", key=key_in(a, t)))
+    waits_ = any(b.end is None and b.line and "await" in "\n".join(a.code[:t[0]].split("\n")[b.line - 1:]) for b in a.acts)  # what it says can still come otherwise
+    (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, t[2].partition("…")[0].rstrip() if waits_ else t[2], by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_in(a, t)))
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not above_ + below_), *below_]
 def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""

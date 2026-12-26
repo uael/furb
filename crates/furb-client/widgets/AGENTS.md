@@ -37,7 +37,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - What `do()` gets is written at the end of the step: give it a copy. What `state()` holds, and what a `Program` prints, comes back with its keys sorted as texts: sort by a value, or send a list.
 - What he just sent stands by `unsent()` until its row comes with the log, and says nothing of its way for 0.3 s.
 - `look()` asks again only when something draws, each ten seconds at most. Before its first answer a list has no rows: the keys that he strikes before a session stands wait in `early`.
-- What the session has not told yet is unknown and never none: "ended" only once `view.talk.come` is set, and `a.value` only once it is there. Of other sessions `talks` holds only what came since this window followed them.
+- What the session has not told yet is unknown and never none: "ended" only once `view.talk.come` is set, and `a.value` only once it is there. Of other sessions `talks` holds only what came since this window followed them, and of one that asks him from elsewhere no row at all: say that nothing is there, or take something away, only once `talk.whole` is set.
 - A window hears what runs, in the state of the session, before the rows of its past: one that is here before its row waits for that row. A fault that no fresh session shows can need a rewind before it.
 - A call with no `by` is work of a kit for itself: what counts, stops or words the work of a person asks for `b.by`.
 - A command that raised has no `value` and no `lines`: what it wrote stands in `error` behind the first line. A path in `words` is as its agent stood: ask `file_of(b)`.

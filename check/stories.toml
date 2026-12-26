@@ -360,7 +360,7 @@ see Ran /recap
 gone went on
 send Last
 see Three
-gone 141
+gone exit 141
 see Ran git -C /nowhere status
 send Again
 see Four
@@ -1073,6 +1073,68 @@ see write your answer first
 send green
 holds grep green ../ran
 '''
+for-good = '''choose window 9 | An answer after which nothing can be undone offers no change, and what was asked opens whole also where no way has a weight
+model v = await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "final": "It is gone for good"})\nsay("so " + v)
+open 70x28
+send Go
+see May it go?
+wait 1
+press 1  yes
+press Submit
+see so yes
+see You answered yes
+gone change
+press Asked you
+see this once
+see yes holds
+gone failed'''
+by-kit = '''client window 9 | What a kit asks him for a command of an agent stands in the talk as his answer, and never as a program that he ran
+file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
+file ../h/kits/low/agent.py async def stands():\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "final": "It is gone for good"}))\n
+file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
+model await bash("sh go.sh")\nsay("It went")
+open 120x40
+send Go
+see May it go?
+wait 1
+press 1  yes
+press Submit
+see You answered yes
+see It went
+gone await kits
+gone ask('May'''
+for-here = '''client window 9 | What he writes under a card of another session goes where he is, until he takes its line for an own answer
+$ furb begin core && (furb run core 'print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "final": "It is gone for good"}))' > ../ran 2>&1 &)
+holds/30 furb log core | grep "began ask.*May it go"
+begin here
+in here: say Hi
+open 100x30
+see May it go?
+wait 1
+press 1  yes
+send Tell core about it
+see heard: Tell core about it
+see May it go?
+press Type your own answer
+send not today
+holds grep "not today" ../ran'''
+there = '''client window 9 | A session whose question waits for him opens with its talk, and to close the window there takes nothing away
+model await ask(str, "Which color?", "@people")
+begin core
+in core: say Paint the door
+holds/30 furb log core | grep "began ask.*Which color"
+begin here
+in here: say Hi
+open 70x28
+see Which color?
+press click to go there
+see Paint the door
+gone What shall we do
+type /quit
+key enter
+wait 1
+$ furb sessions
+see core'''
 names = '''choose window 2 | A number that he types lights the answer that it names, and what he alone may decide shows its reasons before he chose
 model v = await choose("Which door?", {"red": [50, "It is warm", "a red door"], "green": [40, "It is calm", "a green door"]})\nsay("so " + v)
 model v = await choose("Which one goes?", {"blue": [50, "It is old", "a blue door"], "pink": [40, "It is new", "a pink door"]}, his="It is gone for good")\nsay("then " + v)
@@ -2881,7 +2943,16 @@ see “heard: The red door”
 key enter
 see heard: The red door
 send Over here
-see heard: Over here'''
+see heard: Over here
+send Ask main too
+see heard: Ask main too
+send /sessions
+see Search sessions
+type main
+key enter
+gone Search sessions
+gone heard: Over here
+see heard: First here'''
 switch = '''client window 5 | One that he chooses opens in the same window with its page, its side and its draft, and one step back leads to the one before
 open
 send First here
@@ -5198,9 +5269,9 @@ $ export FURB_AS=@bob; furb log main; furb say main Hi
 see heard: Hello
 see @bob may not do that here
 do {"do": "allow", "who": "@bob", "may": "speak"}
-$ export FURB_AS=@bob; furb say main Hi && furb run main "print(6 * 7)"
+$ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
 see @bob may not do that here
-gone 42
+gone ranran
 do {"do": "allow", "who": "@bob", "may": "command"}
 file raw.py import os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nlink.sendall(b'{"key": "1", "do": "fly"}' + bytes([10]))\nprint(next(line for line in link.makefile() if "refused" in line))\n
 $ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; python3 raw.py

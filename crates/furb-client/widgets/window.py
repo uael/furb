@@ -158,7 +158,10 @@ def gives(q):
   if his_own(q): return "words"
   said = state("draft").text
   if not said or (choice.of, choice.by) == (q.key, said): return "answer"
-  return "message" if hasty(q) or came[q.key][1] else "answer" if named_by(q) else "words"
+  return "message" if hasty(q) or came[q.key][1] else "answer" if named_by(q) else "words" if takes_words(q) else "message"
+def takes_words(q):
+  """Whether what he writes answers it with no press on its line for that. Under a card of another session his words are for the one in view."""
+  return not picks(q) or q.talk.id == view.id
 def picks(q): return [{"value": True, "label": "yes"}, {"value": False, "label": "no"}] if q.form.get("kind") == "yes" else q.form.get("options") or []
 def ways_named(q, said):
   """The answers that some words name, each by its number or its own words, with commas between them where several count. When one of them names none, no one is."""
@@ -174,7 +177,7 @@ def stands_at(q):
   if choice.of != q.key: choice.of, choice.at, choice.marks = q.key, -1 if q.form.get("final") else 0, []
   return (named_by(q) or [choice.at])[0]
 def those_marked(q): return named_by(q) or (choice.marks if choice.of == q.key else [])
-def own_words(q, n, on_=False): return text(("Your own answer" if on_ else "Type your own answer", "bold" if on_ else "faint"), lead=numbered(n, on_), fill="mark" if on_ else "", on=f"ownwords {q.key}") if q.form.get("free") else None
+def own_words(q, n, on_=False): return text(("Your own answer" if on_ else "Type your own answer", "bold" if on_ else "faint"), lead=numbered(n, on_), fill="mark" if on_ else "fill", on=f"ownwords {q.key}") if q.form.get("free") else None
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)
 def feed(items, skip=0, **o):
   """Named widgets, one under the other, of which the end is seen. Only this hides rows of a list, and skip says how many of the end."""
@@ -766,7 +769,8 @@ class Page(View):
 
 def item(name, left, right="", does=(), below=None, find="", said=""):
   """A row of a Sheet: its pieces, what stands at its right, what each key does with it, as [("enter", "open", f), ("d", "delete", g)], and nodes that show below it while he stands on it. One with no name is a heading. said is what a list over the talk says of it below its field."""
-  return types.SimpleNamespace(said=said, name=name, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {''.join(p[0] for p in pieces(left))}".lower())
+  called_ = next((p[0].strip().lower() for p in pieces(left) if re.search(r"\w", p[0])), "")
+  return types.SimpleNamespace(said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {''.join(p[0] for p in pieces(left))}".lower())
 class Sheet(Page):
   """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first thing of a row."""
   over, first, hint, lines, tells, reads = False, 0, "Type to find", 28, 2, False  # reads: a press on a row only opens what stands below it. over: it lies over the talk, which stays in sight behind it. first: its first row there. hint: what its field asks for. lines: how many of its rows show at most. tells: how many rows below its field stay free for what the lit row says
@@ -790,9 +794,10 @@ class Sheet(Page):
     if f.those: return column(*head, *[text((str(words_), "bold" if n == f.pick else ""), lead="  ", fill="mark" if n == f.pick else "", on=f"field {n}", cut=True) for n, (_, words_) in enumerate(f.those[lo:lo + 9], lo)])
     return column(*head, plate(text("•" * len(f.text) if f.hidden else f.text, ("▏", "accent")), "fill", soft=False)) if f.text is not None else column(*head)
   def found(self):
-    those = self.rows()
-    for word_ in self.sought.lower().split(): those = [i for i in those if i.name and word_ in i.find]
-    return those
+    """The rows that hold each word of the search: first the one that is named so, then those whose name begins so."""
+    those, so = self.rows(), " ".join(self.sought.lower().split())
+    for word_ in so.split(): those = [i for i in those if i.name and word_ in i.find]
+    return sorted(those, key=lambda i: (so not in (i.called, i.name), not i.called.startswith(so))) if so else those
   def here(self, those=None):
     if self.seen is None or those is not None: self.seen = self.found() if those is None else those
     those = [i for i in self.seen if i.name]
@@ -1190,7 +1195,8 @@ def pages(page_):
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r); emit("row", t, r)
   if any(b.row < a.row for a, b in itertools.pairwise(t.log[max(t.ordered - 1, 0):])): t.log.sort(key=lambda one_: one_.row)  # an older page comes after a newer one
   t.ordered = len(t.log)
-  t.come, t.whole = True, t.whole or page_.get("first", False)
+  t.whole = t.whole or page_.get("first", False)
+  t.come = t.come or t.whole or bool(page_["rows"])  # of one that asks him from elsewhere only the question came
   t.stand()
 
 def running(t=None): return [a for a in map((t or view.talk).acts.get, (t or view.talk).open) if a and a.end is None]

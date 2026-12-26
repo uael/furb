@@ -386,7 +386,7 @@ def question(below, q, n):
   if here_ and ready(q): is_past("chooses")
   send_ = text(*[("  Submit  ", "bold mark", "submits"), (f"  {keyed('enter')}", "faint")] if ready(q) or gives(q) == "words" and draft.text.strip() else [("  Submit  ", "faint tab"), (f"  {'write your' if his_own(q) else 'choose an'} answer first", "faint")], lead="  ") if here_ and gives(q) != "message" and (q.form.get("kind") == "many" or weighed(q)) else None
   whole_ = column("" if here_ else None, head, show("tabs", q, n), show("asked", q), *["", show("choices", q)] * bool(those), *["", send_] * bool(send_))
-  return plate(whole_, "fill", soft=False, edge="bar", style="warn") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on=f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
+  return plate(whole_, "fill", soft=False, edge="bar", style="warn") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="" if those else f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
 @draws("asked")
 def asked(below, q):
   """What is asked in one bold line, and what is known below it."""
@@ -396,7 +396,7 @@ def asked(below, q):
 def choices(below, q):
   """Each choice as a row that takes a press."""
   at, several, those = lit(q), q.form.get("kind") == "many", picks(q)
-  return column(*[text((str(o.get("label") or told(o["value"])), "bold"), lead=[numbered(n, n == at), *[icon("ticked" if n in those_marked(q) else "unticked")] * several], fill="mark" if n == at else "", on=f"answer {q.key} {n + 1}") for n, o in enumerate(those)], own_words(q, len(those), gives(q) == "words"))
+  return column(*[text((str(o.get("label") or told(o["value"])), "bold"), lead=[numbered(n, n == at), *[icon("ticked" if n in those_marked(q) else "unticked")] * several], fill="mark" if n == at else "fill", on=f"answer {q.key} {n + 1}") for n, o in enumerate(those)], own_words(q, len(those), gives(q) == "words"))
 def weighed(q): return any(o.get("shows") or o.get("said") for o in picks(q))  # he looks at one before he gives it
 @press("ownwords", tip="click to answer with what you write", acts=True)
 def _(key_):
@@ -436,7 +436,7 @@ def sends(took=False):
   to, rest = addressed(said)
   if to and not rest: fills(""); return goes_to(to["id"])
   if to and to["id"] != view.id: keeps(said); empties(); send("say", to["id"], text=said); return notice(f"sent to {to['name']}, and not to {view.talk.name or 'this session'}")
-  if draft.asked and draft.asked != (q and q.key) and said[0] != "/":  # somebody answered first, so his words mean something else now
+  if draft.asked and draft.asked not in [one_.key for one_ in questions()[:1]] and said[0] != "/":  # somebody answered first, so his words mean something else now
     draft.asked = ""
     return notice(f"The question for which you wrote this is over. {keyed('enter')} again {'answers the one that waits now' if q else f'sends it to {view.talk.name}'}", "warn")
   if emit("says", said): keeps(said); return empties()  # a kit had a use for it, as one message for several questions
@@ -604,6 +604,7 @@ def typed(below):
   q, name = asked_here(), s.get("name") or "furb"
   asks_for = {"text": "Type your answer", "number": "Type a number", "many": "Space marks an answer, or write your own words", "yes": "Press enter to answer, or write why not"}
   hint = "You can only read here" if me.may == "read" else f"Python that runs in {s.get('name') or 'this session'}" if draft.python else "Type your own answer" if q and his_own(q) else asks_for.get(q.form.get("kind", "text"), ("Press enter to answer" if stands_at(q) >= 0 else "Choose above") + ", or write your own words" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name}" if not fresh() else "Describe a task, or ask anything"
+  if q and not takes_words(q) and not his_own(q): hint = hint.partition(", or")[0]
   first, _, more_ = rest().partition("\n")
   if draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(draft.held.strip()), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
@@ -851,7 +852,7 @@ def closes(code_=""):
   for s in works_here() if code_ else (): run(code_, s["id"])
   keys.on = ""
   if view.id: keeps_state()
-  if view.id and not view.talk.log and view.talk.come and view.talk.state.get("by") == me.who and not draft.text: send("remove")  # nobody said a word in it
+  if view.id and view.talk.whole and not view.talk.log and view.talk.state.get("by") == me.who and not draft.text: send("remove")  # nobody said a word in it
   do("quit", "")
 press("file", tip=lambda path: f"{homed(opened(path))}   click to open it")(lambda path: do("open", path))
 press("link", tip=lambda url: f"{homed(opened(url))}   click to open it")(lambda url: do("open", url))
