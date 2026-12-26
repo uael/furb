@@ -75,6 +75,8 @@ def main():
     elif one == "--plant": plants.append([asked.pop(0) for _ in range(3)])
     elif one == "--build": build = True
     else: words.append(one)
+  for one in words + without:
+    if one != "HEAD" and not git("ls-files", "-co", "--exclude-standard", "--", one): sys.exit(f"{one} names no file of this tree, so the last commit alone would be played. Of the commits only HEAD has a name here")
   with copy(words, without) as (_, to):
     for file, old, new in plants:
       if (times := (text := (to / file).read_text()).count(old)) != 1: sys.exit(f"No fault is planted: {old!r} stands {times} times in {file}")
