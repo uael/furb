@@ -1313,7 +1313,7 @@ impl Core {
         let name = format!("{who}.ask{}", one.asks);
         self.speaks(&id, whom, key, full, json!(["say", name, format!("{text}\n[{who} asks and waits for {kind}]"), kind]), true, false);
       }
-      What::Run { code, did } => self.speaks(&own()?, whom, key, full, json!(["run", code, who, did]), false, true),
+      What::Run { code, did, stays } => self.speaks(&own()?, whom, key, full, json!(["run", code, who, did]), false, !stays),
       What::Answer { name, value, refused } => {
         let id = own()?;
         let open = self.sessions.get(&id).and_then(|one| one.stand.open.get(&one.stand.named(&name)?));

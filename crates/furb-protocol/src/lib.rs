@@ -134,6 +134,9 @@ pub enum What {
     /// What a press of his does by it, in the words of that press.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     did: String,
+    /// It goes on once the link that began it closes, and nobody gets what it prints.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    stays: bool,
   },
   /// Command. Begins a session, and gives its [`Stands`].
   Begin {

@@ -153,7 +153,7 @@ impl Link {
 
   fn runs(&mut self, those: Those, code: &str) -> Result<()> {
     for name in self.those(those)? {
-      self.asks(&name, What::Run { code: code.to_owned(), did: String::new() })?;
+      self.asks(&name, What::Run { code: code.to_owned(), did: String::new(), stays: false })?;
     }
     Ok(())
   }
@@ -233,7 +233,7 @@ fn does(furb: Furb) -> Result<()> {
       };
       let one: Stands = serde_json::from_value(link.asks("", What::Begin { folder: if no_folder { PathBuf::new() } else { whole(&folder)? }, name, model, copy: None })?)?;
       if paused {
-        link.asks(&one.id, What::Run { code: "pause()".to_owned(), did: String::new() })?;
+        link.asks(&one.id, What::Run { code: "pause()".to_owned(), did: String::new(), stays: false })?;
       }
       if let Some(text) = first {
         link.asks(&one.id, What::Say { text, about: String::new() })?;
@@ -245,7 +245,7 @@ fn does(furb: Furb) -> Result<()> {
       Value::String(text) => says(text),
       value => says(value),
     },
-    Command::Run { name, code } => print!("{}", link.asks(&name, What::Run { code: words(&code)?, did: String::new() })?.as_str().unwrap_or_default()),
+    Command::Run { name, code } => print!("{}", link.asks(&name, What::Run { code: words(&code)?, did: String::new(), stays: false })?.as_str().unwrap_or_default()),
     Command::Pause(those) => link.runs(those, "pause()")?,
     Command::Resume(those) => link.runs(those, "if '' in held: resume()")?,
     Command::End(those) => {
