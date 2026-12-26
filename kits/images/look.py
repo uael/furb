@@ -1,5 +1,5 @@
 """Images on this machine: one that a model can read, one that a terminal can draw, the one on the clipboard, and the frames of a film."""
-import glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
+import contextlib, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 
 HOME = os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb/home")
 KEPT = os.path.join(HOME, "images")  # where the program that asks a model looks for [image NAME]
@@ -18,6 +18,8 @@ def whole(path, cwd="."): return os.path.abspath(os.path.join(os.path.expanduser
 
 def size(path):
   """How wide and how high an image of any kind is, or nothing when no program here opens it."""
+  with open(path, "rb") as file: head = file.read(24)
+  if head[12:16] == b"IHDR": return [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # a PNG needs no program for that, which takes seconds to begin on a busy machine
   got = ran("sips", "-g", "pixelWidth", "-g", "pixelHeight", path) or b"".join(ran(name, path + "[0]", "-format", "pixelWidth: %w pixelHeight: %h", "info:") for name in ("magick", "convert"))
   return [int(n) for n in re.findall(rb"pixel\w+: (\d+)", got)[:2]]
 
@@ -38,7 +40,8 @@ def keep(name, data):
   """Put it there whole, and let go of what is older than 90 days."""
   os.makedirs(KEPT, exist_ok=True)
   for old in glob.glob(os.path.join(KEPT, "*")):
-    if time.time() - os.path.getmtime(old) > 90 * 86400: shutil.rmtree(old) if os.path.isdir(old) else os.remove(old)
+    with contextlib.suppress(FileNotFoundError):  # another look that runs beside this one moved it to its name, or let go of it
+      if time.time() - os.path.getmtime(old) > 90 * 86400: shutil.rmtree(old) if os.path.isdir(old) else os.remove(old)
   path = os.path.join(KEPT, name)
   with open("%s.%d" % (path, os.getpid()), "wb") as file: file.write(data)
   os.replace(file.name, path)
