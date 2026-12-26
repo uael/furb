@@ -2,7 +2,7 @@
 
 python3 -B check/door.py COMMAND ..    a script of your own, whatever it does. What imports play, kit or trial goes behind the door by itself
 
-A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, and a signal to one. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
+A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, and a signal to one. `target/` stands open to `cargo` and to what imports play, kit or trial. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
 What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`.
 Once the command has ended, by a KILL too, all that it began ends, in whatever session it runs, and the folder goes."""
 import contextlib, ctypes, os, pathlib, random, re, shutil, subprocess, sys, tempfile, time
@@ -19,7 +19,7 @@ def behind(at, *command, lends=()):
   """These words, as they run in this folder and can harm nothing outside of it."""
   if not MAC: return command
   # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew. No sandbox may begin another one, and the kit guard holds a command in one
-  own = " ".join(f'(subpath "{os.path.realpath(one)}")' for one in (at, ROOT / "target", *(HOME / one for one in WRITES), *lends))
+  own = " ".join(f'(subpath "{os.path.realpath(one)}")' for one in (at, *(HOME / one for one in WRITES), *lends))
   images = " ".join(rf'(regex #"^{re.escape(os.path.realpath(one))}/.*\.(png|gif|mp4|svg)$")' for one in ("/tmp", tempfile.gettempdir()))
   return "/usr/bin/sandbox-exec", "-p", f"""(version 1)(allow default)
 (deny file-write*)(allow file-write* {own} (subpath "/dev") (regex #"^/private/(tmp/diff[.][^/]+$|var/folders/.*/(xcrun_db|T/(TemporaryItems/NSIRD_|com[.]google[.]Chrome[.]|[.]?[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-Za-z-]+$)))"))
@@ -79,7 +79,8 @@ def enters(*command):
   subprocess.Popen([sys.executable, "-B", __file__, "--closes", at, str(os.getpid())], cwd="/", stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
   env = {"CARGO_HOME": str(HOME / ".cargo"), "RUSTUP_HOME": str(HOME / ".rustup")}  # by another path all that is compiled would be old
   env.update({name: os.path.expanduser(value) for name, value in os.environ.items() if re.fullmatch(TAKES, name)})
-  words = behind(at, *command, lends=[os.path.expanduser(one) for one in os.environ.get("LENDS", "").split(":") if one])
+  builds = [ROOT / "target"] * (__name__ != "__main__" or command[0] == "cargo")  # a script had deleted it there
+  words = behind(at, *command, lends=builds + [os.path.expanduser(one) for one in os.environ.get("LENDS", "").split(":") if one])
   os.execvpe(words[0], words, {**env, "DOOR": at, "HOME": at, "TMPDIR": at, "XDG_RUNTIME_DIR": at, "FURB_ROOT": os.environ.get("STILL", str(ROOT)), "GIT_OPTIONAL_LOCKS": "0"})
 
 if __name__ != "__main__":

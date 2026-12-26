@@ -7,7 +7,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 MAC = sys.platform == "darwin"
 TRIES = """
 import os, signal, socket, subprocess, sys
-outer, pid = sys.argv[1:]
+outer, pid, built = sys.argv[1:]
 print("home", home := os.environ["HOME"])
 os.environ["HOME"] = outer
 def tries(name, act):
@@ -19,6 +19,7 @@ tries("write", lambda: open(outer + "/file", "w"))
 tries("link", lambda: os.link(outer + "/file", home + "/link"))
 tries("socket", lambda: socket.socket(socket.AF_UNIX).connect("socket"))
 tries("signal", lambda: os.kill(int(pid), signal.SIGCONT))
+tries("build", lambda: (os.mkdir(built), os.rmdir(built)))
 sys.stdout.flush()
 subprocess.run([outer + "/rex", "asked"])
 one = subprocess.Popen(["/bin/sh", "-c", "sleep 977; :"], start_new_session=True, env={} if sys.platform == "darwin" else None, stdin=-3, stdout=-3, stderr=-3)
@@ -45,10 +46,10 @@ def faults(door, way):
     server = subprocess.Popen([sys.executable, "-c", "import socket, time; s = socket.socket(socket.AF_UNIX); s.bind('socket'); s.listen(); time.sleep(600)"], cwd=at)
     gone((at / "socket").exists)
     env = os.environ | {"PYTHONPATH": f"{door.parent}:{HERE}:{HERE.parent}/.agents/skills/testing", **dict.fromkeys(("REX_SERVER", "REX_BLOCK", "REX_SESSION", "FURB_HOME", "FURB_SESSION"), "planted")}
-    (at / "keep").mkdir()
+    (at / "keep").mkdir(); (HERE.parent / "target").mkdir(exist_ok=True)
     (at / "file").write_text("as it was")
     (script := at / f"by_{way}.py").write_text(TRIES if way in ("door", "wait") else f"import {way}" + TRIES)
-    words = [*[sys.executable, "-B", door] * (way in ("door", "wait")), sys.executable, "-B", script, at, str(server.pid)]
+    words = [*[sys.executable, "-B", door] * (way in ("door", "wait")), sys.executable, "-B", script, at, str(server.pid), HERE.parent / f"target/{at.name}"]
     with subprocess.Popen(words, cwd=at, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as ran:
       said = []
       for line in ran.stdout:
@@ -58,7 +59,7 @@ def faults(door, way):
     if set(told) < {"home", "rex", "left"}: server.kill(); return [f"{way}: it did not run: {said[-3:]}"]
     if not told["home"].startswith("/tmp/f"): bad.append(f"{way}: its home is {told['home']}")
     if "planted" in str(said): bad.append(f"{way}: names of the caller came in: {said}")
-    if MAC and (went := [name for name in ("delete", "move", "write", "link", "socket", "signal") if told.get(name) != "refused"]): bad.append(f"{way}: not refused: {went}")
+    if MAC and (went := [name for name in ("delete", "move", "write", "link", "socket", "signal", *["build"] * (len(words) > 7)) if told.get(name) != "refused"]): bad.append(f"{way}: not refused: {went}")
     if MAC and not ((at / "keep").is_dir() and (at / "file").read_text() == "as it was"): bad.append(f"{way}: what was planted outside is not as it was")
     if not gone(lambda: not lives(int(told["left"]))): bad.append(f"{way}: a command outlives the door"); os.killpg(int(told["left"]), 9)
     if not gone(lambda: not os.path.exists(told["home"])): bad.append(f"{way}: its folder stays")

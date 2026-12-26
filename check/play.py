@@ -26,7 +26,7 @@ import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, 
 import door, service, touched
 
 root = pathlib.Path(__file__).resolve().parents[1]
-FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "furb").exists() else "target/debug/furb"))  # beside its texts, where it was installed. Not FURB, which each command of an agent has: that is the furb in which he works
+FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "furb").exists() else "target/debug/furb")).absolute()  # beside its texts, where it was installed. Not FURB, which each command of an agent has: that is the furb in which he works
 if FURB.name != "furb": sys.exit(f"{FURB} needs the name furb, by which each play calls it: else that of the PATH answers")
 LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")  # what no copy of a kit takes along
 MODEL = r"""
