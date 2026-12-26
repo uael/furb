@@ -96,7 +96,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - What you write over a log while its `-wal` stands beside it can be healed from there, once in some runs: bring its last writes in first, by `pragma wal_checkpoint(truncate)`.
 - A disk that gives nothing is a named pipe in place of the file: what opens it waits.
 - To replace the folder of something that runs, rename it: `rmtree` meets what is written there meanwhile, `Directory not empty`.
-- To play the furb of now over an older one, or the way back, move the link to the program, as an install does. When the code of an old fault is gone, play the older furb by `FURB_PLAYED`: it has to be red. In a copy that variable names a program that stands, since `check/wall.py` else compiles all of furb there first and says no word of it.
+- To play the furb of now over an older one, or the way back, move the link to the program, as an install does. When the code of an old fault is gone, play the older furb by `FURB_PLAYED`: it has to be red. That shows a fault of the Rust alone, since the door gives an older program the texts of this tree. One of the engine, the kernel or a kit is red by `trial.py` with the story as its only path. In a copy that variable names a program that stands, since `check/wall.py` else compiles all of furb there first and says no word of it.
 
 ## Who judges the images
 
