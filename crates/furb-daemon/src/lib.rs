@@ -68,7 +68,7 @@ pub fn serve(place: Place) -> Result<()> {
     (index.projects()?, index.people()?)
   };
   let seen = site.watch(&[], &projects);
-  let mut core = Core::new(hello, sessions, projects, people, seen);
+  let mut core = Core::new(hello, sessions, projects, people, seen, site.real_roots());
   // The old socket goes once this one can serve, and nobody else can: the lock says so.
   there(fs::remove_file(&socket)).map_err(Fault::at(&socket))?;
   let listener = UnixListener::bind(&socket).map_err(Fault::at(&socket))?;

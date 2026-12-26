@@ -61,6 +61,9 @@ pub(crate) fn shared(folder: &Path) -> PathBuf {
   of().unwrap_or_else(|| top.to_owned())
 }
 
+/// Where all of a session lies.
+fn folder(home: &Path, id: &str) -> PathBuf { home.join("sessions").join(id) }
+
 /// What never follows from the log of a session.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Info {
@@ -77,6 +80,9 @@ pub(crate) struct Info {
 impl Info {
   /// The number from which its random numbers come.
   pub(crate) fn chance(&self) -> i64 { i64::from_str_radix(self.id.get(..15).unwrap_or(&self.id), 16).unwrap_or(1) }
+
+  /// Where the paths of its agent lie, by those that all agents share.
+  pub(crate) fn places(&self, roots: &Places) -> Places { Places { folder: self.folder.clone(), own: Some(folder(&roots.kept, &self.id).join("tmp")), ..roots.clone() } }
 }
 
 pub(crate) struct Site {
@@ -121,7 +127,7 @@ impl Site {
   }
 
   /// The folder of a session: its log, its jobs, what is temporary.
-  pub(crate) fn folder(&self, id: &str) -> PathBuf { self.home.0.join("sessions").join(id) }
+  pub(crate) fn folder(&self, id: &str) -> PathBuf { folder(&self.home.0, id) }
   /// Where the second copy of its log stands.
   pub(crate) fn spare(&self, id: &str) -> PathBuf { spares(&self.home.0).0.join(id) }
   /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken for none: a new log
@@ -410,8 +416,16 @@ impl Site {
   }
 
   /// Where the paths of an agent lie.
-  pub(crate) fn places(&self, info: &Info) -> Places {
-    Places { folder: info.folder.clone(), home: env::home_dir().unwrap_or_default(), furb: self.root(), kept: self.home.0.clone(), own: Some(self.folder(&info.id).join("tmp")) }
+  pub(crate) fn places(&self, info: &Info) -> Places { info.places(&self.roots()) }
+
+  /// Where the paths of every agent lie, but for its own folders.
+  pub(crate) fn roots(&self) -> Places { Places { folder: PathBuf::new(), home: env::home_dir().unwrap_or_default(), furb: self.root(), kept: self.home.0.clone(), own: None } }
+
+  /// The same, for who compares a path with the folder of a project: that one has its real name, so the home of the person needs its own.
+  pub(crate) fn real_roots(&self) -> Places {
+    let mut roots = self.roots();
+    roots.home = fs::canonicalize(&roots.home).unwrap_or(roots.home);
+    roots
   }
 
   /// What each program of furb finds in its environment, on top of that of the daemon.

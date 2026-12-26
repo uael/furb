@@ -3,7 +3,7 @@
 
 use crate::{jobs::STOPPED, looks, looks::Of, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
-use furb_machine::files::digest;
+use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Row, Settings, Stands, State, Stuck, Told, What, Word};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}};
@@ -208,6 +208,8 @@ struct Waits {
 
 pub(crate) struct Core {
   hello: Hello,
+  /// Where the paths of every agent lie, but for its own folders.
+  roots: Places,
   sessions: BTreeMap<String, Session>,
   projects: BTreeMap<String, PathBuf>,
   /// Each one with his project, or none for all, and his right. Who lost it stays with none, so that what he began ends also after a kill.
@@ -264,13 +266,16 @@ impl Session {
     }
   }
 
-  fn state(&self, unread: Vec<i64>) -> State {
+  /// Where a path of its agent is on the disk, as `.` for the folder in which its next command runs. That folder can begin with `~` or `$FURB_ROOT`, so nothing
+  /// else joins a path to it.
+  fn real(&self, roots: &Places, path: &str) -> PathBuf { self.info.places(roots).real(&self.stand.cwd, path).components().collect() }
+
+  fn state(&self, roots: &Places, unread: Vec<i64>) -> State {
     let mut runs = self.stand.runs();
     for one in &mut runs {
       one.stuck = self.stuck.get(&one.name).cloned();
     }
-    let cwd = self.info.folder.join(if self.stand.cwd.is_empty() { "." } else { &self.stand.cwd });
-    State { stands: self.stands(), cwd, runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
+    State { stands: self.stands(), cwd: self.real(roots, "."), runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
   }
 
   /// Whether a person waits for what it does next: he looks at it, or his word is the last that came.
@@ -337,7 +342,7 @@ fn word(text: &str) -> Word {
 
 impl Core {
   /// The sessions as the index holds them. Those that were at work go on at once.
-  pub(crate) fn new(hello: Hello, sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>) -> Self {
+  pub(crate) fn new(hello: Hello, sessions: Vec<(Info, Stand, u32)>, projects: BTreeMap<String, PathBuf>, people: Vec<(String, String, Option<May>)>, seen: Option<Watched>, roots: Places) -> Self {
     let (now, busy): (f64, Vec<String>) = (hello.now, sessions.iter().filter(|(.., opens)| (1..=TWICE).contains(opens)).map(|(info, ..)| info.id.clone()).collect());
     let sessions = sessions.into_iter().map(|(info, stand, opens)| {
       let why = format!("furb ended {opens} times in a row as it opened");
@@ -353,7 +358,7 @@ impl Core {
       let top = projects.get(&info.project).cloned().unwrap_or_default();
       (info.id.clone(), Session { later: ((1..=OPENS).contains(&opens) && stand.at == 0.0).then(Vec::new), phase, ..Session::new(info, stand, top) })
     }).collect();
-    let mut core = Self { hello, sessions, projects, people, faces: BTreeMap::new(), waits: BTreeMap::new(), looked: now, offered: 0.0, tidied: now - HOUR + 10.0, kits: Vec::new(), accounts: Vec::new(), limits: Limits::default(), wrong: Wrong::new(), gone: BTreeMap::new(), newer: None, shown: String::new(), acts: Vec::new() };
+    let mut core = Self { hello, roots, sessions, projects, people, faces: BTreeMap::new(), waits: BTreeMap::new(), looked: now, offered: 0.0, tidied: now - HOUR + 10.0, kits: Vec::new(), accounts: Vec::new(), limits: Limits::default(), wrong: Wrong::new(), gone: BTreeMap::new(), newer: None, shown: String::new(), acts: Vec::new() };
     if let Some(seen) = seen {
       core.happens(Happened::Watched(Box::new(seen)), now);
     }
@@ -485,7 +490,7 @@ impl Core {
         }
         let Some(waits) = one.faces.get_mut(&face) else { return };
         let later = waits.take().unwrap_or_default();
-        let first = [Told::State(Box::new(one.state(unread))), Told::Rows(page)];
+        let first = [Told::State(Box::new(one.state(&self.roots, unread))), Told::Rows(page)];
         self.acts.extend(first.into_iter().chain(wrote).chain(later).map(|told| Act::Tell { face, told }));
       }
       Happened::Begun { whom, key, chosen, mut info, project, copy } => {
@@ -619,15 +624,17 @@ impl Core {
     let mut all = Vec::new();
     for (id, one) in self.sessions.iter_mut().filter(|(_, one)| one.info.project == project) {
       to.clone_into(&mut one.top);
+      let cwd = one.real(&self.roots, ".");
       if let Ok(rest) = one.info.folder.strip_prefix(&from) {
         one.info.folder = to.join(rest).components().collect();
         self.acts.push(Act::Put(one.info.clone()));
-        all.push(id.clone());
+        all.push((id.clone(), one.stand.cwd.clone(), cwd.strip_prefix(&from).ok().map(|rest| to.join(rest).components().collect::<PathBuf>())));
       }
     }
-    let (from, to) = (json!(from), json!(to));
-    for id in all {
-      self.comes(&id, Came::set(format!("if f'{{me.cwd}}/'.startswith({from} + '/'): me.cwd = {to} + me.cwd[len({from}):]")));
+    for (id, was, cwd) in all {
+      if let Some(cwd) = cwd {
+        self.comes(&id, Came::set(format!("if me.cwd == {}: me.cwd = {}", json!(was), json!(cwd))));
+      }
       self.show(&id);
     }
   }
@@ -915,7 +922,7 @@ impl Core {
   fn show(&mut self, id: &str) {
     let unread = self.unread(id);
     let Some(one) = self.sessions.get_mut(id) else { return };
-    let state = one.state(unread);
+    let state = one.state(&self.roots, unread);
     let text = serde_json::to_string(&state).unwrap_or_default();
     if text == one.shown {
       return;
@@ -1273,6 +1280,7 @@ impl Core {
     let own = || session.clone().ok_or_else(|| "say which session, by `in`".to_owned());
     match line.what {
       What::Sessions { folder, ended } => {
+        let folder = folder.map(|folder| self.folder(&near, folder));
         let value = self.list(whom, &person, folder.as_deref(), ended);
         self.tell(whom, Told::Given { key, value });
       }
@@ -1322,8 +1330,7 @@ impl Core {
         self.speaks(&id, whom, key, full, json!(["done", name, value, error]), false, false);
       }
       What::Begin { folder, name, model, copy } => {
-        // An agent names a folder from where it works.
-        let folder = self.sessions.get(&near).filter(|_| !folder.as_os_str().is_empty()).map(|one| one.info.folder.join(&one.stand.cwd).join(&folder).components().collect()).unwrap_or(folder);
+        let folder = self.folder(&near, folder);
         let mut info = Info { id: digest(full.as_bytes()).chars().take(16).collect(), name, model, project: String::new(), folder, by: if self.sessions.contains_key(&near) { near } else { person.clone() }, born: now, ended: false };
         let copy = match copy {
           Some((name, row)) => {
@@ -1426,7 +1433,7 @@ impl Core {
       What::Past { .. } | What::Sent { .. } | What::Whole { .. } | What::Find { .. } | What::Context { .. } | What::Paths { .. } | What::Bytes { .. } | What::Settings | What::Set { .. } | What::Models | What::Look { .. } => {
         let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), guest: person != self.hello.you, who: person, ..Of::default() };
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
-          (of.info, of.cwd, of.row) = (one.info.clone(), one.info.folder.join(&one.stand.cwd), one.stand.row);
+          (of.info, of.cwd, of.row) = (one.info.clone(), one.real(&self.roots, "."), one.stand.row);
           of.first |= !one.faces.is_empty();
           if matches!(line.what, What::Sent { .. }) {
             let mut near: Vec<&Session> = self.sessions.values().filter(|one| one.info.project == project).collect();
@@ -1461,6 +1468,11 @@ impl Core {
   }
 
   /// The sessions of a folder, or of all. From here on this face hears of each that changes.
+  /// A folder that a line names. An agent names it from where it works.
+  fn folder(&self, near: &str, folder: PathBuf) -> PathBuf {
+    self.sessions.get(near).filter(|_| !folder.as_os_str().is_empty()).map(|one| one.real(&self.roots, &folder.to_string_lossy())).unwrap_or(folder)
+  }
+
   fn list(&mut self, whom: &Whom, who: &str, folder: Option<&Path>, ended: bool) -> Value {
     // For a face it is the folder of a project already, or no project is there.
     let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id);

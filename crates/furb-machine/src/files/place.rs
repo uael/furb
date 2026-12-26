@@ -4,18 +4,16 @@ use crate::files::Places;
 use std::{fs, io, path::{Path, PathBuf}};
 
 pub(crate) fn real(places: &Places, cwd: &str, path: &str) -> PathBuf {
-  let own = places.own.as_ref().map(|own| ("$TMPDIR/", own));
-  for (mark, root) in [("furb://", &places.furb), ("$FURB_ROOT/", &places.furb), ("$FURB_HOME/", &places.kept), ("~/", &places.home)].into_iter().chain(own) {
-    if let Some(rest) = path.strip_prefix(mark) {
+  let own = places.own.as_ref().map(|own| ("$TMPDIR", own));
+  for (mark, root) in [("furb:/", &places.furb), ("$FURB_ROOT", &places.furb), ("$FURB_HOME", &places.kept), ("~", &places.home)].into_iter().chain(own) {
+    if path == mark {
+      return root.clone();
+    }
+    if let Some(rest) = path.strip_prefix(mark).and_then(|rest| rest.strip_prefix('/')) {
       return root.join(rest);
     }
   }
-  match (path, cwd) {
-    ("~", _) => places.home.clone(),
-    ("$TMPDIR", _) if let Some(own) = &places.own => own.clone(),
-    (_, "." | "") => places.folder.join(path),
-    _ => real(places, ".", cwd).join(path),
-  }
+  if matches!(cwd, "." | "") { places.folder.join(path) } else { real(places, ".", cwd).join(path) }
 }
 
 pub(crate) fn short(home: &Path, path: &Path) -> String {
