@@ -3,13 +3,12 @@
 What holds for each provider of models stands in the skill `design-providers`, with its weights, and the contract in `kits/PROVIDER.md`. `ask.py` holds accounts, limits, waits, cuts and the cache, `common.py` what the makers share, and `chatgpt.py`, `openai.py` and what another kit brings only translate.
 
 - `python3 -B kits/providers/check.py` plays what makers do wrong, with a stand-in for each, in half a minute: the whole once before you commit, else a play by its name, as `check.py keeps`. `--plant` plays each planted fault, and is red when nobody saw one. `check/stories.toml` names the plays that show a story, so one wrong case leaves the others green.
-- A new case waits for a file or a line that shows the step, and for no number of seconds: five were red at a load of 130. What keeps the past of the ask before warm asks on beside it, so a play that counts requests begins with a `world` of its own. Play it in a copy where the maker and its stand-in begin 0 to 4 s late: that showed in a minute what GitHub broke by chance. Name the words of the line too, such as `at its limit`: a planted fault went unseen where any wait would do.
+- A new case waits for a file or a line that shows the step. What keeps the past of the ask before warm asks on beside it, so a play that counts requests begins with a `world` of its own. Play it in a copy where the maker and its stand-in begin 0 to 4 s late: that showed in a minute what GitHub broke by chance.
 - These programs run on the `python3` of macOS, 3.9, with nothing installed, so they use no `match`.
 - Each furb of a person shares the files below `$FURB_HOME/providers`, that of a newer build too. So a new form gets a file of a new name.
 - A file that several asks share can be gone between two looks, since `sweep` removes each old one: look by `touched`, or by `os.fstat` of the open file. One `getmtime` with no guard stopped every agent of a session for 40 minutes.
 - An ask that waits looks for its `ask.json`, and ends once that is gone.
 - **What it waits for is the reason alone** (90): the window says before it whether furb goes on by itself and when, by `until`, or what he presses, by `helps()`. A promise inside of the reason (0) was cut where it stood last, and stood there still once it went on.
-- An image that a line of the past names goes to each maker as an image, also in the output of a call.
 - In a row of the side the time of a limit stands beside its share only while both have room: the longest, `resets Thu 03:00`, takes 26 columns with the span, the share and the gaps. Where the names leave less, each row says the time alone. Without the count the side cuts the share, which is what he looks for.
 
 ## Accounts and the cache
@@ -60,7 +59,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - That server finds its cache by the header `session_id`: `prompt_cache_key` alone changed nothing for others.
 - **A sign-in lets each agent go on that could not without it, in each session** (88): `login` writes `signed` into the file of the account, and `ready` compares it with the moment of the fault. The time decides and not the login (30), since one that OpenAI took back looks like one that serves. That a renewal by another process ends the wait too is right.
 - **A sign-in has its room on the disk before OpenAI is asked** (90): what renews one serves once, so a new one that could not be kept signed the person out for good. `trades` writes the blanks first, and puts the sign-in over them.
-- **The `auth.json` of the program codex stays as it is**: `/login codex` writes a file of its own below `$FURB_HOME/providers/keys`, since a key of the API and more of his stand there, and that program alone renews what it wrote. In the furb before a sign-in changed the tokens there (88), and to refuse it (60) left an agent that asks for one with a command that does nothing.
+- **The `auth.json` of the program codex stays as it is**: `/login codex` writes a file of its own below `$FURB_HOME/providers/keys`, since a key of the API and more of his stand there, and that program alone renews what it wrote. In the furb before a sign-in changed the tokens there (88).
 - While ChatGPT is at its limit an answer to any other ask ends the wait of all (`answers`), and else one ask of all that wait tries it (`takes`).
 
 ## Each service that speaks the form of OpenAI
@@ -87,7 +86,7 @@ One maker serves each service that speaks the form of OpenAI, OpenRouter too (85
 
 OpenRouter signs a person in by [PKCE](https://openrouter.ai/docs/guides/overview/auth/oauth). A `callback_url` on `http://localhost:<any port>` works, and without one the page shows a code to copy.
 
-- Its page comes back to a port of the machine of furb. From a browser elsewhere, as on a phone, he pastes the address of the page that found nobody, which holds the code too (88). In the furb before a second address with the same proof showed him a code.
+- Its page comes back to a port of the machine of furb. From a browser elsewhere, as on a phone, he pastes the address of the page that found nobody, which holds the code too (88).
 - **The code for furb is a UUID**: any other form is refused with 400. Six digits are what OpenRouter sends by mail to log a person in, and he wrote them into furb twice. So what holds no code is told to him at once, with what is wanted (`by_page`), and the page stays open (90).
 - One press that came six times had opened six pages, each of which ended the one before (90 for one sign-in at a time): the window leaves the one before.
 - `signed` in the file of the account is another one at each sign-in, so each agent hears of a new key (90). A key that OpenRouter took back shows only at the next ask.

@@ -226,8 +226,9 @@ class Reply:
   @property
   def waits(self): return " / ".join(row["waits"] for row in self.rows if row.get("waits"))
   def until(self, holds, seconds=20):
-    end = time.time() + seconds
+    end = time.time() + seconds + 60 * (not self.rows)  # a full machine takes long to begin a program
     while not holds(self):
+      if self.rows: end = min(end, time.time() + seconds)
       if self.process.poll() and not time.sleep(0.2) and not holds(self):
         with open(self.err) as err: raise RuntimeError("the program broke: " + err.read()[-600:])
       if time.time() > end: raise AssertionError("it never came: %s" % json.dumps(self.rows)[-900:])
@@ -609,14 +610,17 @@ def keeps(world):
   first = w.ask(code=short, keep=1).done().last("used")["kept"]
   holds(first, "the next reply does not say what that cost")
   time.sleep(4)
-  second = w.ask(code=short, keep=5).done().last("used")["kept"]
-  holds(0 < second < first, "what one reply told is told again by the next:", first, second)
+  w.puts("a", "text x = 1\\n\n" + "pause 3 | text x = 1\\n\n" * 6)  # each read takes longer than the time between two
+  asked, second = len(w.asked()), w.ask(code=short, keep=5).done()
+  holds(0 < second.last("used")["kept"] < first, "what one reply told is told again by the next:", first, second.rows)
+  second.until(lambda _: len(w.asked()) > asked + 1)  # such a read is under way
   w.ask().done()
-  time.sleep(3)
-  holds(len(w.asked()) == 7, "a keeper went on beside the next reply")
+  asked = len(w.asked())
+  time.sleep(5)
+  holds(len(w.asked()) == asked, "a keeper went on beside the next reply")
   w.puts("a", "text x = 1\\n | pause 9 | text y = 2\\n")
   one = w.ask(code=short, keep=1).done()
-  holds(one.text == "x = 1\ny = 2\n" and len(w.asked()) > 10 and one.last("used")["kept"], "a reply that is longer than the cache lives lets go of its past:", len(w.asked()), one.rows)
+  holds(one.text == "x = 1\ny = 2\n" and len(w.asked()) > asked + 3 and one.last("used")["kept"], "a reply that is longer than the cache lives lets go of its past:", len(w.asked()), one.rows)
   w = world(a="")
   w.ask(code="import time; wall, rest, slept = time.time, time.sleep, []; time.time = lambda: wall() + sum(slept); time.sleep = lambda s: rest(s) or s == 1 and slept.append(99); " + short, keep=1).done()
   time.sleep(4)

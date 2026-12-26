@@ -321,8 +321,9 @@ def keeps(t, left, over):
   """Read the past again just before its maker lets go of it: while a reply is written, and `left` times after it, until the agent asks anew. To write it again costs over ten times as much."""
   agent = stands("agents", t.agent)
   while left != 0:
-    while time.time() < t.read + t.maker.KEEPS - 50:
+    while True:  # it looks before each read, also when the last one took longer than the time between them
       if over.is_set() or load(agent).get("ask") != START: return
+      if time.time() >= t.read + t.maker.KEEPS - 50: break
       time.sleep(min(1, t.maker.KEEPS / 50))
     if time.time() > t.read + t.maker.KEEPS: return  # the machine slept
     left, again, at = left and left - 1, copy.copy(t), time.time()
