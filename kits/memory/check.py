@@ -20,7 +20,7 @@ def whole(w):
   w.end(w.last("look"))
   w.settle()
   past = w.past()
-  assert [text.count(f"The end of {name}") for text in (past, w.past("first")) for name in ("AGENTS.md", "CLAUDE.md")] == [1] * 4 and "The first and last" not in past and "already" not in past, len(past)
+  assert [text.count(f"The end of {name}") for text in (past, w.past("first")) for name in ("AGENTS.md", "CLAUDE.md")] == [1] * 4 and "Both ends of" not in past and "It stands in" not in past, len(past)
 
 def holds(w):
   """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits"""

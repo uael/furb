@@ -524,9 +524,9 @@ def _():
 def _():
   w, id = start()
   w.file = "x = 1\n" * 200
-  w.part(id, "t = await read('a.py', span())\nprint(t)\n")
+  w.part(id, "t = await read('a.py', span())\nprint(str(t))\n")
   w.done("read")
-  assert w.past().count("x = 1\n" * 150) == 1 and f"It stands in {id} already" in w.past(id)
+  assert w.past().count("x = 1\n" * 150) == 1 and f"It stands in {id}" in w.past(id)
   w.step("run", "print('x = 1\\n' * 200)\n")
   assert w.past().count("x = 1\n" * 150) == 2, "a person reads the answer to his own command whole"
 
@@ -550,6 +550,14 @@ def _():
     assert w.past("fault").count("Refused") == told, w.past("fault")
     w.say("And?")
 
+@law("A printed value of which show just picked a part is its name", '(repr if getattr(one, "shown", 0) else str)(one)', "str(one)")
+def _():
+  w, id = start()
+  w.file = "one\ntwo\n"
+  w.part(id, "print(await read('a.py', span(1, 1)))\n")
+  w.done("read")
+  assert w.past(id).count("one\n") == 1 and "a.py, 2 lines" in w.past(id) and "two" not in w.past(id), w.past(id)
+
 @law("A kit that loads again as it was tells nothing", "if old != reads(name, False):", "if 1:")
 def _():
   w, _ = start()
@@ -566,19 +574,19 @@ def _():
   w.less = {"door"}
   door = "'door: ways in.'\ndef opens():\n  'Open it.'\n"
   w.load("door", door)
-  assert w.past("kit door") == "# The kit door from here on\n\nmore_kits['door'] = 'ways in.'\n", w.past("kit door")
+  assert w.past("kit door") == "# From here on\nmore_kits['door'] = 'ways in.'\n", w.past("kit door")
   w.load("door", door.replace("ways in", "ways out").replace("Open it", "Open it softly"))
-  assert w.past("kit door").count("from here on") == 1 and w.heap.furb.more_kits["door"] == "ways in.", w.past("kit door")
+  assert w.past("kit door").count("From here on") == 1 and w.heap.furb.more_kits["door"] == "ways in.", w.past("kit door")
   w.load("door")
   assert w.past("kit door").endswith("kits.pop('door', 0)\n"), w.past("kit door")
 
-@law("A kit that changed tells how it stands from then on, without what is gone", "from here on\\n\\n{reads(name)}", "from here on\\n\\n{old}")
+@law("A kit that changed tells how it stands from then on, without what is gone", "From here on\\n{reads(name)}", "From here on\\n{old}")
 def _():
   w, _ = start()
   door = '"""door: ways in."""\ndef opens():\n  """Open it."""\ndef shuts():\n  """Shut it."""\n'
   w.load("door", door)
   w.load("door", door.replace("Shut it.", "Shut it softly.").replace("def opens", "def unlocks"))
-  told = w.past("kit door").split("# The kit door from here on")
+  told = w.past("kit door").split("# From here on")
   assert len(told) == 3 and "ways in" in told[2] and "softly" in told[2] and "def unlocks" in told[2] and "opens" not in told[2], told
 
 @law("What a person or furb runs finds the verbs, whatever names a program bound", "k in self or k not in verbs", "k in names")
@@ -833,10 +841,10 @@ law("What the press of a person did stands above its program", '(did and f"#· {
 
 @law("A command that fails raises with the two ends of what it wrote, and one that was ended with why", "value.pop()", "error")
 def _():
-  w, _ = start("for one in 'make', 'slow':\n  try: await bash(one)\n  except Refused as x: print(x)\n")
+  w, _ = start("for one in 'make', 'slow':\n  try: await bash(one)\n  except Refused as x: print('It says', x)\n")
   w.end(w.last("bash"), ["$ make, exit 2", "one\n" * 5000, 2, True])
   w.end(w.last("bash"), ["$ slow", "half", None, True], "it was stopped", "@ada")
-  assert "$ make, exit 2\n[The first and last 4000 of 20000 characters]\none\n" in w.past() and "it was stopped. It wrote:\nhalf\n" in w.past(), w.past()
+  assert "It says $ make, exit 2\n[Both ends of 20000 characters]\none\n" in w.past() and "it was stopped. It wrote:\nhalf\n" in w.past(), w.past()
 law("A command that was ended says why", 'error + ". It wrote:" if error else value[0]', "value[0]")(LAWS[-1][1])
 
 @law("The kit of kits/README.md lives through a pause, a compact and a stop", "for f in hooks[kind]: start(f, *words)", "pass")

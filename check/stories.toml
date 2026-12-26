@@ -4254,6 +4254,14 @@ model await bash("cat long.txt", show=span())
 say Go
 read/30 401 of 401 lines
 read/30 It stands in reply'''
+part-printed = '''engine real 9 | When it prints a file of which it just read a part, that part comes once and the rest stays out
+$ seq 1000 1400 > long.txt
+model print(await read("long.txt", span(40, 42)))\nprint(await bash("cat long.txt", show=span(1, 2)))
+say Go
+read/30 1041
+read/30 $ cat long.txt, 401 lines
+read long.txt, 401 lines
+unread 1300'''
 traceback = '''engine real 3 | A test that fails is read with the file and the line where it failed
 file t.py def f():\n  assert 1 == 2\nf()\n
 model await bash('python3 "$PWD/t.py"')

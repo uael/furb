@@ -98,15 +98,15 @@ def line(who,text,it='',whole=''):
 	return f"history.append([{who!r}, {it}{literal(text)}])"
 def ran(line):exec(line,globals());return line
 def note(*row):transcript.append([row[0],ran(line(*row))])
-def shorten(text,most=40000):half=most//2;return text if len(text)<=most else f"[The first and last {half} of {len(text)} characters]\n{text[:half]}\n[..]\n{text[-half:]}"
+def shorten(text,most=40000):half=most//2;return text if len(text)<=most else f"[Both ends of {len(text)} characters]\n{text[:half]}\n[..]\n{text[-half:]}"
 def tell(who,what,by='',it='',*end):
 	if getattr(what,'shown',0):what.shown=False;return
-	text=(repr if isinstance(what,Text)else str)(what);there=[name for(name,t)in transcript if text[500:]and by!='reply'and who[:3]!='run'and text.strip()in t];shown=sum(len(t)for(name,t)in transcript[me.sent:]if name==who and by!='reply');text=f"It stands in {there[-1]} already"if there else shorten(text,max(1000,40000-shown//3));note(who,text,it,what)
+	text=(repr if isinstance(what,Text)else str)(what);there=[name for(name,t)in transcript if text[500:]and by!='reply'and who[:3]!='run'and text.strip()in t];shown=sum(len(t)for(name,t)in transcript[me.sent:]if name==who);text=f"It stands in {there[-1]}"if there else shorten(text,max(1000,40000-shown//3));note(who,text,it,what)
 	if(by or who)[:5]=='reply':news.add(who)
 	bare=re.sub('  File .*\\n(    .*\\n)*|\\d','',text)
 	if bare not in seen:me.idle=0
 	seen.add(bare);send('told',who,text,*end)
-def print(*x,sep=' ',end=''):tell(program.get()or me.name,sep.join(map(str,x))+end)
+def print(*x,sep=' ',end=''):tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x)+end)
 def on(kind):return lambda f:hooks[kind].append(f)or f
 def start(f,*words):
 	async def apart():program.set('');await came(f(*words))
@@ -117,7 +117,7 @@ def load(name,code='',**given):
 	for t in asyncio.all_tasks():
 		if t.get_name()==name:t.cancel()
 	old=reads(name,False);kits[name]={'__name__':name,'__builtins__':verbs,**given};define(name,code,kits[name])
-	if old!=reads(name,False):transcript.append([f"kit {name}",f"# The kit {name} from here on\n\n{reads(name)}"if code else ran(f"kits.pop({name!r}, 0)")]);send('told',*transcript[-1])
+	if old!=reads(name,False):transcript.append([f"kit {name}",f"# From here on\n{reads(name)}"if code else ran(f"kits.pop({name!r}, 0)")]);send('told',*transcript[-1])
 	share()
 def receive(kind,*words):
 	match[kind,*words]:
@@ -137,7 +137,7 @@ def receive(kind,*words):
 				if error:raise Refused(error)
 				if a.made:value=a.made(*value)
 				a.set_result(value)
-				if a.show:value.shown=True;tell(a.program or id,value.show(a.show))
+				if a.show:tell(a.program or id,value.show(a.show));value.shown=True
 			except Exception as x:tell(a.program or id,fault(x))if a.done()else a.set_exception(x)
 	for f in hooks[kind]:start(f,*words)
 def ask_model():
