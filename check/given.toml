@@ -2,16 +2,16 @@
 # An area begins with some 3 % of room, which its owner spends without asking. main fills it up from what others leave free once less than 1 % is left.
 # A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
 [models]
-tokens = 15000
+tokens = 16350
 why = "One program asks every model: 30,590 tokens where three had 149,000. The rest is the view of the accounts, what all agents share in the cache, each way in which a service or an account fails, and the laws that hold them"
 
 [engine]
-tokens = 22000
+tokens = 22900
 lines = 720
 why = "The four kits that make an agent had 151,000 tokens and have 29,900 with engine.min.py, which is made from engine.py. 2,200 are the half of kits/README.md on the window, which comes from tui. The rest are the past as Python that really ran, the cut of a past, what agents share at their beginning, the rules of a folder, the interpreter and the laws that hold them"
 
 [tui]
-tokens = 75700
+tokens = 70450
 lines = 3160
 why = "The window was written anew in 6,412 lines where the one before had 17,079 with the views of its kits, and it lost much of what made the person like it. He gave 5,000 lines more so that the best of both comes back. A line of it is some 20 tokens. What is not needed for that goes back to the reserve. Its half of kits/README.md counts at engine"
 
@@ -20,7 +20,7 @@ tokens = -59500
 why = "An agent reads the pages and skills, so they are to become shorter and not longer: they hold 235,500 tokens. What they gave went to the proofs, the models and the reserve"
 
 [proofs]
-tokens = 39500
+tokens = 42500
 why = "The stories grew by their plays, which nobody had written before: the days of work, each way in which a maker fails, the points of the providers, each state of the window, and how a command ends or was stopped. Beside them stand the laws of the engine, the test of the bounds, the command that says in half a minute what an open change breaks, and the door: no play and no check reaches a file, a process or a Rex outside of its own folder, and all that it began is gone after a KILL. The rest is for the reason of a play that was red at first"
 
 [daemon]
