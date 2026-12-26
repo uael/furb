@@ -1,4 +1,6 @@
 """The laws of the kit memory, each with its planted fault"""
+import runpy
+from unittest import mock
 from kit import prove
 
 FILES = {"AGENTS.md": "Root rule @more.md", "more.md": "Imported rule", "CLAUDE.md": "@AGENTS.md", "home/.agents/AGENTS.md": "His rule", "deep/AGENTS.md": "Deep rule", "deep/er/AGENTS.md": "Deeper rule", "deep/er/a.txt": "one\ntwo\n"}
@@ -121,8 +123,13 @@ def rule(w):
   assert "+Last rule" in w.go("@Go on"), w.past()
   w.go("await write((await read('more.md')).replace('Last', 'My'))")
   assert "It changed" not in w.go("@And then"), w.past()
+  for door in "Red", "Tall": w.put("more.md", f"{door} door. " + "It stays so. " * 60); got = w.go("@More")
+  assert "\n-Red door. [..]\n+Tall door. [..]\n" in got, got
   (w.folder / "AGENTS.md").unlink()
   assert "holds no more" in w.go("@Go on"), w.past()
+  look, path = runpy.run_path(w.kits["memory"] / "look.py"), str(w.folder / "more.md")
+  w.put(path, "")
+  with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert path not in look["now"](str(w.folder), [], ["more.md"], {path: [look["digest"]("Red")]}, {})[0]
 
 def away(w):
   """After an absence the agent reads how long it was"""
@@ -139,5 +146,5 @@ prove("kits/memory", {
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("if not _stands(text, transcript)", ""), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
+  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
 }, files=FILES)

@@ -1,5 +1,5 @@
 """The rule files of a folder, and which known files changed."""
-import hashlib, os, re
+import hashlib, os, re, time
 
 def read(path):
   try:
@@ -23,6 +23,7 @@ def now(cwd, wrote, names, rules, files):
   """What is new to an agent that has these digests: {path: [text, whether it knows what is new there, the digests of its files]} of the rules here, of the nearest to each folder in wrote and of before, {path: text} of its files, then {folder: its nearest rules}, and where home and the session stand."""
   full, place = lambda path: os.path.abspath(os.path.expanduser(path)), lambda path: os.path.realpath(os.path.expanduser(path))
   there = lambda folder: [path for name in names if os.path.isfile(path := os.path.join(folder, name))]
+  if any(not read(path) for path, had in {**files, **rules}.items() if had not in ([], digest("")) and (path in rules or os.path.isfile(full(path)))): time.sleep(0.3)  # one that is written anew is empty for a moment
   above, seen = up(full(cwd)), {}
   near = {one: next(filter(None, map(there, up(one))), []) for one in [*wrote, above[0]]}  # only the folders above each one are asked, and never those below
   at, had = {}, {}  # each file once, whatever names it has

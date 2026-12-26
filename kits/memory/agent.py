@@ -28,7 +28,13 @@ async def _look(rules):
 
 def _full(path): return posixpath.normpath(posixpath.join(me.places[1], me.cwd, re.sub("^~(?=/)", me.places[0], path)))
 def _short(path): return path.replace(_full(".") + "/", "./", 1).replace(me.places[0] + "/", "~/", 1)
-def _rows(old, new): return "It changed:\n" + "\n".join([*difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0)][2:])
+def _rows(old, new):
+  """What changed, and of a long line only the sentences that did."""
+  rows = [*difflib.unified_diff(old.split("\n"), new.split("\n"), lineterm="", n=0)][2:]
+  parts = {row: re.split("(?<=[.:;|]) ", row[1:]) for row in rows if row[300:]}
+  both = set.intersection(*({one for row in parts if row[0] == sign for one in parts[row]} for sign in "-+"))
+  rows = [row[0] + " ".join(one for one, _ in itertools.groupby("[..]" if one in both else one for one in parts[row])) if row in parts else row for row in rows]
+  return "\n".join(["It changed:", *(row for row in rows if row[1:] != "[..]")])
 
 def write(path, text=None):
   a, at = below["write"](path, text), posixpath.dirname(_full(getattr(path, "path", path)))
