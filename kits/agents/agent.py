@@ -23,10 +23,10 @@ async def start_agent(name, model="", first="", copy=False):
   try:
     got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
     me.began.append(got["name"])
-    said = await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first}\n" + "print('It is ready')\n" * bool(first))
-    if first and "It is ready" not in said:
+    try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first}\n")
+    except Refused as x:
       retire(got["name"])
-      raise Refused(f"{got['name']} ended again, since its first program failed:\n{said}")
+      raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None
     return got["name"]
   finally: me.began.remove(name)
 
