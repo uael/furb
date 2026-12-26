@@ -296,8 +296,9 @@ struct Writes {
 }
 
 /// Bash with a command. A `cd` that fails ends it, unless the command itself says what then: what follows was meant for another folder, and can delete here.
+/// The first trap ends with a pipe of the same exits, since the bash of macOS else takes its own for `PIPESTATUS`, and a check that failed looks well. An `eval` for any number of them leaves its own.
 fn shell(command: &str) -> Vec<String> {
-  let begins = r#"set -E; trap '_s=${PIPESTATUS[*]} _w=$BASH_COMMAND; case $_w in cd|cd\ *|pushd\ *) exit 1;; esac' ERR
+  let begins = r#"set -E; trap '_s=${PIPESTATUS[*]} _w=$BASH_COMMAND; case $_w in cd|cd\ *|pushd\ *) exit 1;; esac; _p=($_s); case ${#_p[*]} in 1) (exit $_p);; 2) (exit $_p)|(exit ${_p[1]});; 3) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]});; *) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]})|(exit ${_p[3]});; esac' ERR
 trap '[ "$?$_w" = "1$BASH_COMMAND" ] && case $_w in grep\ *|egrep\ *|rg\ *|pgrep\ *|git\ *grep\ *) _n=230; for _c in $_s; do case $_c in 0|141);; 1) _n=$((_n+1));; *) exit 1;; esac; done; exit $_n;; esac' EXIT; "#;
   ["bash", "-o", "pipefail", "-c", &format!("{begins}{command}")].map(str::to_owned).to_vec()
 }
