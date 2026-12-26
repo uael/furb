@@ -13,7 +13,20 @@ use std::collections::BTreeMap;
 use std::hash::{BuildHasher as _, RandomState};
 use std::io::{self, BufRead as _, BufReader, Lines, Write as _};
 use std::process::{Child, ChildStdout, Command, Stdio};
-use std::{env, fs, path::Path, time::Instant, vec};
+use std::{env, fmt, fs, path::Path, time::Instant, vec};
+
+/// Why furb did not do it, inside of the `io::Error`, with what the program of a `run()` had `printed` before.
+#[derive(Debug)]
+pub struct Fault {
+  pub why: String,
+  pub printed: String,
+}
+
+impl fmt::Display for Fault {
+  fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.why) }
+}
+
+impl std::error::Error for Fault {}
 
 /// One line to furb, and all that comes behind it, until it is dropped.
 struct Link {
@@ -54,7 +67,8 @@ impl Link {
       let Some((kind, what)) = serde_json::from_str::<BTreeMap<String, Value>>(&text?)?.pop_first() else { continue };
       let own = what["key"] == self.line["key"];
       if own && kind == "refused" {
-        return Err(io::Error::other(what["why"].as_str().unwrap_or_default()));
+        let text = |name: &str| what[name].as_str().unwrap_or_default().to_owned();
+        return Err(io::Error::other(Fault { why: text("why"), printed: text("printed") }));
       }
       if kind == wanted && (own || kind == "rows") {
         return Ok(what);

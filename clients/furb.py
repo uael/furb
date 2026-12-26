@@ -12,7 +12,10 @@ from typing import Any, Iterator
 FURB = os.environ.get("FURB", "furb")
 
 class Fault(Exception):
-  """Why furb did not do it, in its own words."""
+  """Why furb did not do it, in its own words, with what the program of a run() had `printed` before."""
+  def __init__(self, why: str, printed: str = ""):
+    super().__init__(why)
+    self.printed = printed
 
 def _line(do: str, session: str = "", key: str = "", **words: Any) -> dict[str, Any]:
   return {"key": key or uuid.uuid4().hex, "in": session, "by": os.environ.get("FURB_SESSION", ""), "do": do, **words}
@@ -26,7 +29,7 @@ def _hears(line: dict[str, Any]) -> Iterator[tuple[str, Any]]:
         for text in furb.stdout:
           [(kind, what)] = json.loads(text).items()
           if kind in ("kept", "given", "refused") and what["key"] != line["key"]: continue
-          if kind == "refused": raise Fault(what["why"])
+          if kind == "refused": raise Fault(what["why"], what.get("printed") or "")
           yield kind, what
         if furb.wait(): raise Fault("furb link ended, and said why on stderr")
       finally: furb.kill()

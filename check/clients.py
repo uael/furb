@@ -23,6 +23,7 @@ OTHER = """beside
   and a second line
 same newer
 {refused}
+first, then furb.Refused: the door is shut
 look
 lives
 Ready?
@@ -42,6 +43,8 @@ first, same, other = (one.ask("How far?", "int", key) for key in "kkl")
 print("same" if first == same else "another", "newer" if other > first else "older")
 try: Session("nobody").say("x")
 except Fault as why: print(why)
+try: one.run("print('first'); raise Refused('the door is shut')")
+except Fault as why: print(f"{why.printed.strip()}, then {str(why).splitlines()[-1]}")
 one.watch().close()
 print("look")
 while not os.path.exists("looked"): time.sleep(0.05)
@@ -65,6 +68,7 @@ console.log(await one.ask('--key "é"\n  and a second line'));
 const [first, same, other] = [await one.ask<number>("How far?", "int", "k"), await one.ask<number>("How far?", "int", "k"), await one.ask<number>("How far?", "int", "l")];
 console.log(first === same ? "same" : "another", other > first ? "newer" : "older");
 await new Session("nobody").say("x").catch((why) => console.log(why.message));
+await one.run("print('first'); raise Refused('the door is shut')").catch((why) => console.log(`${why.printed.trim()}, then ${why.message.trim().split("\n").at(-1)}`));
 await (await one.watch()).return(undefined);
 console.log("look");
 while (!existsSync("looked")) await new Promise((goes) => setTimeout(goes, 50));
@@ -93,6 +97,10 @@ fn main() -> std::io::Result<()> {
   let (first, same, other) = (how("k")?, how("k")?, how("l")?);
   println!("{} {}", if first == same { "same" } else { "another" }, if other > first { "newer" } else { "older" });
   if let Err(why) = (Session { id: "nobody".into() }).say("x", None) { println!("{why}"); }
+  if let Err(why) = one.run("print('first'); raise Refused('the door is shut')") {
+    let fault = why.get_ref().and_then(|one| one.downcast_ref::<furb::Fault>()).unwrap();
+    println!("{}, then {}", fault.printed.trim(), fault.why.lines().last().unwrap());
+  }
   drop(one.watch(0)?);
   println!("look");
   while !Path::new("looked").exists() { thread::sleep(Duration::from_millis(50)); }
@@ -116,7 +124,8 @@ PLANTS = {  # what each client says in place of what, and which program shows it
   "a stop stops nothing": ("example", {"python": ('self.run("stop()")', "pass"), "ts": ('await this.run("stop()");', ""), "rust": ('self.run("stop()").map(drop)', "Ok(())")}),
   "the type is not said": ("other", {"python": ("type=type))", 'type="str"))'), "ts": ("{ text, type }", '{ text, type: "str" }'), "rust": ('"type": kind', '"type": kind.get(..0).map_or("str", |_| "str")')}),
   "a key is not said": ("other", {"python": ('"ask", self.id, key', '"ask", self.id, ""'), "ts": ('"ask", this.id, key', '"ask", this.id, ""'), "rust": ('given("ask", &self.id, key', 'given("ask", &self.id, key.filter(|_| false)')}),
-  "a refusal is no error": ("other", {"python": ('raise Fault(what["why"])', 'kind = "kept"'), "ts": ("throw new Error(what.why);", 'yield ["kept", what];'), "rust": ('return Err(io::Error::other(what["why"].as_str().unwrap_or_default()));', "return Ok(what);")}),
+  "a refusal is no error": ("other", {"python": ('raise Fault(what["why"], what.get("printed") or "")', 'kind = "kept"'), "ts": ('throw Object.assign(new Fault(what.why), { printed: what.printed ?? "" });', 'yield ["kept", what];'), "rust": ('return Err(io::Error::other(Fault { why: text("why"), printed: text("printed") }));', 'return Ok(json!(text("why")));')}),
+  "what a program printed before it failed is lost": ("other", {"python": (', what.get("printed") or ""', ""), "ts": ('what.printed ?? ""', '""'), "rust": ('text("printed") }', 'String::new() }')}),
   "a watch that is closed goes on": ("other", {"python": ("finally: furb.kill()", "finally: globals()[id(furb)] = furb.stdin, furb.stdout; furb.stdin = furb.stdout = None; furb.wait = int"), "ts": ("furb.kill();", "furb.unref(); (furb.stdout as any).unref(); (furb.stdin as any).unref();"), "rust": ("drop(self.furb.kill().and_then(|()| self.furb.wait()));", "std::mem::forget(self.furb.stdin.take());")}),
   "a daemon that falls ends it": ("other", {"python": ("if furb.wait():", "if True:"), "ts": ("if (code) throw", "if (code !== 1) throw"), "rust": ("if !self.furb.wait()?.success()", "if self.furb.wait().is_ok()")}),
   "a watch begins again from now": ("other", {"python": ('line["after"] = row["row"]', "pass"), "ts": ("open.after = row.row;", ""), "rust": ('self.link.line["after"] = row["row"].clone();', "")}),

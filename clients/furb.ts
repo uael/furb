@@ -18,6 +18,9 @@ export type Row = { row: number; at: number; cause: number; did: string; [more: 
 export type Stands = { id: string; name: string; folder: string; does: string; last: number; [more: string]: any };
 type Line = { key: string; do: string; [more: string]: unknown };
 
+/** Why furb did not do it, with what the program of a run() had `printed` before. */
+export class Fault extends Error { printed = ""; }
+
 const FURB = process.env.FURB ?? "furb";
 const line = (what: string, session = "", key = "", more = {}): Line => ({ key: key || randomUUID(), in: session, by: process.env.FURB_SESSION ?? "", do: what, ...more });
 
@@ -32,7 +35,7 @@ async function* hears(line: Line): AsyncGenerator<[string, any]> {
       for await (const text of createInterface({ input: furb.stdout })) {
         const [[kind, what]] = Object.entries<any>(JSON.parse(text));
         if (["kept", "given", "refused"].includes(kind) && what.key !== line.key) continue;
-        if (kind === "refused") throw new Error(what.why);
+        if (kind === "refused") throw Object.assign(new Fault(what.why), { printed: what.printed ?? "" });
         yield [kind, what];
       }
       const [code] = await ended;
