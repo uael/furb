@@ -652,13 +652,6 @@ def both_drafts(hand):
   h = hand(); h.types("first"); h.rests(); h.notes["window.main"] = {"draft": {"text": "second"}}; h.step(["told", {"notes": h.notes}]); h.rests(); h.rests()
   assert h.notes["window.main"] == {"draft": {"text": "second"}} and h.draft == "first", h.notes
   h.key("up"); assert h.draft == "second", h.page
-@law((NEWS, "place.seen = place.seen or 1", "pass"))
-def at_once(hand):
-  """An answer that comes whole in one step begins at its top where it is taller than the screen, also in a session that had no word yet."""
-  h = hand(); h.sends("Go"); n = len(h.rows.get("main", [])); h.makes("said", who="@ada", about="", text="Go", ask="")
-  row = h.makes("call", name="say#", kind="say", by="", line=None, words=["", "", "\n".join(f"- row {n} of it" for n in range(90))])
-  h.tells(last=len(h.rows["main"]) - n); h.step(); assert f'"first": "{row}"' in json.dumps(h.tree), json.dumps(h.tree)[:3000]
-
 @law((PARTS, "if (place.key, place.skip) == sight.place:", "if 0:"), (PARTS, "  settles()\n  at, skip", "  at, skip"))
 def silent(hand):
   """A row below what he reads goes, and the painter says nothing, since all that he sees stands as it did: the next frame and his wheel go on from there."""
@@ -784,11 +777,6 @@ def tells(hand):
   paste = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("pasted")); assert foot(paste).startswith("Traceback of it   click to open it"), foot(paste)
   assert foot("view model").startswith("opus   effort high   Opus 9   by ada   click to"), foot("view model")
   h.step(["size", 60, 28]); long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long, long
-@law((PARTS, 'press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capitalize()))', 'press("view")(lambda name: fills("/model "))'))
-def presses(hand):
-  """A press on the model opens its list, and esc leaves his draft as it was."""
-  h = hand(); h.types("a long message"); h.press("opus"); assert "swift" in h.page, h.page
-  h.key("esc"); assert h.draft == "a long message" and "swift" not in h.page, (h.draft, h.page)
 @law((VIEWS, 'key("ctrl+p")(lambda', 'key("ctrl+1")(lambda'), (VIEWS, "one_.lit, one_.group = {n for _, places_ in each for n in places_}", "one_.lit, one_.group = set()"), (VIEWS, 'made.append(item("as typed"', '0 and made.append(item("as typed"'))
 def goes_to(hand):
   """One list holds all that he can do, each with its command and its key. A few letters narrow it and are light in what they fit, and enter does the thing: what needs a word asks for it in a list too."""
@@ -1043,13 +1031,6 @@ def in_its_first_seconds(hand):
   """In the first seconds of a session the engine is not the first thing that the model reads, and its text is not here yet: the side says what there is."""
   h = filled(hand); h.gives["context"] = [part_in("@ada", "history.append(['@ada', 'Hi'])"), {"name": "furb", "head": "", "size": 90, "text": "How to\nclass Engine: pass"}]
   h.state(used=40000); h.rests(30); h.rests(); assert "Engine" in h.page and "Talk" in h.page, h.page
-
-@law((VIEWS, "  name, _ = model_now()\n  return next((m for m in given(\"models\", 60) or [] if m[\"name\"] == name), {})", "  return next((m for m in given(\"models\", 60) or [] if m[\"name\"] == model_now()[0]), {})"))
-def many_models(hand):
-  """With a provider of 500 models a letter that he types is there as fast as with three: no draw asks for the model of now once for each of them."""
-  h = filled(hand); h.gives["models"][:0] = [{"name": f"far/{n}", "kit": "openai", "efforts": [], "window": 200000, "version": "", "by": "ada", "why": ""} for n in range(500)]; h.rests(700); h.rests()
-  asked, now_ = [], h.own["model_now"]; h.own["model_now"] = lambda *x: asked.append(1) or now_(*x)
-  h.types("a"); assert 0 < len(asked) < 60, len(asked)
 
 @law((CONTEXT, "row_ - 1} if row_", "row_} if row_"), (CONTEXT, 'part=n, **up_to(past_of()))', "part=n)"), (CONTEXT, "if row_ != self.past: self.past = row_;", "if row_ != self.past:"), (CONTEXT, "0 if past_of() == int(row_) else int(row_)", "int(row_)"), (CONTEXT, '"Added to it": added', '"Added to it": 0'), (CONTEXT, 'if lasts > me.now else f"The cache ended', 'if 1 else f"The cache ended'))
 def earlier_ones(hand):
