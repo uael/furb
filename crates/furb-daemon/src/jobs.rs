@@ -228,10 +228,11 @@ impl Job {
     }
   }
 
-  /// Whether the kit that answers for a reply, or the one by whose program it does, was turned off meanwhile. One whose folder is away for a moment was not.
+  /// Whether the kit that answers for a reply, or the one by whose program it does, was turned off meanwhile. One that changes, or is away or torn for a
+  /// moment, was not: the reply goes on with what it began with.
   fn turned_off(&self, folder: &Path) -> bool {
-    let (counts, names) = (self.site.counts(&self.info), fs::read_to_string(folder.join("kit")).unwrap_or_default());
-    names.lines().all(|one| counts.kits.contains_key(one)) && names.lines().any(|one| !counts.on(one))
+    let counts = self.site.counts(&self.info);
+    fs::read_to_string(folder.join("kit")).unwrap_or_default().lines().any(|one| counts.off(one))
   }
 
   /// Hears what the program of a reply writes, to the line `done` or to its end. Once its kit is turned off nobody hears more of it.

@@ -20,6 +20,7 @@
 "A program that waits for itself, or a ring of them, is told" = "engine: A wait for nothing is told"
 "A result that nobody awaited wakes the agent" = "engine: A call that nobody awaits wakes the agent at its end"
 "An agent that gets nowhere asks a person" = "engine: Replies with nothing new end in a question"
+"What waits is no fault: a reply whose model thinks without a word goes on, whatever changes beside it" = "story: never-lost.thought"
 "What reached no model is not tried again and again: a person reads the error" = "engine: A reply that reached no model is not asked for again"
 "The clock of an agent that rests moves, and nothing asks for the same moment twice" = "year"
 

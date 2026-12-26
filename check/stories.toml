@@ -1878,6 +1878,25 @@ see heard: Hello
 file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nsays = lambda **line: link.sendall(json.dumps(line).encode() + bytes([10]))\nsays(key="b", do="begin", name="two", folder=os.getcwd(), copy=["main", None])\nfor line in link.makefile():\n  if json.loads(line).get("given", {}).get("key") == "b": break\n[says(key=str(n), do="say", text=f"word {n}", **{"in": "two"}) for n in range(5)]\nlink.close()\n
 $ python3 five.py
 holds/30 test $(furb log two | grep -c "@owner: word [0-4]") = 5'''
+thought = '''core real 9 | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
+file ../own/think.py import pathlib, time\ndef reply(ask):\n  yield {"waits": "No word for 30 seconds", "until": time.time() + 60, "turn": True}\n  with open(pathlib.Path(__file__).parent / "asked", "a") as one: one.write("once ")\n  yield 12\n  yield "say('it thought ' + 'to its end')\\n"\n
+$ cp $R/check/scripted/* ../own
+set kits.scripted.from "$P/../own"
+run me.model = "scripted/$P/../own/think.py"
+state think.py
+say Go
+state/9 No word for 30 seconds
+holds/9 test -s ../own/asked
+file ../h/kits/hi/kit.toml title = "Hi"\nabout = "Greets"\n
+file ../h/kits/hi/agent.py def hi():\n  "Greets."\n
+wait 2
+$ printf 'x = "\377"' > ../own/agent.py
+wait 2
+$ rm ../own/agent.py
+set kits.hi.on false
+kill daemon
+see/20 it thought to its end
+holds test "$(cat ../own/asked)" = "once "'''
 stopped = '''core real 9 | A write that is stopped while it waits for its turn changes no file, also when a kill comes between
 say Hello
 see heard: Hello
@@ -1984,13 +2003,6 @@ see one asks: Which door?
 see 1 red
 see/20 blue, by myself
 holds furb log one | grep "Nobody looks at furb now"'''
-behind = '''core real 9 | A script goes on also when an agent that its own one asks waits for a person, whom nobody can be: that one reads so and decides
-model got = await ask(str, "Which door?", "two")\nanswer("two says " + got, [*asks][0])
-model await ask(typing.Literal["red", "blue"], "Red or blue?", "@people")
-model answer("blue, by myself", [*asks][0])
-$ furb begin one; furb begin two; perl -e 'alarm 60; exec @ARGV' furb ask one "What is it?" < /dev/null
-see two asks: Red or blue?
-see two says blue, by myself'''
 renamed-behind = '''core real 9 | A script goes on also when the agent that it asked gets another name while one behind it works, as furb names it by itself
 model got = await ask(str, "Which door?", "two")\nanswer("two says " + got, [*asks][0])
 model await bash("touch ../asked; until [ -e ../named ]; do sleep 0.1; done")\nawait ask(typing.Literal["red", "blue"], "Red or blue?", "@people")
@@ -2002,33 +2014,11 @@ see it ended with 0
 gone no session is named'''
 vain-behind = '''core real 9 | A script ends with its reason when an agent that its own one asks brings nothing new, also for a program that it runs itself
 model answer(await consult(str, "Which door?"), [*asks][0])
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
+$ for n in $(seq 12); do echo 'say("so")' > ../m/next2$n; done
 $ furb begin one; perl -e 'alarm 60; exec @ARGV' furb ask one "What is it?" < /dev/null
 see nobody is there to answer
 see exit 1
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
+$ for n in $(seq 12); do echo 'say("so")' > ../m/next2$n; done
 $ furb begin two; perl -e 'alarm 60; exec @ARGV' furb run one 'await ask(str, "Which way?", "two")' < /dev/null
 see nobody is there to answer
 see exit 1'''
@@ -5052,21 +5042,22 @@ do {"do": "settings"}
 see furb.toml'''
 torn = '''core real 9 | A file of settings that is torn for a moment still says what it did before, also over a start of the daemon, and one line tells him so
 begin one
+file ../is furb run one "print('is', next(s['value'] for s in (await call('furb', {'do': 'settings', 'in': ''}))['keys'] if s['key'] == 'quiet'))"\n
 set quiet 77
 $ cp ../h/furb.toml ../whole && printf 'quiet = 5\n[kits' > ../h/furb.toml
-$ furb run one "print('is', next(s['value'] for s in (await call('furb', {'do': 'settings', 'in': ''}))['keys'] if s['key'] == 'quiet'))"
+$ sh ../is
 see is 77
 do {"do": "settings"}
 see All else in the file counts as it did before
 $ : > ../h/furb.toml
-$ furb run one "print('is', next(s['value'] for s in (await call('furb', {'do': 'settings', 'in': ''}))['keys'] if s['key'] == 'quiet'))"
+$ sh ../is
 see is 77
 kill daemon
-$ furb run one "print('is', next(s['value'] for s in (await call('furb', {'do': 'settings', 'in': ''}))['keys'] if s['key'] == 'quiet'))"
+$ sh ../is
 see is 77
 $ cp ../whole ../h/furb.toml
 do {"do": "set", "name": "quiet", "value": null, "place": "person"}
-$ furb run one "print('is', next(s['value'] for s in (await call('furb', {'do': 'settings', 'in': ''}))['keys'] if s['key'] == 'quiet'))"
+$ sh ../is
 see is 1200'''
 torn-line = '''core real 9 | One wrong quote in his settings leaves his model as it was, so his next word is answered, and the row that he reads names the file and the line
 open 140x42

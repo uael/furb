@@ -544,7 +544,7 @@ impl Core {
         self.acts.extend(followed);
         let watched: Vec<String> = self.sessions.iter().filter(|(_, one)| one.watched()).map(|(id, _)| id.clone()).collect();
         for id in watched {
-          self.renews(&id);
+          self.renews(&id, false);
           self.steps(&id, true);
         }
         self.tries();
@@ -822,10 +822,11 @@ impl Core {
       // Who waits longer has a place before the next reply of this one.
       self.places();
     }
-    self.begins(id);
+    // What begins in this step has the new model already.
     if other {
-      self.renews(id);
+      self.renews(id, true);
     }
+    self.begins(id);
     if over {
       // What it used is off the limit of its account.
       self.offers(now, OFFERS);
@@ -1054,12 +1055,13 @@ impl Core {
     }
   }
 
-  /// Lets each reply that has said nothing yet begin anew, with the model and the settings of now.
-  fn renews(&mut self, id: &str) {
+  /// Lets each reply that has said nothing yet begin anew with what counts now: with the `other` model that somebody took, else only one that something keeps
+  /// from going on. One that only waits its turn has a model that thinks, and its thought would be lost.
+  fn renews(&mut self, id: &str, other: bool) {
     let Some(one) = self.sessions.get(id) else { return };
-    for (row, _) in one.stand.open.iter().filter(|(row, open)| open.kind == "reply" && !open.began && (open.text != one.stand.model || one.stuck.contains_key(&format!("reply{row}")))) {
+    for (row, _) in one.stand.open.iter().filter(|(_, open)| open.kind == "reply" && !open.began) {
       let name = format!("reply{row}");
-      if one.started.contains(&name) {
+      if one.started.contains(&name) && (other || one.stuck.get(&name).is_some_and(|stuck| !stuck.turn)) {
         self.acts.push(Act::Stop { id: id.to_owned(), name, anew: Some(one.stand.model.clone()) });
       }
     }

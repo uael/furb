@@ -672,7 +672,9 @@ impl Counts {
   }
 
   /// Whether a kit is on. Each one that is here is, until he turns it off.
-  pub(crate) fn on(&self, name: &str) -> bool { !self.broken.contains_key(name) && self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()).unwrap_or(true) }
+  pub(crate) fn on(&self, name: &str) -> bool { !self.broken.contains_key(name) && !self.off(name) }
+
+  pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
 
   fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 
