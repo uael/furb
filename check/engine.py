@@ -724,7 +724,8 @@ def _():
   w.say("And?")
   assert "print('never')" in w.read
   w.step("run", f"stop('{id}')")
-  assert "stopped at line 1 by run" in w.past(id), w.past(id)
+  assert "stopped at line 1 by run" in w.past(id) and ["stopped"] in [more for _, _, *more in w.told], w.past(id)
+law("The row at which a program was stopped says so", '"", "", "stopped"', '"", ""')(LAWS[-1][1])
 
 @law("A program that waits is not taken for one that was cut: the turn says from where it goes on", "* (k in running)", "* 0")
 def _():
@@ -814,8 +815,10 @@ def _():
   w = World()
   w.step("run", "x = 1\n1 / 0\n", "@ada", "He pressed hold")
   [(who, text)] = [one for one in w.rows() if one[0][:11] == "by the hand"]
-  assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n# @ada\n#· He pressed hold\nx = 1\n1 / 0\n" and "1 / 0" not in w.past("program"), w.past()
+  assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n#· He pressed hold\nx = 1\n1 / 0\n" and "1 / 0" not in w.past("program"), w.past()
   assert "line 2, in <module>\n    1 / 0" in w.past(who[32:]), "line 1 of him is line 1"
+  assert ["raised"] in [more for _, _, *more in w.told], w.told
+law("The row at which a program raised says so", '"", "", "raised"', '"", ""')(LAWS[-1][1])
 law("What the press of a person did stands above its program", '(did and f"#· {did}\\n") + ', "")(LAWS[-1][1])
 
 @law("A command that fails raises with the two ends of what it wrote, and one that was ended with why", "value.pop()", "error")

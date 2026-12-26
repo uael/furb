@@ -99,13 +99,13 @@ def line(who,text,it='',whole=''):
 def ran(line):exec(line,globals());return line
 def note(*row):transcript.append([row[0],ran(line(*row))])
 def shorten(text,most=40000):half=most//2;return text if len(text)<=most else f"[The first and last {half} of {len(text)} characters]\n{text[:half]}\n[..]\n{text[-half:]}"
-def tell(who,what,by='',it=''):
+def tell(who,what,by='',it='',*end):
 	if getattr(what,'shown',0):what.shown=False;return
 	text=(repr if isinstance(what,Text)else str)(what);there=[name for(name,t)in transcript if text[500:]and by!='reply'and who[:3]!='run'and text.strip()in t];shown=sum(len(t)for(name,t)in transcript[me.sent:]if name==who and by!='reply');text=f"It stands in {there[-1]} already"if there else shorten(text,max(1000,40000-shown//3));note(who,text,it,what)
 	if(by or who)[:5]=='reply':news.add(who)
 	bare=re.sub('  File .*\\n(    .*\\n)*|\\d','',text)
 	if bare not in seen:me.idle=0
-	seen.add(bare);send('told',who,text)
+	seen.add(bare);send('told',who,text,*end)
 def print(*x,sep=' ',end=''):tell(program.get()or me.name,sep.join(map(str,x))+end)
 def on(kind):return lambda f:hooks[kind].append(f)or f
 def start(f,*words):
@@ -158,7 +158,7 @@ def ask_model():
 	me.sent=len(transcript)
 async def run(a,text='',who='',did=''):
 	id=a.program=a.id;program.set(id);hand.set(who);running[id],code,five,own=asyncio.current_task(),source(id),[],Sure()if who else None
-	if who:transcript.append([(name:=f"by the hand of {who}, not yours: {id}"),f"# {name}\n# {who}\n"+(did and f"#· {did}\n")+python(text)])
+	if who:transcript.append([(name:=f"by the hand of {who}, not yours: {id}"),f"# {name}\n"+(did and f"#· {did}\n")+python(text)])
 	try:
 		while(part:=await a.parts.get()):
 			row,line,code=0,code.count('\n'),source(id,code+part)
@@ -168,11 +168,11 @@ async def run(a,text='',who='',did=''):
 				row,before=loop.row,len(calls);got=eval(compile(ast.Interactive([node]),id,'single',ast.PyCF_ALLOW_TOP_LEVEL_AWAIT),names,own)
 				if got:await got
 	except asyncio.CancelledError as x:
-		code and tell(id,f"stopped at line {a.line} {x}")
+		code and tell(id,f"stopped at line {a.line} {x}",'','','stopped')
 		if asyncio.current_task().cancelling():settled()
 	except BaseException as x:
 		if row==loop.row:
 			for one in[*calls.values()][before:]:one.cancel()
-		tell(id,fault(x))
+		tell(id,fault(x),'','','raised')
 	a.cancel();del running[id]
 def fault(x):return''.join(t for t in traceback.format_exception(x)if not re.match('  File "(furb"|kernel|[/<])',t))

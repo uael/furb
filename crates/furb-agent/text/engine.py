@@ -204,7 +204,7 @@ def shorten(text, most=40000):
   half = most // 2
   return text if len(text) <= most else f"[The first and last {half} of {len(text)} characters]\n{text[:half]}\n[..]\n{text[-half:]}"
 
-def tell(who, what, by="", it=""):
+def tell(who, what, by="", it="", *end):
   if getattr(what, "shown", 0):  # you read what its show picked
     what.shown = False
     return
@@ -217,7 +217,7 @@ def tell(who, what, by="", it=""):
   bare = re.sub(r"  File .*\n(    .*\n)*|\d", "", text)  # a number that grows is nothing new, and no other text with the same fault
   if bare not in seen: me.idle = 0
   seen.add(bare)
-  send("told", who, text)
+  send("told", who, text, *end)
 
 def print(*x, sep=" ", end=""): tell(program.get() or me.name, sep.join(map(str, x)) + end)
 
@@ -308,7 +308,7 @@ async def run(a, text="", who="", did=""):
   program.set(id)
   hand.set(who)
   running[id], code, five, own = asyncio.current_task(), source(id), [], Sure() if who else None
-  if who: transcript.append([name := f"by the hand of {who}, not yours: {id}", f"# {name}\n# {who}\n" + (did and f"#· {did}\n") + python(text)])
+  if who: transcript.append([name := f"by the hand of {who}, not yours: {id}", f"# {name}\n" + (did and f"#· {did}\n") + python(text)])
   try:
     while part := await a.parts.get():
       row, line, code = 0, code.count("\n"), source(id, code + part)
@@ -319,12 +319,12 @@ async def run(a, text="", who="", did=""):
         got = eval(compile(ast.Interactive([node]), id, "single", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names, own)
         if got: await got
   except asyncio.CancelledError as x:
-    code and tell(id, f"stopped at line {a.line} {x}")
+    code and tell(id, f"stopped at line {a.line} {x}", "", "", "stopped")
     if asyncio.current_task().cancelling(): settled()
   except BaseException as x:
     if row == loop.row:  # a statement that raised before it waited began nothing
       for one in [*calls.values()][before:]: one.cancel()
-    tell(id, fault(x))
+    tell(id, fault(x), "", "", "raised")
   a.cancel()
   del running[id]
 

@@ -32,7 +32,7 @@ The builder runs `kernel.py` as the module `kernel`, imports what each heap shal
 | `["answer", by, id, value]`, `["answer", by, id, null, why]` | none: who asked gets the value, or why as the error |
 | `["say", by, to, about, text]` | none. With no `to` it goes to the project: the sessions whose agents work in one folder |
 | `["stop", by, name]`, `["pause", ..]`, `["resume", ..]` | none. A name of the agent itself is done already. Of a call, the process and its clock end or stand. Of an ask, who owes it runs `stop(id)`, or who asked gets an error. No name is all |
-| `["told", by, who, text]` | none: what came into the past, for the window at once. `first` bears each line of a start, `names` what the agent alone has, and `past` the text that `forget()` left for all before, with `true` behind it by /clear |
+| `["told", by, who, text]` | none: what came into the past, for the window at once. `first` bears each line of a start, `names` what the agent alone has, and `past` the text that `forget()` left for all before, with `true` behind it by /clear. The row at which a program ended bears `raised` or `stopped` there |
 | `["commands", by, kits]` | none: for each kit `{name: [parameters, about]}`, each parameter as Python writes it, `"show=None"` |
 | `["begin", by, state, names]` | none: the heap ends, and a new one gets both words |
 | `["furb", by, line]` | `line` is one of `furb-protocol` without its key. It has the rights of the agent, whose session stands in for an empty `in`. The value is that of `Given`, or the row of `Kept`. `Refused` is the error. An `ask` or a `run` of another session waits for its end |
