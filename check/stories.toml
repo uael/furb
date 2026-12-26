@@ -4034,13 +4034,14 @@ key enter
 see/9 heard: read @notes.md twice
 type @far
 see far-away.md'''
-guess = '''client window 2 | Behind / a command tells its key, and letters that lie apart in a name find it: the first enter only writes that name
+guess = '''client window 2 | Behind / a command tells its key, and letters that lie apart in a name find it: an arrow takes it, the first enter then only writes that name, and nothing runs before the second
 open
 type /cont
 see f4
 key ctrl+u
 type /cntxt
-see /context
+see takes what is near
+key down
 key enter
 wait 1
 gone Everything
