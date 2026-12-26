@@ -55,7 +55,7 @@ def _rooms(sizes):
 
 def _parts(names, mine=""):
   """What stays: the newest work, whatever is named, and the named parts that fit. Of the words of people some 8,000 tokens, and the newest six images."""
-  back = [text for text in vars(me).get("rules", {}).values() if text[500:]]
+  back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
   rows = _rows()
   was = [*map(tuple, rows)]
   for t in rows:

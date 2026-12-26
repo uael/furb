@@ -176,11 +176,13 @@ def off(w):
 def stays(w):
   """While a program holds the new start back, the rules and the skills that come with it stay as they stand"""
   w.do_bash = lambda *_: None
+  w.go("await write('deep/b.txt', 'x')")
+  w.go("later = 1")
   w.go("await bash('sleep 9000')")
   w.go("print(await skill('red'))")
   used(w, 260000)
   chosen(w)
-  assert w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == 200 and w.log.count(None) == 1, w.past().count("Red is warm")
+  assert w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == w.past().count("Deep rule") == 200 and w.log.count(None) == 1, w.past().count("Red is warm")
 
 def walks(w):
   """However compacts, /clear and work follow each other, a start is under its bound, holds no long text twice, and loses no word of a person and no debt"""
@@ -227,6 +229,6 @@ prove("kits/compact", {
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/memory", {
   off: ("()): await skill(name, False)", "()): pass"),
-  stays: ('t[0] = "first"  #', 't[0] = "past"  #'),
+  stays: [('t[0] = "first"  #', 't[0] = "past"  #'), ('get("read_rules"', 'get("rules"')],
   walks: [('t[1][:10] == "The skill " or', ""), ('if "\\\\" in text: ', "if 0: ")],
-}, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})
+}, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})
