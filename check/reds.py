@@ -58,15 +58,18 @@ def shown(run):
 
 def chances(most=12):
   """Each play that fell at its first try in several of the last runs, by its owner. No verdict shows it, since what holds at its second try is green."""
-  who, way, met, told = {}, "", {}, {}
+  who, way, name, met, told, its = {}, "", "", {}, {}, {}
   for row in open(os.path.join(ROOT, "check/stories.toml")):
-    if one := re.match(r"\[([\w-]+)\]$|([\w-]+) = \W+([\w-]+) ", row): way = one[1] or way; who[f"{way}.{one[2]}"] = one[3]
+    if one := re.match(r"\[([\w-]+)\]$|([\w-]+) = \W+([\w-]+) ", row): way = one[1] or way; name = f"{way}.{one[2]}"; who[name] = one[3]
+    its.setdefault(name, []).append(row.strip("'\n"))
   runs = [run for run in pushes(["--status", "completed"], 2 * most) if run["conclusion"] in ("success", "failure")][:most]
   with concurrent.futures.ThreadPoolExecutor(4) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
   for run, log in zip(runs, logs):
-    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.{,160})", log): met.setdefault(name, []).append((system, run["databaseId"], why))
-  for name, those in sorted(met.items(), key=lambda one: -len(one[1])):
-    if those[1:]: told.setdefault(who.get(name, "dx"), []).append(f"{name} fell first {len(those)} times in {len(runs)} runs, on {' and '.join(sorted({one[0] for one in those}))}, last in run {those[0][1]}: {those[0][2]}")
+    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.+)", log): met.setdefault(name, []).append((system, run["databaseId"], why))
+  # A step that its play lacks by now was repaired since. One with a `\` is written in another way there.
+  stands = lambda name, why: "\\" in (step := why.partition("at `")[2].partition("`: ")[0]) or not step or step in its.get(name, [])
+  for name, all_ in sorted(met.items(), key=lambda one: -len(one[1])):
+    if (those := [one for one in all_ if stands(name, one[2])])[1:]: told.setdefault(who.get(name, "dx"), []).append(f"{name} fell first {len(those)} times in {len(runs)} runs, on {' and '.join(sorted({one[0] for one in those}))}, last in run {those[0][1]}: {those[0][2][:160]}")
   return told
 
 def main():
