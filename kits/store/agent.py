@@ -1,9 +1,9 @@
-"""store: installs, upgrades or takes away a kit that others made, and publishes one of the person."""
+"""store: brings what you lack here, such as a search of the web or a real browser, by a kit of others that the person agrees to. It also upgrades, takes away and publishes one."""
 import json, shlex
 COMMANDS = {"install": "Add a kit by its repository, as owner/furb-name, once you read what it can do", "upgrade": "Take what is newer in the kits that you installed, once you read what changes", "uninstall": "Take an installed kit away", "publish": "Give a kit of yours to others at GitHub"}
 
 async def install(repository: str):
-  """Add a kit, as owner/furb-name or by any address of git, once the person said yes. He finds them by /store."""
+  """Add a kit, as owner/furb-name or by any address of git, once the person said yes. uael/furb-web searches the web and reads its pages, and uael/furb-browser opens a real browser. /store shows him all."""
   one = await _store("asks", repository)
   if not await _agrees(one["said"], "Install it"): raise Refused(f"{repository} is not installed, since a person said no")
   await _store("install", one["name"])
