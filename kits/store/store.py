@@ -1,7 +1,7 @@
 """store.py asks REPOSITORY | install NAME | news [NAME] | take NAME COMMIT | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
 A kit is the clone of its repository in $FURB_HOME/kits. What git holds there is all that is known of it: whose it is, which commit runs, and what a person changed in it."""
-import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME = pathlib.Path(os.environ.get("FURB_HOME", ""))
 KITS, COMING = HOME / "kits", HOME / "store"  # COMING holds what a person did not say yes to yet, where furb looks for no kit
@@ -52,9 +52,14 @@ def files_of(at, commit="HEAD"):
   return dict({name: git(at, "show", commit + ":" + name) for name in ("kit.toml", *CODE) if name in names}, more=more)
 
 def address(repository): return "https://github.com/" + repository if re.fullmatch(r"[\w.-]+/[\w.-]+", repository) else repository
+def origin(at):
+  """Where a clone came from, as its own file says: on a busy machine each git takes a second to begin."""
+  try: its = (at / ".git/config").read_text().partition('[remote "origin"]')[2].partition("\n[")[0]
+  except OSError: return ""
+  return (re.search(r"(?m)^\s*url = (.+)$", its) or ["", ""])[1]
 def owned(at):
   """The numbers that GitHub gave to a repository and to its owner. A name can go to somebody else, and they cannot."""
-  found = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", git(at, "config", "remote.origin.url", fails=True) or "")
+  found = re.search(r"github\.com[:/]([\w.-]+/[\w.-]+?)(?:\.git)?/?$", origin(at))
   got = json.loads(web("%s/repos/%s" % (API, found[1])) or "{}") if found else {}
   return "%s %s" % (got["id"], got["owner"]["id"]) if got else ""
 
@@ -78,7 +83,7 @@ def install(name):
 
 def clones(name=""):
   """The kits that came by git. One that is a link is the work of somebody here, and stays as it is."""
-  all_ = [at for at in sorted(KITS.glob("*")) if (at / ".git").exists() and not at.is_symlink() and git(at, "config", "remote.origin.url", fails=True)]
+  all_ = [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
   if name and name not in [at.name for at in all_]: raise Fault("no kit %s came from a repository. %s" % (name, "These did: " + ", ".join(at.name for at in all_) if all_ else "None did yet"))
   return [at for at in all_ if name in ("", at.name)]
 
@@ -92,7 +97,7 @@ def news(name=""):
   found = []
   for at in clones(name):
     if not (new := newer(at)): continue
-    if git(at, "config", "furb.owner", fails=True) != owned(at): raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, git(at, "config", "remote.origin.url")))
+    if git(at, "config", "furb.owner", fails=True) != owned(at): raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
     base = git(at, "merge-base", "HEAD", new)
     had, more = may(files_of(at, base)), [one for one in may(files_of(at, new)) if one not in may(files_of(at, base))]
     diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
@@ -180,12 +185,45 @@ def shown():
   with concurrent.futures.ThreadPoolExecutor(16) as pool: tomls = [*pool.map(lambda one: web("%s/%s/HEAD/kit.toml" % (RAW, one["full_name"])), got)]
   return [{"repository": one["full_name"], "stars": one["stargazers_count"], "last": one["pushed_at"], "title": says(toml, "title"), "about": says(toml, "about")} for one, toml in zip(got, tomls) if toml]
 
-def here_():
-  def one(at):
-    try: new = newer(at)
-    except Fault as why: return {"name": at.name, "why": str(why).split("\n")[0]}
-    return {"name": at.name, "from": git(at, "config", "remote.origin.url"), "commit": git(at, "log", "-1", "--format=%h of %cs"), "changed": changed(at), "newer": int(git(at, "rev-list", "--count", "HEAD.." + new)) if new else 0}
-  with concurrent.futures.ThreadPoolExecutor(8) as pool: return [*pool.map(one, clones())]
+def touched(at):
+  """When something in a clone changed last."""
+  found = [at / ".git/index"]
+  for folder, inner, files in os.walk(at):
+    inner[:] = [name for name in inner if name not in (".git", "__pycache__")]
+    found += [os.path.join(folder, name) for name in ("", *files)]
+  return max(os.lstat(one).st_mtime for one in found if os.path.lexists(one))
+
+def here_(most=5):
+  """The kits that came by git. What git said of one stands in its clone for ten minutes, or until something there changes, so all windows ask once. After `most` seconds those without an answer are `late`, and the next look goes on from there."""
+  was = {}
+  for at in clones():
+    try: was[at] = json.loads((at / ".git/furb.json").read_text())
+    except (OSError, ValueError): was[at] = {"at": 0, "row": {"name": at.name, "from": origin(at)}}
+  rows, rest, until = {at: dict(one["row"], late=True) for at, one in was.items()}, sorted(was, key=lambda at: -was[at]["at"]), time.time() + most
+  def asks(at):
+    one, now = was[at], touched(at)
+    old = time.time() - one["at"] > 600
+    if one.get("touched") == now and not old: return one["row"]
+    def keeps(**new): one.update(new); (at / ".git/furb.json").write_text(json.dumps(one))
+    try:
+      if old:
+        git(at, "fetch", "-q", "origin")
+        keeps(at=time.time(), touched=0)  # so the next look goes on behind it, however slow git is
+      said = git(at, "--no-optional-locks", "status", "--porcelain=v2", "--branch")
+      ahead, behind = map(int, found.groups()) if (found := re.search(r"(?m)^# branch\.ab \+(\d+) -(\d+)", said)) else (0, 0)
+      row = {"name": at.name, "from": origin(at), "commit": git(at, "log", "-1", "--format=%h of %cs"), "changed": bool(ahead or re.search("(?m)^[^#]", said)), "newer": behind}
+    except Fault as why: row = {"name": at.name, "why": str(why).split("\n")[0]}
+    keeps(touched=now, row=row)
+    return row
+  def goes_on():
+    with contextlib.suppress(IndexError):
+      while True:
+        at = rest.pop()
+        rows[at] = asks(at)
+  threads = [threading.Thread(target=goes_on, daemon=True) for _ in range(8)]
+  for one in threads: one.start()
+  for one in threads: one.join(max(0, until - time.time()))
+  return [*rows.values()]
 
 def about(repository):
   """What a kit that nobody installed yet can do."""

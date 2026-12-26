@@ -7,6 +7,7 @@ class Store(Sheet):
   def rows(self):
     here, others = asks("here", 600), asks("others", 600)
     mine = here["got"] or []
+    if any(one.get("late") for one in mine): asks("here", 3)
     took = {one.get("from", "").removeprefix("https://github.com/") for one in mine}
     new = [one for one in others["got"] or [] if one["repository"] not in took]
     said = others["why"] or ("" if new else "nothing new there" if others["got"] is not None else "looking")
@@ -14,7 +15,7 @@ class Store(Sheet):
   def installed(self, one):
     new = f"{many(one['newer'], 'commit')} newer" if one.get("newer") else ""
     does = [*[("enter", "read what is newer", lambda: self.gives("upgrade", one["name"]))] * bool(new), ("delete", "take it away", lambda: self.asks(f"Take {one['name']} away?", lambda _: self.gives("uninstall", one["name"])))]
-    return item(one["name"], [(f"{one['name']:<20}", ""), (f"  {one.get('from', '')}", "dim")], (new or one.get("why") or "changed by you" * bool(one.get("changed")) or "newest", "accent" if new else "warn" if one.get("why") else "faint"), does, [text((f"At {one.get('commit', '')}", "dim"))])
+    return item(one["name"], [(f"{one['name']:<20}", ""), (f"  {one.get('from', '')}", "dim")], ("still looking", "faint") if one.get("late") else (new or one.get("why") or "changed by you" * bool(one.get("changed")) or "newest", "accent" if new else "warn" if one.get("why") else "faint"), does, [text((f"At {one['commit']}", "dim"))] if one.get("commit") else [])
   def other(self, one):
     def below():
       can = asks("about", 3600, one["repository"])
@@ -28,8 +29,8 @@ class Store(Sheet):
 @draws("kits of others")
 def _(below):
   """The row of /kits that leads here."""
-  others, mine = asks("others", 600), asks("here", 600)["got"] or []
-  return [*(below() or []), ("At GitHub", others["why"] or ("Looking there" if others["got"] is None else (f"{many(len(others['got']), 'kit')} that you can install" if others["got"] else "Nothing new there") + f", and {len(mine)} that you took" * bool(mine)), lambda: show_view("Store"))]
+  others, mine = asks("others", 600), asks("took", 600)["got"]
+  return [*(below() or []), ("At GitHub", others["why"] or ("Looking there" if others["got"] is None else (f"{many(len(others['got']), 'kit')} that you can install" if others["got"] else "Nothing new there") + f", and {mine} that you took" * bool(mine)), lambda: show_view("Store"))]
 
 @command
 def store(name=""):

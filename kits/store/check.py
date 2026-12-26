@@ -1,5 +1,5 @@
 """The laws of the kit store on the real git, each with its planted fault. In the folder of furb: PYTHONPATH=check python kits/store/check.py"""
-import http.server, json, os, pathlib, socketserver, subprocess, sys, tempfile, threading
+import http.server, json, os, pathlib, shutil, socketserver, subprocess, sys, tempfile, threading
 if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # for the story makes-it-his.store of check/stories.toml it only stands in, in the folder that it names
 here = pathlib.Path(__file__).parent
 theirs = pathlib.Path(sys.argv[2] if stands_in else tempfile.mkdtemp()).resolve()  # where the repositories of others stand
@@ -95,6 +95,23 @@ def gives(w):
   out = subprocess.run(["git", "-C", str(theirs / "ada/furb-own"), "log", "--format=%an %ae %s", "--name-only", "main"], capture_output=True, text=True).stdout
   assert out.startswith("ada 77+ada@users.noreply.github.com Publish own\n") and "agent.py" in out and "notes" not in out and "is public" in got, (out, got)
 
+def slow(w):
+  """Where git is slow a look still ends and says which kits it has not seen yet. The next one goes on from there, and asks for none again that did not change"""
+  installs(w)
+  kits, looks = w.folder / "home/kits", lambda most: w.do_look("", "store", "here", [most])[0]["got"]
+  for n in range(9): shutil.copytree(kits / "hail", kits / f"hail{n}")
+  w.put("bin/git", f"#!/bin/sh\necho >> {w.folder}/gits\nsleep .3\nexec {shutil.which('git')} \"$@\"\n")
+  (w.folder / "bin/git").chmod(0o755)
+  w.env["PATH"] = f"{w.folder}/bin:{w.env['PATH']}"
+  asked = lambda: len((w.folder / "gits").read_text())
+  rows = looks(1)
+  assert len(rows) == 10 and any(one.get("late") for one in rows), rows
+  rows, first = looks(40), asked()
+  assert not any(one.get("late") or one["changed"] or one["newer"] for one in rows), rows
+  (kits / "hail3/agent.py").write_text("mine = 1\n")
+  rows = looks(40)
+  assert [one["name"] for one in rows if one["changed"]] == ["hail3"] and asked() - first == 2, (rows, asked() - first)
+
 (theirs / "bin").mkdir()
 (theirs / "bin/gh").write_text(f"""#!/bin/sh
 case "$1 $2" in
@@ -125,4 +142,5 @@ prove(str(here), {
   sold: ("!= owned(at)", '== "no"'),
   leaves: ("if not changed(at)", "if True"),
   gives: ("if wrong: raise", "if False: raise"),
+  slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })

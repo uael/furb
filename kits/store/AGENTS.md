@@ -34,6 +34,7 @@ No verb is here for it: an agent writes a kit into `$FURB_HOME/kits/NAME` as any
 ## The list `/store`
 
 - furb takes a folder below `kits/` for a kit as soon as its `kit.toml` stands there. So a kit comes there whole by one rename, and who writes one there lays `kit.toml` last.
+- A look has 10 s, and on a full machine each `git` takes one of them: 30 kits had no end. So `here_()` keeps what git said in `.git/furb.json` of each clone until something there changes or ten minutes are over (90, against 30 for an answer of its own in each window), ends after 5 s with `late` at what is open, and `/kits` counts the clones with no git.
 - Between the end of `/install` and the next look the list still shows what GitHub said of the kit.
 - A question to a person has no keys while a page stands over it: an act that asks closes the page first, as `gives()` does.
 - What `/install` answers holds all that its program said: a `show` on that call puts the line of the shell with its private path before a person.
