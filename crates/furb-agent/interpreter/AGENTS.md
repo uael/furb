@@ -18,15 +18,11 @@ What was measured, the median of seven runs on one Mac with release builds. "Mod
 
 | | CPython in WebAssembly | Fork of Monty | Monty 1.7.0 |
 |---|---|---|---|
-| A program that waits, after a KILL | 7 of 7 | 7 of 7 | 7 of 7 |
 | The same events again | the same bytes | 4 to 6 bytes differ | 4 to 6 bytes differ |
-| An endless loop ends at one place | 7 of 7 | 7 places in 7 | 7 places in 7 |
 | Programs of models that run | 4,582 of 4,583 and 232 of 235 | 4,570 and 198 | 3,867 and 185 |
 | First save, then each one, of a small agent | 19.1 MB, 1.2 MB | 22 KB, 22 KB | 22 KB, 22 KB |
 | The same of a large one | 57.7 MB, 0.8 MB in 7.6 ms | 22.3 MB, 22.3 MB in 73 ms | 22.3 MB, 22.3 MB in 57 ms |
-| A copy of a small one, of a large one | 1.6 ms, 5.3 ms | 0.19 ms, 81 ms | 0.21 ms, 75 ms |
 | Text, JSON, regular expressions (native: 38, 40, 18 ms) | 154, 142, 64 ms | 107, 40, 22 ms | 88, 39, 108 ms |
-| Lines of our own to keep | 1,294 | 8,491 | 0 |
 
 The price is speed, the size of a small agent, and no compiled package such as numpy. The largest part of that price is gone since: the saved memory is mapped and not read,
 so one of 100 agents at rest takes 0.07 MB in place of 19.2, and the story `never-lost.opens` holds what a large session may take. Weigh it again when many agents must run where no file
@@ -42,8 +38,7 @@ it writes the shut imports of `crates/furb-agent/interpreter/interpreter.c` anew
 same memory byte for byte, but it has no fuel, so the bound of a step needs another form there.
 
 `crates/furb-agent/interpreter/build.sh` makes it from the source of CPython, and `interpreter.lock` beside it names the digest of all that goes in and comes out, so two builds give the same bytes. The story `never-lost.same` proves that the
-same events give the same agent. An earlier project ran stock CPython in WebAssembly too and left it: it kept the interpreter shut by patches from
-inside, where here the host gives each import, so there is nothing to shut.
+same events give the same agent.
 
 ## What one Python takes
 

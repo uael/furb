@@ -1,6 +1,6 @@
 # The kit compact: what stays of a past that is too long
 
-Each answer of a model says how long its past is. One that was asked before a cut speaks of the past from before, so `_full` looks at no reply that is older than `me.anew`, the row of the cut. While a program waits, which can be hours, no new start comes, and the cut after it comes all the same: a kit that waited for the start left twenty agents over their limit. Ask that before you take any number from an answer: one line above that question took the old size for what stands before the first turn, so less of the work stayed and people read of 300,000 tokens at each reply.
+Each answer of a model says how long its past is. One that was asked before a cut speaks of the past from before, so `_full` looks at no reply that is older than `me.anew`, the row of the cut. While a program waits, which can be hours, no new start comes, and the cut after it comes all the same: a kit that waited for the start left twenty agents over their limit. Ask that before you take any number from an answer.
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
@@ -18,11 +18,10 @@ Each answer of a model says how long its past is. One that was asked before a cu
 
 Measured on 23 December 2026 on the logs of ten agents at work here, all on one model of a million tokens.
 
-- What fills a past: `/context` shows it for one session. Read the largest parts, and take away what changed no act where it comes from. One request is no measure, since many are young: notes of folders were 30 to 60 % of those, and 9 % of what an agent added until its next compaction.
+- What fills a past: `/context` shows it for one session. Read the largest parts, and take away what changed no act where it comes from.
 - A past grew by 6,000 tokens a reply. A compaction cost some 0.5 dollars at list price, and the first request after it 0.35.
 - **`limit`.** A reply costs 0.09 dollars with a limit of 150,000, 0.068 with 200,000, 0.062 with 250,000, 0.060 with 300,000 and 0.063 with 400,000. These took what comes from the cache at 0.1 of the input. At 0.05, the price of Opus and Sonnet since 5.5, the least still lies near 250,000 for a past that grows by 5,000 a reply [calculated].
 - **`rest`.** From some 150,000 tokens on, to write the past again after its cache ended costs as much as to shrink it before, at a cache read of 0.1 of the input. At 0.05 that point lies near 100,000 [calculated], and 150,000 stays: what an agent at rest forgets costs it more than the few cents between. It takes no room from one at work, whose bound is `limit`.
-- **`keep`** hardly decides: what stays by itself, the skills and the agent files, was 40,000 to 60,000 tokens.
-- **The size of a token.** 2.2 characters of code, logs and output, and of what agents ask each other. 3.1 of prose: what stays by itself and what people say. 1,200 tokens for each image. This kit takes 2.5 for all. 13,300 more stand before the first turn. On 310 first requests of nine hours these had a spread of 2.0 % and none was over 7 % too low. With no word on images those of who is shown many were 25 % too low, and 5 of the 10 that passed the bound were theirs. Take the whole past for such a fit: a request in the log names only what is new since the last one. The size of each part from the difference of two counts of the provider is no better (40): the worst were 15.8 % off on large agents.
+- **The size of a token.** 2.2 characters of code, logs and output, and of what agents ask each other. 3.1 of prose: what stays by itself and what people say. 1,200 tokens for each image. This kit takes 2.5 for all. 13,300 more stand before the first turn. On 310 first requests that was at most 7 % too low. For such a fit take the whole past, since a request in the log names only what is new.
 - **What is read twice.** Lines of a file that stood there before were 0.6 % of all letters. So nothing takes older versions of a file out of a past.
 - **A key in the past.** None of 12 such texts held a planted token, with a line that forbids it or without, so the question has no such line. `_KEY` takes out what has the form of a key, in the text of the agent and in the parts that stay (85). What a person said and what an agent was asked keep theirs: he would have to give it twice (30).
