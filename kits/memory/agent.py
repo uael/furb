@@ -1,22 +1,27 @@
 """memory: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read."""
 import hashlib, posixpath
-FIRST = {"known_rules": lambda: _rules()}
-vars(me).update({"rules": {}, "files": {}, "near": {}, "told": {}, "waits": {}, "places": ["~", "."], "checked": 0, "last": 1e12} | vars(me))
+FIRST = {"known_rules": lambda: _first()}
+vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0, "last": 1e12} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
   """The rules that hold in me.cwd. Those of another folder come with your first write there, which waits until you read them."""
-  for path, text in (await _rules()).items(): print(f"{path}\n{text}")
+  await _rules()
+  for path, (text, *_) in me.read_rules.items(): print(f"{_short(path)}\n{text}")
+
+async def _first():
+  await _rules()
+  return {_short(path): text for path, (text, *_) in me.read_rules.items() if not _stands(text, transcript)}  # one that came behind the cut stays where it is
 
 async def _rules():
   me.near = dict([*me.near.items()][-6:])  # the rules of the last ones come with these after a cut
-  me.rules = {path: text for path, (text, _) in (await _look({}))[0].items()}
-  me.told = dict.fromkeys(me.rules, 0)
-  return {_short(path): text for path, text in me.rules.items()}
+  me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in (await _look({}))[0].items()}
+
+def _stands(text, rows): return any(text in said for _, said in rows)
 
 async def _look(rules):
-  digests = lambda those: {path: hashlib.sha256(text.encode()).hexdigest() for path, text in those.items()}
-  new, changed, near, *me.places = await call("look", "memory", "now", [me.cwd, [*me.near], settings["files"], digests(rules), digests({path: text for path, (text, _) in me.files.items()})])
+  files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
+  new, changed, near, *me.places = await call("look", "memory", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files])
   me.near.update(near)
   me.checked = loop.time()
   return new, changed
@@ -34,7 +39,9 @@ def write(path, text=None):
       start(_after, a.id, at, program.get())
   return a
 
-def _unread(at, reply): return [one for one in me.near.get(at) or () if me.told.get(one, 0) > int(reply[5:])]
+def _unread(at, reply):
+  """The rules for a folder that came behind this reply, with none behind them that ran."""
+  return [one for one in me.near.get(at) or () if me.read_rules.get(one, ("", 0))[1] > max(me.ran, int(reply[5:]))]
 
 async def _after(id, at, reply):
   try: await _changed(at)
@@ -54,8 +61,9 @@ async def _ended(id, value, error, *_):
   if loop.time() - me.checked > 60:
     me.checked = loop.time()
     start(_tells)
-  if id[:5] == "reply" and not error and me.waits:
-    if id in running: await asyncio.wait([running[id]], timeout=5)
+  if id[:5] == "reply" and not error:
+    if id in running and me.waits: await asyncio.wait([running[id]], timeout=5)
+    me.ran = max(me.ran, int(id[5:]))
     for one in [one for one, at in me.waits.items() if not _unread(at, id)]:
       del me.waits[one]
       if one in held: resume(one)
@@ -79,13 +87,12 @@ async def _tells(at=""):
     there = {who.split()[-1] for who, _ in transcript}
     me.files = {path: one for path, one in me.files.items() if one[1] in there}  # what a cut took away is no news
     had = {**me.files}
-    new, changed = await _look(me.rules)
-    for path, (text, own) in new.items():
-      old, me.rules[path] = me.rules.get(path), text
-      known = own if path in me.told else any(text in said for _, said in transcript[:me.sent])
-      me.told.setdefault(path, 0 if known else loop.row)
+    new, changed = await _look(me.read_rules)
+    for path, (text, own, parts) in new.items():
+      known = own if path in me.read_rules else _stands(text, transcript[:me.sent])
+      old, row, _ = me.read_rules.get(path, ("", 0 if known else loop.row, ()))
+      me.read_rules[path] = text, row, parts
       if not known: tell(_short(path), _rows(old, text) if old and text else text or "It is gone, and what it said holds no more")
-    me.rules = {path: text for path, text in me.rules.items() if text}
     rest, room = [], 4000 - sum(len(text) for _, text in transcript[me.sent:] if "It changed:\n" in text)  # letters for one turn
     for rows, path in sorted(((_rows(had[path][0], text), path) for path, text in changed.items() if me.files.get(path) is had[path]), key=lambda one: len(one[0])):
       room -= len(rows)

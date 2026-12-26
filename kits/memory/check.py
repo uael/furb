@@ -18,7 +18,7 @@ def whole(w):
   w.end(w.last("look"))
   w.settle()
   past = w.past()
-  assert past.count("The end of AGENTS.md") == past.count("The end of CLAUDE.md") == 1 and "The first and last" not in past and "already" not in past, len(past)
+  assert [text.count(f"The end of {name}") for text in (past, w.past("first")) for name in ("AGENTS.md", "CLAUDE.md")] == [1] * 4 and "The first and last" not in past and "already" not in past, len(past)
 
 def holds(w):
   """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits"""
@@ -37,9 +37,10 @@ def holds(w):
   assert there() == {w.folder.name, "deep", "er", "a", "c"} and not w.state["held"] and [past.count(one) for one in ("Deep rule", "Deeper rule", "Rule 119.", "Rule 0.")] == [1] * 4, past
 
 def stays(w):
-  """After a compact the rules stand there once and as they are now, also of a folder where the agent wrote and where it works"""
-  w.go("await write('deep/er/b.txt', 'x')")
+  """After a compact the rules stand there once and as they are now, also of a folder where the agent wrote and where it works. A program that writes on behind the cut waits for them once"""
+  w.go("forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')")
   w.go("later = 1")
+  assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1, w.past()
   w.put("AGENTS.md", "New rule")
   for step in "forget()", f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()":
     w.go(step)
@@ -116,6 +117,10 @@ def rule(w):
   assert [w.past().count(f"{one} rule") for one in ("+Fourth", "+Fifth", "+Sixth", "-Sixth")] == [1, 1, 1, 0] and w.past().count("+Third rule") == 1, w.past()
   w.go("t = await read('AGENTS.md', span())\nawait write(t.replace('Third', 'Own'))")
   assert "It changed" not in w.go("@And now"), w.past()
+  w.put("more.md", "Last rule")
+  assert "+Last rule" in w.go("@Go on"), w.past()
+  w.go("await write((await read('more.md')).replace('Last', 'My'))")
+  assert "It changed" not in w.go("@And then"), w.past()
   (w.folder / "AGENTS.md").unlink()
   assert "holds no more" in w.go("@Go on"), w.past()
 
@@ -131,8 +136,8 @@ prove("kits/memory", {
   away: ("away > 3600", "away > 36000"),
   begins: ("if not text or text in seen", "if not text"),
   holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("if me.near.get(at) is not None: return", ""), ("0 if known else", "")],
-  stays: ("*sum(near.values(), []), *rules]", "*rules]"),
+  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("if not _stands(text, transcript)", ""), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000")],
+  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
 }, files=FILES)

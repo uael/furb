@@ -1426,17 +1426,18 @@ file sub/AGENTS.md Only down here.\n
 file sub/b.py b = 1\n
 say Hi
 read Always whisper.
-model await write("sub/b.py", "b = 2")
+model for at in "abc": await write(f"sub/{at}/b.py", "b = 2")
 say Go
 read Only down here.
+holds/9 ls sub/c/b.py
 file AGENTS.md Always shout.\n
 say More
 see heard: More
 say Last
 see heard: Last
-model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswith('AGENTS.md'))} times")
+model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswith('AGENTS.md'))} times, waited {sum(' waits for the rules ' in t for w, t in history)} times")
 say Count
-read told 1 times'''
+read told 1 times, waited 1 times'''
 defs = '''engine engine 3 | What an agent wrote for itself with a docstring is listed after each compact, and runs
 model def twice(x):\n  "Two of it."\n  return x * 2
 say Go
