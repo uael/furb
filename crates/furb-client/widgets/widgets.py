@@ -394,7 +394,7 @@ def controlled(below, s):
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of = s.talk.acts.get(s.by), s.talk.acts.get(s.text)
   if of and not of.by and of.kind not in ("reply", "run"): return None  # what furb asked for itself
-  his = by and by.kind == "run"
+  his = by and by.kind == "run" and not for_itself(by)
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
   who = "You" if by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
   ended = [b for b in map(s.talk.acts.get, s.names) if s.sort == "stop" and b and b.by and stopped(b)]

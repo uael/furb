@@ -177,7 +177,15 @@ def stands_at(q):
   if choice.of != q.key: choice.of, choice.at, choice.marks = q.key, -1 if q.form.get("final") else 0, []
   return (named_by(q) or [choice.at])[0]
 def those_marked(q): return named_by(q) or (choice.marks if choice.of == q.key else [])
-def own_words(q, n, on_=False): return text(("Your own answer" if on_ else "Type your own answer", "bold" if on_ else "faint"), lead=numbered(n, on_), fill="mark" if on_ else "fill", on=f"ownwords {q.key}") if q.form.get("free") else None
+def could_answer(q):
+  """Whether his draft can answer this question of another session, though it goes to the one in view as it stands."""
+  draft = state("draft")
+  return bool(draft.text.strip()) and draft.text[0] != "/" and not draft.python and not has_keys(q) and bool(q.form.get("free") or not picks(q))
+def own_words(q, n, on_=False):
+  said, look_ = ("Your own answer", "bold") if on_ else ("Answer with what you wrote", "accent") if could_answer(q) else ("Type your own answer", "faint")
+  return text((said, look_), lead=numbered(n, on_), fill="mark" if on_ else "fill", on=f"ownwords {q.key}") if q.form.get("free") else None
+def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why nobody can undo what he takes here
+def for_itself(a): return a.kind == "run" and not a.did and bool(re.fullmatch(r"await kits\[.*\]\(.*\)", a.code.strip()))  # what a kit runs for itself, by a verb that only its own files name
 def middle(x="", **o): return column(middle(), row(middle(), x, middle()), middle(), grow=True, **o) if x else column(grow=True)
 def feed(items, skip=0, **o):
   """Named widgets, one under the other, of which the end is seen. Only this hides rows of a list, and skip says how many of the end."""
@@ -1247,7 +1255,7 @@ def settled():
   """The rows of the page in their order, with the key of each, and those from the first reply on that is written or runs. What the agent did with no words to a person between its steps is one row, a list."""
   rows, bad = [], lambda one_: isinstance(one_, Act) and bool(unwritten(one_))
   for one_ in sorted(filter(stays, view.talk.log), key=lambda o: o.place):
-    if isinstance(one_, Act) and one_.place < 1 << 60 and show("empty", one_) or isinstance(one_, Said) and (one_.sort in ("told", "pause", "resume") or one_.to == "itself") and show(one_.sort, one_) is None: continue
+    if isinstance(one_, Act) and (one_.place < 1 << 60 or for_itself(one_)) and show("empty", one_) or isinstance(one_, Said) and (one_.sort in ("told", "pause", "resume") or one_.to == "itself") and show(one_.sort, one_) is None: continue
     if is_step(one_):
       if rows and isinstance(rows[-1], list) and bad(one_) == bad(rows[-1][-1]): rows[-1].append(one_); continue
       one_ = [one_]

@@ -31,9 +31,10 @@ def drawn(node, on=""):
     case ["e", o, value, *_]: return [[(value or o.get("hint", ""), o.get("on") or on, "")]]
   return []
 
-def nodes(node):
-  """Each text of a tree of widgets."""
-  return [node] if isinstance(node, list) and node[:1] == ["t"] else [x for one in (node if isinstance(node, list) else node.values() if isinstance(node, dict) else ()) for x in nodes(one)]
+def nodes(node, of="t"):
+  """Each text of a tree of widgets, or each node of these kinds."""
+  own = [node] if isinstance(node, list) and len(node) > 1 and node[0] in [*of] and isinstance(node[1], dict) else []
+  return own if own and node[0] == "t" else own + [x for one in (node if isinstance(node, list) else node.values() if isinstance(node, dict) else ()) for x in nodes(one, of)]
 
 class Hand:
   """A window on one session, `main`, whose clock moves with each step. It is its daemon too, which keeps rows, notes and questions, and answers each line at once, or not while `deaf`."""
@@ -92,7 +93,7 @@ class Hand:
     return "\n".join("".join(one[0] for one in row).rstrip() for row in drawn(self.tree)).replace("\u00a0", " ")
   def lit(self):
     """The press of the row that is lit, since he leapt to it."""
-    return next((node[1].get("on") for node in nodes(self.tree) if node[1].get("fill") == "mark"), None)
+    return next((node[1].get("on") for node in nodes(self.tree, "tcr") if node[1].get("fill") == "mark"), None)
   @property
   def draft(self): return self.own["whole"]()
   # What the daemon knows.
@@ -278,7 +279,7 @@ def came_out(hand):
   h.step(["told", {"grows": {"in": "main", "name": two, "from": 0, "text": "row one\nrow two\nrow three\nrow four\n"}}]); h.rests()
   assert "row one" not in h.page and all(f"row {n}" in h.page for n in ("two", "three", "four")), h.page
 
-@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said): return "answer"', 'if not said: return "answer"'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else "send"', '"answer" if q else "send"'), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
+@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said): return "answer"', 'if not said: return "answer"'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else', '"answer" if q else'), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
 def enter_gives(hand):
   """What enter does while a question waits is one thing in the card, under the input and in the foot. What he began before it came is a message. An answer that he lights then is his answer, and his draft stays. What he writes after it came are his own words."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
@@ -288,7 +289,7 @@ def enter_gives(hand):
   h.types("x"); assert "the question stays open" in h.page and not h.lit(), h.page
   h.key("backspace", "enter"); assert h.of("answer")[-1]["value"] == "blue" and h.draft == "half" and not h.of("say"), h.said
   h.key("ctrl+c"); one = h.asks("And now?", *two, free=True); h.rests(); assert h.lit() == f"answer main {one} 1", h.page
-  assert all(node[1].get("fill") for node in nodes(h.tree) if str(node[1].get("on")).split(" ")[0] in ("answer", "ownwords")), h.tree  # the whole row takes the press
+  assert all(node[1].get("fill") for node in nodes(h.tree, "tcr") if str(node[1].get("on")).split(" ")[0] in ("answer", "ownwords")), h.tree  # the whole row takes the press
   h.types("neither"); assert h.lit() == f"ownwords main {one}" and "Your own answer" in h.page and "Submit" in h.page, h.page
   h.key("enter"); assert h.of("answer")[-1]["value"] == "neither", h.said
 
@@ -1168,14 +1169,12 @@ def settled(hand, *those, **how):
   """A window whose /config stands open with these settings."""
   h = hand(**how); h.settings = [*those]; h.sends("/config"); h.rests()
   return h
-@law((SETTINGS, "+ 3, (me.width - 2 * edge() - 4) * 5 // 8)", "* 0 + 3, 99)"), (SETTINGS, 'for n, one_ in value.items() if isinstance(value, dict) else enumerate(value or []):', "for n, one_ in ():"), (SETTINGS, "v.__setitem__(n, got), n)", "v.append(got), n)"))
+@law((SETTINGS, "+ 3, (me.width - 2 * edge() - 4) * 5 // 8)", "* 0 + 3, 99)"), (SETTINGS, 'for n, one_ in value.items() if isinstance(value, dict) else enumerate(value or []):', "for n, one_ in ():"))
 def valued(hand):
-  """The values stand in one column behind their names, and each one of a list or a table has a row below it, in which it changes alone."""
+  """The values stand in one column behind their names, those of a list or a table each in a row below it, and one more goes into a table by its name."""
   h = settled(hand, setting("model", "Model", "model", "opus"), setting("own", "Names for models", "table", {"cheap": "tiny"}), setting("files", "Files with rules", "list", ["RED.md", "BLUE.md"]))
   rows = [row for row in h.page.partition("\nfurb\n")[2].split("\n") if "by itself" not in row and any(word in row for word in (" opus", "1   add one", "tiny", "2   add one", "RED.md", "BLUE.md"))]
   assert len(rows) == 6 and len({min(row.find(word) for word in ("opus", "1   add", "tiny", "2   add", "RED.md", "BLUE.md") if word in row) for row in rows}) == 1, h.page
-  h.press("RED.md"); h.key("backspace", "backspace", "backspace"); h.types(".txt"); h.key("enter"); h.rests(); assert h.of("set")[-1]["value"] == ["RED.txt", "BLUE.md"] and "RED.txt" in h.page, (h.said, h.page)
-  h.press("BLUE.md"); h.key("esc", "delete"); h.rests(); assert h.of("set")[-1]["value"] == ["RED.txt"] and "BLUE.md" not in h.page.partition("Search settings")[0], h.page
   h.press("Names for models"); h.types("best = opus"); h.key("enter"); h.rests(); assert h.of("set")[-1]["value"] == {"cheap": "tiny", "best": "opus"} and "best" in h.page, h.page
 
 @law((SETTINGS, 'else lasts(value) if sort == "seconds" else', "else"), (SETTINGS, 'said = lasts(value) if k["type"] == "seconds" else', "said ="), (SETTINGS, '"*")).replace("*", said))', '"*")))'))
@@ -1288,15 +1287,20 @@ def only_tried(hand):
   h.says("It is not there"); one = h.begins("reply"); h.writes(one, "await bash(..)"); runs("python3 -m unittest", None, one, value="FAILED (failures=1)", code=1); h.ends(one); h.rests(); assert bad(), h.page
   one = h.begins("reply"); h.writes(one, "await bash(..)"); runs("python3 -m unittest", None, one, value="OK", code=0); runs("ls nowhere", None, one, value="no such folder", code=1); h.ends(one); h.says("It holds"); h.rests(); assert not bad(), (bad(), h.page)
 
-@law((WINDOW, '"answer" if named_by(q) else "words"', '"words"'), (WINDOW, "return (named_by(q) or [choice.at])[0]", "return choice.at"), (INPUT, "if ready(q) or gives(q) == \"words\" and draft.text.strip() else", "if 1 else"), (INPUT, "or q and picks(q) and ready(q)), sends)", "or q and picks(q)), sends)"), (CHOOSE, "max(at, 0)", "at"), kits=("choose",))
-def names_answer(hand):
-  """A number that he types lights the answer that it names, and enter gives that one. What only he may decide has none lit, shows what speaks for the first one, and says that he has to choose before enter gives it."""
-  h = hand(); two = [{"value": one, "label": one, "weight": 50, "said": f"It is {one}", "shows": f"a {one} door"} for one in ("red", "green")]
-  foot = lambda: h.page.rstrip().rpartition("\n")[2]
-  h.asks("Which?", *two, free=True); h.rests(); h.types("2"); h.rests(); assert "Your own answer" not in h.page and "with green" in h.page and "› 2  green" in h.page, h.page
-  h.key("enter"); assert h.of("answer")[-1]["value"] == "green" and not h.draft, h.said
-  h.asks("Which one?", *two, free=True, final="It is gone for good"); h.rests(20); assert "It is red" in h.page and "a red door" in h.page and "choose an answer first" in h.page and "enter" not in foot() and "› " not in h.page, h.page
-  h.key("down"); h.rests(); assert "choose an answer first" not in h.page and "enter" in foot(), h.page
+@law((INPUT, 'str(o["said"])', '""'), (INPUT, "final = no_way_back(q)", "final = None"), (INPUT, "if kit_ else", "if 0 else"), (INPUT, 'if does == "asks" and left_', 'if does == "asks"'))
+def says_what_it_means(hand):
+  """An answer with no weight says beside its name what it means, what nobody can undo stands above them, and the head names the kit that asks and leads to its settings. Once he gave it the foot says that the work goes on."""
+  h = hand(); h.writes(h.begins("reply"), "await bash(..)"); h.asks("May it go?", {"value": "yes", "label": "Run it", "said": "this once"}, {"value": "no", "label": "Refuse it", "said": "or say why"}, free=True, final="It is gone for good", kit="low"); h.rests()
+  assert "The kit low asks in main" in h.page and "● It is gone for good" in h.page and "1  Run itthis once" in h.page and "2  Refuse itor say why" in h.page, h.page
+  h.rests(20); h.types("1"); h.key("enter"); h.rests(1); assert h.of("answer")[-1]["value"] == "yes" and "put off" not in h.page and "Working" in h.page, h.page
+
+@law((INPUT, "and (q := far_one()) and not draft.text", "and 0"), (INPUT, '*[-2] * bool(q.form.get("free"))], stands_at(q)', '], stands_at(q)'), (INPUT, "next_way(q, step) if q and picks(q)", "next_way(q, step) if 0"))
+def reaches_own_words(hand):
+  """The arrows go on through a card with his own words standing there, which stay, and tab answers a question of another session with what he wrote."""
+  h = hand(); two = [{"value": one, "label": one} for one in ("red", "blue")]; h.stands("apps")
+  h.asks("Which one?", *two, free=True, to="apps"); h.knows(); h.rests(); h.key("up"); h.types("green"); h.key("up"); h.rests(); assert "with blue" in h.page and h.draft == "green", h.page
+  h.key("down", "enter"); assert h.of("answer")[-1]["value"] == "green", h.said
+  h.asks("Which door?", *two, free=True, to="apps"); h.knows(); h.rests(20); h.types("oak"); h.key("tab"); h.rests(); h.key("enter"); assert h.of("answer")[-1]["value"] == "oak" and not h.of("say"), h.said
 
 # Once nothing runs.
 

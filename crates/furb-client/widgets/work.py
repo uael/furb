@@ -359,7 +359,7 @@ def said_lines(code):
 @draws("empty")
 def empty(below, a):
   """Whether what ended did nothing that a person can see: a program that only said words, or only waited, or a control of his whose own row tells it, or what a kit asks him or tells the agent."""
-  if a.kind == "run": return bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)" + r"|await kits\[.*\]\(.*\)" * (not a.did), a.code.strip())) and not a.fault
+  if a.kind == "run": return (for_itself(a) or bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip()))) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (not a.code or said_lines(a.code)[1] or stopped(a)) and not wrong(a)
 
 @draws("programs")

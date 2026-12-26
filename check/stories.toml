@@ -1106,36 +1106,54 @@ press Asked you
 see this once
 see yes holds
 gone failed'''
-by-kit = '''client window 9 | What a kit asks him for a command of an agent stands in the talk as his answer, and never as a program that he ran
+by-kit = '''client window 9 | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
 file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
-file ../h/kits/low/agent.py async def stands():\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "final": "It is gone for good"}))\n
+file ../h/kits/low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
 file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
 model await bash("sh go.sh")\nsay("It went")
 open 120x40
 send Go
 see May it go?
+see The kit Low asks in main
+see ● It is gone for good
+see 1  yes   this once
+see 2  no    or say why
+gone/0 await kits
+gone/0 paused
 wait 1
 press 1  yes
 press Submit
 see You answered yes
 see It went
 gone await kits
+gone resumed
 gone ask('May'''
-for-here = '''client window 9 | What he writes under a card of another session goes where he is, until he takes its line for an own answer
-$ furb begin core && (furb run core 'print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "final": "It is gone for good"}))' > ../ran 2>&1 &)
-holds/30 furb log core | grep "began ask.*May it go"
-begin here
-in here: say Hi
-open 100x30
-see May it go?
+own-words = '''client window 9 | He answers a question of another session in his own words by the arrows alone or by a tap, and what he sends without that goes where he is, as the foot says
+$ mkdir ../far && cd ../far && furb begin apps
+open 70x55
+$ cd ../far && (for one in list door; do furb run apps "print(await choose('Which $one?', {'red': [55, 'It is short'], 'blue': [60, 'It is long'], 'white': [40, 'It is new'], 'black': [35, 'It is old']}))"; done > ../ran 2>&1 &)
+window 1
+see/60 Which list?
 wait 1
-press 1  yes
-send Tell core about it
-see heard: Tell core about it
-see May it go?
-press Type your own answer
-send not today
-holds grep "not today" ../ran'''
+see ↑ ↓ answer apps
+key up
+see answers apps
+type weigh a proper list
+key enter
+holds grep "weigh a proper list" ../ran
+size 70x28
+see Which door?
+wait 1
+type Tell apps
+see enter send to main
+key enter
+see heard: Tell apps
+type the one of oak
+press Answer with what you wrote
+see answers apps
+press Submit
+holds grep "the one of oak" ../ran
+holds [ $(furb log main | grep -cE "proper list|one of oak") = 0 ]'''
 there = '''client window 9 | A session whose question waits for him opens with its talk, and to close the window there takes nothing away
 model await ask(str, "Which color?", "@people")
 begin core

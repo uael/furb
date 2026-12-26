@@ -114,7 +114,7 @@ def _(below, q):
     said = closed(o.get("said", ""))
     return column(head, box(column(markdown(re.sub(r"(?<!`)`([^`\n]+)`(?!`)", r"\1", said) if n == at else said, 0, "dim"), **{"most": own - longer} if low else {}), edge="none", **{"fill": "mark" if n == on_ else "", "on": "preview"} if low else {}, left=5 + 4 * several) if said and (n == at and own - longer > 1 or not few) else None, fill="mark" if n == on_ else "", on=f"answer {q.key} {n + 1}")
   parts_ = [node for n, o in enumerate(those) for node in ([""] * bool(n and not few and any(o_.get("said") for o_ in those)) + [way(n, o)])]
-  rows = [text((final, "warn"), lead=icon("notice", "warn")) if final else None, text("", right=("weight of 100 ", "faint")) if not low else None, *parts_, *[""] * (len(parts_) > len(those)), own_words(q, len(those), gives(q) == "words") if not low or free else None]
+  rows = [no_way_back(q), text("", right=("weight of 100", "faint")) if not low else None, *parts_, *[""] * (len(parts_) > len(those)), own_words(q, len(those), gives(q) == "words") if not low or free else None]
   if low and own < 0:  # not even all the names fit: those around the one where he stands, and a press on what is left turns to the next ones
     size = max(2, room_ - 1)
     lo = max(0, min(at - size // 2, len(those) - size))
