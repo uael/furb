@@ -1460,9 +1460,9 @@ model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswi
 say Count
 read told 1 times, waited 1 times'''
 defs = '''engine engine 3 | What an agent wrote for itself with a docstring is listed after each compact, and runs
-model def twice(x):\n  "Two of it."\n  return x * 2
+model def twice(x):\n  "Two of it."\n  return x * 2\nsay("I have it")
 say Go
-see Two of it.
+see I have it
 run forget((), "short")
 say Hi
 read Two of it.
@@ -4666,7 +4666,7 @@ passes 8 min
 answers slow 20 s run seq -f 'label %g' 900
 answers says There are 900 labels.
 say And labels?
-see/20 seq -f 'label
+holds/20 furb log main | grep -F "seq -f 'label"
 kill daemon
 passes 30 s
 see/30 There are 900 labels
@@ -4754,7 +4754,7 @@ once = '''providers wire 9 | One message asks the model once, also when the daem
 service first
 answers slow 20 s run seq 3 then says There are three.
 say How many are there?
-see/20 await bash("seq 3"
+holds/20 furb log main | grep -F 'await bash("seq 3"'
 kill daemon
 passes 30 s
 see/30 There are three
@@ -4764,7 +4764,7 @@ stops = '''core wire 9 | What he stops asks for nothing more, and each of his wo
 service first
 answers slow 20 s run seq 3 then says There are three.
 say How many are there?
-see/20 await bash("seq 3"
+holds/20 furb log main | grep -F 'await bash("seq 3"'
 run stop()
 passes 30 s
 wait 2
@@ -4772,7 +4772,7 @@ spends 1 request
 answers slow 4 s run seq 4 then says There are four.
 answers says There are five.
 say And doors?
-see/20 await bash("seq 4"
+holds/20 furb log main | grep -F 'await bash("seq 4"'
 say And windows?
 see/20 There are five
 wait 2
