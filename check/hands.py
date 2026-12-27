@@ -1301,11 +1301,11 @@ def esc_closes(hand):
   h.ends(one); h.rests(9); h.key("esc"); assert opened()[:3] == (True, False, False), opened()
   h.key("esc"); assert opened() == (False, False, False, "main", "half"), opened()
 
-@law((PARTS, "controls_of(key_, s) or Said", "Said"), (WORK, "(not name or r[\"by\"] in those)", "(not name)"))
+@law((PARTS, "controls_of(key_, s) or Said", "Said"), (WORK, "(not name or r[\"by\"] in those)", "(not name)"), (INPUT, "w[1] * of_rows", "''"), (WORK, "if all(is_held(b.name) for b in those)", "if 0"))
 def acts_at_once(hand):
-  """What he pressed stands in his words before the session has done it, and no code that he never wrote."""
+  """What he asked for stands in his words before the session has done it, and no code that he never wrote. He names a command by its words, and its line says that it stands still."""
   h = hand(); one = h.replies("await bash('sleep 60')"); h.makes("ended", name=one, value=None, code=None, fails=False, lines=0, gone=0, who="second"); h.tells(); h.begins("bash", "sleep 60", "", 600, ".", by=one, line=1); h.rests(2)
-  h.press("pause"); h.rests(); assert "You paused sleep 60" in h.page and "pause('" not in h.page, h.page
+  h.sends("/pause 60"); h.rests(); assert "You paused sleep 60" in h.page and "pause('" not in h.page and "‖  await" in h.page, h.page
   h.press("■ stop"); h.rests(1); h.press("stop"); h.rests(); assert "You stopped sleep 60" in h.page and "/stop" not in h.page, h.page
 
 @law((PARTS, 'if of and s.sort != "stop" and not his: return None', "if 0: return None"), (PARTS, 'his = by and by.kind == "run"', "his = None"), (NEWS, "if isinstance(one_, Said) and one_.sort in CONTROLS: one_ =", "if 0: one_ ="), (PARTS, 'by.who == "furb": return None', "0: return None"))
