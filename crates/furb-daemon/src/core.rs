@@ -1093,8 +1093,8 @@ impl Core {
         let came = one.inbox.len();
         one.inbox.retain(|came| kind != "stop" || came.key.as_ref() != Some(&key));
         if one.inbox.len() == came {
-          // When nobody else spoke there since, all that it does is for this question.
-          let all = if kind == "stop" && one.stand.spoke.0 == id { "\nstop()" } else { "" };
+          // All that it does there is for this question when it had no other work as that came, and nobody else gave it some since.
+          let all = if kind == "stop" && one.stand.alone == id { "\nstop()" } else { "" };
           self.comes(&to, Came::new(json!(["run", format!("{kind}({}){all}", json!(ask)), who, ""])));
         }
       }

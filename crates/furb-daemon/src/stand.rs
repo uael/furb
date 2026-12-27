@@ -35,6 +35,9 @@ pub(crate) struct Stand {
   pub(crate) outbox: BTreeSet<i64>,
   /// Who spoke to it last, a person or the id of a session, and in which row.
   pub(crate) spoke: (String, i64),
+  /// For whom alone it works: who spoke while it had nothing else to do, and nobody once it works for a second one too.
+  #[serde(default)]
+  pub(crate) alone: String,
   /// Who gave each program that a line brought, a person or a session, while it runs.
   pub(crate) hands: BTreeMap<String, String>,
   /// The key with which each ask came that it owes, by its name.
@@ -150,8 +153,13 @@ impl Stand {
       self.last = event.at;
     }
     self.row = step.calls.last().unwrap_or(event).row;
+    let (from, row) = event.key.as_deref().map_or_default(|key| key.split_once(' ').unwrap_or((key, "")));
+    if self.idle() {
+      self.alone = if event.kind() == "say" { from.to_owned() } else { String::new() };
+    } else if matches!(event.kind(), "say" | "run") && !from.is_empty() && from != self.alone {
+      self.alone.clear();
+    }
     if event.kind() == "say" {
-      let (from, row) = event.key.as_deref().map_or_default(|key| key.split_once(' ').unwrap_or((key, "")));
       if event.text(1) != "furb" && !event.text(1).contains(" to @") {
         self.spoke = (from.to_owned(), event.row);
       }
@@ -303,6 +311,9 @@ impl Stand {
 
   /// The first call on which it waits, one that nobody paused before all others. What a kit or the program `first` began by itself is no work of anybody.
   pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().filter(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")).min_by_key(|(row, one)| !self.goes(**row, one)) }
+
+  /// Whether it has no work of anybody. While it begins it owes nothing yet of what came, so words that no reply read count too.
+  fn idle(&self) -> bool { self.owes.is_empty() && self.spoke.1 <= self.read && self.waits().is_none() && self.open.values().all(|one| one.kind != "reply") && self.running.keys().all(|name| name.starts_with("first")) }
 
   pub(crate) fn does(&self) -> Does {
     let writes = || self.open.iter().filter(|(_, one)| one.kind == "reply");

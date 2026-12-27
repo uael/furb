@@ -5839,6 +5839,7 @@ in two: run row = int(await bash("sqlite3 ../h/sessions/$(sqlite3 ../h/index \"s
 holds/20 grep "went back to before this question" ../asked
 holds/20 furb log main | grep "went back to this moment, by two"'''
 renamed = '''core real 9 | A question that is taken back ends there with all that it began, also when who asked bears another name by then
+run pass
 begin two
 model await bash("sleep 4325")
 run gone = ask(str, "How long?", "two")
