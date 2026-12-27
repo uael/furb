@@ -63,7 +63,9 @@ def screen(below):
     return column(paged(show("top")), paged(show("asks in a row", questions()[0])) if questions() else "", middle_, paged(column(*(told_ or [""]), *floats)), *under_, paged(show("foot")))
   over_ = [node for v in those if not v.room and not v.floats for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
   if not middle_ and is_first(): return opening(over_, told_, floats)
-  far, told_ = behind if middle_ else lambda node: node, paged(plate(column(*told_), "fill", soft=False), lift=True) if told_ else None  # a list over the talk leaves it in its place, half as bright
+  far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
+  sight.over = None if middle_ else told_
+  told_ = paged(told_, lift=True) if told_ else None
   air = [""] * (me.height >= 24)  # what he reads, what he types and what the keys do stand apart
   return column(far(paged(show("top"))), "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
     far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
@@ -131,7 +133,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began once he saw it, with how many rows it had, and where the screen began at that key and skip: another size has another last row
-sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0, parts={})  # hold: the row that he pressed
+sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
   if did: return did
@@ -231,7 +233,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); made.append(["older", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
 
 @on("laid")
 def _(*_):

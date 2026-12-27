@@ -950,7 +950,8 @@ impl<'a> Frame<'_, 'a> {
   ///
   /// The rows of the frame before stay where they stood, whatever grows or shrinks around them. Only what a person does moves them: a turn of the wheel by so
   /// many rows, or what he seeks. Who reads the end sees rows go up alone: what gets shorter there leaves empty rows under it, and what comes next fills them.
-  /// Once it is `calm` nothing comes to fill them, so two are left at most, or those that he made himself when he closed something there.
+  /// Once it is `calm` nothing comes to fill them, so two are left at most, or those that he made himself when he closed something there. `clear` is the
+  /// widget that lies over the end, with its last row on the one below the page: the end gives way to its other rows.
   ///
   /// With `first` it begins at the first row of that widget, or at the end where all from there on fits. `into`, a row and how many it had then, begins as far
   /// into it as that row was: a page that was left at another size. What is `far` stands below the screen, and is only measured.
@@ -966,6 +967,7 @@ impl<'a> Frame<'_, 'a> {
       let lines = self.block(one.at(1), wide, None);
       self.laid.push((one.at(0).text(), lines.len()));
     }
+    let clear = self.block(opts.get("clear"), wide, None).len().saturating_sub(1).cast_signed();
     let (first, into) = (Some(opts.get("first").text()).filter(|key| !key.is_empty()), opts.get("into"));
     let (mut parts, mut tall, mut met) = (self.list(), 0, false);
     // What he reads is laid out too, however tall what came below it is.
@@ -1030,7 +1032,7 @@ impl<'a> Frame<'_, 'a> {
       let whole = ids.iter().rposition(place).map_or(0, |end| ids.len() - end - 1).cast_signed().max(most - ids.iter().position(place).unwrap_or(0).cast_signed());
       stays(&place).map_or(hidden, |below| below.min(whole))
     } else if skip == 0 && !opts.get("stay").yes() {
-      any.unwrap_or(0).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0)
+      any.unwrap_or(0).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0).min(-clear)
     } else if opts.get("still").yes() {
       any.unwrap_or(hidden).max(-free)
     } else {
@@ -1499,6 +1501,21 @@ mod tests {
   fn a_page_is_read_from_its_first_row_on() {
     let page = |top: usize| drawn(&json!(["f", {"top": top}, [["page", ["t", {}, [["1\n2\n3\n4\n5", ""]]]]]]), 9, 3).1;
     assert_eq!([page(0), page(1), page(9)], [["1", "2", "3"], ["2", "3", "4"], ["3", "4", "5"]]);
+  }
+
+  #[test]
+  fn the_end_of_a_page_gives_way_to_what_lies_over_it() {
+    let text = (0..9).map(|n| n.to_string()).collect::<Vec<_>>().join("\n");
+    let mut painter = Painter::default();
+    let mut step = |over: &str, skip: usize| {
+      framed(&mut painter, &json!(["f", {"clear": ["t", {}, [[over, ""]]], "skip": skip, "stay": skip > 0, "calm": true}, [["a", ["t", {}, [[text, ""]]]]]]), 9, 5);
+      shown(&painter).join(" ")
+    };
+    assert_eq!(step("one row", 0), "4 5 6 7 8");
+    assert_eq!(step("one\ntwo\nthree", 0).trim_end(), "6 7 8");
+    assert_eq!(step("one\ntwo\nthree", 1).trim_end(), "5 6 7 8", "a turn of the wheel moves by its own rows alone");
+    assert_eq!(step("one\ntwo\nthree\nfour", 0).trim_end(), "7 8");
+    assert_eq!(step("", 0).trim_end(), "6 7 8", "what comes next fills the rest");
   }
 
   #[test]
