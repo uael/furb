@@ -187,6 +187,7 @@ class Hand:
       case "context": return given([one for n, one in enumerate(self.gives.get(f"{do} {line['upto']}" if line.get("upto") else do, [])) if line.get("part") in (None, n)])
       case _: return given(self.gives.get(do, [] if do in ("sent", "paths", "models") else None))
   def of(self, do): return [line for line in self.said if line["do"] == do]
+  def line(self, word): return next((r for r in self.page.split("\n") if word in r), "")
   def gave(self, do): return self.of(do)[-1]["value"]
 
 def fault(f, kits, change=()):
@@ -331,7 +332,7 @@ def names_the_model(hand):
   """The row under the input names the model and how much it thinks before all else. In a narrow window the account goes first, and then the name of the session is cut."""
   for wide, name, held in (70, "How furb works in all of its parts", ("to How furb", "…", "opus", "high")), (100, "Doors", ("to Doors", "opus", "high", "account ada")):
     h = hand(wide=wide); h.step(["told", {"accounts": [{"name": "ada", "of": "claude", "who": "", "why": "", "until": None, "limits": []}]}]); h.sessions["main"]["name"] = name; h.says("Hi", "@ada"); h.state(); h.rests()
-    row = next(row for row in h.page.split("\n") if "Prompt" in row); assert all(one in row for one in held) and len(row) <= wide - 4 and ("account" in row) == (wide > 70), row
+    row = h.line("Prompt"); assert all(one in row for one in held) and len(row) <= wide - 4 and ("account" in row) == (wide > 70), row
 
 @law((INPUT, "[*first * (not q), *own_", "[*first, *own_"), (INPUT, "column(hints(shown_, stands_), hints(", 'column(hints(shown_, [("  ", "")]), hints('))
 def keys_in_order(hand):
@@ -688,7 +689,7 @@ def held_open(hand):
 @law((INPUT, "key_for(name) or (command_of(name)", "(command_of(name)"), (INPUT, 'if not guess and not any(', 'if not any('), (INPUT, 'return all(one_ in rest_ for one_ in low)', 'return False'))
 def guessed(hand):
   """A command tells its key, and letters that lie apart in its name find it: an arrow lights it, enter then only writes it, and runs it once he read it."""
-  h = hand(); h.state(commands=ALLOW()); h.types("/mod"); assert "f2" in next(row for row in h.page.split("\n") if "/model" in row), h.page
+  h = hand(); h.state(commands=ALLOW()); h.types("/mod"); assert "f2" in h.line("/model"), h.page
   h.key("ctrl+u"); h.types("/cg"); assert "/config" in h.page, h.page
   h.key("ctrl+u"); h.types("/mdl"); assert "/model" in h.page, h.page
   h.key("down", "enter"); assert h.draft.strip() == "/model" and not h.said and "type to filter" not in h.page.lower(), (h.draft, h.page)
@@ -715,7 +716,7 @@ def seen_still(hand):
 def all_six(hand):
   """The row in which he chooses where a new session works and with what shows each of them, however long the name of its model is."""
   for wide in (150, 100, 70):
-    h = hand(wide=wide); h.state(model="acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge"); h.rests(); under = next(row for row in h.page.split("\n") if "Python" in row)
+    h = hand(wide=wide); h.state(model="acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge"); h.rests(); under = h.line("Python")
     assert "deepseek" in under and "kits ▾" in under and "room ▾" in under and len(under.rstrip()) <= min(wide, 84) - 8, h.page
 @law((PARTS, "if (place.key, place.skip) == sight.place:", "if 0:"), (PARTS, "  settles()\n  at, skip", "  at, skip"))
 def silent(hand):
@@ -848,7 +849,7 @@ def tells(hand):
 @law((VIEWS, 'key("ctrl+p")(lambda', 'key("ctrl+1")(lambda'), (VIEWS, "one_.lit, one_.group = {n for _, places_ in each for n in places_}", "one_.lit, one_.group = set()"), (VIEWS, 'made.append(item("as typed"', '0 and made.append(item("as typed"'))
 def goes_to(hand):
   """One list holds all that he can do, each with its command and its key. A few letters narrow it and are light in what they fit, and enter does the thing: what needs a word asks for it in a list too."""
-  h = hand(); h.types("a draft"); h.key("ctrl+p"); row = lambda name: next((r for r in h.page.split("\n") if name in r), "")
+  h = hand(); h.types("a draft"); h.key("ctrl+p"); row = h.line
   assert "f2" in row("/model") and "f3" in row("/effort") and "/copy" in h.page, h.page
   h.types("thin"); h.rests(); assert "/effort" in h.page and "/copy" not in h.page and "accent" in h.finds("thinks", look=True), h.page
   h.key("enter"); assert "Thinks hard" in h.page and "current" in row("Thinks hard"), h.page
@@ -859,14 +860,14 @@ def goes_to(hand):
 def sought(hand):
   """The search in what he sent begins with his draft, shows of each the line that fits with its words lit, how many lines it has besides and from which session it is, and enter puts it in."""
   h = hand(); h.stands("kid"); h.state("kid"); h.gives["sent"] = [{"who": "@ada", "text": "Look at this:\nplay the wall\nand rest", "at": 2, "in": "kid"}, {"who": "@ada", "text": "paint", "at": 1, "in": "main"}]; h.types("wall"); h.rests(20)
-  h.key("ctrl+r"); h.rests(); row = next(r for r in h.page.split("\n") if "play the wall" in r)
+  h.key("ctrl+r"); h.rests(); row = h.line("play the wall")
   assert "2 lines more" in row and "kid" in row and "paint" not in h.page and any("accent" in h.finds("wall", n, look=True) for n in (0, 1)), h.page
   h.key("enter"); assert h.draft.startswith("Look at this:") and "Messages" not in h.page, (h.draft, h.page)
   h.key("esc"); h.key("ctrl+u"); h.key("ctrl+r"); assert "paint" in h.page, h.page
 @law((INPUT, 'return ["default", *those]', 'return [*those]'), (INPUT, 'level if level != "default" else ""', "level"), (VIEWS, "self.at = self.at or now_ or \"\"", "pass"), (VIEWS, "(beside, \"accent\"), ", ""))
 def thinks(hand):
   """The list of how much a model can think begins at what holds now, also when that is what the model takes by itself, and beside the levels of a model it stands that it is the current one, in a narrow window too."""
-  h = hand(wide=70); h.gives["models"].append(h.gives["models"][-1] | {"name": "one-of-a-longer-name-too"}); h.rests(70); row = lambda name: next((r for r in h.page.split("\n") if name in r), ""); h.rests()
+  h = hand(wide=70); h.gives["models"].append(h.gives["models"][-1] | {"name": "one-of-a-longer-name-too"}); h.rests(70); row = h.line; h.rests()
   h.key("f3"); h.rests(); assert "current" in row("Thinks hard") and h.own["one"]("Words").here().name == "high", h.page
   h.key("up", "up", "up", "enter"); h.rests(); assert "opus" in json.dumps(h.said) and "opus/" not in json.dumps(h.said), h.said
   h.key("f2"); h.rests(); assert "current" in row("default low"), h.page
@@ -1246,7 +1247,7 @@ def united(hand):
 def still_rows(hand):
   """No row of the settings moves as he goes down, whatever there is to say of the lit one, nor as he changes one, and the lit row stays in sight."""
   h = settled(hand, *[setting(f"n{n}", f"Number {n}.", "red or blue or green" if n == 9 else "number", "red" if n == 9 else 7, about="Long words. " * (n % 3 * 9)) for n in range(40)])
-  at = lambda: h.page.split("\n").index(next(row for row in h.page.split("\n") if "Number 4." in row)); was = at()
+  at = lambda: h.page.split("\n").index(h.line("Number 4.")); was = at()
   for _ in range(9): h.key("down"); assert at() == was, h.page
   h.key("enter"); assert at() == was and "Number 9." in h.page and "green" in h.page, h.page
   h.types("bl"); h.key("enter"); h.rests(); assert h.gave("set") == "blue" and at() == was, h.page

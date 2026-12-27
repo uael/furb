@@ -4400,6 +4400,13 @@ send And now
 see/9 heard: And now
 read And now
 unread heard: Which color?'''
+aside-order = '''client window 9 | The answer to /btw stands below the words with which he asked aside
+open 70x34
+send Hello
+see heard: Hello
+send /btw Which color?
+see/9 heard: Which color?
+see heard: Hello ▕ ▕ /btw Which color?'''
 waits = '''client window 5 | He sees who began an agent, whom it waits for, what each of 27 is for, and which one is paused
 model n = await start_agent("judge")\nv = await ask(str, "Is it red?", n)\nsay("it says " + v)
 model await bash("sleep 30.9")

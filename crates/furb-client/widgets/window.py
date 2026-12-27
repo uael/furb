@@ -974,7 +974,7 @@ class Act:
   @property
   def lasted(self): return (self.end or me.now) - self.at - self.stood
   @property
-  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts) else max(self.last * bool(self.fault or not self.said), self.row, *[b.last for b in self.acts])
+  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.last * bool(self.fault or not self.said), self.row, *[b.last for b in self.acts if b.kind != "furb"])
 class Said:
   """What somebody said, or one line that tells what happened."""
   sort, about, to, ask, by, sign, more, on, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", 0, 0, (), False, False, False, False  # writes: its agent still writes it. quiet: and says it to nobody yet
