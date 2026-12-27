@@ -149,11 +149,15 @@ enum Command {
 }
 
 impl Link {
+  /// The open sessions of the project of a folder, or of all with none.
+  fn sessions(&mut self, folder: Option<PathBuf>) -> Result<Vec<Stands>> {
+    Ok(serde_json::from_value(self.asks("", What::Sessions { folder, ended: false })?)?)
+  }
+
   /// Says the same to each session that a command means.
   fn each(&mut self, Those { mut names, project }: Those, what: &What) -> Result<()> {
     if let Some(folder) = project {
-      let all: Vec<Stands> = serde_json::from_value(self.asks("", What::Sessions { folder: Some(whole(&folder)?), ended: false })?)?;
-      names.extend(all.into_iter().map(|one| one.id));
+      names.extend(self.sessions(Some(whole(&folder)?))?.into_iter().map(|one| one.id));
     }
     if names.is_empty() {
       return Err(Fault("name a session, or all of a project by --project FOLDER. `furb` opens the last session here, and `furb sessions` lists all".to_owned()));
@@ -221,8 +225,7 @@ fn does(furb: Furb) -> Result<()> {
       for line in furb_daemon::repair(Place::found()?)? {
         says(line);
       }
-      let all: Vec<Stands> = serde_json::from_value(Link::new()?.asks("", What::Sessions { folder: None, ended: false })?)?;
-      says(format!("furb serves {} sessions", all.len()));
+      says(format!("furb serves {} sessions", Link::new()?.sessions(None)?.len()));
     }
     Command::Keep { folder } => job::keep(&folder).at(&folder)?,
     Command::Begin { name, folder, no_folder, model, words: file, paused } => {

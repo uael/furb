@@ -2,7 +2,7 @@
 
 use crate::{base::opened, job::folder::OWN};
 use rustix::process::{Pid, Signal, getpgid, getpid, kill_process};
-use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::Path, sync::{OnceLock, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::Path, sync::mpsc, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 use system::{all, bears, held, machine, may_bear, process, ran};
 
 /// A process as the system shows it while it lives. Its number goes to another one later, but never with the same birth.
@@ -244,12 +244,6 @@ impl Kin {
     let ended = first + self.signal(Signal::KILL);
     format!("furb ended this command, {ended} of its {} processes: {why}{largest}.", heavy.len() + self.all.len())
   }
-}
-
-#[expect(clippy::cast_precision_loss, clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "no bound is so sharp, and one that is too large or below zero ends at the last number that there is")]
-pub(crate) fn share(of: f64) -> u64 {
-  static ALL: OnceLock<u64> = OnceLock::new();
-  (*ALL.get_or_init(|| machine().map_or(u64::MAX, |(all, _)| all)) as f64 * of) as u64
 }
 
 #[expect(clippy::cast_precision_loss, reason = "a person reads one digit of it, and no bound is so sharp")]

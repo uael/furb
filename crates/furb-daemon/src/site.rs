@@ -625,10 +625,13 @@ impl Site {
 
   /// Looks at each file that these sessions read from. It says whether one changed since somebody looked at it, and nothing when none did and none is new to it.
   fn changed(&self, infos: &[Info]) -> Option<bool> {
-    let mut files: BTreeSet<PathBuf> = infos.iter().chain([&Info::default()]).flat_map(|info| self.files(info)).collect();
-    for (folder, kit) in infos.iter().chain([&Info::default()]).flat_map(|info| self.counts(info).kits.into_values()) {
-      let maker = kit.get("provider").and_then(|one| one.get("maker")?.as_str());
-      files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
+    let mut files = BTreeSet::new();
+    for info in infos.iter().chain([&Info::default()]) {
+      files.extend(self.files(info));
+      for (folder, kit) in self.counts(info).kits.into_values() {
+        let maker = kit.get("provider").and_then(|one| one.get("maker")?.as_str());
+        files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
+      }
     }
     files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
     // A kit that somebody puts there or takes away changes the time of its folder.

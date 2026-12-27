@@ -12,7 +12,7 @@
 use crate::link::{Link, tells};
 use bumpalo::Bump;
 use furb_client::{Fault, Here, List, Result, face::{Act, CARET, CLUSTERS, Face, GAP, Input, Page, Room, put}};
-use furb_protocol::{Place, Stands, What};
+use furb_protocol::{Place, Stands};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{fs::File, io::{self, BufRead as _, BufReader, PipeReader, PipeWriter, Write as _}, mem, os::fd::{AsFd as _, BorrowedFd}};
@@ -47,7 +47,7 @@ struct Lines {
 /// Opens it, and returns once its program lets go of it. With no name it is the session in which somebody spoke last, since an app stands in no folder of his.
 pub(crate) fn open(place: &Place, mut name: String) -> Result<()> {
   if name.is_empty() {
-    let all: Vec<Stands> = serde_json::from_value(Link::new()?.asks("", What::Sessions { folder: None, ended: false })?)?;
+    let all = Link::new()?.sessions(None)?;
     let at = |one: &Stands| one.said.as_ref().map_or(0.0, |said| said.at);
     name = all.into_iter().max_by(|one, other| at(one).total_cmp(&at(other))).map_or_else(String::new, |one| one.id);
   }
