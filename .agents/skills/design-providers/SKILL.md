@@ -74,4 +74,4 @@ length of the text (45), since the thinking stands in no text.
 
 - A reply that its provider lost after a statement ran ends there, and the model hears that what stands above did run (92). To run the new text too (0) made one program of two. To hold back each statement until the reply is whole (35)
   gives up streaming for a rare fault.
-- Where a reply is the call of a tool, only what the program gave is its result. What a person says and what somebody asks follow as a message of the user (95): a model takes a result as data, and gpt-6-luna went on as before in 8 of 8 tries when a person changed the plan there. A new provider plays this once with a real model.
+- Where a reply is the call of a tool, only what the program gave is its result. What a person says and what somebody asks follow as a message of the user (95): a model takes a result as data, and gpt-6-luna went on as before in 8 of 8 tries when a person changed the plan there, and followed him in 7 of 8 behind it.
