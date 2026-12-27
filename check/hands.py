@@ -1036,12 +1036,12 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rests(3); assert h.page.count("make()") == 1, h.page
 
-@law((SIDE, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (SIDE, ' if measured(counts_) + measured([(key_, "")]) < wide else None', ""), (PARTS, "those, room_ - len(last) - 2", "those"))
+@law((SIDE, '(s.get("last") or me.now)', 's["last"]'), (SIDE, "while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()", "pass"), (SIDE, ' if measured(counts_) + measured([(key_, "")]) < wide else None', ""), (PARTS, "those, room_ - len(last) - 2", "those"))
 def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, and its key goes before the last of them. So does the first row of a narrow window, before the folder loses its name."""
   for wide, row in ((120, "Sessions"), (54, "/room")):
-    h = hand(wide=wide); h.stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}); h.stands("c", does="works"); h.knows(1)
-    assert h.line(row).rstrip().endswith("1 asks you  1 unread"), h.page
+    h = hand(wide=wide); h.stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}); h.stands("c", does="works", last=0); h.knows(1)
+    assert h.line(row).rstrip().endswith("1 asks you  1 unread") and "quiet" not in h.page, h.page
 
 ASIDE = 'class Aside(Page):\n  beside = True\n  def body(self): return [text("It stands beside")]\n@command\ndef aside():\n  """A page beside the talk"""\n  show_view("Aside")\n'
 

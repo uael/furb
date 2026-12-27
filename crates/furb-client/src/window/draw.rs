@@ -96,6 +96,8 @@ pub(crate) struct Painter {
   /// The cells of the last frame that change by themselves, the moment for which they are drawn, and the light that goes over them.
   alive: Vec<Run>,
   pub(crate) time: f64,
+  /// What stands since later he had not seen as he did what is heard now.
+  pub(super) seen: f64,
   light: Light,
 }
 
@@ -313,11 +315,12 @@ impl Painter {
     found.map_or(0, |cell| cell.on)
   }
 
-  /// What a press here means, and for how long it stood here. Where nothing stands it is what stood here until just now, if the page still has it.
+  /// What a press here means, and for how long it stood here. What stood here before, if the page still has it, was meant where he had not
+  /// seen this page yet, and where nothing stands since just now.
   pub(crate) fn met(&self, x: usize, y: usize) -> (String, f64) {
     let (on, since, before) = self.stands.get(y * self.room.wide + x).copied().unwrap_or_default();
     let stood = now() - since;
-    let moved = on == 0 && stood < AIMS && self.base.iter().any(|cell| cell.on == before);
+    let moved = before != 0 && (since > self.seen || on == 0 && stood < AIMS) && self.base.iter().any(|cell| cell.on == before);
     (self.named(if moved { before } else { on }).to_owned(), stood)
   }
 
@@ -1330,17 +1333,17 @@ mod tests {
     assert!(row(json!({"cut": true, "role": "code"}), 12).ends_with('…'), "a narrow cell keeps its words");
   }
 
-  /// A press that fell as an offer pushed the thing under the hand away met nothing, and no word said so.
+  /// A press that fell as an offer pushed the thing under the hand away met nothing or another thing, and no word said so.
   #[test]
   fn a_press_means_what_stood_there_until_just_now_unless_it_is_gone() {
-    let met = |ago| {
-      let mut painter = Painter { time: now() - ago, ..Painter::default() };
+    let met = |ago, seen| {
+      let mut painter = Painter { time: now() - ago, seen, ..Painter::default() };
       for rows in [["one", "two", "six", ""], ["", "", "one", "six"]] {
         framed(&mut painter, &json!(["c", {}, rows.map(|row| json!(["t", {"on": row}, [[row, ""]]]))]), 3, 4);
       }
       [0, 1, 2].map(|y| painter.met(0, y).0)
     };
-    assert_eq!([met(0.1), met(0.5)], [["one", "", "one"], ["", "", "one"]]);
+    assert_eq!([met(0.1, f64::MAX), met(0.5, f64::MAX), met(0.5, 0.0)], [["one", "", "one"], ["", "", "one"], ["one", "", "six"]]);
   }
 
   /// A drag that went past the end of a short talk marked nothing, and one that began there marked what stood above the pointer.

@@ -55,7 +55,6 @@ def copied(value, f):
   f(now_)
   return now_
 def named_value(said):
-  """What he adds to a table, as its name and its value."""
   name, _, value = (x.strip() for x in said.partition("="))
   if not name or not value: raise ValueError("write its name and its value, as opus = 300000")
   try: return name, json.loads(value)

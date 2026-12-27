@@ -312,7 +312,6 @@ SIGN = 0xE000  # the first of the signs that stand for one thing each in a text:
 STANDS = re.compile(f"[{chr(SIGN)}-{chr(SIGN + 999)}]|{NAMED.pattern}")
 
 def titled(what):
-  """What a pasted text is, in a few words."""
   rows = what.split("\n")
   if not rows[1:]: return f"{len(what):,} characters"
   if re.search(r"(?m)^(diff --git |@@ -\d)", what): return f"diff +{sum(r[:1] == '+' and r[:3] != '+++' for r in rows)} −{sum(r[:1] == '-' and r[:3] != '---' for r in rows)}"
@@ -368,7 +367,6 @@ def dressed(node, things, key_):
 
 def said_by(key_): return next((s for s in view.talk.log if s.key == key_), None)
 def paste_of(rest):
-  """A text that he pasted, by its place in which message."""
   n, _, key_ = rest.partition(" ")
   s = said_by(key_)
   return "".join(each[1] for each in (parted_in(whole_of(s))[1] if s else [])[int(n):][:1])

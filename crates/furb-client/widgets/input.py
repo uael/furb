@@ -203,7 +203,6 @@ def callable_():
   names_ = collections.Counter(s["name"] for s in those)
   return [[s["name"], f"session of {top_of(s).rpartition('/')[2]}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if s["id"] != view.id]
 def changed_():
-  """The three files that the agent of this session changed last."""
   return [inside(path) for path in wrote_here()][:3]
 def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight, so that the talk stays in sight
 def word():
@@ -625,7 +624,6 @@ def at_place(at_):
   if t := thing_at(draft.text[to:to + 1] or " "): return to, to + 1, t[0], t[2] if t[0] == "session" else t[1]
   return next(((*m.span(), "skill" if m[0][0] == "$" else "session", m[0][1:]) for m in named_in(draft.text) if m.start() <= to < m.end()), None)
 def named_in(said):
-  """Each name in a text of his that means a skill or a session."""
   names = {each["name"] for each in stands.values()}
   return [] if draft.python else [m for m in NAMED.finditer(said[:20000]) if m[0][0] == "$" or m[0][1:] in names]
 def presses_on(thing):

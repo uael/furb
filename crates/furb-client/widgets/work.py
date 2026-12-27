@@ -41,7 +41,6 @@ CHECKS = re.compile(r"(?i)test|spec|check|lint|clippy|build|mypy|pyright|ruff|ts
 def checks(b): return {p for p in programs_of(b.what) if CHECKS.search(p)}
 @still
 def greens():
-  """In which row each check of the session ended well last."""
   return {p: x.row for x in sorted(view.talk.acts.values(), key=lambda x: x.row) if x.exit == 0 for p in checks(x)}
 def still_red(b):
   """Whether a command that its program let fail is a check of the work that no later run of it mended. All else that may fail was only a try."""

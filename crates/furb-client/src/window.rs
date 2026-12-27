@@ -6,7 +6,7 @@ mod link;
 
 use crate::{Fault, Here, Result, face::{Act, Face, HANDED, Room}, tree::Tree};
 use bumpalo::Bump;
-use draw::Painter;
+use draw::{Painter, STILL};
 use furb_agent::{Interpreter, Sandbox, Start, Stopped};
 use furb_machine::now;
 use furb_protocol::{Place, at};
@@ -295,6 +295,10 @@ impl Window<'_> {
     }
     let [keys, ..] = &all;
     let came = !keys.revents().is_empty();
+    // What waited there already was struck on the page of before, however long a slow machine drew this one.
+    if now() - at > STILL {
+      self.painter.seen = at;
+    }
     let Some(inputs) = self.face.read(came, arena) else {
       self.goes = Goes::Out(String::new());
       return Ok(());
@@ -318,6 +322,7 @@ impl Window<'_> {
         }
       }
     }
+    self.painter.seen = now();
     self.hand.moved(&mut self.painter, &mut *self.face, events)
   }
 

@@ -108,7 +108,7 @@ def doing(s):
 QUIET = 1200  # seconds with no row, from which on what works has a mark
 def since(s):
   how, at = now_of(s)
-  return f"quiet {seconds(me.now - s['last'])}" if how in ("works", "waits") and me.now - s.get("last", me.now) > setting("quiet", QUIET) else "" if not s.get("since") or how == "opens" else seconds(int(me.now - at)) if how in ("works", "waits", "asks") and me.now - at < 86400 else clock(at)
+  return f"quiet {seconds(me.now - s['last'])}" if how in ("works", "waits") and me.now - (s.get("last") or me.now) > setting("quiet", QUIET) else "" if not s.get("since") or how == "opens" else seconds(int(me.now - at)) if how in ("works", "waits", "asks") and me.now - at < 86400 else clock(at)
 def aged(s):
   """For how long it does that, in three signs, so that the names have the room. Only the first minute counts its seconds."""
   if since(s)[:5] == "quiet": again(60); return since(s).split(" ")[0] + " " + since(s).split(" ")[1]

@@ -24,7 +24,6 @@ def archives(those):
   if any(map(busy, those)): asks_at(those[0]["id"], f"Archive {named_all(those)}? What still works there stops", goes)
   else: goes()
 def pins_(those):
-  """Keep sessions at the top of their list, or let them go from there."""
   ids, pins = [s["id"] for s in those], pinned()
   note("pins", [id for id in pins if id not in ids] + ids * (ids[0] not in pins))
 def groups_(those, name=None):
@@ -96,7 +95,6 @@ class Sessions(Sheet):
     more_ = [w for w in dict.fromkeys(" ".join(w.split()) for w in (s.get("first", ""), said.get("text", ""))) if w and w not in map(lambda w: " ".join(w.split()), seen)]
     return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} began it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
-    """One more of those for which the next key counts, or one less."""
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
   def ends(self):
@@ -382,7 +380,6 @@ def help_(words_=""):
 key("f1")(help_)
 @draws("deeds")
 def deeds(below):
-  """All that he can do now, each a deed()."""
   made = [deed(f"Answer {q.talk.name}", lambda q=q: goes_to(q.talk.id), about=short(unmarked(q.text)), group="Waits for you", says="open") for q in questions()]
   stands_, own_ = dict(zip(("model", "effort"), model_now())), {name for sort, name in doors if sort == "command"}
   every = sorted(all_commands(), key=lambda c: (c["name"] not in own_, nth(FIRST, c["name"], 99), c.get("kit") or "furb", c["name"]))

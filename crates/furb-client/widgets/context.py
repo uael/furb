@@ -261,7 +261,6 @@ class Context(Page):
     if alone_ and (then := self.next()): made_.append(("next", lambda: column("", text(("Next  ", "dim"), (then.title, ""), (then.how, "dim"), right=(f"  {size(then.tokens)}", "dim"), cut=True, on=f"reading {then.at}"))))
     return made_
   def largest(self, wide):
-    """The six largest parts of what is open, each by its command or file."""
     those = once(("largest", self.kind), lambda: sorted(by_file(p for p in parts_read() if self.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
     return [text((f"Largest{' in ' * bool(self.kind)}{self.kind}", "dim")), *[kind_line(tailed(p.title, wide - 10) if p.kind in FILED else p.title, p.at == self.part, f"reading {p.at}", (size(p.tokens), "dim")) for p in those], ""]
   def next(self):
@@ -374,7 +373,6 @@ def _(row_):
 @menu("past")
 def _(row_): return [(hours_of(int(row_)), None), ("read what the model read then", lambda: presses(f"past {row_}")), ("go to it in the talk", lambda: jumps(int(row_)))]
 def jumps(row_):
-  """Show the talk at a row of the log, however old it is."""
   keys.on = ""
   if hides() and row_ <= hides().row: shows_older(hides().row)
   if each := next((each for each in page() if isinstance(each, Said) and each.row == row_), None): leaps(each.key)
