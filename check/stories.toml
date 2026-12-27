@@ -6585,7 +6585,7 @@ context = '''dx window 4 | He reads what the model reads, by its kinds and part 
 file AGENTS.md Each price is in cents.\n
 file src/cart.py def total(items):\n  return 3\n
 file src/tax.py def tax(price):\n  return 7\n
-$ seq 90 >> src/tax.py
+$ seq 400 >> src/tax.py
 open 150x60
 model for n in range(3): print(await read("src/cart.py", span()))\nprint(await read("src/tax.py", span()))\nprint(await bash("echo 12 passed"))
 model say("I read them")
@@ -6602,7 +6602,6 @@ see Output of a program
 see 1 history.append(['reply
 press Files
 see Files of main 2 parts
-unlike ■ Files | ■ Results
 name Largest in Files src/cart.py (\d+) src/tax.py
 key ctrl+f
 type price
@@ -6884,7 +6883,7 @@ see Stopped after
 gone Done
 # A thing that stands in his message says what it is, before he presses
 model r = await bash("echo 1 failed; exit 1", ok=None)\nsay("See [the plan](docs/plan.md) and https://example.com/a/door")
-send Look at it
+send Look at @a.py 
 see/9 See the plan
 point the plan
 see p/docs/plan.md click to open it
@@ -6892,6 +6891,10 @@ point https://example.com
 see https://example.com/a/door click to open it
 point Ran echo
 see click to open it
+menu a.py
+press Add it to my message
+see ▕ @a.py
+key ctrl+u
 menu the plan
 see docs/plan.md esc
 see Copy its address
@@ -6958,7 +6961,7 @@ key pageup
 see Said 190'''
 limits = '''dx window 9 | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
 # Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
-try home 'a=limit 3600\ntext say("a again")\ntext say("a once more")\n' 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
+try home 'a=limit 3600\ntext say("a again")\ntext say("a once more")\nstatus 401 invalid bearer token\nstatus 401 invalid bearer token\nstatus 401 invalid bearer token\n' 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
 open 150x60
 send Go
 see/9 b goes on
@@ -6991,7 +6994,9 @@ gone a quill at its limit until
 key esc
 gone in the order in which they serve
 send And now?
-see/9 a once more'''
+see/9 a once more
+# An account whose sign-in is over is one row at the side, whatever its limits were
+see/9 a not signed in /login'''
 trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do
 try home 'a=text say("a one")\ntext say("a two")\ntext say("a three")\ntext say("a four")\n'
 open 150x60
@@ -7815,13 +7820,20 @@ see Search keys and commands
 key esc
 gone Search keys and commands
 # What one says to another stands in both with his name
-model say("The roof holds", "main")
+model say("The roof holds", "main")\nsay("The door too", "main")
 model say("I take it")
 send Tell main
-see/9 judge to main The roof holds
+see/9 ▸ Talked with main
 press main
 see/9 I take it
-see ▸ judge to main The roof holds
+press Talked with judge
+see judge to main The roof holds
+key esc
+# What he sent stands in one list, with the session that it went to
+key ctrl+r
+see Tell main judge
+key esc
+gone Messages
 # He removes one from the list, and somebody else the one in view: his words are kept
 send /sessions
 see Search sessions
@@ -7891,8 +7903,9 @@ see Find in this session
 key esc
 gone Find in this session
 key ctrl+p
-see Go to
-key esc
+type thought is silent
+see Ask again if a thought is silent for 10 minutes
+key esc esc
 gone Go to
 key ctrl+r
 see Messages
@@ -8001,3 +8014,51 @@ kill window
 open 150x50
 see/9 to three
 holds/1 ! furb log main | grep -q 'No, not this one''''
+crowd = '''dx window 9 | Of many agents he sees who needs him and who works, in this project and in the one beside it
+open 150x20
+model await asyncio.gather(*[start_agent(f"kid-{n:02}") for n in range(12)])\na = ask(str, "Which port?", "kid-11")\nawait bash("while [ ! -e began ]; do sleep 0.1; done")\nb = ask(str, "Is it safe?", "kid-07")\nsay("All are here")\nr = await asyncio.gather(a, b)\nsay("They say " + " and ".join(r))
+model await bash("touch began")\nt = await ask(str, "Which door do you mean?", "@people")\nanswer("The " + t, [*asks][0])
+model await bash("while [ ! -e go ]; do sleep 0.1; done")\nanswer("It is safe", [*asks][0])
+send Begin twelve
+see/40 ? kid-11
+see 1 asks you 2 working
+see/20 kid-07 sleep 0.1
+press more ▸
+see more ▾
+see ↓ 6 more
+wheel down 9 more ▾
+gone ? kid-11
+see ↑ 6 more 1 asks you
+wheel up 20 ↑ 6 more
+see ? kid-11
+press ▪ p
+gone kid-07 sleep
+see ? kid-11
+press ▪ p
+see kid-07 sleep
+press ? kid-11
+see Which door do you mean?
+wait 1
+send The red one
+press · main
+see to main
+$ touch go
+window 1
+see/9 They say The The red one and It is safe
+gone asks you
+$ mkdir -p ../shop; cd ../shop; furb begin checkout; furb begin prices; furb say checkout Hello; furb say prices Hello
+window 1
+see/9 ◆ prices
+model x = await ask(str, "Does it open?", "checkout")\nsay("It says " + x)
+model await bash("while [ ! -e ../p/yes ]; do sleep 0.1; done")\nanswer("yes", [*asks][0])
+send Ask the shop
+see/9 for checkout of shop
+see prices
+press shop
+gone prices
+model await ask(str, "Which price?", "@people")
+$ cd ../shop; furb say prices Ask me
+window 1
+see/9 prices  Which price
+press shop
+see checkout'''
