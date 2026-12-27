@@ -143,12 +143,9 @@ class Window:
     if not self.ear.is_alive(): self.fd = os.close(self.fd) or -1
   def sized(self): fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", self.high, self.wide, *((self.wide * 10, self.high * 20) if self.brand else (0, 0))))
   def size(self, size):
-    if [self.wide, self.high] == (new := [*map(int, size.split("x"))]): return
-    self.wide, self.high = new
+    self.wide, self.high = map(int, size.split("x"))
     self.screen.resize(self.high, self.wide)
-    self.screen.erase_in_display(2)
     self.sized()
-    self.world.until(lambda: sum(bool(row.strip()) for row in self.screen.display) > 1, 5, "it draws nothing in its new size")  # a key before that meets the old one
   def hear(self):
     while True:
       try: got = os.read(self.fd, 65536)
@@ -320,7 +317,11 @@ class World:
         way, times, *over = rest.split(" ", 2)
         x, y = self.until(lambda: self.face.at(over[0]), seconds, f"nothing to turn: {over[0]}") if over else (self.face.wide // 3, self.face.high // 2)
         self.face.put(f"\x1b[<{64 + (way == 'down')};{x};{y}M" * int(times))
-      case "size": self.face.size(rest)
+      case "size":
+        if rest == f"{self.face.wide}x{self.face.high}": return
+        self.face.screen.erase_in_display(2)
+        self.face.size(rest)
+        self.until(lambda: sum(bool(row.strip()) for row in self.face.screen.display) > 1, 5, "it draws nothing in its new size")  # a key before that meets the old one
       case "say" | "run" | "do":
         self.face = self.link
         words = json.loads(rest) if verb == "do" else {"do": verb, {"say": "text", "run": "code"}[verb]: rest.replace("\\n", "\n")}
