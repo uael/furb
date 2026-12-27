@@ -28,10 +28,10 @@ def begun(s):
     if not (up := stands.get(s["by"])) or not awake(up): break
     s = up
   return s
-def near():
-  """The sessions of this project that are open, each below the one that began it, the newest first."""
+def near(below=""):
+  """The sessions of this project that are open, each below the one that began it, the newest first. below: a folder, for those of the projects in it too."""
   own = in_view().get("project")
-  return [x for heads in places().values() for one_ in heads if one_["project"] == own for x in ((one_, 0), *below_of(one_))]
+  return [s for heads in places().values() for one_ in heads if one_["project"] == own or below and top_of(one_).startswith(f"{below}/") for s, _ in ((one_, 0), *below_of(one_))]
 def below_of(s, deep=1):
   """Those that a session began, each with those of its own below it."""
   return [x for one_ in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((one_, deep), *(below_of(one_, deep + 1) if deep < 9 else ()))]

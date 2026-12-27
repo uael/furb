@@ -55,7 +55,7 @@ def every_session():
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
-  def counts(self): return counted([s for s, _ in near()])
+  def counts(self): return counted(near(rooted()))
   def rows(self):
     """By his groups and by project, this one first. In each those that he pinned come first, then those that ask, then those that work."""
     all_, places, made = every_session(), {}, []

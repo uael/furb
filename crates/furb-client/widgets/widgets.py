@@ -111,9 +111,9 @@ def top(below):
   why = [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else []
   if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   if not breadth() and (not why or me.width >= 80):  # with no side beside the talk
-    others_ = [s for s, _ in near() if s["id"] != view.id]
-    beside_ = [(*one_[:2], "view sessions") for one_ in counted([s for s, _ in near()])]  # with the one in view, as each other count of them
-    if not measured(counted(others_)): beside_ = [(f"   {len(others_) + 1} sessions", "dim", "view sessions")] * bool(others_)
+    those = near(rooted())
+    beside_ = [(*one_[:2], "view sessions") for one_ in counted(those)]
+    if not measured(counted([s for s in those if s["id"] != view.id])): beside_ = [(f"   {len(those)} sessions", "dim", "view sessions")] * (len(those) > 1)
     why = [*why, *beside_, *([] if first else show("filled") or [])]
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
   room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces(why)) - min(len(off) + 6, 30) * bool(off)

@@ -922,7 +922,7 @@ def chips(hand):
   hits(h.own["laid_out"]()[0].index("$review")); assert h.draft.endswith("@kid and $ it"), h.draft
   hits(at("≡")); assert "<pasted" not in h.draft and "line 8 and now" in h.draft, h.draft
 
-@law((SIDE, 'in (None, "", TURN)', 'in (None, "")'), (SIDE, "return wait <= 0", "return True"), (SIDE, "sum(map(cannot, those))", "0"), (STOPS, 'if any(s["id"] != view.id for s in those)}', "}"), (STOPS, "if not seen_: rows", "if 1: rows"), (VIEWS, "for id in those or [view.id]: run", "for id in [view.id]: run"), (PARTS, "counted([s for s, _ in near()])]", "counted(others_)]"))
+@law((SIDE, 'in (None, "", TURN)', 'in (None, "")'), (SIDE, "return wait <= 0", "return True"), (SIDE, "sum(map(cannot, those))", "0"), (STOPS, 'if any(s["id"] != view.id for s in those)}', "}"), (STOPS, "if not seen_: rows", "if 1: rows"), (VIEWS, "for id in those or [view.id]: run", "for id in [view.id]: run"), (PARTS, "counted(those)]", "counted(those[1:])]"))
 def stops_all(hand):
   """What stops several agents stands once over his input: whom, since when and why, and one press leads all of them to another model. What stops the one in view alone stands in its talk."""
   h = hand(wide=100); why = "a: OAuth token has expired. /login claude a"; h.says("It stands"); names = [f"kid{n}" for n in range(4)]; begun = [h.begins("reply", to=name) for name in names if h.stands(name, by="main") or 1]
@@ -1200,11 +1200,11 @@ def sheet(hand):
   h.key("tab"); assert "Context" in h.page and "kid" not in h.page, h.page
   h.key("tab", "up", "enter"); h.rests(); assert "Usage" not in h.page and h.own["view"].id == "kid", (h.did[-3:], h.page)
 
-@law((PARTS, ' or len(near()) > 1', ""))
+@law((PARTS, ' or len(near()) > 1', ""), (SIDE, "or below and", "or 0 and"))
 def which(hand):
-  """The head says in which session he is as soon as the project has two, also where no side tells it, and the folder gives way first."""
+  """The head says in which session he is as soon as the project has two, also where no side tells it, and counts those below too."""
   h = hand(wide=70); h.rests(); assert "main" not in h.page.split("\n")[0], h.page
-  h.stands("kid", since=h.now - 900); h.knows(); h.rests(); assert "main" in h.page.split("\n")[0], h.page
+  h.stands("kid"); h.stands("far", project="q", top="/home/ada/room/q", does="works"); h.knows(); h.rests(); top = h.page.split("\n")[0]; assert "main" in top and "1 working" in top, top
 
 @law((SIDE, "if busy(s) and begun(s) is s else", "if busy(s) else"), (SIDE, "if busy(s) and begun(s) is s else", "if 0 else"))
 def lit(hand):

@@ -9,9 +9,9 @@ def over():
   if not rested.had or rested.called: return []
   rested.at = rested.at or me.now
   if me.now - rested.at < 2: again(2 + rested.at - me.now); return []  # between two replies nothing runs either
-  key_, stuck_ = f"over {rested.at}", next((s for s, _ in near() if still(s)), None)
+  key_, stuck_ = f"over {rested.at}", next((s for s in near() if still(s)), None)
   rested.called = not me.focused and me.asked != key_
-  last = max((s["said"] for s, _ in near() if s.get("said")), key=lambda said: said["at"], default={"text": ""})
+  last = max((s["said"] for s in near() if s.get("said")), key=lambda said: said["at"], default={"text": ""})
   return [key_, f"{called(stuck_)} {'cannot go on' if cannot(stuck_) else f"goes on at {clock(stuck_['until'])}"}: {short(bared(stuck_.get('why') or ''), 120)}" if stuck_ else f"furb is done: {short(unmarked(last['text']), 120)}"]
 
 draws("esc twice")(lambda below: None)  # what a kit does at a second esc while nothing runs, as (what it does, f)
