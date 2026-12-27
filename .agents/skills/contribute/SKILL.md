@@ -15,6 +15,7 @@ All owners edit one folder on `main`, so what you change is open for all at once
 - What no build reads is committed apart from Rust, but both sides of a contract go in one commit. A story of `check/stories.toml` goes right after the Rust that it speaks of.
 - Above a bound the hook refuses a commit that adds, and never one that takes away. Ask before a long proof: `uv run -q check/bounds.py`, or for some paths `export GIT_INDEX_FILE=$TMPDIR/idx; git read-tree HEAD; git add -- <paths>; sh check/hooks/pre-commit`. Free lines are gone within minutes, so let one program play the proof, ask the hook and commit.
 - Write what others write too by `write()` right after a read, and never by a script that holds an older text.
+- A new file needs `git add` first. While another commit holds `.git/index.lock`, or git says `cannot lock ref`, try again after some seconds, and never take that file away, though git says to. A file that is there and that `git status` calls deleted was committed by an index of its own: `git reset -q -- <it>`, or the next commit deletes it.
 
 ## Try it
 
