@@ -18,7 +18,7 @@ class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
     vars(self)[name] = normpath(join(getattr(self, name, ""), value)) if name == "cwd" and value[:1] not in "~$" else value
 
-me = Me(zone=0, sent=0, idle=0, anew=0, about="this")  # about: what was asked last. name, model and cwd come as it begins. zone: seconds ahead of UTC
+me = Me(zone=0, sent=0, idle=0, anew=0, about="this", reply="")  # about: what was asked last. name, model and cwd come as it begins. zone: seconds ahead of UTC
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
 calls, asks, running, kits, more_kits = {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
@@ -79,7 +79,7 @@ class Call(Future):
   heard, rest, line = False, "", 0
   def __init__(self, id, made=None, show=None):
     super().__init__()
-    self.id, self.made, self.show, self.program, self.parts = id, made, show, program.get(), asyncio.Queue()  # parts: its text as it comes
+    self.id, self.made, self.show, self.program, self.parts, self.at = id, made, show, program.get(), asyncio.Queue(), loop.time()
   def __repr__(self): return self.id
   def __await__(self):
     self.heard = True
@@ -154,7 +154,7 @@ def resume(name=""):
   send("resume", str(name))
 
 def forget(keep=(), text=""):
-  """Cut your past: text stands for what goes. Words of people, what you owe or have not read, what runs and the parts that keep names stay, with your calls, defs, plain values and Texts."""
+  """Cut your past: text stands for what goes. Words of people, what is open or unread, the parts that keep names, your calls, defs, plain values and Texts stay."""
   stay = {"first", "names", *keep, *asks, *news, *running} - {program.get()}
   transcript[:] = [t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay]
   tell("past", text)
@@ -279,14 +279,14 @@ def ask_model():
       if not a.heard and (got := a.exception() or a.result()) is not None: tell(a.id, got, a.program)
   if me.anew and not running: return send("begin", *pack())
   new = {who for who in news if who.strip("@") not in running}
-  outside = {a.id: a for a in calls.values() if a.program and not a.done() and a.id not in asks}
-  replies = [id for id in outside if id[:5] == "reply"]
-  thinks = [id for id in replies if not source(id)]
-  his = "@" in str(new)  # a person spoke
-  owes = "@" in str(news - asks.keys() - {"@" + id for id in running if source(id)})  # and awaits a word: what he asks ends by answer()
-  if "" in held or "@" in held and not asks.keys() & calls or "first" in "".join(running) or len(replies) > ("reply" in str(new) and "@" in str(me.why) or his) or thinks and not his or not new and (outside or sleeps() or not {*asks, *running} - held): return
+  outside = {a.id: a for a in calls.values() if a.program and not (a.done() or a.id in asks)}
+  thinks = [id for id in outside if id[:5] == "reply" and not source(id) and loop.time() < calls[id].at + 10]  # a longer thought goes on
+  his = "'@" in str(new)  # a person spoke
+  if "" in held or "@" in held and not asks.keys() & calls or "first" in "".join(running) or "".join(outside).count("reply") > (his * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
   for id in thinks: running[id].cancel()
-  news.intersection_update({"@" + id for id in running})
+  mine = {"@" + id for id in running.keys() - thinks}
+  owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()
+  news.intersection_update(mine)
   me.why = new
   for a in outside.values(): a.program == "reply" and a.cancel()  # the question of before
   who, last = history[-1]
@@ -297,23 +297,22 @@ def ask_model():
     program.set("reply")  # which is who asks
     ask(str, f"No model answers: {last}. Try again?" if mute else f'My last replies brought nothing new for "{me.about}". How do I go on?', "@people")
     return program.set("")
-  loop.create_task(run(a := call("reply", f"{time.strftime('%c %z', time.localtime(loop.time()))}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a word'] * owes]) or 'nothing'}. What runs: {', '.join(k + f' (goes on from line {calls[k].line})' * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
+  loop.create_task(run(a := call("reply", f"{time.strftime('%c %z', time.localtime(loop.time()))}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a word'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if a new word changes its work)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
   if owes: news.add("@" + a.id)
-  me.sent = len(transcript)
+  me.sent, me.reply = len(transcript), a.id
 
 async def run(a, text="", who="", did=""):
   id = a.program = a.id
   program.set(id)
   hand.set(who)
-  running[id], code, five, own = asyncio.current_task(), source(id), [], Sure() if who else None
+  running[id], code, own = asyncio.current_task(), source(id), Sure() if who else None
   if who: transcript.append([name := f"by the hand of {who}, not yours: {id}", f"# {name}\n" + (did and f"#· {did}\n") + python(text)])
   try:
     while part := await a.parts.get():
-      row, line, code = 0, code.count("\n"), source(id, code + part)
+      row, line, code = 0, code.count("\n"), source(id, code + part)  # a newer word is read first
+      while newer := [b for b in calls.values() if b.id[:5] == "reply" and b.at > a.at and not (line or b.done())]: await asyncio.wait(newer)
       for node in statements("\n" * line + part, id):
-        a.line, five = node.lineno, [ast.dump(node), *five[:19]]
-        if any(five[:5 * n] == five[:n] * 5 for n in range(1, 5)): raise Refused(f"Line {a.line} came five times")
-        row, before = loop.row, len(calls)
+        a.line, row, before = node.lineno, loop.row, len(calls)
         got = eval(compile(ast.Interactive([node]), id, "single", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names, own)
         if got: await got
   except asyncio.CancelledError as x:

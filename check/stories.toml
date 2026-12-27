@@ -58,6 +58,22 @@ state sleep 4
 say Quick
 see/3 heard: Quick
 see/9 long over'''
+goes-on = '''engine real 1 | What he adds while the agent has thought for long is answered at once, and that thought goes on
+model pause 20\nsay("the long thought")
+say Begin
+wait 14
+say Quick
+see/5 heard: Quick
+see/9 the long thought'''
+not-that = '''engine real 1 | A word that comes while the agent thinks is read before that thought does anything, so a not yet comes in time
+model pause 18\nbash("touch pushed")
+say Push it
+wait 14
+model pause 6\nstop()\nsay("Not pushed")
+say Not yet
+see/9 Not pushed
+wait 1
+holds test ! -e pushed'''
 silent = '''engine real 1 | When the agent does what he asked and says no word, it is asked for one, so he never waits in front of nothing
 model await write("b.py", "z = 3")
 model o = await bash("echo one", ok=None)
@@ -4746,10 +4762,12 @@ holds/9 furb log main | grep "reply.* wrote"
 $ cd $FURB_HOME/kits && for one in maker asks; do mv $one ../$one && sleep 2 && mv ../$one $one; done
 holds/20 grep quill ran
 holds test $(wc -l < ran) = 1'''
-loops = '''engine real 9 | A reply that writes the same statement again and again is cut after a few of them
-model x = 1\nx = 2\nx = 2\nx = 2\nx = 2\nx = 2\nx = 2\nx = 2\nsay("late")
+loops = '''engine real 9 | A reply that writes the same statement again and again is cut
+try home "a=text $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
 say Go
-read came five times'''
+holds/20 furb log main | grep 'the same again and again'
+$ furb log main | grep 'say.* late'
+see exit 1'''
 limit = '''engine count 9 | He names what goes on while a model is at its limit, the first that is open again comes back by itself, and /agents says which limit and until when
 try fallback models
 see exit 0'''

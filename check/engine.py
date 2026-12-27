@@ -65,7 +65,7 @@ class World:
         self.sent = self.sent[:same] + rows
         self.runs(rows, not same)
         self.read += self.past("", rows)
-        assert self.sent == self.heap.furb.transcript[:len(self.sent)] and "" not in self.state["held"] and self.replies() < 3
+        assert self.sent == self.heap.furb.transcript[:len(self.sent)] and "" not in self.state["held"] and self.replies() < 4
     for id, kind, *words in sorted(new, key=lambda one: one[1] != "begin"):
       if kind == "begin": self.born(*words)
       if kind == "stop" and words[0] in self.state["asks"]: self.step("run", f"stop({words[0]!r})")
@@ -157,7 +157,7 @@ def _():
   assert w.replies() and "no such door" in w.read, w.read
 law("A failure that nobody awaits wakes the agent too", "(got := a.exception() or a.result())", "(got := None if a.exception() else a.result())")(LAWS[-1][1])
 
-@law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not a.done()", "if not a.done()")
+@law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not (a.done()", "if not (a.done()")
 def _():
   w, _ = start("x = 1\n")
   w.load("web", "async def _sees(): await call('look', 'web', 'now', [])\nstart(_sees)\n")
@@ -171,7 +171,7 @@ def _():
   w.say("Which?", "judge.ask7", "str")
   assert "You owe: judge.ask7." in w.read, w.read
 
-@law("After a cut a reply brings what is new alone, also while a program holds the new start back", "me.sent = len(transcript)", "me.sent = len(transcript) * (not me.anew)")
+@law("After a cut a reply brings what is new alone, also while a program holds the new start back", "me.sent, me.reply = len(transcript)", "me.sent, me.reply = len(transcript) * (not me.anew)")
 def _():
   w, _ = start("await bash('long')\n")
   w.say("Cut")
@@ -296,33 +296,48 @@ def _():
   w.end(w.last("ask"), None, "He left")
   assert "Refused: He left" in w.past()
 
-@law("What a program prints while a later reply is written waits for its end, so no two go on side by side for ever", ' and "@" in str(me.why)', "")
+@law("A person is answered beside a reply, and what came of it is read at once", "his * 2 or me.reply in new", "his * 2")
 def _():
-  w, old = start("print(await bash('long'))\n")
-  w.say("Go on", "judge")
-  w.part(w.last(), "say('So')\n")
-  w.done()
-  w.say("More", "judge")
-  assert w.replies() == 1
-  w.wrote(w.last(), "later = 1\n")
-  assert w.replies() == 1 and "long" in w.read, w.read
-
-@law("A person is answered beside a reply, and what came of it is read at once", '"reply" in str(new) and "@" in str(me.why) or his', "his")
-def _():
-  w, old = start()
-  w.part(old, "a = bash('long')\n")
-  w.say("And now?")
-  w.reply("say('So')\nprint('quick')\n")
-  assert "quick" in w.read and "And now?" in w.read and old in w.open and w.replies() == 2
+  for begun in "", "a = bash('long')\n":
+    w, old = start()
+    if begun: w.part(old, begun)
+    w.now += 11
+    w.say("And now?")
+    w.reply("say('So')\nprint('quick')\n")
+    assert "quick" in w.read and "And now?" in w.read and old in w.open and w.replies() == 2
   w.part(w.last(), "b = 1\n")
   w.say("Now?")
-  assert "Now?" not in w.read
+  w.part(w.last(), "b = 2\n")
+  w.say("Then?")
+  assert "Now?" in w.read and "Then?" not in w.read
 
 @law("A reply that wrote nothing yet begins again with the new word, and nothing says stopped", "running[id].cancel()\n", "pass\n")
 def _():
   w, old = start()
   w.say("And this?")
   assert w.replies() == 1 and old not in w.open and "Hello" in w.past() and "And this?" in w.read and "stopped" not in w.past()
+
+@law("A longer thought goes on beside the reply to a new word, and its program waits until that is read", " and loop.time() < calls[id].at + 10", "")
+def _():
+  for word, ran in ("stop('{}')", []), ("say('{}')", ["push"]):
+    w, old = start()
+    w.now += 11
+    w.say("And this?")
+    assert f"{old} (still thinks" in w.read, w.read
+    w.part(old, "bash('push')\n")
+    assert not w.all("bash")
+    w.reply(word.format(old) + "\n")
+    assert w.all("bash") == ran, w.past()
+law("A program that was thought before his word waits until that is read", "not (line or b.done())", "0")(LAWS[-1][1])
+
+@law("An agent of another project is no person: its word waits for a thought, and nobody owes it one", """his = "'@" in""", 'his = "@" in')
+def _():
+  w, old = start()
+  w.say("And this?", "main@github.com")
+  assert w.last() == old
+  w.wrote(old, "x = 1\n")
+  assert "You owe: nothing" in w.read, w.read
+law("Nobody owes a word to an agent of another project", """owes = "'@" in""", 'owes = "@" in')(LAWS[-1][1])
 
 @law("Kits stand around one verb, and each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")
 def _():
@@ -503,7 +518,7 @@ def _():
   w.step("done", next(k for k, one in w.open.items() if one[0] == "bash"), ['$ test, exit 1', '  File "/t.py", line 3, in f\n    assert 0\n', 1, True], None)
   assert 'File "/t.py", line 3' in w.past() and 'File "furb"' not in w.past()
 
-@law("What ends while a reply thinks waits for it, so a person who asked gets his word", "thinks and not his or", "")
+@law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():
   w, id = start(who="@ada")
   w.wrote(id, "bash('make', show=span())\n")
@@ -652,7 +667,7 @@ def _():
     w.say("Good?", f"{who}.ask8", "bool")
     w.reply(f"answer(True, '{who}.ask8')\n")
     assert w.replies() and "a person a word" in w.past("turn").splitlines()[-1], w.past("turn")
-law("A word of a person that no reply began on stays owed when he asks something beside it", " if source(id)})", "})")(LAWS[-1][1])
+law("A word of a person that no reply began on stays owed when he asks something beside it", ".keys() - thinks}", "}")(LAWS[-1][1])
 
 @law("A stop of a person ends what furb itself asks the agent too, as what stays of its past, so no reply is paid for it", " or his and k in asks", "")
 def _():
@@ -706,16 +721,6 @@ def _():
   for why in ["cut: the maker left", "refused: by a safety check"]:
     w.end(w.last(), None, why)
     assert w.replies() and not w.all("ask"), "what the model did it hears itself"
-
-@law("A reply that writes up to four statements again and again ends", "range(1, 5)", "[1]")
-def _():
-  w, id = start()
-  w.step("wrote", id, "x = 1\n" * 3)
-  w.step("wrote", id, "x = 1\n" * 6)
-  assert "Line 5 came five times" in w.past(id) and id not in w.state["running"]
-  w, id = start()
-  w.step("wrote", id, "x = 1\ny = 2\nz = 3\n" * 6)
-  assert "five times" in w.past(id)
 
 @law("Prose in place of a program is one fault, whatever it says", r"  File .*\n(    .*\n)*|", "")
 def _():
@@ -910,7 +915,7 @@ def walk(seed, moment=-1):
     else: it = heap(w.image)
 
 def many(): return [walk(seed) for seed in range(20)]
-law("The past grows only at its end", "  me.sent = len(transcript)\n", "  me.sent = len(transcript) - 1\n")(many)
+law("The past grows only at its end", "me.sent, me.reply = len(transcript)", "me.sent, me.reply = len(transcript) - 1")(many)
 law("The same events make the same agent", "loop.time()", "time.time_ns() % 1e9")(many)
 law("A person is heard at each moment", "  me.idle += last", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]; me.idle += last")(lambda: [walk(3, moment) for moment in range(40)])
 
