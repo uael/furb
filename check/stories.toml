@@ -5118,6 +5118,19 @@ holds ! grep -q 'on = false' ../h/furb.toml
 type /store
 key enter
 see Installed'''
+cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
+$ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
+holds/20 test -x ../python3
+$ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
+open 90x30
+wait 1
+type /install them/furb-hail
+key enter
+see Install it
+wait 1
+press Install it
+see not done: ValueError: no net
+gone is on. /uninstall'''
 late = '''kits window 6 | On a slow machine his list says that it still looks for what he installed, and shows it as soon as it knows
 $ python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile
 holds/40 test -x ../python3

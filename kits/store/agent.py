@@ -6,15 +6,18 @@ async def install(repository: str):
   """Add a kit, as owner/furb-name or by any address of git, once the person said yes. uael/furb-web searches the web and reads its pages, and uael/furb-browser opens a real browser. /store shows him all."""
   one = await _store("asks", repository)
   if not await _agrees(one["said"], "Install it"): return _left(f"{repository} is not installed")
-  await _store("install", one["name"])
-  await _sets(f"kits.{one['name']}.on", None)  # one that he had turned off before
-  return f"The kit {one['name']} is on. /uninstall {one['name']} takes it away."
+  await _store("install", name := one["name"])
+  await _sets(f"kits.{name}.on", None)  # one that he had turned off before
+  await kit(name)  # or he hears why it cannot run
+  return f"The kit {name} is on. /uninstall {name} takes it away."
 
 async def upgrade(kit: "kit" = ""):
   """Take what is newer in an installed kit, or in each, once he said yes."""
   told = []
   for one in await _store("news", kit):
-    if await _agrees(one["said"], "Take it"): told.append(f"{one['name']} runs at {await _store('take', one['name'], one['commit'])} from now on.")
+    if await _agrees(one["said"], "Take it"):
+      told.append(f"{one['name']} runs at {await _store('take', one['name'], one['commit'])} from now on.")
+      await kit(one["name"])
     else: told.append(f"{one['name']} stays as it is, since the answer was Not now.")
   return " ".join(told) or "Nothing is newer."
 
@@ -40,7 +43,7 @@ def _store(*words):
 
 def _left(said):
   said += ", since the answer was Not now."
-  if hand.get()[:1] == "@": return said  # his choice is no fault to him, and it ends the program of an agent
+  if hand.get()[:1] == "@": return said  # to him his choice is no fault
   raise Refused(said)
 
 def _sets(key, value): return call("furb", {"do": "set", "name": key, "value": value, "place": "person"})
