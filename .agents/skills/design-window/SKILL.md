@@ -24,7 +24,6 @@ A node says what stands there, and never how a terminal draws it: a desktop app,
 - A widget can hold keys and state, and it can be a command, a completion, an overlay, a dialog, a theme, the look of a call or a message,
   and the input itself.
 - Rust keeps the layout, the width of a text, the terminal and images.
-- Only a step that a key or a click began can send something in the name of the person.
 - A kit has one file for the agent and one for the window, since they run in two sandboxes. They speak by events, and by nothing else.
 
 In the input, one sign opens each kind of name, and completes it as it is typed:
@@ -43,7 +42,7 @@ it reads ends it. While it says that it is busy, no newer furb cuts it. A kit th
 it on for that folder (86), since a folder that he only opened would else hear him.
 
 Measured on the sketch, on a Mac at work: a step that draws 40 rows of 5 pieces took 0.19 ms at the median, 0.2 ms at the 95th
-percentile and 0.37 ms at most, over 350 steps. If a key at a real size ever needs more than `window-feel` gives to what follows the hand, this decision opens again.
+percentile and 0.37 ms at most, over 350 steps.
 Only a key or a click of a person speaks in his name. The furb before let the host judge that, which alone knows which step holds one (90): a file of Rust let a line out in such a step, or
 when that very line began in one before. Now `receive` in `crates/furb-client/widgets/window.py` sets `me.acting` for such a step, `send` refuses each line of `SPEAKS` in any other, and `his` gives it back to what follows an answer. That is the state of the widgets as the proof (30), which any widget can write, so it holds off a mistake and no bad kit. Words that come after
 the key, as from a voice, went by a promise: one event, its reader fixed, for 10 seconds, until he does something else (85). A pointer that

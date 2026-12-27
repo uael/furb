@@ -41,7 +41,7 @@ look="uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/l
 $look 'model say("It is done")' 'open 120x40' 'send Go' 'see It is done' look 'png /tmp/now.png'
 ```
 
-`model` gives the program that answers in place of a model, one for each reply, and with none left it says `heard: ` and the words. The folder of a kit as the first word turns that kit on. All steps stand at the head of `check/play.py`.
+`model` gives the program that answers in place of a model, one for each reply, and with none left it says `heard: ` and the words. All steps stand at the head of `check/play.py`.
 
 A window of now on a program of before lies: what a widget and the Rust below it changed together looks broken there. So build first, or name in `FURB_PLAYED` the program that was built from these widgets, and in `STILL` a folder with its texts.
 

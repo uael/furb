@@ -73,7 +73,6 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - A dot says that something came since he last looked (82; only what ended while a window was open 60). `unread()` takes `said` and not `last`, which moves by what furb does by itself (90).
 - ctrl+r opens the list of all that he sent, as each shell has it, so the key for Python is ctrl+y (84). A row is named by its hour, since two texts can begin with the same line.
 - Several that he chose by `tab` take one act together, and its word says how many: `pause 3`.
-- `esc` never leads to another session (90; to the one before 40: who pressed it to close a list gave his next command to another agent). `alt+left` does.
 
 ## See and prove it
 
