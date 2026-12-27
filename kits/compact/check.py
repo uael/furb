@@ -11,27 +11,8 @@ def used(w, n, window=1000000):
   w.step("set", f"me.used, me.window = {n}, {window}")
   w.go("print('work', 'done')")
 
-def begins(w):
-  """At the limit the agent is asked once, one that somebody stopped comes again only once the past grew by a sixth, and what it chose stands in the place of its past"""
-  w.go("print('all', 'gone')")
-  for one in "abc": w.go(f"print('{one}' * 30000)")
-  used(w, 100)
-  assert not w.state["asks"]
-  used(w, 260000)
-  assert len(w.state["asks"]) == 1
-  used(w, 270000)
-  [id] = w.state["asks"]
-  w.step("run", f"stop({id!r})")
-  used(w, 270000)
-  assert not w.state["asks"]
-  used(w, 310000)
-  chosen(w)
-  w.go("later = 1")
-  past = w.past()
-  assert "The number is 42" in past and "all gone" not in past and not w.state["asks"] and w.log.count(None) == 2
-
 def once(w):
-  """While a program waits for hours its past is cut each time that it grew too long, and what was asked before a cut counts for nothing"""
+  """While a program waits for hours its past is cut each time that it grew too long. A question that somebody stopped comes again once it grew by a sixth, and what was asked before a cut counts for nothing"""
   w.do_bash = lambda *_: None
   w.go("await bash('sleep 9000')")
   used(w, 260000)
@@ -40,6 +21,10 @@ def once(w):
   used(w, 260000)
   assert not w.state["asks"]
   used(w, 310000)
+  w.go(f"stop({w.state['asks'][0]!r})")
+  used(w, 340000)
+  assert not w.state["asks"]
+  used(w, 370000)
   chosen(w, text="The door is blue")
   assert "The door is blue" in w.past() and "work done" in w.past() and w.log.count(None) == 1
 
@@ -222,8 +207,7 @@ def walks(w):
 
 prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
-  begins: [("me.used > _most()", "me.used > 9 * _most()"), ("me.tried * 7 / 6", "0")],
-  once: [("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
+  once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: ("> 1000000", "> 10000000"),

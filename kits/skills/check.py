@@ -35,12 +35,13 @@ def stands(w):
   assert w.log.count(None) == 2 and w.past().count("Speak low") == 1
 
 def asks(w):
-  """Code of a project that changed since the yes of a person runs only after another yes, and once it is off nothing of it stands after a compact"""
+  """Code of a project that changed since the yes of a person runs only after another yes, for which no start waits, and once it is off nothing of it stands after a compact"""
   turns(w)
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
+  w.go("forget()")
+  assert "Speak high" in w.past("first") and len(w.asked) == 1
   w.go("await skill('tone')")
-  assert len(w.asked) == 2 and "high" not in w.heap.furb.kits["skill tone"]
-  assert "Speak high" in w.go("=false") and "high" not in w.heap.furb.kits["skill tone"]
+  assert "no person said yes" in w.go("=false") and len(w.asked) == 2 and "skill tone" not in w.heap.furb.kits
   for step in "await skill('tone', False)", "forget()": w.go(step)
   assert "Speak high" not in w.past() and "def low" not in w.past()
 
@@ -59,6 +60,7 @@ def says(w):
   assert not w.heap.furb.me.skills
   w.go("@Take $red for it, and /usr/bin/tone")
   assert any("Red is warm" in text for _, text in w.sent[-3:]) and "tone" not in w.heap.furb.me.skills
+  assert "said yes to it: await skill('tone')" in w.go("@And $tone") and not w.asked
 
 def both(w):
   """Two words at once bring each skill that they name once, before the model is asked"""
@@ -99,8 +101,8 @@ prove("kits/skills", {
   lists: ("found.setdefault(", "found.__setitem__("),
   stands: ("if any(text in said", "if 0 and any(text in said"),
   turns: ("and foreign and", "and not foreign and"),
-  asks: [("me.trusts.get(name) != code", "name not in me.trusts"), ('else: code = ""', "else: pass")],
-  says: [('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
+  asks: [('("", "first")', '("",)'), ("me.trusts.get(name) != code", "name not in me.trusts"), ('for that", ""', 'for that", code')],
+  says: [('("", "first")', '("first",)'), ('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
   heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass")],
 }, files=FILES)
