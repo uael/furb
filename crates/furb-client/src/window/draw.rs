@@ -3,6 +3,7 @@
 use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
+use furb_machine::now;
 use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
@@ -10,6 +11,8 @@ use unicode_width::UnicodeWidthStr as _;
 /// How long the text of the feed must rest before what it brought under a pointer that did not move lights up, and before the widgets hear alone
 /// how tall things are. While a hand goes on, its next input brings that along, so no step runs that changes nothing.
 pub(super) const STILL: f64 = 0.06;
+/// How long the hand of a person is on its way to a thing, which can move meanwhile.
+const AIMS: f64 = 0.4;
 /// A mark beside a text, such as the number of its line. A copy leaves it out.
 const ASIDE: u16 = 128;
 /// The text of a row goes on in the next one: in the same word, or after a space.
@@ -87,8 +90,8 @@ pub(crate) struct Painter {
   pub(crate) moved: isize,
   /// The number of the name under the pointer, or 0.
   pub(crate) over: u32,
-  /// The number of the name at each column of each row of the screen, and since when it stands there.
-  stands: Vec<(u32, f64)>,
+  /// The number of the name at each column of each row of the screen, since when it stands there, and the one before it.
+  stands: Vec<(u32, f64, u32)>,
   drag: Option<Drag>,
   /// The cells of the last frame that change by themselves, the moment for which they are drawn, and the light that goes over them.
   alive: Vec<Run>,
@@ -310,9 +313,12 @@ impl Painter {
     found.map_or(0, |cell| cell.on)
   }
 
-  /// Since when the name at this place stands there.
-  pub(crate) fn since(&self, x: usize, y: usize) -> f64 {
-    self.stands.get(y * self.room.wide + x).map_or(0.0, |(_, since)| *since)
+  /// What a press here means, and for how long it stood here. Where nothing stands it is what stood here until just now, if the page still has it.
+  pub(crate) fn met(&self, x: usize, y: usize) -> (String, f64) {
+    let (on, since, before) = self.stands.get(y * self.room.wide + x).copied().unwrap_or_default();
+    let stood = now() - since;
+    let moved = on == 0 && stood < AIMS && self.base.iter().any(|cell| cell.on == before);
+    (self.named(if moved { before } else { on }).to_owned(), stood)
   }
 
   /// Keep since when each name stands where it does, now that the rows of a frame are in their places.
@@ -330,9 +336,9 @@ impl Painter {
     if names.len() != self.stands.len() {
       self.stands.clear();
     }
-    self.stands.resize(names.len(), (u32::MAX, 0.0));
+    self.stands.resize(names.len(), (u32::MAX, 0.0, 0));
     for (had, on) in self.stands.iter_mut().zip(names).filter(|(had, on)| had.0 != *on) {
-      *had = (on, self.time);
+      *had = (on, self.time, had.0);
     }
   }
 
@@ -1322,6 +1328,19 @@ mod tests {
     assert_eq!(stands.chars().count() + hidden, 110, "{code}");
     assert!(code.ends_with(" 9 s") && name.ends_with('…'), "{code} {name}");
     assert!(row(json!({"cut": true, "role": "code"}), 12).ends_with('…'), "a narrow cell keeps its words");
+  }
+
+  /// A press that fell as an offer pushed the thing under the hand away met nothing, and no word said so.
+  #[test]
+  fn a_press_means_what_stood_there_until_just_now_unless_it_is_gone() {
+    let met = |ago| {
+      let mut painter = Painter { time: now() - ago, ..Painter::default() };
+      for rows in [["one", "two", "six", ""], ["", "", "one", "six"]] {
+        framed(&mut painter, &json!(["c", {}, rows.map(|row| json!(["t", {"on": row}, [[row, ""]]]))]), 3, 4);
+      }
+      [0, 1, 2].map(|y| painter.met(0, y).0)
+    };
+    assert_eq!([met(0.1), met(0.5)], [["one", "", "one"], ["", "", "one"]]);
   }
 
   /// A drag that went past the end of a short talk marked nothing, and one that began there marked what stood above the pointer.

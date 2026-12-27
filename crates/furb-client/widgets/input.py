@@ -629,7 +629,6 @@ def named_in(said):
   names = {each["name"] for each in stands.values()}
   return [] if draft.python else [m for m in NAMED.finditer(said[:20000]) if m[0][0] == "$" or m[0][1:] in names]
 def presses_on(thing):
-  """What a press on a thing of the draft does."""
   lo, hi, kind, what = thing
   if kind in ("paste", "skill"): change(lo, hi, what if kind == "paste" else "$")  # behind $ the list of all skills opens
   elif kind == "session": presses(f"goes {what}")
@@ -694,7 +693,6 @@ on("edited")(lambda said: fills(said))
 
 draws("model")(lambda below: [])  # what a kit says behind the name of the model
 def hinted(q, to):
-  """What stands in the empty input."""
   name = view.talk.state.get("name")
   asks_for = {"text": "Type your answer", "number": "Type a number", "many": "Space marks an answer, or write your own words", "yes": "Press enter to answer, or write why not"}
   hint = "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and his_own(q) else asks_for.get(q.form.get("kind", "text"), ("Press enter to answer" if stands_at(q) >= 0 else "Choose above") + ", or write your own words" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}" if not fresh() and not to else "Describe a task, or ask anything"
@@ -873,7 +871,6 @@ class Search(View):
     sight.seek = typed_in(was, name, said)
     if sight.seek != was: sight.hit = None; find(1)
   def ends(self):
-    """What the search opened folds again."""
     sight.seek, sight.hit, sight.to, keys.on = None, None, False, ""
     folds.clear(); folds.update(sight.was); me.dirty = True
 def seeks(): sight.seek, sight.hit, sight.none, sight.was, keys.on = "", None, "", dict(folds), "Search"

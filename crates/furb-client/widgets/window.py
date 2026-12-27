@@ -247,7 +247,6 @@ def stopping(on, what, word="stop"):
   if sure.of != on or not before(sure.until): return [("  ", "", on), (*icon("stop"), on), (word, "faint", on)]
   return [("  ", "", on), (*icon("stop", "bad"), on), (f"stop {what}?", "bad", on)]
 def keyed(name):
-  """A key as it stands on the keys."""
   if " " in name: return " ".join(map(keyed, name.split()))
   if "+" not in name: return dict(pageup="pgup", pagedown="pgdn", up="↑", down="↓", left="←", right="→").get(name, name)
   if name == "shift+enter": return name  # few fonts draw the signs of these two well
@@ -669,7 +668,6 @@ def do(kind, *x):
   each.ends = True  # it can live as long as a browser, and holds no newer furb back
   notice(f"{tailed(homed(what), 50)} opens beside this window", of="open")
 def again(wait):
-  """Draw again after so many seconds."""
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
 def each_second(): again(1 - me.now % 1)
 def before(at):
@@ -747,7 +745,6 @@ def beside(text, at, step):
   while 0 < at < len(text) and (joined(text[at]) or text[at - 1] == "\u200d"): at += step
   return min(max(at, 0), len(text))
 def jump(text, at, step):
-  """The place one word before or after another."""
   for in_word in (False, True):
     while 0 <= at - (step < 0) < len(text) and text[at - (step < 0)].isalnum() == in_word: at += step
   return at
@@ -982,7 +979,6 @@ def show_view(name, **more):
 def views(): return [those[-1][1] for (sort, _), those in doors.items() if sort == "view"]
 def one(name): return next((v for v in views() if v.name == name), None)
 def holder():
-  """Who has the keys now."""
   v = one(keys.on) if keys.on else None
   return v if v and v.stands() else one("Input")
 
@@ -1142,7 +1138,6 @@ class Talk:
       if a.kind == "run": s.to = s.to.replace("@people", "")
     self.log.append(s)
   def goes(self, a, r):
-    """What came of a program or a call."""
     a.rows.append(r["row"])
     match r["did"]:
       case "wrote":
@@ -1239,7 +1234,6 @@ def on_way(kind): return [s.line for s in sent.values() if s.line["do"] == kind]
 SPEAKS = {"say", "ask", "answer", "run", "back", "end", "remove", "set", "allow", "restart"}
 
 def told(value):
-  """An answer in words."""
   if isinstance(value, dict):  # its parts that say something, and one alone needs no name
     parts_ = {k: told(v) for k, v in value.items() if v not in ("", [], {}, None)}
     return next(iter(parts_.values())) if len(parts_) == 1 else ", ".join(f"{k}: {v}" for k, v in parts_.items()) or "nothing"
@@ -1283,13 +1277,11 @@ def look(kit, name, *words_, every=10):
   return given("look", every, kit=kit, name=name, words=[*words_]) if view.id and not is_removed() else None
 
 def follows(id, most=200):
-  """Hear all that comes of a session from here on."""
   t = talks.setdefault(id, Talk(id))
   left.discard(id)
   send("open", id, after=t.last or None, most=most)
   return t
 def leaves(id):
-  """Hear no more of a session than how it stands."""
   left.add(id); del talks[id]
   send("close", id)
 def stood(**more):
@@ -1446,7 +1438,6 @@ def order(line):
 # What comes in, and what goes out.
 
 def hears(said):
-  """One line of the daemon."""
   (kind, x), = said.items()
   match kind:
     case "hello":
@@ -1538,7 +1529,6 @@ def begins(name="", model="", folder="", then=None):
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)
 
 def receive(kind, *x):
-  """An event of the terminal or of the link."""
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "focused", "size", "rest"): me.near = me.now
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it

@@ -34,7 +34,6 @@ def sets(k, value, place="", holds_=lambda: None):
   path = (k.get("file") or [""])[0]
   send("set", then=comes, name=k["key"], value=value, place=place or ("session" if view.id in path else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
 def read_as(sort, said):
-  """What he typed, as the type that it takes."""
   said = said.strip()
   if sort in ("number", "seconds"):
     units = r"s(?:ec(?:ond)?s?)?|m(?:in(?:ute)?s?)?|h(?:ours?)?|d(?:ays?)?" if sort == "seconds" else "k|m"
@@ -49,11 +48,9 @@ def read_as(sort, said):
   except ValueError: raise ValueError("it takes a value as JSON writes it") from None
 def type_of(value): return "yes or no" if type(value) is bool else "number" if type(value) in (int, float) else "list" if isinstance(value, list) else "table" if isinstance(value, dict) else "text"
 def one_of(k):
-  """The type of each value of a list."""
   return k["type"].removeprefix("list of ").removesuffix("s") if k["type"] != "list" else "text"
 def drafted(k): return form.drafts.get(k["key"], k["value"])
 def copied(value, f):
-  """What f makes of a copy of a value."""
   now_ = json.loads(json.dumps(value))
   f(now_)
   return now_

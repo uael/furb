@@ -63,8 +63,8 @@ impl Hand {
           return Ok(());
         }
         ("key", "enter" | "tab") if by && let Some((x, y)) = at => {
-          let name = painter.named(painter.at(x, y));
-          return if text == "enter" { events.add(&("click", name, x, y, now() - painter.since(x, y))) } else { events.add(&("menu", name, x, y)) };
+          let (name, stood) = painter.met(x, y);
+          return if text == "enter" { events.add(&("click", name, x, y, stood)) } else { events.add(&("menu", name, x, y)) };
         }
         // The hand is at the keys, so nothing stays lit under a pointer that rests where it was left.
         _ => self.at = None,
@@ -87,7 +87,7 @@ impl Hand {
       self.still = None;
     }
     (self.at, self.moves) = (Some((x, y)), if what == "move" { now() + MOVED } else { 0.0 });
-    let name = painter.named(painter.at(x, y)).to_owned();
+    let (name, stood) = painter.met(x, y);
     let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
     let slips = self.presses.1.0 == y && self.presses.1.1.abs_diff(x) < 2;
@@ -100,7 +100,7 @@ impl Hand {
         if many > 1 && still(&name) {
           painter.take(y, x, many == 3);
         }
-        (self.held, self.redraw) = (Some((name, now() - painter.since(x, y))), true);
+        (self.held, self.redraw) = (Some((name, stood)), true);
         if let Some(at) = caret {
           events.add(&("caret", at, ["down", "word", "line"].get(many - 1)))?;
         }
