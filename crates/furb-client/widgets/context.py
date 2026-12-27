@@ -345,7 +345,7 @@ press("paid", tip=lambda name: CACHE[name][1])(lambda _: None)
 def anew_at(row_): return not one("Context").stands() and (c := hides()) and cut_at(c.row) == int(row_)  # beside the talk it leads there, and in the context to what the model read then
 @press("past", tip=lambda row_: "click to read what stood here before /clear" if anew_at(row_) else "what the model read before it was compacted   click to " + ("go back to that of now" if past_of() == int(row_) else "open it"))
 def _(row_):
-  if anew_at(row_): view.was.append(stood(at=(place.key, place.skip))); return goes_older()
+  if anew_at(row_): remembers(); return goes_older()
   if not one("Context").stands():
     if past_of() == int(row_): return shows_older(0)
     show_view("Context", kind="", part=None, past=0)

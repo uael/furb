@@ -445,12 +445,12 @@ def controlled(below, s):
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of = s.talk.acts.get(s.by), s.talk.acts.get(s.text)
   if of and not of.by and of.kind not in ("reply", "run"): return None  # what furb asked for itself
-  his = by and by.kind == "run" and not for_itself(by)
   way_ = hasattr(s, "got")  # it is on its way
-  his = his or way_
+  his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
   who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
   ended = [b for b in map(s.talk.acts.get, s.names) if s.sort == "stop" and b and b.by and (way_ or stopped(b))]
+  if his and not ended and by and by.who == "furb": return None  # it put the session away, where nothing ran
   of_ = ended if s.sort == "stop" else [b for b in map(s.talk.acts.get, s.names) if b and b.by]
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or "all that ran" if s.sort == "stop" else "the agent")
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"

@@ -703,7 +703,7 @@ def standing(below):
   if does in ("rests", "waits") and mine_ and not any(a.kind == "reply" for a in running()): return works("Preparing", mine_[0].at)
   if does == "paused": return [icon("paused"), ("Paused", "warn"), ago(s.get("since")), (f"  {why}", "dim")]
   if does == "halted": return [icon("stuck"), ("Stuck", "warn"), ago(s.get("since")), (f"  {why}", "dim")]
-  if does == "ended": return [("Ended", "dim"), ago(s.get("since"))]
+  if does == "ended": return [("Ended", "dim"), ago(s.get("since")), ("  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
   if begun is None: return []
   left_ = {q["name"] for q in view.talk.state.get("asks", ())} - {s_.line.get("name") for s_ in sent.values() if s_.line["do"] == "answer" and s_.line.get("in") == view.id}  # an answer on its way is none that he put off

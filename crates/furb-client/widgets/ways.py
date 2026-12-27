@@ -20,10 +20,11 @@ def goes_back():
   elif sight.seek is not None: one("Search").ends()
   elif to_older(): goes_older()
   else: steps_to(view.was.pop())
+def remembers(): view.was.append(stood(at=(place.key, place.skip)))
 def goes_ahead():
   if not view.ahead: return
   to = view.ahead.pop()
-  if to.id != view.id or not to.name and to.seek is None: view.was.append(stood(at=(place.key, place.skip)))
+  if to.id != view.id or not to.name and to.seek is None: remembers()
   steps_to(to)
 def steps_to(to):
   """To a place where he was, as he left it."""
@@ -51,7 +52,7 @@ press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}
 leapt = types.SimpleNamespace(key="", on="", until=0.0)
 def leaps(key_, on=""):
   """To a row of the talk, as from a note: it stands at the top, lit for four seconds, and back leads to where he read. on is the press of the thing in it that he sought."""
-  view.was.append(stood(at=(place.key, place.skip)))
+  remembers()
   view.ahead.clear()
   news.first, leapt.key, leapt.on, leapt.until = key_, key_, on, me.now + 4
 def lit_row(key_, node):

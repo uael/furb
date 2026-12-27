@@ -45,7 +45,7 @@ def of_thing(at_):
   if not (thing := at_place(at_)): return ""
   *_, kind, what = thing
   if kind == "session": return told_of_session(what)
-  if kind == "paste": return in_one(short(next((one_.strip() for one_ in what.split("\n") if one_.strip()), ""), max(20, me.width - 40)), "click to turn it back into text")
+  if kind == "paste": return in_one(short(what.strip().split("\n")[0], max(20, me.width - 40)), "click to turn it back into text")
   if kind == "skill": return in_one(next((str(one_[1]) for one_ in show("skills") or [] if one_[0] == what), ""), "click to choose another one")
   return in_one(homed(opened(what)), "click to open it")
 def of_view(name):
