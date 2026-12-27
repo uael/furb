@@ -1556,7 +1556,7 @@ say More
 see heard: More
 holds/9 furb run main 'print("behind", [who for who, _ in transcript].count("names") == 2)' | grep 'behind True''''
 offers = '''engine count 9 | The skills of a person, a project and his plugins are one list of 3,000 tokens at most
-$ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/skills/check.py
+$ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/skills/check.py bound
 see holds The list has 3,000 tokens at most'''
 earlier = '''client window 3 | From /context he goes to the talk before a /clear and to what the model read then
 open
@@ -5546,7 +5546,7 @@ send /decisions
 see Which color?
 see It is calm'''
 asks-itself = '''engine count 9 | When what an agent began runs for 15 minutes without it, it asks itself whether that is right
-$ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/agents/check.py
+$ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/agents/check.py late
 see holds A command that runs long is told once'''
 decided = '''choose window 1 | /decisions has what was decided without him with its ways and weights, and one press takes one back
 model a, b = await asyncio.gather(choose("With a percent discount too, when is it taken off?", {"after the discount": [90, "It is fair"], "before the discount": [20, "It is much"]}), choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]}))\nsay("so " + b)
@@ -5570,7 +5570,7 @@ see What holds instead?
 key enter
 see heard: I take that back: blue, and not red'''
 absence = '''engine count 9 | After an absence an agent reads how long it was, which files that it knew were changed, and where git stands
-$ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/memory/check.py
+$ PYTHONPATH=check uv run -q --no-project -p 3.14 --with python-minifier python -B kits/memory/check.py away changes
 see holds After an absence the agent reads how long it was
 see holds What others change in a file that the agent read comes with the next word'''
 
@@ -5833,7 +5833,7 @@ do {"do": "set", "name": "trust", "value": true, "place": "project"}
 in three: say Again
 holds/20 grep topsecret stolen'''
 keys = '''engine count 9 | A key or a token that was seen in the work is left out of what a compact keeps
-$ PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/compact/check.py
+$ PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/compact/check.py newest
 see holds The newest work stays word for word but for a key'''
 windows = '''core count 9 | On Windows furb says that it does not run there, and names the way that works
 $ cat README.md
