@@ -62,7 +62,6 @@ Take the first row that can see it.
 | Does a check see this fault? | `trial.py <path>.. --plant <file> <old> <new> -- <command>` |
 | What in this function does no check see? | `mutants.py <file> <function>... -- <command>` |
 | Is this red mine or main's? | `trial.py HEAD -- <command>`. One play of each decides nothing: `standing` broke with a change and held without it, and the next pair said the opposite, so play each three times before you name a cause |
-| Since when does this walk break? | `git clone -q . $TMPDIR/b && cd $TMPDIR/b && git bisect start HEAD <one that held> && git bisect run uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py` |
 | What happens in this walk? | `walk(seed)` in `check/engine.py` plays one by its number, and `w.log` holds each event with its calls: print it there |
 | What does the real program do when ...? | `check/look.py 'open' 'send Hello' look`: the steps of `check/play.py` on the real program, with no story. `'png /tmp/a.png'` keeps an image, and `past` prints what the model read |
 | What did this session do, and what does it wait for? | `furb log NAME` |
@@ -82,24 +81,23 @@ Let `check/wall.py` build, or join a build to its checks by `&&`: with `;` eight
 - **A race says that it came.** End with a law such as "a stop stood in the log and no mark in the folder at the kill", whose fault reads "this proves nothing". A random run counts what each kind of fault met, and fails when it never met one, at the size that the check really runs.
 - **A planted fault is judged by the first thing that it does**, never by the end of something slow.
 - **Each planted fault has a scene.** The random walks change with each new kit, program or event, so a fault that they alone see is missed one day.
-- **Play a new case, and a new planted fault of a race, eight times at once**, with `&` and `wait`, which costs as much as two: one that held in its first run broke in 10 of the next 16. Let a stand-in hold what several look at for longer than their round, so that two always meet. Give a file whose time matters one long ago, by `os.utime`, with what lies beside it, such as the `-wal` of an SQLite.
+- Let a stand-in hold what several look at for longer than their round, so that two always meet. Give a file whose time matters one long ago, by `os.utime`, with what lies beside it, such as the `-wal` of an SQLite.
 - `CARGO_BUILD_WARNINGS=warn` lets a fault that also warns reach the test.
 - The faults that an author plants show what his check sees, never what it misses. `mutants.py` makes each single edit. For each one that survives, add the law that it lacks, or take the code away when no rule asks for it.
 
 ## 5. Keep it quick, and quiet on a busy machine
 - Your shell is no measure of the machine of a person: one here allows 1,048,576 open files, and a program that he starts from his desktop 256, so nobody saw that a session ended at its 36th agent. Set such a bound for the child alone, as `crowds` of `old:xtask/check/breaks.py`.
-- The bound of a wait is one that a busy machine never meets, such as 60 s for a session that begins. One close to the usual time breaks under load and says nothing of furb. A rest that has to outlast a time of the product, such as the 0.4 s after which a key counts as held, is clearly longer than that and shorter than the next one: two that were as long showed their planted fault on a busy machine and hid it at GitHub, where nothing was slow.
+- A rest that has to outlast a time of the product, such as the 0.4 s after which a key counts as held, is clearly longer than that and shorter than the next one: two that were as long showed their planted fault on a busy machine and hid it at GitHub, where nothing was slow.
 - To prove that something does not wait for a limit, set that limit to a minute in the check, and never count tenths of a second.
 - Time is a value that the test gives, as `Sandbox::step` takes it. `compio` has no paused clock, so what waits for a process runs on the real one, in `Runtime::new().unwrap().block_on(...)`.
 - A call that never ended has no exit code. Name the code that you expect: `if code` takes the `None` of a timeout for a good end.
-- Each test has a folder, a server and a port of its own, and ends its processes and theirs: start it with `start_new_session=True` and send SIGKILL to the group until `ProcessLookupError`, as `kill` in `old:kits/rex/try.py` does. Wait for each, then remove its folder. Cases and planted faults of a `try.py` run at once.
 - A planted fault plays only the part whose law it breaks, and ends at that law. A repository that a check makes holds only the files that the program under it reads, as `small` in `old:xtask/check/placed.py`.
 - What a test starts has a limit of its own, such as 30 s, since a planted fault can let it go on. What it leaves at work gets no pipe of the test, `stdout` and `stderr` to `DEVNULL`: who reads the output of its parent waits for its end too.
 - Play your own planted faults of `check/engine.py` before a commit: `uv run -q --no-project -p 3.14 python -B .agents/skills/kits-scenes/one.py <words of its law>`.
 
 ## 6. When it is red
 A test that fails sometimes is a defect. Look for the race in the product first, then in the test.
-1. **Is it yours?** `trial.py HEAD -- <command>`. Each new kit moves all walks: a kit with your name and no code shows at once whether yours is the cause. Look at `git log` first: twice in an hour the repair stood there already. To find the commit that broke it, play the one case on a copy of each build, by `FURB_PLAYED`: the last that holds and the first that fails name the commit. When only texts changed, a `git clone --shared` at each commit as `STILL` with the program of now does it, five side by side in three minutes. Then print the page of both beside each other: it named the cause at once, where three diffs that were read first had not. A share that is `too slow` can hold a red case: seek `FAULT` in its whole output, and play those names alone first. Red for one and green for another on the same commit is the folder: a law that seeks a common word in a whole past finds it in the path of who plays it, and a play that reads `check/` below `FURB_ROOT`, or takes `target/debug/furb` in place of `FURB_PLAYED`, finds nothing beside an installed furb.
+1. **Is it yours?** `trial.py HEAD -- <command>`. Each new kit moves all walks: a kit with your name and no code shows at once whether yours is the cause. Look at `git log` first: twice in an hour the repair stood there already. A share that is `too slow` can hold a red case: seek `FAULT` in its whole output, and play those names alone first. Red for one and green for another on the same commit is the folder: a law that seeks a common word in a whole past finds it in the path of who plays it, and a play that reads `check/` below `FURB_ROOT`, or takes `target/debug/furb` in place of `FURB_PLAYED`, finds nothing beside an installed furb.
 2. In a tree that others write in, a case reads their open changes too, and a merge with conflict marks stops each session that starts. `trial.py <your paths> -- <command>` plays it without them.
 3. **Make it small.** Take events out one at a time while the same law still breaks. Then read what is left.
 4. A walk that held again is no repair, since any change draws another walk for the same number. The proof is a scene with that order in it. For two processes that race, let a copy of the check, before the repair and after it, delay for some seconds only the one step that you suspect, and only the time that counts: the copy before must fail with the very words of the red run. A delay at each start moved both sides alike and showed nothing, and 25 runs that held prove nothing for a fault seen once. A failure that comes once in many runs is not cleared by runs that hold either: put a sleep at the place that you suspect, in the code without your change.
@@ -142,7 +140,6 @@ A script that installs, plays or deletes works in `$HOME`, takes nothing away an
 ## A run of kills
 `kills 9` in a play, and `check/wall.py --kills` in each, end the daemon at random moments, and the next link starts it again. At the end each line of the work stands once.
 - The moments come by chance alone. `old:xtask/check/kills.py <kills> <seed>` printed the line that plays the same ones again, which is worth more: keep the log of a play that broke.
-- Few run before a commit, many in the background after it, also between two builds.
 - A kill leaves what the kernel still holds, so it proves nothing on a loss of power. Name that gap, or drop the writes that were not synced.
 
 ## Sources
