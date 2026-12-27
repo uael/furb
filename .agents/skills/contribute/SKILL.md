@@ -5,7 +5,7 @@ description: Use before you commit, build or play a long check in the folder of 
 
 # A change of furb beside the open work of others
 
-All owners edit one folder on `main`, so what you change is open for all at once, and a half edit of yours stops their builds. The root `AGENTS.md` says the way of a change and who owns what, `testing` which check answers what, `where-it-stands` what to tell a person.
+All owners edit one folder on `main`, so what you change is open for all at once, and a half edit of yours stops their builds. The root `AGENTS.md` says the way of a change, the pages of the owners who has what, `testing` which check answers what, `where-it-stands` what to tell a person.
 
 ## Commit
 
