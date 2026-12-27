@@ -75,7 +75,7 @@ A line holds while its run ends well on the product of now, and at no other time
 - Play each story of now yourself, as a person does: from the first screen, with real data, to the end that he cares about. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
 - Give two verdicts: does it work, and is it good. What works with friction is a fault.
-- For the look and the feel ask a fresh agent with the skills of that craft. You wrote the story, so you see what you expect. It is no person either: models click where people do not, so only a person says that he likes it.
+- For the look and the feel ask a fresh agent with the skills of that craft. You wrote the story, so you see what you expect. It is no person either: models click elsewhere than people in [53 % of the tasks](https://arxiv.org/abs/2605.18302), so only a person says that he likes it.
 - Doubt a pass. You will be tempted to excuse what you saw: write down first what would make you say no. A green story stands for its own words alone: five of 13 repairs fell one state beside it, at another agent in between, a new name or an open question.
 - Tell a fault to the owner of its part: what he did, what he saw, what he should have seen. Then write it as a run that fails, so that nobody plays it by hand again.
 
@@ -92,7 +92,3 @@ All that you know stands in the list and in the text beside it, so a compaction 
 After a day on which he said much, read the list and the rules that took it in whole, once: lines that say one thing become one, shorter and with no claim or measure lost.
 
 When he corrects you, find the question above that would have told you before, and write what you learned of him into the text of your folder, as what people expect here. Your measure is how often he says a thing again. It falls, or you work in the wrong way.
-
-## Sources
-
-- Models are no stand-in for people: their clicks differed from those of people in 53 % of the tasks: [2605.18302](https://arxiv.org/abs/2605.18302).

@@ -79,10 +79,10 @@ Ten feature requests in ten open source repositories, from [DeepSWE](https://git
 | | Claude Code | 8 of 10 | $0.80 | 13 | 8.1 |
 | Claude Opus 5.6 | furb | 7 of 10 | $1.31 | 12 | 18.3 |
 | | Claude Code | 8 of 10 | $1.99 | 14 | 20.0 |
-| GPT-6.3 Astra | furb | 8 of 10 | $1.56 | 50 | 10.7 |
+| GPT-6.3 Astra | furb 0.5.0 | 8 of 10 | $0.88 | 27 | 4.3 |
 | | Codex | 8 of 10 | $1.55 | 43 | 8.4 |
 
-Ten tasks are too few to say which one solves more, and the logs of these runs are not public. These are builds of December 2026, before the core of furb was written anew and made smaller. The same tasks were not played on the new one yet.
+Ten tasks are too few to say which one solves more, and the logs of these runs are not public. The row of furb 0.5.0 is what you install. The two rows of furb above it are builds of December 2026 from before its core was written anew and made smaller, and were not played again yet.
 
 ## What a session survives
 
