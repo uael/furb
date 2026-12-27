@@ -365,7 +365,7 @@ impl Site {
 
   /// The copies of the kits of a project, once he said yes to it as it stands. One that sets nothing needs none. Before a yes none is read.
   fn trusted(&self, file: &Path, text: &str) -> Option<BTreeMap<PathBuf, PathBuf>> {
-    let yes = self.index().notes(TRUST).ok().and_then(|mut all| all.remove(&*file.to_string_lossy())).filter(Value::is_string);
+    let yes = self.index().notes(TRUST).ok().and_then(|mut all| all.remove(&*file.to_string_lossy()));
     let none = || settings::joined([(file.to_owned(), text.to_owned())]).keys.is_empty().then(BTreeMap::new);
     yes.and_then(|yes| self.brought(file, text).ok().filter(|(all, _)| yes == **all)).map(|(_, copies)| copies).or_else(none)
   }
@@ -379,9 +379,13 @@ impl Site {
   /// Says yes to what a project brings, as it stands now, or takes that back.
   pub(crate) fn trust(&self, info: &Info, yes: bool) -> Result<()> {
     let file = top(&info.folder).join(".furb/furb.toml");
-    let text = there(reads(&file)).at(&file)?.filter(|_| yes);
-    text.as_deref().map_or(Ok(()), |text| settings::whole(&file, text))?;
-    let brought = text.map_or(Ok(Value::Null), |text| self.brought(&file, &text).map(|(all, _)| all.into()))?;
+    let brought = match there(reads(&file)).at(&file)?.filter(|_| yes) {
+      Some(text) => {
+        settings::whole(&file, &text)?;
+        self.brought(&file, &text)?.0.into()
+      }
+      None => Value::Null,
+    };
     self.index().note(TRUST, &file.to_string_lossy(), &brought)
   }
 
@@ -902,9 +906,8 @@ impl Index {
   }
 
   pub(crate) fn project(&self, folder: &Path) -> Result<(String, PathBuf)> {
-    let known = |one: &Path| self.0.query_row("select id from project where folder = ?", [one.to_string_lossy()], |r| r.get::<_, String>(0)).optional();
     let top = &*shared(folder);
-    if let Some(id) = known(top)? {
+    if let Some(id) = self.0.query_row("select id from project where folder = ?", [top.to_string_lossy()], |r| r.get(0)).optional()? {
       return Ok((id, top.to_owned()));
     }
     let mark = mark(top);
