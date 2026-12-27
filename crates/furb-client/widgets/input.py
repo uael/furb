@@ -109,18 +109,18 @@ def failed_(said):
   those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0]]
   return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
 def waits_still(begins=False):
-  """The last message of his that no reply has read, when nothing came after it. begins: a reply reads it now, whose row comes a moment later."""
+  """The last message of his that no reply has read, when nothing came after it. begins: the reply that reads it has no row yet."""
   t = view.talk
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
-  return last if is_a("talk", last) and last.who == me.who and (begins or last.row > t.state.get("read", 0)) else None
+  return last if is_a("talk", last) and last.who == me.who and not last.to and (begins or last.row > t.state.get("read", 0)) else None
 def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held]
 def older_line(step):
-  """Go through what he sent that holds what he typed. His draft waits at its end."""
+  """Go through what he sent that holds what he typed, and his draft at its end."""
   if step > 0 and not draft.text and not draft.back:
-    if way_ := [s for s in sent.values() if s.line["do"] == "say" and s.line["in"] == view.id]:  # it comes back once it is there, or it would go out twice
+    if way_ := [s for s in sent.values() if s.line["do"] == "say" and s.line["in"] == view.id]:  # it comes back once it is there, else it goes out twice
       way_[-1].then = lambda got, why, line=way_[-1].line: fills(line["text"]) if why else draft.text or line["in"] != view.id or older_line(1)
       return
-    if s := waits_still():  # it comes back whole, and nobody reads it there
+    if s := waits_still():  # it comes back whole, read by nobody
       fills(s.text)
       return send("back", row=s.row, then=lambda got, why: why and notice(f"it is read already: {why}", "warn"))
   if not draft.back: draft.held = whole()

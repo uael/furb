@@ -1009,7 +1009,7 @@ class Talk:
   @property
   def name(self): return self.state.get("name") or stands.get(self.id, {}).get("name", "")
   def itself(self, ask_):
-    """The word for whom a question names, when the agent or a kit of it asked the agent itself."""
+    """Whom a question names when the agent, or a kit of it, asked itself."""
     return "itself" * bool(re.fullmatch(r"ask\d+", ask_))
   def hear(self, r):
     """A row of its past, in any order: what is told of a call that is not here yet waits for it."""
@@ -1017,11 +1017,10 @@ class Talk:
     if row in self.here: return
     self.here.add(row)
     self.first, self.last = min(self.first or row, row), max(self.last, row)
-    if s := sent.get(r.get("key")):
-      s.row = row
+    if s := sent.get(r.get("key")): s.row = row
     if did == "said" and r["who"][:1] == "@": self.half = None
     if did == "said":
-      self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
+      self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=r.get("to") or self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
       if s and s.line["do"] == "say": answered(r["key"], None)
     elif did == "call": self.calls(r)
     elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "The past was cut, and the agent goes on with what it kept", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0)))
