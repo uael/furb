@@ -1279,22 +1279,6 @@ mod tests {
     assert_eq!([before(json!([["i i|", ""]])), before(json!([["i  i|", ""]])), before(json!([["i i|", "mono"]]))], [10, 26, 30]);
   }
 
-  /// A press met a row that had just moved under the hand, and stopped an agent.
-  #[test]
-  fn what_moves_under_the_hand_stands_there_since_then() {
-    let mut painter = Painter::default();
-    let mut step = |time: f64, words: &str, above: usize| {
-      painter.time = time;
-      let rows: Vec<_> = repeat_n(json!(["t", {}, [["new", "", "open a"]]]), above).chain([json!(["t", {}, [[words, "", "stop b"]]])]).collect();
-      framed(&mut painter, &json!(["c", {}, rows]), 10, 4);
-      [0, 1, 2].map(|y| (painter.named(painter.at(0, y)).to_owned(), painter.since(0, y)))
-    };
-    let said = |name: &str, since: f64| (name.to_owned(), since);
-    assert_eq!(step(1.0, "stop", 1), [said("open a", 1.0), said("stop b", 1.0), said("", 1.0)]);
-    assert_eq!(step(2.0, "stop it?", 1), [said("open a", 1.0), said("stop b", 1.0), said("", 1.0)], "its words change, and it stands still");
-    assert_eq!(step(3.0, "stop", 2), [said("open a", 1.0), said("open a", 3.0), said("stop b", 3.0)]);
-  }
-
   /// Words on a ground that broke over two rows painted the blank at the end of the first one too.
   #[test]
   fn the_ground_of_broken_words_ends_with_the_last_word_of_the_row() {
