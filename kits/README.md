@@ -270,7 +270,7 @@ Your names are those of [`window.py`](../crates/furb-client/widgets/window.py), 
 | `run("stop({name})", name=x)` | a program in the session in his name, only from a key or a press. Each value stands there as Python writes it, and a tuple as a command line with each word quoted. Build none from a text yourself: the name of a branch can hold code. `says="Stop the build"` stands in the talk for the code, which he never wrote |
 | `send("begin", "", folder=.., name=..)` | each other line. With `then=f`, `f(value, why)` gets the answer, and may speak for him when a press of his began it |
 | `Program("hear.py", heard, "word")` | a program of your kit where he sits, as for a microphone. Each side writes one JSON to a line: `.say(at=1)`, `.end()`, and `heard(line)`, with `None` at its end and the reason in `.why` |
-| `emit("finished", talk, row, at, "branch red", title, result, sign)` | what he asked for ended, or stands open again, as `row` says: his talk tells it in place of its older row, with `result` as what he can try now and the press `branch red`. `sign` is `done`, `asks` for his look, `drop` or `todo` |
+| `t.log.append(said := Said(t, row, at, "", title, sort="branch end"))` | a row of your own in the talk `t`, which your `@draws("branch end")` draws. `news.unseen()` gives the rows that came since he saw the end, and `news.line = said.key` draws the line `new` over one |
 | `note("branch.pins", [..])` | what your kit keeps for him: each window of his has it in `me.notes`, also after a restart |
 | `state("mine", open=False)` | an object that stays with the view of this session, also after a restart |
 | `notice("copied")`, `copy(text)`, `again(1)` | a line for some seconds, his clipboard, and one more frame in a second |

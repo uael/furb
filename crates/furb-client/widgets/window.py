@@ -963,7 +963,7 @@ class Act:
   """What a session did or does: a program, whose kind is reply or run, or a call that one made. end is None while it runs."""
   end = wrote = value = fault = exit = left = None
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
-  fails = False  # its program heard it as a failure
+  fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times = 1  # so many replies that failed before a word, as one row
   known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: so many tokens a reply read. known: so many letters of its code stand in rows. upto: so many bytes of its output are here, the first since heard. last: the row of its end. cut: what is left out of its words, as left is of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
@@ -988,7 +988,7 @@ class Act:
   def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.last * bool(self.fault or not self.said), self.row, *[b.last for b in self.acts if b.kind != "furb"])
 class Said:
   """What somebody said, or one line that tells what happened."""
-  sort, about, to, ask, by, sign, more, on, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", 0, 0, (), False, False, False, False  # writes: its agent still writes it. quiet: and says it to nobody yet
+  sort, about, to, ask, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False  # why: what cut it. writes: its agent still writes it. quiet: and says it to nobody yet
   def __init__(self, talk, row, at, who, text, **more):
     self.talk, self.key, self.row, self.place, self.at, self.who, self.text = talk, str(row), row, row, at, who, text
     vars(self).update(more)
@@ -1004,6 +1004,7 @@ class Talk:
     self.id, self.state, self.log, self.acts, self.loose, self.here, self.away, self.open = id, stands.get(id, {}), [], {}, collections.defaultdict(list), set(), [], set()
     self.first = self.last = self.ordered = 0  # ordered: so many things of its log stand in their order
     self.whole = self.asking = self.come = False
+    self.half, self.kept = None, {}  # the text that the network cut last, and by the key of one that said it again the key that it took over
     self.orders, self.holds = [], {}  # commands from before it knew any, and by its name each pause and resume of what runs
   @property
   def name(self): return self.state.get("name") or stands.get(self.id, {}).get("name", "")
@@ -1018,6 +1019,7 @@ class Talk:
     self.first, self.last = min(self.first or row, row), max(self.last, row)
     if s := sent.get(r.get("key")):
       s.row = row
+    if did == "said" and r["who"][:1] == "@": self.half = None
     if did == "said":
       self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
       if s and s.line["do"] == "say": answered(r["key"], None)
@@ -1068,6 +1070,7 @@ class Talk:
   def says(self, s):
     """Words of the agent. Those of a program keep the key that they had while it was written, so nothing that knows them loses them."""
     if a := self.acts.get(s.by):
+      self.again(a, 0)
       s.key = show("key", a, s.text) or s.key; a.said.append(s.key)
       if a.kind == "run": s.to = s.to.replace("@people", "")
     self.log.append(s)
@@ -1081,11 +1084,17 @@ class Talk:
         a.parts.append([r["row"], more, left])
         a.known += len(more)
         if a.code[at:a.known] != more: a.code = a.code[:at] + more
+        self.again(a)
       case "told":
         a.printed += r["text"] + "\n"
         a.halted = a.halted or r["text"][:7] == "stopped"
         if r.get("fault"): a.fault = {**r["fault"], "cause": r["cause"]}
       case "ended": a.ends[r["row"]] = r; self.over(a)
+  def again(self, a, more=1):
+    """The half that the network cut gives its place to the answer that says it again, once that one is longer."""
+    if not self.half or not (key_ := show("again", a, more)): return False
+    self.kept[key_], self.log[:], self.half = self.half.key, [each for each in self.log if each is not self.half], None
+    return True
   def over(self, a):
     """How it ended, by the last of its ends that is part of the past."""
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
@@ -1094,6 +1103,9 @@ class Talk:
     a.took = r.get("read", 0)
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
     if had := self.latest("stop", lambda s: a.name in s.names): had.place = r["row"] + 0.5  # it stands below what it ended
+    if a.kind == "reply" and a.error[:28] not in ("", "cut: the agent went back to "):
+      self.log += (halves := show("lost", a, had)); a.said += [s.key for s in halves]
+      if halves and not a.halted: self.half = halves[-1]
     if a.kind in ("reply", "run"): a.wrote = r["at"]
     else:
       a.end = r["at"]
@@ -1127,7 +1139,7 @@ class Talk:
   def grows(self, name, since, more, thinks=False):
     if not (a := self.acts.get(name)): return
     if thinks: a.thinks = (a.thinks + more)[-20000:]
-    elif a.kind == "reply": me.seq += show("over", a); a.code = a.code.encode()[:since].decode(errors="ignore") + more
+    elif a.kind == "reply": me.seq += show("over", a); a.code = a.code.encode()[:since].decode(errors="ignore") + more; me.seq += self.again(a)
     else:  # what a window that opens gets of a running command can stand here already
       had, a.heard = a.out.encode(), a.heard or me.now
       a.out, a.upto = (had[:max(0, len(had) - a.upto + since) if since <= a.upto else 0].decode(errors="ignore") + more)[-20000:], since + len(more.encode())
@@ -1151,6 +1163,7 @@ class Talk:
 left = set()  # the sessions that it follows no more
 talks, stands = {}, {}  # each session that this window follows, and how each one stands that a person has
 view = types.SimpleNamespace(id="", talk=None, was=[], ahead=[], older=0)  # the session in view, where he was before, and from where he went back, each by stood(). older: the row of the /clear before which he reads
+news = types.SimpleNamespace(first="", past="", line="", start="", opens=True, live=False)  # first: the row that comes to the top next. past: the words to whose end he went himself. line: the row that has the line over it. opens: the page of a session comes back to him
 view.talk = Talk("")
 seen = {}  # what the daemon gave last to each thing that this window asked
 sent = {}  # what was said to the daemon and has no answer yet, by its key
@@ -1317,7 +1330,7 @@ def settled():
     rows.append(each)
   at = next((n for n, each in enumerate(rows) if is_a("reply", each)), len(rows))
   return rows[:at], [*map(key_of, rows[:at])], rows[at:]
-def last_rows(): return [x for each in settled()[2] for x in isinstance(each, Act) and show("spread", each) or [each]]  # with each word that came since
+def last_rows(): return [x for each in settled()[2] for x in (show("spread", each) if isinstance(each, Act) else [each])]  # with each word that came since
 def page(): return [*settled()[0], *last_rows()]
 def key_of(each): return each[0].key if isinstance(each, list) else each.key
 def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in (row_ if isinstance(row_, list) else [row_]))), None)

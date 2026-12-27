@@ -1,7 +1,5 @@
 # What came that he has not seen: where it begins, how much of it there is, and the one press that to_new there.
 
-news = types.SimpleNamespace(first="", past="", line="", start="", opens=True, live=False)  # first: the row that comes to the top next. past: the words to whose end he went himself. line: the row that has the line over it. opens: the page of a session comes back to him
-
 def is_his(each):
   """Whether he did or wrote it himself, as a pause too, which bears the name of the program that he ran for it."""
   if isinstance(each, Said) and each.sort in CONTROLS: each = each.talk.acts.get(each.by)
@@ -17,6 +15,7 @@ def unseen():
   rows, last = settled()[0], last_rows()
   if new_from.rows is not rows or new_from.by != (place.seen, news.past): new_from.rows, new_from.by, new_from.at = rows, (place.seen, news.past), first_new(rows)
   return [*rows[new_from.at:], *last] if new_from.at < len(rows) else last[first_new(last):]
+news.unseen = unseen
 def lacks():
   """Whether some that he has not seen stand before the rows that are here."""
   return bool(place.seen and view.talk.first > place.seen + 1 and not view.talk.whole and not hides())

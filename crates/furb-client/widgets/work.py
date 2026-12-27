@@ -366,6 +366,7 @@ def said_lines(code):
 @draws("empty")
 def empty(below, a):
   """Whether what ended did nothing that a person can see: a program that only said words or waited, a control of his whose own row tells it, or what a kit asks him or tells the agent."""
+  if a.lost: return not any(map(shown, a.acts))
   if a.kind == "run": return (for_itself(a) or bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip()))) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (not a.code or said_lines(a.code)[1] or stopped(a)) and not wrong(a)
 
@@ -443,7 +444,7 @@ def program(below, a):
     asks_ = [b for b in runs_ if b.kind == "ask"]
     commands_, done = [b for b in runs_ if b.kind != "ask"], len(those) - len(runs_)
     what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), (f" {many(len(commands_), 'command')}" if commands_ else f" for {asked_of(asks_)}", ""), (f", {done} done" * bool(done), "dim"), (", then says this" * any(isinstance(r, Said) for r in show("spread", a) or ()), "dim"), (f", asking {asked_of(asks_)}" if asks_ and commands_ else "", "")]
-  else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [("Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
+  else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [(short(plain(a.error), 90) if a.error else "Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if odd and not bad and not runs_ and those[1:]:  # what went wrong stands first
     rest_ = summed([b for b in those if b is not odd[-1]], 40)
     what = [*lit_words(odd[-1], 60), *lowers(rest_, ", ")]
@@ -576,7 +577,7 @@ def texts_of(code_):
     elif not is_prose(said) or len(said) < 60: continue
     else: how = "named" if re.search(rf"\bsay\([^\n]*\b{m['name']}\b", code_[at:]) else "quiet"
     open_ = open_ or each and not each[4]
-    made_.append((m.start(), at, said if not each or each[4] else re.sub(r"\S+$", "", said.removesuffix("\\")), how, m["name"]))
+    made_.append((m.start(), at, said if not each or each[4] else re.sub(r"\S+\Z", "", said.removesuffix("\\")), how, m["name"]))
   return made_
 def spoken(code_):
   """A program as it comes, without its texts and what only says them, whose lines are empty, and these texts."""
@@ -588,7 +589,7 @@ def spoken(code_):
   if names_: code_ = re.sub(rf"(?m)^[ \t]*(?:await )?say\([^\n]*\b(?:{names_})\b[^\n]*$|^[ \t]*(?:s|sa|say|say\([^\n)]*)\Z", blank_, code_)
   return SAID.sub("", code_) if not code_.strip() else code_, texts_
 SAID = re.compile(r"\A\s*(?:#[^\n]*\n\s*)*\Z")  # nothing but remarks is no code yet
-def key_in(a, t): return f"{a.name}~{t[0]}"
+def key_in(a, t): return a.talk.kept.get(key_ := f"{a.name}~{t[0]}", key_)
 def unsaid(a, texts_):
   """Those that the page does not hold yet as what the agent said."""
   return [t for t in texts_ if t[3] != "waits" and key_in(a, t) not in a.said]
@@ -605,17 +606,33 @@ def said_all(below, a):
   """Whether a program has nothing behind the last words that it said."""
   code_, texts_ = spoken(a.code)
   return bool(texts_) and key_in(a, texts_[-1]) in a.said and ("\n" + code_).rstrip().count("\n") <= a.code.count("\n", 0, texts_[-1][0])
+def never_sure(a, t): return any((b.end is None or b.halted) and b.line and "await" in "\n".join(a.code[:t[0]].split("\n")[b.line - 1:]) for b in a.acts)  # what it says can still come otherwise, or never
+def stands_half(a, t): return bool(a.talk.half) and a.talk.half.text.startswith(t[2].rstrip())
+@draws("again")
+def again_(below, a, more):
+  """The key of the text in this answer that says what was cut before, and so many letters more."""
+  half_ = a.talk.half.text
+  return next((key_in(a, t) for t in unsaid(a, texts_of(a.code)) if t[2].startswith(half_) and len(t[2].rstrip()) >= len(half_) + more), "")
+@draws("lost")
+def lost(below, a, under):
+  """What an answer had said when it was stopped or cut, since no say() brings it any more. Why stands below it, where the row of a stop does not say it."""
+  texts_ = [t for t in unsaid(a, texts_of(a.code)) if t[2].strip() and not never_sure(a, t)]
+  a.lost = a.lost or bool(texts_)
+  made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[3] == "quiet", key=key_in(a, t), place=a.last + 0.4) for t in texts_ if not stands_half(a, t)]
+  if made_ and not under: why_ = halted_by(a) if a.halted else plain(a.error); made_[-1].why = why_[:1].upper() + why_[1:]
+  return made_
 @draws("spread")
 def spread(below, a):
   """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it, below what comes before it in the program."""
-  if a.end is not None: return None
+  if a.end is not None: return [a]
   code_, texts_ = spoken(a.code)
-  lines_, above_, below_ = code_.split("\n"), [], []
+  lines_, above_, below_, stood = code_.split("\n"), [], [], False
   for t in unsaid(a, texts_):
     if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
-    waits_ = any(b.end is None and b.line and "await" in "\n".join(a.code[:t[0]].split("\n")[b.line - 1:]) for b in a.acts)  # what it says can still come otherwise
+    if stands_half(a, t): stood = True; continue
+    waits_ = never_sure(a, t)
     (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, t[2].partition("…")[0].rstrip() if waits_ else t[2], by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_in(a, t)))
-  return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not above_ + below_), *below_]
+  return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""
   return [(part_, "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]

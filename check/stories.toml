@@ -2775,51 +2775,6 @@ see /pause
 key ctrl+u
 send Hello
 see heard: Hello'''
-ended = '''client window 8 | What he asked for tells its end in the talk, by its title and with what he can try now: its sign is bright while he first looks, a thing that opens again takes the place of its older row, and a window that begins anew tells nothing again
-file ../h/kits/list/kit.toml title = "List"\n
-file ../h/kits/list/look.py def ends(*those): return [*those]\n
-file ../h/kits/list/window.py @on("row")\ndef _(t, r):\n  a = t.acts.get(r.get("name"))\n  if a and a.kind == "look" and a.value and a.words[1] == "ends": emit("finished", t, a.last, a.at, "one " + a.value[0], *a.value)\n
-model await call("look", "list", "ends", ["The red door", "Open the shop page", "done"]); say("It is in")
-model await call("look", "list", "ends", ["The red door", "It still sticks", "todo"]); say("I look again")
-open 120x40
-send Paint the door
-see/20 ● The red door
-see ✓ The red door
-see Open the shop page
-kill window
-open 120x40
-see/20 ✓ The red door
-gone ● The red door
-send It still sticks
-see □ The red door
-gone ✓ The red door
-gone Open the shop page'''
-ended-away = '''client window 8 | What ended while he was away stands together where he goes on to read, first what waits for him, then the large, and a press opens the rest. It stands there in his next window too
-file ../h/kits/list/kit.toml title = "List"\n
-file ../h/kits/list/look.py def ends(*those): return [*those]\n
-file ../h/kits/list/window.py @on("row")\ndef _(t, r):\n  a = t.acts.get(r.get("name"))\n  if a and a.kind == "look" and a.value and a.words[1] == "ends": emit("finished", t, a.last, a.at, "one " + a.value[0], *a.value)\n
-model say("Hi")
-model for n in range(6): await call("look", "list", "ends", [f"Door {n}", "Press it: it opens" + " and stays so" * 9 * (n == 2), "asks" if n == 4 else "done"]); say(f"Part {n} is in")
-open 120x50
-send Hello
-see/20 Hi
-wait 1
-key blur
-say Paint the doors
-see/20 Part 5 is in
-window 1
-see/20 Part 5 is in
-key focus
-see ● Door 4
-see Ended while you were away 6 ? Door 4
-see Press it: it opens ✓ Door 2
-see 2 more Door 1, Door 0 Part 0 is in
-press 2 more
-see ✓ Door 0
-kill window
-open 120x50
-see Ended while you were away 6 ? Door 4
-see show less Part 0 is in'''
 
 [words-kept]
 refused = '''client window 7 | An answer that is refused stays in the input with its caret and the reason beside it
@@ -4833,11 +4788,23 @@ see exit 0'''
 by_key = '''engine count 8 | By a key of OpenAI a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
 try by_responses cache.openai
 see exit 0'''
-half = '''engine real 9 | A text that the network cuts in its middle five times in a row comes whole and once after it, and nobody asks him
-try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n'
-say Go
+half = '''engine window 9 | What an answer had said stays on the page: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
+try home 'a=text say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\n | pause 1 | cut\ntext say("""The first half,\\nand the second""")\\n\ntext say("""A third\\nand a fourth\\n | pause 60'
+open
+send Go
+see/9 The first half
+see ✗ Cut
 see/40 and the second
-holds test $(furb log main | grep -c 'began say') = 1'''
+gone ✗ Cut
+once The first half
+send More
+see and a fourth
+key esc esc
+see You stopped
+see and a fourth
+kill window
+open
+see and a fourth'''
 words = '''engine real 9 | What a model says in plain words, with no program, reaches him and is paid once
 try home 'a=text It is done, and all holds.'
 say Go
