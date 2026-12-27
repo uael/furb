@@ -188,9 +188,11 @@ def known_now():
   """All that is known of the model of the session. It is asked for at each key, and with the key of a service there are hundreds of models: so one way through the list, and no other place seeks in it."""
   name, _ = model_now()
   return next((m for m in given("models", 60) or [] if m["name"] == name), {})
-def takes_model(name, level="", those=()):
-  """The next reply takes it, and one that has said nothing yet begins anew with it. After one that failed the agent goes on with it at once. those are other sessions that take it in place of this one."""
-  whole_ = name + f"/{level}" * bool(level)
+def takes_model(name, level="", those=(), new=False):
+  """The next reply takes it, and one that has said nothing yet begins anew with it. After one that failed the agent goes on with it at once. those are other sessions that take it in place of this one.
+  New sessions take it too when he says so by new, or while he has set none for them: else each of them, and each agent, begins with one that he never chose."""
+  whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
+  if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in given("models", 60) or [] if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
   for id in those or [view.id]: run("me.model = {name}", id, says=f"/model {whole_}", name=whole_)
   keys.on = ""
   if those: return notice(f"{many(len(those), 'session')} now {'asks' if len(those) == 1 else 'ask'} {name}")
@@ -252,7 +254,7 @@ class Model(Sheet):
     if m.get("why"): return [("enter", f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
     whole_ = "/".join(filter(None, (m["name"], self.level(m, now))))
     return [("enter", f"use {short(whole_, 30)}", lambda: takes_model(m["name"], self.level(m), self.those)), *[("left right", "effort", lambda: self.steps(m, 1)), ("left", "", lambda: self.steps(m, -1)), ("right", "", lambda: self.steps(m, 1))] * bool(m["efforts"]),
-      ("ctrl+s", "and for new sessions", lambda: (send("set", name="model", value=whole_, place="person"), takes_model(m["name"], self.level(m), self.those)))]
+      ("ctrl+s", "and for new sessions", lambda: takes_model(m["name"], self.level(m), self.those, True))]
   def readies(self, m):
     """What makes a model ready stands as a command in the reason why it is not."""
     if to := READY.search(m["why"]): keys.on = ""; order(to[0])
