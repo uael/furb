@@ -2,7 +2,7 @@
 # An area begins with some 3 % of room, which its owner spends without asking. main fills it up from what others leave free once less than 1 % is left.
 # A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
 [models]
-tokens = 15800
+tokens = 16100
 why = "One program asks every model: 30,590 tokens where three had 149,000. The rest is the view of the accounts, what all agents share in the cache, each way in which a service or an account fails, and the laws that hold them"
 
 [engine]
@@ -24,7 +24,7 @@ tokens = 42500
 why = "The stories grew by their plays, which nobody had written before: the days of work, each way in which a maker fails, the points of the providers, each state of the window, and how a command ends or was stopped. Beside them stand the laws of the engine, the test of the bounds, the command that says in half a minute what an open change breaks, and the door: no play and no check reaches a file, a process or a Rex outside of its own folder, and all that it began is gone after a KILL. The rest is for the reason of a play that was red at first"
 
 [daemon]
-tokens = 13000
+tokens = 12700
 lines = 1000
 why = "125 laws of the furb before this one had nothing here that held them, and their repairs stand in the crates: on whose right each running thing stands, how much of a request went into the cache, the past from before a compact, who answers a question at a terminal, and the door by which a kit outside is a maker of models"
 
