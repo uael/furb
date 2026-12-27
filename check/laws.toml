@@ -16,12 +16,12 @@
 
 [stands-still]
 "A stop waits for no disk, no lock and no provider, however much a session has at work" = "shape: stops have a pool of their own, and a reply lets go of the lock of the jobs before it asks a provider"
-"One place asks a model, and an open ask with nothing that runs is asked" = "engine: An answer has the type of its ask"
+"One place asks a model, and an open ask with nothing that runs is asked" = "story: arrives-once.typed"
 "A program that waits for itself, or a ring of them, is told" = "engine: A wait for nothing is told"
-"A result that nobody awaited wakes the agent" = "engine: A call that nobody awaits wakes the agent at its end"
+"A result that nobody awaited wakes the agent" = "story: strong-hands.prose"
 "An agent that gets nowhere asks a person" = "engine: Replies with nothing new end in a question"
 "What waits is no fault: a reply whose model thinks without a word goes on, whatever changes beside it" = "story: never-lost.thought"
-"What reached no model is not tried again and again: a person reads the error" = "engine: A reply that reached no model is not asked for again"
+"What reached no model is not tried again and again: a person reads the error" = "story: sees-why.unasked"
 "The clock of an agent that rests moves, and nothing asks for the same moment twice" = "year"
 
 [older-and-newer]
