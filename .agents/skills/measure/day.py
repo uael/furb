@@ -2,18 +2,20 @@
 
 uv run -q .agents/skills/measure/day.py          counts the last 24 hours, keeps them as a row of $FURB_PROJECT/days.jsonl, and says only what got worse than on the day before
 uv run -q .agents/skills/measure/day.py --show   says each row
+uv run -q .agents/skills/measure/day.py --grew   says how many tokens each owner added or took out, and changes nothing
 
 A number that nobody could count is null, and `missing` says why. It is no zero, and is compared with nothing."""
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["tiktoken", "python-minifier==3.4.0"]
 # ///
-import glob, json, os, pathlib, sqlite3, statistics, subprocess, sys, time
+import collections, glob, json, os, pathlib, re, sqlite3, statistics, subprocess, sys, time, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "check"))
 HOME, PROJECT = os.environ["FURB_HOME"], os.environ["FURB_PROJECT"].rstrip("/")
 DAY, MOST = 86400, 1.1  # a number of one day moves by chance, so only a tenth more is worse
+BASE = "e9faaca6"  # since this commit each owner takes out what he adds, or the bound of all files would stop a repair
 SAYS = {"wait": "minutes from a wish until it works", "again": "of 100 wishes, those that a person came back to", "faults": "defects that a person found before any of you", "repairs": "of 100 commits of three days, those that repair",
   "idle": "of 100 minutes of work, those in which an agent only waited for a command",
   "tokens": "new tokens for each commit", "past": "tokens of the past read again for each commit", "whole": "tokens of the repository and of the kits beside it"}
@@ -55,10 +57,23 @@ def used(since, missing):
     except (sqlite3.Error, ValueError, TypeError, KeyError) as why: missing.append(f"the log of {path.split('/')[-2]}: {why}")
   return new, past, first, works, waits
 
+def owned(files, held, table):
+  """The tokens of each owner, by the folders in the table of AGENTS.md. A story counts for the owner that it names."""
+  whose, of = {}, collections.Counter()
+  for folders, who in re.findall(r"^\| (`.+?) \|.*\| (.+?) \|$", table.decode(), re.M):
+    at = re.findall("`(.+?)`", folders)
+    for names, one in re.findall(r"((?:`[^`]+`(?: and )?)*) ?(?:all else )?(\w+)", who):
+      whose |= dict.fromkeys([name if name.startswith((*at,)) else at[-1] + name for name in re.findall("`(.+?)`", names)] or at, one)
+  for path, tokens in held["all, tokens"].items():
+    told = [text for part in tomllib.loads(files[path].decode()).values() if isinstance(part, dict) for text in part.values() if isinstance(text, str)] if path == "check/stories.toml" else []
+    for text in told: of[who if (who := text.split()[0]) in whose.values() else whose.get(f"kits/{who}/", "nobody")] += tokens * len(text) / sum(map(len, told))
+    if not told: of[next((whose[at] for at in sorted(whose, key=len, reverse=True) if path.startswith(at)), "nobody")] += tokens
+  return of
+
 def sizes():
   """The whole of what git holds: this repository, whose bounds see nothing beside it, and each kit in a repository of its own. Then each bound with less than 1 % of its room left, whose owner will wait for more."""
   import bounds
-  made, near = {}, []
+  made, near, grew = {}, [], {}
   for folder in [str(ROOT), *sorted(os.path.dirname(path) for path in glob.glob(HOME + "/kits/*/.git"))]:
     os.chdir(folder)
     held = bounds.held(files := bounds.tree("HEAD"))
@@ -66,13 +81,15 @@ def sizes():
     if folder == str(ROOT):
       most = bounds.bounds(files)
       near = [f"{key} ({left:,} left)" for key, top in most.items() if (left := top - sum(held[key].values())) < top / 100]
-  return made, near
+      now, was = owned(files, held, files["AGENTS.md"]), owned(old := bounds.tree(BASE), bounds.held(old), files["AGENTS.md"])
+      grew = {who: round(now[who] - was[who]) for who in sorted({*now, *was}) if round(now[who] - was[who])}
+  return made, near, grew
 
 def count(now):
   missing, since = [], now - DAY
   tasks = [json.loads(row) for (row,) in opened(PROJECT + "/tasks").execute("select row from task")] if os.path.exists(PROJECT + "/tasks") else []
   done = [one for one in tasks if one["state"] == "done" and one["ended"] >= since and any(who[0] == "@" for who, _ in one["words"])]  # what an agent lists for itself is no wish
-  (new, past, first, works, waits), (parts, near) = used(since, missing), sizes()
+  (new, past, first, works, waits), (parts, near, grew) = used(since, missing), sizes()
   last, landed = titles(now - 3 * DAY), len(titles(max(since, first)))  # what was committed before these sessions cost them nothing
   if not done: missing.append("wait and again: no wish of the list ended")
   if not works: missing.append("idle: no reply ran")
@@ -80,7 +97,7 @@ def count(now):
   each = lambda n: round(n / landed) if landed and new else None
   return {"at": round(now), "hour": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "wait": round(statistics.median(one["ended"] - one["at"] for one in done) / 60) if done else None,
     "again": round(100 * sum(one.get("again", 0) > 0 for one in done) / len(done)) if done else None, "faults": sum(int(one.get("faults") or 0) for one in tasks if one["at"] >= since), "repairs": round(100 * sum(one[:5] == "fix: " for one in last) / len(last)) if last else None,
-    "idle": round(100 * waits / works) if works else None, "tokens": each(new), "past": each(past), "whole": sum(parts.values()), "of": {"wishes": len(done), "commits": landed, "repository": parts["furb"], "kits": len(parts) - 1}, "near": near, "missing": missing}
+    "idle": round(100 * waits / works) if works else None, "tokens": each(new), "past": each(past), "whole": sum(parts.values()), "of": {"wishes": len(done), "commits": landed, "repository": parts["furb"], "kits": len(parts) - 1}, "near": near, "grew": grew, "missing": missing}
 
 def worse(rows):
   """What to look at now, in words."""
@@ -88,6 +105,7 @@ def worse(rows):
   told = [one.split(" (")[0] for row in rows[-1:] for one in row["near"]]
   full = [one for one in now["near"] if one.split(" (")[0] not in told]
   room = [f"Hardly any room left, so main gives more before somebody waits for it: {', '.join(full)}"] if full else []
+  room += [f"{who} added {more:,} tokens since {BASE}, and takes out as much today" for who, more in now["grew"].items() if more > 300]  # less is a repair on its way
   before = lambda one: next((row for row in reversed(rows) if row["at"] <= one["at"] - DAY / 2), None)  # a count by hand is no day of its own
   if not (last := before(now)): return room
   said = room + [f"{now[key]:,} {what}, and {last[key]:,} on {last['hour']}" for key, what in SAYS.items() if key != "whole" and None not in (now[key], last.get(key)) and now[key] > last[key] * MOST]
@@ -98,6 +116,7 @@ if __name__ == "__main__":
   path = pathlib.Path(PROJECT, "days.jsonl")
   rows = [json.loads(row) for row in path.read_text().splitlines()] if path.exists() else []
   if sys.argv[1:] == ["--show"]: sys.exit(print(*(json.dumps(row) for row in rows), sep="\n"))
+  if sys.argv[1:] == ["--grew"]: sys.exit(print(json.dumps(sizes()[2])))
   rows.append(count(time.time()))
   with path.open("a") as file: file.write(json.dumps(rows[-1]) + "\n")
   print(*worse(rows), sep="\n", end="")
