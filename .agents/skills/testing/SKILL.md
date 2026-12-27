@@ -4,15 +4,14 @@ description: Use before you write, change or delete a test, a story, a scene or 
 ---
 # Testing
 
-How each kind of check is written, played and fooled. The way from a fault to its cause stands in `repair`, numbers in `measure`. A story is green once its play ran on the real program, and no word of an agent makes one green.
+How each kind of check is written, played and fooled. The way from a fault to its cause stands in `repair`, numbers in `measure`.
 
-A name behind `old:` is a file of the furb before this one, kept for its worked example: `git show 852188e4a:PATH` prints it.
 A test that breaks one of these three is no good test, whatever it catches. Repair it, or take it away.
 
 1. **It goes through the public surface**, so it stands when all behind it is written again: a word at the door, a function that others call, a file or a screen that a person sees.
    - Bad: a test of the names that an input completes wanted `src/look.rs` of its own crate. To move a file of the code broke it.
 2. **It is deterministic.** No sleep, race, deadlock or time decides, nor does what its caller leaves in the environment. It waits for the event, such as a row of the log, a file or a word on the screen.
-   - Good: `retired` in `old:xtask/check/breaks.py` stops a command that would last 600 s and wrote its number, and waits until that process is gone: `s.dies("begun")`.
+   - Good: `retired` in `852188e4a:xtask/check/breaks.py` stops a command that would last 600 s and wrote its number, and waits until that process is gone: `s.dies("begun")`.
    - Bad: it once ran `sleep 2; echo ran > late`, slept for 2.2 s and wanted no `late`. A slow machine has no such file either while the command still runs.
 3. **It says exactly what it proves and why it exists**, in its first line, so the next one can throw all the rest away and keep that. Each law says what was wrong in words.
    - Good: "Half a character, as an emoji cut in two, ended the daemon at each start." Bad: "Tests unicode."
@@ -86,12 +85,12 @@ Let `check/wall.py` build, or join a build to its checks by `&&`: with `;` eight
 - The faults that an author plants show what his check sees, never what it misses. `mutants.py` makes each single edit. For each one that survives, add the law that it lacks, or take the code away when no rule asks for it.
 
 ## 5. Keep it quick, and quiet on a busy machine
-- Your shell is no measure of the machine of a person: one here allows 1,048,576 open files, and a program that he starts from his desktop 256, so nobody saw that a session ended at its 36th agent. Set such a bound for the child alone, as `crowds` of `old:xtask/check/breaks.py`.
+- Your shell is no measure of the machine of a person: one here allows 1,048,576 open files, and a program that he starts from his desktop 256, so nobody saw that a session ended at its 36th agent. Set such a bound for the child alone, as `crowds` of `852188e4a:xtask/check/breaks.py`.
 - A rest that has to outlast a time of the product, such as the 0.4 s after which a key counts as held, is clearly longer than that and shorter than the next one: two that were as long showed their planted fault on a busy machine and hid it at GitHub, where nothing was slow.
 - To prove that something does not wait for a limit, set that limit to a minute in the check, and never count tenths of a second.
 - Time is a value that the test gives, as `Core::happens` takes it. What waits for a process runs on the real clock, so the test hears its end through a channel with a limit of some seconds.
 - A call that never ended has no exit code. Name the code that you expect: `if code` takes the `None` of a timeout for a good end.
-- A planted fault plays only the part whose law it breaks, and ends at that law. A repository that a check makes holds only the files that the program under it reads, as `small` in `old:xtask/check/placed.py`.
+- A planted fault plays only the part whose law it breaks, and ends at that law. A repository that a check makes holds only the files that the program under it reads, as `small` in `852188e4a:xtask/check/placed.py`.
 - What a test starts has a limit of its own, such as 30 s, since a planted fault can let it go on. What it leaves at work gets no pipe of the test, `stdout` and `stderr` to `DEVNULL`: who reads the output of its parent waits for its end too.
 - Play your own planted faults of `check/engine.py` before a commit: `uv run -q --no-project -p 3.14 python -B .agents/skills/kits-scenes/one.py <words of its law>`.
 
@@ -118,14 +117,14 @@ A test that fails sometimes is a defect. Look for the race in the product first,
 
 ## A `try.py`: the script as furb runs it
 furb runs a command with `bash -o pipefail -c`. A try that ran its script with `sh -c` held, and in furb the `grep` that found nothing ended it.
-- Take each form from the file that writes it, as `old:kits/acp/try.py` takes the words of an ask from `crates/furb-agent/text/engine.py`.
-- A program of a kit runs on the `python3` of the person, which is 3.9 on macOS. Play it with `/usr/bin/python3` too: that one refused a page that had moved for good.
-- A sign that several things can cause counts only while the one thing that the case names runs. Hold that one until the case makes a file, as `works` in `old:kits/voice/try.py` does.
+- Take each form from the file that writes it, as `852188e4a:kits/acp/try.py` takes the words of an ask from `crates/furb-agent/text/engine.py`.
+- Play a program of a kit with `/usr/bin/python3` too, the 3.9 of macOS: that one refused a page that had moved for good.
+- A sign that several things can cause counts only while the one thing that the case names runs. Hold that one until the case makes a file, as `works` in `852188e4a:kits/voice/try.py` does.
 - To show what a program does when the other side is gone: `SIGSTOP`, send, close, `SIGCONT`, as `cut` there.
 
 ## A case on the real program
 A fault that a session met becomes a story of the way `real`, as `check/AGENTS.md` says.
-`slow` in `old:xtask/check/breaks.py` is the model: a slow disk under the save of an agent stops no command of its session. It makes the slowness by a named pipe in place of the file and does not wait for it, it acts through the door, and at the end it shows that the save did stand there. Bad: fill the disk with writes, sleep for three seconds, and assert that the command took less than one.
+`slow` in `852188e4a:xtask/check/breaks.py` is the model: a slow disk under the save of an agent stops no command of its session. It makes the slowness by a named pipe in place of the file and does not wait for it, it acts through the door, and at the end it shows that the save did stand there. Bad: fill the disk with writes, sleep for three seconds, and assert that the command took less than one.
 
 A script that installs, plays or deletes works in `$HOME`, takes nothing away and ends at once when `$DOOR` is not set, as `release/follows.sh`: `check/door.py` gives it that folder and deletes it. `at=$(cd "$(mktemp -d /tmp/x.XXXXXX)" && pwd)` stays in the tree when `mktemp` is refused, as it is behind the door in `/tmp`, and `rm -rf "$at"` at its end then took `target/`, which the door leaves open.
 - When you change a limit, begin work under the old one that stands past the new one already, change it, kill and go on: a check that begins fresh under the new one never meets that.
@@ -139,7 +138,7 @@ A script that installs, plays or deletes works in `$HOME`, takes nothing away an
 
 ## A run of kills
 `kills 9` in a play, and `check/wall.py --kills` in each, end the daemon at random moments, and the next link starts it again. At the end each line of the work stands once.
-- The moments come by chance alone. `old:xtask/check/kills.py <kills> <seed>` printed the line that plays the same ones again, which is worth more: keep the log of a play that broke.
+- The moments come by chance alone. `852188e4a:xtask/check/kills.py <kills> <seed>` printed the line that plays the same ones again, which is worth more: keep the log of a play that broke.
 - A kill leaves what the kernel still holds, so it proves nothing on a loss of power. Name that gap, or drop the writes that were not synced.
 
 ## Sources

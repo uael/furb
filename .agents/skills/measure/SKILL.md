@@ -4,7 +4,6 @@ description: Use before you measure, compare or speed up anything, before you bu
 ---
 # Measure
 
-A name behind `old:` is a file of the furb before this one, kept for its worked example: `git show 852188e4a:PATH` prints it.
 A number counts when it could have come out otherwise, when a person feels it, and when it leads to a decision. Take the steps in this order: most stop at the first two.
 
 ## 1. Multiply before you build
@@ -20,7 +19,7 @@ Take the largest real case and ten times that, not the case on your desk. A sess
 ## 2. Choose the number that a person feels
 | He feels | Command |
 | --- | --- |
-| The start, a key, the memory and the disk while furb rests | `check/wall.py light never-lags`, as stories with a bound. `old:xtask/check/better.py --feel` gave the numbers themselves, and `--feel PROGRAM READY` those of another program in the same terminal |
+| The start, a key, the memory and the disk while furb rests | `check/wall.py light never-lags`, as stories with a bound. `852188e4a:xtask/check/better.py --feel` gave the numbers themselves, and `--feel PROGRAM READY` those of another program in the same terminal |
 | What one thread of a living program does with its time, and who asks for it | `python3 .agents/skills/measure/loop.py <pid> 20`. A wait for the disk counts too: 12% of the loop of a session was one `fstat`, asked again at each round |
 | Which single calls held that thread, for how long and who asked | `python3 .agents/skills/measure/stands.py <pid> 30`, when somebody waits now and then and each share is small |
 | How long the largest session takes to open | `check/year.py --disk 14` |
@@ -57,7 +56,7 @@ The machine is never yours alone. At a load of 86 the same work took nine times 
 - **Processor time for the work, the clock for the wait.** Processor time grew: it computes more. Only the clock grew: it waits, for the disk, a lock, a process or a core, and the two numbers do not say for which: time each step. A check with 9 s of processor in 188 s was held for one that reads the disk, and three repairs of its queries gave nothing, while one pattern over long lines took most of both. On a busy Mac both move, and the instructions that a process ran do not: `ri_instructions` of `proc_pid_rusage(pid, RUSAGE_INFO_V4)`, also for one that is not your child, stayed within 2 % while the clock went from 2.9 to 4.1 s. So a bound in a check counts them. `ri_runnable_time` there, less its processor time, is how long its threads waited for a core.
 - **What a person waits for is timed where he waits.** The same program took 12 to 22 s as a command of an agent and 8 to 10 s in a pane beside his window, which `pane()` opens. At a load of 200 to 300 each 0.1 s of processor took some seconds by the clock there, also with all files in memory, so fewer rows to walk through gave more than caches, `mmap` or a longer bound.
 - **A probe beside the load is the first to lose.** A recorder of the screen lost most frames of both programs. So count what the probe itself got, and begin at its first sample. One inside the program keeps its times in memory: each write of a file of its own took 40 to 300 ms at a load of 190, so every part that it timed seemed to stand.
-- **The disk by its blocks.** On APFS `du`, `st_blocks` and the sum of the sizes count a clone in full, so a copy that takes nothing looked like 19 MB for each session. `size()` in `old:xtask/check/better.py` asks for the place of each part (`F_LOG2PHYS_EXT`) and counts each block once.
+- **The disk by its blocks.** On APFS `du`, `st_blocks` and the sum of the sizes count a clone in full, so a copy that takes nothing looked like 19 MB for each session. `size()` in `852188e4a:xtask/check/better.py` asks for the place of each part (`F_LOG2PHYS_EXT`) and counts each block once.
 - **All the work of a span, divided by its acts**, where one process watches another. What you see of a frame or a key comes later than its work, so a cost taken act by act falls on the act beside it: the same window read 1 and 87 for a frame at rest, and 117 to 120 for a second.
 - **A count before seconds**, whenever one exists: allocations, bytes, rows read, processes begun, requests. It says the same on each machine, and it can stand in a test.
 - **A count that changes from run to run has no fixed end.** A round that waited for "any entry" gave 21 or 24 allocations. Wait for the one entry that ends the act.
@@ -65,7 +64,7 @@ The machine is never yours alone. At a load of 86 the same work took nine times 
 
 ## 4. Find where the time went
 Do not read code for it. Cut the time at borders that something already wrote down, and look where it is.
-1. **The log.** `furb log NAME` tells its rows, and `old:xtask/check/log.py` gave each the seconds since the row before.
+1. **The log.** `furb log NAME` tells its rows, and `852188e4a:xtask/check/log.py` gave each the seconds since the row before.
 2. **The files of a job.** Each command has a folder `jobs/<name>`, and its files are born one after the other: `job.json` when the daemon asked for it, `supervisor`, `claim` and `alive` while its keeper starts, `end` when it is over. Their births tell whether the wait was before the command, in it, or after it:
 
    ```sh
@@ -107,9 +106,9 @@ Begin with their short programs in the log of a real session, above all several 
 It is a repository of its own, `../furb-bench`, whose `AGENTS.md` says how a round is played, how many tasks it takes and when two harnesses may be compared.
 
 ## 6. Keep it
-Guard the number with a count in a test, bounded from both sides: under a loose bound the next needless copy passes. `rust-memory` brings the counter.
+Guard the number with a count in a test, bounded from both sides. `rust-memory` says why, and brings the counter.
 Bad: `assert!(took < Duration::from_millis(5))`. It fails when somebody builds beside it, and then someone writes 50.
-What no count can hold gets a case that makes the slowness itself, as `slow` in `old:xtask/check/breaks.py` does with a pipe in the place of a file.
+What no count can hold gets a case that makes the slowness itself, as `slow` in `852188e4a:xtask/check/breaks.py` does with a pipe in the place of a file.
 
 ## One measure, from the question to the change
 Some commands of a session began seconds after they were asked for. The search for the changed pages of a memory had been measured, 8 ms, so "a save is cheap" stood in the design, and everybody looked elsewhere: the start of a process, the shell, the load.

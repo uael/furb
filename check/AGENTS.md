@@ -15,7 +15,7 @@ What counts is the time from a saved file to its verdict. When all waited for on
 | the engine | `check/engine.py 300` | 7 s, at a load of 40 | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s, at a load of 75 | 30 s |
 | single stories, at GitHub with the open files | `check/github.py` | 65 s for five, and 88 s with changed Rust | 60 s |
-| all | `check/wall.py`, at GitHub after a push. Nobody waits for it: a job of `dx` tells each owner what fell | 30 to 45 minutes here, under 5 there on both systems | 5 minutes there |
+| all | `check/wall.py`, at GitHub after a push. Nobody waits for it | 30 to 45 minutes here, under 5 there on both systems | 5 minutes there |
 
 - **When the seconds of a check are far above those of its processor, it waits for something: find what.** One check waited 59 s for looks at files that come twice a second, since its client left unread bytes in a socket, and took 6 s of processor.
 - **Beside many agents the bound is the processor, and then the files that are written**: a folder of 661 copies, written and deleted, took 60 s with 5 of processor, and links to the folders 5 s. Count both for each step of what all wait for, the player too: when the tenth play in one process costs more than the first, something of the others still runs.
