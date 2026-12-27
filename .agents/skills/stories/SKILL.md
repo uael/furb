@@ -13,13 +13,13 @@ In furb `product` has this role. Another owner reads here how a story is written
 
 ## Take in what he says, at once
 
-A word of his is no entry of an inbox. In the reply in which you read it, it becomes one of these, and then it is spent:
+In the reply in which you read a word of his, each of its points becomes one of these, and then it is spent. A `go` or a `yes` answers the offer right before it: read that one first, with its conditions.
 
-1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once, by the skill `learn`. It names his message and never holds it. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
+1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once, by the skill `learn`. It names his message only for the points that it holds, and never quotes it. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
 2. **A rule in its place**, when it says how to work: the skill, the agent file or the check of the part that it binds. Its owner writes it, so hand him the meaning. What need not be is such a rule too: it ends work that is under way, so who does that work hears it at once.
-3. **Nothing**, when it asks, thanks, or says again what stands there. When he had to say it again, the line was wrong, buried or not done: find out which, and count it at the line.
+3. **A mark that it asks for nothing**, when it asks, thanks, or says again what stands there. When he had to say it again, the line was wrong, buried or not done: find out which, and count it at the line.
 
-Write what holds now, in plain words of your own, with the day. Keep his measure, his case, his reason, his example and how strongly he said it: a precise wish that became "good to use" binds nobody. That part is lost where two wishes share a line and the condition of one then binds the other, where examples stand for all of it, and where the line leaves out who begins or who told the time. So a second reader compares the line with the words. A skill is complete only once each wish ever said on its subject was looked up in it, and stands there with its measure, case and reason. The form that no longer holds goes in the same change. Keep no quote and no list of messages: two versions of one wish contradict each other within days.
+Write what holds now, in plain words of your own, with the day. Keep his measure, his case, his reason, his example and how strongly he said it: a precise wish that became "good to use" binds nobody. That part is lost where two wishes share a line and the condition of one then binds the other, where examples stand for all of it, and where the line leaves out who begins or who told the time. So a second reader compares the line with the words. A skill is complete only once each wish ever said on its subject was looked up in it, and stands there with its measure, case and reason. The form that no longer holds goes in the same change. Keep no quote: two versions of one wish contradict each other within days.
 
 **Look for what he did not say.** In a long or spoken message he begins a thing and leaves it open: go over it once more for these, and close each. When you talk one through with him, each answer decides the next question: ask or look up what it opened, and fix no list of questions at the start. Then ask of each wish what it leaves out and what would hurt him later, and put that into the line too, before anything is built.
 
@@ -70,7 +70,7 @@ How it looks and feels stands in the first rank of each plan beside what works, 
 
 ## Whether it holds
 
-A line holds while its run ends well on the product of now, and at no other time. The word of who made it proves nothing, nor does yours. A line with no run is one that nobody has shown.
+A line holds while its run ends well on the product of now, and at no other time. The word of who made it proves nothing, nor does yours.
 
 - Play each story of now yourself, as a person does: from the first screen, with real data, to the end that he cares about. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
