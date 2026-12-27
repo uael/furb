@@ -6338,19 +6338,19 @@ see 1 − x = 1 1 + x = 3
 unlike − x = 1 | + x = 3
 key esc
 # What failed is red until it went on
-model await bash("sh test.sh; ls nowhere")
-model r = 0\nawait bash("ls nowhere .", ok=None)
+model await bash("sh test.sh; cat nowhere")
+model r = 0\nawait bash("cat nowhere .", ok=None)
 model x = 1\ny = zed
 model say("Three went wrong")
 send Look around
 see/9 Three went wrong
 see ✗ Ran test.sh
 press ✗ Ran test.sh
-see ✗ Ran sh test.sh, failed went on exit 1: ls: nowhere: No such file or directory
+see ✗ Ran sh test.sh, failed went on exit 1: cat: nowhere: No such file or directory
 see ✗ Failed at line 2 NameError: name 'zed' is not defined
-unlike ✗ Failed at line 2 | ▸ Ran ls nowhere .
+unlike ✗ Failed at line 2 | ▸ Ran cat nowhere .
 press Ran sh test.sh, failed
-see └ 2 passed ls: nowhere: No such file or directory
+see └ 2 passed cat: nowhere: No such file or directory
 press Failed at line 2
 see 1 x = 1 ✗ y = zed └ NameError: name 'zed' is not defined
 key esc
