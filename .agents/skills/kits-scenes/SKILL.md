@@ -64,7 +64,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - With none left a model of a play says `heard: ` and the words. One that raised is asked again, so give it a next reply.
 - What a person changes in a kit while it runs is played from the kit with an older text of its command first, as `server` in `old:kits/voice/check.py`.
 - After one `child.stdout.readline()` read the rest by `child.stdout.read()`: `communicate()` loses the lines that came in the same moment as the first.
-- A stand-in of a server ends by itself: `python3` with no argument reads its stdin for ever. What holds much, such as a model of 2 GB or a simulator of 11, ends when its play is killed too, where no `finally` runs: give it a pipe as stdin that nobody writes to, and let it end at the end of that, as `leaves` in `old:kits/voice/fake_hearing.py`. Two models stood here for two hours.
+- A stand-in of a server ends by itself: `python3` with no argument reads its stdin for ever. What holds much, such as a model of 2 GB or a simulator of 11, ends when its play is killed too, where no `finally` runs: give it a pipe as stdin that nobody writes to, and let it end at the end of that, as `leaves` in `old:kits/voice/fake_hearing.py`. One that closes a socket on bytes that it never read takes away what it had sent: let it end its side by `shutdown(SHUT_WR)` and stay.
 - What a kit really sent stands in the log: `furb log NAME`.
 - A probe by hand in a new `FURB_HOME` with no `furb.toml` asks a real model by the login of this machine, as soon as its agent has something to answer: one word cost two replies. Set the model to a script there, as `World` of `check/play.py` does.
 
