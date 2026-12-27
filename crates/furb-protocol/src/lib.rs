@@ -1021,8 +1021,12 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       let mut serve = process::Command::new(&serves);
       // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins again in place of the window, and
       // each shell looks at the folder in PWD first, which never answers on a disk that is away.
-      for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
+      for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
         serve.env_remove(own);
+      }
+      // That of a command lies in its session, and goes with it.
+      if env::var_os("TMPDIR").is_some_and(|at| Path::new(&at).starts_with(&home.0)) {
+        serve.env_remove("TMPDIR");
       }
       if installed.is_some() || serves != program {
         serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER");
