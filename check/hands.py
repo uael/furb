@@ -1237,6 +1237,7 @@ def command_before_skill(hand):
   """/kits opens the kits also where a skill bears that name, and that of any other skill goes to the agent."""
   h = hand(); h.gives["skills skills"] = {name: ["a.md", "About it", 9] for name in ("kits", "tone")}; h.types("/tone"); h.key("enter"); h.types("/kits"); h.key("enter"); h.rests()
   assert "Search kits" in h.page and [one["text"] for one in h.of("say")] == ["/tone"], (h.page, h.said)
+
 @law(("kits/providers/window.py", 'f"orders {way[0]}"', '""'), (SIDE, "    if says: silent", "    if says and not most: silent"), kits=("providers",))
 def not_signed_in(hand):
   """An account whose sign-in is missing or over is one row at the side, whatever its limits were, and a press on its command signs it in."""
@@ -1265,6 +1266,13 @@ def esc_closes(hand):
   one = h.begins("reply"); h.rests(); h.key("esc"); assert opened()[:3] == (True, False, True), opened()
   h.ends(one); h.rests(9); h.key("esc"); assert opened()[:3] == (True, False, False), opened()
   h.key("esc"); assert opened() == (False, False, False, "main", "half"), opened()
+
+@law((PARTS, "controls_of(key_, s) or Said", "Said"), (WORK, "(not name or r[\"by\"] in those)", "(not name)"))
+def acts_at_once(hand):
+  """What he pressed stands in his words before the session has done it, and no code that he never wrote."""
+  h = hand(); one = h.begins("reply"); h.writes(one, "await bash('sleep 60')"); h.makes("ended", name=one, value=None, code=None, fails=False, lines=0, gone=0, who="second"); h.tells(); h.begins("bash", "sleep 60", "", 600, ".", by=one, line=1); h.rests(2)
+  h.press("pause"); h.rests(); assert "You paused sleep 60" in h.page and "pause('" not in h.page, h.page
+  h.press("■ stop"); h.rests(1); h.press("stop"); h.rests(); assert "You stopped sleep 60" in h.page and "/stop" not in h.page, h.page
 
 @law((PARTS, 'if of and s.sort != "stop" and not his: return None', "if 0: return None"), (PARTS, 'his = by and by.kind == "run"', "his = None"))
 def no_kit_pause(hand):
