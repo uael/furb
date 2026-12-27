@@ -113,7 +113,9 @@ def steps(folder, who, asked, model, effort, agent):
   if fault == "cut": lines[-1] = lines[-1][:len(lines[-1]) // 2]
   for n, line in enumerate(lines):
     yield "text", line
-    while not n and time.time() < begun + slow: time.sleep(0.05)
+    while not n and time.time() < begun + slow:
+      yield "stray", ""  # who writes slowly gives signs of life, and one that is silent is dead after a minute
+      time.sleep(0.05)
   if fault == "cut": return
   with held(folder, "answered") as answered: answered[whole] = 1
   yield "end", ""
