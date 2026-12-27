@@ -87,7 +87,8 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: prove-${{ runner.os }}-${{ github.job == 'plays-mac' && 'mac' || github.job == 'plays-linux' && 'linux' || github.job }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: prove-${{ runner.os }}-${{ github.job == 'plays-mac' && 'mac' || github.job == 'plays-linux' && 'linux' || github.job }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: prove-${{ runner.os }}-${{ github.job == 'plays-mac' && 'mac' || github.job == 'plays-linux' && 'linux' || github.job }}-${{ hashFiles('rust-toolchain.toml') }}-  # of an older Cargo.lock: what did not change is not compiled again
       - if: steps.kept.outcome == 'success'  # a play costs less than it, and many play. The first start compiles the interpreter for all
         run: cargo build -p furb && uv run -q --with pyte python check/play.py work-day.thin
         env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup" }
@@ -99,7 +100,7 @@ jobs:
         if: "!cancelled() && steps.first.outputs.gives != 'no'"  # also with no furb in it, or they would wait for ever
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          for id in $(gh run list -w prove -e push -s success -L 3 --json databaseId -q '.[].databaseId'); do gh run download $id -p "took-$RUNNER_OS-*" -D took/$id & done; wait
+          for id in $(gh run list -w prove -b main -e push -s success -L 3 --json databaseId -q '.[].databaseId'); do gh run download $id -p "took-$RUNNER_OS-*" -D took/$id & done; wait
           jq -s '[.[] | to_entries[]] | group_by(.key) | map({key: .[0].key, value: (map(.value) | sort | .[length / 2 | floor])}) | from_entries' took/*/*/took.json > target/took.json || echo '{}' > target/took.json
           tar c -C ~ .cache/furb .cargo/registry/cache .cargo/registry/index -C "$PWD" target/took.json target/debug/furb | gzip -1 > "$RUNNER_TEMP/furb.tar.gz"
       - if: "!cancelled() && steps.first.outputs.gives != 'no'"
@@ -194,7 +195,7 @@ jobs:
       - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
       - name: Its first plays hold, and who works in the last green one goes on in it
         run: |
-          gh run download "$(gh run list -w prove -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
+          gh run download "$(gh run list -w prove -b main -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
           uv run -q --with pyte python -B release/ready.py --plays packed was
       - uses: actions/upload-artifact@v7
         with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }
