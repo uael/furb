@@ -3,7 +3,7 @@
 run="uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py"
 $run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it
 $run --open                a trial of what lies open in the tree, built, packed and played here, until a green commit holds it
-$run --plays NEW [OLD]     what that job plays: FIRST and OVER on a release of release/make.py, and on the one before
+$run --plays NEW [OLD]     what that job plays: FIRST on a release of release/make.py, and OVER on the one before too
 With --anew one comes whose log has another VERSION, once this person let `index` and `sessions` be moved out of $FURB_HOME.
 
 check/lives.py holds it against his last sessions, and OVER against his furb. Each kit in $FURB_HOME/kits whose origin is a folder of this machine comes from its HEAD once its check.py holds.
@@ -18,13 +18,31 @@ SHIPS = "crates", "kits", "Cargo.*", ".cargo", "rust-toolchain.toml", "LICENSE*"
 TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-darwin", "Linux": "-unknown-linux-musl"}[platform.system()]
 FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"  # else he stands before a closed door
 OVER = """daemon real 1 | Who works in the furb of before goes on in this one, and a home of another form stays as it is and says what to do
-$ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo it ended")'; for n in $(seq 99); do $old log one | grep -q 'me.name, me.model' && break; sleep 0.2; done; furb restart; echo Shout >> AGENTS.md; said=$(furb run one 'print("it kept", kept + 1)' 2>&1; furb ask one "What is it?" 2>&1; furb run one 'print(await b)' 2>&1; furb log one 2>&1); case "$said" in *Traceback*) echo "neither: $(echo "$said" | grep -A 9 Traceback)";; *"it kept 42"*"heard: What is it?"*"it ended"*) echo "it went on";; *"Nothing was changed. To begin anew with your settings, move"*) $old run one 'print("it kept", kept + 1)' | grep -q "it kept 42" && echo "it is as it was";; *) echo "neither: $said";; esac
-see it
-gone neither"""
+$ old="env -u FURB_ROOT OLD"; says() { $1 run one 'forget([], "cut")'; $1 ask one "What is it?"; $1 run one 'print("it kept", kept + 1)'; $1 run one 'print("it ended", await b)'; $1 log one; }; echo Whisper > AGENTS.md; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; said=$(says furb 2>&1); case "$said" in *"To begin anew with your settings, move"*) says "$old";; *) echo "$said";; esac
+see it kept 42
+see heard: What is it?
+see it ended 43
+gone Traceback
+
+client window 1 | In a window of the furb of before he answers a question, opens each view and writes on, under this one
+$ ln -s OLD ../now; printf '#!/bin/sh\\nexec env -u FURB_ROOT $P/../now "$@"' > ../furb; chmod +x ../furb
+model say("so " + await choose("Which color?", $WAYS))
+open
+send Go
+see/20 Which color?
+$ ln -sfn $R/furb ../now; furb restart
+window 1
+see/20 a newer furb is here
+wait 1
+press red
+key enter
+see/20 so red
+""" + "".join(f"type /{one}\nkey enter\nwait 1\nkey esc\n" for one in "config context decisions help history kits model sessions skills store usage".split()) + """send Hello
+see/20 heard: Hello"""
 
 # Its own program, since what plays goes behind check/door.py
 PLAYS = """import concurrent.futures, play, sys
-those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1:2] if one]
+those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one]
 twice = lambda one: play.play(one) and play.play(one)
 with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
 sys.exit("\\n".join("\\n".join([f"RED {one.name}", *why]) for one, why in zip(those, whys) if why) or 0)"""
