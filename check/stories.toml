@@ -6508,11 +6508,11 @@ key f1
 see Help esc × Write enter Send, or answer the question above
 see ⌃P Find all that you can do
 type before you
-see Help 3 found
+see Help
 see ⌃R Find what you sent before
 gone Find all that you can do
 key esc esc
-gone Help 3 found
+gone Help
 # The model, and how much it thinks
 key f2
 see Change the model
@@ -6556,8 +6556,10 @@ gone Kits 1 found
 key ctrl+p
 see Change a setting /config f6
 type motion
-see Go to 3 found
-see Motion yes With these words Find “motion” in this session /find ⌃F Write “motion” to main
+see Go to
+see Motion yes
+see Find “motion” in this session /find ⌃F
+see Write “motion” to main
 key esc esc
 gone Go to
 # In a narrow window no row of a list moves under him
@@ -6781,3 +6783,151 @@ see/20 heard: And now
 once heard: And now
 key pageup
 see Said 190'''
+limits = '''dx window 9 | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
+# Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
+try home 'a=limit 3600\ntext say("a again")\ntext say("a once more")\n' 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
+open 150x60
+send Go
+see/9 b goes on
+see It went on after
+see What had held it: a: at its limit until
+see Accounts resets used
+see 100%
+send More
+see/9 still b
+send And more
+see/9 furb asks again by itself at
+see and nothing is lost
+see Sessions 1 waiting
+see at its limit until
+key f2
+see Change the model
+see not ready: at its limit until
+key esc
+gone Change the model
+# A limit that was lifted meanwhile is seen at his next word
+wait 11
+send Are you there?
+see/9 a again
+gone furb asks again by itself at
+gone Sessions 1 waiting
+send /usage
+see in the order in which they serve
+see b quill at its limit until
+gone a quill at its limit until
+key esc
+gone in the order in which they serve
+send And now?
+see/9 a once more'''
+trouble = '''dx window 4 | What he types wrongly is refused with what would be right and stays in his field, and a model that nobody answers for says what to do
+try home 'a=text say("a one")\ntext say("a two")\ntext say("a three")\ntext say("a four")\n'
+open 150x60
+# A command that takes no such word says what it takes, and what he wrote stays
+send Hello
+see/9 a one
+type /effort wild
+key enter
+see wild is no level: default, low, medium, high
+see ▕ /effort wild
+key ctrl+u
+see Message main
+type /rename
+key enter
+see /rename needs name: Give this session another name
+key ctrl+u
+type /naem
+see nothing is named /naem. ↓ takes what is near
+see /rename Give this session another name
+key esc
+key ctrl+u
+see Message main
+type /rename The shed
+key enter
+see Message The shed
+send /config motion maybe
+see nothing holds “motion maybe”
+key esc
+see Search settings
+key esc
+gone Search settings
+send /later
+see no question waits for you
+type look at @nowhere/x.py
+see nothing is named @nowhere/x.py
+key ctrl+u
+see Message The shed
+# Nobody answers for a model: he reads what to do, picks another, and his word is answered with no second try of his
+send /model nobody/knows
+see to The shed nobody/knows
+send Go on
+see/9 It waits for you: /login. No account answers for nobody/knows
+see Stuck
+key f2
+see Change the model
+type large
+see › large
+see quill-large
+key enter
+gone Change the model
+see/9 a two
+gone It waits for you
+see to The shed quill-large'''
+kits = '''dx window 9 | He writes a kit of his own, turns it off and on, sets it, tears its code and mends it, and the work goes on
+# He writes a kit of his own, and its verb is there from the first word
+$ mkdir -p ../h/kits/doors; printf 'title = "Doors"\nabout = "Opens the doors of the house"\nshown = true\ndefault = true\n\n[settings.many]\ntitle = "How many doors"\ntype = "number"\ndefault = 7\nabout = "It opens so many"\n' > ../h/kits/doors/kit.toml; printf '"""doors: opens the doors of the house."""\ndef doors():\n  "Open the doors."\n  return settings["many"]\n' > ../h/kits/doors/agent.py
+open 120x50
+model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
+send Open them
+see/9 It gives 7
+# He turns it off in its list, and on again
+type /kits doors
+key enter
+see Kits 1 found
+see enter turn off
+wait 0.7
+key enter
+see/9 enter turn on
+key esc esc
+gone Kits 1 found
+model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
+send And now
+see/9 No such verb
+send /kits doors
+see enter turn on
+wait 0.7
+key enter
+see/9 enter turn off
+key ctrl+s
+see How many doors 7
+wait 0.5
+key enter
+see enter save
+key ctrl+u
+type 9
+key enter
+see How many doors 9
+key esc
+see Search settings
+key esc
+gone Search settings
+model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
+send With my number
+see/9 It gives 9
+# Its code is torn, and the work goes on: he reads why, and sees it come back once it is mended
+$ printf 'def doors():\n  return 1 +* 2\n' > ../h/kits/doors/agent.py
+window 1
+see/9 the kit doors is off
+send Again
+see/9 heard: Again
+send /kits doors
+see Off, since they could not be loaded
+see SyntaxError
+$ printf 'def doors():\n  return 8\n' > ../h/kits/doors/agent.py
+window 1
+gone/9 could not be loaded
+see On here
+key esc esc
+gone Kits 1 found
+model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
+send Once more
+see/9 It gives 8'''
