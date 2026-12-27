@@ -4430,11 +4430,15 @@ do {"do": "begin", "folder": "$P", "name": "twin", "copy": ["one", null]}
 in twin: say Go
 holds/9 furb log twin | grep 'heard: Go'
 read Always whisper.'''
-graph = '''engine window 5 | /agents shows them as a graph, nearer and farther, and he acts on what stands there
-begin two
+graph = '''engine window 5 | /agents opens the list of all who work, each with what it does, and a press goes there
 open
+see kits ▾
+begin two
+$ furb say two Look at the door
 send /agents
-see two'''
+see Search sessions
+press Look at the door
+see heard: Look at the door'''
 answered = '''client window 5 | The row of a program at rest says whom it asked and the first words of each answer
 begin two
 model v = await ask(str, "Which color?", "two")\nsay("done")

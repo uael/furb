@@ -1,5 +1,5 @@
 """agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions])."""
-COMMANDS = {"agents": "Who works here, on what and since when", "rename": "Give this session another name", "recap": "What happened since 2h, or who has a work, by words of it", "btw": "Ask something aside, while the work goes on"}
+COMMANDS = {"rename": "Give this session another name", "recap": "What happened since 2h, or who has a work, by words of it", "btw": "Ask something aside, while the work goes on"}
 FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
 vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "paused": []} | vars(me))
 
