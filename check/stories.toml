@@ -3866,12 +3866,12 @@ key end
 see The bottom
 gone more lines'''
 turned-early = '''client window 9 | What a window says before furb is there stands after each turn of the phone, and counts the seconds
-$ i=$FURB_ROOT/interpreter; mkdir ../i; mv $i/*.cwasm ../i; rm -rf ~/.cache/furb/made; perl -e 'flock STDIN, 2; sleep 1 until -e "go"' < $i/interpreter.wasm >&- 2>&- &
+$ mkdir ../i; cp $FURB_ROOT/interpreter/[il]* ../i; printf '#!/bin/sh\nFURB_INTERPRETER=%s/../i exec %s "$@"' $PWD "$(command -v furb)" > ../furb; chmod +x ../furb; rm -rf ~/.cache/furb/made; perl -e 'flock STDIN, 2; sleep 1 until -e "go"' < ../i/interpreter.wasm >&- 2>&- &
 open/0 70x55
 see/20 Getting furb ready
 size 70x20
 name ready ([2-9]|\d\d)s
-$ mv ../i/* $FURB_ROOT/interpreter; touch go
+$ touch go
 window 1
 see/120 What shall we do'''
 stays = '''client window 9 | An answer that is written behind a command stands from its beginning, and stays there when the command and the reply end
