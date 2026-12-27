@@ -40,8 +40,6 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - A law on what comes first compares the places of both in what was read, never whether the second is there yet at the moment of the look.
 - A `see` or a `gone` that holds before the act has ended goes by at once: wait first for what that act alone shows, and for no name that the state always holds, as that of the model. In a `real` play they leave out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False. In the window both stand there.
 - To see that something never comes, wait first for what stands beside it, and never for the good state that follows.
-- A killed process stands in the list for seconds: wait for its end with a bound.
-- A crowd in a play waits a moment between two tries, as people do: eight loops with no wait took a machine of three cores whole.
 - A play looks every 0.05 s, by the clock. So `see/0.1` is red on a slow machine for what takes 40 ms at rest: judge a cost by its processor, as `check/smooth.py` does. What his own word waits for is bounded by `$ furb say main Now > said 2>&1 &` and `holds/3 furb log main | grep 'heard: Now'`. furb has as many threads as the machine has cores, so a wait behind them shows at GitHub, on 4, and never on a large machine.
 - A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. The scripted model says the same again to the same ask, as after a kill, so what ends a limit there is an act of the play: `$ rm ../m/took*`. A short state is written down by the stand-in that makes it, or lasts until it was looked at, and never for a count of seconds.
 - A planted fault names the state in which it acts, lasts as long as the check looks, and has folders of its own: a good one beside it else mends what it leaves. One that needs a race makes what the race leaves, and one that is slow waits by the clock and computes nothing. One that is the `window.py` of a kit has the doors of a kit alone, and a name of the widgets raises there: look for `failed` on its page.
@@ -72,7 +70,6 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - What a program awaits is sought by a text that the command does not hold, as `echo a red door | tr a-z A-Z`, since the program stands in the log and in the window too, and by no word that a kit or a skill tells at a start, such as `made` or `over`: such a play goes on before any reply. It sees no file but by a call: `await bash("while [ ! -e go ]; do sleep 0.1; done")` holds it open until the step `$ touch go`.
 - Two lines on one link are answered in any order, and lines on several links get their rows in any order: send what must come after once the answer to the first, or its row, is here.
 - What a new daemon reads comes some seconds late at a load: try with `holds` until it is so, and rest for no count of seconds.
-- When a link closes, wait some seconds for the end of the process, and say its signal and its memory. End one by `shutdown`: on Linux `close` tells nobody while a thread still reads there.
 
 ## How a play does harm
 
