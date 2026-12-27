@@ -576,11 +576,12 @@ class State(dict):
   """What a widget keeps, by name and as an attribute. It takes only what JSON can hold."""
   __getattr__ = dict.get
   def __setitem__(self, k, v):
-    if self.get(k) != v: super().__setitem__(k, v); me.dirty = True
+    if self.get(k) != v: super().__setitem__(k, v); me.dirty = True; me.seq += any(kept.get(name) is self for name in of_kits)  # what a row of a kit draws from it shows at once
   __setattr__ = __setitem__
-kept, firsts = {}, {}  # what the view of a session keeps, and what each state holds when nothing was kept
+kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what each state holds when nothing was kept, and which ones a kit brought
 def state(name, **first):
   """The state of a widget in the session that he sees. The daemon holds it, so each window of his finds it again."""
+  if loading != "furb" and name not in firsts: of_kits.add(name)
   firsts[name] = {**firsts.get(name, {}), **first}
   one_ = kept.setdefault(name, State())
   for k, v in first.items(): one_.setdefault(k, v)

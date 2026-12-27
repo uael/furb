@@ -82,7 +82,7 @@ def parts_read():
   got = given("context", 1 << 30 if now_ == known.at else 0, **up_to(past_)) or []
   if me.linked: known.at = now_
   how_ = (text_at(0, got[0]["size"]) or "").partition("\n")[0] if got else ""  # the first part holds the instructions and the engine
-  of = view.id, past_, len(view.talk.log), s.get("used"), s.get("read"), cut_.row if cut_ else 0, len(how_)
+  of = *now_, len(view.talk.log), len(how_)
   if known.got is got and known.of == of: return known.parts
   made_, met, empty_ = [], collections.Counter(), []
   for n, one_ in enumerate(got):

@@ -349,14 +349,14 @@ def dressed(node, things, key_):
   for said, look_, *on_ in inside:
     at = 0
     for m in STANDS.finditer(said) if not on_ else ():
-      n = ord(m[0][0]) - SIGN
+      n, end = ord(m[0][0]) - SIGN, m.end()
       if 0 <= n < len(things): word_ = [label(*things[n]), f"chip-{things[n][0]}", f"pasted {n} {key_}" if things[n][0] == "paste" else f"file {things[n][1]}"]
       elif m[0][0] == "@" and (to := next((s for s in stands.values() if s["name"] == m[0][1:]), None)):  # a session, as the draft wrote it or by its name alone
         word_ = [f"{icon('agent')[0]}{to['name']}", "chip-agent", f"goes {to['id']}"]
-        made_ += [[said[at:m.start()], look_], word_]; at = m.end() + len((re.match(r" \(session \S+ of [^)\n]*\)", said[m.end():]) or [""])[0]); continue
+        end += len((re.match(r" \(session \S+ of [^)\n]*\)", said[end:]) or [""])[0])
       elif "/" in m[0] or "." in m[0] or m[0][0] == "$": word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
       else: continue
-      made_ += [[said[at:m.start()], look_], word_]; at = m.end()
+      made_ += [[said[at:m.start()], look_], word_]; at = end
     made_.append([said[at:], look_, *on_])
   return [kind, how, [p for p in made_ if p[0]], *more]
 
