@@ -11,6 +11,8 @@ const TICK: Duration = Duration::from_secs(5);
 /// After so long with no model that answers an ask ends.
 const VAIN: Duration = Duration::from_mins(5);
 
+const HANGS: &str = "the daemon has not answered for 5 seconds. One of a new build can take a minute to begin. `furb restart` ends one that hangs and begins another, and nothing is lost";
+
 const NOBODY: &str = "Nobody looks at furb now, and a script waits for you. Decide by yourself, or tell it what only a person can decide";
 
 /// What comes while a command waits.
@@ -31,7 +33,13 @@ pub(crate) struct Link {
 }
 
 fn joined(place: &Place, says: &Sender<Comes>) -> Result<Mouth> {
-  let ((mouth, mut ears), says) = (join(&place.home, &place.program)?, says.clone());
+  let ((links, linked), place, says) = (mpsc::channel(), place.clone(), says.clone());
+  // The daemon of another machine, and that of a guest, speak before there is a link, which one that hangs never does.
+  thread::spawn(move || links.send(join(&place.home, &place.program)));
+  let (mouth, mut ears) = linked.recv_timeout(TICK).or_else(|_| {
+    tells(HANGS);
+    linked.recv()
+  })??;
   thread::spawn(move || {
     while let Ok(Some(told)) = ears.hear() && says.send(Comes::Told(told)).is_ok() {}
     says.send(Comes::Gone)
@@ -143,7 +151,7 @@ impl Link {
             return Ok(Value::Null);
           }
           Err(_) if !heard => {
-            tells("the daemon has not answered for 5 seconds. `furb restart` ends it and begins another, and nothing is lost");
+            tells(HANGS);
             heard = true;
           }
           Err(_) if self.types || waits.here => {}
