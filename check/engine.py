@@ -420,7 +420,7 @@ def _():
 @law("A call that failed crosses with its error", "x._exception or x._result", "x.result()")
 def _():
   KITS["asks"] = "@on('say')\nasync def _asks(*_): await call('look', 'asks', 'now', [])\n"
-  try: w, _ = start("kept = 41\nbad = bash('bad')\nsay('Hi')\n")
+  try: w, _ = start("kept = 41\ngone = bash('gone')\nstop(gone)\nbad = bash('bad')\nsay('Hi')\n")
   finally: del KITS["asks"]
   look = next(id for id, one in w.open.items() if one[1] == "asks")
   w.end(w.last("bash"), None, "it broke")
@@ -429,8 +429,10 @@ def _():
   w.done()
   w.end(look, "raw")
   w.say("Go on")
-  w.reply("print(await bad, kept + 1)\n")
-  assert w.log.count(None) == 2 and "it broke 42" in w.past() and "raw" not in w.past() and "kept" not in w.past("names") and "not cross" not in w.past("names")
+  w.reply("try: await bad\nexcept Refused as x: print(x, kept + 1)\nawait gone\nprint('went', 'on')\npass\n")
+  assert w.log.count(None) == 2 and "it broke 42" in w.past() and "went on" not in w.past() and "raw" not in w.past() and "kept" not in w.past("names") and "not cross" not in w.past("names")
+law("A call that failed raises behind a cut", "a.set_exception if isinstance(*got, BaseException) else a.set_result", "a.set_result")(LAWS[-1][1])
+law("A call that was stopped is no success behind a cut", "x.cancelled() and asyncio.CancelledError() or ", "")(LAWS[-1][1])
 law("A beginning with no cut tells no name again", "if furb.me.sent: told.clear()", "pass")(LAWS[-1][1])
 law("What a kit waited for before a cut is told to nobody", "a.program, a.heard = by, not by", "a.program = by")(LAWS[-1][1])
 

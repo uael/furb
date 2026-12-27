@@ -1,6 +1,6 @@
 """kernel: the Python under furb, which no model reads.
 
-It makes a heap a pure function of its events: the time comes with them, and a call is named by its row."""
+It makes a heap a pure function of its events, which bring the time and name each call by row."""
 import ast, asyncio, base64, builtins, collections, gc, importlib, inspect, io, itertools, json, linecache, pickle, re, sys, types, typing
 
 out, verbs, turns = [], {}, itertools.count()
@@ -9,7 +9,7 @@ names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
 
 def send(kind, *words):
-  """Say an effect, named by its kind and its row. What is no plain value raises at that line."""
+  """Say an effect, named by kind and row. What is no plain value raises there."""
   if words and isinstance(words[-1], furb.Refused): words = *words[:-1], None, str(words[-1])
   by, at = furb.program.get(), sys._getframe()
   while at and at.f_code.co_filename != by: at = at.f_back
@@ -25,7 +25,7 @@ def source(name, code=None):
 def define(name, code, space, own=None): exec(compile(source(name, code), name, "exec"), space, own)
 
 class Sure(set):
-  """The names of a program that a person or furb runs: what it bound itself, then the verbs, then what the agent bound."""
+  """The names of a program of a person or furb: what it bound, then the verbs, then those of the agent."""
   def __getitem__(self, k): return (names if k in self or k not in verbs else verbs)[k]
   def __setitem__(self, k, v):
     self.add(k)
@@ -33,18 +33,18 @@ class Sure(set):
   def __delitem__(self, k): del names[k]
 
 class Pickler(pickle.Pickler):
-  """How a value crosses into a new heap: a call that is open stays open."""
+  """How a value crosses into a new heap: each call as it stands."""
   def reducer_override(self, x):
     if isinstance(x, types.ModuleType): return importlib.import_module, (x.__name__,)
     if isinstance(x, furb.Text): return type(x), (x.path, str(x), x.disk)
-    if isinstance(x, furb.Call): return again, (x.id, x.program, getattr(x.made, "__name__", ""), *([x._exception or x._result] if x.done() else []))
+    if isinstance(x, furb.Call): return again, (x.id, x.program, getattr(x.made, "__name__", ""), *([x.cancelled() and asyncio.CancelledError() or x._exception or x._result] if x.done() else []))
     return NotImplemented
 
 def again(id, by, made, *got):
   if id in furb.calls: return furb.calls[id]
   a = furb.Call(id, verbs.get(made))
   a.program, a.heard = by, not by  # who waited in a kit is gone
-  if got: a.set_result(*got)
+  if got: (a.set_exception if isinstance(*got, BaseException) else a.set_result)(*got), a.exception()  # which reads it, or its end is told as a fault
   return a
 
 def dump(x):
@@ -103,7 +103,7 @@ def bound(k, v):
   return [f"{k} = {literal(furb.shorten(v) if isinstance(v, str) else v)}"]
 
 def python(text, ran=True):
-  """A program as it stands in the past. What never ran is a comment there, as what does not parse."""
+  """A program as the past holds it: a comment when it never ran or does not parse."""
   try: ast.parse(ran and text)
   except Exception: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
@@ -145,7 +145,7 @@ def fits(v, t):
   return isinstance(v, t or types.NoneType)
 
 def written(a, text):
-  """Give a program its text up to the last line that begins a statement, once that parses. "" is its end, None that it broke off."""
+  """Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off."""
   a.rest = python(a.rest, False) if text is None else a.rest + text
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
   part = python(a.rest[:at])
@@ -166,7 +166,7 @@ def statements(text, id):
     yield ast.fix_missing_locations(node)
 
 def turn(self):
-  """The hash of what can be awaited, so a set of them has one order."""
+  """A hash that gives a set of what can be awaited one order."""
   if not hasattr(self, "turn"): self.turn = next(turns)
   return self.turn
 
