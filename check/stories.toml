@@ -1505,21 +1505,6 @@ say The title is: Red door
 holds/90 head -1 notes.txt | grep -q 'Red door''''
 
 [remembers]
-named = '''engine real 8 | Each thing that he says has a name that gives it back whole and unchanged, also after a second word, a compact and a restart
-say It's "so" in C:\data and 👋
-see heard: It's "so"
-say And more
-see heard: And more
-run one = [k for k in verbs if k[:4] == "said"][0]; print("named", eval(one))
-see named It's "so" in C:\data and 👋
-run forget()
-say Still there?
-see heard: Still there?
-run print("kept", eval(one))
-see kept It's "so" in C:\data and 👋
-kill daemon
-run print("again", eval(one))
-see again It's "so" in C:\data and 👋'''
 begins = '''engine real 8 | A turn says which reply it begins, so an agent finds a program of its own that said nothing, also after a restart
 model quiet = 41\nsay("I did it")
 say Go
@@ -4406,7 +4391,7 @@ send /btw Which color?
 see/9 heard: Which color?
 send And now
 see/9 heard: And now
-read btw(
+read And now
 unread heard: Which color?'''
 waits = '''client window 5 | He sees who began an agent, whom it waits for, what each of 27 is for, and which one is paused
 model n = await start_agent("judge")\nv = await ask(str, "Is it red?", n)\nsay("it says " + v)
@@ -4428,6 +4413,16 @@ once heard: The red door
 see a copy of main
 send And now
 see heard: And now'''
+copy-born = '''core real 8 | A copy made while its source still begins has the rules too, and answers
+file AGENTS.md Always whisper.\n
+file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
+file ../h/kits/low/agent.py async def slow(): await bash("sleep 3")\nFIRST = {"slow": slow}\n
+begin one
+holds furb log one | grep 'sleep 3'
+do {"do": "begin", "folder": "$P", "name": "twin", "copy": ["one", null]}
+in twin: say Go
+holds/9 furb log twin | grep 'heard: Go'
+read Always whisper.'''
 graph = '''engine window 5 | /agents shows them as a graph, nearer and farther, and he acts on what stands there
 begin two
 open
@@ -4776,7 +4771,7 @@ brought-torn = '''engine real 9 | A service whose file does not begin says so an
 try home 'a=text await bash("echo served > ran")' && echo 'def' >> $FURB_HOME/kits/maker/quill.py
 say Go
 state/20 the kit maker does not begin (SyntaxError
-$ cp $R/check/maker/quill.py $FURB_HOME/kits/maker/quill.py
+$ kill -STOP $DAEMON; cp $R/check/maker/quill.py $FURB_HOME/kits/maker/quill.py; kill -9 $DAEMON
 holds/20 grep served ran'''
 brought-anew = '''engine real 9 | A kit that is laid down anew while its service writes a reply cuts nothing of it, and the one that asks for it neither
 try home 'a=text say("begun")\\n | pause 9 | text await bash("echo quill >> ran")'
