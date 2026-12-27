@@ -365,7 +365,7 @@ see/30 it may hold
 see by the setting memory'''
 in-words = '''client window 1 | The row of finished work says what was done in his words: no word of the shell, no command that a kit ran for itself, no failure where a pipe had enough, and of a failure the line that names it
 $ printf '# Shop\nRun the tests: make\n' > notes
-$ printf 'printf "\\033[31m1 failed\\033[0m, 2 passed"; exit 1\n' > t.sh
+$ printf 'printf "\\033[31m1 failed\\033[0m, 2 passed\\nIt must hold"; exit 1\n' > t.sh
 model await bash("yes | head -3")\nsay("One")
 model print(await recap())\nsay("Two")
 model await bash("cat notes; for f in a b; do echo $f; done; git -C /nowhere status", ok=None)\nsay("Three")
