@@ -502,7 +502,7 @@ def login(service, name=""):
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
   with Account(service, given).changes() as kept: kept.update(signed=time.time(), full={}, shut=0, why="", no="")
-  say(done="", says="%s is signed in" % name if found else "%s has no list of models. Name one, by /model %s/NAME: its first reply tries the key" % (name, service))
+  say(done="", says="%s is signed in" % name if found else "%s has no list of models. Name one by /model %s/NAME, whose first reply tries the key" % (name, service))
 
 
 if __name__ == "__main__": {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()

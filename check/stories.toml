@@ -4972,6 +4972,16 @@ see/30 Make a key on this page
 see deepseek.com
 key esc
 see any other service
+key esc
+gone any other service
+send /login none-such
+see/30 The address of none-such
+gone Asking for the page
+type http://127.0.0.1:9/v1
+key enter
+see/20 The key, its file
+gone Make a key on this page
+key esc
 try login
 see exit 0'''
 kinds = '''core real 9 | He names a cheap model for small work, the next of his list when it is not there, and one for a project from the next reply on. One that nobody answers for is refused

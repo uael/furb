@@ -111,11 +111,11 @@ def got(url, body=None, heads={}, timeout=20):
 
 
 def secret(place):
-  """What a setting names, as kit.toml says. A failure names the place, and never the secret."""
+  """What a setting names, as kit.toml says. A failure tells the place alone."""
   kind, name = next(iter(place.items()))
   how = {"file": ["cat", os.path.expanduser(name)], "keychain": ["security", "find-generic-password", "-w", "-s", name], "run": ["sh", "-c", name]}.get(kind)
   try: found = subprocess.run(how, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout.decode() if how else os.environ.get(name, "")
-  except subprocess.TimeoutExpired: raise Fault("person", "%s `%s` gives no answer: it may ask something on the screen" % (kind, name))
+  except subprocess.TimeoutExpired: raise Fault("person", "%s `%s` gives no answer: it may ask on the screen" % (kind, name))
   if not found.strip(): raise Fault("person", "%s `%s` gives no key" % (kind, name))
   return found.strip()
 
@@ -206,7 +206,7 @@ class Account:
 
 
 def stream(t, request, heads=lambda headers: None):
-  """The data of an answer that comes in events. Whoever stops listening ends it with this process."""
+  """The data of an answer that comes in events. Who stops listening ends it with this process."""
   with opened(request, t.settings["stall"] + 60) as answer:
     heads(answer.headers)
     for line in answer:
@@ -254,7 +254,7 @@ def answers(question):
 def keyed(given, page, key=""):
   """An account with a key that a person makes on a page. What he writes stands in a file of its own."""
   if not key:
-    say(open="https://" + page, says="Make a key on this page")
+    if page: say(open="https://" + page, says="Make a key on this page")
     key = answers("The key, its file, or $ and a command that prints it")
   if not key: raise Fault("person", "no key was given")
   if key[0] == "$": return dict(given, key={"run": key[1:].strip()})

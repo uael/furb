@@ -8,7 +8,7 @@ services = lambda: KNOWN + [[name, f"{title} is on this machine, and the kit {ki
 class Accounts(Sheet):
   title, empty, doing = "Accounts, in the order in which they serve", "No account yet", None  # doing: the sign-in that runs
   def rows(self):
-    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[text((d.says, "dim")), *[text((d.page, "link", "link " + d.page))] * bool(d.page), ""])]
+    if d := self.doing: return [item("doing", ("Sign in at " + d.at, "bold"), below=[*[text(one) for one in ((d.page and d.says if self.field else d.says, "dim"), (d.page, "link", "link " + d.page)) if one[0]], ""])]
     made, model = [], view.talk.state.get("model", "") + "/"
     serves = max(((len(m["name"]), m.get("by")) for m in given("models", 10) or [] if model.startswith(m["name"] + "/")), default=(0, ""))[1]
     for a in me.accounts:
@@ -23,7 +23,7 @@ class Accounts(Sheet):
     return [*made, item("", ("Sign in", "bold")), *[item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: self.adds(name))]) for name, about in services()],
       item("at", ("any other service: /login and its name", "faint"))]
   def adds(self, service):
-    if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside the one that is there", lambda name: self.begins(service, name.strip()), text="")
+    if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside yours", lambda name: self.begins(service, name.strip()), text="")
     else: self.begins(service)
   def begins(self, service, name=""):
     if service in outside(): return takes(outside()[service][1])
@@ -55,7 +55,7 @@ def _(below): return [*(below() or []), *[text((f"Let {title} answer, which is o
 
 @draws("account")
 def _(below, a, wide):
-  """The one row of an account that shows no limits: the press for a missing sign-in, or why it does not answer."""
+  """The one row of an account with no limits: the press to sign in, or why it does not answer."""
   why = a.get("why") or ""
   if way := re.search(r"/login( [\w.-]*[\w-]){1,2}", why): return text(("not signed in", "warn"), right=("  /login", "accent") if wide >= 21 else None, on=f"orders {way[0]}", cut=True)
   if not a["limits"] and (why or a.get("who") not in (None, "", "billed by use")): return text((why, "warn") if why else ("limits unknown", "faint"), cut=True)
