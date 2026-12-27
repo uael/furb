@@ -2,7 +2,7 @@
 
 Load the skill `kits` before the first edit, `kits-scenes` before you play or write a law, a story or a planted fault, and for a part of the window `window-widget`. The skill `kits` also says what to hold when a kit takes in another one or gets another name, and the traps of a program that lives on.
 
-- `uv run -q check/bounds.py` counts what an agent reads of a kit.
+- `uv run -q check/bounds.py --kits DIR` counts a kit. Judge it by its exit code alone: the refusal goes to stderr, and a pipe hides both.
 - With `shown = true` each agent reads the docstring of `agent.py` and of each def that has one. A new head is paid for by shorter ones of your kits.
 - A program beside it runs on the `python3` of the person, 3.9 on macOS, with nothing installed, no `timeout` and no `flock`, and on Linux too, where the suite plays it. `bash()` gives stderr back with the rest: send that of what may fail to `/dev/null`. One that only reads is named `look.py`.
 - The daemon starts the `look.py` that a window asks for, with `$FURB_SESSION`, `$FURB_PROJECT` and `$FURB_HOME`. Begin side by side what it runs: on a busy machine each `git` takes 2 s. A fault shows as one line, `NAME cannot look: ..`, and `look()` gives what it gave before, so look at it once in the real window. Where a file stands only the machine of the session knows, so a window asks for the path.
