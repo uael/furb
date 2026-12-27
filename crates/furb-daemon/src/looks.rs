@@ -159,7 +159,6 @@ pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Sc
   Ok(json!(settings(site, info).keys.into_iter().find(|one| one.key == name)))
 }
 
-/// Bytes as text of 64 signs.
 fn base64(data: &[u8]) -> String {
   const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   data.chunks(3).flat_map(|three| {

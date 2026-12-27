@@ -61,7 +61,7 @@ Let the value itself be the permission. A sandbox takes one step at a time. A fl
 if !self.stepping { self.stepping = true; step(&mut self.sandbox, event) }
 
 // Good: the step takes the body along, so no second one can begin. It comes home in `Happened::Stepped`, and a fault drops it there.
-let body = if let Phase::Ready { body, .. } = mem::replace(&mut one.phase, Phase::Busy) { body } else { None };
+let body = if let Phase::Ready { body, .. } = mem::replace(&mut one.phase, Phase::Busy(None)) { body } else { None };
 self.acts.push(Act::Step { info: one.info.clone(), stand: one.stand.clone(), body, came: mem::take(&mut one.inbox), first });
 ```
 

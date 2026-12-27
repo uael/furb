@@ -11,7 +11,7 @@ use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, 
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
 use serde_json::json;
-use std::{collections::BTreeMap, env, fs, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
 mod core;
@@ -208,22 +208,12 @@ struct Shell {
 }
 
 impl Shell {
-  fn stops(&self, id: String, name: String, anew: Option<String>) {
+  /// Puts a mark at a call, after each one that was asked before it. Nobody hears of a fault once the session is gone.
+  fn marks(&self, id: String, name: String, how: &'static str, mark: impl FnOnce(&Site, &str, &str) -> io::Result<()> + Send + 'static) {
     let site = Arc::clone(&self.site);
     self.stops.does(&id.clone(), true, move || {
-      if let Err(why) = jobs::stop(&site, &id, &name, anew.as_deref()) && site.folder(&id).exists() {
-        site.tells(format!("{name} could not be stopped: {why}"));
-      }
-    });
-  }
-
-  fn holds(&self, id: String, name: String, on: bool) {
-    let (site, steps) = (Arc::clone(&self.site), self.steps.clone());
-    self.stops.does(&id.clone(), true, move || {
-      let folder = jobs::place(&site, &id, &name);
-      match job::hold(&folder, on) {
-        Ok(()) => steps.does(&id, true, move || job::settle(&folder)),
-        Err(why) => if site.folder(&id).exists() { site.tells(format!("{name} could not be paused or resumed: {why}")) },
+      if let Err(why) = mark(&site, &id, &name) && site.folder(&id).exists() {
+        site.tells(format!("{name} could not be {how}: {why}"));
       }
     });
   }
@@ -281,14 +271,20 @@ impl Shell {
           say(Happened::Came { id, came: work::Came::new(json!(["done", call, null, format!("it could not begin: {why}")])) });
         }
       }
-      Act::Stop { id, name, anew } => self.stops(id, name, anew),
+      Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
       Act::Remove { info, whom, key } => drop(thread::Builder::new().name("remove".to_owned()).spawn(move || {
         say(Happened::Answered { whom, told: match site.remove(&info) {
           Ok(()) => Told::Kept { key, row: 0 },
           Err(why) => Told::refused(key, why.0),
         } });
       })?),
-      Act::Hold { id, name, on } => self.holds(id, name, on),
+      Act::Hold { id, name, on } => {
+        let steps = self.steps.clone();
+        self.marks(id, name, "paused or resumed", move |site, id, name| {
+          let folder = jobs::place(site, id, name);
+          job::hold(&folder, on).map(|()| steps.does(id, true, move || job::settle(&folder)))
+        });
+      }
       Act::Begin { whom, key, mut info, copy } => {
         self.there(&self.steps, (info.id.clone(), info.folder.clone()), true, move || {
           let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), site.begin(&mut info, copy));

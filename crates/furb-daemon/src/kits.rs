@@ -1,6 +1,6 @@
 //! What a kit does outside of any agent: its functions in `look.py`, its program for a window, and the models that its program knows.
 
-use crate::{looks::Of, note, pool::held, settings::{Joined, each, secret, text}, site::{Info, Site}};
+use crate::{looks::Of, note, pool::held, settings::{Joined, each, secret, text}, site::{Info, Site}, view::cut};
 use furb_machine::{Fault, Result, now};
 use furb_protocol::{Account, Kit, Model};
 use rustix::process::{Pid, Signal, kill_process_group};
@@ -91,7 +91,7 @@ fn reads(mut stream: impl Read + Send + 'static) -> Receiver<String> {
 
 /// Why a program of Python failed: the words that it left with, or its error and the line of the kit where it rose.
 fn reason(told: &str) -> String {
-  let Some((_, trace)) = told.rsplit_once("Traceback (most recent call last):") else { return told.trim().get(told.trim().ceil_char_boundary(told.trim().len().saturating_sub(2000))..).unwrap_or_default().to_owned() };
+  let Some((_, trace)) = told.rsplit_once("Traceback (most recent call last):") else { return cut(told.trim(), true, &mut 0, 2000) };
   let place = trace.lines().rev().find_map(|line| {
     let (path, rest) = line.trim().strip_prefix("File \"")?.split_once("\", line ")?;
     Some(format!(" ({}:{})", Path::new(path).file_name()?.to_str()?, rest.split(',').next()?))
@@ -125,29 +125,25 @@ impl Site {
     for info in [&Info::default()].into_iter().chain(sessions) {
       let counts = self.counts(info);
       for (name, (folder, kit)) in &counts.kits {
-        let on = counts.on(name);
+        let (on, old) = (counts.on(name), all.iter_mut().find(|one| one.name == *name));
+        if old.as_ref().is_some_and(|old| old.on || !on) {
+          continue;
+        }
+        let mut settings = counts.joined.kit(name, kit);
         // No window has to know a key, so none gets one.
-        let shown = || {
-          let mut all = counts.joined.kit(name, kit);
-          for (key, one) in each(kit, "settings").filter(|(_, one)| secret(&text(one, "type"), &one["fields"])) {
-            all.as_object_mut().and_then(|all| all.insert(key.clone(), one.get("default").cloned().unwrap_or(Value::Null)));
-          }
-          all
-        };
-        let old = all.iter().position(|one| one.name == *name);
-        if let Some(one) = old.and_then(|at| all.get_mut(at)).filter(|one| on && !one.on) {
-          (one.on, one.settings) = (true, shown());
-        } else if old.is_none() {
+        for (key, one) in each(kit, "settings").filter(|(_, one)| secret(&text(one, "type"), &one["fields"])) {
+          settings.as_object_mut().and_then(|all| all.insert(key.clone(), one.get("default").cloned().unwrap_or(Value::Null)));
+        }
+        if let Some(old) = old {
+          (old.on, old.settings) = (true, settings);
+        } else {
           let window = fs::read_to_string(folder.join("window.py")).unwrap_or_default();
-          all.push(Kit { name: name.clone(), title: text(kit, "title"), about: text(kit, "about"), on, window, settings: shown(), folder: folder.clone() });
+          all.push(Kit { name: name.clone(), title: text(kit, "title"), about: text(kit, "about"), on, window, settings, folder: folder.clone() });
         }
       }
     }
     all
   }
-
-  /// What the programs that ask models offered last, without a wait: nothing when nobody asked them yet.
-  pub(crate) fn offered(&self) -> Offers { held(&self.offers).clone().map_or_default(|(.., offers)| offers) }
 
   /// What the programs that ask models offered last. Who asks before they answered for the settings of now waits for them.
   pub(crate) fn offers(&self) -> Offers {

@@ -1,11 +1,11 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before::below, pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand};
+use crate::{before, pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job::{self, Supervisor}};
 use furb_protocol::{Home, May, Model, Place, Setting};
-use rusqlite::{Connection, OptionalExtension as _, params};
+use rusqlite::{Connection, OptionalExtension as _, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, atomic::{AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
@@ -73,7 +73,6 @@ pub(crate) fn shared(folder: &Path) -> PathBuf {
   of().unwrap_or_else(|| top.to_owned())
 }
 
-/// Where all of a session lies.
 fn folder(home: &Path, id: &str) -> PathBuf { home.join("sessions").join(id) }
 
 /// What never follows from the log of a session.
@@ -110,12 +109,11 @@ pub(crate) struct Site {
   pub(crate) used: PathBuf,
   marks: Mutex<Marks>,
   index: Mutex<Index>,
-  /// What each file of settings said when it was whole last.
   whole: Mutex<BTreeMap<PathBuf, String>>,
   /// Grows whenever a setting or a text of a kit changed.
   version: AtomicU64,
   /// The time and the size of each file that somebody looked at for a change.
-  seen: Mutex<BTreeMap<PathBuf, Option<(SystemTime, u64)>>>,
+  seen: Mutex<BTreeMap<PathBuf, Option<(u64, SystemTime)>>>,
   /// What the providers offered last: when, by which version of the settings, and what.
   pub(crate) offers: Mutex<Option<(f64, u64, Offers)>>,
   /// Who holds it asks them.
@@ -147,7 +145,6 @@ impl Site {
 
   /// The folder of a session: its log, its jobs, what is temporary.
   pub(crate) fn folder(&self, id: &str) -> PathBuf { folder(&self.home.0, id) }
-  /// Where the second copy of its log stands.
   pub(crate) fn spare(&self, id: &str) -> PathBuf { spares(&self.home.0).0.join(id) }
   /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken for none: a new log
   /// would stand in the place of one that can come back.
@@ -184,7 +181,6 @@ impl Site {
     }
     Log::open(&spare)?.follow(&log)
   }
-  /// What went wrong with furb itself since its start.
   pub(crate) fn faults(&self) -> Vec<String> { held(&self.faults).0.clone() }
   /// Tells people that something of furb itself went wrong.
   pub(crate) fn tells(&self, fault: String) {
@@ -443,7 +439,7 @@ impl Site {
   /// What loads a kit by what counts for its session.
   pub(crate) fn load(&self, counts: &Counts, name: &str) -> Result<Load> {
     let (folder, kit) = counts.kit(name)?;
-    let (mark, settings) = (self.keeps(name, folder)?, settings::python(&counts.given(name, kit)));
+    let (mark, settings) = (self.keeps(name, folder)?, json!(counts.given(name, kit).to_string()).to_string());
     let copy = self.used.join(&mark).join(name);
     let code = fs::read_to_string(copy.join("agent.py")).at(folder.join("agent.py"))?;
     Ok(Load { name: name.to_owned(), code, mark: [mark, digest(settings.as_bytes())], settings, folder: copy, ours: folder.starts_with(self.root().join("kits")) })
@@ -457,7 +453,7 @@ impl Site {
       return Ok(mark.clone());
     }
     let mut files = Vec::new();
-    below(folder.to_owned(), PathBuf::new(), &mut files)?;
+    before::below(folder.to_owned(), PathBuf::new(), &mut files)?;
     files.sort();
     // One that goes at this moment, as that of an editor, is none of it.
     let texts: Vec<_> = files.iter().filter_map(|(from, to)| Some((to, fs::read(from).ok()?))).collect();
@@ -485,7 +481,8 @@ impl Site {
   pub(crate) fn limits(&self) -> Limits {
     let joined = self.counts(&Info::default()).joined;
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
-    let offers = self.offered();
+    // What was offered last, without a wait: nothing when nobody asked yet.
+    let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
     let names = offers.all(&joined).into_iter().map(|name| (name.to_owned(), offers.named(&joined, name))).collect();
     Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names, full: false }
   }
@@ -502,7 +499,6 @@ impl Site {
     (percent > 0.0).then_some(percent / 100.0)
   }
 
-  /// Where the paths of an agent lie.
   pub(crate) fn places(&self, info: &Info) -> Places { info.places(&self.roots()) }
 
   /// Where the paths of every agent lie, but for its own folders.
@@ -566,7 +562,6 @@ impl Site {
     })
   }
 
-  /// A number that grows whenever a setting or a text of a kit changed.
   pub(crate) fn version(&self) -> u64 { self.version.load(Ordering::Relaxed) }
 
   /// Makes it grow, for a setting that changed just now.
@@ -638,8 +633,7 @@ impl Site {
     files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
     // A kit that somebody puts there or takes away changes the time of its folder.
     files.insert(self.home.0.join("kits"));
-    let is = |path: &Path| fs::metadata(path).ok().and_then(|is| Some((is.modified().ok()?, is.len())));
-    let files: Vec<_> = files.into_iter().map(|path| (is(&path), path)).collect();
+    let files: Vec<_> = files.into_iter().map(|path| (before::stamp(&path), path)).collect();
     let (mut changed, mut new, mut seen) = (false, false, held(&self.seen));
     for (is, path) in files {
       match seen.insert(path, is) {
@@ -690,7 +684,6 @@ pub(crate) struct Asks {
   pub(crate) settings: Value,
 }
 
-/// What counts for a session.
 pub(crate) struct Counts {
   pub(crate) joined: Joined,
   /// Each kit by its name, with its folder and what its `kit.toml` says.
@@ -775,7 +768,6 @@ impl Counts {
 
   pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> { self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", ")))) }
 
-  /// The model that the settings name.
   pub(crate) fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 }
 
@@ -796,15 +788,17 @@ pub(crate) struct Load {
 
 impl Load {
   /// The line that loads it whole.
-  pub(crate) fn whole(&self) -> String { self.line(&json!(self.code).to_string(), &self.settings) }
+  pub(crate) fn whole(&self) -> String { self.line(&json!(self.code).to_string(), "") }
 
   /// The line that gives other settings to the copy that an agent has. One that a newer text knows no more stays for it.
   pub(crate) fn given(&self) -> String {
     let name = json!(self.name);
-    self.line(&format!("''.join(__import__('linecache').getlines({name}))"), &format!("kits[{name}]['settings'] | {}", self.settings))
+    self.line(&format!("''.join(__import__('linecache').getlines({name}))"), &format!("kits[{name}]['settings'] | "))
   }
 
-  fn line(&self, code: &str, settings: &str) -> String { format!("load({}, {code}, settings={settings}, folder={})", json!(self.name), json!(self.folder)) }
+  fn line(&self, code: &str, over: &str) -> String {
+    format!("load({}, {code}, settings={over}__import__('json').loads({}), folder={})", json!(self.name), self.settings, json!(self.folder))
+  }
 }
 
 /// The text of a file that a stranger can have laid there: a pipe or a device has no end.
@@ -905,7 +899,6 @@ impl Index {
     Ok(Self(db))
   }
 
-  /// The project of a folder.
   pub(crate) fn project(&self, folder: &Path) -> Result<(String, PathBuf)> {
     let known = |one: &Path| self.0.query_row("select id from project where folder = ?", [one.to_string_lossy()], |r| r.get::<_, String>(0)).optional();
     let top = &*shared(folder);
@@ -923,15 +916,21 @@ impl Index {
     Ok((id, top.to_owned()))
   }
 
+  /// Changes the index.
+  fn does(&self, change: &str, by: impl Params) -> Result<()> { Ok(self.0.prepare_cached(change)?.execute(by).map(drop)?) }
+
+  /// Each row that a question gives.
+  fn asks<T, A: FromIterator<T>>(&self, question: &str, by: impl Params, each: impl FnMut(&Row<'_>) -> Result<T>) -> Result<A> {
+    self.0.prepare(question)?.query_and_then(by, each)?.collect()
+  }
+
   fn moves(&self, project: &str, to: &Path) -> Result<()> {
-    self.0.execute("update or replace project set folder = ? where id = ?", params![to.to_string_lossy(), project])?;
-    Ok(())
+    self.does("update or replace project set folder = ? where id = ?", params![to.to_string_lossy(), project])
   }
 
   pub(crate) fn put(&self, info: &Info) -> Result<()> {
-    self.0.execute("insert into session(id, name, model, project, folder, by, born, ended, busy) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, ended = ?8",
-      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended])?;
-    Ok(())
+    self.does("insert into session(id, name, model, project, folder, by, born, ended, busy) values(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, 0) on conflict(id) do update set name = ?2, project = ?4, folder = ?5, ended = ?8",
+      params![info.id, info.name, info.model, info.project, info.folder.to_string_lossy(), info.by, info.born, info.ended])
   }
 
   pub(crate) fn remove(&self, id: &str) -> Result<()> {
@@ -942,62 +941,47 @@ impl Index {
   }
 
   /// Counts that a session is about to open, so a start of the daemon looks into its log, and knows how often in a row one ended there.
-  pub(crate) fn opens(&self, id: &str) -> Result<()> {
-    self.0.prepare_cached("update session set busy = busy + 1 where id = ?")?.execute([id])?;
-    Ok(())
-  }
+  pub(crate) fn opens(&self, id: &str) -> Result<()> { self.does("update session set busy = busy + 1 where id = ?", [id]) }
 
   /// Each session that stands aside or waits may open again.
   pub(crate) fn forgives(&self) -> Result<usize> { Ok(self.0.execute("update session set busy = 1 where busy > ?", [TWICE])?) }
 
   /// Keeps how a session stands as it opened, for the day on which its log is gone, and as its Python is let go. A start looks into the log of a `busy` one.
   pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {
-    self.0.prepare_cached("update session set busy = ?, stand = ? where id = ?")?.execute(params![busy, serde_json::to_string(stand)?, info.id])?;
-    Ok(())
+    self.does("update session set busy = ?, stand = ? where id = ?", params![busy, serde_json::to_string(stand)?, info.id])
   }
 
   /// Each session with how it stood as it rested last, and how often in a row the daemon opened it since: above 0 its log alone knows how it stands now.
   fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
-    let mut look = self.0.prepare("select id, name, model, project, folder, by, born, ended, stand, busy from session order by born")?;
-    let rows = look.query_map([], |r| {
+    self.asks("select id, name, model, project, folder, by, born, ended, stand, busy from session order by born", [], |r| {
       let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };
       let stand = r.get::<_, Option<String>>(8)?.and_then(|text| serde_json::from_str(&text).ok());
       let busy = r.get::<_, u32>(9)?.max(u32::from(stand.is_none()));
       Ok((info, stand.unwrap_or_default(), busy))
-    })?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    })
   }
 
-  /// The folder of each project.
   pub(crate) fn projects(&self) -> Result<BTreeMap<String, PathBuf>> {
-    let mut look = self.0.prepare("select id, folder from project")?;
-    let rows = look.query_map([], |r| Ok((r.get(0)?, r.get::<_, String>(1)?.into())))?;
-    Ok(rows.collect::<rusqlite::Result<_>>()?)
+    self.asks("select id, folder from project", [], |r| Ok((r.get(0)?, r.get::<_, String>(1)?.into())))
   }
 
   pub(crate) fn note(&self, who: &str, name: &str, value: &Value) -> Result<()> {
     match value {
-      Value::Null => self.0.execute("delete from note where who = ? and name = ?", [who, name])?,
-      _ => self.0.execute("insert or replace into note(who, name, value) values(?, ?, ?)", params![who, name, value.to_string()])?,
-    };
-    Ok(())
+      Value::Null => self.does("delete from note where who = ? and name = ?", [who, name]),
+      _ => self.does("insert or replace into note(who, name, value) values(?, ?, ?)", params![who, name, value.to_string()]),
+    }
   }
 
   pub(crate) fn notes(&self, who: &str) -> Result<BTreeMap<String, Value>> {
-    let mut look = self.0.prepare("select name, value from note where who = ?")?;
-    let rows = look.query_map([who], |r| Ok((r.get(0)?, r.get::<_, String>(1)?)))?;
-    Ok(rows.filter_map(|row| row.ok().and_then(|(name, value)| Some((name, serde_json::from_str(&value).ok()?)))).collect())
+    self.asks("select name, value from note where who = ?", [who], |r| Ok((r.get(0)?, serde_json::from_str(&r.get::<_, String>(1)?)?)))
   }
 
   /// Who has which right in which project. An empty project stands for each one.
   pub(crate) fn people(&self) -> Result<Vec<(String, String, Option<May>)>> {
-    let mut look = self.0.prepare("select name, project, may from person")?;
-    let rows = look.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get::<_, String>(2)?)))?;
-    Ok(rows.filter_map(|row| row.ok().map(|(name, project, may)| (name, project, serde_json::from_value(Value::String(may)).ok()))).collect())
+    self.asks("select name, project, may from person", [], |r| Ok((r.get(0)?, r.get(1)?, serde_json::from_value(Value::String(r.get(2)?)).ok())))
   }
 
   pub(crate) fn allow(&self, who: &str, project: &str, may: Option<May>) -> Result<()> {
-    self.0.execute("insert or replace into person(name, project, may) values(?, ?, ?)", params![who, project, json!(may).as_str().unwrap_or_default()])?;
-    Ok(())
+    self.does("insert or replace into person(name, project, may) values(?, ?, ?)", params![who, project, json!(may).as_str().unwrap_or_default()])
   }
 }

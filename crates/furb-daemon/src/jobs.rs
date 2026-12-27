@@ -1,6 +1,6 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{pool::held, core::Happened, site::{Asks, Info, Site}, work::Came};
+use crate::{pool::held, core::{Goes, Happened}, site::{Asks, Info, Site}, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Supervisor, Tail}};
 use furb_protocol::{Stuck, Told};
@@ -145,37 +145,30 @@ impl Job {
     Ok(both.map_or_else(|| json!([path, text]), |both| json!([path, both, null, text])))
   }
 
-  /// Makes the folder in which a program of a kit asks a model, unless it stands.
-  fn asks(&self, call: &Entry, log: &Log, folder: &Path, model: &str) -> Result<()> {
+  /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it gives false, and says
+  /// for what the reply waits.
+  fn asks(&self, call: &Entry, log: &Log, folder: &Path, name: &str, model: &str) -> Result<bool> {
     if folder.exists() {
-      return Ok(());
-    }
-    let Asks { model, name, by, program, settings } = self.site.provider(&self.info, model)?;
-    let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
-    let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
-    let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
-    let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), timeout: None, memory: Some(0.5), together: self.site.together(&self.info), apart: true, tells: Vec::new() };
-    job::make(folder, &spec, &[("ask.json", &serde_json::to_vec(&ask)?), ("kit", format!("{name}\n{by}").as_bytes())]).at(folder)
-  }
-
-  /// Whether a reply can go on: its program has begun, or a stop made its folder, or a program of a kit answers for the model. Else it waits, and says for what.
-  fn answered(&self, folder: &Path, name: &str, model: &str) -> bool {
-    if folder.exists() {
-      return true;
+      return Ok(true);
     }
     let first = if model.is_empty() { self.site.offers().first } else { String::new() };
     let why = if model.is_empty() {
       "/login signs in, and /kits turns on what asks a model. None is here yet".to_owned()
-    } else if self.site.provider(&self.info, model).is_err() {
-      format!("/kits turns one on, /model takes another. No kit that is on asks {model}")
+    } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
+      let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
+      let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
+      let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
+      let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), timeout: None, memory: Some(0.5), together: self.site.together(&self.info), apart: true, tells: Vec::new() };
+      job::make(folder, &spec, &[("ask.json", &serde_json::to_vec(&ask)?), ("kit", format!("{name}\n{by}").as_bytes())]).at(folder)?;
+      return Ok(true);
     } else {
-      return true;
+      format!("/kits turns one on, /model takes another. No kit that is on asks {model}")
     };
-    self.tell(Happened::Unanswered { id: self.info.id.clone(), name: name.to_owned(), why });
+    self.tell(Happened::Goes { id: self.info.id.clone(), name: name.to_owned(), goes: Goes::Vain(Stuck { why, until: None, turn: false }) });
     if !first.is_empty() {
       self.say(json!(["set", format!("me.model = {}", json!(first))]));
     }
-    folder.exists()
+    Ok(folder.exists())
   }
 
   /// Asks a model by the program of a kit, which writes one JSON object to a line. `kits/PROVIDER.md` says what they hold. It gives what that used, and why
@@ -191,11 +184,10 @@ impl Job {
       stop(&self.site, &self.info.id, &name, Some(&model))?;
     }
     loop {
-      if !self.answered(&folder, &name, &model) {
+      if !self.asks(call, log, &folder, &name, &model)? {
         return Ok(None);
       }
-      self.asks(call, log, &folder, &model)?;
-      let (Writes { at, used, done, .. }, end) = self.writes(&name, &folder, &model, heard)?;
+      let (Writes { at, used, done }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
         let version = |key: &str| used.get(key).and_then(Value::as_str);
         if let (Some(was), Some(is)) = (version("was"), version("model")) {
@@ -218,13 +210,14 @@ impl Job {
       job::clear(&folder).at(&folder)?;
       // Now a stop makes the folder itself. It waits for no provider, and one can take 20 s.
       drop(alone);
-      self.tell(Happened::Stuck { id: self.info.id.clone(), name: name.clone(), stuck: None });
+      self.tell(Happened::Goes { id: self.info.id.clone(), name: name.clone(), goes: Goes::Runs(None) });
     }
   }
 
   /// Hears what the program of a reply writes, to the line `done` or to its end. Once its kit is turned off nobody hears more of it.
-  fn writes(&self, name: &str, folder: &Path, model: &str, mut heard: usize) -> Result<(Writes, Option<End>)> {
+  fn writes(&self, name: &str, folder: &Path, model: &str, heard: usize) -> Result<(Writes, Option<End>)> {
     let (mut all, mut from, mut rest, mut version, mut off) = (Writes::default(), 0, String::new(), self.site.version(), false);
+    let mut thought = 0;
     let end = self.watch(folder, Duration::from_millis(30), |tail| {
       // The kit that answers, or the one by whose program it does. One that changes, or is away or torn for a moment, is not off.
       let kits = || fs::read_to_string(folder.join("kit")).unwrap_or_default();
@@ -243,22 +236,21 @@ impl Job {
         let said: Value = serde_json::from_str(line).unwrap_or(Value::Null);
         rest.drain(..=line.len());
         if let Some(more) = said.get("text").and_then(Value::as_str) {
+          let skip = heard.saturating_sub(all.at).min(more.len());
           all.at += more.len();
-          let skip = heard.min(more.len());
-          heard -= skip;
           text.push_str(more.get(skip..).unwrap_or_default());
         }
         thinks.extend(said.get("thinks").and_then(Value::as_str));
         if let Some(why) = said.get("waits").and_then(Value::as_str) {
           let stuck = (!why.is_empty()).then(|| Stuck { why: why.to_owned(), until: said.get("until").and_then(Value::as_f64), turn: said.get("turn").and_then(Value::as_bool).unwrap_or(false) });
-          self.tell(Happened::Stuck { id: self.info.id.clone(), name: name.to_owned(), stuck });
+          self.tell(Happened::Goes { id: self.info.id.clone(), name: name.to_owned(), goes: Goes::Runs(stuck) });
         }
         all.used = said.get("used").cloned().unwrap_or(all.used.take());
         all.done = said.get("done").and_then(Value::as_str).map(str::to_owned).or(all.done.take());
       }
       if !thinks.is_empty() {
-        let from = all.thought;
-        all.thought += thinks.len() as u64;
+        let from = thought;
+        thought += thinks.len() as u64;
         self.grows(name, true, from, thinks);
       }
       if !text.is_empty() {
@@ -275,8 +267,6 @@ impl Job {
 struct Writes {
   /// The bytes of its text.
   at: usize,
-  /// The bytes of what it thought.
-  thought: u64,
   used: Value,
   done: Option<String>,
 }

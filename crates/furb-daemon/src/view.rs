@@ -12,7 +12,7 @@ const MOST: usize = 8 << 10;
 const PAST: usize = 40_000;
 
 /// A text cut to its begin, or to its end, with how much was left out.
-fn cut(text: &str, end: bool, left: &mut u64, most: usize) -> String {
+pub(crate) fn cut(text: &str, end: bool, left: &mut u64, most: usize) -> String {
   if text.len() <= most {
     return text.to_owned();
   }

@@ -113,13 +113,12 @@ impl Log {
   /// Opens a log beside the one who writes there, to read alone. It never waits for him. Where nothing stands yet, as before the first step of a session, it is
   /// an empty one.
   pub fn reads(path: &Path) -> Result<Self> {
-    let beside = there(fs::metadata(path)).at(path)?.map(|_| Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)).transpose()?;
-    let new = beside.as_ref().map_or(Ok(true), |db| begins(db, "Begin a new session in its place"))?;
-    let Some(db) = beside.filter(|_| !new) else {
-      let db = Connection::open_in_memory()?;
+    let stands = there(fs::metadata(path)).at(path)?.is_some();
+    let mut db = if stands { Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)? } else { Connection::open_in_memory()? };
+    if begins(&db, "Begin a new session in its place")? {
+      db = Connection::open_in_memory()?;
       db.execute_batch(include_str!("tables.sql"))?;
-      return Ok(Self { db, path: path.to_owned() });
-    };
+    }
     db.pragma_update(None, "mmap_size", i64::MAX)?;
     Ok(Self { db, path: path.to_owned() })
   }

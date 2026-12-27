@@ -50,7 +50,6 @@ fn starts_shown(kit: &Value) -> bool { kit.get("shown").and_then(Value::as_bool)
 /// Whether a setting can hold a key or a token, itself or in one of its fields.
 pub(crate) fn secret(kind: &str, fields: &Value) -> bool { kind == "secret" || fields.as_object().is_some_and(|all| all.values().any(|one| one["type"] == "secret")) }
 
-/// Whether a value is of a type.
 fn fits(kind: &str, value: &Value) -> bool {
   match kind {
     "text" | "model" => value.is_string(),
@@ -122,7 +121,6 @@ fn toml(value: &Value) -> toml_edit::Value {
   }
 }
 
-/// All files as one.
 #[derive(Debug, Default)]
 pub(crate) struct Joined {
   /// Each key with what the files say of it, the last one in front of the others, and where.
@@ -212,65 +210,40 @@ impl Joined {
   }
 
   /// Each setting with its value of now and the line that gives it.
-  pub(crate) fn fill(&self, known: Vec<Setting>) -> Vec<Setting> {
-    known.into_iter().map(|mut one| {
-      let head = format!("{}.", one.key);
-      for (key, said) in &self.keys {
-        let Some((value, path, line)) = said.last() else { continue };
-        if *key == one.key {
-          one.value = value.clone();
-        } else if let Some(rest) = key.strip_prefix(&head) {
-          let mut whole = one.value.as_object().cloned().unwrap_or_default();
-          put(&mut whole, rest, value.clone());
-          one.value = Value::Object(whole);
-        } else {
-          continue;
-        }
-        one.file = Some((path.clone(), *line));
-      }
-      one
-    }).collect()
+  pub(crate) fn fill(&self, mut known: Vec<Setting>) -> Vec<Setting> {
+    for one in &mut known {
+      one.file = self.over(&one.key, &mut one.value);
+    }
+    known
   }
 
   /// What a kit reads: its own table, over the defaults that its `kit.toml` names.
   pub(crate) fn kit(&self, name: &str, kit: &Value) -> Value {
-    let mut given = Map::from_iter([("shown".to_owned(), starts_shown(kit).into())]);
-    for (key, one) in each(kit, "settings") {
-      given.insert(key.clone(), one.get("default").cloned().unwrap_or(Value::Null));
-    }
-    let head = format!("kits.{name}.");
-    for (key, said) in &self.keys {
-      if let (Some(key), Some((value, ..))) = (key.strip_prefix(&head), said.last()) {
-        put(&mut given, key, value.clone());
+    let shown = ("shown".to_owned(), Value::Bool(starts_shown(kit)));
+    let own = each(kit, "settings").map(|(key, one)| (key.clone(), one.get("default").cloned().unwrap_or(Value::Null)));
+    let mut given: Value = [shown].into_iter().chain(own).collect();
+    self.over(&format!("kits.{name}"), &mut given);
+    given
+  }
+
+  /// Lays what the files say of a key and of each one below it over its default, and gives the last line that does.
+  fn over(&self, key: &str, value: &mut Value) -> Option<(PathBuf, usize)> {
+    let mut file = None;
+    for (at, said) in &self.keys {
+      let Some(rest) = at.strip_prefix(key).filter(|rest| rest.is_empty() || rest.starts_with('.')) else { continue };
+      let Some((new, path, line)) = said.last() else { continue };
+      let mut into = &mut *value;
+      for part in rest.split('.').skip(1) {
+        if !into.is_object() {
+          *into = json!({});
+        }
+        let Value::Object(table) = into else { return file };
+        into = table.entry(part).or_insert(Value::Null);
       }
+      *into = new.clone();
+      file = Some((path.clone(), *line));
     }
-    Value::Object(given)
-  }
-}
-
-/// Puts a value at a path such as `limits.week`.
-fn put(into: &mut Map<String, Value>, path: &str, value: Value) {
-  let Some((part, rest)) = path.split_once('.') else {
-    into.insert(path.to_owned(), value);
-    return;
-  };
-  let inside = into.entry(part.to_owned()).or_insert(Value::Null);
-  if !inside.is_object() {
-    *inside = Value::Object(Map::new());
-  }
-  if let Some(next) = inside.as_object_mut() {
-    put(next, rest, value);
-  }
-}
-
-/// A plain value as Python writes it.
-pub(crate) fn python(value: &Value) -> String {
-  match value {
-    Value::Null => "None".to_owned(),
-    Value::Bool(yes) => if *yes { "True" } else { "False" }.to_owned(),
-    Value::Array(all) => format!("[{}]", all.iter().map(python).collect::<Vec<_>>().join(", ")),
-    Value::Object(all) => format!("{{{}}}", all.iter().map(|(key, one)| format!("{}: {}", Value::String(key.clone()), python(one))).collect::<Vec<_>>().join(", ")),
-    _ => value.to_string(),
+    file
   }
 }
 

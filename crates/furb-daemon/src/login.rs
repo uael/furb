@@ -4,20 +4,18 @@ use crate::{pool::held, core::{Happened, Whom}, looks, settings::{each, text}, s
 use furb_machine::{Fault, Result};
 use furb_protocol::{Scope, Told};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, io::{BufRead as _, BufReader, Write as _}, process::{ChildStdin, Command, Stdio}, sync::{Mutex, MutexGuard}};
+use std::{collections::BTreeMap, io::{BufRead as _, BufReader, Write as _}, process::{ChildStdin, Command, Stdio}, sync::Mutex};
 
 /// The sign-ins that run, by the face and the key that began them. One whose stdin closes gives up.
 #[derive(Default)]
 pub(crate) struct Logins(Mutex<BTreeMap<(u64, String), ChildStdin>>);
 
 impl Logins {
-  fn open(&self) -> MutexGuard<'_, BTreeMap<(u64, String), ChildStdin>> { held(&self.0) }
-
   /// Signs in to its end, and tells the face each step.
   pub(crate) fn runs(&self, site: &Site, of: &(u64, String), account: (&str, &str), say: &impl Fn(Happened)) {
     let (face, key) = of.clone();
     let done = self.talks(site, of, account, say);
-    self.open().remove(of);
+    held(&self.0).remove(of);
     let told = match done {
       Ok(says) => Told::Given { key, value: says.into() },
       Err(why) => Told::refused(key, why.0),
@@ -33,7 +31,7 @@ impl Logins {
       .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let (Some(mut gives), Some(takes)) = (child.stdin.take(), child.stdout.take()) else { return Ok(String::new()) };
     writeln!(gives, "{}", json!({"settings": settings}))?;
-    self.open().insert(of.clone(), gives);
+    held(&self.0).insert(of.clone(), gives);
     let mut end = Err(Fault("the sign-in ended with no word".to_owned()));
     for line in BufReader::new(takes).lines() {
       let said: Value = serde_json::from_str(&line?)?;
@@ -48,7 +46,7 @@ impl Logins {
         say(Happened::Answered { whom: Whom::Face(of.0), told: Told::Signs { key: of.1.clone(), open: text("open"), says: text("says"), asks: text("asks") } });
       }
     }
-    self.open().remove(of);
+    held(&self.0).remove(of);
     child.wait()?;
     end
   }
@@ -56,10 +54,10 @@ impl Logins {
   /// Gives what he typed to a sign-in, or ends it when that is nothing.
   pub(crate) fn types(&self, (face, key): (u64, String), of: &str, text: &str) -> Happened {
     let of = (face, of.to_owned());
-    let took = if text.trim().is_empty() { self.open().remove(&of).is_some() } else { self.open().get_mut(&of).is_some_and(|gives| writeln!(gives, "{}", text.trim()).is_ok()) };
+    let took = if text.trim().is_empty() { held(&self.0).remove(&of).is_some() } else { held(&self.0).get_mut(&of).is_some_and(|gives| writeln!(gives, "{}", text.trim()).is_ok()) };
     Happened::Answered { whom: Whom::Face(face), told: if took { Told::Kept { key, row: 0 } } else { Told::refused(key, "that sign-in is over: begin it again") } }
   }
 
   /// A face left, and its sign-ins with it.
-  pub(crate) fn leaves(&self, face: u64) { self.open().retain(|(of, _), _| *of != face); }
+  pub(crate) fn leaves(&self, face: u64) { held(&self.0).retain(|(of, _), _| *of != face); }
 }
