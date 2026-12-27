@@ -122,15 +122,14 @@ jobs:
           [ -e interpreter ] || ln -s ~/.cache/furb/interpreter interpreter
           [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs git push -q origin --delete &  # those of the run before
           uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }}
-      - &shows
-        if: failure() && hashFiles('target/wall.json') != ''
-        run: jq -r 'to_entries[] | "### \(.key)\n\(.value[0])\n````\n\(.value[1])\n````"' target/wall.json | tee -a "$GITHUB_STEP_SUMMARY"
       - if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with: { name: "took-${{ runner.os }}-${{ matrix.share }}", path: target/took.json, retention-days: 30, overwrite: true }
-      - if: "!cancelled() && github.event_name == 'schedule'"
+      - if: "!cancelled() && contains('schedule workflow_dispatch', github.event_name)"  # each night, or by `gh workflow run prove.yml --ref tmp`, which plays what that branch says
         env: *played
         run: for how in --kills --deaf; do uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }} $how || red=1; done; exit ${red:-0}
+      - if: failure() && hashFiles('target/wall.json') != ''
+        run: jq -r 'to_entries[] | "### \(.key)\n\(.value[0])\n````\n\(.value[1])\n````"' target/wall.json | tee -a "$GITHUB_STEP_SUMMARY"
   plays-mac:
     runs-on: macos-15
     timeout-minutes: 45

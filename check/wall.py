@@ -122,7 +122,8 @@ def main():
   if "--deaf" in sys.argv:
     if part: plays = [*mine(plays, *part)]
     with concurrent.futures.ProcessPoolExecutor(PLACES) as pool: blind = [one.name for one, got in zip(plays, pool.map(judged, plays)) if not got and one.way != "count"]
-    sys.exit(f"BLIND: {blind}" if blind else f"{len(plays)} plays are red on a furb with nobody in it")
+    print(f"{len(plays) - len(blind)} plays are red on a furb with nobody in it", *(f"{one.hour} {one.who} {one.name}: BLIND, it is green on a furb with nobody in it" for one in plays if one.name in blind), sep="\n")
+    sys.exit(bool(blind))
   kept.parent.mkdir(exist_ok=True)
   still = pathlib.Path(tempfile.mkdtemp(prefix="fw"))
   if built:  # the program and its texts as they stand now, whatever others write or build meanwhile
@@ -170,7 +171,7 @@ def main():
   print("The longest, in seconds:", ", ".join(f"{name} {took[name]:.0f}" for name in sorted(took, key=took.get, reverse=True)[:None if part else 12]))
   print(held := "" if asked or part and part[0] > 1 else laws())
   reds = [one for one in those if why.get(one.name)]
-  for one in reds[:22]: print(f"{one.hour} {one.who} {one.name}: {why[one.name][0][:150]}")
+  for one in reds[:22]: print(f"{one.hour} {one.who} {one.name}: {'with kills, ' * bool(kills)}{why[one.name][0][:150]}")
   fcntl.flock(turn := open(kept.with_suffix(".lock"), "w"), fcntl.LOCK_EX)
   last = json.loads(kept.read_text()) if kept.exists() else {}  # another wall may have ended meanwhile
   kept.write_text(json.dumps({name: got for name, got in last.items() if name not in {one.name for one in those} and name.partition(".")[0] not in map(play.named, kits)} | {one.name: why[one.name] for one in reds}, indent=1))
