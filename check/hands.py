@@ -332,13 +332,15 @@ def keys_in_order(hand):
     assert keys_.find("answer") < keys_.find("stop"), rows
     if said: assert all(len(row) - len(row.lstrip()) == 2 for row in rows), rows
 
-@law((INPUT, "if not callable_(): return notice(", "if 0: return notice("), (INPUT, "if low or hand.whom else 0", "if low else 0"), (PARTS, 'plate(column(*told_), "fill", soft=False)', "column(*told_)"))
+@law((INPUT, "if not callable_(): return notice(", "if 0: return notice("), (INPUT, "if low or hand.whom else 0", "if low else 0"), (PARTS, 'plate(column(*told_), "fill", soft=False)', "column(*told_)"), (PARTS, "sight.over = None if middle_ else told_", "sight.over = None"), (INPUT, '" " * bool(draft.text[:draft.caret][-1:].strip()) + sign_', "sign_"))
 def for_whom(hand):
   """A press on whom his words go to lists the others first, and keeps what he wrote. With nobody else it says so, and writes nothing."""
   h = hand(); h.gives["paths"] = ["src/", "a.py"]; h.says("Hi"); h.step(["click", "others", 1, 1]); assert "Nobody else is here yet" in h.page and not h.draft, h.page
   assert re.search(r'"lift": true.{0,150}"fill": "fill".{0,300}Nobody else', json.dumps(h.tree)), "it stands on no ground of its own"
+  assert "Nobody else" in json.dumps(nodes(h.tree, "f")[0][1].get("clear")), "the page does not give way to it"
   h.stands("judge"); h.knows(); h.types("look at it"); h.step(["click", "others", 1, 1]); h.rests(); assert 0 < h.page.find("◇ judge") < h.page.find("src/"), h.page
   h.key("enter"); assert h.draft == "@judge look at it", h.draft
+  h.key("end"); h.press("@ files"); h.rests(); assert h.draft == "@judge look at it @" and "src/" in h.page, (h.draft, h.page)
 
 @law((WORK, "if for_loop(command): return", "if 0: return"), (WORK, "not for_loop(plain(first)) else", "1 else"), (WORK, r"(?!\d[\d,.]* total\Z)", ""), (WORK, 'if TOTAL.match(last) and', "if 0 and"))
 def names_all_work(hand):
@@ -1274,13 +1276,13 @@ def acts_at_once(hand):
   h.press("pause"); h.rests(); assert "You paused sleep 60" in h.page and "pause('" not in h.page, h.page
   h.press("■ stop"); h.rests(1); h.press("stop"); h.rests(); assert "You stopped sleep 60" in h.page and "/stop" not in h.page, h.page
 
-@law((PARTS, 'if of and s.sort != "stop" and not his: return None', "if 0: return None"), (PARTS, 'his = by and by.kind == "run"', "his = None"))
+@law((PARTS, 'if of and s.sort != "stop" and not his: return None', "if 0: return None"), (PARTS, 'his = by and by.kind == "run"', "his = None"), (NEWS, "if isinstance(one_, Said) and one_.sort in CONTROLS: one_ =", "if 0: one_ ="))
 def no_kit_pause(hand):
-  """A call that a kit holds for a moment, as until its rules came, has no row that says who paused it. One that he paused himself has."""
+  """A call that a kit holds for a moment, as until its rules came, has no row that says who paused it. One that he paused himself has, and is no news to him."""
   h = hand(); one = h.begins("reply"); h.writes(one, "await write('a.py', 'x')"); h.makes("ended", name=one, value=None, code=None, fails=False, lines=0, gone=0, who="second"); held = h.begins("write", "a.py", "x", "/home/ada/room", "", by=one, line=1)
   acts = lambda kind, by: (h.makes("call", name=f"{kind}#", kind=kind, by=by, line=1, words=[held]), h.tells(), h.rests())
   acts("pause", one); acts("resume", one); assert "aused" not in h.page and "second" not in h.page and "oes on" not in h.page, h.page
-  acts("pause", h.begins("run", "pause()", "@ada", "")); assert "You paused" in h.page, h.page
+  at = h.row; acts("pause", h.begins("run", "pause()", "@ada", "")); h.own["place"].seen = at; assert "You paused" in h.page and not h.own["unseen"](), h.page
 
 @law((WINDOW, "return posixpath.normpath(posixpath.join(rooted(), str(at[0] or \"\"), me.home + path[1:] if path[:2] == \"~/\" else path)) + \"/\" * (path[-1:] == \"/\")", "return path"))
 def once_each(hand):
