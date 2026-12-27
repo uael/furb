@@ -102,7 +102,7 @@ let Some(lock) = held(&path)? else { return Ok(()) };
 - A write that ends by its timeout can leave half a line on the link, and the next one then reads as its end. So such a link is cut, and what was to be said goes whole over a new one.
 - To end a write that waits on a peer who reads nothing, shut both sides of the link down. The write side alone wakes the writer on macOS, and on Linux he waits for ever.
 - Bound tries within a span of time, as `rust-waits` says. Counted over its whole life, a link of days ends at its fifth short fault.
-- An answer can be lost, so a client sends the same key again. The log finds the event of that key, and gives the same receipt with no second effect. Other words under that key are lost.
+- An answer can be lost, so a client sends the same key again. What the log does then says `rust-state`.
 - `&UnixStream` reads and writes, so one thread can read while another one writes: each has its own by `try_clone`.
 - Borrow from the line what you only read: `Word<'a>`, as `rust-memory` writes it, is a `Cow` that takes a copy only of a text with an escaped sign, and `&RawValue` passes JSON on unread.
 

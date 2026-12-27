@@ -106,7 +106,7 @@ Ask it at each wait: what goes on, and who hears of it?
 
 ## 5. Bounds and limits
 
-- An `mpsc::channel` has no bound, so count what waits in it, and name who meets the bound. A face that does not read is cut off once `UNREAD` bytes wait for it. Nothing is lost by that: the log is its queue, and it comes back after the last row that it has. `sync_channel` has one, and holds whoever sends.
+- An `mpsc::channel` has no bound, so count what waits in it, and name who meets the bound. For a face that does not read it stands in `crates/furb-machine/AGENTS.md`. `sync_channel` has one, and holds whoever sends.
 - A wait on a process, a peer or the network has a limit, or it is an open call that a person sees by its name and can stop. The error names what it waited for and how long.
 - Try again only after a failure that time can heal, and name it: `roomy` waits for `StorageFull` and gives each other error back at once.
 - Bound the tries within a span of time, never in a row. Where each new start succeeds before it meets the same fault, a success sets the count to zero, and it starts for ever and says nothing.

@@ -32,7 +32,7 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 
 ## From outside the daemon
 
-- A copy of an agent is `vacuum into`, with what came later and each key taken out (`Log::copy`), which holds with readers beside it. A clone of the file right after `wal_checkpoint(truncate)` is faster, and right only for who alone writes there.
+- An agent is copied by `Log::copy`, as `design-log` says. A clone of the file right after `wal_checkpoint(truncate)` is faster, and right only for who alone writes there.
 - A copy has none of the keys of its source, or it takes a word to itself for one that the source heard. A call that was open in the source ends in the copy, with the word that it runs there alone.
 - Copy a log with `vacuum into` or the backup API, since the last commits can stand in `log-wal` alone.
 - An open log takes 3 files and some 170 KB, which neither `pragma shrink_memory` nor a close gives back to macOS. The last link that closes moves the WAL in with a full sync, unless `SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE` is set: then the next open reads it as after a kill. So a session at rest lets go of its log with its Python, and the next word to it opens it again (88; for good 40, since people read on).

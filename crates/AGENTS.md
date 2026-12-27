@@ -39,7 +39,7 @@ of its own.
 
 ## The words of a contract
 
-The words count in the bound on the lines, and a promise is still no place to save one. They have a bound of their own too, by item. `check/bounds.py` says what each part holds with your open files in it, and what a commit may add.
+The words count in the bound on the lines, and have one of their own too, by item. `check/bounds.py` says what each part holds with your open files in it, and what a commit may add.
 
 - **Each item has a length by its kind, in `contracts.py`, and a fresh reader at the review** (86). One total for all crates (62) says not what is too long, a share of each crate (40) is wrong for `furb-protocol`, which is nearly all contract, and a reader with no number (58) reads not all of it at each commit.
 - The bounds stand just over what stands today, so they stop growth and ask for no rewrite. When the longest one gets shorter, lower its bound.
@@ -47,9 +47,9 @@ The words count in the bound on the lines, and a promise is still no place to sa
 
 ## Memory
 
-Every allocation counts: arenas and allocators fit to each need. The aim is that our own code asks the global allocator for nothing once it runs, and `rust-memory` says how far stable Rust lets it.
+Every allocation counts: arenas and allocators fit to each need. `rust-memory` says what we aim at, and how far stable Rust lets it.
 
-- **Borrow first, then memory that fits the work** (88). The global allocator stays under what lives as long as a session, and under the crates of others. An allocator for each value (35) needs a copy of `String`, `HashMap` and `Rc` in our code, since on stable they take none. Another global one (0) makes a call cheaper that should go.
+- **Borrow first, then memory that fits the work** (88). The global allocator stays under what lives as long as a session, and under the crates of others. An allocator for each value (35) needs a copy of `String`, `HashMap` and `Rc` in our code, since on stable they take none.
 - What ends with a step of the window stands in an arena that the next step finds again. Nothing in it is freed alone.
 - Its lists are those of `bumpalo` itself (86). An allocator of our own under the `Vec` of std (50) needs `unsafe`, and gives nothing more here.
 - The answer of an agent is read where it stands in its memory, and

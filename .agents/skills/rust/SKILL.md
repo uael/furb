@@ -44,7 +44,7 @@ A program of several files of your own, as for a measure, stands outside of this
 ## Leave no place for a class of faults
 
 Think in classes, not in single faults. For each class that the code can have, take the first step that can hold it.
-1. **No place.** The code where it could stand does not exist: one truth in place of two, one thread in place of locks, a crate feature left off. The interpreter reaches no clock, chance or file of the machine: its linker gives it the time of the event, numbers drawn from its row, and the texts of the library.
+1. **No place.** The code where it could stand does not exist: one truth in place of two, one thread in place of locks, a crate feature left off. So the interpreter has no name for a clock, a file or a socket, as `rust-unsafe` shows.
 2. **A type.** The wrong state has no value: an enum of the cases, never flags and `Option`s that must agree. A private field and one constructor guard the rest, in a module of their own, since all code of a module reaches its private fields.
 3. **Ownership.** The wrong order or author does not compile: a step returns a token that only it can make, and the next step consumes it. `rust-state` shows how to seal one.
 4. **One door.** One function parses what enters, from a file, a peer or a person, into a type that needs no second check.
