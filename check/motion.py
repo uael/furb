@@ -240,7 +240,7 @@ def ends(kit=""):
   long = lambda of, many: f'say("""{parts(many, of)}""")'
   told, broke = [], []
   for size, many in (("70x55", 14), ("70x28", 9), ("150x45", 20)):
-    ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 2.5')\n{long('first', many)}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second', many)}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third', many)}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}"}
+    ways = {"first": f"# slowly\ngot = await bash('echo one; sleep 4')\n{long('first', many).replace('Part 7', 'pause 2.5' + chr(10) + 'Part 7')}", "second": f"# slowly\ngot = await bash('echo one')\n{long('second', many)}\nmore = await bash('sleep 1; echo two')", "third": f"# slowly\n{long('third', many)}\nmore = await bash('sleep 1; echo two')\n{long('fourth', 3)}"}
     with opened(f"say({parts(many, 'start')!r})", *ways.values(), kit=kit, size=size, steps=("send go", "see/20 Part 1 of the start", "see/20 Done", "wait 1.5")) as (world, w):
       film = Film(w)
       for way in ways:

@@ -1015,7 +1015,8 @@ impl<'a> Frame<'_, 'a> {
       }
     }
     let best = votes.iter().max();
-    let kept = pairs().find(|(y, row)| votes.get(row + were.len() - y) == best).map(|(y, row)| most - row.cast_signed() + y.cast_signed());
+    let place = |(y, row): (usize, usize)| most - row.cast_signed() + y.cast_signed();
+    let kept = pairs().find(|(y, row)| votes.get(row + were.len() - y) == best).map(place);
     let any = kept.or_else(|| stays(&|id| id.0 != 0));
     // Another page has none of the empty rows that stood under the one before.
     let free = any.map_or(0, |_| rest.free);
@@ -1032,7 +1033,9 @@ impl<'a> Frame<'_, 'a> {
       let whole = ids.iter().rposition(place).map_or(0, |end| ids.len() - end - 1).cast_signed().max(most - ids.iter().position(place).unwrap_or(0).cast_signed());
       stays(&place).map_or(hidden, |below| below.min(whole))
     } else if skip == 0 && !opts.get("stay").yes() {
-      any.unwrap_or(0).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0).min(-clear)
+      // Where a block got shorter above a tall answer, that answer goes up, and no row above the block comes down.
+      let top = pairs().find(|(y, row)| before.get(*y) == ids.get(*row)).map_or(0, place);
+      any.unwrap_or(0).min(top).clamp(-if opts.get("calm").yes() { rest.own.max(2) } else { free.max(rows / 3) }, 0).min(-clear)
     } else if opts.get("still").yes() {
       any.unwrap_or(hidden).max(-free)
     } else {
