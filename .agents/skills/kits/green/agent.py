@@ -1,5 +1,4 @@
 """green: a command that must stay true while you work."""
-COMMANDS = {"green": "Keep a command true. It runs after each change"}
 FIRST = {"kept_state": lambda: kept()}  # it goes on after a compact, so it is told again then
 vars(me).update({"green": {}} | vars(me))  # each command, with why it broke, or "" while it holds
 
