@@ -732,6 +732,9 @@ impl Counts {
   /// Whether a kit is on. Each one that is here is, until he turns it off.
   pub(crate) fn on(&self, name: &str) -> bool { !self.broken.contains_key(name) && !self.off(name) }
 
+  /// Whether it is on and brings no code for an agent, as one that only draws.
+  pub(crate) fn bare(&self, name: &str) -> bool { self.on(name) && self.kits.get(name).is_some_and(|(folder, _)| !folder.join("agent.py").exists()) }
+
   pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
 
   pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> { self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", ")))) }

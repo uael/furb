@@ -1288,7 +1288,7 @@ impl Core {
       _ => session.as_ref().and_then(|id| self.sessions.get(id)).map_or_default(|one| one.info.project.clone()),
     };
     self.may(&person, &project, &line.what)?;
-    // A yes, a right and an answer to people come from a person, whatever his agents may do for him. A command of his is a program that he runs in one.
+    // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
     let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
     if !near.is_empty() && !his && (matches!(line.what, What::Allow { .. } | What::Answer { .. }) || matches!(&line.what, What::Set { name, .. } if name == "trust")) {
       return Err("only a person can say that, by a line of his own".to_owned());

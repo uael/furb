@@ -1,4 +1,4 @@
-//! One session with no daemon, no socket and a clock that its caller gives, for a proof that plays a year in minutes. It goes through the same steps.
+//! One session with no daemon, no socket and a clock that its caller gives, for a proof that plays a year in minutes by the same steps.
 
 use crate::{site::{Info, Site}, stand::Stand, work::{Body, Came, On, step}};
 use furb_machine::Result;

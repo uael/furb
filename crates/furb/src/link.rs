@@ -184,7 +184,7 @@ struct Waits {
 }
 
 impl Waits {
-  /// Takes how a session stands and tells what is new, and gives who asks whom by which key, for each other one of which it has to hear from now on.
+  /// Takes how a session stands, tells what is new, and gives who asks whom by which key, for each other one to hear from now on.
   fn stands(&mut self, state: State) -> Vec<(String, String, String)> {
     let row = |name: &str| name.trim_start_matches(char::is_alphabetic).parse().unwrap_or(i64::MAX);
     let first = self.first.get_or_insert_with(|| state.stands.id.clone()).clone();

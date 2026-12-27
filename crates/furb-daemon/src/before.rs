@@ -1,4 +1,4 @@
-//! The furb of before: a copy of all with which this one serves, for the day on which a newer one does not start. `furb_protocol::join` starts it then.
+//! The furb of before: a copy of all with which this one serves, for when a newer one does not start. `furb_protocol::join` starts it then.
 
 use furb_machine::{At as _, Fault, Result, files::{digest, there}};
 use std::{fs, path::{Path, PathBuf}, time::SystemTime};

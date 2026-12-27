@@ -307,6 +307,7 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
             next.push(Came::set(load.whole()));
             json!(["done", name, format!("{} is on", call.text(1)), null])
           }
+          Err(_) if site.counts(info).bare(call.text(1)) => json!(["done", name, format!("{} is on. It has no verbs", call.text(1)), null]),
           Err(why) => json!(["done", name, null, why.0]),
         };
         next.push(Came::new(told));
