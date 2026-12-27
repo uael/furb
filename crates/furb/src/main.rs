@@ -258,7 +258,7 @@ fn does(furb: Furb) -> Result<()> {
       if json {
         says(got);
       } else {
-        table(&serde_json::from_value::<Vec<Stands>>(got)?);
+        table(serde_json::from_value(got)?);
       }
     }
     Command::Log { name, last, faults, json } => {
@@ -322,13 +322,15 @@ fn told(did: &Did) -> String {
   }
 }
 
-fn table(all: &[Stands]) {
-  let rows: Vec<[String; 4]> = all.iter().map(|one| {
-    let does = match one.does {
-      Does::Halted | Does::Waits | Does::Opens => format!("{}: {}", json!(one.does).as_str().unwrap_or_default(), one.why.split_whitespace().collect::<Vec<_>>().join(" ")),
-      does => json!(does).as_str().unwrap_or_default().to_owned(),
-    };
-    [one.name.clone(), does, one.model.clone(), one.folder.display().to_string()]
+fn table(mut all: Vec<Stands>) {
+  all.sort_by_key(|one| one.does != Does::Asks);
+  let rows: Vec<[String; 4]> = all.into_iter().map(|one| {
+    let why = if one.does == Does::Asks { one.question.chars().take(120).collect() } else { one.why };
+    // A reply that nobody answers yet is work that waits.
+    let does = json!(if one.does == Does::Works && !why.is_empty() { Does::Waits } else { one.does });
+    let words: Vec<_> = why.split_whitespace().collect();
+    let does = [does.as_str().unwrap_or_default(), &words.join(" ")].join(": ");
+    [one.name, does.trim_end_matches(": ").to_owned(), one.model, one.folder.display().to_string()]
   }).collect();
   let wide = |at: usize| rows.iter().filter_map(|row| row.get(at)).map(|text| text.chars().count()).max().unwrap_or(0);
   let widths = [wide(0), wide(1), wide(2)];
