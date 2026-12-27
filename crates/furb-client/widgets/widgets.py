@@ -130,7 +130,7 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
 
 # The place where he reads.
-place = state("place", key="", skip=0, seen=0)  # the last row that he sees and how many of its own are below, or no key at the end, and the row up to which he saw all
+place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began once he saw it, with how many rows it had, and where the screen began at that key and skip: another size has another last row
 sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0, parts={})  # hold: the row that he pressed
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
@@ -191,13 +191,15 @@ def room(below):
   if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
+  top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
   if place.key and place.key not in keys:  # it stands in one row with others now, or is gone, and the one above it is still there
     was = sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else []
     to = next((key_of(one_) for one_ in rows if isinstance(one_, list) and any(x.key == place.key for x in one_)), "") or next((k for k in was if k in keys), "")
     place.skip -= sum(me.laid.get(k, 1) for k in was[:was.index(to)]) if to in was else 0
     place.key = to
   place.skip = max(place.skip, 0) * bool(place.key)
-  first, news.live = first_row(rows), True
+  first, news.live, from_ = first_row(rows), True, []
+  if not first and top_ and top_[0] in keys: first, *from_ = top_
   sight.place = (place.key, place.skip) if still_ and not first else None
   at, skip, hold = keys.index(first or place.key) if first or place.key else len(rows) - 1, place.skip * (not first), sight.hold
   if sight.to and sight.hit: at = keys.index(sight.hit[0]) if sight.hit[0] in keys else at
@@ -223,7 +225,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); made.append(["older", text(*shine("loading more", "dim"), lead="  ")])
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, far=far, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, hold="" if sight.to else sight.hold, stay=not sight.ends or skip > 0, still=still_, calm=not any(a.kind == "reply" for a in running()), yields=me.height < 32 and bool(asked_here()), **({"bar": [max(0, all_ - me.room - below_), me.room, all_]} if all_ > me.room else {}), left=edge(), inset=edge())
 
 @on("laid")
 def _(*_):
@@ -232,8 +234,18 @@ def _(*_):
   settles()
 def settles():
   """Where the painter left the page, which it says only when that changed: at its end it follows what comes, and else it stays at the row that he reads."""
-  if (place.key, place.skip) == sight.place: place.key, place.skip = ("", 0) if sight.ends and not me.skip else (sight.last, me.skip)
+  if (place.key, place.skip) == sight.place:
+    place.key, place.skip = ("", 0) if sight.ends and not me.skip else (sight.last, me.skip)
+    place.top = begins_at()
   sight.place = None
+def begins_at():
+  """The row of the page with which the screen begins, which of its lines that is and how many it has, without the line over what is new."""
+  left_ = place.skip + me.room
+  for k in sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ():
+    if k not in me.laid: break
+    if left_ <= (tall_ := me.laid[k]): return [place.key, place.skip, k, tall_ - left_ - lined(k), tall_ - lined(k)]
+    left_ -= tall_
+  return []
 
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # after how many seconds it looks again, how many things of a session stand here, and how many sessions where he was
 @on("rows", "sessions")

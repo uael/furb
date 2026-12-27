@@ -3734,6 +3734,30 @@ window 1
 see Done
 see The top of it
 see more lines'''
+any-size = '''client window 6 | A page opens with the row that stood at its top when he left it, whatever size the window has now
+model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay((chr(10) * 2).join(f"Paragraph {n} begins. " + "word " * 60 for n in range(14)))
+open 70x55
+send Go
+see/20 Running
+kill window
+$ touch go
+$ holds/20 furb log main | grep -q 'Paragraph 9 begins'
+open 70x55
+see Paragraph 0 begins
+wait 0.5
+kill window
+open 70x28
+see Paragraph 0 begins
+gone new lines
+wheel down 8
+see Paragraph 4 begins
+gone Paragraph 2 begins
+wait 0.5
+kill window
+open 70x55
+see Paragraph 4 begins
+gone Paragraph 2 begins
+see more lines'''
 new-below = '''client window 2 | While he reads further up, one row over the input says how much came below, a press leads to where it begins, and the next one to its end
 model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
 model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")

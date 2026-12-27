@@ -952,7 +952,8 @@ impl<'a> Frame<'_, 'a> {
   /// many rows, or what he seeks. Who reads the end sees rows go up alone: what gets shorter there leaves empty rows under it, and what comes next fills them.
   /// Once it is `calm` nothing comes to fill them, so two are left at most, or those that he made himself when he closed something there.
   ///
-  /// With `first` it begins at the first row of that widget, or at the end where all from there on fits. What is `far` stands below the screen, and is only measured.
+  /// With `first` it begins at the first row of that widget, or at the end where all from there on fits. `into`, a row and how many it had then, begins as far
+  /// into it as that row was: a page that was left at another size. What is `far` stands below the screen, and is only measured.
   ///
   /// With `top` it is a page that is read from its first row on, and hides so many above.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
@@ -965,7 +966,7 @@ impl<'a> Frame<'_, 'a> {
       let lines = self.block(one.at(1), wide, None);
       self.laid.push((one.at(0).text(), lines.len()));
     }
-    let first = Some(opts.get("first").text()).filter(|key| !key.is_empty());
+    let (first, into) = (Some(opts.get("first").text()).filter(|key| !key.is_empty()), opts.get("into"));
     let (mut parts, mut tall, mut met) = (self.list(), 0, false);
     // What he reads is laid out too, however tall what came below it is.
     let before = &self.painter.before;
@@ -990,7 +991,11 @@ impl<'a> Frame<'_, 'a> {
     let high = high.min(lines.len().max(if high < usize::MAX / 4 { high } else { 0 }));
     let held = Some(opts.get("hold").text()).filter(|key| !key.is_empty()).map(item);
     // What he reads from its beginning, where that is above the screen of the end.
-    let begins = first.and_then(|key| (0..lines.len()).find(|row| self.painter.ids.get(*row).is_some_and(|id| id.0 == item(key)) && lines.get(*row).is_some_and(|line| !line.is_empty()))).map(usize::cast_signed);
+    let begins = first.and_then(|key| {
+      let own = || self.painter.ids.iter().enumerate().filter(move |(_, id)| id.0 == item(key)).map(|(row, _)| row);
+      let filled = || own().position(|row| lines.get(row).is_some_and(|line| !line.is_empty()));
+      own().nth((into.at(0).size() * own().count()).checked_div(into.at(1).size()).or_else(filled)?)
+    }).map(usize::cast_signed);
     let sought = self.sought(&mut lines, hit).filter(|_| to).map(usize::cast_signed);
     self.painter.words.extend(lines.iter().map(|line| said(line)));
     let mut votes = self.list();
@@ -1494,6 +1499,16 @@ mod tests {
   fn a_page_is_read_from_its_first_row_on() {
     let page = |top: usize| drawn(&json!(["f", {"top": top}, [["page", ["t", {}, [["1\n2\n3\n4\n5", ""]]]]]]), 9, 3).1;
     assert_eq!([page(0), page(1), page(9)], [["1", "2", "3"], ["2", "3", "4"], ["3", "4", "5"]]);
+  }
+
+  #[test]
+  fn a_page_that_was_left_at_another_size_begins_at_the_row_where_it_was() {
+    let text = |rows: usize| json!(["t", {}, [[(0..rows).map(|n| n.to_string()).collect::<Vec<_>>().join("\n"), ""]]]);
+    let from = |into: Value, rows: usize| drawn(&json!(["f", {"first": "b", "into": into, "skip": 2, "stay": true}, [["a", text(4)], ["b", text(rows)]]]), 9, 5).1[0].clone();
+    assert_eq!(from(json!([]), 20), "0");
+    assert_eq!(from(json!([3, 20]), 20), "3");
+    assert_eq!(from(json!([3, 20]), 40), "6", "half as wide, its text has twice the rows");
+    assert_eq!(from(json!([18, 20]), 20), "15", "where all from there on fits it is the end");
   }
 
   /// Each place of a tall item in turn, from its end back and one step more, then one that is in sight already.
