@@ -2322,10 +2322,10 @@ way-on = '''core real 9 | A past that does not come out again names the way on: 
 begin two
 $ furb ask two Hello; furb run two 'x = 6'
 kill link
-$ sqlite3 $TWO/log "update log set said = replace(said, 'x = 6', 'x = 7') where by is null"; furb run two 1; cat ../h/faults
+$ sqlite3 -cmd ".timeout 9000" $TWO/log "update log set said = replace(said, 'x = 6', 'x = 7') where by is null"; furb run two 1; cat ../h/faults
 see plays with other words
 kill link
-$ sqlite3 $TWO/log "update log set said = replace(said, 'x = 7', 'say(6)')"; furb ask two "What is it?" > ../said 2>&1; cat ../said; line=$(grep -o "await call.*})" ../said | head -1); furb run main "$line"; furb ask two-before "What is it?"; furb log two-before
+$ sqlite3 -cmd ".timeout 9000" $TWO/log "update log set said = replace(said, 'x = 7', 'say(6)')"; furb ask two "What is it?" > ../said 2>&1; cat ../said; line=$(grep -o "await call.*})" ../said | head -1); furb run main "$line"; furb ask two-before "What is it?"; furb log two-before
 see A copy goes on from before it
 see heard: What is it?
 see heard: Hello'''
