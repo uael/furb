@@ -147,7 +147,7 @@ prove("kits/memory", {
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   away: ("away > 3600", "away > 36000"),
   holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
-  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("if not _stands(text, transcript)", ""), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
+  stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("not in [one", "!= [one"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
   rule: [("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],

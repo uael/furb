@@ -67,7 +67,7 @@ class World:
         self.sent = self.sent[:same] + rows
         self.runs(rows, not same)
         self.read += self.past("", rows)
-        assert self.sent == self.heap.furb.transcript[:len(self.sent)] and "" not in self.state["held"] and self.replies() < 4
+        assert len(self.sent) <= len(now := self.heap.furb.transcript) and all(line == one and name in (was, "gone") for (was, line), (name, one) in zip(self.sent, now)) and "" not in self.state["held"] and self.replies() < 4
     for id, kind, *words in sorted(new, key=lambda one: one[1] != "begin"):
       if kind == "begin": self.born(*words)
       if kind == "stop" and words[0] in self.state["asks"]: self.step("run", f"stop({words[0]!r})")
@@ -179,6 +179,7 @@ def _():
   w.say("Three")
   behind = w.sent[len(sent):]
   assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who for who, _ in behind].count("first") == 1 and "'a.md': 'New'" in w.past("first", behind), behind
+law("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')(LAWS[-1][1])
 law("What stands at the start already is not told again behind it", ' and ["first", one] not in transcript', "")(LAWS[-1][1])
 
 @law("A person who hears nothing is not left waiting: one reply after the other is asked for, until one speaks", 'news.add("@" + a.id)', 'news.add(a.id)')

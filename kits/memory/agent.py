@@ -9,15 +9,13 @@ async def rules():
   await _rules()
   for path, (text, *_) in me.read_rules.items(): print(f"{_short(path)}\n{text}")
 
-async def _first():
+async def _first():  # one that came behind the cut stays
   await _rules()
-  return {_short(path): text for path, (text, *_) in me.read_rules.items() if not _stands(text, transcript)}  # one behind the cut stays
+  return {at: text for path, (text, *_) in me.read_rules.items() if line(at := _short(path), text) not in [one for _, one in transcript]}
 
 async def _rules():
   me.near = dict([*me.near.items()][-6:])  # the rules of the last ones come with these after a cut
   me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in (await _look({}))[0].items()}
-
-def _stands(text, rows): return any(text in said for _, said in rows)
 
 async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
@@ -94,7 +92,7 @@ async def _tells(at=""):
     had = {**me.files}
     new, changed = await _look(me.read_rules)
     for path, (text, own, parts) in new.items():
-      known = own if path in me.read_rules else _stands(text, transcript[:me.sent])
+      known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])
       old, row, _ = me.read_rules.get(path, ("", 0 if known else loop.row, ()))
       me.read_rules[path] = text, row, parts
       if not known: tell(_short(path), _rows(old, text) if old and text else text or "It is gone, and what it said holds no more")

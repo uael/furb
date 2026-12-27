@@ -56,7 +56,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| What a fresh agent begins with | The Python that furb ran: the folder, the face of each kit and each value of its `FIRST` under a name, alike for all agents of a folder, then what is of this one alone. So nothing stands there without its origin | 92, a ruling. A program of furb that prints it all (60): what it printed was prose, and no name led to it |
+| What a fresh agent begins with | The Python that furb ran: the face of each kit and each value of its `FIRST` under a name, alike for all agents of a folder, then what is of this one alone. So nothing stands there without its origin | 92, a ruling. A program of furb that prints it all (60): what it printed was prose, and no name led to it |
 | Who waits for it | A person too, for some milliseconds: he waited for the same looks before | 86. He is asked first (0): then his agent has another past than all others |
 | A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
 
@@ -70,7 +70,7 @@ It stands there for the cache, for the origin of each text and for the form of a
 | All of it in a kit | 52 | Nothing then guards an open ask from another kit. |
 | All of it in the core | 45 | When to compact is a matter of taste. |
 
-`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls, its functions, plain values and Texts, and each kit hears `begin`. What a reply has read since the cut stays word for word, with only what is new of the start behind it (90): to write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
+`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls, its functions, plain values and Texts, and each kit hears `begin`. What a reply has read since the cut stays word for word, with only what is new of the start behind it (90), and what that replaced goes with the next cut: older forms of rules and skills had become 3.8 of 100 letters that agents read. To write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
 The thinking of a reply is sent back only while all that stood before it is the same. So do a compaction or a change of the model before the hard question, or at a border of the work.
 Before you lower a limit of the kit `compact`, play real tasks: another harness cost 1.7 times as much with a compaction at 100,800 tokens as at 167,000 ([HarnessTax](https://arxiv.org/html/2612.05657v1), table 34). State in a living Python lost 3 to 4 points where a summary lost 21 ([source](https://arxiv.org/html/2608.21690v1)). So keep parts word for word.
 

@@ -1577,15 +1577,19 @@ see both made
 run forget((), "short")
 run print(f"mark {apple.mark}")
 see mark 7'''
-cut-once = '''engine real 8 | A past that was cut while a program runs is sent anew once, and the new start then stands behind what was read
-run await bash("while [ ! -e go ]; do sleep 0.1; done")
-run forget()
+cut-once = '''engine real 8 | A past that was cut while a program runs is sent anew once. The new start stands behind what was read, and what it replaced goes with the next cut
+file AGENTS.md Red is warm
+run forget()\nawait bash("while [ ! -e go ]; do sleep 0.1; done")
 say Hello
 see heard: Hello
+file AGENTS.md Blue is cold
 $ touch go
+holds/9 furb run main 'print([t for t in transcript if t[0] == "gone"])' | grep 'Red is warm'
+run forget()\nawait bash("sleep 9")
 say More
 see heard: More
-holds/9 furb run main 'print("behind", [who for who, _ in transcript].count("names") == 2)' | grep 'behind True''''
+read Blue is cold
+unread Red is warm'''
 offers = '''engine count 9 | The skills of a person, a project and his plugins are one list of 3,000 tokens at most
 $ PYTHONPATH=check $UV kits/skills/check.py bound
 see holds The list has 3,000 tokens at most'''

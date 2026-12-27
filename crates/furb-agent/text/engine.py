@@ -163,11 +163,13 @@ async def begin(own):  # what all agents of a folder read alike, then your own n
   program.set("first")
   running["first"] = asyncio.current_task()
   me.anew = me.reply = 0
-  alike = sum(await asyncio.gather(*map(starts, kits)), [])
+  alike = [*sum(await asyncio.gather(*map(starts, kits)), []), *bound("more_kits", more_kits)]
   del running["first"]
-  rows = [["first", one] for one in (ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"), *alike, *bound("more_kits", more_kits)) if one and ["first", one] not in transcript] + [["names", "\n".join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"), *own])]]
+  for t in transcript[:me.sent]:
+    if t[0] in ("first", "names") and t[1] not in alike: t[0] = "gone"  # with the next cut
+  rows = [["first", one] for one in alike if one and ["first", one] not in transcript] + [["names", "\n".join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"), *own])]]
   for row in rows: send("told", *row)
-  transcript[me.sent and 10 ** 9:0] = rows  # your past is these lines, the start in front. One that a reply has read since the cut stays, for the cache, and what is new in it stands behind
+  transcript[me.sent and 10 ** 9:0] = rows  # the start in front. One that a reply has read since the cut stays, for the cache, and what is new stands behind
   history.clear()
   for _, one in transcript: one[:15] == "history.append(" and ran(one)
   share()  # what these lines bound

@@ -76,7 +76,10 @@ def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';h
 def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
-	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;alike=sum(await asyncio.gather(*map(starts,kits)),[]);del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*alike,*bound('more_kits',more_kits))if one and['first',one]not in transcript]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
+	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;alike=[*sum(await asyncio.gather(*map(starts,kits)),[]),*bound('more_kits',more_kits)];del running['first']
+	for t in transcript[:me.sent]:
+		if t[0]in('first','names')and t[1]not in alike:t[0]='gone'
+	rows=[['first',one]for one in alike if one and['first',one]not in transcript]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
 	for row in rows:send('told',*row)
 	transcript[me.sent and 10**9:0]=rows;history.clear()
 	for(_,one)in transcript:one[:15]=='history.append('and ran(one)
