@@ -641,11 +641,11 @@ def writes(below, a):
   stuck, open_ = (a.runs or {}).get("stuck"), folds.get(f"{a.key}|")
   code_, texts_ = spoken(a.code)
   waits_ = any(t[3] == "waits" for t in texts_)
-  head = lambda word_, *on_: text(*[("Paused", "warn")] if is_held(a.name) else shine(word_), lead="  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name)] if a.lasted >= 1 else None, cut=True)
+  if stuck: head = text(*held_up(stuck), lead="  ", right=[(f"  {seconds(int(me.now - dry_since(a)))}", "dim"), *stopping(f"stop {a.name}", ends_with(a.name))], most=6)
+  else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead="  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name)] if a.lasted >= 1 else None, cut=True)
   if not code_.strip():
     if (a.acts or texts_) and not waits_ and a.lasted < 1: return None
-    waits_ = stuck and [text(*held_up(stuck), lead="  ", right=[(f"  {seconds(int(me.now - dry_since(a)))}", "dim"), *stopping(f"stop {a.name}", ends_with(a.name))], most=6)]
-    return column("", box(column(*waits_ or [head("Writing" if waits_ or a.code.strip() else "Thinking")]), **BARE))
+    return column("", box(column(head), **BARE))
   rows = [(n, r) for n, r in enumerate(by_line(python.__wrapped__(code_)) if len(code_) < 20000 else [], 1) if r and "".join(p[0] for p in r).strip()]
   at = {b.line: b for b in a.shown}
   shown_ = []
@@ -655,7 +655,7 @@ def writes(below, a):
     if b: shown_ += [came_of(b)] if folds.get(name) else lately(b)
   hidden_ = len(rows) - ROLLS
   more_ = [text((f"… {many(hidden_, 'line')} above" if not open_ else "show the last lines alone", "faint"), lead=("     ", "aside"), on=f"open {a.key}|")] if hidden_ > 0 else []
-  return column("", plate(column(head("Writing code"), *more_, *shown_)))
+  return column("", plate(column(head, *more_, *shown_)))
 
 @draws("command")
 def commanded(below, a):

@@ -863,6 +863,16 @@ send Go
 see/30 word from a for 2 seconds
 press /ask_again
 see/9 now it answers'''
+asks-now-half = '''client window 9 | A model that falls silent in the middle of its program says so where the program stands, with the same press
+try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
+set kits.providers.quiet 6
+open 120x40
+send Go
+see/30 print("two")
+see/30 asks again by itself
+gone Writing code
+press /ask_again
+see/4 it goes on'''
 thinks-long = '''client window 9 | While a model thinks long and shows nothing of it he reads that it thinks and for how long. Only once no sign of life comes any more he reads that furb asks again, and when
 try home a="$(printf 'stray | pause 0.5 | %.0s' $(seq 16))pause 60"
 set kits.providers.quiet 2
