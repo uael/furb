@@ -1451,7 +1451,9 @@ see so blue
 see blue read
 press Asked you
 see It is bold
-see holds'''
+see holds
+send Go on
+read His answer to “Which color?”: blue'''
 off = '''choose window 1 | A question that he puts off is one row above his input, stays on the list, and nobody asks it again until he takes it up
 model q = "color"\nv = await choose(f"Which {q}?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
 open 120x40
@@ -6564,3 +6566,210 @@ gone ↓ $1 more
 see kits.skills.shown yes or no
 key esc
 gone Search settings'''
+answers = '''dx window 3 | He answers questions: three at once in any order, several of one, one that he puts off, one with his own words standing there, and one that he takes back
+open 120x50
+# Three questions at once keep their numbers, and he answers them in any order
+model a, b, c = await asyncio.gather(*[ask(bool, f"Is {n} right?", "@people") for n in "ABC"])\nsay(f"So {a} {b} {c}")
+send Ask three
+see/9 1 Is A right? 2 Is B right? 3 Is C right?
+wait 1
+press 1  yes
+key enter
+see 2 Is B right? 3 Is C right?
+gone 1 Is A right?
+press 3  Is C right?
+see main asks
+wait 1
+press 2  no
+key enter
+gone 3 Is C right?
+see/9 So True True False
+# While a list has the page a question is one row over it
+model v = await ask(bool, "Is it dry?", "@people")\nsay(f"Dry: {v}")
+send Ask one
+see/9 Is it dry?
+key ctrl+p
+see Change a setting
+gone › 1 yes
+key esc
+see › 1 yes
+wait 1
+key enter
+see/9 Dry: True
+# He weighs answers with their reasons, takes two, and sees what each would change
+model v = await choose("Which one?", {"Postgres": [60, "It **holds** all"], "SQLite": [55, "It is a file"], "None": [10, "Nothing changes"]}, many=True)\nsay(f"Take {v}")
+send Choose
+see/9 Which one?
+see weight of 100
+see › 1 [ ] Postgres recommended
+see 2 [ ] SQLite 55
+see Submit choose an answer first
+wait 1
+key down space
+see › 2 [✓] SQLite
+see Submit enter
+key up space
+see › 1 [✓] Postgres
+key enter
+see/9 Take ['Postgres', 'SQLite']
+see You answered Postgres, SQLite Which one? change
+# He takes an answer back while the work that it began goes on
+press change
+see What holds instead? esc ×
+see None 10
+key enter
+see/9 heard: I take that back: None, and not Postgres, SQLite
+# The arrows go on through a card with his own words
+model v = await choose("Which way?", {"left": [50, "By the river"], "right": [50, "By the hill"]}, his="The road is closed for good")\nsay(f"We go {v}")
+send Which way
+see/9 Which way?
+see The road is closed for good
+wait 1
+type as you like
+see › 3 Your own answer
+key up
+see › 2 right
+see ▕ as you like
+see with right, your message stays here
+key up
+see › 1 left
+key ctrl+u
+see Press enter to answer, or write your own words
+key enter
+see/9 We go left
+# He puts one off, and it comes back
+model v = await ask(str, "What is its name?", "@people")\nsay(f"It is called {v}")
+send Name it
+see/9 What is its name?
+wait 1
+key ctrl+l
+see for later What is its name? ⌃L takes it up
+see for an answer that you put off
+send /later
+see Type your answer
+wait 1
+type Rex
+key enter
+see/9 It is called Rex'''
+talk = '''dx window 2 | He reads an answer as it comes, pauses and stops, is called when he looks elsewhere, and each thing on the page says what it is and what he can do with it
+open 120x50
+# An answer stands there as the words that it is, while it is written and after
+model essay = """A picture helps **a person** see that this is the right thing.\npause 1.5\nAnd here it ends."""\nsay(essay)
+send Write it
+see/9 helps a person see
+gone And here it ends.
+gone **
+see Working
+see/9 And here it ends.
+see Done in
+once helps a person see
+# He pauses, writes meanwhile, and lets it go on
+model await bash("sleep 2")\nsay("It is built")
+send Build it
+see/9 Running 1 command
+see for sleep
+send /pause
+see ‖ You paused the agent What runs may end, and nothing new begins
+see ‖ Paused
+gone Waiting
+send /resume
+see → You resumed the agent
+see/9 It is built
+gone Paused
+wait 3
+# He looks elsewhere, and his terminal calls him once with what was said last
+key blur
+model await bash("sleep 0.5")\nsay("The roof is **blue**")
+say Paint the roof
+window 1
+see/9 The roof is blue
+raw/20 furb is done: The roof is blue
+key focus
+# How the work ended stands below it: failed, stopped by him, or done
+model x = 1 +* 2
+model pause 3\nsay("Mended")
+send Count
+see/9 ✗ Failed at line 1 SyntaxError: invalid syntax
+see/9 Mended
+model await bash("sleep 60")
+send Sleep
+see/9 for sleep
+key esc
+see Press esc again to stop the work
+key esc
+see Stopped after
+gone Done
+# A thing that stands in his message says what it is, before he presses
+model r = await bash("echo 1 failed; exit 1", ok=None)\nsay("See [the plan](docs/plan.md) and https://example.com/a/door")
+send Look at it
+see/9 See the plan
+point the plan
+see p/docs/plan.md click to open it
+point https://example.com
+see https://example.com/a/door click to open it
+point Ran echo
+see click to open it
+menu the plan
+see docs/plan.md esc
+see Copy its address
+press Add it to my message
+see ▕ docs/plan.md
+key ctrl+c
+menu Ran echo
+see Ran echo 1 failed esc
+press Copy the command
+clip echo 1 failed
+paste line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6
+type and more
+point 7 lines
+see line 0 click to turn it back into text
+menu 7 lines
+see Pasted text, 7 lines esc
+see Take it out
+key esc
+press 7 lines
+see ▕ line 6 and more
+key ctrl+c
+gone line 6
+point model.py
+see click to take another one'''
+long = '''dx window 5 | A talk of a thousand rows: he goes to its ends, seeks in it, and finds what came while he was away, also after a kill
+open 120x40
+# An answer of 1,200 rows: he sees its end, goes up, seeks a row in it and comes back
+model say(chr(10).join(f"- row {n} of it" for n in range(1200)))
+send Write many
+see/9 row 9 of it
+see more lines
+key end
+see row 1199 of it
+wait 1
+wheel up 10
+gone row 1199 of it
+key pageup pageup
+gone row 1160 of it
+key ctrl+f
+type row 77 of
+see row 77 of it
+see 1 of 1
+key esc
+key end
+see row 1199 of it
+wait 1
+kill window
+# Many came while he was away: it opens where that begins which he has not seen
+model for n in range(200): say(f"Said {n}")
+say Say two hundred
+see/20 Said 199
+open
+see Said 0
+see more lines
+key end
+see Said 199
+gone more lines
+# After a kill of furb the same stands there
+kill daemon
+send And now
+see/20 heard: And now
+once heard: And now
+key pageup
+see Said 190'''
