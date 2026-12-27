@@ -250,6 +250,8 @@ class World:
     if what == "all": return self.sweep()
     if what == "link" and self.link_: self.link_.over, self.link_ = True, None  # so nobody begins the daemon again
     with contextlib.suppress(ProcessLookupError): (pid := self.serves()) and os.kill(pid, signal.SIGKILL)
+    # It lives for some 40 ms more. A `sqlite3` that closes the index before its end leaves its log there, which the next furb folds in: the file has other bytes then
+    while pid and subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()[:1] not in "Z": pass
   def kills(self, times):
     """The daemon dies so often, each time at a moment of chance."""
     def go():

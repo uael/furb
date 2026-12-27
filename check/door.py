@@ -1,6 +1,7 @@
 """The door: each play, check and try of furb and of its kits runs behind it, so none can harm who runs it.
 
 python3 -B check/door.py COMMAND ..    a script of your own, whatever it does. What imports play, kit or trial goes behind the door by itself
+python3 -B check/door.py --furb 'furb run one "print(40 + 2)"'    a shell with a furb of its own, in whose session `one` a model says back what it heard. `run` and `say` answer, `ask` never does
 
 A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, a signal to one, his clipboard and his screen, and to read a login, so nothing in there asks a real model. `target/` stands open to `cargo` and to what imports play, kit or trial. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
 What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`.
@@ -10,6 +11,8 @@ import contextlib, ctypes, os, pathlib, pwd, random, re, shutil, subprocess, sys
 ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home(), sys.platform == "darwin"
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED"
 LOGINS = r"[.](claude[^/]*(/[.]c|[.]json)|codex/auth|pi/agent/auth|config/(furb|opencode)|local/share/opencode/auth|furb/home/providers/keys)|Library/Keychains"  # where programs keep a login: no test asks a real model, since that costs. A stand-in answers, as check/scripted/ or check/service.py, and furb-bench alone pays
+TRY = '''export FURB_HOME=$HOME/h; mkdir $FURB_HOME; printf 'model = "scripted/echo"\nkits.scripted.from = "%s"\n' "$FURB_ROOT/check/scripted" > $FURB_HOME/furb.toml
+furb() { "${FURB_PLAYED:-$FURB_ROOT/target/debug/furb}" "$@"; }; furb begin one > /dev/null; '''
 KIND = "fd"  # how the name of each folder of a run begins
 WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/kits-1", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
 LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", *WRITES
@@ -90,4 +93,4 @@ def enters(*command):
 if __name__ != "__main__":
   if not inside(): sys.exit("Give this program as a file: it begins anew behind the door") if sys.argv[0] in ("", "-") else enters(sys.executable, *getattr(sys, "orig_argv", ["", "-B", *sys.argv])[1:])
 elif sys.argv[1:2] == ["--closes"]: closes(sys.argv[2], int(sys.argv[3]))
-else: enters(*sys.argv[1:]) if sys.argv[1:] else sys.exit(__doc__)
+else: enters(*(["sh", "-c", TRY + sys.argv[2]] if sys.argv[1] == "--furb" else sys.argv[1:])) if sys.argv[1:] not in ([], ["--furb"]) else sys.exit(__doc__)

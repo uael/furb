@@ -3,8 +3,7 @@
 python3 -B check/tokens.py [HOURS] [FURB_HOME]..    the sessions of these homes with a reply in these hours: 24, and $FURB_HOME or ~/.furb, without words
 python3 -B check/tokens.py FOLDER                   each reply of one session: the silence before it, its account, the tokens read, written, paid to keep the cache and out, and why it paid again
 
-It reads the logs and writes nothing. The dollars are those that the provider told, at list price also on a subscription. How they fall on what was read, written and answered follows from the prices of their maker, and on which text from the length
-of each, so a share is close and not exact. It ends with 1 when of 20 replies or more less than 95 of 100 tokens came from the cache."""
+It reads the logs and writes nothing. The dollars are those that the provider told, at list price also on a subscription. On which text they fell follows from its length, so a share is close and not exact. It ends with 1 when of 20 replies or more less than 95 of 100 tokens came from the cache."""
 import collections, glob, json, os, re, sqlite3, sys, time
 
 ENGINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../crates/furb-agent/text/engine.min.py")

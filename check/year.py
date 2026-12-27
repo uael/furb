@@ -16,7 +16,7 @@ BOUNDS = {  # the worst that a day may show, in this Python: that of the closed 
   "log that a start plays, bytes": 12_000_000,
   "steps that a start plays": 6_000,
   "a new memory, ms": 400,
-  "one step, ms": 80,
+  "one step, ms": 40,
   "memory, MB": 400,
 }
 DISK = {  # the time is that of the processor
@@ -36,8 +36,10 @@ class Year(engine.World):
       inner, self.birth = one.step, True
       def step(data):
         begun = time.process_time()
-        try: return inner(data)
-        finally: self.sees("a new memory, ms" if '["begin"' in data[:80] else "one step, ms", (time.process_time() - begun) * 1000)
+        calls = inner(data)
+        took = (time.process_time() - begun) * 1000
+        self.sees("a new memory, ms" if '["begin"' in data[:80] or b'["begin"' in calls else "one step, ms", took)  # what packs an agent for his new memory belongs to it
+        return calls
       one.step = step
       return one
     engine.heap = heap

@@ -1,4 +1,4 @@
-"""github.py: plays stories of the last commit, with your open files, on the machines of the whole run at GitHub, and prints what stood there. Nobody waits for a place there.
+"""github.py: plays stories of the last commit, with your open files, on the machines of the whole run at GitHub, and prints what stood there.
 
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
@@ -82,6 +82,7 @@ def main(words):
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
     ran("git", "read-tree", head, **env)
+    for one in [one for one in paths if not pathlib.Path(ROOT, one).exists()]: ran("git", "update-index", "--force-remove", one, **env); paths.remove(one)
     for path, name in [*([one, ""] for one in paths if one not in (prove, *dict(parts))), *parts, [prove, ""]]:
       text = yml if path == prove else commit.mine(path, *commit.lines_of(path, name), {**os.environ, **env}).decode() if name else pathlib.Path(ROOT, path).read_text()
       ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', '--stdin', stdin=text)},{path}", **env)

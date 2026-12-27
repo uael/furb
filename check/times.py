@@ -1,7 +1,6 @@
 """times.py N COMMAND ..: how often a play or a law is red by chance. It runs so many times, four at once, so each has others beside it, and a red one shows what stood there. Where the first four are red alike it is no chance, and no other one plays.
 
-uv run -q --no-project -p 3.14 --with pyte python -B check/times.py 12 python -B check/play.py work-day.beside
-PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B check/times.py 12 python -B ../furb-voice/check.py held"""
+uv run -q --no-project -p 3.14 --with pyte python -B check/times.py 12 python -B check/play.py work-day.beside    PYTHONPATH=check in front of it for the check.py of a kit"""
 import concurrent.futures, re, subprocess, sys, time
 
 def once(n):

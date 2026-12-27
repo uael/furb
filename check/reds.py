@@ -3,7 +3,7 @@ reds.py [FILE]: what the last push that was played whole by prove.yml turned red
 
 reds.py --chance: what fell at its first try in more than one of the last 12 runs, as {owner: [rows]}, also when all held at the second.
 
-A job of `dx` asks the second each hour and the third each day, and gives each owner his rows. FILE is a kept log in place of the one at GitHub, and `check/wall.py > FILE` writes one too."""
+Jobs of `dx` give each owner his rows of the last two. FILE is a kept log in place of the one at GitHub, as `check/wall.py > FILE` writes one."""
 import concurrent.futures, json, os, re, subprocess, sys, time
 
 REPO = "uael/furb2"  # by its name, since the tree has no remote
