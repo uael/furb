@@ -30,8 +30,8 @@ All owners edit one folder on `main`, so what you change is open for all at once
 
 - Read the run of yours, `gh run list --workflow prove.yml --limit 5`, and repair what it turned red before you go on. One that is red there and holds here on the same commit is a fault of the check, and `dx` has it.
 - A fault in the folder of another: read `git log -5 origin/main -- <file>` after a fetch and say one word to its owner, both before the first edit. Else two repair the same line.
-- One that raises in each agent costs all of them until its repair is in the furb that they run in. A kit `$FURB_HOME/kits/mend-x`, whose `agent.py` binds the broken name anew, reaches each open session within seconds. Take its folder away once `release/ready.py` brought the repair.
-- Every session runs in the furb that `release/ready.py` installed, with the texts of its commit. What is red there says why and reaches nobody.
+- One that raises in each agent costs all of them until its repair is in the furb that they run in. A kit `$FURB_HOME/kits/mend-x`, whose `agent.py` binds the broken name anew, reaches each open session within seconds. Take its folder away once the repair came.
+- Every session runs in the newest furb that was green at GitHub, with the texts of its commit: `release/ready.py` brings it by itself, within minutes. A red one says why and reaches nobody, so a red push of yours holds all others back until it is repaired.
 
 ## What stays half done for long
 
