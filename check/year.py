@@ -122,7 +122,7 @@ class Disk(Year):
   """The same year in `examples/year.rs` of furb-daemon, which answers each event with what came of it."""
   def __init__(self, seed):
     self.gone = tempfile.TemporaryDirectory(prefix="fy")
-    self.home, self.child, self.row, self.again, self.size, self.looks = pathlib.Path(self.gone.name), None, 0, 0, 0, {}
+    self.home, self.child, self.row, self.again, self.size, self.cuts, self.looks = pathlib.Path(self.gone.name), None, 0, 0, 0, 0, {}
     self.root = engine.HOME.parent.parent
     subprocess.run(["cargo", "build", "-q", "--example", "year", "--workspace"], cwd=self.root, check=True)  # as `cargo test --workspace` built it: with `-p furb-daemon` wasmtime bears other features, and 23 crates compile again for 80 s
     (kit := self.home / "kits/watch").mkdir(parents=True)
@@ -149,8 +149,8 @@ class Disk(Year):
     self.child.stdin.flush()
     said = json.loads(self.child.stdout.readline())
     assert not said["why"], f"{event}: {said['why']}"
-    (spent, memory), cut = used(self.child.pid), any(row["did"] == "cut" for row in said["rows"])
-    self.sees("a start with no saved memory, ms" if new else "a new memory, ms" if cut else "one step, ms", spent - self.spent)
+    (spent, memory), was, self.cuts = used(self.child.pid), self.cuts, len(said["stand"]["cuts"])
+    self.sees("a start with no saved memory, ms" if new else "a new memory, ms" if self.cuts > was else "one step, ms", spent - self.spent)
     self.sees("memory, MB", memory / (1 << 20))
     stand = said["stand"]
     self.spent, self.state = spent, {"asks": stand["owes"], "clock": stand["clock"]}
