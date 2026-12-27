@@ -1317,7 +1317,7 @@ press as decimals
 key enter
 see I take that back: as decimals, and not with a check'''
 in-words = '''client window 9 | The list says for which session one waits, and what one asks in plain words until he writes there
-model say("All is done." + chr(10) + "Which hour is wrong? Then I go on.")
+model say("Done." + chr(10) + "Which hour is wrong? Then I go on.")
 say Go
 begin kid
 begin two
@@ -1328,7 +1328,7 @@ see main Which hour is wrong?
 run pause()
 window 1
 see main paused: Which
-see two waits for kid
+press two   waits for kid
 model say('"Is it?" gives no. All pass.')
 say Nine
 run resume()
