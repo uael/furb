@@ -402,11 +402,11 @@ not-said = '''client window 9 | What an agent says behind a command that still r
 model r = await bash("sleep 3; echo ready")\nsay(f"The command ended and printed {r}")
 open 120x40
 send Go
-see Not said yet
+see A draft, said once
 see The command ended and printed
 gone printed …
 see/20 The command ended and printed ready
-gone Not said yet'''
+gone A draft'''
 unasked = '''engine window 9 | When no model could be asked he reads why, and each answer of his is one more try
 model done no such account
 model done no such account
@@ -1044,6 +1044,8 @@ $ kill -STOP $DAEMON
 window 1
 see/20 furb does not answer
 calm/2 Running
+send Go on
+see not received yet
 open/0
 type @src
 see/20 words are kept

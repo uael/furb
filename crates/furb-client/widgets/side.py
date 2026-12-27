@@ -307,8 +307,8 @@ class Beside(Sheet):
   """The same column over the page, for a window with no room beside it: the sessions, and one key apart what is used up. A letter that he types finds a session."""
   over, about = True, "Sessions"
   def nodes(self):
-    """The rows on which he can stand, with the word of their press."""
-    return [x for x in self.drawn if x[0] == "t" and x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")]
+    """The rows on which he can stand, by the word of their press."""
+    return {x[1]["on"]: x for x in self.drawn if x[0] == "t" and x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}
   drawn = ()
   def draw(self):
     if breadth(): keys.on = ""; return None
@@ -320,12 +320,12 @@ class Beside(Sheet):
       if sum(tall(x, inner) for x in made if x) > me.height - 9: made[1] = show("filling", inner)
       return plate(column(head, "", *made), "fill", on="tell sheet")
     _, _, (_, *self.drawn) = show("sessions", inner, me.height - 9)
-    those = [x[1]["on"] for x in self.nodes()]
+    those = [*self.nodes()]
     if self.at not in those: self.at = f"near {view.id}" if f"near {view.id}" in those else those[0] if those else ""
-    for x in self.nodes(): x[1]["fill"] = "tab" if x[1]["on"] == self.at else ""
+    for on, x in self.nodes().items(): x[1]["fill"] = "tab" if on == self.at else ""
     return plate(column(head, "", *self.drawn), "fill", on="tell sheet")
   def moves(self, by):
-    those = [x[1]["on"] for x in self.nodes()]
+    those = [*self.nodes()]
     at = those.index(self.at) + by if self.at in those else 0
     if at >= len(those) and aside.under: aside.first += by; self.at = ""
     elif at < 0 and aside.first: aside.first += by; self.at = ""

@@ -703,7 +703,7 @@ def guessed(hand):
 def unspoken(hand):
   """What furb tells the agent alone leaves a new session as it was: it asks what he wants done, and he chooses its model and kits."""
   h = hand(); had = h.page; h.makes("told", name="memory", text="Two rules", left=0); h.tells(); h.rests(); assert "kits" in had and h.page == had, h.page
-@law((WINDOW, "return at if at != rooted() else \"\"", "return \"\""), (PARTS, "homed(rooted()).rstrip(\"/\").rpartition(\"/\")", "homed(str(view.talk.state.get('cwd'))).rstrip('/').rpartition('/')"))
+@law((WINDOW, "return at if at != rooted() else \"\"", "return \"\""), (PARTS, "homed(rooted()).rpartition(\"/\")", "homed(str(view.talk.state.get('cwd'))).rstrip('/').rpartition('/')"))
 def rooted(hand):
   """The top names the folder of the session wherever its agent stands, and says that beside it. A file behind @ is named so that the agent finds it from there."""
   h = hand(); h.gives["paths"] = ["shop/README.md"]; h.state(cwd="/home/ada/room/../clock"); h.rests(); top = h.page.split("\n")[0]

@@ -78,7 +78,7 @@ class Sessions(Sheet):
   def row(self, s, away_, chosen):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
-    place_ = [project_name(s)] * away_ + [s["folder"].rstrip("/").rpartition("/")[2]] * (s["folder"] != top)
+    place_ = [project_name(s)] * away_ + [s["folder"].rpartition("/")[2]] * (s["folder"] != top)
     return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if s["id"] == view.id else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), (f"  of {called(stands[s['by']])}" if s["by"] in stands else "", "faint"), ("  " + "/".join(place_) if place_ else "", "faint"), *show("session", s), (f"  {unmarked(words_)}", "dim")],
       [(f"{size(s['used'])}  " if s.get("used") else "", "faint"), (since(s), "warn" if since(s)[:5] == "quiet" else "dim")],
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")

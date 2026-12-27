@@ -105,7 +105,7 @@ def is_gone():
 @draws("top")
 def top(below):
   """Where he is, what is wrong with the way there, who works beside it and how full the past is."""
-  folder, _, last = homed(rooted()).rstrip("/").rpartition("/")
+  folder, _, last = homed(rooted()).rpartition("/")
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # the only session of a folder needs no name
   why = [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else []
@@ -380,7 +380,7 @@ def queued(s):
 def marks(below, s):
   """What stands at the right of a message: its hour, or how far it came."""
   if not hasattr(s, "got"): return [("queued  ", "dim")] * queued(s) + [(clock(s.at), "faint", f"tell when {s.at}")]
-  if (left := s.at + 0.3 - me.now) > 0: again(left); return []  # what is there at once says nothing of its way
+  if (left := s.at + 0.3 - me.now) > 0: again(left); return [("not received yet", "warn")] * (left > 0.3)  # the clocks stand while nobody answers
   return [icon("done"), ("received", "dim")] if s.got else shine("sending", "dim" if me.now - s.at < 5 else "warn")
 
 def beyond(said, key_, most=12):
@@ -431,7 +431,7 @@ def talk(below, s):
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
     if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), edge="none", **INSET))
-  return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", **INSET))
+  return column(text(("A draft, said once the work above is done", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", **INSET))
 
 @draws("cut")
 def shrunk(below, s):
