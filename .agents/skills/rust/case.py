@@ -7,11 +7,9 @@
 
 A CRATE is one that this workspace has built, such as `rustix` or `serde_json`, with the features that it has here.
 Exit 1 says that it did not compile, that it failed, that a lint fired, or that nothing matched."""
-import html, itertools, json, os, pathlib, re, subprocess, sys, tempfile, tomllib
+import html, json, os, pathlib, re, subprocess, sys, tempfile, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
-# These say that two libraries come from two builds, so another pair of them can still fit.
-APART = re.compile(r"E0514|E0460|E0463|E0786|multiple different versions")
 
 
 def told(*command, **more):
@@ -24,28 +22,32 @@ def targets():
   return [one for one in ([pathlib.Path(given)] if given else []) + [ROOT / "target", main.resolve()] if one.is_dir()]
 
 
+def builds(target):
+  """Each build in a target folder by the mark that cargo gave it: its folder, its time, and the marks of those from which it was made."""
+  made = {}
+  for note in target.glob("*/build/*/*/fingerprint/*.json"):
+    if (mark := note.with_suffix("")).exists():
+      made[int.from_bytes(bytes.fromhex(mark.read_text()), "little")] = note.parents[1], mark.stat().st_mtime, [one[3] for one in json.loads(note.read_text())["deps"]]
+  return made
+
+
 def externs(crates):
-  """The flags for each set of libraries that can belong together, the newest first."""
-  if not crates: return [[]]
-  sets = []
-  for target in targets():
-    found = [sorted((one for place in ("*/deps", "*/build/*/*/out") for one in target.glob(f"{place}/lib{crate.replace('-', '_')}-*.rlib")),
-                    key=lambda one: one.stat().st_mtime, reverse=True)[:4] for crate in crates]
-    if not all(found): continue
-    around = [part for place in ("*/deps", "*/build/*/*/out") for one in target.glob(place) for part in ("-L", f"dependency={one}")]
-    for some in itertools.product(*found):
-      sets.append([part for crate, one in zip(crates, some) for part in ("--extern", f"{crate.replace('-', '_')}={one}")] + around)
-  if not sets: sys.exit(f"no target folder holds {' and '.join(crates)}: build the workspace once")
-  return sets
+  """The flags for the newest build of furb that holds all these crates, so no two of them come from two builds."""
+  if not crates: return []
+  for made in map(builds, targets()):
+    for root in sorted((mark for mark, (folder, _, _) in made.items() if folder.parent.name.startswith("furb")), key=lambda mark: -made[mark][1]):
+      held = [root]
+      for mark in held: held += [one for one in made[mark][2] if one in made and one not in held]  # it grows while it is walked
+      outs = [made[mark][0] / "out" for mark in held]
+      libs = [next((lib for out in outs for lib in out.glob(f"lib{crate.replace('-', '_')}-*.rlib")), None) for crate in crates]
+      if all(libs): return [f"--extern={crate.replace('-', '_')}={lib}" for crate, lib in zip(crates, libs)] + [f"-Ldependency={out}" for out in outs]
+  sys.exit(f"no build here holds {' and '.join(crates)}: build the workspace once")
 
 
 def compiled(driver, file, crates, *flags, **more):
   file = pathlib.Path(file).resolve()
   kind = [] if re.search(r"^fn main", file.read_text(), re.M) else ["--test"]
-  for some in externs(crates):
-    got = told(driver, "--edition", "2024", *kind, file, *flags, *some, **more)
-    if not APART.search(got.stderr): break
-  return got
+  return told(driver, "--edition", "2024", *kind, file, *flags, *externs(crates), **more)
 
 
 def run(file, *crates):
