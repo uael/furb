@@ -157,7 +157,7 @@ def values(w, low):
   match kind := w.get("type", "").strip("'\""):
     case "run" | "held":
       those = held_now() if kind == "held" else [a.name for a in reversed(running()) if shown(a) or a.kind == "reply"]
-      return [[name, worded(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
+      return [[name, thing_of(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if s["id"] != view.id]
     case "path" | "folder": return [[path, "folder" if path[-1:] == "/" else "file"] for path in given("paths", word=low, folders=kind == "folder") or []]
     case "model": return [[m["name"], about_model(m)] for m in given("models", 60) or []]
@@ -704,7 +704,8 @@ def stretch():
 def standing(below):
   """In one word how the agent stands, and since when."""
   s, (begun, end, how) = view.talk.state, stretch()
-  does, why = s.get("does", "rests"), waits_on(s) or short(bared(s.get("why", "")), max(24, me.width // 3))
+  does, room_ = s.get("does", "rests"), max(24, me.width // 3)
+  why = waits_on(s) or short(bared(s.get("why", "")), room_)
   ago = lambda at: (f" {seconds(int(me.now - at))}" if at and me.now - at >= 1 else " ", "faint")
   works = lambda word_, at: [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
   if view.id and is_gone(): again(1 - me.now % 1); return [("Gone", "warn"), ago(me.since)]
@@ -715,15 +716,19 @@ def standing(below):
   if does == "ended": return [("Ended", "dim"), ago(s.get("since")), ("  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
   if begun is None: return []
-  left_ = {q["name"] for q in view.talk.state.get("asks", ())} - {s_.line.get("name") for s_ in sent.values() if s_.line["do"] == "answer" and s_.line.get("in") == view.id}  # an answer on its way is none that he put off
+  left_ = {q["name"] for q in view.talk.state.get("asks", ())} - {w.get("name") for w in on_way("answer") if w.get("in") == view.id}  # an answer on its way is none that he put off
   if does == "asks" and left_: again(1 - me.now % 1); return [("Waiting", "dim"), ago(begun), ("  for an answer that you put off", "dim")]
   if end is not None and does == "rests":  # who comes back later asks since when nothing moves
     over_ = me.now - end
     again(60 - over_ % 60)
     return [(how, "warn" if how == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if how == 'Done' else 'after'} {seconds(end - begun)}" if end - begun >= 1 else "", "faint")]
   again(1 - me.now % 1)
-  if (own_ := [b for b in running() if b.kind == "bash" and b.by]) and not waits_on(s): why = worded(own_[-1], max(24, me.width // 3)).partition(" ")[2]
-  if does == "waits": return [("Paused", "warn") if s.get("held") else ("Waiting", "dim"), ago(begun), (f"  {'' if s.get('held') else 'for '}{why}" if why else "", "dim")]
+  own_ = [b for b in running() if b.kind == "bash" and b.by]
+  goes_ = [b for b in own_ if not {b.name, b.by} & {*held_now()}]
+  if own_ and not waits_on(s): why = thing_of((goes_ or own_)[-1], room_)
+  if does == "waits":
+    how_, for_ = (("Paused", "warn"), "") if held_now() and not goes_ else (("Waiting", "dim"), "for ")
+    return [how_, ago(begun), (f"  {for_}{why}" if why else "", "dim")]
   if (held_ := [a for a in running() if a.kind == "reply"]) and all(is_held(a.name) for a in held_): return [icon("paused"), ("Paused", "warn"), ago(me.now - held_[-1].stood)]
   writes_ = [a for a in running() if a.kind == "reply" and a.wrote is None]
   if dry := next((a for a in writes_ if a.runs.get("stuck")), None): return [("Waiting" if dry.runs["stuck"].get("until") else "Stuck", "warn"), ago(dry_since(dry)), "  ", *held_up(dry.runs["stuck"], False)]
@@ -856,12 +861,12 @@ def held_now():
 def resume(name: "held" = ""):
   """Go on after a pause: the agent, or one thing that you paused."""
   if not (held_ := held_now()): return notice("nothing is paused here", "warn")
-  name = name or ("" if "" in held_ else held_[0])
+  name = name or min(held_, key=bool)
   run(f"resume({name and repr(name)})")
 @key("ctrl+z")
 def _():
   """Hold the agent, and let it go on."""
-  run("resume()" if "" in held_now() else "pause()")
+  run("resume()" if is_held("") else "pause()")
 @command
 def cd(folder: "folder"):
   """Work in another folder, from here on."""

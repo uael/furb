@@ -1139,6 +1139,7 @@ view = types.SimpleNamespace(id="", talk=None, was=[], ahead=[], older=0)  # the
 view.talk = Talk("")
 seen = {}  # what the daemon gave last to each thing that this window asked
 sent = {}  # what was said to the daemon and has no answer yet, by its key
+def on_way(kind): return [s.line for s in sent.values() if s.line["do"] == kind]
 SPEAKS = {"say", "ask", "answer", "run", "back", "end", "remove", "set", "allow", "restart"}
 
 def told(value):
@@ -1254,7 +1255,7 @@ def asks_him(s):
 def questions():
   """Each question to this person in the sessions that he follows, the one to which he turned first, then those of the session in view."""
   those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", **q) for t in talks.values() for q in t.state.get("asks", ()) if q["to"] in ("@people", me.who)]
-  gone = {(s.line.get("in"), s.line.get("name")) for s in sent.values() if s.line["do"] == "answer"}
+  gone = {(w.get("in"), w.get("name")) for w in on_way("answer")}
   return show("questions", sorted((q for q in those if (q.talk.id, q.name) not in gone), key=lambda q: (q.key != choice.up, q.talk.id != view.id, q.at))) or []
 
 def still(f):
@@ -1350,7 +1351,7 @@ def hears(said):
     case "rows" if x["in"] not in left: pages(x)
     case "grows" if x["in"] in talks: talks[x["in"]].grows(x["name"], x["from"], x["text"], x.get("thinks", False))
     case "sessions": lists(x)
-    case "notes": me.seq -= all(k.partition(".")[0] in ("window", "seen") for k in x); me.notes.update(x | {s.line["name"]: s.line["value"] for s in sent.values() if s.line["do"] == "note"})  # what he wrote here since then is newer
+    case "notes": me.seq -= all(k.partition(".")[0] in ("window", "seen") for k in x); me.notes.update(x | {w["name"]: w["value"] for w in on_way("note")})  # what he wrote here since then is newer
     case "settings" if x.get("in", "") in ("", view.id):
       me.settings, me.wrong = x["keys"], x["wrong"]
       if had := seen.get(json.dumps(["settings", view.id, {}])): had["got"] = x

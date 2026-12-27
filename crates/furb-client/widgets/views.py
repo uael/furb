@@ -253,8 +253,9 @@ class Model(Finds):
   def does(self, m, now=None):
     if m.get("why"): return [("enter", f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
     whole_ = "/".join(filter(None, (m["name"], self.level(m, now))))
-    return [("enter", f"use {short(whole_, 30)}", lambda: takes_model(m["name"], self.level(m), self.those)), *[("left right", "effort", lambda: self.steps(m, 1)), ("left", "", lambda: self.steps(m, -1)), ("right", "", lambda: self.steps(m, 1))] * bool(m["efforts"]),
-      ("ctrl+s", "and for new sessions", lambda: takes_model(m["name"], self.level(m), self.those, True))]
+    takes = lambda *new_: takes_model(m["name"], self.level(m), self.those, *new_)
+    return [("enter", f"use {short(whole_, 30)}", takes), *[("left right", "effort", lambda: self.steps(m, 1)), ("left", "", lambda: self.steps(m, -1)), ("right", "", lambda: self.steps(m, 1))] * bool(m["efforts"]),
+      ("ctrl+s", "and for new sessions", lambda: takes(True))]
   def readies(self, m):
     """What makes a model ready stands as a command in the reason why it is not."""
     if to := READY.search(m["why"]): keys.on = ""; order(to[0])

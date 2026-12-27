@@ -460,7 +460,8 @@ def program(below, a):
   head = text(*what, lead=sign, right=right, cut=True, on=f"open {a.key}|")
   if not open_: return column("", box(column(head, text((f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit else bad[1], "dim" if passed(a) else "bad"), lead="  ", most=6) if bad else text((long_, "dim" if passed(a) else "warn"), lead="  ", most=6) if long_ else None), edge="none", pad=2))
   return column("", plate(column(head, because(a) if folds.get(f"{a.key}|") else None, *lines_of(a, those, runs_, bad, folds.get(f"{a.key}|") or not runs_))))
-def is_held(name): return name in view.talk.state.get("held", [])
+def is_held(name): return name in held_now()
+def going_of(those): return ("?", "warn") if all(b.kind == "ask" for b in those) else ("‖", "warn") if all(is_held(b.name) for b in those) else (spin(), "accent turns")
 def steered(name, runs_):
   """What a press does with it, and with which names."""
   return "resume" if is_held(name) else "pause", " ".join([name, *[b.name for b in runs_ if b.kind == "bash"]])
@@ -510,7 +511,7 @@ def lines_of(a, those, runs_, bad, whole):
     busy, one_ = [b for b in some if b.end is None], some[-1] if some else None
     name = f"{a.key}|{n}"
     opened = folds.get(name, alone(a))
-    sign = ("?", "warn") if busy and all(b.kind == "ask" for b in busy) else ("‖", "warn") if busy and all(is_held(b.name) for b in busy) else (spin(), "accent turns") if busy else ("✗", "bad") if bad and bad[0] == n or any(map(wrong, some)) else (f"{n:>3}"[-3:], "faint")
+    sign = going_of(busy) if busy else ("✗", "bad") if bad and bad[0] == n or any(map(wrong, some)) else (f"{n:>3}"[-3:], "faint")
     gives = (f"{len(busy)} running", "dim") if len(busy) > 1 else (f"{len(some)} done", "dim") if some[1:] and not busy else ("", "") if busy and not opened and busy[0].kind == "bash" and (busy[0].lasted < QUICK or lately(busy[0])) else ("", "") if some and opened and not busy and one_.kind == "bash" and not (one_.exit or one_.fails) else gave(busy[0] if busy else one_, wide // 3) if some else ("", "")
     time_ = max(b.lasted for b in some) if some else 0
     expects = usual(busy[0]) if len(busy) == 1 else ""
@@ -531,12 +532,13 @@ def lately(b):
   if (early_ := max(QUICK - b.lasted, b.heard + 0.25 - me.now)) > 0: again(early_); return []
   rows = [r for r in rows_of(b.out[-3000:]) if plain(r).strip()][-3:] if b.kind == "bash" and b.end is None else []
   return [text(*r, lead=("     " if k else "  └  ", "faint aside"), role="code", cut=True) for k, r in enumerate(in_inks(rows, "dim"))]
-def came_of(b): return row(text(("  └  ", "faint aside"), w=5), box(detail(b), edge="none", grow=True))
+def came_of(b, lead="  └  ", w=5): return row(text((lead, "faint aside"), w=w), box(detail(b), edge="none", grow=True))
 def row_of(a, b, wide):
   """One of several calls that one line made."""
   name = f"{a.key}|{b.name}"
-  head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  └ ", "faint aside"), ((spin() if b.kind != "ask" else "?") + " ", "warn aside" if b.kind == "ask" else "accent turns aside") if b.end is None else ("  ", "")], right=[("  ", ""), gave(b, wide // 3), (f"  {seconds(int(b.lasted))}" if b.lasted >= 1 else "", "accent" if b.end is None else "dim")], role="code", cut=True, on=f"open {name}")
-  return column(head, row(text("", w=7), box(detail(b), edge="none", grow=True))) if folds.get(name) else head
+  sign, ink = going_of([b]) if b.end is None else (" ", "")
+  head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  └ ", "faint aside"), (f"{sign} ", f"{ink} aside")], right=[("  ", ""), gave(b, wide // 3), (f"  {seconds(int(b.lasted))}" if b.lasted >= 1 else "", "accent" if b.end is None else "dim")], role="code", cut=True, on=f"open {name}")
+  return column(head, came_of(b, "", 7)) if folds.get(name) else head
 def usual(b):
   """How long the same command took before, once it takes longer, and how long it may take."""
   took = b.runs.get("usual")
