@@ -5,7 +5,7 @@ Each answer of a model says how long its past is. One that was asked before a cu
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
 | What stays word for word | The newest 20,000 tokens of work, whatever is named, then the parts named, as many as `start` has room for. Of a row that nobody named 20,000 letters | 86. Only what is named (40): nothing of the work of an owner stood after a cut |
-| Texts that come by themselves at a start, as rules and skills | They stand as `first` from the cut on, and the start takes them away and brings them anew | 88. To take them out at the cut (35): an agent whose program waits for hours worked on without its rules |
+| Texts that come by themselves at a start, as rules and skills | They stand as `first` from the cut on, and the start takes them away and brings them anew. One of a skill that is off by then goes with the cut | 88. To take them out at the cut (35): an agent whose program waits for hours worked on without its rules |
 | Skills over 30,000 tokens together at a start | The largest go off, and that is told | 84. All of them (30): such a start passes its bound by itself |
 | A choice that somebody stopped | It comes again once the past grew by a sixth | 88 |
 | The past is too long already for these questions | Nothing is asked: the newest parts stay, and the agent reads that `past('words')` finds the rest | 85 |

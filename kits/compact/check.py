@@ -159,25 +159,16 @@ def loads(w):
   w.go("+100")
   assert w.state["asks"]
 
-def off(w):
-  """A skill that it does not name is off after the cut, and one that it names stands there once"""
-  for name in "tone", "red": w.go(f"print(await skill({name!r}))")
-  w.go("/compact()")
-  w.go("later = 1")
-  [id] = w.state["asks"]
-  w.go(f"say('so')\nanswer('keep: none\\non: red\\nGo on', {id!r})")
-  assert "Speak low" not in w.past() and w.past().count("Red is warm") == 1800
-
 def stays(w):
-  """While a program holds the new start back, the rules and the skills that come with it stay as they stand"""
+  """While a program holds the new start back, the rules and the skills that come with it stay as they stand, and one that the cut does not name is off and gone"""
   w.do_bash = lambda *_: None
   w.go("await write('deep/b.txt', 'x')")
   w.go("later = 1")
   w.go("await bash('sleep 9000')")
-  w.go("print(await skill('red'))")
+  for name in "tone", "red": w.go(f"print(await skill({name!r}))")
   used(w, 260000)
-  chosen(w)
-  assert w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == w.past().count("Deep rule") == 200 and w.log.count(None) == 1
+  chosen(w, text="on: red")
+  assert "Speak low" not in w.past() and w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == w.past().count("Deep rule") == 200 and w.log.count(None) == 1
 
 def walks(w):
   """However compacts, /clear and work follow each other, a start is under its bound, holds no long text twice, and loses no word of a person and no debt"""
@@ -223,7 +214,6 @@ prove("kits/compact", {
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/memory", {
-  off: ("not in on_: await skill(name, False)", "not in on_: pass"),
-  stays: [('t[0] = "first"  #', 't[0] = "past"  #'), ('get("read_rules"', 'get("rules"')],
-  walks: [('t[1][:10] == "The skill " or', ""), (" * bool(on_)", ""), ('if "\\\\" in text: ', "if 0: ")],
+  stays: [("not in on_: await skill(name, False)", "not in on_: pass"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"'), ('get("read_rules"', 'get("rules"')],
+  walks: [('t[1][:10] == "The skill "', "0"), (" * bool(on_)", ""), ('if "\\\\" in text: ', "if 0: ")],
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})

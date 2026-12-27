@@ -153,7 +153,11 @@ def _():
   w.say("Three")
   behind = w.sent[len(sent):]
   assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who for who, _ in behind].count("first") == 1 and "'a.md': 'New'" in w.past("first", behind), behind
+  w.reply("say('Yes')\nforget((), 'shorter')\nawait bash('longer')\n41\n")
+  w.say("Four")
+  assert "New" in str(w.sent).partition("Cut")[0], w.sent
 law("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')(LAWS[-1][1])
+law("What a start had to put behind the words stands in front from the next cut on", 'key=lambda t: t[0] != "first"', "key=lambda t: 0")(LAWS[-1][1])
 law("What stands at the start already is not told again behind it", '(row := ["first", one]) not in transcript', '(row := ["first", one])')(LAWS[-1][1])
 
 @law("A call that somebody awaits is not told", "a.heard |= bool(a._callbacks)", "pass")
@@ -285,7 +289,7 @@ def _():
   finally: del KITS["slow"], KITS["odd"]
   assert w.all("bash") == ["rules", "slow"]
   for _ in "ab": w.done()
-  told = w.past("first")
+  told = w.past()
   at = [told.index(one) for one in ("rules ran", "The kit odd: ", "# This folder", "slow ran", "me.name, ", "aside")]
   assert at == sorted(at) and "class Lost(Exception):" in told and w.sent == []
 law("What HERE fits stands behind all that is alike", 'k.get("HERE", "#")', '"#"')(LAWS[-1][1])
@@ -327,8 +331,8 @@ def _():
   assert not w.all("bash") and "his 7 6" in w.past()
   w.step("run", "# @ada\nforget()")
   w.done()
-  told = w.past("first")
-  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and told.count("me.name, ") == 1
+  told = w.past()
+  assert "rules ran" in told and "iterable" not in told and "could not cross" not in told and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and told.count("me.name, ") == 1
   w.say("Go on")
   w.reply("del __builtins__\npage('there')\nprint('now', kept, names, loaded)\n")
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]

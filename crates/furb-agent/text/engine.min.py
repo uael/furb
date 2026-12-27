@@ -74,14 +74,14 @@ def stop(name=''):
 	name in calls.keys()-running or send('stop',name)
 def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
-def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay.';stay={'first',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
+def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay.';stay={'first',*keep,*asks,*news,*running}-{program.get()};transcript[:]=sorted([t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay],key=lambda t:t[0]!='first');tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
-	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;alike=sorted(sum(await asyncio.gather(*map(starts,kits)),['# This folder',*bound('more_kits',more_kits)]),key=lambda one:any(re.match(k.get('HERE','#'),one)for k in kits.values()))+['\n'.join([ran(f"me.name, me.model = {(me.name,me.model)}"),*own])];del running['first']
-	for t in transcript[:me.sent]:
-		if t[0]=='first'and t[1]not in alike:t[0]='gone'
-	rows=[row for one in alike if one and(row:=['first',one])not in transcript]
+	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;told=sorted(sum(await asyncio.gather(*map(starts,kits)),['# This folder',*bound('more_kits',more_kits)]),key=lambda one:any(re.match(k.get('HERE','#'),one)for k in kits.values()))+['\n'.join([ran(f"me.name, me.model = {(me.name,me.model)}"),*own])];del running['first']
+	for t in transcript:
+		if t[0]=='first'and t[1]not in told:t[0]='gone'
+	transcript[me.sent:me.sent]=rows=[row for one in told if one and(row:=['first',one])not in transcript]
 	for row in rows:send('told',*row)
-	transcript[10**9*me.sent:0]=rows;history.clear()
+	history.clear()
 	for(_,one)in transcript:one[:15]=='history.append('and ran(one)
 	share()
 def reads(name,words=True):

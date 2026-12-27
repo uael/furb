@@ -59,7 +59,8 @@ def _parts(names, mine=""):
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
   was = [*map(tuple, rows := _rows())]
   for t in rows:
-    if t[1][:10] == "The skill " or t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"  # the next start brings it anew
+    if t[1][:10] == "The skill ": t[0] = "first" if t[1][10:].partition(",")[0] in vars(me).get("skills", ()) else "gone"  # the next start brings anew what is on
+    elif t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"
   sizes, stay, said, six = _sizes(rows), [], 24000, itertools.count()
   work, room = _rooms(sizes)
   for name in dict.fromkeys(t[0].split()[-1] for t in rows[::-1] if t[0][0] != "@"):

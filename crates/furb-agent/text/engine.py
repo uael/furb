@@ -155,7 +155,7 @@ def resume(name=""):
 def forget(keep=(), text=""):
   """Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay."""
   stay = {"first", *keep, *asks, *news, *running} - {program.get()}
-  transcript[:] = [t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay]
+  transcript[:] = sorted([t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay], key=lambda t: t[0] != "first")  # in front the cache has it at each later cut
   tell("past", text)
   me.sent, me.anew = 0, loop.row  # a reply from here on reads the new past
 
@@ -163,13 +163,12 @@ async def begin(own):  # what all agents of this machine read alike, those of a 
   program.set("first")
   running["first"] = asyncio.current_task()
   me.anew = me.reply = 0
-  alike = sorted(sum(await asyncio.gather(*map(starts, kits)), ["# This folder", *bound("more_kits", more_kits)]), key=lambda one: any(re.match(k.get("HERE", "#"), one) for k in kits.values())) + ["\n".join([ran(f"me.name, me.model = {me.name, me.model}"), *own])]
+  told = sorted(sum(await asyncio.gather(*map(starts, kits)), ["# This folder", *bound("more_kits", more_kits)]), key=lambda one: any(re.match(k.get("HERE", "#"), one) for k in kits.values())) + ["\n".join([ran(f"me.name, me.model = {me.name, me.model}"), *own])]
   del running["first"]
-  for t in transcript[:me.sent]:
-    if t[0] == "first" and t[1] not in alike: t[0] = "gone"  # with the next cut
-  rows = [row for one in alike if one and (row := ["first", one]) not in transcript]
+  for t in transcript:
+    if t[0] == "first" and t[1] not in told: t[0] = "gone"  # with the next cut
+  transcript[me.sent:me.sent] = rows = [row for one in told if one and (row := ["first", one]) not in transcript]  # the start in front, or behind what was read since the cut, for the cache
   for row in rows: send("told", *row)
-  transcript[10 ** 9 * me.sent:0] = rows  # the start in front. One that was read since the cut stays, for the cache, and what is new stands behind
   history.clear()
   for _, one in transcript: one[:15] == "history.append(" and ran(one)
   share()  # what these lines bound
