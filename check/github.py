@@ -73,7 +73,7 @@ def main(words):
   marks = plays(pathlib.Path(ROOT, "check/stories.toml").read_text() if "check/stories.toml" in paths else ran("git", "show", "HEAD:check/stories.toml"))
   if lost := [one for one in names if "." in one and one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   whole = whole or not any("." in one for one in names)
-  prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{os.getpid()}"
+  prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run, its claims and its cache are found by it
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]"))
   if whole and names: yml = re.sub(r"share: \[.*?\]", "share: [1, 2, 3]", yml).replace("check/wall.py --part=", f"check/wall.py {' '.join(names)} --part=")
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
