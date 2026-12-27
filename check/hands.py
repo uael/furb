@@ -1006,7 +1006,7 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rests(3); assert h.page.count("make()") == 1, h.page
 
-@law((SIDE, "while broad(counts_) > wide: counts_.pop()", "pass"), (SIDE, ' if broad([*counts_, (" " + key_, "")]) <= wide else None', ""))
+@law((SIDE, "while broad(counts_) > wide: counts_.pop()", "pass"), (SIDE, ' if broad(counts_) + broad([(key_, "")]) < wide else None', ""))
 def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, and its key goes before the last of them."""
   h = hand(wide=120); h.stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}); h.stands("c", does="works"); h.knows(1)

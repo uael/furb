@@ -113,7 +113,7 @@ def doing(s):
   """What a session does, in a few words."""
   how = does(s)
   if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
-  if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(asks_what(s)), 60)
+  if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(question_in(asks_what(s)) or asks_what(s)), 60)
   if waits_on(s): return f"waits for {waits_on(s)}"
   if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
   if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", ""))), 60)
@@ -163,13 +163,12 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
   name, room_ = title or called(s), wide - 2 - 2 * deep - max(3, len(ago_)) - 2
   pin = [(" ", ""), icon("rises", "faint")] if id in pinned() else []
-  name = short(name, max(8, room_ - 2 * bool(pin)))
-  gap, says = max(2, names - 2 * deep - len(name) - 2 * bool(pin)), doing(s)
-  if len(name) + 2 * bool(pin) + gap + len(says) > room_: says = says.removeprefix("until ")  # the hour stands whole in a narrow list
+  name, look_ = short(name, max(8, room_ - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
+  first, says = max(names, 2 * deep + broad([(name, look_), *pin]) + 2) + 2, doing(s) or (short(unmarked(s["said"]["text"]), 60) if unread(s) and not busy(s) else "")  # what it brought, for who decides where to look first
+  if first + broad([(says, "")]) > wide - max(3, len(ago_)) - 2: says = says.removeprefix("until ")  # the hour stands whole in a narrow list
   more_ = [(f"{called(s)}  ", "dim")] * bool(title and called(s) != title) + [(f"{many} agents  ", "faint")] * (many > 1) + [("1 agent  ", "faint")] * (many == 1) + [(says, "faint")] * bool(says) + pieces(show("session", s))
-  look_ = "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
-  return text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, *([(" " * gap, ""), *more_] if more_ else []), lead=[("  " * deep, ""), lead], right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, on=f"near {id}", fill="quiet" if here else "")
+  return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=[("  " * deep, ""), lead], w=first), text(*more_, right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "")
 def heading(key_, those, shut):
   """The name of a project. A press folds what stands in it, and under the pointer comes a way to begin a session there."""
   title, top, on_ = key_ if key_ != those[0]["project"] else project_name(those[0]), top_of(those[0]) if key_ == those[0]["project"] else "", f"project {key_}"
@@ -191,7 +190,7 @@ def list_rows(wide):
   """The rows of the list as (row, its session), those of each project together."""
   shut, opened, all_, made = me.notes.get("shut") or [], me.notes.get("opened") or [], places(), []
   own = begun(stands[view.id]) if view.id in stands else {}
-  names = min(max((len(called(s)) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
+  names = min(max((broad([(called(s), "")]) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
   for key_, heads in all_.items():
     rows, closed = [], key_ in shut
     for s in heads:
@@ -214,8 +213,9 @@ def _(below, wide, high=0):
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
   counts_, key_ = [("Sessions", "bold"), *counted(alive())], keyed("ctrl+b")
+  if broad(less_ := [(word.replace(" you", ""), *look_) for word, *look_ in counts_]) <= wide < broad(counts_): counts_ = less_
   while broad(counts_) > wide: counts_.pop()  # a count is whole or away
-  head = text(*counts_, right=(key_, "faint", "key ctrl+b") if broad([*counts_, (" " + key_, "")]) <= wide else None, cut=True, on="view sessions")
+  head = text(*counts_, right=(key_, "faint", "key ctrl+b") if broad(counts_) + broad([(key_, "")]) < wide else None, cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
   rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]
@@ -341,7 +341,7 @@ class Beside(Sheet):
   over, about = True, "Sessions"
   def nodes(self):
     """The rows on which he can stand, by the word of their press."""
-    return {x[1]["on"]: x for x in self.drawn if x[0] == "t" and x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}
+    return {x[1]["on"]: x for x in self.drawn if x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}
   drawn = ()
   def draw(self):
     if breadth(): keys.on = ""; return None

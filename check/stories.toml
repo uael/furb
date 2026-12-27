@@ -1123,7 +1123,7 @@ wait 1
 run recap("2h")
 see two
 see The red door'''
-unread = '''client window 9 | A session whose answer he has not read bears a mark until he looks, in each window and after a restart
+unread = '''client window 9 | A session whose answer he has not read bears a mark and its first words until he looks, in each window and after a restart
 begin blue moon
 in blue moon: say The red door
 holds/30 furb log "blue moon" | grep "heard: The red door"
@@ -1132,7 +1132,7 @@ in here: say Hi
 holds/30 furb log here | grep "heard: Hi"
 open 120x40
 see heard: Hi
-see ◆ blue moon
+see ◆ blue moon  heard: Th
 kill daemon
 open 120x40
 see ◆ blue moon
