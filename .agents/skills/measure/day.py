@@ -13,11 +13,12 @@ import collections, glob, json, os, pathlib, re, sqlite3, statistics, subprocess
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "check"))
+import reds
 HOME, PROJECT = os.environ["FURB_HOME"], os.environ["FURB_PROJECT"].rstrip("/")
 DAY, MOST = 86400, 1.1  # a number of one day moves by chance, so only a tenth more is worse
 BASE = "e9faaca6"  # since this commit each owner takes out what he adds, or the bound of all files would stop a repair
 SAYS = {"wait": "minutes from a wish until it works", "again": "of 100 wishes, those that a person came back to", "faults": "defects that a person found before any of you", "repairs": "of 100 commits of three days, those that repair",
-  "idle": "of 100 minutes of work, those in which an agent only waited for a command",
+  "red": "of 100 whole runs on main, those that were red, where 8 are the most", "idle": "of 100 minutes of work, those in which an agent only waited for a command",
   "tokens": "new tokens for each commit", "past": "tokens of the past read again for each commit", "whole": "tokens of the repository and of the kits beside it"}
 
 def titles(since):
@@ -91,9 +92,11 @@ def count(now):
   if not works: missing.append("idle: no reply ran")
   if not landed or not new: missing.append(f"tokens and past: {landed} commits since the first session here began, and {new} new tokens")
   each = lambda n: round(n / landed) if landed and new else None
+  try: whole = [one["conclusion"] for one in reds.pushes([], 500) if one["conclusion"] in ("success", "failure") and one["startedAt"] > time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(since))]
+  except (subprocess.CalledProcessError, OSError) as why: whole = missing.append(f"red: {why}") or []
   return {"at": round(now), "hour": time.strftime("%Y-%m-%d %H:%M", time.localtime(now)), "wait": round(statistics.median(one["ended"] - one["at"] for one in done) / 60) if done else None,
     "again": round(100 * sum(one.get("again", 0) > 0 for one in done) / len(done)) if done else None, "faults": sum(int(one.get("faults") or 0) for one in tasks if one["at"] >= since), "repairs": round(100 * sum(one[:5] == "fix: " for one in last) / len(last)) if last else None,
-    "idle": round(100 * waits / works) if works else None, "tokens": each(new), "past": each(past), "whole": sum(parts.values()), "of": {"wishes": len(done), "commits": landed, "repository": parts["furb"], "kits": len(parts) - 1}, "near": near, "grew": grew, "missing": missing}
+    "red": round(100 * whole.count("failure") / len(whole)) if whole else None, "idle": round(100 * waits / works) if works else None, "tokens": each(new), "past": each(past), "whole": sum(parts.values()), "of": {"wishes": len(done), "commits": landed, "repository": parts["furb"], "kits": len(parts) - 1}, "near": near, "grew": grew, "missing": missing}
 
 def worse(rows):
   """What to look at now, in words."""

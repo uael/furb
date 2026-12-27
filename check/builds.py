@@ -21,7 +21,7 @@ def fails(tree):
   env |= {f"{tool}_{LINUX.replace('-', '_')}": "/usr/bin/true" for tool in ("CC", "CXX", "AR")}  # a check links nothing, so what is of C may be empty
   std = subprocess.run(["rustc", "--print", "target-libdir", "--target", LINUX], cwd=ROOT, stdout=subprocess.PIPE, text=True).stdout.strip()
   for where in [], ["--target", LINUX] * (sys.platform != "linux" and os.path.isdir(std)):
-    got = subprocess.run(["cargo", "check", "-q", "--workspace", *where], cwd=AT / "tree", env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    got = subprocess.run(["cargo", "check", "-q", "--locked", "--workspace", *where], cwd=AT / "tree", env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     if got.returncode: return f"{' for Linux:' * bool(where)}\n{got.stderr.decode(errors='replace')[-3000:]}".strip()
   return ""
 

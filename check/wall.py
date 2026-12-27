@@ -1,10 +1,9 @@
-"""The wall: each story of check/stories.toml is red until its play ran green on the real program.
+"""wall.py: plays the stories, and says of each owner how many are green, red and without a play, then the first reds in the order in which he meets them.
 
 uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STORY .. [--red] [--kills | --deaf]     with no name GitHub plays all, and --here does it on this machine
 
-It builds furb, plays all and the check.py of each kit outside, and prints for each owner how many are green, red and without a play, then the first reds in the order in which he meets them. A play that was not red like that at the last wall
-goes once more with less beside it, so a loaded machine makes no red, and the wall says why it was red at first. target/wall.jsonl keeps each count with its hour, and target/wall.json why each red is red. --red plays what was red there. --kills ends the daemon at moments of chance while each play goes on.
---deaf plays them on a furb with nobody in it, where each play that is green is blind. --part=2/8 is the share of the second of eight machines, as in prove.yml."""
+It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.jsonl keeps each count with its hour, and target/wall.json why each red is red.
+--red plays what was red there, --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, and --part=2/8 is the share of the second of eight machines."""
 import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
 import door, play
@@ -142,7 +141,7 @@ def main():
       for run in concurrent.futures.wait(on, return_when="FIRST_COMPLETED").done: name = on.pop(run); why[name], took[name] = run.result()
     its = {kit: run.result() for kit, run in zip(kits, runs)}
   if part: those = plays = [one for one in plays if one.name in why]
-  new = lambda one, got: got and got[0] != last.get(one.name, [""])[0]
+  new = lambda one, got: got and got[0] != last.get(one.name, [""])[0] and took.get(one.name, 0) < 200  # what stood still for so long holds up each push behind it
   again, fell = [one for one in go if new(one, why.get(one.name))], [kit for kit in kits if any(new(*one) for one in its[kit])]
   first = [(one, why[one.name]) for one in again] + [pair for kit in fell for pair in its[kit] if new(*pair)]
   print(f"{time.strftime('%H:%M')} Once more, with less beside them:", *(f"\n{'::warning::' * bool(part)}{one.name} was red: {got[0][:300]}" + f"\n::group::what stood there\n{got[1][-4000:]}\n::endgroup::" * bool(part) for one, got in first), flush=True)  # a play that is red by chance is repaired by its page alone

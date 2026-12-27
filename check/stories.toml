@@ -6089,14 +6089,38 @@ see/9 two
 walk 150 1'''
 
 compiles = '''dx count 9 | Rust that does not compile never comes onto main, also when what it lacks stands open beside it
-$ git init -q $FURB_HOME/t && cd $FURB_HOME/t && mkdir check src && cp $R/check/builds.py check && printf '[package]\nname = "a"\nedition = "2024"\n' > Cargo.toml && echo 'pub fn one() -> i32 { 1 }' > src/lib.rs && git add . && git -c user.name=a -c user.email=a@b commit -qm one && python3 -B check/builds.py
+$ git init -q $FURB_HOME/t && cd $FURB_HOME/t && mkdir check src && cp $R/check/builds.py check && printf '[package]\nname = "a"\nedition = "2024"\n' > Cargo.toml && echo 'pub fn one() -> i32 { 1 }' > src/lib.rs && cargo generate-lockfile -q && git add . && git -c user.name=a -c user.email=a@b commit -qm one && python3 -B check/builds.py
 see exit 0
 $ cd $FURB_HOME/t && echo 'pub fn two() -> i32 { three() }' >> src/lib.rs && git add . && echo 'fn three() -> i32 { 3 }' >> src/lib.rs && python3 -B check/builds.py
 see REFUSED
 see exit 1
 $ cd $FURB_HOME/t && git add . && python3 -B check/builds.py
 see exit 0
-gone REFUSED'''
+$ cd $FURB_HOME/t && echo 'version = "2.0.0"' >> Cargo.toml && git add . && git reset -q Cargo.lock && python3 -B check/builds.py
+see Cargo.lock
+see exit 1'''
+refused = '''dx real 9 | A commit that would turn main red is refused before it is made, with what is missing and the command that helps
+file c.sh cd $FURB_HOME/g && PATH=$PWD/b:$PATH git -c user.name=a -c user.email=a@b commit -q "$@" 2>&1\n
+$ git clone -q --shared $R $FURB_HOME/g && cd $FURB_HOME/g && git config core.hooksPath check/hooks && mkdir b && ln -s "$(command -v true)" b/uv && ln -s "$(command -v true)" b/cargo && git mv check/look.py check/seen.py
+$ sh c.sh -m 'A page still names it'
+see check/look.py
+see exit 1
+$ cd $FURB_HOME/g && git reset -q --hard && sed -i.old '/^walk = /,/^$/s/^see.9 One$/see\/8 One/' check/stories.toml
+$ sh c.sh -m 'A changed play' -- check/stories.toml
+see python3 -B check/github.py --times=12 gets-better.walk -- check/stories.toml
+see exit 1
+$ cd $FURB_HOME/g/check && python3 -B -c 'import github; [github.keeps(play=one, times=12) for one in github.plays(open("stories.toml").read()).values()]'
+$ sh c.sh -m 'A changed play that held' -- check/stories.toml
+see exit 0
+$ echo '# One more' >> $FURB_HOME/g/kits/providers/ask.py
+$ sh c.sh -m 'What every story asks' -- kits/providers/ask.py
+see python3 -B check/github.py --all -- kits/providers/ask.py
+$ cd $FURB_HOME/g && git checkout -q kits && printf '\211PNG\r\n\032\n\0\0' > a.png && git add a.png
+$ sh c.sh -m 'An image comes'
+see a.png holds an image
+see exit 1
+$ sh c.sh -m 'a.png shows the page'
+see exit 0'''
 names = '''dx real 9 | A wall of a name that nobody has ends red and says so, and never as if nothing were wrong
 $ cd $R && $UV check/wall.py nobody-has-this work-day 2>&1
 see nothing plays for nobody-has-this.
