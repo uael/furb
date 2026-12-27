@@ -119,14 +119,6 @@ def rests(w):
     w.go(more)
     assert bool(w.state["asks"]) == (more == "+15"), (used, lasts)
 
-def looks(w):
-  """Two replies in a row that changed nothing read what each of them cost"""
-  w.step("set", "me.used = 150000")
-  for one in "print(1)", "say('so')", "print(2)": w.go(one)
-  assert "as 100 lines" not in w.past()
-  w.go("print(3)")
-  assert "as 100 lines" in w.read
-
 def newest(w):
   """The newest work stays word for word but for a key, whatever is named, a program beside what it printed, and the question about it never"""
   w.go("print('fresh', 'work', 'sk-" "ant-1234567890abcdef')")
@@ -194,7 +186,6 @@ prove("kits/compact", {
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n")],
-  looks: ("0 if _ACTS", "1 if _ACTS"),
   newest: [("work > 0 and", "0 and"), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
   small: [("me.tried < 0", "0"), ("me.tried = loop.row, 0, -1", "me.tried = loop.row, 0, 0"), ("key=len, ", "key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9")],
   lost: ("if name in sizes and", "if 0 and"),

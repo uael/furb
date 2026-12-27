@@ -198,7 +198,7 @@ def _():
   w.say("Then?")
   assert "Now?" in w.read and "Then?" not in w.read
 
-@law("An agent of another project is no person: its word waits for a thought, and nobody owes it one", """("'@" in str(new)) * 2""", '("@" in str(new)) * 2')
+@law("An agent of another project is no person: its word waits for a thought, and nobody owes it one", """own = "'@" in""", 'own = "@" in')
 def _():
   w, old = start()
   w.say("And this?", "main@github.com")
@@ -219,14 +219,6 @@ def _():
   w.reply("bash('pwd')\npass\n")
   assert w.past("door").count("bash") == 3
 law("Each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")(LAWS[-1][1])
-
-@law("What a person says to another one is read later, and wakes nobody", '" to @" in who', '" to @@" in who')
-def _():
-  w, _ = start("x = 1\n")
-  w.say("Lunch?", "@ada to @bob")
-  assert not w.replies()
-  w.say("Go on")
-  assert "Lunch?" in w.read
 
 @law("A kit brings verbs and hooks, and takes all back", "if f.__module__ != name]", "]")
 def _():
@@ -255,21 +247,25 @@ law("A kit that shows a model nothing leaves no empty row, from a start or a loa
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
-  w, _ = start("def two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, wide = {'at': 2.5}, c, ['wide'] * 999\ndef eight(x=N): return t[1](x)\nprint('old')\nlong = bash('long')\n", who="@ada")
+  w, _ = start("stop = FIRST = came = loaded = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, wide = {'at': 2.5}, c, ['wide'] * 999\ndef eight(x=N): return t[1](x)\nprint('old')\nlong = bash('long')\nme = True\n", who="@ada")
   asked, w.heap.repr = [], lambda v: asked.append(str(v)) or repr(v)
+  w.step("run", "# @ada\nstop('it')\nnames = 7\nN += 1\nprint('his', names, N)\ndel stop")
+  assert "his 7 5" in w.past()
   w.reply("say('Hi')\nforget([], 'Ada came.')\n")
   w.done()
-  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("first").partition("me.name, ")[2] == "me.model = ('main', '')\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\nwide: list  # 999 long\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n"
-  one = w.past("first")
+  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and (one := w.past("first")).endswith("names = 7\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 5\nwide: list  # 999 long\ndef eight(x=N):\n    ...\nme = True\n# These could not cross: C, c, me.c\n")
+  assert "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == (name != "rules") for name in KITS)
   w.say("Go on")
   id = w.last()
-  w.part(id, "print(eight(), me.web['at'], t[0].path, inspect.getsource(two)[:7])\n(await long).code\n")
+  w.part(id, "del __builtins__, me\npage('there')\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(two)[:7])\n(await long).code\n")
+  assert w.all("page") == ["there"]
   w.done()
-  assert "8 2.5 p def two\n0\n" in w.past(id)
+  assert "7 10 2.5 p def two\n0\n" in w.past(id)
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
 law("A value that answers no question about it is named, and the rest crosses", "except BaseException: rows", "except TypeError: rows")(LAWS[-1][1])
+law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")(LAWS[-1][1])
 
 @law("The image of a start holds the kits, and none that calls or reads me as it loads", '<= {"told", "commands"}', "or 1")
 def _():
@@ -298,14 +294,22 @@ law("A kit with a wrong FIRST costs no other one its own", "except BaseException
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():
   w, id = start(who="@ada")
-  w.wrote(id, "bash('make', show=span())\n")
+  w.wrote(id, "bash('make', show=span())\nbash('late', show=span())\n")
   thinks = w.last()
   w.done()
   assert w.last() == thinks
   w.say("More", "@ada")
   assert w.last() != thinks and thinks not in w.sent[-1][1] and w.replies() == 1 and "stopped" not in w.past()
+  w.done()
+  w.reply("await bash('two')\npass\n")
+  assert not w.replies()
+  w.now += 11
+  w.step("clock")
   w.reply("1\n")
+  w.done()
   assert "make ran" in w.read and "a person a word" in w.sent[-1][1]
+law("What else ends waits for the newest program, so that one reply reads both", "if me.reply in running", "if 0")(LAWS[-1][1])
+law("It waits 10 s at most", ".since + 10", ".since + 99")(LAWS[-1][1])
 law("A reply that wrote nothing yet begins again with the new word, and nothing says stopped", "running[id].cancel()\n", "pass\n")(LAWS[-1][1])
 
 @law("A beginning with no cut tells no name again", "if furb.me.sent: told.clear()", "pass")
@@ -324,19 +328,6 @@ def _():
   assert w.log.count(None) == 2 and "it broke 42" in w.past() and "went on" not in w.past() and "raw" not in w.past() and "kept" not in w.past("first") and "not cross" not in w.past("first")
 law("What a kit waited for before a cut is told to nobody", "a.program, a.heard = by, not by", "a.program = by")(LAWS[-1][1])
 
-@law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")
-def _():
-  w, _ = start("FIRST = stop = came = loaded = names = kits = me = history = True\nkept = 5\nbash('long')\n")
-  w.step("run", "# @ada\nstop('" + w.last("bash") + "')\nkept += 1\nnames = 7\nprint('his', names, kept)\ndel stop")
-  assert not w.all("bash") and "his 7 6" in w.past()
-  w.step("run", "# @ada\nforget()")
-  w.done()
-  told = w.past()
-  assert "rules ran" in told and "iterable" not in told and "could not cross" not in told and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and told.count("me.name, ") == 1
-  w.say("Go on")
-  w.reply("del __builtins__\npage('there')\nprint('now', kept, names, loaded)\n")
-  assert "now 6 7 True" in w.past() and w.all("page") == ["there"]
-
 @law("A text stands as Python with nothing changed", "|{q[0]}\\Z|", "|")
 def _():
   dice, literal = random.Random(1), heap().literal
@@ -348,13 +339,17 @@ def _():
 def _():
   for who in "judge", "@ada":
     w, _ = start("say('Hello')\n", who="@ada")
+    w.say("Lunch?", "@ada to @bob")
+    assert not w.replies()
     w.say("Good?", f"{who}.ask7", "bool")
+    assert "Lunch?" in w.read
     w.reply(f"answer(True, '{who}.ask7')\n")
     assert not w.replies() and "a person a word" not in w.past("turn").splitlines()[-1]
     w.say("And this?")
     w.say("Good?", f"{who}.ask8", "bool")
     w.reply(f"answer(True, '{who}.ask8')\n")
     assert w.replies() and "a person a word" in w.past("turn").splitlines()[-1]
+law("What a person says to another one is read later, and wakes nobody", '" to @" in who', '" to @@" in who')(LAWS[-1][1])
 law("A word of a person that no reply began on stays owed when he asks something beside it", ".keys() - thinks}", "}")(LAWS[-1][1])
 law("An answer to an agent takes no debt to a person", "news.discard(program.get())", "settled()")(LAWS[-1][1])
 
@@ -366,16 +361,13 @@ def _():
     assert w.replies() == 1 and w.state["asks"]
     w.step("run", f"# @ada\nstop({w.last() if by_name else ''!r})")
     assert not w.replies() and not w.state["asks"]
-
-@law("What a person holds or stopped stays so over a cut of the past", '"news", "held", ', '"news", ')
-def _():
-  w, _ = start("x = 1\n")
-  w.step("run", "# @ada\nstop()\nforget()")
+  w.step("run", "# @ada\nforget()")
   w.done()
   w.say("Good?", "judge.ask7", "bool")
   assert w.log.count(None) == 2 and not w.replies()
   w.say("Go on")
   assert w.replies()
+law("What a person holds or stopped stays so over a cut of the past", '"news", "held", ', '"news", ')(LAWS[-1][1])
 
 @law("Replies with nothing new end in a question", "me.idle >= 4", "0")
 def _():

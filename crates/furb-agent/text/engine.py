@@ -1,10 +1,10 @@
 """furb: you, with a living Python. This is the code that runs under you.
 
-Your reply is one Python program, with no fence and no prose: a thought is a comment. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see what you print, a bare expression at the top level, faults and what others say, and nothing else. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or a part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
+Your reply is one Python program, with no fence and no prose: a thought is a comment. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
 
 - You reach the world by calls alone: bash, read, write, ask. A call starts when you make it, and await gives its result. Make all that can run together, then await asyncio.gather(*calls). One that you leave running wakes you at its end, so never sleep and look again.
 - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, so the rest runs only if it held.
-- Each reply reads all your past again. End one only to see something, and see at once all that you may need: `await read("src/log.rs", defined())` shows the shape of a file, defined("receive") one definition, grep("TODO", 2) and span(1, 80) lines. Your program holds the whole file: `t = await read("a.py")`, then `await write(t.replace(old, new).edit(12, 14, new))`.
+- Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows the shape of a file, defined("receive") one definition, grep("TODO", 2) and span(1, 80) lines. Your program holds the whole file: `t = await read("a.py")`, then `await write(t.replace(old, new).edit(12, 14, new))`.
 - While you owe an answer and nothing runs, you are asked again at once. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
 - People read say() alone: answer there before long work, the result first, in 1 to 3 plain sentences. A text that they ask for stands there whole.
 - Ask what code cannot decide. The answer of another agent is a claim until you saw it.
@@ -48,7 +48,7 @@ class Text(str):
   def insert(self, line, text): return self.edit(line, line - 1, text)
   def append(self, text): return self.insert(len(self.lines) + 1, text)
   def show(self, how):
-    """The lines whose numbers how gives, as span, grep, defined or your own. @12 says that line 12 is next."""
+    """The lines whose numbers how gives, as span or your own. @12 says that line 12 is next."""
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
@@ -153,7 +153,7 @@ def resume(name=""):
   send("resume", str(name))
 
 def forget(keep=(), text=""):
-  """Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay."""
+  # text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay
   stay = {"first", *keep, *asks, *news, *running} - {program.get()}
   transcript[:] = sorted([t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay], key=lambda t: t[0] != "first")  # in front the cache has it at each later cut
   tell("past", text)
@@ -281,7 +281,9 @@ def ask_model():
   new = {who for who in news if who.strip("@") not in running}
   outside = {a.id: a for a in calls.values() if a.program and not (a.done() or a.id in asks)}
   thinks = [id for id, a in outside.items() if id[:5] == "reply" and not source(id) + a.rest and loop.time() < a.at + 10]  # a longer thought goes on
-  if "" in held or "@" in held and not asks.keys() & calls or "first" in "".join(running) or "".join(outside).count("reply") > (("'@" in str(new)) * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
+  person, own = "'@" in str(new), asks.keys() & calls
+  if "" in held or "@" in held and not own or "first" in "".join(running) or "".join(outside).count("reply") > (person * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
+  if me.reply in running and not (person or own or held) and loop.time() < (at := calls[me.reply].since + 10): return loop.call_at(at, int)  # one reply then reads both
   for id in thinks: running[id].cancel()
   mine = {"@" + id for id in running.keys() - thinks}
   owes = "'@" in str(news - asks.keys() - mine)  # what a person asks ends by answer()
@@ -312,7 +314,7 @@ async def run(a, text="", who="", did=""):
       row, line, code = 0, code.count("\n"), source(id, code + part)  # a newer word is read first
       while newer := [b for b in calls.values() if b.id[:5] == "reply" and b.at > a.at and not (line or b.done())]: await asyncio.wait(newer)
       for node in statements("\n" * line + part, id):
-        a.line, row, before = node.lineno, loop.row, len(calls)
+        a.line, a.since, row, before = node.lineno, loop.time(), loop.row, len(calls)
         got = eval(compile(ast.Module([node]), id, "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names, own)
         if got: await got
   except asyncio.CancelledError as x:

@@ -1,9 +1,8 @@
 """compact: me.used says how many tokens your past had at your last reply."""
 COMMANDS = {"compact": "Make the past of the agent shorter, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, and you can still read it"}
-vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "looks": 0} | vars(me))  # cut: the row at which this past began anew. tried: its size when it was asked last, or as it began. forgets: when its maker does so
+vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0} | vars(me))  # cut: the row at which this past began anew. tried: its size when it was asked last, or as it began. forgets: when its maker does so
 _must, _why = [], set()  # what must stay, and what woke the agent, while it is asked
 _KEY = re.compile(r"\b(?:sk|pk|hf|npm|glpat|gh[pousr]|github_pat|xox[abprs])[-_](?=[\w-]*\d)[\w-]{12,}|\b(?:AKIA|AIza|eyJ)[\w.-]{12,}")
-_ACTS = re.compile(r"\b(write|say|answer|ask|task)\(|git (commit|push)|sed -i|cat >")
 _IMAGE = re.compile(r"(?m)^\[(image [\w-]+\.\w+)\]$")
 
 def compact(keep=""):
@@ -108,8 +107,6 @@ async def _full(id, value, error, *_):
   if id[:5] != "reply" or int(id[5:]) < me.anew: return  # asked before the cut
   if _must: _why.update(me.why)
   if me.tried < 0 and not error: me.tried = me.used  # it can begin over the limit, and no cut mends that
-  me.looks = 0 if _ACTS.search(source(id)) else me.looks + 1
-  if me.looks % 3 == 2: tell("compact", f"Your last {me.looks} looks each cost as much as {me.used // 1500} lines. See more at once.")
   me.forgets = loop.time() + lasts - 30 if (lasts := (value or {}).get("lasts")) else 0
   if str(error)[:8] == "too long": forget(_parts(_sizes()), "Your past was too long for your model. past('words') finds its older part.")
   else: await _due()

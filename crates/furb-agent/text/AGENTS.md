@@ -36,5 +36,5 @@ Each line here is paid at each reply of each agent of everybody who uses furb. L
 
 ## The wall
 
-Before you argue for a line, count in the logs of real sessions how often agents do what it says, and count again once it is in use. No trial asks a real model. A state that a turn names says what it asks for: at `goes on from line 0` Opus did the work of a thought a second time, and at `still thinks: stop it if a new word changes its work` it stopped the one or left it alone, each time as it should.
+Before you argue for a line, count in the logs of real sessions how often agents do what it says, and count again once it is in use. No trial asks a real model. A state that a turn names says what it asks for: at `goes on from line 0` Opus did the work of a thought a second time. And before a line tells agents to do less of something, see in the log who asked for it: each fourth reply came since the engine asked beside a program that was about to end, and a line on what a look costs had changed nothing.
 **Only the owner moves a wall.** A repair that does not fit shows that its idea is wrong: redo the idea. To come below the wall, write the part that is not simple enough again from the one idea that lets a class of cases go. Ask of each line: does a model use it, does it lead to one program that ends the task, and could a kit hold it?
