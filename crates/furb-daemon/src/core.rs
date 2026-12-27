@@ -458,7 +458,7 @@ impl Core {
         if !seen {
           let cut: Vec<(String, String)> = self.sessions.iter().flat_map(|(id, one)| one.prints.iter().filter(|(_, (whom, _))| *whom == Whom::Face(face)).map(|(name, _)| (id.clone(), name.clone()))).collect();
           for (id, name) in cut {
-            self.comes(&id, Came::new(json!(["run", format!("# furb\nstop({})", json!(name))])));
+            self.comes(&id, Came::new(json!(["run", format!("stop({})", json!(name)), "furb", ""])));
           }
         }
       }
@@ -1405,7 +1405,7 @@ impl Core {
         for (ask, asked) in asked {
           self.answers(&format!("{id} stop {ask}"), &asked, Value::Null, &format!("{who} ended {name} before it answered"));
         }
-        self.speaks(&id, whom, key, full, json!(["run", format!("# furb put this session away for {who}\nasks.clear()\nstop()")]), false, false);
+        self.speaks(&id, whom, key, full, json!(["run", "asks.clear()\nstop()", "furb", format!("{who} put this session away")]), false, false);
       }
       What::Note { name, value } => {
         for (face, _) in self.faces.iter().filter(|(face, one)| one.who == person && Whom::Face(**face) != *whom) {

@@ -1810,7 +1810,7 @@ holds test $(wc -l < ran) = 1'''
 whose = '''core real 9 | A session never goes on with the furb of whoever opens a window there
 say Hello
 see heard: Hello
-$ lsof -t "$FURB_HOME/socket" | head -1 > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$(lsof -t "$FURB_HOME/socket" | head -1)" = "$(cat ../pid)" && echo the same daemon
+$ lsof -t "$FURB_HOME/socket" | head -1 > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
 see the same daemon'''
 named = '''core real 7 | Each session opens again by its name, also after its folder was renamed or moved
 say Hello
@@ -2413,12 +2413,12 @@ type a draft
 see a draft
 wait 1
 kill window
-$ kill -STOP $(lsof -t "$FURB_HOME/socket" | head -1) && echo held
+$ kill -STOP $DAEMON && echo held
 see held
 open
 see/3 Loading
 type s
-$ kill -CONT $(lsof -t "$FURB_HOME/socket" | head -1) && echo goes
+$ kill -CONT $DAEMON && echo goes
 see goes
 window 1
 see heard: Hello
@@ -5645,7 +5645,8 @@ run pass
 $ (furb run main "await bash('sleep ' + str(4328))" > /dev/null 2>&1 & echo $! > ../pid)
 holds/20 pgrep -f "[s]leep 4328"
 $ kill $(cat ../pid)
-holds/20 ! pgrep -f "[s]leep 4328"'''
+holds/20 ! pgrep -f "[s]leep 4328"
+holds/9 furb log main | grep "stopped, by furb"'''
 hers = '''core real 9 | What is asked of one person nobody else answers, and an agent reads which guest answered what it asked of all
 do {"do": "allow", "who": "@ada", "may": "speak"}
 do {"do": "allow", "who": "@bob", "may": "speak"}
