@@ -6,7 +6,7 @@
 - Give each file of a law a text of its own: one text under two names is told once.
 - No look walks what lies below: a list of it ended at 80 names, and the projects behind them had no rules, in silence. The first write in a folder waits some 0.1 s for a look at the folders above it, and each later look asks for all of them again, so a rule file that somebody adds there comes too.
 - A write waits for a rule file that the agent has never read, and never for a change of one. What a reply knows are the rows before it, and all before a later reply that ran: a program that wrote on in six folders waited six times for the same rules. A search in the past does not say it, where a rule stands as its changed lines.
-- At a new start a rule that came behind the cut stays where it is and is left out of `known_rules`. That a rule is new to the agent says the digest of each file that makes it, so what another one writes into an import is told, and what the agent wrote there is not.
+- At a new start a rule that came behind the cut stays where it is and is left out of `known_rules`, by its whole line: sought as a part, a short rule was hidden by the change that names it. That a rule is new to the agent says the digest of each file that makes it, so what another one writes into an import is told, and what the agent wrote there is not.
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
