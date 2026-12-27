@@ -47,6 +47,7 @@ def main(words):
   words = [one for one in words if one != "--mac" and one[:8] != "--times="]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if not names: sys.exit(__doc__)
+  paths = paths and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *paths).split()[1::2]  # of a folder what is open in it
   stories = pathlib.Path(ROOT, "check/stories.toml").read_text()
   if lost := [one for one in names if "." in one and not re.search(r"(?ms)^\[{}\]$(?:(?!^\[).)*?^{}".format(*map(re.escape, one.split(".", 1))), stories)]: sys.exit(f"No story here is named {', '.join(lost)}, so no machine is asked")
   is_rust = lambda those: any(one.endswith((".rs", ".toml")) and one.startswith(("crates/", "Cargo")) for one in those)
