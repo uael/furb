@@ -1,7 +1,7 @@
-"""docs/check: each link, heading, path, command and setting that a page names stands in the furb of now, and the README says how safe it is.
+"""docs/check: each link, heading, path, command and setting that a page names stands in the furb of now, what agents work by says a thing once, and the README says how safe it is.
 
 python3 -B docs/check.py    what is wrong, a line each. It first finds one planted fault of each kind, so silence means something."""
-import pathlib, re, subprocess, sys
+import collections, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 held = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True, text=True, check=True).stdout.split("\n")
@@ -39,11 +39,30 @@ def faults(page, text):
       word = " in ".join(filter(None, found.groups()))
       if not there(page, word): yield f"{page.relative_to(root)}:{text.count(chr(10), 0, found.start()) + 1}: no such {kind}: {word}"
 
+def doubles(texts):
+  """Two sentences of eleven words and more, code aside, that share half of their rare words and much of the others: one of both goes, or names the other."""
+  said, holds = [], collections.defaultdict(list)
+  for page, text in texts.items():
+    prose = re.sub(r"(?ms)^ *```.*?^ *```|^description:.*?$", lambda one: "\n" * one[0].count("\n"), text)
+    for n, line in enumerate(prose.split("\n"), 1):
+      for one in re.split(r"(?<=[.!?])\s+|\s\|\s", line):
+        said.append((frozenset(re.findall(r"\w+", re.sub(r"`[^`]*`|\(http[^)]*\)", " ", one).lower())), f"{page}:{n}", one.strip()))
+  many = collections.Counter(word for one in said for word in one[0])
+  for words, place, one in said:
+    if len(words) < 11: continue
+    rare = frozenset(word for word in words if many[word] <= 100)
+    for theirs, few, where in {two for word in rare for two in holds[word]}:
+      if where != place and len(rare & few) >= max(3, len(rare | few) / 2) and len(words & theirs) >= .4 * len(words | theirs): yield f"{place}: {where} says it already: {one[:90]}"
+    for word in rare: holds[word].append((words, rare, place))
+
 if __name__ == "__main__":
   planted = "[x](.git) [y](#nosuchheading) `docs/none.md` `/nosuchword`\n`furb nosuchword` `kits.none.word` `nosuchname` in `docs/start.md`"
   if len(seen := [*faults(root / "README.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
+  twin = "Each door that a kit can use stands in one page, and nowhere else in this repository"
+  if len([*doubles({"one": twin, "other": "Remember: " + twin.lower()})]) != 1: sys.exit("the check is blind to a sentence that stands twice")
   pages = [root / path for path in held if re.search(r"^(README|docs/.*|.*AGENTS|kits/[A-Z]+|\.agents/.*)\.md$", path)]
   bad = [one for page in pages for one in faults(page, page.read_text())]
+  bad += doubles({str(page.relative_to(root)): page.read_text() for page in pages if re.search(r"AGENTS\.md$|/\.agents/|/kits/[A-Z]+\.md$", str(page))})
   readme = (root / "README.md").read_text()
   bad += [f"README.md: it says no more: {word}" for word in ("asks for no approval", "container") if word not in readme]
   print(f"{len(pages)} pages, {len(bad)} faults", *bad, sep="\n")
