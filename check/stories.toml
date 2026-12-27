@@ -2274,7 +2274,9 @@ once = '''core real 9 | A command that ran as its session was lost does not run 
 begin two
 $ furb run two 'bash("echo ran >> ran; sleep 60")'
 holds/20 grep ran ran
-holds/90 cat ../h/spares/* | grep -a "echo ran"
+kill daemon
+holds/20 furb log two | grep "echo ran"
+holds/20 for one in ../h/spares/*; do sqlite3 $one "select kind from log where said like '%echo ran%'"; done | grep bash
 kill link
 $ rm -rf $TWO; furb ask two "What is it?"; furb log two; sleep 2; echo it ran $(wc -l < ran) times
 see heard: What is it?

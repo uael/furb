@@ -451,6 +451,10 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
       };
       queue.push_front(Came::new(json!(["done", name, null, why])));
     }
+    // Each program went on after this moment, and nobody knows how far, so none does the rest a second time. The word of a person that it had stays owed.
+    if !gives.stand.running.is_empty() {
+      queue.push_front(Came::set(format!("news.update(['@' + who for who in news if who[:1] == '@']); {ENDS}")));
+    }
     gives.stand.row = gives.stand.row.max(row);
     queue.push_back(Came::keyed(key, json!(["say", "furb", text])));
   }
@@ -460,6 +464,9 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
 /// So many rows further on a session goes on whose log was lost: the calls of the time that nobody knows any more had rows too, and what others heard of them
 /// must not be taken for what it says from now on.
 const JUMP: i64 = 1_000_000;
+
+/// Ends each program of an agent. A birth that this meets halfway comes once more, since the calls of that one end too.
+const ENDS: &str = "[t.cancel() for t in running.values()]; me.anew |= running.pop('first', 0) != 0";
 
 /// What is wrong with a log that nobody finds.
 const GONE: &str = "it is gone";
@@ -489,7 +496,7 @@ pub(crate) fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
     let said = Log::reads(&folder.join("log")).and_then(|log| log.after(last)).ok().map(|rows| rows.iter().filter(|one| one.by.is_none() && one.kind() == "say" && one.text(1).starts_with('@')).count());
     let said = said.filter(|_| why != GONE).map_or_else(|| "Whether people wrote to you after it nobody knows".to_owned(), |many| format!("People wrote to you {many} times after it"));
     let text = match &back {
-      Some(one) => format!("Your log could not be read: {why}. You go on from its second copy, which ends {:.0} s ago with the row {last}. {said}. You remember nothing of what you did since then, but files, other agents and people do: look before you do it again.", at - one.at),
+      Some(one) => format!("Your log could not be read: {why}. You go on from its second copy, which ends {:.0} s ago with the row {last}. {said}. Each program of yours ended there. You remember nothing of what you did since then, but files, other agents and people do: look before you do it again.", at - one.at),
       None => format!("Your log could not be read: {why}. It had no second copy, so you begin anew and remember nothing of before. Files, other agents and people do: ask before you do something again."),
     };
     let notice = Lost { key: format!("lost {at}"), row: (known.max(last) / JUMP + 1) * JUMP, text: format!("{text} What is left of the old one lies in {}", aside.display()) };
@@ -537,13 +544,12 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
       return Ok(body);
     }
     // It hears what it is before what came sooner, and nothing of that asks for a reply: it has nothing to do yet. Its chance is its own.
-    // A birth that it meets halfway comes once more, since the calls of that one end here.
     let by = if info.by.starts_with('@') { &info.by } else { &stand.name };
     queue.push_front(Came::tells(&format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)));
     for (row, open) in stand.open.iter().rev() {
       queue.push_front(Came::new(json!(["done", format!("{}{row}", open.kind), null, format!("it runs in {} alone, of which you are a copy", stand.name)])));
     }
-    let quiet = "asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; [t.cancel() for t in running.values()]; me.anew |= running.pop('first', 0) != 0";
+    let quiet = format!("asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");
     queue.push_front(Came::set(format!("me.name, me.model, me.of = {}, {}, {}; {quiet}", json!(info.name), json!(if info.model.is_empty() { &stand.model } else { &info.model }), json!(stand.name))));
     gives.stand = Stand { name: info.name.clone(), was: Vec::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), ..stand };
     return Ok(body);
