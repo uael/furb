@@ -149,9 +149,9 @@ def context_bar(wide, of=None):
   return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
 def paid_by():
   """The tokens of the last reply by how they were paid."""
-  s, used = view.talk.state, sum(filling()[1].values())
-  cached = 0 if fresh_cut() else min(used, s.get("cached", 0))
-  added = 0 if fresh_cut() else min(used - cached, s.get("written", 0))
+  s, used = {} if fresh_cut() else view.talk.state, sum(filling()[1].values())
+  cached = min(used, s.get("cached", 0))
+  added = min(used - cached, s.get("written", 0))
   return {"From the cache": cached, "Added to it": added, "Not cached": used - cached - added}
 def compacts_at():
   """At how many tokens the agent makes its past shorter by itself, by the kit that does it, or 0."""
@@ -173,20 +173,21 @@ def by_file(those):
   got = {}
   for p in those: got.setdefault((p.kind, p.title) if p.kind in FILED else p.at, []).append(p)
   return [types.SimpleNamespace(**{**vars(ps[0]), "tokens": sum(p.tokens for p in ps), "how": f"  {len(ps)} times" * (len(ps) > 1)}) for ps in got.values()]
+def read_around(row_):
+  """How many tokens the last reply before a row read and the first one behind it, or 0 where it is not here."""
+  read_ = [(a.row, a.took) for a in view.talk.log if isinstance(a, Act) and a.took]
+  return next((n for at, n in reversed(read_) if at < row_), 0), next((n for at, n in read_ if at > row_), 0)
+def kind_line(said, on_, name, right, *more, lead="  "): return text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
 def panel(wide):
   """What fills the context, by kind in the order in which it is read, or by what came from the cache."""
   s, v, (those, all_) = view.talk.state, one("Context"), filling()
   used, whole_, here = sum(all_.values()), most_(), v.stands()
-  cuts_, past_ = s.get("cuts") or [], past_of()
+  cuts_, past_ = cuts_of(), past_of()
   right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
-  line = lambda said, on_, name, right, *more, lead="  ": text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
-  rows = []
-  if here and breadth():
-    largest = once(("largest", v.kind), lambda: sorted(by_file(p for p in those if v.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
-    rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[line(tailed(p.title, wide - 10) if "/" in p.title and p.kind != "Results" else p.title, p.at == v.part, f"reading {p.at}", right(p.tokens)[0]) for p in largest], ""]
+  rows = v.largest(wide) if here and breadth() else []
   if cuts_:
     first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the one that is open is always among them
-    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := sum(each["size"] for each in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
+    rows += [text(("Earlier contexts", "dim"), ("  kept for you", "faint"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := read_around(row_)[0]) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.by == name else "dim", f"by {name}")
   rows += [text(way("Kind"), *[way("Cache")] * (not past_)), ""]
   if past_ or reads.by == "Kind":
@@ -194,7 +195,7 @@ def panel(wide):
     rows += [text((f"as it stood {hours_of(past_)}", "dim") if past_ else (short(s.get("model") or "no model", wide), "dim", "view model"))]
     for kind, n in {"Everything": used, **all_}.items():
       on_, many_ = here and (v.kind or "Everything" * (v.part is None)) == kind, count_(kind)
-      rows.append(line(kind, on_, f"kind {kind}", [right(n)[0], (f" of {size(whole_)}", "faint")] if whole_ and kind == "Everything" else right(n), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS.get(kind, ["dim"])[0])))
+      rows.append(kind_line(kind, on_, f"kind {kind}", [right(n)[0], (f" of {size(whole_)}", "faint")] if whole_ and kind == "Everything" else right(n), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS.get(kind, ["dim"])[0])))
     if whole_: rows.append(text("Free", lead=icon("swatch", "line"), right=right(max(0, whole_ - used)), cut=True))
   else:
     paid = [text(kind, lead=icon("swatch", CACHE[kind][0]), right=[(size(n), "dim"), (f"{n / (used or 1):>7.1%}", "faint")], cut=True, on=f"paid {kind}") for kind, n in paid_by().items() if n >= 1]
@@ -249,7 +250,7 @@ class Context(Page):
   def items(self):
     """What the page is made of, each as its key and what draws it."""
     those, alone_, made_ = self.those(), self.part is not None, []
-    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within())[:-1], costs(within()), "")))  # its price too, where no side has it
+    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within())[:-1], costs(within()), "", *self.largest(within()) * (self.kind != "Files"))))  # its price too, where no side has it
     if self.kind == "Files" and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
     for p in those[-8:]: said_of(p)  # the end is here before he goes there
     for n, p in enumerate(those):
@@ -259,6 +260,10 @@ class Context(Page):
       made_ += [(f"part {alone_} {p.at}.{k} {said is None}", lambda p=p, k=k, late=late: self.drawn(p, k, late)) for k in range(many_)]
     if alone_ and (then := self.next()): made_.append(("next", lambda: column("", text(("Next  ", "dim"), (then.title, ""), (then.how, "dim"), right=(f"  {size(then.tokens)}", "dim"), cut=True, on=f"reading {then.at}"))))
     return made_
+  def largest(self, wide):
+    """The six largest parts of what is open, each by its command or file."""
+    those = once(("largest", self.kind), lambda: sorted(by_file(p for p in parts_read() if self.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
+    return [text((f"Largest{' in ' * bool(self.kind)}{self.kind}", "dim")), *[kind_line(tailed(p.title, wide - 10) if p.kind in FILED else p.title, p.at == self.part, f"reading {p.at}", (size(p.tokens), "dim")) for p in those], ""]
   def next(self):
     all_ = parts_read()
     return next((p for p in all_[self.part + 1:] if self.kind in ("", p.kind) and (p.kind not in FILED or p.title != all_[self.part].title)), None) if self.part is not None else None

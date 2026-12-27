@@ -439,11 +439,8 @@ def talk(below, s):
 @draws("cut")
 def shrunk(below, s):
   """A line across the page where a past was cut: from how much to how much it came, and a press opens what the agent kept."""
-  read_ = [a for a in s.talk.log if isinstance(a, Act) and a.took]  # one that was asked before the cut read the past before it
-  was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
-  about_ = "" if now_ or fresh_cut() is not s or not (all_ := filling()[1]).get("Engine") else "about "  # the first reply after it counts
-  if about_: now_ = round(sum(all_.values()))
-  said_ = s.text + f", {size(was)} to {about_}{size(now_)} tokens" * (was > now_ > 0 and s.sign != "anew")
+  was, now_ = read_around(s.row)
+  said_ = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
   return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts afresh. You can still read all of the talk above" if s.sign == "anew" else "For the agent this stands in place of the talk above. You can still read all of it")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_, about_=""): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, "more"))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
