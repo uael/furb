@@ -120,7 +120,7 @@ def main():
     time.sleep(30)
   if "--deaf" in sys.argv:
     if part: plays = [*mine(plays, *part)]
-    with concurrent.futures.ProcessPoolExecutor(PLACES) as pool: blind = [one.name for one, got in zip(plays, pool.map(judged, plays)) if not got and one.way != "count" and (one.who != "dx" or any(re.search(r"^(?!\$|file|see|gone|once)|\bfurb [a-z]", step) for step in one.steps))]  # one of dx that calls no furb plays check/ itself
+    with concurrent.futures.ProcessPoolExecutor(PLACES) as pool: blind = [one.name for one, got in zip(plays, pool.map(judged, plays)) if not got and one.way != "count" and any(re.search(r"^(?!\$|file|see|gone|once)|\bfurb [a-z&-]", step) for step in one.steps)]  # one that calls no furb plays check/ or release/ itself
     print(f"{len(plays) - len(blind)} plays are red on a furb with nobody in it", *(f"{one.hour} {one.who} {one.name}: BLIND, it is green on a furb with nobody in it" for one in plays if one.name in blind), sep="\n")
     sys.exit(bool(blind))
   kept.parent.mkdir(exist_ok=True)
