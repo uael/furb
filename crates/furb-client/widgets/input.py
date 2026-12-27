@@ -394,7 +394,7 @@ class Question(View):
 def outpaced(below, a):
   """What somebody else answered before him. His own words are a message then."""
   what = (" gave no answer", "dim") if a.error else (f" answered {told(a.value)}", "")
-  return column(plate(text((a.who[1:], "bold"), what, (f"   {short(unmarked(str(a.words[2])), 80)}", "dim"), lead="  ", right=[("  go on", "faint")], cut=True), "quiet", edge="bar", style="dim", on="goeson"), "")
+  return column(plate(text((a.who[1:], "bold"), what, (f"   {a.question()}", "dim"), lead="  ", right=[("  go on", "faint")], cut=True), "quiet", edge="bar", style="dim", on="goeson"), "")
 @draws("asks in a row")
 def in_a_row(below, q):  # while a view has the page
   each_second()
@@ -602,7 +602,7 @@ def presses_on(thing):
   """What a press on a thing of the draft does."""
   lo, hi, kind, what = thing
   if kind in ("paste", "skill"): change(lo, hi, what if kind == "paste" else "$")  # behind $ the list of all skills opens
-  elif kind == "session": doors["press", "goes"][0][1](what)
+  elif kind == "session": presses(f"goes {what}")
   else: do("open", what)
 press("caret", tip=lambda at_: of_thing(at_))(lambda *_: None)
 @on("caret")

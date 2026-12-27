@@ -87,10 +87,9 @@ class Sessions(Sheet):
     return doing(s) or (s.get("first", "") if s.get("name") else "") or last_of(s)
   def told(self, s):
     """What its row does not say yet: its first words, the last ones, who began it, and where it works on which model."""
-    who = called(stands[s["by"]]) if s["by"] in stands else "you" if s["by"] == me.who else s["by"]
     said, seen = s.get("said") or {}, [self.words(s), *[s.get("first", "")] * (not s.get("name"))]
     more_ = [w for w in dict.fromkeys(" ".join(w.split()) for w in (s.get("first", ""), said.get("text", ""))) if w and w not in map(lambda w: " ".join(w.split()), seen)]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{who} began it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} began it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     """One more of those for which the next key counts, or one less."""
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
@@ -146,11 +145,11 @@ def _(below):
 # What he sent before.
 
 class History(Sheet):
-  title, empty, over, hint = "Messages", "You sent nothing in this project yet", True, "Search what you sent in this project"
+  title, empty, over, hint, began = "Messages", "You sent nothing in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):
     """What he sent that holds each word of the search, the newest first: the line that has most of them, how many lines more, and from which session it is."""
-    words_, seen_, made = self.sought.lower().split(), set(), []
-    for p in given("sent", 20, most=500) or []:
+    words_, seen_, made, all_ = self.sought.lower().split(), set(), [], given("sent", 20, most=500)
+    for p in all_ or []:
       said = p["text"].removeprefix("/run ") if draft.python else p["text"]
       if said in seen_ or draft.python and said == p["text"] or any(w not in said.lower() for w in words_): continue
       seen_.add(said)
@@ -161,7 +160,9 @@ class History(Sheet):
       right = [(many(len(lines) - 1, "line") + " more", "faint")] * (len(lines) > 1) + ([(f"   {short(called(of_), 20)}", "dim")] if of_ and of_["id"] != view.id else [])
       lit = {n for w in words_ for m in re.finditer(re.escape(w), line.lower()) for n in range(*m.span())}
       made.append(item(str(p["at"]), lettered(line[:300], lit, "", ""), right, [("enter", "put it in", lambda said=p["text"]: brings(said))], said=" ".join(lines) if len(lines) > 1 else ""))
-    return made
+    if made or all_ is None or not words_ or self.sought != self.began: return made
+    self.sought = ""
+    return self.found()
 def brings(said):
   """Put what he sent into the input. esc brings his draft back."""
   keys.on = ""
@@ -176,8 +177,9 @@ def history_(words_=""):
 @key("ctrl+r")
 def _():
   """It begins with what he wrote, when something that he sent holds that."""
-  said = " ".join((draft.held if draft.back else draft.text).lower().split())
-  history_(said if said and any(all(w in p["text"].lower() for w in said.split()) for p in given("sent", 20, most=500) or []) else "")
+  said = " ".join((draft.held if draft.back else draft.text).split())
+  seen.pop(json.dumps(["sent", view.id, {"most": 500}]), None)  # the list of before lacks what he sent since
+  show_view("History", sought=said, began=said)
 
 # The model.
 

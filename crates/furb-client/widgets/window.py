@@ -649,20 +649,19 @@ def next_word(rest, last):
   """The next word of a command, and what stands behind it. A path with a blank is one, as the input writes it."""
   if (m := re.match(r'@"([^"]+)"(?:\s+|$)', rest)) and (not last or m.end() == len(rest)): return m[1], rest[m.end():]
   return (rest, "") if last else (rest.split(None, 1) + [""])[:2]
+def parted_words(rest, names, only=()):
+  """What each word of a command got: in their order, where the last one takes the rest of the line, and by its name, before or behind these."""
+  got, named, any_ = {}, {}, "|".join(names) or "\0"
+  while m := re.match(rf"\s*({any_})=(\S+)", rest) or re.search(rf"\s({any_})=(\S+)\s*$", rest): named[m[1]] = m[2]; rest = rest[:m.start()] + rest[m.end():]
+  those = [name for name in names if name not in named and name not in only]
+  for name in those:
+    if rest := rest.strip(): got[name], rest = next_word(rest, name == those[-1])
+  return got, named
 def words(f, rest):
-  """The words after a command, each in the type that the signature gives. The last text takes the rest of the line."""
-  every = [p for p in inspect.signature(f).parameters.values() if p.kind is not p.VAR_KEYWORD]
-  takes, only = [p for p in every if p.kind is not p.KEYWORD_ONLY], "|".join(p.name for p in every if p.kind is p.KEYWORD_ONLY)
-  got, named = [], {}
-  while only and (m := re.search(rf"(?:^|\s)({only})=(\S+)\s*$", rest)): named[m[1]] = m[2]; rest = rest[:m.start()]
-  for i, p in enumerate(takes):
-    rest = rest.strip()
-    if not rest: break
-    while (m := re.match(r"(\w+)=(\S+)\s*", rest)) and m[1] in [q.name for q in every]: named[m[1]] = m[2]; rest = rest[m.end():]
-    if not rest or p.name in named: continue
-    one, rest = next_word(rest, i == len(takes) - 1 or p.kind is p.VAR_POSITIONAL)
-    got.append(as_typed(p, one))
-  return got, {p.name: as_typed(p, named[p.name]) for p in every if p.name in named}
+  """The words after a command, each in the type that the signature gives."""
+  every = {p.name: p for p in inspect.signature(f).parameters.values() if p.kind is not p.VAR_KEYWORD}
+  got, named = parted_words(rest, every, [name for name, p in every.items() if p.kind is p.KEYWORD_ONLY])
+  return [as_typed(every[name], said) for name, said in got.items()], {name: as_typed(every[name], said) for name, said in named.items()}
 def aligned(old, new):
   """What two lists share, of lines or words. What each holds once leads, and difflib seeks what lies between only while that is small, since it takes the product of all that comes again."""
   def many(rows):
@@ -971,6 +970,7 @@ class Act:
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
     self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each of its ends: a way back ends what ran at that moment once more
+  def question(self, most=80): return short(unmarked(str(self.words[2])), most)
   @property
   def stood(self):
     """How long it stood still, since somebody paused it."""
@@ -1328,17 +1328,13 @@ def page_keys(): return [*settled()[1], *map(key_of, last_rows())]
 def lacks_(c, needs): return f"/{c['name']} needs {' and '.join(needs)}: {c['about']}"
 def as_call(c, rest):
   """A command of a session as the program that it is, whatever the agent binds to its name, and the words that it still needs."""
-  every, got, named = c.get("words", []), [], {}
-  def typed_(w, said):
-    if said in ("yes", "on", "no", "off") and said not in w.get("choices", []): return str(said in ("yes", "on"))
-    return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and w.get("type") != "str" else repr(said)
-  while (m := re.search(r"(?:^|\s)(\w+)=(\S+)\s*$", rest)) and m[1] in [w["name"] for w in every]: named[m[1]] = m[2]; rest = rest[:m.start()]
-  for n, w in enumerate(those := [w for w in every if w["name"] not in named]):
-    if not (rest := rest.strip()): break
-    said, rest = next_word(rest, n == len(those) - 1)
-    got.append(typed_(w, said))
-  words_ = [*got, *[f"{w['name']}={typed_(w, named[w['name']])}" for w in every if w["name"] in named]]
-  return f"__builtins__['{c['name']}']({', '.join(words_)})", [w["name"] for w in those[len(got):] if w.get("must")]
+  every = {w["name"]: w for w in c.get("words", [])}
+  got, named = parted_words(rest, every)
+  def typed_(name, said):
+    if said in ("yes", "on", "no", "off") and said not in every[name].get("choices", []): return str(said in ("yes", "on"))
+    return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and every[name].get("type") != "str" else repr(said)
+  words_ = [*[typed_(*each) for each in got.items()], *[f"{name}={typed_(name, said)}" for name, said in named.items()]]
+  return f"__builtins__['{c['name']}']({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
 def commands(): return view.talk.state.get("commands", [])
 def order(line):
   """Do a line that begins with a slash: a command of the window, or one of a kit, which runs in the session."""

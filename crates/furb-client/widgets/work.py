@@ -240,12 +240,12 @@ def worded(b, most=90):
     each = re.sub(r"^\S*python3?(?: -\w+)* ['\"]?\S*/kits/([\w-]+)/\w+\.py['\"]?", r"\1", those[0]) if len(those) == 1 and not for_loop(plain(first)) else ""
     first = "a script" if each and SCRIPTED.match(each) else each or ", ".join(programs_of(first)) or bared(plain(first))
   if b.kind == "look": return f"{verb} {b.words[0]}: {short(untemp(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
-  if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{short(unmarked(str(b.words[2])), most)}"
+  if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{b.question(most)}"
   return f"{verb} {short(untemp(first), most) if b.kind == 'bash' else tailed(untemp(inside(file_of(b))) if b.kind in ("read", "write") else inside(untemp(first)), most)}"
 def lit_words(b, most=90):
   """The same with its file in the ink of files, and one that it changed bold, as pieces."""
-  if for_him(b): return [("Decided for you  ", "dim"), (short(unmarked(str(b.words[2])), most), "dim")]
-  if b.kind == "ask" or b.kind == "furb" and sort_of(b)[1] == "agent": return [(f"{sort_of(b)[0]} ", "dim"), *whom([helper(b)]), (f"  {short(unmarked(str(b.words[2])), most)}" if b.kind == "ask" else "", "dim")]
+  if for_him(b): return [("Decided for you  ", "dim"), (b.question(most), "dim")]
+  if b.kind == "ask" or b.kind == "furb" and sort_of(b)[1] == "agent": return [(f"{sort_of(b)[0]} ", "dim"), *whom([helper(b)]), (f"  {b.question(most)}" if b.kind == "ask" else "", "dim")]
   if b.kind not in ("read", "write"): return [(worded(b, most), "dim")]
   path = tailed(untemp(inside(file_of(b))), most)
   return [("Could not change " if b.kind == "write" and b.error else "Is changing " if b.kind == "write" and b.end is None else f"{sort_of(b)[0]} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
@@ -418,7 +418,7 @@ def because(a):
   heard = lambda sort: [s for s in a.talk.log if is_a(sort, s) and since_ < s.row < a.row]
   came = [f"{'you' if s.who == me.who else s.who} said “{short(unmarked(s.text), 40)}”" for s in heard("talk") if not s.own]
   ends_ = [b for b in acts_ if shown(b) and since_ < b.last]
-  if ends_: came.append(f"{many(len(ends_), 'call')} ended" if ends_[1:] else f"“{short(unmarked(str(ends_[0].words[2])), 40)}” was answered" if ends_[0].kind == "ask" else f"{worded(ends_[0], 40)[:1].lower()}{worded(ends_[0], 40)[1:]}" + ", which failed" * wrong(ends_[0]))
+  if ends_: came.append(f"{many(len(ends_), 'call')} ended" if ends_[1:] else f"“{ends_[0].question(40)}” was answered" if ends_[0].kind == "ask" else f"{worded(ends_[0], 40)[:1].lower()}{worded(ends_[0], 40)[1:]}" + ", which failed" * wrong(ends_[0]))
   came += ["the one before it printed"] * any(b.printed and b.kind in ("reply", "run") and since_ <= b.row for b in acts_)
   came = came or [f"{'the kit ' * (s.who in me.kits)}{s.who} told it something" for s in heard("told")]
   still_ = [worded(b, 40) for b in acts_ if shown(b) and (b.end is None or b.last > a.row)]
@@ -686,7 +686,7 @@ def _(said): return [(short(said, 40), None), copies(said)]
 @menu("pasted")
 def _(rest):
   if not (said := paste_of(rest)): return []
-  return [(f"Pasted text, {many(said.count(chr(10)) + 1, 'line')}", None), ("fold it" if folds.get(f"pasted {rest}") else "open it", lambda: holds(rest.partition(" ")[2], f"pasted {rest}")), copies(said), ("add it to my message", lambda: one("Input").type("paste", said))]
+  return [(f"Pasted text, {many(said.count(chr(10)) + 1, 'line')}", None), ("fold it" if folds.get(f"pasted {rest}") else "open it", lambda: presses(f"pasted {rest}")), copies(said), ("add it to my message", lambda: one("Input").type("paste", said))]
 @menu("caret")
 def _(at_):
   """On a thing of his draft."""
@@ -698,7 +698,7 @@ def _(at_):
   return [*own(), ("take it out", lambda: change(lo, hi + draft.text[hi:hi + 1].isspace()))]
 def of_running(name, runs_):
   way, those = steered(name, runs_)
-  return [(f"{way} it", lambda: doors["press", way][0][1](those)), ("stop it", lambda: run(f"stop({name})", name=name))] if me.may == "command" and runs_ else []
+  return [(f"{way} it", lambda: presses(f"{way} {those}")), ("stop it", lambda: run(f"stop({name})", name=name))] if me.may == "command" and runs_ else []
 @menu("open")
 def _(name):
   """On some work, a program, one of its lines or a call: open it, take what it holds, and hold or stop what runs."""
@@ -714,7 +714,7 @@ def _(name):
   holds_ = of_running(b.name if in_ else a.name, runs_)
   if b.kind in ("read", "write"): return [title, fold_, *[(f"{what} the file" if what == "open" else what, f) for what, f in [("open", of_file(inside(b.what))[0][1]), *of_file(inside(b.what))[1:]]], *holds_]
   if b.kind == "bash": return [title, fold_, copies(b.what, "the command"), *[copies(lambda: plain(all_() or b.out), "what it wrote")] * bool(b.value or b.out), *holds_]
-  return [title, fold_, *[(f"go to {name_of(helper(b))}", lambda: doors["press", "goes"][0][1](helper(b)))] * bool(b.kind == "ask" and session_of(helper(b))), *[copies(lambda: told(all_()), "the answer")] * (b.kind == "ask" and b.end is not None), *holds_]
+  return [title, fold_, *[(f"go to {name_of(helper(b))}", lambda: presses(f"goes {helper(b)}"))] * bool(b.kind == "ask" and session_of(helper(b))), *[copies(lambda: told(all_()), "the answer")] * (b.kind == "ask" and b.end is not None), *holds_]
 @menu("stop")
 def _(name):
   a = view.talk.acts.get(name)

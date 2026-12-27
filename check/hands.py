@@ -839,7 +839,7 @@ def goes_to(hand):
   h.types("ultra"); h.sees("as typed")
   h.key("esc", "esc"); h.sees("Go to")
   h.key("esc", "esc"); assert h.draft == "a draft" and "Go to" not in h.page, (h.draft, h.page)
-@law((VIEWS, "history_(said if said and any(", "history_(said if 0 and any("), (VIEWS, 'of_ = stands.get(p.get("in", ""))', "of_ = None"), (VIEWS, "line = max(lines, key=lambda each: sum(w in each.lower() for w in words_))", "line = lines[0]"), (VIEWS, "lit = {n for w in words_", "lit = {n for w in ()"))
+@law((VIEWS, 'show_view("History", sought=said', 'show_view("History", sought=""'), (VIEWS, 'of_ = stands.get(p.get("in", ""))', "of_ = None"), (VIEWS, "line = max(lines, key=lambda each: sum(w in each.lower() for w in words_))", "line = lines[0]"), (VIEWS, "lit = {n for w in words_", "lit = {n for w in ()"))
 def sought(hand):
   """The search in what he sent begins with his draft, shows of each the line that fits with its words lit, how many lines it has besides and from which session it is, and enter puts it in."""
   h = hand(); h.stands("kid"); h.state("kid"); h.gives["sent"] = [{"who": "@ada", "text": "Look at this:\nplay the wall\nand rest", "at": 2, "in": "kid"}, {"who": "@ada", "text": "paint", "at": 1, "in": "main"}]; h.types("wall"); h.rests(20)

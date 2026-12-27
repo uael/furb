@@ -32,7 +32,7 @@ It gets `below` and its item, reads the session, and gives a node. It keeps no c
 - The row of a call shows the last line that its command wrote, while it runs too, cut to the room that is there. So what a program of a kit must tell the person in that row is short and comes last.
 - `look()` and `given()` give `None` before the first answer, so tell "not here yet" from "none" by that. When `look.py` fails, a line says `KIT cannot look: ..`. What a press depends on is looked at when the thing that he can press is drawn, and not at the press.
 - While the window draws it, a `look()` is asked again 10 seconds after its answer, or 2 once a command or a write of the session ended. Give `every=30` for a program that needs the network. One with no end in 10 seconds leaves what stood there and says nothing.
-- To ask a `look()` again after a command, give its entry in `seen` `["at"] = 0` and never `pop` it: a key that he presses before the answer then finds `None` and raises.
+- To ask a `look()` again after a command, give its entry in `seen` `["at"] = 0`: once popped, a key before the answer finds `None`. Pop only one whose old answer misleads, as the list of what he sent, and draw `None` as not here yet.
 - What a hook changes with no act of his shows within 0.2 s, and at once when it stands in `state()`.
 - Name a thing by what it is, as `f"{a.talk.id} {a.name}"`, and never by its place in a list, also the lit row and an act: others come and go above it at any moment, and enter then takes another one.
 

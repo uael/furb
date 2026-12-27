@@ -20,7 +20,7 @@ def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new s
 def project_name(s): return top_of(s).rstrip("/").rpartition("/")[2] or "/"
 def name_of(id):
   """A session by its name, and by its project where that is another one."""
-  s = stands.get(id); return called(s) + f" of {project_name(s)}" * (project_name(s) != project_name(stands.get(view.id, s))) if s else id
+  s = stands.get(id); return called(s) + f" of {project_name(s)}" * (project_name(s) != project_name(stands.get(view.id, s))) if s else "you" if id == me.who else id
 def awake(s): return s.get("does") != "ended"
 def begun(s):
   """Who stands at the head of those that began each other, up from this one: a session that a person began."""
@@ -220,8 +220,7 @@ def told_of_session(name):
   """What a session is, before what a press on it does: its model, how full it is, who began it and what for."""
   s = session_of(name)
   if not s: return "click to go there"
-  who = "you" if s["by"] == me.who else called(stands[s["by"]]) if s["by"] in stands else s["by"]
-  said = [called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{who} began it"]
+  said = [called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} began it"]
   told_ = "   ".join(filter(None, said))
   room_ = within() - len(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())

@@ -181,10 +181,16 @@ class Later(View):
 
 # What is over.
 
-def holds_(b): return taken(b) if led(b) else [str(v) for v in (b.value if isinstance(b.value, list) else [b.value])]
+@still
+def taken_back():
+  """What he took in place of an answer, by the words of its question, each with its row."""
+  return {s.about: (s.row, m[1]) for s in view.talk.log if (m := re.match("I take that back: (.*), and not ", getattr(s, "text", "")))}
+def holds_(b):
+  row_, to = taken_back().get(b.question(), (0, ""))
+  return [to] if row_ > b.row else taken(b) if led(b) else [str(v) for v in (b.value if isinstance(b.value, list) else [b.value])]
 def instead(b, to):
   """Another way holds now, and its agent hears it at once."""
-  send("say", text=f"I take that back: {to}, and not {', '.join(holds_(b))}", about=b.name)
+  send("say", text=f"I take that back: {to}, and not {', '.join(holds_(b))}", about=b.question())
   keys.on = ""
 class Just(View):
   """What he has just answered, for some seconds, and the way to another answer."""
@@ -193,11 +199,13 @@ class Just(View):
   def draw(self):
     again(1)
     b = self.of()
-    return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {short(unmarked(str(b.words[2])), 80)}", "faint"), right=[("  change", "accent", f"instead {b.name}")] * (not b.words[3].get("final")), lead="  ", cut=True), "")
+    return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {b.question()}", "faint"), right=[("  change", "accent", f"instead {b.name}")] * (not b.words[3].get("final")), lead="  ", cut=True), "")
 class Instead(Sheet):
   """The other answers of a question that is over."""
   over, of = True, ""
-  def rows(self): return [item(o["label"], [(way_name(o), "")], [(weight_of(o), "dim")], [("enter", "take this instead", lambda o=o: instead(view.talk.acts[self.of], o["label"]))], said=unmarked(o["said"])) for o in ways(view.talk.acts[self.of]) if o["label"] not in holds_(view.talk.acts[self.of])]
+  def rows(self):
+    b = view.talk.acts[self.of]
+    return [item(o["label"], [(way_name(o), "")], [(weight_of(o), "dim")], [("enter", "take this instead", lambda o=o: instead(b, o["label"]))], said=unmarked(o["said"])) for o in ways(b) if o["label"] not in holds_(b)]
 @press("instead", tip="click to take another answer")
 def others(name): show_view("Instead", title="What holds instead?", of=name)
 
@@ -225,8 +233,8 @@ class Decisions(Sheet):
   """What was decided without him in this session, the newest first."""
   empty = "Nothing was decided without you here"
   def rows(self):
-    return [item(b.name, [(short(unmarked(str(b.words[2])), 80), "")], [(", ".join(taken(b)), "accent"), (weight_of(ways(b)[0]), "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: others(b.name))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]
-  def told(self, b): return [text((o["label"], "bold" if o["label"] in taken(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(weight_of(o), "dim"), cut=True) for o in ways(b)]
+    return [item(b.name, [(b.question(), "")], [(", ".join(holds_(b)), "accent"), (weight_of(ways(b)[0]), "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: others(b.name))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]
+  def told(self, b): return [text((o["label"], "bold" if o["label"] in holds_(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(weight_of(o), "dim"), cut=True) for o in ways(b)]
 @command
 def decisions():
   """What was decided without you, with its ways and weights, and the way to take one back."""

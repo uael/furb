@@ -1332,7 +1332,9 @@ press change
 see What holds instead?
 press as decimals
 key enter
-see I take that back: as decimals, and not with a check'''
+see I take that back: as decimals, and not with a check
+see You answered as decimals
+gone about ask'''
 in-words = '''client window 9 | The list says for which session one waits, and what one asks in plain words until he writes there
 model say("Done." + chr(10) + "Which hour is wrong? Then I go on.")
 say Go
@@ -6216,6 +6218,13 @@ see look at ≡docs/plan.md
 key enter
 see/9 heard: look at
 read docs/plan.md
+type look
+see ▕ look
+key ctrl+r
+see › look
+see Messages 1 found
+key esc esc
+key ctrl+c
 type /modle
 key enter
 see nothing is named /modle. ↓ takes what is near
@@ -6479,6 +6488,11 @@ see Results of main 1 part
 see Output of a program
 see 1 history.append(['reply
 press Files
+see Files of main 2 parts
+key ctrl+f
+type price
+see Files of main 1 part
+key esc
 see Files of main 2 parts
 see src/cart.py 3 times
 press src/cart.py  3 times

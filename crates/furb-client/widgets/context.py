@@ -229,9 +229,14 @@ class Context(Page):
     all_ = parts_read()
     if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind == "Files" == all_[self.part].kind and p.title == all_[self.part].title]
     some = [p for p in all_ if self.kind in ("", p.kind)]
-    holds = lambda said: all(word_ in said.lower() for word_ in self.sought.lower().split())
-    if self.sought: some = [p for p in some if holds(f"{p.title} {p.name}")] or [p for p in some if holds(p.said or "")]  # those that are named so, or else those that say it
-    return once(("files", self.sought), lambda: sorted(by_file(some), key=lambda p: -p.tokens)) if self.kind == "Files" else some  # a list of names, so the largest is the first
+    words_, self.waits = self.sought.lower().split(), 0
+    if words_:
+      for p in reversed(some): self.waits += self.waits < 20 and said_of(p) is None  # so many at a time, until all of it is here
+    def holds():
+      holds_ = lambda said: all(w in said.lower() for w in words_)
+      those = [p for p in some if holds_(f"{p.title} {p.name}")] or [p for p in some if holds_(p.said or "")]  # those that are named so, or else those that say it
+      return sorted(by_file(those), key=lambda p: -p.tokens) if self.kind == "Files" else those  # a list of names, so the largest is the first
+    return once((self.kind, self.sought, bool(words_) and sum(p.said is None for p in some)), holds)
   def items(self):
     """What the page is made of, each as its key and what draws it."""
     those, alone_, made_ = self.those(), self.part is not None, []
@@ -270,7 +275,7 @@ class Context(Page):
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):
     self.shown = those = self.items()
-    if not those: return column(paged(self.head()), "", paged(text((f"nothing holds “{self.sought}”" if self.sought else "Nothing yet: the model reads this at its first reply", "dim"), left=2)), grow=True)
+    if not those: return column(paged(self.head()), "", paged(text(("looking through all of it" if self.waits else f"nothing holds “{self.sought}”" if self.sought else "Nothing yet: the model reads this at its first reply", "dim"), left=2)), grow=True)
     self.at = min(self.at, len(those) - 1)
     self.moves(0)
     made_, high, n = [], -self.hid, self.at
@@ -351,7 +356,7 @@ def _(row_):
     show_view("Context", kind="", part=None, past=0)
   one("Context").goes_past(0 if past_of() == int(row_) else int(row_))
 @menu("past")
-def _(row_): return [(hours_of(int(row_)), None), ("read what the model read then", lambda: doors["press", "past"][0][1](row_)), ("go to it in the talk", lambda: jumps(int(row_)))]
+def _(row_): return [(hours_of(int(row_)), None), ("read what the model read then", lambda: presses(f"past {row_}")), ("go to it in the talk", lambda: jumps(int(row_)))]
 def jumps(row_):
   """Show the talk at a row of the log, however old it is."""
   keys.on = ""
