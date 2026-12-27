@@ -170,6 +170,7 @@ count::held("key", calls, KEY);                // over KEY fails, and so does a 
 - When a count is not the one that you expected, let `FURB_TRACE=1` tell where each call comes from. Never write down the number that came as the number that is right.
 - Let a round end at the answer that names its own request. When it ends at any answer, two rounds melt into one by chance, and the count moves from run to run.
 - A count that is no whole number for a round means work that follows a clock and not the request. Make that work take nothing while nothing changed.
+- An open has no bound (74), since its tens of thousands of calls move with each setting. Of a message two in three calls, and nearly all of a key, are in the crates of others.
 - Plant one `.to_owned()` on the path and see the scene fail before you trust it.
 
 A scene stands in the module `counts` of its crate, so that `cargo test` plays it.
