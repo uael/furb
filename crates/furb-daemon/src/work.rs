@@ -394,7 +394,9 @@ fn blame(came: &Came, stand: &Stand, why: &str, queue: &mut VecDeque<Came>) {
   let at = queue.iter().position(|next| next.kind() == "begin").map_or(0, |at| at + 1);
   queue.insert(at, Came::keyed("blamed".to_owned(), json!(["say", "furb", format!("{what}: {why}")])));
   if let Some(name) = stops {
-    queue.push_front(Came::keyed("blamed".to_owned(), json!(["run", format!("stop({})", json!(name)), "furb", ""])));
+    // What a kit waits for ends as a fault, or it waits for ever.
+    let next = if came.kind() == "done" && name.is_empty() { json!(["done", came.text(1), null, format!("{what}: {why}")]) } else { json!(["run", format!("stop({})", json!(name)), "furb", ""]) };
+    queue.push_front(Came::keyed("blamed".to_owned(), next));
   }
 }
 
