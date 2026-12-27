@@ -4,6 +4,7 @@ python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     on 
 With --times each plays so often, as check/times.py does, since a new or a changed one can be red by chance.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, for a change of what all stand on. What main has red already is not yours.
+python3 -B check/github.py days [-- PATH ..]     a whole part on three machines, as the days for a change of the window
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
@@ -47,6 +48,9 @@ def owes():
   own = {path: ran("git", "rev-parse", ":" + path) for path in ALL if path in paths}
   if new: yield f"--times=12 {' '.join(new)} -- {' '.join(paths)}"
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
+  elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
+    since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
+    if not any(one.get("days", 0) > since for one in held): yield f"days -- {' '.join(paths)}"
 
 def fell(run):
   """The names of what is red in a run."""
@@ -61,8 +65,10 @@ def main(words):
   paths = paths and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *paths).split()[1::2]  # of a folder what is open in it
   marks = plays(pathlib.Path(ROOT, "check/stories.toml").read_text() if "check/stories.toml" in paths else ran("git", "show", "HEAD:check/stories.toml"))
   if lost := [one for one in names if "." in one and one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
+  whole = whole or not any("." in one for one in names)
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{os.getpid()}"
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]"))
+  if whole and names: yml = re.sub(r"share: \[.*?\]", "share: [1, 2, 3]", yml).replace("check/wall.py --part=", f"check/wall.py {' '.join(names)} --part=")
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if not whole:
     those = PLAYS.replace("NAMES", " ".join(names)).replace("BACK", " ".join(back)).replace("TIMES", f"check/times.py {times} python -B " if times else "").replace("SIDE", "1" if times else "4")
@@ -90,7 +96,7 @@ def main(words):
       reds.shown({"databaseId": run})
       mine = fell(run) - fell(next(one for one in reds.pushes([]) if one["conclusion"] in ("failure", "success"))["databaseId"])
       if mine or how != "failure": sys.exit(f"{how}. Red here and not on main: {', '.join(sorted(mine))}")
-    return keeps(all=own) or print("Each story holds that holds on main")
+    return keeps(**{one: time.time() for one in names or ["days"]}, **{} if names else {"all": own}) or print("Each story holds that holds on main")
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
   begin, end = (next((n for n, row in enumerate(rows) if row.startswith(sign)), 0) for sign in ("### ", "### end"))
   print(*rows[begin:end] if begin else rows[-60:], sep="\n")
