@@ -319,10 +319,7 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
   let is = if end.how == How::Late { 124 } else { end.code.get() };
   let code = if (231..240).contains(&is) { 1 } else { is };
   let place = folder.join("out");
-  let Output { text: mut out, cut } = job::output(&place);
-  if end.left {
-    out.push_str("\n[A part of it still runs after its end]");
-  }
+  let Output { text: out, cut } = job::output(&place);
   let why = match end.how {
     How::Ended | How::Failed | How::Late => String::new(),
     How::Full => "it was ended, since it wrote more than 1 GB or left the disk with no room. Let it write less".to_owned(),

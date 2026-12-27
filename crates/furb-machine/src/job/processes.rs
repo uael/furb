@@ -182,14 +182,16 @@ impl Kin {
     }
   }
 
-  /// Whether anything of it runs. One of the last second that has no parent any more and hides its variables counts too, since it can be a program of macOS that
-  /// begins the real one. The parent that just ended still has its number there, and shows nothing else.
-  pub(crate) fn lives(folder: &Path, leader: Leader) -> bool {
+  /// What runs of it, each by its name and number. One of the last second that has no parent any more and hides its variables can be a program of macOS that begins
+  /// the real one, or that of a stranger: it gives an empty text. The parent that just ended still has its number there, and shows nothing else.
+  pub(crate) fn left(folder: &Path, leader: Leader) -> Option<String> {
     let (mut kin, since) = (Self::of(folder), SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_micros().saturating_sub(1_000_000));
+    if kin.look(leader) {
+      return Some(kin.all.iter().map(|one| format!("{} (pid {})", one.name, one.id)).collect::<Vec<_>>().join(", "));
+    }
     let orphan = |one: &Process, all: &[Process]| !all.iter().any(|other| other.id.as_raw_pid() == one.parent);
-    let ours = kin.look(leader);
     let young = |all: Vec<Process>| all.iter().any(|one| one.born >= leader.born && u128::from(one.born) > since && orphan(one, &all) && may_bear(one.id, &kin.mark));
-    ours || cfg!(target_os = "macos") && young(all())
+    (cfg!(target_os = "macos") && young(all())).then(String::new)
   }
 
   /// How many got the signal. One that is gone, or that belongs to another user, is no reason to spare the others.
@@ -201,11 +203,8 @@ impl Kin {
     let mut quiet = 0;
     for _ in 0..HALTS {
       self.signal(Signal::STOP);
-      if over() {
-        break;
-      }
       quiet = if self.look(leader) { 0 } else { quiet + 1 };
-      if quiet == QUIET {
+      if over() || quiet == QUIET {
         break;
       }
       thread::sleep(Duration::from_millis(20));

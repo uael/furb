@@ -64,6 +64,7 @@
 "A person is answered beside a reply that runs" = "engine: A person is answered beside a reply"
 
 [outside]
+"What a command left running is told only when it surely is of that command" = "story: light.strangers"
 "What a tool of a maker adds by itself is seen on a stand-in" = "furb-subscription: what the real Claude Code sends, seen on a stand-in"
 "No text can send a command to the terminal" = "rust: no_text_can_send_a_command_to_the_terminal"
 

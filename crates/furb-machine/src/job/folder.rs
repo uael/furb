@@ -30,11 +30,13 @@ pub(crate) const PEAK: u64 = 16;
 /// The number of the file itself on its disk, which no copy has.
 pub(crate) const OWN: u64 = 32;
 
-/// Whether something still runs of a command that ended, in its group or elsewhere. One of another user shows no mark, and one of macOS none either.
-pub(crate) fn left(folder: &Path) -> io::Result<bool> {
+/// What still runs of a command that ended, in its group or elsewhere, each by its name and number. It is an empty text while that is not sure.
+pub(crate) fn left(folder: &Path) -> io::Result<Option<String>> {
   let group = File::open(folder.join("claim")).ok().and_then(|claim| Leader::read(&claim, GROUP));
+  let kin = group.and_then(|one| Kin::left(folder, one));
   // The system gives the number to nobody else while the group has a member, so another process with it says that none is left.
-  Ok(group.is_some_and(|one| one.lives() || test_kill_process_group(one.id).is_ok() && !one.replaced() || Kin::lives(folder, one)) || held(&folder.join("alive"))?.is_none())
+  let runs = group.is_some_and(|one| one.lives() || test_kill_process_group(one.id).is_ok() && !one.replaced()) || held(&folder.join("alive"))?.is_none();
+  Ok(if runs && kin.as_deref().is_none_or(str::is_empty) { Some("one that hides its name".to_owned()) } else { kin })
 }
 
 pub(crate) fn open(folder: &Path, name: &str) -> io::Result<File> {
@@ -64,17 +66,16 @@ pub(crate) fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::R
 
 pub(crate) async fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> {
   let (place, supervisor) = (folder.to_path_buf(), supervisor.clone());
-  let end = spawn_blocking(move || ended(&place, &supervisor)).await.map_err(|why| format!("{why:?}"))?;
-  end.map_err(|why| format!("{}: {why}", folder.display()))
+  spawn_blocking(move || ended(&place, &supervisor).map_err(|why| format!("{}: {why}", place.display()))).await.map_err(|why| format!("{why:?}"))?
 }
 
-/// Whether a job stands there. A removal takes this file first, so what a kill left of one is none.
 pub(crate) fn peak(folder: &Path) -> Option<Peak> {
   let (claim, mut held, mut machine) = (File::open(folder.join("claim")).ok()?, [0; 8], [0; 8]);
   claim.read_exact_at(&mut held, PEAK).and_then(|()| claim.read_exact_at(&mut machine, PEAK + 8)).ok()?;
   (held != [0; 8]).then(|| Peak { held: gb(u64::from_le_bytes(held)), machine: gb(u64::from_le_bytes(machine)) })
 }
 
+/// Whether a job stands there. A removal takes this file first, so what a kill left of one is none.
 fn stands(folder: &Path) -> bool { folder.join("job.json").exists() }
 
 pub(crate) fn program(folder: &Path) -> io::Result<Option<Vec<String>>> {
@@ -112,7 +113,7 @@ fn cleared(folder: &Path) -> io::Result<()> {
   if folder != gone {
     // The lock is held until that name is gone, so no supervisor begins in it meanwhile.
     let lock = held(&folder.join("lock"))?;
-    if lock.is_none() || left(folder)? {
+    if lock.is_none() || left(folder)?.is_some() {
       return Ok(());
     }
     fs::rename(folder, &gone)?;

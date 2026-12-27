@@ -40,28 +40,31 @@ pub(crate) async fn keep(folder: &Path) -> io::Result<()> {
     roomy(|| claim.write_all_at(&claim.metadata()?.ino().to_le_bytes(), OWN)).await?;
   }
   let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
-  let end = if began {
+  let (how, code) = if began {
     adopted(folder, &claim, &spec).await?
   } else if folder.join("stop").exists() {
-    End { how: How::Stopped, left: false, code: 0.into() }
+    (How::Stopped, 0)
   } else {
     started(folder, &claim, &spec).await?
   };
-  if end.how == How::Late && let Some(limit) = spec.timeout {
-    told(folder, &spec, &format!("[ended after {limit} s, its timeout]")).await?;
-  }
-  if end.how == How::Full {
+  if how == How::Full {
     cut(folder)?;
+  }
+  let left = stays(folder).await?;
+  if let Some(names) = left.as_ref().filter(|names| !spec.apart && !names.is_empty()) {
+    told(folder, &spec, &format!("[A part of it still runs after its end: {names}]")).await?;
+  }
+  if how == How::Late && let Some(limit) = spec.timeout {
+    told(folder, &spec, &format!("[ended after {limit} s, its timeout]")).await?;
   }
   // The folder can have moved away, and then nobody waits for the end.
   if gone(folder, &claim)? {
     return Ok(());
   }
-  roomy(|| replace(&folder.join("end"), puns::as_bytes(&end))).await?;
-  if end.left {
+  roomy(|| replace(&folder.join("end"), puns::as_bytes(&End { how, left: left.is_some(), code: code.into() }))).await?;
+  if left.is_some() {
     // Whoever waits for the end waits for this process and its lock, so another one stays with what is left, and takes no lock.
-    let own = env::current_exe()?;
-    process::Command::new(own).arg("keep").arg(folder).stdin(process::Stdio::null()).stdout(process::Stdio::null()).spawn()?;
+    process::Command::new(env::current_exe()?).arg("keep").arg(folder).stdin(process::Stdio::null()).stdout(process::Stdio::null()).spawn()?;
   }
   Ok(())
 }
@@ -72,7 +75,7 @@ async fn stayed(folder: &Path) -> io::Result<()> {
   let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
   let leader = Leader::read(&claim, GROUP);
   let over = async {
-    while !gone(folder, &claim)? && left(folder)? {
+    while !gone(folder, &claim)? && left(folder)?.is_some() {
       sleep(GRACE).await;
     }
     io::Result::Ok(())
@@ -143,7 +146,7 @@ fn gone(folder: &Path, claim: &File) -> io::Result<bool> {
 }
 
 /// Run the command to its end.
-async fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<End> {
+async fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   let out = open(folder, "out")?;
   let child = match spawned(folder, spec, &out, claim.try_clone()?) {
     Ok(child) => child,
@@ -159,7 +162,7 @@ async fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<End> {
       };
       let said = if spec.apart { open(folder, "err")? } else { out };
       roomy(|| (&said).write_all(why.as_bytes())).await?;
-      return Ok(End { how: How::Failed, left: false, code: 127.into() });
+      return Ok((How::Failed, 127));
     }
   };
   let leader = known(claim).await?;
@@ -168,11 +171,11 @@ async fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<End> {
     settle(folder);
   }
   let (how, status) = bounded(leader, due(folder, claim, (spec, spec.timeout), leader), child.wait()).await?;
-  Ok(End { how, left: stays(folder).await?, code: status.map_or(0, |one| one.code().unwrap_or_else(|| 128 + one.signal().unwrap_or(0))).into() })
+  Ok((how, status.map_or(0, |one| one.code().unwrap_or_else(|| 128 + one.signal().unwrap_or(0)))))
 }
 
 /// Bring a command to its end whose supervisor was killed.
-async fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<End> {
+async fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   let alive = folder.join("alive");
   // After a restart of the machine a number with no birth can be that of a stranger, so it counts only while something of the command lives.
   if Leader::read(claim, GROUP).is_some_and(|one| one.born == 0) && held(&alive)?.is_some() {
@@ -187,16 +190,16 @@ async fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<End> {
     }
     Ok(())
   }).await?;
-  Ok(End { how: if how == How::Ended { How::Lost } else { how }, left: stays(folder).await?, code: 0.into() })
+  Ok((if how == How::Ended { How::Lost } else { how }, 0))
 }
 
-/// Whether something still runs of a command that just ended.
-async fn stays(folder: &Path) -> io::Result<bool> {
+/// What still runs of a command that just ended, as [`left`] says it.
+async fn stays(folder: &Path) -> io::Result<Option<String>> {
   // macOS can tell the end of a process before it frees the locks of its files, and one that got KILL still stands in its group for a moment. What
   // hides its variables counts for a second.
   for _ in 0..SETTLES {
-    if !left(folder)? {
-      return Ok(false);
+    if left(folder)?.is_none() {
+      return Ok(None);
     }
     sleep(LOOK).await;
   }
@@ -335,17 +338,13 @@ fn spawned(folder: &Path, spec: &Spec, out: &File, claim: File) -> io::Result<Ch
   let Ok(_) = command.stdin(given);
   let Ok(_) = command.stdout(out.try_clone()?);
   let Ok(_) = command.stderr(said);
-  let own = move || claim.write_all_at(&process::id().to_le_bytes(), GROUP);
+  let own = move || claim.write_all_at(&process::id().to_le_bytes(), GROUP).map(|()| drop(fs::write(FIRST.0, FIRST.1)));
   #[expect(unsafe_code, reason = "no safe call does anything between the birth of a process and its program")]
-  // SAFETY: it asks for its id and writes four bytes, two system calls that take no lock and no memory.
+  // SAFETY: it asks for its id and writes some bytes into two files, by system calls alone that take no lock and no memory.
   unsafe { command.pre_exec(own) };
   // The command alone holds this lock from now on, with each process that it starts and that closes nothing.
   let alive = open(folder, "alive")?;
   alive.lock()?;
   fcntl_setfd(&alive, FdFlags::empty())?;
-  let own = fs::read_to_string(FIRST.0).unwrap_or_default();
-  let _refused = own.is_empty() || fs::write(FIRST.0, FIRST.1).is_err();
-  let child = command.spawn();
-  let _refused = own.is_empty() || fs::write(FIRST.0, own.trim()).is_err();
-  child
+  command.spawn()
 }

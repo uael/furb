@@ -125,8 +125,8 @@ pub enum How {
 pub struct End {
   /// What brought it about.
   pub how: How,
-  /// Whether the command, as one of another user, or a process that it started still runs. Nobody waits for it or stops it,
-  /// but [`Spec::memory`] and the bound of [`How::Full`] hold what is left of its process group until that ends or the folder is gone.
+  /// Whether something that it started, or the command of another user, can still run. When that is sure, a line at the end of `out` names it, but not with
+  /// [`Spec::apart`]. Nobody waits for it or stops it, but [`Spec::memory`] and the bound of [`How::Full`] hold what is left of its process group until that ends or the folder is gone.
   pub left: bool,
   /// The exit code, or 128 and the number of the signal that ended the command. It is 127 for [`How::Failed`]. Only [`How::Ended`]
   /// and [`How::Failed`] give it a meaning.
