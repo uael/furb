@@ -4,7 +4,7 @@ Each line here is paid at each reply of each agent of everybody who uses furb. L
 
 - `engine.min.py` is `engine.py` without its comments, what a model reads and what runs.
 - **All that a model reads is Python that ran (90).** The engine makes a line, runs that very text and keeps it in `transcript`. So a value has a name there, as `known_rules = ..`, words stand in `history.append([who, said41 := text])`, by whose name a program passes them on, and no kit hands in prose. Only a face stands for more than it shows: a def that ends with its words, and `found: dict  # 804 long`.
-- The faults of `check/engine.py` quote lines of `engine.py` and `kernel.py`, and those of each `check.py` lines of its kit. After you change a line run both, also as the owner of another part: `uv run -q --no-project -p 3.14 --with python-minifier python -B check/engine.py 40`. No word of `engine.py` is the name of a kit.
+- The faults of `check/engine.py` quote lines of `engine.py` and `kernel.py`, and those of each `check.py` lines of its kit. After a change run both, also as another owner: `uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py 40`. No word of `engine.py` is the name of a kit.
 
 ## Before a commit
 
