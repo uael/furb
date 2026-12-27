@@ -122,7 +122,7 @@ class Hand:
   def draft(self): return self.own["whole"]()
   # What the daemon knows.
   def stands(self, name, **words):
-    self.sessions[name] = {"id": name, "name": name, "project": "p", "folder": "/home/ada/room", "top": "/home/ada/room", "by": "@ada", "does": "rests", "why": "", "since": self.now, "born": self.now, "last": self.now, "first": "", "said": None, "question": "", "model": "opus/high", "used": 1000, "cached": 0,
+    self.sessions[name] = {"id": name, "name": name, "project": "p", "folder": "/home/ada/room", "top": "/home/ada/room", "by": "@ada", "does": "rests", "why": "", "since": self.now, "began": self.now, "born": self.now, "last": self.now, "first": "", "said": None, "question": "", "model": "opus/high", "used": 1000, "cached": 0,
       "window": 200000, "cost": 0.0, "cwd": "/home/ada/room", "runs": [], "asks": [], "owes": [], "held": [], "clock": None, "commands": [], "row": 0, "read": 1 << 30, "unread": [], "cuts": []} | words
   def knows(self, far=0): self.step(["told", {"sessions": [self.brief(name) for name in self.sessions]}]); far and self.rests(far)
   def brief(self, name): return {k: v for k, v in self.sessions[name].items() if k not in ("cwd", "runs", "asks", "owes", "held", "clock", "commands", "row", "read", "unread", "cuts")}
@@ -141,13 +141,13 @@ class Hand:
     """A program or a call that runs from now on: its name."""
     row = self.makes("call", to, name=f"{kind}#", kind=kind, by=by, line=line, words=[*words])
     self.tells(to)
-    self.state(to, does="works", since=self.now, runs=[*self.sessions[to]["runs"], {"name": f"{kind}{row}", "by": by, "since": self.now, "line": line, "text": text or str([*words, ""][0])[:200], "to": "", "limit": None, "usual": None, "stuck": None}])
+    self.state(to, does="works", since=self.now, began=self.now if self.sessions[to]["does"] == "rests" else self.sessions[to]["began"], runs=[*self.sessions[to]["runs"], {"name": f"{kind}{row}", "by": by, "since": self.now, "line": line, "text": text or str([*words, ""][0])[:200], "to": "", "limit": None, "usual": None, "stuck": None}])
     return f"{kind}{row}"
   def ends(self, one, value=None, to="main", **words):
     self.makes("ended", to, **{"name": one, "error": "", "value": value, "code": None, "fails": bool(words.get("error")), "stopped": "", "lines": 0, "gone": 0, "who": "", **words})
     self.tells(to)
     left = [run for run in self.sessions[to]["runs"] if run["name"] != one]
-    self.state(to, runs=left, does="works" if left else "rests", asks=[ask for ask in self.sessions[to]["asks"] if ask["name"] != one])
+    self.state(to, runs=left, **({"does": "works"} if left else {"does": "rests", "since": self.now}), asks=[ask for ask in self.sessions[to]["asks"] if ask["name"] != one])
   def done(self, one, *value, **words): self.ends(one, *value, **words); self.rests()
   def bash(self, command, by, line=1): return self.begins("bash", command, "", 600, ".", None, by=by, line=line)
   def changes(self, path):
@@ -182,10 +182,12 @@ class Hand:
       case "settings": return given({"in": name, "keys": self.settings, "wrong": []})
       case "say":
         self.rows.setdefault(name, []).append({"row": (row := self.row + 1), "at": self.now, "cause": row, "key": key, "left": 0, "did": "said", "who": "@ada", "to": "", "about": "", "text": line["text"], "ask": ""})
-        self.row = row
-        return [{"rows": {"in": name, "rows": self.rows[name][-1:]}}, {"kept": {"key": key, "row": row}}]
+        self.row, own = row, self.sessions[name]
+        if own["does"] == "rests": own |= {"does": "works", "since": self.now, "began": self.now}
+        return [{"rows": {"in": name, "rows": self.rows[name][-1:]}}, {"state": own | {"row": row}}, {"kept": {"key": key, "row": row}}]
       case "answer":
-        self.sessions[name]["asks"] = [ask for ask in self.sessions[name]["asks"] if ask["name"] != line["name"]]
+        own = self.sessions[name]; own["asks"] = left = [ask for ask in own["asks"] if ask["name"] != line["name"]]
+        if not left: own |= {"question": "", "does": "works" if own["runs"] else "rests", "since": self.now}
         self.makes("ended", name, name=line["name"], error=line.get("refused", ""), value=line.get("value"), code=None, fails="refused" in line, lines=0, gone=0, who="@ada")
         return [{"rows": {"in": name, "rows": self.rows[name][-1:]}}, {"state": self.sessions[name] | {"row": self.row}}, {"kept": {"key": key, "row": self.row}}]
       case "run" | "back" | "name" | "end": self.row += 1; return [{"kept": {"key": key, "row": self.row}}]
@@ -521,7 +523,7 @@ def of_a_kit(hand):
   h = hand(); h.brings(sorts='own = state("sorts", up=False)\n@draws("talk")\ndef _(below, s): return column(below(), text("last first" if own.up else "first first", on="sorts"))\n@press("sorts")\ndef _(_): own.up = not own.up')
   h.says("Rows"); h.rests(); h.deaf = True; h.press("first first"); h.sees("last first")
 
-@law((INPUT, "way_[-1].then = lambda", "_ = lambda"), (INPUT, 'if s.sort in ("pause", "resume"): those', "if 0: those"), (PARTS, "controls_of(key_, s) and view", "0 and view"))
+@law((INPUT, "way_[-1].then = lambda", "_ = lambda"), (INPUT, 'if one.sort in ("pause", "resume"): those', "if 0: those"), (PARTS, "controls_of(key_, s) and view", "0 and view"))
 def on_its_way(hand):
   """The key up brings back a message on its way, and a pause counts until its program ends."""
   h = hand(); h.state(read=0); h.deaf = True; h.sends("Later"); h.key("up", "up"); assert not h.draft; h.links(); assert h.draft == "Later" and len(h.of("back")) == 1, h.said
@@ -976,7 +978,7 @@ def folds(hand):
   h.knows(); h.shows("prices")
   h.press("shop"); h.sees("shop", no=["prices", "checkout"])
   h.state("prices", does="asks", question="Which one?"); h.shows("prices", no=["checkout"])
-  h.state(does="waits", on="checkout"); h.press("shop"); h.sees("for checkout of shop")
+  h.sessions["checkout"]["name"] = "till"; h.knows(); h.state(does="waits", on="till"); h.press("shop"); h.sees("for till of shop")  # an agent writes the name
 
 @law((SIDE, "or below and", "or 0 and"))
 def which(hand):
@@ -1081,29 +1083,26 @@ def foot_still(hand):
   one = h.begins("reply"); h.rests(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rests(0.1); works = keys_(); h.rests(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1, (thinks, works, counts)
 
-@law((INPUT, 'waits_still(does == "works")', "waits_still()"), (INPUT, '("rests", "waits", "works")', '("rests", "waits")'), (INPUT, '"stop")] * seems_busy()', '"stop")] * at_work()'), (INPUT, "if not wakes(): hand.stood", "hand.stood"), (INPUT, "and not last.halted and before(", "and before("))
-def foot_between(hand):
-  """The row of a reply comes a moment after his message or the end of a command that wakes it. In between the foot says no time of the work before and no end but a stop of his."""
-  h = hand(); h.ends(h.replies("await bash('make')")); h.rests(9); h.says("Go on", "@ada"); h.begins("look", "now"); h.state(read=h.row); h.rests(0.1)
-  assert "Preparing" in h.foot and "esc esc" in h.foot and not re.search(r"\d+s", h.foot), h.foot
-  for how, says in ({}, "Done in"), ({"stopped": "@ada"}, "Stopped after"):
-    h = hand(); one = h.replies("bash('sleep 9')"); b = h.bash("sleep 9", one); h.ends(one, **how); h.rests(5); was = h.foot; h.ends(b); h.rests(0.1)
-    assert "Working 5s" in was and h.foot.startswith(f"  {says}" if how else was), (was, h.foot); h.key("esc"); h.rests(); assert says in h.foot and "again" not in h.foot, h.foot
+@law((SIDE, 'return ("works", mine_[0]) if mine_ else (how, at)', "return how, at"), (SIDE, "def does(s): return now_of(s)[0]", 'def does(s): return s["does"]'), (INPUT, 'or now_of(in_view())[0] == "works"', ""))
+def one_clock(hand):
+  """What he sent is work from that key on, though furb has not answered, and the foot, the row at the side and the count say so with one time."""
+  h = hand(wide=150); h.ends(h.replies("await bash('make')")); h.rests(9); h.hears = lambda line, hears=h.hears: [] if line["do"] == "say" else hears(line)
+  h.sends("Go on"); h.rests(0.1); assert "Preparing" in h.foot and "esc esc" in h.foot and not re.search(r"\d+s", h.foot), h.foot
+  h.rests(4); assert "Preparing 4s" in h.foot and re.search(r"main .*4s", h.page) and "1 working" in h.page, h.page
 
-@law((INPUT, '"Failed" if wrong(those[0]) or fault_in(those[0]) else "Done"', '"Done"'), (INPUT, "if (held_ := [", "if 0 and (held_ := ["))
+@law((INPUT, '"Failed" if wrong(last) or fault_in(last) else "Done"', '"Done"'), (INPUT, '{"paused": "paused", "halted"', '{"halted"'))
 def how_ended(hand):
-  """The foot says how the work ended: done, stopped or failed, and that he paused it, also while its model still writes. The time in which it waited for him is none of its own."""
+  """The foot says how the work ended: done, stopped or failed, and that he paused it, also while its model still writes."""
   h = hand()
-  def works(code, **ended):
+  def works(code):
     one = h.replies(code); h.rests(5)
     return one
-  one = works("await bash('make')"); h.done(one); assert "Done in" in h.foot, h.foot
+  one = works("await bash('make')"); h.done(one); assert "Done in 5s" in h.foot, h.foot
   h.rests(5); one = works("await bash('make')"); h.makes("told", name=one, text="stopped by run9", left=0); h.tells(); h.done(one); assert "Stopped after" in h.foot and "Done" not in h.foot, h.foot
   h.rests(5); one = works("await bash('make')"); h.makes("told", name=one, text="ValueError: no", left=0, fault={"why": "ValueError: no", "line": 1}); h.tells(); h.done(one); assert "Failed after" in h.foot, h.foot
-  h.rests(5); one = works("await ask(..)"); q = h.begins("ask", "@people", "str", "Which one?", {}, by=one, line=1); h.rests(40); h.ends(q, value="red", who="@ada"); h.done(one); assert re.search(r"Done in [4-9]s", h.foot), h.foot
-  h.rests(5); one = works("say('It is"); h.state(held=[one]); h.rests(); assert "Paused" in h.foot and "Working" not in h.foot, h.foot
+  h.rests(5); one = works("say('It is"); h.state(does="paused", held=[one]); h.rests(); assert "Paused" in h.foot and "Working" not in h.foot, h.foot
 
-@law((INPUT, 'str(o["said"])', '""'), (INPUT, "final = no_way_back(q)", "final = None"), (INPUT, "if kit_ else", "if 0 else"), (INPUT, 'if does == "asks" and left_', 'if does == "asks"'))
+@law((INPUT, 'str(o["said"])', '""'), (INPUT, "final = no_way_back(q)", "final = None"), (INPUT, "if kit_ else", "if 0 else"))
 def says_what_it_means(hand):
   """An answer with no weight says beside its name what it means, what nobody can undo stands above them, and the head names the kit that asks and leads to its settings. Once he gave it the foot says that the work goes on."""
   h = hand(); h.writes(h.begins("reply"), "await bash(..)"); h.asks("May it go?", {"value": "yes", "label": "Run it", "said": "this once"}, {"value": "no", "label": "Refuse it", "said": "or say why"}, free=True, final="It is gone for good", kit="low"); h.rests()
@@ -1145,7 +1144,7 @@ def calls_him(hand):
   works("It is open"); h.rests(); h.step(["focused", "1"]); works("It is shut"); h.rests(6); assert called()[1:] == ["furb is done: It is shut"], called()
   h.step(["focused", "1"]); h.step(["focused", ""]); h.state(does="works", last=h.now, why="Not logged in"); h.rests(6); h.rests(6); assert "main cannot go on: Not logged in" in called()[-1], called()
 
-@law((RESTS, 'if hand.twice > me.now: hand.twice = 0.0; return offered[1]()', 'if hand.twice > me.now: hand.twice = 0.0; return'), (RESTS, 'if draft.text or not', 'if not'), (INPUT, "or me.linked and", "or 0 and"))
+@law((RESTS, 'if hand.twice > me.now: hand.twice = 0.0; return offered[1]()', 'if hand.twice > me.now: hand.twice = 0.0; return'), (RESTS, 'if draft.text or not', 'if not'), (INPUT, 'or now_of(in_view())[0] == "works"', ""))
 def twice_esc(hand):
   """Esc twice while nothing runs does what a kit offers there, and the foot says it after the first. One press alone does nothing, nor does one that let go of his draft. Behind a message they stop it."""
   h = hand(); h.brings(back='@draws("esc twice")\ndef _(below): return "go back to the start", lambda: run("went()")'); went = lambda: len(h.of("run"))

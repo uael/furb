@@ -227,18 +227,21 @@ def by_command(b):
   """The command of a kit by which a program made a call, as /recap: what that runs for itself is nothing that a person knows."""
   a = b.talk.acts.get(b.by)
   return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if any(c["name"] == name for c in commands())), "")
+def done_by(command, failed=False):
+  """What a command does, and not how it got there."""
+  those = parts_of(command)
+  if failed: those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])] if those else []  # what failed is the last one that is no look at what came
+  elif those and program_of(those[0]) in PREPARES: those = those[:1]
+  each = re.sub(r"^\S*python3?(?: -\w+)* ['\"]?\S*/kits/([\w-]+)/\w+\.py['\"]?", r"\1", those[0]) if len(those) == 1 and not for_loop(command) else ""
+  return "a script" if each and SCRIPTED.match(each) else each or ", ".join(programs_of(command)) or bared(command)
 def worded(b, most=90):
   """A call in the words of a row."""
   verb, thing = sort_of(b)
   if b.kind == "furb": return f"{verb} the {thing} {short(b.words[0].get('name') or b.words[0].get('in') or 'itself', most)}"
   first = b.what if b.words else ""
-  if b.kind == "bash":  # what a command does, and not how it got there
+  if b.kind == "bash":
     if by_ := by_command(b): return f"{verb} {by_}"
-    those = parts_of(plain(first))
-    if (b.exit or b.error) and not stopped(b): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])] if those else []  # what failed is the last one that is no look at what came
-    elif those and program_of(those[0]) in PREPARES: those = those[:1]
-    each = re.sub(r"^\S*python3?(?: -\w+)* ['\"]?\S*/kits/([\w-]+)/\w+\.py['\"]?", r"\1", those[0]) if len(those) == 1 and not for_loop(plain(first)) else ""
-    first = "a script" if each and SCRIPTED.match(each) else each or ", ".join(programs_of(first)) or bared(plain(first))
+    first = done_by(plain(first), (b.exit or b.error) and not stopped(b))
   if b.kind == "look": return f"{verb} {b.words[0]}: {short(untemp(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
   if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{b.question(most)}"
   return f"{verb} {short(untemp(first), most) if b.kind == 'bash' else tailed(untemp(inside(file_of(b))) if b.kind in ("read", "write") else inside(untemp(first)), most)}"
@@ -408,8 +411,8 @@ def alone(a):
 def asked_of(those):
   """Whom some questions ask, and what holds each of them up."""
   def each(who):
-    s = session_of(who) or {"does": ""}
-    holds_ = {"asks": "asks", "waits": "waits for", "halted": "is stuck:", "paused": "is"}.get(s["does"])
+    s = session_of(who)
+    holds_ = {"asks": "asks", "waits": "waits for", "halted": "is stuck:", "paused": "is"}.get(s and does(s))
     return name_of(who).replace("@people", "you") + (f", which {holds_} {doing(s).removeprefix('waits for ')}" if holds_ and doing(s) else "")
   return ", ".join(dict.fromkeys(each(b.what) for b in those))
 def because(a):

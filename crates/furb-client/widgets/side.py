@@ -1,6 +1,6 @@
 """side: what stands beside the talk: his sessions under their projects, what changed here, what each account has left and how full the context is."""
 
-aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, said={})  # the first row of the list, for which session it was turned last, how many rows stand below, whether each file has a row, the first of these, the session under the pointer, when it left, and when he wrote last to which
+aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0)  # the first row of the list, for which session it was turned last, how many rows stand below, whether each file has a row, the first of these, the session under the pointer, and when it left
 TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
@@ -53,19 +53,31 @@ def _(*_):
   """What stands before him is read, in each window of his and also after a restart."""
   at = (in_view().get("said") or {}).get("at", 0)
   if me.focused and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
-def does(s):
-  """What it does, as he sees it: one to which he just wrote works from that key on, and one between two replies has not stopped."""
-  for p in sent.values():
-    if p.line["do"] == "say": aside.said[p.line.get("in") or view.id] = p.at
-  if held_back(s): return "halted" if cannot(s) else "waits"
-  began, wrote = s.get("since") or 0, aside.said.get(s["id"], 0)
-  at = began if began > wrote else wrote + 2
-  if s["does"] != "rests" or me.now - at >= 1 or not s.get("first"): return s["does"]
-  again(1 - me.now + at); return "works"
+def now_of(s):
+  """How a session stands and since when. The foot, its row and each count ask this alone. furb says it, but what he sent has no answer yet: his words are work from that key on, and so is his answer, and his pause holds. What this window knows of its calls says how long they ran, without a pause."""
+  how, at, began, t = s.get("does", "rests"), s.get("since") or me.now, s.get("began") or s.get("since") or me.now, talks.get(s.get("id"))
+  if s.get("id") == view.id and how not in ("ended", "opens"):
+    held_ = held_of(s)
+    if "" in held_ and how != "paused": return "paused", max([one.at for one in unsent() if one.sort == "pause"], default=me.now)
+    if how == "paused" and not held_: how, at = ("works", began) if running(t) else ("rests", at)
+    s = {**s, "does": how}
+  if (dry := dry_in(t) if t else None) and s["id"] == view.id or held_back(s):  # of the one in view the talk says why at once
+    why_ = dry.runs["stuck"] if dry else s
+    return "waits" if why_.get("until") or why_.get("turn") else "halted", dry_since(dry) if dry else at if how == "halted" else began
+  if how == "waits" and (b := awaited(t)): return how, me.now - b.lasted
+  if how == "works" or how == "asks" and not asks_him(s): return "works", began
+  mine_ = [p.at for p in sent.values() if p.line["do"] == "say" and (p.line.get("in") or view.id) == s.get("id")] if how == "rests" and me.linked else ()
+  return ("works", mine_[0]) if mine_ else (how, at)
+def does(s): return now_of(s)[0]
+def awaited(t):
+  """The call for whose end it waits, when this window has its rows: one that goes before one that is paused."""
+  held_ = {*t.state.get("held", ())} if t else ()
+  return min((b for b in running(t) if shown(b) and b.kind not in ("reply", "run")), key=lambda b: (bool(held_ & {b.name, b.by}), b.row), default=None) if t else None
+def dry_in(t): return next((a for a in running(t) if a.kind == "reply" and a.wrote is None and (a.runs or {}).get("stuck")), None)
 TURN = "as many agents work as the settings allow"  # they wait for one another, and each goes on by itself
 def held_back(s):
   """Whether furb itself failed at it, or no reply comes for a reason that stood longer than a moment."""
-  if s["does"] != "works" or s.get("why") in (None, "", TURN): return s["does"] == "halted"
+  if s.get("does") != "works" or s.get("why") in (None, "", TURN): return s.get("does") == "halted"
   wait = 4 + s.get("last", 0) - me.now
   if wait > 0: again(wait)
   return wait <= 0
@@ -84,9 +96,10 @@ def asks_what(s):
 def asks_now(s): return bool(asks_what(s)) and not cannot(s)  # also while it works on or is paused
 def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
-  """The name of the session for whose answer it waits."""
-  on_ = s.get("on", "") if s.get("does") == "waits" else ""
-  return name_of(on_)
+  """The name of the session for whose answer it waits, which `on` holds as that agent wrote it: one of its own project before any other."""
+  name, _, place = (s.get("on", "") if s.get("does") == "waits" else "").partition("@")
+  those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and place in ("", project_name(each))]
+  return name_of(min(those, key=lambda each: each.get("project") != s.get("project"))["id"]) if those else s.get("on", "") * bool(name)
 def busy(s): return does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only that of the one in view turns: ten that turn are nothing to read beside."""
@@ -98,28 +111,33 @@ def sign(s):
   return icon("unread") if unread(s) else ("  ", "")
 def doing(s):
   """What a session does, in a few words."""
-  if s["does"] == "opens": return f"waking up {s.get('why', '')}".rstrip()
-  if asks_now(s): return "paused: " * (s["does"] == "paused") + short(unmarked(asks_what(s)), 60)
+  how = does(s)
+  if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
+  if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(asks_what(s)), 60)
   if waits_on(s): return f"waits for {waits_on(s)}"
-  if held_back(s) and not cannot(s): return f"until {clock(s['until'])}"
-  return s["does"] if s["does"] in ("paused", "ended") else short(bared(s.get("why", "")), 60) if cannot(s) or s["does"] == "waits" else ""
+  if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
+  if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", ""))), 60)
+  return how if how in ("paused", "ended") else short(bared(s.get("why", "")), 60) if how in ("halted", "waits") else ""
 QUIET = 1200  # seconds with no row, from which on what works has a mark
-def since(s): return f"quiet {seconds(me.now - s['last'])}" if s["does"] in ("works", "waits") and me.now - s.get("last", me.now) > setting("quiet", QUIET) else "" if not s.get("since") or s["does"] == "opens" else seconds(int(me.now - s["since"])) if s["does"] in ("works", "waits", "asks") and me.now - s["since"] < 86400 else clock(s["since"])
+def since(s):
+  how, at = now_of(s)
+  return f"quiet {seconds(me.now - s['last'])}" if how in ("works", "waits") and me.now - s.get("last", me.now) > setting("quiet", QUIET) else "" if not s.get("since") or how == "opens" else seconds(int(me.now - at)) if how in ("works", "waits", "asks") and me.now - at < 86400 else clock(at)
 def aged(s):
   """For how long it does that, in three signs, so that the names have the room. Only the first minute counts its seconds."""
   if since(s)[:5] == "quiet": again(60); return since(s).split(" ")[0] + " " + since(s).split(" ")[1]
-  past = max(0, me.now - (s.get("since") or me.now))
-  if s["does"] != "rests" or past < 3600: again(1 - past % 1 if past < 60 and s["does"] != "rests" else 60 - past % 60)
-  return ("now" if s["does"] == "rests" else f"{past:.0f}s" if past >= 1 else "") if past < 59.5 else f"{past // 60:.0f}m" if past < 3600 else f"{past // 3600:.0f}h" if past < 86400 else f"{past // 86400:.0f}d"
+  how, at = now_of(s)
+  past = max(0, me.now - at)
+  if how != "rests" or past < 3600: again(1 - past % 1 if past < 60 and how != "rests" else 60 - past % 60)
+  return ("now" if how == "rests" else f"{int(past)}s" if past >= 1 else "") if past < 60 else f"{past // 60:.0f}m" if past < 3600 else f"{past // 3600:.0f}h" if past < 86400 else f"{past // 86400:.0f}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
 def counted(those):
   """How many ask him, work and are held, for the head of a list. One that waits for its own command works, since he has nothing to do there."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
   new = sum(map(unread, those))
-  some = lambda *of: sum(s["does"] in of for s in those)
-  stuck_, held_ = sum(map(cannot, those)), some("paused")
+  some = lambda *of: sum(does(s) in of for s in those)
+  stuck_, held_ = some("halted"), some("paused")
   late_ = sum(map(held_back, those)) - stuck_
-  work_ = some("works", "opens", "waits", "halted") - stuck_ - late_
+  work_ = some("works", "opens", "waits") - late_
   return [(f"  {asks_} ask{'s' * (asks_ == 1)} you" * bool(asks_), "warn"), (f"  {stuck_} stuck" * bool(stuck_), "warn"), (f"  {new} unread" * bool(new), "accent"), *([("  ", ""), *shine(f"{work_} working")] if work_ else []), (f"  {late_} waiting" * bool(late_), "dim"), (f"  {held_} paused" * bool(held_), "warn")]
 draws("session", "elsewhere", "model")(lambda below, *x: [])  # kits put theirs into these lists
 

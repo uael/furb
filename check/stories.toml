@@ -1419,6 +1419,7 @@ model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, 
 open 120x40
 send Go
 see red is taken in
+name main Which color\? (\d)s .* waiting for you \1s
 see/20 so red'''
 shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another
 $ python3 -c "print(chr(10).join(f'line {n}' for n in range(60)))" > plan.md
@@ -2449,19 +2450,18 @@ see for sleep 0.3
 press pause
 see You paused sleep 0.3
 gone Running 1 command'''
-stood = '''client window 9 | The clock of a command that he paused stands until he resumes it
-model b = bash('sleep 60; echo over')
-open 74x40
+stood = '''client window 9 | The clock of a command that he paused stands until he resumes it, and its row, the foot and the side say one time
+model b = bash('sleep 60; echo over')\nsay('It runs')
+open 150x40
 send Go
 see sleep 60
 wait 2
 press pause
 see Paused
 wait 6
-gone 8s
+name main paused ([6-9]|\d\d)s .*over'\) [2-5]s .*Paused \1s
 press resume
-see Running
-see 4s'''
+name main sleep 60 ([2-6])s .*over'\) \1s .*Waiting \1s for sleep 60'''
 progress = '''client window 9 | While a long session is read the window says within a second that it opens, and takes what he types
 say Hello
 state heard: Hello

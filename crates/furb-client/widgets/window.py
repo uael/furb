@@ -1302,8 +1302,9 @@ def unwritten(a):
   """Why the model wrote nothing for a program, or nothing where it wrote or was stopped."""
   return "" if a.code or a.halted else a.error
 def asks_him(s):
-  """Whether a question to people is open in a session. A pause does not end it."""
-  return bool(s.get("question")) and s["does"] != "ended"
+  """Whether a question to people is open in a session. A pause does not end it, and his answer does before furb has it."""
+  gone = {w.get("name") for w in on_way("answer") if w.get("in") == s["id"]}
+  return bool(s.get("question")) and s["does"] != "ended" and not (gone and gone >= {q["name"] for q in talks[s["id"]].state.get("asks", ()) if q["to"] in ("@people", me.who)} if s["id"] in talks else gone)
 def questions():
   """Each question to this person in the sessions that he follows, the one to which he turned first, then those of the session in view."""
   those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", **q) for t in talks.values() for q in t.state.get("asks", ()) if q["to"] in ("@people", me.who)]

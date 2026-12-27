@@ -31,9 +31,9 @@ def acts_on(s, chosen=()):
   """What he can do with a session or with all those that he chose, in its row and by the right button."""
   those = [*chosen] or [s]
   open_, some = [each for each in those if each["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
-  held_ = s["does"] == "paused"
+  held_ = does(s) == "paused"
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
-    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [run("resume()" if held_ else "pause()", each["id"]) for each in open_]), ("ctrl+e", "archive" + some, lambda: [send("end", each["id"]) for each in open_])] * bool(open_),
+    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [goes_on_with(each) if held_ else run("pause()", each["id"]) for each in open_]), ("ctrl+e", "archive" + some, lambda: [send("end", each["id"]) for each in open_])] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near")
 def _(name):
@@ -44,9 +44,9 @@ def _(key_):
   """A project in the side, by its name: what he does there with all of its sessions at once."""
   heads = places().get(key_) or []
   those = [each for s in heads for each in (s, *(k for k, _ in below_of(s)))]
-  held_ = all(s["does"] == "paused" for s in those)
+  held_ = all(does(s) == "paused" for s in those)
   return heads and [(project_name(heads[0]) if key_ == heads[0]["project"] else key_, None), ("new session there", lambda: begins_in(top_of(heads[0]))),
-    ("go on with all" if held_ else "pause all", lambda: [run("resume()" if held_ else "pause()", s["id"]) for s in those if held_ or s["does"] != "paused"]), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
+    ("go on with all" if held_ else "pause all", lambda: [goes_on_with(s) if held_ else run("pause()", s["id"]) for s in those if held_ or does(s) != "paused"]), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
 def top_of(s): return str(s.get("top") or s["folder"])
 def every_session():
   """Those of all projects, the archived too."""

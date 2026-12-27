@@ -2,7 +2,7 @@
 
 draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="", born=0, turn=0)
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
-hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, halt=0.0, quit=0.0, missed=0.0, twice=0.0, down=None, whom=False, stood=[])
+hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, halt=0.0, quit=0.0, missed=0.0, twice=0.0, down=None, whom=False)
 WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
 DROPS = re.compile(r"(~|/).*/?[^/]+\.\w{1,8}$|(~|/(Users|home|root|tmp|private|Volumes|mnt|media|opt|var|etc|srv|usr))/.*[^/]|(?i:[^\s:]+/[^/]+\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$)")  # so /api/v1/users stays the words that it is
 # The draft and the things in it.
@@ -108,11 +108,11 @@ def failed_(said):
   if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
   those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0]]
   return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
-def waits_still(begins=False):
-  """The last message of his that no reply has read, when nothing came after it. begins: the reply that reads it has no row yet."""
+def waits_still():
+  """The last message of his that no reply has read, when nothing came after it."""
   t = view.talk
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
-  return last if is_a("talk", last) and last.who == me.who and not last.to and (begins or last.row > t.state.get("read", 0)) else None
+  return last if is_a("talk", last) and last.who == me.who and not last.to and last.row > t.state.get("read", 0) else None
 def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held]
 def older_line(step):
   """Go through what he sent that holds what he typed, and his draft at its end."""
@@ -544,16 +544,10 @@ def _(line_, why):
   """What the session did not take comes back into the input."""
   if isinstance(said := line_.get("text"), str) and not draft.text: fills(said)
 
-def comes_now():
-  """What he sent and no reply has read yet, while none runs. A message is work from his enter on, so esc stops it."""
-  does = view.talk.state.get("does", "rests")
-  return [*unsent(), *filter(None, [waits_still(does == "works")])] if does in ("rests", "waits", "works") and not any(a.kind == "reply" for a in running()) else []
-def at_work(): return any(shown(a) or a.kind in ("reply", "run") for a in running()) or me.linked and any(not s.plain for s in comes_now())
-def wakes():
-  """Whether its last program ended just now, or what that left running: the reply that this wakes comes a moment later, and nothing says in between that all is done."""
-  last = next((a for a in reversed(view.talk.log) if isinstance(a, Act)), None)
-  return is_a("reply", last) and not last.halted and before((last.end or 0) + 0.3)
-def seems_busy(): return at_work() or wakes()
+def goes_now(): return [a for a in running() if shown(a) or a.kind in ("reply", "run")]
+def at_work():
+  """Whether esc stops something. A message is work from his enter on."""
+  return bool(goes_now()) or now_of(in_view())[0] == "works"
 def leaves_off():
   """Esc: the nearest thing that he can take back, and with nothing left the work, at the second press."""
   held_ = not me.linked and next((k for k, s in reversed(sent.items()) if s.line["do"] == "say" and not s.got), None)
@@ -651,7 +645,7 @@ class Input(View):
     over_ = far_ and (not draft.text or could_answer(far_))  # a question of another session, which tab takes up, with what he wrote
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     go = several + ([("right", "", lambda: change(draft.caret, draft.caret, rest())), ("alt+right", "", lambda: change(draft.caret, draft.caret, rest()[:jump(rest(), 0, 1)]))] if rest() else [])
-    return [("esc", "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not seems_busy() else "", leaves_off),
+    return [("esc", "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
       ("enter", ({"run": "run", "answer": "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" to {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure() else (lambda: (by_words if draft.text else takes_keys)(far_.key)) if over_ else None), *go,
       *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
@@ -723,55 +717,29 @@ def quiet():
 # The foot: how the agent stands, and the keys that do something now.
 
 @still
-def stretch():
-  """When the work of this view began, when it ended or None, and how: "Done", "Stopped" or "Failed". Its programs with less than two seconds between them and no stop are one work, without the time that waited for him."""
-  those = sorted([a for a in view.talk.log if isinstance(a, Act) and stays(a)], key=lambda a: (-(a.end or me.now), -a.at))  # what ends last can have begun first
-  halted_ = lambda a: a.halted or a.kind == "run" and a.code[:5] == "stop("
-  if not those: return None, None, ""
-  begun, waited_, last_ = those[0].at, 0, max(those, key=lambda a: a.row)
-  for a in those:
-    if (a.end or me.now) + 2 < begun or halted_(a) and not halted_(last_): break
-    begun = min(begun, a.at)
-    waited_ += sum(b.end - b.at for b in a.acts if b.kind == "ask" and b.end is not None and b.words[0] in ("@people", me.who))
-  how = "Stopped" if halted_(last_) else "Failed" if wrong(those[0]) or fault_in(those[0]) else "Done"
-  return begun + waited_, None if at_work() else those[0].end or me.now, how
 @draws("standing")
 def standing(below):
-  """In one word how the agent stands, and since when."""
-  s, (begun, end, how) = view.talk.state, stretch()
-  does, room_ = s.get("does", "rests"), max(24, me.width // 3)
-  why = waits_on(s) or short(bared(s.get("why", "")), room_)
+  """In one word how the agent stands, and since when, by now_of()."""
   ago = lambda at: (f" {seconds(int(me.now - at))}" if at and me.now - at >= 1 else " ", "faint")
-  works = lambda word_, at: [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
   if view.id and is_gone(): each_second(); return [("Gone", "warn"), ago(me.since)]
-  if does == "opens": return [*shine("Waking up"), (f"  {why}", "dim")]  # the share that is done, so no time stands beside it
-  if mine_ := comes_now(): return works("Preparing", mine_[0].at)
-  if sign_ := {"paused": "paused", "halted": "stuck"}.get(does): return [icon(sign_), (sign_.capitalize(), "warn"), ago(s.get("since")), (f"  {why}", "dim")]
-  if does == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(s.get("since")), ("  it takes no words any more" if is_removed() else "  your words open it again", "faint")]
+  if not (s := in_view()): return []
+  (how, at), why, goes_ = now_of(s), short(doing(s), max(24, me.width // 3)), goes_now()
+  if how == "opens": return shine(why.capitalize())  # with the share that is done, so no time stands beside it
+  if how == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(at), ("  it takes no words any more" if is_removed() else "  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
-  if begun is None: return []
-  left_ = {q["name"] for q in view.talk.state.get("asks", ())} - {w.get("name") for w in on_way("answer") if w.get("in") == view.id}  # an answer on its way is none that he put off
-  if does == "asks" and left_: each_second(); return [("Waiting", "dim"), ago(begun), ("  for an answer that you put off", "dim")]
-  if end is not None and does == "rests":  # who comes back later asks since when nothing moves
-    over_ = me.now - end
+  if how == "rests":  # who comes back later asks since when nothing moves
+    if not (last := next((a for a in reversed(view.talk.log) if isinstance(a, Act) and stays(a)), None)): return []
+    over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
-    return [(how, "warn" if how == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if how == 'Done' else 'after'} {seconds(end - begun)}" if end - begun >= 1 else "", "faint")]
+    word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
+    return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
-  own_ = [b for b in running() if b.kind == "bash" and b.by]
-  goes_ = [b for b in own_ if not {b.name, b.by} & {*held_now()}]
-  if own_ and not waits_on(s): why = thing_of((goes_ or own_)[-1], room_)
-  if does == "waits":
-    how_, for_ = (("Paused", "warn"), "") if held_now() and not goes_ else (("Waiting", "dim"), "for ")
-    return [how_, ago(begun), (f"  {for_}{why}" if why else "", "dim")]
-  if (held_ := [a for a in running() if a.kind == "reply"]) and all(is_held(a.name) for a in held_): return [icon("paused"), ("Paused", "warn"), ago(me.now - held_[-1].stood)]
-  writes_ = [a for a in running() if a.kind == "reply" and a.wrote is None]
-  if dry := next((a for a in writes_ if a.runs.get("stuck")), None): return [("Waiting" if dry.runs["stuck"].get("until") else "Stuck", "warn"), ago(dry_since(dry)), "  ", *held_up(dry.runs["stuck"], False)]
-  return works("Thinking" if writes_ and not any(a.code for a in writes_) and len(running()) == len(writes_) else "Working", begun)
-@draws("standing")
-def stands_on(below):
-  """What the work said last stands until the next reply says its own."""
-  if not wakes(): hand.stood = below()
-  return hand.stood
+  if how == "asks": return [("Waiting", "dim"), ago(at), ("  for an answer that you put off", "dim")]
+  if how in ("halted", "waits") and (dry := dry_in(view.talk)): return [("Waiting" if how == "waits" else "Stuck", "warn"), ago(at), "  ", *held_up(dry.runs["stuck"], False)]
+  if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]  # why stands in the talk
+  if how == "waits": return [("Waiting", "dim"), ago(at), (f"  {'for ' * (why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why else "", "dim")]
+  word_ = "Preparing" if not goes_ else "Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working"
+  return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 
 TIME = re.compile(r" (\d[\w ]*)?")
 def hints(those, stands_=(), all_=False):
@@ -792,13 +760,13 @@ def offered(below):
   if got := found(): return [*[("enter", "select" if takes_it() else "run" if draft.python else "send")] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
-  first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if view.talk.state.get("does") == "paused" else [("esc esc", "stop")] * seems_busy()), *own_("esc")]
+  first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if now_of(in_view())[0] == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]
   palette_ = [("ctrl+p", "palette")]
   if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *[("up down", "move", "key down")] * (len(picks(q)) > 1), *own_("ctrl+c"), *first]
   if draft.text: return [*first * (not q), *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, ("shift+enter" if me.releases else "ctrl+j", "new line"), *own_("ctrl+s"), *first * bool(q)]
   if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]
-  if place.key or ahead()[2]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or seems_busy()), ("pageup", "further back"), ("ctrl+f", "find")]
-  return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if seems_busy() and not draft.python else [])]
+  if place.key or ahead()[2]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or at_work()), ("pageup", "further back"), ("ctrl+f", "find")]
+  return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
 @draws("foot")
 def foot(below):
   """What a press on the thing under the pointer does, or the keys that do something now."""
@@ -893,22 +861,28 @@ def stop(name: "run" = ""):
 def pause(name: "run" = ""):
   """Pause the work: hold the agent, or one thing that runs. What it began may end, and nothing new begins."""
   run(f"pause({name and repr(name)})")
-def held_now():
-  """What is paused, once all that he sent has come."""
-  those = view.talk.state.get("held", [])
-  for s in unsent():
-    if s.sort in ("pause", "resume"): those = [each for each in those if each not in (s.names or [""])] + (s.names or [""]) * (s.sort == "pause")
+def held_now(): return held_of(in_view())
+def held_of(s):
+  """What he paused in a session, once all that he sent has come: `""` is all of it. A mode of a kit stands in `held` too, with no number."""
+  those = [name for name in (talks[s["id"]].state.get("held", ()) if s.get("id") in talks else ()) if not name or name[-1].isdigit()]
+  for one in unsent() if s.get("id") == view.id else ():
+    if one.sort in ("pause", "resume"): those = [each for each in those if each not in (one.names or [""])] + (one.names or [""]) * (one.sort == "pause")
   return those
 @command
 def resume(name: "held" = ""):
   """Go on after a pause: the agent, or one thing that you paused. With nothing paused it opens your sessions."""
-  if not (held_ := held_now()): return show_view("Sessions")
-  name = name or min(held_, key=bool)
-  run(f"resume({name and repr(name)})")
+  if name: run("resume({name})", name=name)
+  elif held_now(): goes_on_with(in_view())
+  else: show_view("Sessions")
+def goes_on_with(s):
+  """Let a session go on, or each thing of it that he paused."""
+  held_ = held_of(s)
+  run("; ".join(f"resume({name!r})" for name in held_ if "" not in held_) or "resume()", s["id"])
 @key("ctrl+z")
 def _():
   """Hold the agent, and let it go on."""
-  run("resume()" if is_held("") else "pause()")
+  if now_of(in_view())[0] == "paused": goes_on_with(in_view())
+  else: run("pause()")
 @command
 def cd(folder: "folder"):
   """Work in another folder, from here on."""
