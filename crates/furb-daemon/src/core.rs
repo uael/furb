@@ -25,7 +25,7 @@ const FRESH: f64 = 300.0;
 /// So often it looks for what nobody uses.
 const HOUR: f64 = 3600.0;
 /// The log alone stays of a session that somebody ended so many seconds ago.
-const WEEK: f64 = 7.0 * 24.0 * HOUR;
+const DAY: f64 = 24.0 * HOUR;
 /// So many sessions of a project are asked what a person said there.
 const NEAR: usize = 40;
 /// After so many seconds with no word from his face a person counts as gone.
@@ -582,7 +582,7 @@ impl Core {
     }
     self.tidied = now;
     for one in self.sessions.values_mut() {
-      let over = one.info.ended && now > one.stand.at + WEEK && matches!(one.phase, Phase::Away);
+      let over = one.info.ended && now > one.stand.at + DAY && matches!(one.phase, Phase::Away);
       if over {
         one.phase = Phase::Busy(None);
       }
@@ -1376,7 +1376,7 @@ impl Core {
       What::Allow { who, may, project: here } => {
         let project = if here { project } else { String::new() };
         // Each agent that somebody used within a week reads it with its next reply, and none is woken for it.
-        let had: Vec<(String, Option<May>)> = self.sessions.iter().filter(|(_, one)| !one.info.ended && now < one.stand.last + WEEK).map(|(id, one)| (id.clone(), self.right(&who, &one.info.project))).collect();
+        let had: Vec<(String, Option<May>)> = self.sessions.iter().filter(|(_, one)| !one.info.ended && now < one.stand.last + 7.0 * DAY).map(|(id, one)| (id.clone(), self.right(&who, &one.info.project))).collect();
         self.people.retain(|(name, of, _)| (name, of) != (&who, &project));
         self.people.push((who.clone(), project.clone(), may));
         // A lost right acts at once, also on what he looks at.
