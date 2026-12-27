@@ -21,14 +21,12 @@ EXAMPLE = "test_kill\ntest_walk\nDone: Make the first one faster, and say when i
 OTHER = """beside
 --key "é"
   and a second line
-same newer
 {refused}
 first, then furb.Refused: the door is shut
 look
 lives
 Ready?
 Done: Hi
-each row once, and none is missed
 """
 PROGRAMS = {  # each other word of a client. With no furb it says so and ends
   "python": ("py", r"""
@@ -40,7 +38,7 @@ one = Session.begin("other", "beside")
 print(*[row["name"][:6] for row in sessions("other") if row["id"] == one.id])
 print(one.ask('--key "é"\n  and a second line'))
 first, same, other = (one.ask("How far?", "int", key) for key in "kkl")
-print("same" if first == same else "another", "newer" if other > first else "older")
+assert first == same < other
 try: Session("nobody").say("x")
 except Fault as why: print(why)
 try: one.run("print('first'); raise Refused('the door is shut')")
@@ -56,7 +54,7 @@ for row in news:
   rows.append((row["row"], row.get("text", "")))
   if row.get("kind") == "say": break
 print(row["words"][2])
-print("each row once, and none is missed" if len({*rows}) == len(rows) and any(text[:6] == "Ready?" for _, text in rows) else rows)
+assert len({*rows}) == len(rows) and any(text[:6] == "Ready?" for _, text in rows), rows
 """),
   "ts": ("ts", r"""
 import { existsSync } from "node:fs";
@@ -66,7 +64,7 @@ const one = await Session.begin("other", "beside");
 console.log(...(await sessions("other")).filter((row) => row.id === one.id).map((row) => row.name.slice(0, 6)));
 console.log(await one.ask('--key "é"\n  and a second line'));
 const [first, same, other] = [await one.ask<number>("How far?", "int", "k"), await one.ask<number>("How far?", "int", "k"), await one.ask<number>("How far?", "int", "l")];
-console.log(first === same ? "same" : "another", other > first ? "newer" : "older");
+if (first !== same || same >= other) throw [first, same, other];
 await new Session("nobody").say("x").catch((why) => console.log(why.message));
 await one.run("print('first'); raise Refused('the door is shut')").catch((why) => console.log(`${why.printed.trim()}, then ${why.message.trim().split("\n").at(-1)}`));
 await (await one.watch()).return(undefined);
@@ -82,7 +80,7 @@ for await (const row of news) {
   console.log(row.words[2]);
   break;
 }
-console.log(new Set(rows).size === rows.length && rows.some((row) => / Ready[?]/.test(row)) ? "each row once, and none is missed" : rows);
+if (new Set(rows).size < rows.length || !rows.some((row) => / Ready[?]/.test(row))) throw rows;
 """),
   "rust": ("rs", r"""
 mod furb;
@@ -95,7 +93,7 @@ fn main() -> std::io::Result<()> {
   println!("{}", one.ask::<String>("--key \"é\"\n  and a second line", "str", None)?);
   let how = |key| one.ask::<i64>("How far?", "int", Some(key));
   let (first, same, other) = (how("k")?, how("k")?, how("l")?);
-  println!("{} {}", if first == same { "same" } else { "another" }, if other > first { "newer" } else { "older" });
+  assert!(first == same && same < other);
   if let Err(why) = (Session { id: "nobody".into() }).say("x", None) { println!("{why}"); }
   if let Err(why) = one.run("print('first'); raise Refused('the door is shut')") {
     let fault = why.get_ref().and_then(|one| one.downcast_ref::<furb::Fault>()).unwrap();
@@ -115,7 +113,7 @@ fn main() -> std::io::Result<()> {
   }
   let all = rows.len();
   rows.dedup();
-  println!("{}", if rows.len() == all && rows.iter().any(|row| row.1) { "each row once, and none is missed" } else { "a row came twice, or never" });
+  assert!(rows.len() == all && rows.iter().any(|row| row.1), "{rows:?}");
   Ok(())
 }
 """),
@@ -151,35 +149,40 @@ class Program:
       built = subprocess.run(["cargo", "build", "-q", "--offline", "--target-dir", root / "target/clients/built", "--bin", name], cwd=self.code, capture_output=True, text=True)
       if built.returncode: return f"it does not build: {built.stderr[-1500:]}"
     words = {"python": [KEEPS, "-u", f"{name}.py"], "ts": ["node", f"{name}.ts"], "rust": [root / "target/clients/built/debug" / name]}[self.language]
-    self.open, out = None, ""
+    still = out = ""
+    says = lambda command: subprocess.run(command, shell=True, capture_output=True, text=True).stdout
+    stands = lambda those: [row[:200] for row in says("ps -axo pid=,ppid=,stat=,etime=,args=").splitlines() if those & {*row.split()[:2]} or self.world.env["FURB_HOME"] in row]
     with open(self.at / "why", "w+") as why, subprocess.Popen(words, cwd=self.at, env={**self.world.env, "FURB": str(furb)}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=why, text=True) as ran:
-      (late := threading.Timer(30 * self.world.pace, ran.kill)).start()
+      def stood():  # its processes and its session say where, before its end takes that away
+        nonlocal still
+        try: still = "\n".join(["\nIt stood still:", *stands({str(ran.pid), *says(f"lsof -t {self.world.env['FURB_HOME']}/socket").split()}), self.furb("log", "beside").stdout[-2500:]])
+        finally: ran.kill()
+      (late := threading.Timer(30 * self.world.pace, stood)).start()
       for text in ran.stdout:
         if text == "look\n":  # it closed a watch and waits, so no link of it is open
           time.sleep(0.3)
-          rows = [row.split() for row in subprocess.run(["ps", "-axo", "ppid=,args="], capture_output=True, text=True).stdout.splitlines()]
-          self.open = sum(row[0] == str(ran.pid) and row[-1] == "link" for row in rows)
+          if any(row.endswith(" link") for row in stands({str(ran.pid)})): text = "a watch that was closed goes on\n"
           (self.at / "looked").touch()
         out += text
-        if self.open or not want.startswith(out): ran.kill()
+        if not want.startswith(out): ran.kill()
       late.cancel()
       ended = ran.wait()
       (self.at / "looked").unlink(missing_ok=True)
       why.seek(0)
-      if self.open: return "a watch that was closed goes on"
-      return "" if out == want and not ended else f"it prints {out!r} and not {want!r}, exit {ended} {why.read()[-900:]}"
-  def furb(self, *words): return subprocess.run([play.FURB, *words], cwd=self.at, env=self.world.env, capture_output=True, text=True)
+      return "" if out == want and not ended else f"it prints {out!r} and not {want!r}, exit {ended} {why.read()[-900:]}{still}"
+  def furb(self, *words): return subprocess.run([play.FURB, *words], cwd=self.at, env=self.world.env, capture_output=True, text=True, timeout=20)
   def example(self, client):
-    """What is wrong with the example of the page beside this client."""
+    """What is wrong with the example of the page."""
     if wrong := self.runs("example", client, EXAMPLE): return wrong
-    end = time.monotonic() + 5
-    while (left := "sleep 600" in self.furb("sessions", "--json", "--in", ".").stdout) and time.monotonic() < end: time.sleep(0.1)
-    return left and "after its stop a command goes on"
+    for _ in range(50):
+      if "sleep 600" not in self.furb("sessions", "--json", "--in", ".").stdout: return
+      time.sleep(0.1)
+    return "after its stop a command goes on"
   def other(self, client): return self.runs("other", client, OTHER.format(refused=self.furb("say", "nobody", "x").stderr.strip().removeprefix("furb: ")))
   def gone(self, client): return self.runs("other", client, "told\n", "/no/such/furb")
 
 def judge(language):
-  """What is wrong with one language, each in a sentence."""
+  """What is wrong with one language."""
   place, client = Program(language), (root / f"clients/furb.{PROGRAMS[language][0]}").read_text()
   try:
     if wrong := [told for told in (place.example(client), place.other(client), place.gone(client)) if told]: return wrong
