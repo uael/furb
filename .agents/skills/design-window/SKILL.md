@@ -92,12 +92,12 @@ needs a build, and a kit cannot change one. A setting that says which kit stands
 | Who waits for several others | Its row names each of them with since when, and a press on a name opens that session. A name whose wait is as long as the time at the right shows none of its own, and `for` stands in the place of `waiting for` where the names need the room | 80. A row below for each name (50): the list moves under the pointer |
 | How many lists of the sessions there are | One. Each way to it, by a press, a key or a sign in the input, opens the same list and goes to a session alike. `doing` and `sign` in `crates/furb-client/widgets/side.py` give the words for each | 80. One for each place (40): three orders and three ways to say who works |
 | Who measures the width of the room | `me.width` is what the list leaves of `me.wide`, so no other widget changes | 88. Each widget asks what stands beside it (40) |
-| Where its code stands | `crates/furb-client/widgets/views.py`, a file of furb that Rust joins to the widgets. A fault names that file and its line | 80. A kit of its own (78): the messages and `esc` of the core would have to know it |
+| Where its code stands | `crates/furb-client/widgets/side.py`, a file of furb that Rust joins to the widgets. A fault names that file and its line | 80. A kit of its own (78): the messages and `esc` of the core would have to know it |
 
 The context stands at the right of the input, on the last rows of the screen, and never moves: its share, its bar and what it cost (88). What fills
 it opens above these rows (84, below them 62), so the second press at one place folds it again. Under 110 columns it stands
 in the row under the input. The daemon says how many bytes each part has, by `given("context")`, and the window scales them to the
-tokens that the provider counted (86): `filling` in `crates/furb-client/widgets/views.py`. A tokenizer for each model (40) is a table of its own that no provider keeps for us, and the size of the
+tokens that the provider counted (86): `filling` in `crates/furb-client/widgets/context.py`. A tokenizer for each model (40) is a table of its own that no provider keeps for us, and the size of the
 turns alone, counted in the window (45), needs the whole past there. After a cut and before the first answer the number is an estimate, a third of the bytes.
 
 The price is about 32 MB for each window.
@@ -143,7 +143,7 @@ The first page of another session waits for what that session itself answers, up
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| How a table, such as an account, is filled in | As a form in its place: a row for each part, with what it is for until something stands there. Of a secret it takes the place alone, and what he left unsaved stays until he saves it: `Form` in `crates/furb-client/widgets/views.py` | 90. The TOML of the table in one field (30): he has to know its names and signs. A view of its own (55): the list goes out of sight |
+| How a table, such as an account, is filled in | As a form in its place: a row for each part, with what it is for until something stands there. Of a secret it takes the place alone, and what he left unsaved stays until he saves it: `Form` in `crates/furb-client/widgets/settings.py` | 90. The TOML of the table in one field (30): he has to know its names and signs. A view of its own (55): the list goes out of sight |
 
 ## What proved false
 

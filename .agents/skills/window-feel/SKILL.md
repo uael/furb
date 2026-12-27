@@ -66,7 +66,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - **What he wrote is sacred.** It survives a view that opens, a question, a refusal, a new version of the window, a restart and a kill. No key of his draft ever answers something that opened by itself. Each field in which he writes, also one for a name, keeps the keys until he leaves it.
 - As he types, the rest of the newest line that begins so stands in `faint`. `→` takes all of it, and the key that jumps a word takes one word. It offers no command that failed and no path that is gone while another earlier line fits. `↑` goes through what he sent, first in this session, then in this project, also in a window with no history of its own. A draft that he left for it comes back.
 - `/`, `$` and `@` open a list over the input while he goes on writing. It is filtered by what he types, says what each entry does, marks the current value, and goes on to the values: after `/model ` come the models. Each value says what it gives, and an effort also what it costs in time.
-- Each list that opens has both edges of the input, shows 20 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight. One act sorts it by what its columns show, such as the name, the time or the state. One of five entries or fewer shows no field for a filter until he types. With a session chosen behind `@`, a key opens its work.
+- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight. One act sorts it by what its columns show, such as the name, the time or the state. One of five entries or fewer shows no field for a filter until he types. With a session chosen behind `@`, a key opens its work.
 - A picture, a file and a long paste become a chip at their place in the text. A picture has a small colored icon and a name with a number and its true kind, such as image-1.png and then image-2.jpg. A press on a chip opens it, and one delete takes it away. A color or a mark in the input begins and ends on the cells of its words, also after an emoji, in a wrapped row and in Python.
 - A question stands right above the input, and the input takes its hue while the question has the keys. One choice is lit from the start, a press or a number takes one, and the last is his own words, which he writes in the input. While a draft stands, the question waits and takes no key. With several open it is plain which one he answers.
 - A message that waits for the agent is seen at the end of the talk, and he can still change it or take it back.
@@ -134,7 +134,7 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 
 | What | Good | Why |
 |---|---|---|
-| from an input to the frame that shows it | the time that `window-feel` gives, at the median and at the slowest | a later one misses the next picture of the display |
+| from an input to the frame that shows it | 4 ms at the median, 8 ms at the slowest | a later one misses the next picture of the display |
 | between two frames that move | 8.3 ms, and none above 16.7 ms | above it a picture is shown twice, and the eye sees a stop |
 | rows of one step | the same in 95 of 100 steps, never more than twice the usual | the eye follows a line only when it knows where the next one lands |
 | frames that change nothing | none | each one costs a whole step and takes the time of a real one |

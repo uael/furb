@@ -31,7 +31,7 @@ fn named(said: &str, row: i64) -> Cow<'_, str> {
 fn named(said: &str, row: i64) -> String { .. said.to_owned() }
 ```
 
-- When the owner can lend a text only while it holds something open, it takes a closure, as `place(key, |row, text| ..)` of a log: the text is that of the page of SQLite, and only what the closure makes of it goes out. A `get` that returns a `String` would copy it for each caller, also for those that only compare.
+- When the owner can lend a text only while it holds something open, it takes a closure, and only what that makes of the text goes out. A `get` that returns a `String` would copy it for each caller, also for those that only compare.
 - When the borrow of one field stands in the way of another, take the struct apart: `let Self { painter, bump, .. } = self`. Do not `clone` to please the compiler. A `clone` that only ends an error of the borrow checker means that two parts own one thing: see `rust-state`.
 - `let mut base = mem::take(&mut self.base)` lends a buffer to a call that needs `&mut self` too, and `self.base = base` gives it back. A `?` or a dropped future between the two leaves an empty one behind. So take a buffer so, whose loss costs only its room, and never a state.
 - Pass `&str` down, and let the one that keeps the text copy it. A `String` in the arguments makes each caller copy.

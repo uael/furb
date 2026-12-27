@@ -24,7 +24,7 @@
 ## Hold the direction until all criteria hold
 
 - What is red, then what he meets first, and nothing new of later.
-- Play a criterion at GitHub first, on what is pushed: `gh workflow run prove.yml`. 1,000 kills took three minutes there on four machines. What is red there and holds here on the same commit is a fault of the check. What needs a session of his or macOS stays here.
+- Play a criterion at GitHub first: `gh workflow run prove.yml --ref tmp`. 1,000 kills took three minutes there on four machines. What is red there and holds here on the same commit is a fault of the check. What needs a session of his or macOS stays here.
 - A judge of images gets the names of the files by code that fails at none.
 - A check that only reads files plays on what is committed and never in the tree, which holds the open edits of others: `git clone -q --shared . $TMPDIR/docs-try`, copy your files in, play it there, and delete it.
 - The candidate is one commit, and what judges it plays at GitHub by its hash, so nobody holds still for it (85; a stop of all commits before the end 30).

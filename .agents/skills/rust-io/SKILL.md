@@ -103,8 +103,8 @@ let Some(lock) = held(&path)? else { return Ok(()) };
 - A refusal carries the key of what it refuses, so the client knows which of his asks it was.
 - A write that ends by its timeout can leave half a line on the link, and the next one then reads as its end. So such a link is cut, and what was to be said goes whole over a new one.
 - To end a write that waits on a peer who reads nothing, shut both sides of the link down. `shutdown` of `compio` shuts the write side alone: that wakes the writer on macOS, and on Linux he waits for ever.
-- A bound on tries starts anew after each success, else a link that lives for days ends at its fifth short fault.
-- An answer can be lost, so a client sends the same key again. The log finds the event of that key, and gives the same receipt with no second effect. The same key with other words is refused.
+- Bound tries within a span of time, as `rust-futures` says. Counted over its whole life, a link of days ends at its fifth short fault.
+- An answer can be lost, so a client sends the same key again. The log finds the event of that key, and gives the same receipt with no second effect. Other words under that key are lost.
 - A read or a write of `compio` takes its buffer by value and gives it back in a `BufResult`, also when it fails. Take it back and use it again. `&UnixStream` reads and writes, so one piece of work can read while another one writes.
 - Borrow from the line what you only read: `Word<'a>`, as `rust-memory` writes it, is a `Cow` that takes a copy only of a text with an escaped sign, and `&RawValue` passes JSON on unread.
 - `compio` with `io_uring` alone does not start in a container that forbids it, so the feature `polling` is on.

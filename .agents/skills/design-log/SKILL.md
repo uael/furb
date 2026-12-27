@@ -94,13 +94,13 @@ Chance comes from the id of the session, which is drawn at its birth, with the r
 two sessions draw the same. Refused: an event for each draw (70), since it costs a row and tells nothing more. The time alone (60), since
 who knows the hour knows the number.
 
-The collector of Python runs only while code of a program or of a kit runs, never in a loop of the kernel or in `ask_model()` (88). It runs the
+The collector of Python should run only while code of a program or of a kit does (88). Nothing holds that now: it runs at any line. It runs the
 cleanup of lost programs at any line, and that can start a call in the middle of a loop over the calls. What a program calls copies its list first.
 Refused: such copies alone (50), since the next loop forgets one. No collector (30), since the sandbox then only grows.
 
-A program that waits for itself, or in a ring with others, is refused at once by the kernel (90), where it costs a model no word to read.
+A program that waits for itself, or in a ring with others, is not refused: the agent is asked again, as at each wait for nothing.
 Refused: `running` leaves out the program that reads it (55), since two programs that do so still wait for each other, and a list that
-hides one of its parts lies to `stop()` and to a count. A stop of a program that waits for others ends that program alone (90). As asyncio
+hides one of its parts lies to `stop()` and to a count. A stop of a program ends what it awaits too. To end it alone had 90. As asyncio
 has it (35), one stop ended all that it waited for, and the program itself went on.
 
 ## The name of a call

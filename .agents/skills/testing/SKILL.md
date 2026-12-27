@@ -54,7 +54,7 @@ Take the first row that can see it.
 ## 3. Which command answers your question?
 | You ask | Run |
 | --- | --- |
-| May this be committed? | Once the checks of your part hold: `check/wall.py OWNER`, the `check.py` of a kit as `kits/README.md` says, `python3 -B check/door.py cargo test -p furb-log` for Rust, `check/play.py PART.STORY` for one story. The hook of a commit judges the bounds alone, and `.github/workflows/prove.yml` plays the whole once it is pushed |
+| May this be committed? | Once the checks of your part hold: `check/wall.py OWNER`, the `check.py` of a kit as `kits/README.md` says, `python3 -B check/door.py cargo test -p furb-log` for Rust, `check/play.py PART.STORY` for one story. The hook judges bounds, TOML, `cargo check`, and `.github/workflows/prove.yml` plays the whole once it is pushed |
 | What does the tree break as it stands? | `check/wall.py OWNER`, with the open edits of the others too. `--red` plays only what was red in the last one. All of it plays at GitHub, and `check/reds.py COMMIT` waits for that |
 | Does this one hold? | `check/play.py PART.STORY`, several side by side. It plays `target/debug/furb` as it was built last: build first, and play nothing when the build fails |
 | Does it hold with my files on main, whatever others have open? | `trial.py <path>.. -- <command>`, and `--and <command>` plays one more beside it. Without a word before `--` it takes all that is open. With Rust among these files: `--build` |
@@ -107,7 +107,7 @@ A test that fails sometimes is a defect. Look for the race in the product first,
 8. **Before you shorten code that a repair put there**, find its case (`git log -S'<the line>'`, `git grep '<word>' check/laws.toml`) and see it fail on the old fault.
 
 ## A unit test: what nobody can bring about from outside, on every order, with values from the rule
-`sent.rs` in `crates/furb-client` is the model: it opens the file again in place of a restart, gives the time as a value, and each expected value is a literal from the rule. Bad: `sent.keys.len() == 1`, since the map can go while the rule stays, and `one["key"] == key`, which computes the answer as the code does.
+`src/tidy.rs` in `crates/furb-daemon` is the model: it makes the files that the rule is about, gives the time as a value, and each expected value is a literal from the rule. Bad: `sent.keys.len() == 1`, since the map can go while the rule stays, and `one["key"] == key`, which computes the answer as the code does.
 
 - For a pure core, enumerate in place of examples: each order of calls up to a bound, with the store failing at each place, then a new process on what the store holds. Its law: at most once, nothing told is lost, the same state after a replay. Take the largest bound that runs in under a second.
 - Compare whole values with `assert_eq!`.
@@ -135,7 +135,7 @@ A script that installs, plays or deletes works in `$HOME`, takes nothing away an
 - A random kill seldom meets a short window. Name each place between a store and its effect, and stop the process there: `stops` kills once the stop stands in the log, and counts how often the mark was still missing.
 - To hold a program at a read, make the file a named pipe with a second hard link. An open of the link with `O_NONBLOCK` holds once the reader waits, and what you write there is what it reads.
 - To keep an agent busy while an event waits behind it, send it several commands as `/run sum(i * i for i in range(4_000_000))`. One loop of three times that runs out of the fuel of a step, which is then undone.
-- To keep agents at work through a whole measure, let each reply say new words, as sixteen letters by chance. The same words with other numbers are no progress to furb: after six such replies the agent asks what now and works no more, which looked like a slow machine and was none.
+- To keep agents at work through a whole measure, let each reply say new words, as sixteen letters by chance. The same words with other numbers are no progress to furb: after 3 such replies the agent asks what now and works no more, which looked like a slow machine and was none.
 
 ## A run of kills
 `kills 9` in a play, and `check/wall.py --kills` in each, end the daemon at random moments, and the next link starts it again. At the end each line of the work stands once.

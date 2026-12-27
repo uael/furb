@@ -12,7 +12,7 @@ All owners edit one folder on `main`, so what you change is open for all at once
 - Never stash, reset, check out or format there: each takes open edits of others.
 - `git commit -m '<title>' -- <path>..` commits these paths alone, as they stand at that moment, with the open lines of others in them. Read `git diff HEAD -- <path>` first: he may build the very same thing. No build stands behind it, so see that yours holds before.
 - **When another has open lines in your file**, commit yours alone: `python3 -B .agents/skills/contribute/commit.py '<title>' <path>:<from>-<to> <path>:<name> <path>`, where a name is a definition of a Python file, or a story as `sessions.folds`. It has an index of its own and tries again when somebody was first. Put a new row three unchanged lines away from his, leave out each cut that you do not need, and look for the other half of his change: a key that he renamed in a list broke the program that reads it. When both changed the same lines, he commits first and leaves the file closed until he sees your commit.
-- What no build reads, as a kit, the engine, a widget, a check or a text, is committed apart from Rust. A story of `check/stories.toml` goes right after the Rust that it speaks of. What the work taught, as a line in an `AGENTS.md` or a skill, goes with your next commit.
+- What no build reads is committed apart from Rust, but both sides of a contract go in one commit. A story of `check/stories.toml` goes right after the Rust that it speaks of. What the work taught, as a line in an `AGENTS.md` or a skill, goes with your next commit.
 - When nobody can commit, `lsof .git/index.lock` names who holds the lock. One that was cut can stand in `main` all the same: `git log -3 main`.
 - Above a bound the hook refuses a commit that adds, and never one that takes away. Ask before a long proof: `uv run -q check/bounds.py`, or for some paths `export GIT_INDEX_FILE=$TMPDIR/idx; git read-tree HEAD; git add -- <paths>; sh check/hooks/pre-commit`. Free lines are gone within minutes, so let one program play the proof, ask the hook and commit.
 - Write what others write too by `write()` right after a read, and never by a script that holds an older text. Tell another agent of a change after the write.
@@ -28,8 +28,8 @@ All owners edit one folder on `main`, so what you change is open for all at once
 
 ## After the push
 
-- Read the run of yours, `gh run list --workflow prove.yml --limit 5`, and repair what it turned red before you go on. One that is red there and holds here on the same commit is a fault of the check, and `dx` has it.
-- A fault in the folder of another: read `git log -5 origin/main -- <file>` after a fetch and say one word to its owner, both before the first edit. Else two repair the same line.
+- Read the run of yours, `python3 -B check/reds.py COMMIT`, and repair what it turned red before you go on. One that is red there and holds here on the same commit is a fault of the check, and `dx` has it.
+- A fault in the folder of another: read `git log -5 -- <file>` and say one word to its owner, both before the first edit. Else two repair the same line.
 - One that raises in each agent costs all of them until its repair is in the furb that they run in. A kit `$FURB_HOME/kits/mend-x`, whose `agent.py` binds the broken name anew, reaches each open session within seconds. Take its folder away once the repair came.
 - Every session runs in the newest furb that was green at GitHub, with the texts of its commit: `release/ready.py` brings it by itself, within minutes. A red one says why and reaches nobody, so a red push of yours holds all others back until it is repaired.
 

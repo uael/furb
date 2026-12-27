@@ -10,7 +10,7 @@ and judgment is paid only where code cannot decide. So when a choice is open, ta
 **A session lives for months**: one for the taxes of each year, one for reviews, one that runs a project. It keeps its functions, its knowledge and
 its widgets, and each next task costs less. So nothing at a start, an event or a key grows with its past, and no text ever offers a new session as the way out.
 
-This is the best answer so far to the criteria, and nothing more. They stand in `check/stories.toml`, with their bounds in `check/bounds.py`: read what each says, by `grep -E "^\[|^[a-z-]+ = '''" check/stories.toml`, before you decide.
+This is the best answer so far to the criteria, and nothing more. They stand in `check/stories.toml`, with their bounds in `check/bounds.py`: read those that it touches, by `grep -i WORD check/stories.toml`, before you decide.
 Each play of them goes through what a person or a program can reach from outside: the command `furb`, its socket and its files. So the same plays judge any other design.
 
 1. When a criterion fails, find the cause before a repair. A second failure with the same cause sends the decision behind it back, not the code, however much was built on it.
@@ -114,7 +114,7 @@ Bad, since it can neither be checked nor taken back:
 ## Where a rule lives
 
 In the Python text that the model reads and that runs in its sandbox (82). An agent can read the rule that wakes it, and change it with no
-build. Rust checks what comes out at the socket: each step must leave an agent that owes an answer either asked, or waiting for a call that is
+build. `ask_model()` alone sees to it that each step leaves an agent that owes an answer either asked, or waiting for a call that is
 still open after that step, or for a moment (92). What leaves it with neither is told as a wait for nothing.
 Refused: all rules in Rust (68), since agents could then be no kit and each change would need a build. A judge process beside the
 agent (55), since it is one more truth.
@@ -144,7 +144,7 @@ A law is held at the first of these steps that can hold it:
 | No call starts before it is committed | The daemon begins a call only once `Log::record` returned with `sync`. The test `a_step_stands_whole_and_an_open_call_ends_once` | 3 |
 | An event and its calls stand whole or not at all | `Log::record` keeps both in one transaction, after the step and before any call | 3 |
 | One daemon writes the logs of a session | It holds the file `lock` of its home as long as it lives. `furb-log` does not check it, so who opens a log to write elsewhere breaks this | 3 |
-| Nobody speaks for another | The daemon writes the author from the login of the connection, and passes over what a line says of it | 3 |
+| Nobody speaks for another | The daemon writes the author from the login of the connection, and takes `by` of its owner alone | 3 |
 | The past that a model read only grows | The law `The past grows only at its end` of `check/engine.py`: one function, `forget()`, cuts a past | 4 |
 | An event counts once | A unique key of the log | 3 |
 | No open ask rests in silence | The law `A wait for nothing is told` of `check/engine.py` | 4 |

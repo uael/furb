@@ -59,8 +59,5 @@ Every allocation counts: arenas and allocators fit to each need. The aim is that
 No path has a scene by now: `rust-memory` brings the counter and says how one is written. When they were counted, two in
 three calls of a message, and nearly each one of a key, are in the crates of others, so our own code has the smaller part to win.
 
-- Each time that another program runs in an agent, the kernel tells the host its name for two calls, so what the kernel hangs on a task runs in the context of that task.
 - An open is told and has no bound (74): its tens of thousands of calls move with each setting, so a bound (52) would fail for changes that waste nothing.
-- The counts are a check of their own (85), since a kit or the engine moves a count as well, and the tests of the crates run only when Rust changed (60).
-- A round of a message waits for the answer to its own line. To wait for any entry made the count 21 or 24 by chance.
 - The count begins once the start has ended, with no look at the files in it: each takes 25 calls. A red one runs again with `FURB_TRACE=1`, which says where each call comes from.

@@ -38,7 +38,7 @@ uv run .agents/skills/rust/case.py run /tmp/case.rs compio futures-util   # comp
 uv run .agents/skills/rust/case.py lints /tmp/case.rs                     # what clippy says by the rules of this workspace
 uv run .agents/skills/rust/api.py compio-io 'fn (read|write)'             # what a crate offers, in the version of Cargo.lock
 ```
-A commit builds nothing and plays no clippy, so play it first on each crate that you changed or that calls it: `cargo clippy --no-deps -p CRATE --all-targets`. `cargo clippy -p furb --all-targets` reads the tests of `furb` alone, and 36 warnings in tests of other crates came into `main` so. A test module that unwraps has the `#[expect(..)]` of its neighbors. Clippy refuses more than seven arguments, `self` among them, a function of more than 100 lines, and an index into a `Value` of serde_json. Look for the name of each new method by `git grep -nP 'fn NAME\b'` too: the `impl` of one type stands in several files, and two methods of one name cost a whole play.
+A commit checks Rust but plays no clippy, so play it first on each crate that you changed or that calls it: `cargo clippy --no-deps -p CRATE --all-targets`. `cargo clippy -p furb --all-targets` reads the tests of `furb` alone, and 36 warnings in tests of other crates came into `main` so. A test module that unwraps has the `#[expect(..)]` of its neighbors. Clippy refuses more than seven arguments, `self` among them, a function of more than 100 lines, and an index into a `Value` of serde_json. Look for the name of each new method by `git grep -nP 'fn NAME\b'` too: the `impl` of one type stands in several files, and two methods of one name cost a whole play.
 A program of several files of your own, as for a measure, stands outside of this tree, where the default toolchain of the machine can lack `cargo`. Build it by `cargo +$(rustup show active-toolchain | cut -d' ' -f1)`, with the part in `$(..)` run here.
 
 ## Leave no place for a class of faults
@@ -109,7 +109,7 @@ Ask who reads the error and what he does then. That gives its type.
 |---|---|---|
 | A person, and the thing ends or cannot begin | `Fault`, a sentence. `?` takes any error into it | `fs::read(&path).at(&path)?`, by the trait `At` of `furb-machine` |
 | The model that asked, and it goes on | `Outcome<T>`, words that say what to do instead | "it changed since you read it: read it again" |
-| Code that reacts | An enum with one case for each reaction, holding what the reaction needs | `Stopped::Cut { program, why }` against `Stopped::Raised(why)` |
+| Code that reacts | An enum with one case for each reaction, holding what the reaction needs | `Stopped::Cut(why)` against `Stopped::Raised(why)` |
 | Code that reacts to one kind | The error of the crate, asked for that kind | `Err(why) if why.kind() == ErrorKind::NotFound => Ok(None)` |
 
 ```rust

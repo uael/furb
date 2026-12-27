@@ -149,7 +149,7 @@ async fn bounded<T>(
 
 ## 8. When two futures that both live on must hand something over
 
-First ask whether one loop can own both ends, as above. Then nothing is needed. When it cannot, take the narrowest that fits. The crate is `unsync`, which the tree does not hold now since nothing needs it: queues for one thread, with no atomic and no lock. Never take those of `std::sync` or of another runtime between two futures. Between two threads `std::sync::mpsc` is the one.
+First ask whether one loop can own both ends, as above. Then nothing is needed. When it cannot, take the narrowest that fits. Never take those of `std::sync` or of another runtime between two futures. Between two threads `std::sync::mpsc` is the one.
 
 | What passes | Take | Know |
 |---|---|---|

@@ -39,7 +39,7 @@ enum Stand { Lives, Ended, Gone }
 fn ended(&self) -> bool { self.stand > Stand::Lives }
 ```
 
-- What belongs to one case stands in that case, as in `Stopped::Cut { program, why }`: nobody can read the program of a step that was not cut.
+- What belongs to one case stands in that case, as in `Phase::Halted { why, at }`: nobody can read why one stands that goes on.
 - Two `Option`s that are both there or both not are one `Option` of a struct. `Body` holds all that a session at work needs, so `body: None` says at once that there is no Python, no open log and no clock.
 - A fact stands at the thing that it tells of, and once. Two asks wait for one check, whose first run failed:
 
@@ -99,8 +99,8 @@ Keep a proof that must stay as a `compile_fail` doc test, beside a twin that com
 
 It tells you that two parts hold one value. Take the first way that fits. No step is a `RefCell`, a `Cell`, a `Mutex` or a `clone()` that only makes it quiet: each moves the fault to run time.
 
-1. **Take less.** A method on `&mut self` borrows all fields. Give it the ones that it needs: `self.works.note(self.log.works()?, &mut self.news)` reads one field, changes a second and a third at once, since `note` takes the counter as a parameter. A closure borrows only the fields that it names.
-2. **End the borrow.** Bind the number or the name that you need before the change: `let row = self.log.place(key, |row, _| row)?;`.
+1. **Take less.** A method on `&mut self` borrows all fields. Give it the ones that it needs. A closure borrows only the fields that it names.
+2. **End the borrow.** Bind the number or the name that you need before the change: `let row = one.stand.row;`.
 3. **Take it out.** `for (event, cuts) in mem::take(&mut self.queue)` owns the list while its body calls `&mut self`, and puts back what stays. Look at each way out of the loop: a `?` in it drops the rest.
 4. **Say it to its owner.** One agent cannot reach another one, so it sends to the one that knows both. Between two futures this is a queue, between two plain functions the return value. This ends most rings between two parts, and it is what makes each testable.
 5. **Name it.** Store a key and let the owner look it up: a call holds `client: u64`, never a reference to a client.
@@ -124,14 +124,14 @@ An `Rc` says that nobody knows who ends the value, and a map of `Rc` says that t
 A key can come back after the thing has gone: the end of a send for a client that left, the end of a command that was stopped.
 - Never give a name twice. A call is named by its row in the log, and a face by a counter that only grows, so what comes late finds nothing and is passed over: `let Some(face) = self.faces.get_mut(&id) else { return };`.
 - When places are used again, the key holds the place and how often it was given away, and a lookup compares both. A pool of which nobody outside holds a place needs no such key.
-- A key from outside comes twice after a lost answer. `Log::holds` finds the event of a key that the log holds, so the second one gets the receipt of the first and changes nothing. The same key with other words is refused.
+- A key from outside comes twice after a lost answer. `Log::holds` finds the event of a key that the log holds, so the second one gets the receipt of the first and changes nothing. Other words under that key are lost.
 - What remembers each key that ever ended grows with the past. Ask the log, which holds them anyway, or say until when a key can come back and forget it then.
 
 For a graph, one `Vec` owns the nodes and a typed index names one. A brand by lifetime comes only when an index of one graph could reach another one and both live in one function.
 
 ## 6. Walk each state against each event
 
-Before you write the body, take each state in turn with: the same event again, two at once, a stop, a failure, a late end, the owner goes, a kill before and after the commit, a thousand of them. Each pair without an answer is a fault that somebody finds later. This is the walk of one small state of an older daemon, `saves`, that said that the pages of an agent were on their way to the disk. In that of now `rest` in `crates/furb-daemon/src/work.rs` takes the body along while it saves, so the state has no place, and neither has any row of this table:
+Before you write the body, take each state in turn with: the same event again, two at once, a stop, a failure, a late end, the owner goes, a kill before and after the commit, a thousand of them. Each pair without an answer is a fault that somebody finds later. So it went for one that was saving the pages of an agent, in an older daemon:
 
 | While a save runs | What holds |
 |---|---|

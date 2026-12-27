@@ -8,7 +8,7 @@ description: Use before you tell a person where the work on furb stands, whether
 ## Find what is true
 
 - `check/wall.py` shows what a person can do and what is left, by owner, and `target/wall.json` keeps why each red one was red at the last wall. Only a run through what a person uses makes a line hold. An exit 0 proves nothing until you have read the output, and a check that fails can be wrong itself.
-- What holds on one commit is told by GitHub: `gh run list --workflow prove.yml --limit 5`, then `gh run view <id> --log-failed` for what is red there. `gh workflow run prove.yml` plays all on main at once.
+- What holds on one commit is told by GitHub: `python3 -B check/reds.py COMMIT`, with what stood there at each red. `gh workflow run prove.yml --ref tmp` plays all now.
 - The counts of the last walls stand here too: `tail -5 target/wall.jsonl`, each with its hour.
 - **What your commit turned red**: a run holds each commit of its push. Compare the first finished run that has yours with the last one that lacks it, by the names of what is red. Between the two stand the commits of others too.
 - One that is red now and then plays in a copy of main, and again there with your files as they were before, four times each, before you call it yours.

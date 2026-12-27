@@ -86,7 +86,7 @@ unsafe { command.pre_exec(move || fs::write(folder.join("pid"), format!("{}", pr
 
 ## A compiled module
 
-`Module::deserialize_file` runs what stands in the file as code of this process. wasmtime refuses the file of another version, target or setting. It does **not** see whether somebody changed the code in it. So the proof names who can write that file, and that nobody writes it while the module lives, since pages are read when they are touched. When it is refused, compile again. Never load one from a folder in which an agent or a kit can write.
+`Module::deserialize_file` runs what stands in the file as code of this process. wasmtime refuses the file of another version, target or setting. It does **not** see whether somebody changed the code in it. So the proof names who can write that file, and that nobody writes it while the module lives, since pages are read when they are touched. When it is refused, compile again. Load one only from a folder whose writers could change furb itself.
 
 ## A global allocator
 
@@ -122,7 +122,7 @@ memory.get_mut(at..at + usize::try_from(size)?).ok_or_else(|| wasmtime::Error::m
 
 | What | Who bounds it |
 |---|---|
-| Work of the guest | the fuel that `pass` sets for each step. The end of it is `Stopped::Cut`, with the name of the program |
+| Work of the guest | the fuel that `pass` sets for each step. The end of it is `Stopped::Cut`, with the reason alone |
 | Memory of the guest | `StoreLimits` |
 | The time of the others | a thread of its own for each step, by the `Pool` of `crates/furb-daemon/src/pool.rs` |
 | Work and memory of the host in an import | **nobody, but you** |
@@ -147,6 +147,6 @@ In a try with 100,000 units, a loop called a host function 33,333 times without 
 
 - Call an import from the guest with a place of -1, a length of -1, the last byte and one behind it, a length of 0 at the very end, and a range that overlaps the answer. Each wrong one ends the step with its name, and the next agent still answers.
 - Call it in a loop with the largest range, and see `Stopped::Cut` after about the time that a plain loop takes.
-- `a_sandbox_goes_on_from_its_snapshot_and_a_loop_is_cut_with_its_name` compares two memories after the same events, and then shows with another time that the comparison can fail. A new import comes into that test.
+- No test compares two memories after the same events now. A new import brings one into `crates/furb-agent/tests/suite/main.rs`, which must fail with another time.
 - Miri runs no system call of this kind and no wasm. It helps only for code of pointers alone, which furb should not have.
 

@@ -21,7 +21,7 @@ A wall never takes a power that models use: an engine of 6,000 tokens that empow
 - `ok=None` takes each exit code, for a run whose failure is a result, as a test (88).
 - **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).** To forgive none (64) stopped 34 good programs of a day. A word of a search anywhere in the line (0) let a failed `npm test -w app` pass.
 - A change of a text that is not there names the nearest line, so the next program can be right with no second read.
-- One output holds 40,000 characters (88). Of a longer one both ends come, since the verdict of a command stands last, and the line between them names the slice that is left out. A bound of 12,000 saves 2.0 % of what was read and costs 4.5 % in new looks. A default by the kind of a command (30): no kind but a search passes 3 % of 161 million letters.
+- One output holds 40,000 characters (88). Of a longer one both ends come, since the verdict of a command stands last, and the head says how long all of it is. A bound of 12,000 saves 2.0 % of what was read and costs 4.5 % in new looks. A default by the kind of a command (30): no kind but a search passes 3 % of 161 million letters.
 - A low count of uses cuts no power: a story of the way `model`, at the end of `check/stories.toml`, gives a fresh model a real task and shows which powers it used. It costs real use, so it runs only when it is named.
 
 ## What the furb before did, and this one does otherwise
@@ -33,7 +33,7 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 - A write that makes a file of Python none says so at once, with its fault and the lines around it, also when the program spelled them (88). By the next run alone (45): it is a reply later, and that run can be minutes. For a new file or another language (40): a part or a template is no fault, and only Python has its parser here.
   Here: nothing is said, so the next run tells it.
 - `write(path, text)` makes a file, and it is refused over one that the agent never read. What a command printed counts when all of the file stands in it (88): five of five Sonnet read by `cat`, and one more sentence in the docstring (30) changed none of them.
-  Here: it is refused over each file that stands there, with its first lines, also behind a `cat`.
+  Here: it is refused over one that this program neither read nor wrote, also behind a `cat`.
 - A change whose `old` begins with an indent and stands there more than once takes the one place where a line begins so (84). To refuse it (50) cost a reply for a text that was no doubt.
   Here: it is refused with the count and the nearest lines.
 - A show can be a pattern alone, so `show="error"` is `show=grep("error")` (90).
