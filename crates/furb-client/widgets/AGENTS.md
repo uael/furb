@@ -23,7 +23,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - `hints()` puts `show("standing")` at the left of the foot and always keeps `esc`, the way out. At rest what the input takes stands before what a kit offers.
 - `show("side")` runs first and sets `me.width`. Each screen shows `top` and `foot`, since kits wrap these, and all but a view in place of the talk show `input`.
 - A list over the input lies over each `notice()`: what he must read while it is open stands in the list.
-- A `@draws` that raises gives what stood below it and says so in one line. What shall not stand is left out before `show()`.
+- What shall not stand is left out before `show()`. What a `@draws` that raises shows, kits/README.md says.
 - `[words(x)] * bool(x)` works `words(x)` out also when nothing is there: write `[words(x)] if x else []`. `check/hands.py` refuses the form with `x[0]`.
 - What has a name is drawn by `named()`, the one door for the sign and the ink of its kind, wherever it stands. The row where he stands has `fill="mark"`, the one warm ground, on which the painter takes each ink from `mark NAME` of `theme()`: so a row says `dim` there as elsewhere, and no widget asks whether it is lit. A mode that is on has `tab`.
 - A piece of a row has two parts or three: `for s, look_, *on_ in pieces(x)`, and a word by `shine()` is several pieces. With no press it goes to the row below. `short()` takes the blanks in front away.
