@@ -1250,7 +1250,7 @@ see Which color?
 key ctrl+c
 see was refused'''
 touch = '''choose window 9 | On a phone he reads all of a question by touch alone: a tap on what is cut opens it whole and sends nothing
-model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("How should it be repaired?", {n: [w, "This is the smallest repair of all: it makes ten percent of a hundred give ninety and keeps the test. It still accepts nonsense such as 150 or -10, and the result stays a float that nobody rounds. " + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\nsay("so " + v)
+model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("How should it be repaired?", {n: [w, "It keeps the test, and its result is a float. " * 4 + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\nsay("so " + v)
 open 70x24
 send Go
 see 4 as a fraction
@@ -1307,7 +1307,7 @@ say Nine
 window 1
 gone asks you'''
 low = '''choose window 9 | A long question with many answers leaves these in sight on a phone, and a tap leads to each of them and to all that is asked
-model q = "Which way shall the discount go?" + chr(10) + chr(10).join(f"The fact {n} says that somebody pays for each of these ways, and that it is not the same one." for n in range(1, 8)) + " THE END OF IT."\nv = await choose(q, {f"way {n}, which bears a name that is longer than one row of a phone can ever be, NAME {n}": [80 - n, f"It is one of several that are good. It costs a little, and nobody has tried it yet on a whole shop with real people in it. GOOD {n}."] for n in range(9)})\nsay("so " + v[:5])
+model q = "Which way shall the discount go?" + chr(10) + chr(10).join(f"The fact {n} says that somebody pays for each of these ways, and that it is not the same one." for n in range(1, 8)) + " THE END OF IT."\nv = await choose(q, {f"way {n}, which bears a name that is longer than one row of a phone can ever be, NAME {n}": [80 - n, "Nobody has tried it yet. " * 5 + f"GOOD {n}."] for n in range(9)})\nsay("so " + v[:5])
 open 70x24
 send Go
 see 1 way 0
@@ -1618,7 +1618,7 @@ send After
 see heard: After
 see The past went from'''
 opens-the-cut = '''core real 3 | What the model read before a compact can still be listed and opened, and a session says what its last request wrote into the cache
-file cut.py import json, os, socket, subprocess\nmine = json.loads(subprocess.run(["furb", "sessions", "--json"], capture_output=True, text=True).stdout)[0]\ndef parts(**line):\n  one = socket.socket(socket.AF_UNIX)\n  one.connect(os.environ["FURB_HOME"] + "/socket")\n  one.sendall(json.dumps({"key": "1", "in": mine["id"], "do": "context", **line}).encode() + bytes([10]))\n  for row in one.makefile():\n    told = json.loads(row).get("given", {})\n    if told.get("key") == "1": return told["value"]\nblue = lambda **line: any("a blue door" in part["head"] for part in parts(**line))\nprint("now", blue(), "before", any(blue(upto=row) for row in range(1, 90)), "wrote", mine["written"] > 0)\n
+file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told, sessions\nblue = lambda **line: "a blue door" in str([part["head"] for part in _told("given", _line("context", "main", **line))])\nprint("now", blue(), "before", any(blue(upto=row) for row in range(1, 90)), "wrote", sessions()[0]["written"] > 0)\n
 run print("a blue", "door")
 say Hello
 see heard: Hello
@@ -1628,7 +1628,7 @@ see heard: Again
 $ python3 cut.py
 see now False before True wrote True'''
 shows-the-cut = '''core real 3 | Right after a cut the context lists what stayed, which is what the next request sends, and no more what the last one sent
-file cut.py import json, os, socket, subprocess\nmine = json.loads(subprocess.run(["furb", "sessions", "--json"], capture_output=True, text=True).stdout)[0]\none = socket.socket(socket.AF_UNIX)\none.connect(os.environ["FURB_HOME"] + "/socket")\none.sendall(json.dumps({"key": "1", "in": mine["id"], "do": "context"}).encode() + bytes([10]))\nfor row in one.makefile():\n  told = json.loads(row).get("given", {})\n  if told.get("key") == "1":\n    parts = told["value"]\n    print(*[(sum(part["name"] == "furb" for part in parts), sum("skills: texts" in part["head"] for part in parts), sum("'Remember it'" in part["head"] for part in parts), sum("a blue door" in part["head"] for part in parts), sum("'What stays'" in part["head"] for part in parts))])\n    break\n
+file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told\nparts = _told("given", _line("context", "main"))\nprint((sum(part["name"] == "furb" for part in parts), *[sum(text in part["head"] for part in parts) for text in ("skills: texts", "'Remember it'", "a blue door", "'What stays'")]))\n
 run print("a blue", "door")
 say Remember it
 see heard: Remember it
