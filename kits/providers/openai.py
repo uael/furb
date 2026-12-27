@@ -105,7 +105,7 @@ def begin(t):
     if more: said.append({"role": "user", "content": more if claude or any(one["type"] != "text" for one in more) else "".join(one["text"] for one in more)})
   if claude:
     heard = [one["content"] for one in said if one["role"] == "user"]
-    for one in said[0]["content"][-1], heard[0][0], *[one[-1] for one in heard[-2:]]: one["cache_control"] = {"type": "ephemeral"}  # heard[0][0] is the row `first`
+    for one in said[0]["content"][-1], *[heard[turn - len(t.turns)][at] for turn, at in t.marks()]: one["cache_control"] = {"type": "ephemeral"}
   effort = "effort" not in without and t.effort
   body = {"model": t.name, "messages": said, "stream": True, "tools": calls and [TOOL], "tool_choice": calls and {"type": "function", "function": {"name": "python"}}}
   body.update({"usage": {"include": True}, "reasoning": effort and {"effort": effort}, "provider": t.account.given.get("hosts") and {"order": t.account.given["hosts"], "allow_fallbacks": False},

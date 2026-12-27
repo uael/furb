@@ -13,7 +13,7 @@
 One that another kit brings comes in by brings(). It has OWN too, where the settings of its kit stand."""
 import copy, sys
 sys.dont_write_bytecode = True
-import base64, fcntl, fnmatch, hashlib, importlib, io, json, os, queue, re, threading, time, tokenize, types, urllib.error
+import base64, fcntl, fnmatch, hashlib, importlib, io, itertools, json, os, queue, re, threading, time, tokenize, types, urllib.error
 import chatgpt, openai
 from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, stands, tidy, touched
 
@@ -95,9 +95,9 @@ class Try:
   def __init__(self, ask, way):
     self.way, self.maker, self.account, self.name, self.effort = way, way.maker, way.account, way.name, way.effort
     self.system, self.settings, self.agent, self.turns = ask["system"], ask["settings"], ask["agent"], turns(ask["history"])
-    self.places, sofar = [], digest(3, way.service, way.name, ask["system"])  # 3 is the form of a past: with another one no thought holds
-    alike = [row for row in self.turns[0][1] if row[0] == "first"]
-    self.start = alike and stands("said", digest(self.account.name, sofar, self.turns[0][0], alike))
+    self.places, sofar = [], digest(4, way.service, way.name, ask["system"])  # 4 is the form of a past: with another one no thought holds
+    alike = [*itertools.takewhile(lambda row: row[0] == "first", self.turns[0][1])]
+    self.leads, self.start = len(alike), alike and stands("said", digest(self.account.name, sofar, self.turns[0][0], alike))
     for pair in self.turns:
       sofar = digest(sofar, pair)
       self.places.append(stands("said", sofar))  # where stands what followed on this very past: who has it in the cache, and the thought
@@ -161,21 +161,21 @@ class Try:
     return kept if kept.get("beside") == self.beside(n, *more) and ("others" not in self.way.without or kept.get("by") == self.account.name) else {}
 
   def marks(self):
-    """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and the row `first`. A mark finds what was marked up to 20 pieces before it, and lets that live on: so many images in one turn lose no past, and what copies, new agents and a past that was cut begin with is written once. Its system text a maker marks itself."""
+    """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and the last of the rows `first` in front. A mark finds what was marked up to 20 pieces before it, and lets that live on: so many images in one turn lose no past, and what copies, new agents and a past that was cut begin with is written once, also when a cut brings more of these rows to the front. Its system text a maker marks itself."""
     end = len(self.turns) - 1
-    return [(end, -1), *[(end - 1, -1)] * bool(end), *[(0, 0)] * bool(self.start)]
+    return [(end, -1), *[(end - 1, -1)] * bool(end), *[(0, self.leads - 1)] * bool(self.start)]
 
   def beside(self, n, *more):
     return digest([name for name in named_in(self.turns[:n]) if name in self.pictures], *more)
 
   def pieces(self, rows):
-    """What the model reads, as Python and (kind, base64) of each image, right behind the row that names it first: a maker asks once for each row. What all agents of a folder begin with ends a piece, where a mark can stand."""
-    text, first = "", sum(name == "first" for name, _ in rows)
+    """What the model reads, as Python and (kind, base64) of each image, right behind the row that names it first: a maker asks once for each row. Each row `first` in front is a piece, where a mark can stand."""
+    text, first = "", self.leads * (rows is self.turns[0][1])
     for at, (_, code) in enumerate(rows):
       names = dict.fromkeys(IMAGE.findall(code))
       shows = [one for one in names if one in self.pictures and one not in self.shown]
       text += "\n" * bool(at) + code + "".join("\n# You do not see %s: %s" % (one, self.left[one]) for one in names if one in self.left)
-      if shows or at + 1 in (first, len(rows)):
+      if shows or at < first or at + 1 == len(rows):
         yield text
         text = ""
       for one in shows:

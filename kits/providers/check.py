@@ -600,6 +600,9 @@ def together(world):
     holds(len(more) == 2 and min(one["at"] for one in more) > first["at"] + 0.9 and each[1] < 300, "each wrote what they share:", each)
   w.history = [*begins, ["@ada", "Go"], ["program reply7", "x = 1\n"], ["past", "It went well"], ["turn", "10"]]
   holds(wrote(w.ask("e", model)) < 300, "after a cut an agent writes what each one begins with")
+  begins[0], newer = ["first", "Another rule. " * 2000], ["first", "A newer verb. " * 100]
+  for w.history in [*begins, ["@ada", "Go"], newer, ["turn", "11"]], [*begins[:2], newer, begins[2], ["past", "It went on"], ["turn", "12"]]: each = wrote(w.ask("e", model))
+  holds(each < 700, "after a cut what came behind the start and stands in it now takes all of it out of the cache")
 
 
 @play()
@@ -839,7 +842,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
       ('if over.is_set() or load(agent).get("ask") != START: return', "pass"),
       ("    while True:  #", "    while time.time() < t.read + t.maker.KEEPS - 50:  #"), ("left and left - 1", "left"),
       ("t.kept = 0  #", "pass  #")],
-    "fallback": [("digest(3, way.service, way.name, ", "digest(3, way.service, ")],
+    "fallback": [("digest(4, way.service, way.name, ", "digest(4, way.service, ")],
     "missed": [("time.time() - touched(place) < (self.maker.KEEPS or 3600)", "os.path.exists(place)"), ("lost < 10000 or", "True or"),
       ("if lost < 10000 or [kept[word]", "if lost < 10000 or False and [kept[word]"),
       ("and self.stays(self.places[n - 1]) else {}", "else {}")],
@@ -853,11 +856,11 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "made_up": [("found, fence = MADE_UP.match(line)", "found, fence = None"),
       ("return re.search(\"line string|triple\", str(no))", "return False")],
     "in_prose": [("if last and self.words and", "if False and"), ("line = line[said.end():]", 'line = ""')],
-    "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at + 1 in", "if at + 1 in")],
+    "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
     "middle": [("or way.account.fails(no, way.name)", "or True")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "together": [("return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)", "return None"), ("*[(0, 0)] * bool(self.start)", ""),
-      ("*[(end - 1, -1)] * bool(end), ", ""), ("in (first, len(rows))", "== len(rows)"), ("wrote and read and not made", "False")],
+    "together": [("return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)", "return None"), ("*[(0, self.leads - 1)] * bool(self.start)", ""),
+      ("*[(end - 1, -1)] * bool(end), ", ""), ("self.leads - 1)", "0)"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
     "models": [('says("first") or', ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass"), ('one.get("takes")', "None")],
@@ -874,7 +877,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
   "openai.py": {
     "cache": [("/chat/completions", "/completions")],
     "local": [('+ ["local"]', "+ []")],
-    "together": [("heard[0][0], *", "*")],
+    "together": [("in t.marks()]", "in t.marks()[:-1]]")],
     "without": [("return t.way.without.add(what)", "break"), ("status == 404", "False")],
     "by_responses": [('"responses" not in t.way.without', "False"), ('("summary", "summar"), ', "")],
   },
