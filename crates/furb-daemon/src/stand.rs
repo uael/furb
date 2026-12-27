@@ -58,7 +58,7 @@ pub(crate) struct Stand {
   pub(crate) zone: i32,
   /// The row of the text that stands for the past which its agent cut, until it begins anew.
   pub(crate) past: i64,
-  /// Each row at which it began anew with a shorter past, and when.
+  /// The row of the text that stands for each past which it cut, and when it began anew from there.
   pub(crate) cuts: Vec<(i64, f64)>,
   /// What other sessions said and no reply has read yet: the id of who said it, and the row that it has there.
   pub(crate) words: BTreeSet<(String, i64)>,
@@ -179,8 +179,8 @@ impl Stand {
         }
       }
       "begin" => {
-        self.past = 0;
-        self.cuts.extend((event.said.len() > 1).then_some((event.row, event.at)));
+        let past = mem::take(&mut self.past);
+        self.cuts.extend((event.said.len() > 1).then_some((past, event.at)));
       }
       _ => {}
     }
@@ -277,10 +277,8 @@ impl Stand {
 
   /// What a reply says that it used.
   fn costs(&mut self, used: Option<&Value>, at: f64) {
-    let number = |key: &str| used.and_then(|used| used.get(key)).and_then(Value::as_f64).unwrap_or(0.0).max(0.0);
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a count of tokens is small and never below zero")]
-    let count = |key: &str| number(key) as u64;
-    let read = count("read") + count("written") + count("new");
+    let (number, count) = (|key: &str| number(used, key), |key: &str| tokens(used, key));
+    let read = read(used);
     if read > 0 {
       (self.used, self.cached, self.written) = (read, count("read"), count("written"));
       self.lasts = if number("lasts") > 0.0 { at + number("lasts") } else { 0.0 };
@@ -325,6 +323,14 @@ impl Stand {
     self.open.iter().filter(|(_, one)| one.asks_people()).map(|(row, one)| Asked { name: format!("ask{row}"), to: one.to.clone(), text: one.text.clone(), at: one.since, form: one.form.clone() }).collect()
   }
 }
+
+fn number(used: Option<&Value>, key: &str) -> f64 { used.and_then(|used| used.get(key)).and_then(Value::as_f64).unwrap_or(0.0).max(0.0) }
+
+#[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a count of tokens is small and never below zero")]
+fn tokens(used: Option<&Value>, key: &str) -> u64 { number(used, key) as u64 }
+
+/// How many tokens a reply read, by what it says that it used.
+pub(crate) fn read(used: Option<&Value>) -> u64 { ["read", "written", "new"].into_iter().map(|key| tokens(used, key)).sum() }
 
 #[cfg(test)]
 mod tests {

@@ -463,7 +463,7 @@ pub struct State {
   pub read: i64,
   /// The rows of its own words and calls that another session has not read yet.
   pub unread: Vec<i64>,
-  /// Each row at which its agent began anew with a shorter past, and when.
+  /// The row of each [`Did::Cut`] from which its agent began anew, and when it did.
   pub cuts: Vec<(i64, f64)>,
 }
 
@@ -668,11 +668,14 @@ pub enum Did {
     /// How many lines a write took away.
     #[serde(default)]
     gone: u64,
+    /// How many tokens a reply read.
+    #[serde(default)]
+    read: u64,
     /// Who answered an ask, or the account that answered a reply.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     who: String,
   },
-  /// The model reads nothing more of what stands before this row: the agent began anew, with this text in its place.
+  /// The past was cut: what is asked from here on reads this text in place of what stood before.
   Cut {
     /// The text.
     text: String,

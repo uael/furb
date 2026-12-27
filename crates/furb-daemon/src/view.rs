@@ -1,5 +1,6 @@
 //! The rows of a log as a face reads them.
 
+use crate::stand::read;
 use furb_log::{Entry, Log, Result, row_of};
 use furb_protocol::{Did, Failed, Row};
 use serde_json::Value;
@@ -50,14 +51,12 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
     }
     (None, "wrote") => Did::Wrote { name: owned(1), text: Some(cut(entry.text(2), false, &mut left, most)) },
     (None, "back") => Did::Back { to: entry.said.get(1).and_then(Value::as_i64).unwrap_or(0) },
-    (None, "begin") if entry.said.len() > 1 => {
-      let past = entry.said.get(3).and_then(Value::as_i64).and_then(&call);
-      Did::Cut { text: past.as_ref().map_or_default(|past| cut(past.text(2), false, &mut left, most.max(PAST))), clear: past.is_some_and(|past| past.said.get(3) == Some(&Value::Bool(true))) }
-    }
     (None, "done") => ended(entry, call(row_of(entry.text(1))?).as_ref(), &mut left, most),
     (None, _) | (Some(_), "commands" | "begin") => return None,
-    // Words that came stand there already, as the event that brought them, and the text of a cut stands where the agent begins anew.
-    (Some(_), "told") if call(entry.cause).is_some_and(|event| event.kind() == "say" && event.text(1) == entry.text(1) || event.kind() != "begin" && entry.text(1) == "past") => return None,
+    // What a start tells of the past is a note of a kit, and no cut.
+    (Some(_), "told") if entry.text(1) == "past" && call(entry.cause).is_some_and(|event| event.kind() != "begin") => Did::Cut { text: cut(entry.text(2), false, &mut left, most.max(PAST)), clear: entry.said.get(3) == Some(&Value::Bool(true)) },
+    // Words that came stand there already, as the event that brought them.
+    (Some(_), "told") if call(entry.cause).is_some_and(|event| event.kind() == "say" && event.text(1) == entry.text(1)) => return None,
     (Some(_), "told") => {
       let text = entry.text(2);
       Did::Told { name: owned(1), text: cut(text, true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(text)) }
@@ -103,7 +102,8 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
     Some("reply") => value.get("why").cloned().unwrap_or_default(),
     _ => short(value, left, most),
   };
-  Did::Ended { who, name: entry.text(1).to_owned(), error: cut(entry.text(3), false, left, most), fails, stopped: entry.text(4).to_owned(), value, code, lines, gone }
+  let read = if call.is_some_and(|call| call.kind() == "reply") { read(entry.said.get(2)) } else { 0 };
+  Did::Ended { who, read, name: entry.text(1).to_owned(), error: cut(entry.text(3), false, left, most), fails, stopped: entry.text(4).to_owned(), value, code, lines, gone }
 }
 
 /// How many lines a text has that another one has not, and the other way round.
@@ -135,7 +135,7 @@ mod tests {
   #[test]
   fn a_reply_ends_with_the_name_of_its_account_and_why_it_answered() {
     let row = |said: Value| Entry { row: 2, at: 0.0, cause: 2, key: None, by: None, line: None, said: said.as_array().cloned().unwrap_or_default() };
-    let done = row(json!(["done", "reply1", {"by": "second (ada@example.com)", "why": "first is at its limit"}, null]));
-    assert!(matches!(ended(&done, Some(&row(json!(["reply"]))), &mut 0, 100), Did::Ended { who, value, .. } if who == "second" && value == "first is at its limit"));
+    let done = row(json!(["done", "reply1", {"by": "second (ada@example.com)", "why": "first is at its limit", "read": 5, "written": 3, "new": 1, "wrote": 40}, null]));
+    assert!(matches!(ended(&done, Some(&row(json!(["reply"]))), &mut 0, 100), Did::Ended { who, value, read: 9, .. } if who == "second" && value == "first is at its limit"));
   }
 }
