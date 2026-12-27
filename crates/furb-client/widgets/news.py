@@ -2,15 +2,14 @@
 
 news = types.SimpleNamespace(first="", past="", line="", start="", opens=True, live=False)  # first: the row that comes to the top next. past: the words to whose end he went himself. line: the row that has the line over it. opens: the page of a session comes back to him
 
-def is_his(one_):
+def is_his(each):
   """Whether he did or wrote it himself, as a pause too, which bears the name of the program that he ran for it."""
-  if isinstance(one_, Said) and one_.sort in CONTROLS: one_ = one_.talk.acts.get(one_.by)
-  return (is_a("run", one_) or is_a("talk", one_)) and one_.who == me.who
-def speaks(one_): return isinstance(one_, Said) and one_.writes
-def born(one_): return (one_[0] if isinstance(one_, list) else one_).row
-def says_it(one_): return is_a("talk", one_) and not is_his(one_)
-def is_new(one_): return one_.key != news.past if speaks(one_) else not isinstance(one_, Act) and born(one_) > place.seen and not is_his(one_)
-def first_new(rows): return next((n for n, one_ in enumerate(rows) if is_new(one_)), len(rows))
+  if isinstance(each, Said) and each.sort in CONTROLS: each = each.talk.acts.get(each.by)
+  return (is_a("run", each) or is_a("talk", each)) and each.who == me.who
+def speaks(each): return isinstance(each, Said) and each.writes
+def born(each): return (each[0] if isinstance(each, list) else each).row
+def says_it(each): return is_a("talk", each) and not is_his(each)
+def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
 new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands
 def unseen():
   """The rows of the page from the first one that came since he saw its end. What he wrote himself is not new, and what runs only once it speaks: the foot tells of it."""
@@ -42,20 +41,20 @@ def starts(those): return key_of(next(filter(says_it, those), those[0])) if thos
 def ahead():
   """What he has not seen, how many rows of it there are without air, and whether it begins 1 below what he sees or -1 above it. It begins with up to three rows of air."""
   those = unseen()
-  tall_, below_ = [n for one_ in those if (n := me.laid.get(key_of(one_)))], under()  # what no frame has measured yet counts with the next one
+  tall_, below_ = [n for each in those if (n := me.laid.get(key_of(each)))], under()  # what no frame has measured yet counts with the next one
   been = not those or starts(those) == news.past or starts(those) == place.met and (sum(tall_) > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again
   return those, sum(tall_) - len(tall_), 0 if been or not tall_ else 1 if sum(tall_) <= below_ else -1 if sum(tall_) > below_ + me.room + 3 else 0
 
 def to_end():
   """To the newest row, which he follows from here on."""
   place.key, place.skip = "", 0
-  news.past = next((key_of(one_) for one_ in reversed(page()) if says_it(one_)), "")
+  news.past = next((key_of(each) for each in reversed(page()) if says_it(each)), "")
   sees(page())
   place.seen = place.seen or 1  # of a session that has no row yet he saw all, and what comes next is new
 def sees(those):
   """He saw these rows. The daemon keeps it with what comes next, and at once when somebody spoke."""
   if (top := max(map(born, those), default=0)) <= place.seen: return
-  if not place.seen or any(says_it(one_) for one_ in unseen() if born(one_) <= top): place.seen = top
+  if not place.seen or any(says_it(each) for each in unseen() if born(each) <= top): place.seen = top
   else: place.update(seen=top)
 def looked():
   """What the last frame showed him, he saw: where what is new began, and all of it once he is at the end."""
@@ -63,7 +62,7 @@ def looked():
   those, _, way_ = ahead()
   if way_: return
   if starts(those) in me.laid: place.update(met=starts(those), high=me.laid[starts(those)])
-  if not place.key: sees([one_ for one_ in those or page() if key_of(one_) in me.laid])
+  if not place.key: sees([each for each in those or page() if key_of(each) in me.laid])
 def to_new():
   """To where that begins which he has not seen, and from there to its end."""
   those, _, way_ = ahead()
@@ -83,7 +82,7 @@ def first_row(rows):
   if news.first and news.first in map(key_of, rows): return news.first
   if place.key or not those: return ""
   if news.opens: return "" if lacks() else news.start  # too much came to begin where it begins
-  return next((key_of(one_) for one_ in those if says_it(one_) and one_.key != news.past and (speaks(one_) or me.laid.get(key_of(one_), 1 << 30) > me.room)), "")
+  return next((key_of(each) for each in those if says_it(each) and each.key != news.past and (speaks(each) or me.laid.get(key_of(each), 1 << 30) > me.room)), "")
 def lined(key_): return 2 * (key_ == news.line)  # the rows that this line takes
 def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─", "line"), left=2), node) if key_ == news.line else node
 @on("view")
@@ -100,5 +99,5 @@ def new_rows(below):
   """In the free row over the input: how much came that he has not seen, and where."""
   those, many_, way_ = ahead()
   word_, n = "new line" if way_ else "more line", many_ if way_ else hidden_lines() * bool(those)
-  sure_ = sum(key_of(one_) not in me.laid for one_ in those) < 3  # else the next frames measure the rest
+  sure_ = sum(key_of(each) not in me.laid for each in those) < 3  # else the next frames measure the rest
   if n: return row(middle(), text((f" {'↑' if way_ < 0 else '↓'} {'over ' * (sure_ and way_ < 0 and lacks())}{many(n, word_) if sure_ else word_ + 's'} ", "accent tab"), on="new"), middle())

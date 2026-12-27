@@ -31,16 +31,16 @@ def begun(s):
 def near(below=""):
   """The sessions of this project that are open, each below the one that began it, the newest first. below: a folder, for those of the projects in it too."""
   own = in_view().get("project")
-  return [s for heads in places().values() for one_ in heads if one_["project"] == own or below and top_of(one_).startswith(f"{below}/") for s, _ in ((one_, 0), *below_of(one_))]
+  return [s for heads in places().values() for each in heads if each["project"] == own or below and top_of(each).startswith(f"{below}/") for s, _ in ((each, 0), *below_of(each))]
 def below_of(s, deep=1):
   """Those that a session began, each with those of its own below it."""
-  return [x for one_ in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((one_, deep), *(below_of(one_, deep + 1) if deep < 9 else ()))]
+  return [x for each in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((each, deep), *(below_of(each, deep + 1) if deep < 9 else ()))]
 def pinned(): return me.notes.get("pins") or []
 def places():
   """The sessions that people began, by the name of his group or by project. Each keeps its place while it works, asks or is read: what is new comes first, below what he pinned."""
   groups, pins, got = me.notes.get("groups") or {}, pinned(), {}
   for s in sorted((s for s in stands.values() if awake(s) and begun(s) is s), key=lambda s: (s["id"] not in pins, -s.get("born", 0))): got.setdefault(groups.get(s["id"]) or s["project"], []).append(s)
-  return dict(sorted(got.items(), key=lambda one_: (one_[0] == one_[1][0]["project"], -max(s.get("born", 0) for s in one_[1]))))
+  return dict(sorted(got.items(), key=lambda each: (each[0] == each[1][0]["project"], -max(s.get("born", 0) for s in each[1]))))
 def ranked(s):
   """Where it stands in a list: what he pinned first, then what asks him, then what works, then the newest."""
   return s["id"] not in pinned(), 0 if needs(s) else {"works": 1, "opens": 1, "waits": 1}.get(s["does"], 2), -s.get("last", 0)
@@ -210,7 +210,7 @@ def _(below, wide, high=0):
 def turns(name, id):
   """Fold or open what stands under a name of the list, in each window of his."""
   had = me.notes.get(name) or []
-  note(name, [one_ for one_ in had if one_ != id] + [id] * (id not in had))
+  note(name, [each for each in had if each != id] + [id] * (id not in had))
   opens(f"side {id}", (lambda: turns(name, id)) if (id in had) == (name == "shut") else None)
 press("project", tip=lambda key_: f"{next((homed(top_of(s)) for s in stands.values() if s['project'] == key_), key_)}   click to {'open' if key_ in (me.notes.get('shut') or []) else 'fold'} it")(lambda key_: turns("shut", key_))
 press("agents", tip=lambda id: "click to show fewer" if id in (me.notes.get("opened") or []) else "click to show each agent")(lambda id: turns("opened", id))
@@ -276,7 +276,7 @@ def _(path): return [("open it", lambda: presses(f"file {path}")), ("name it in 
 def _(below, wide):
   """What each account has left, by the limit that comes first."""
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
-  those = [(a, max(a.get("limits") or [], key=lambda one_: one_[1], default=None), show("account", a, room_)) for a in me.accounts]
+  those = [(a, max(a.get("limits") or [], key=lambda each: each[1], default=None), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
     if says: silent.setdefault(str(says), (says, []))[1].append(a["name"])

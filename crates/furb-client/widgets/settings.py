@@ -42,7 +42,7 @@ def read_as(sort, said):
   if sort == "yes or no": return said.lower() in ("yes", "true", "on")
   if sort == "secret" and said[:1] == "{": return json.loads(re.sub(r"(\w+)\s*=", r'"\1":', said))  # where it stands, as { env = "NAME" }
   if sort[:4] != "list" and sort != "table": return said
-  if sort[:4] == "list" and said[:1] != "[": return [one_.strip() for one_ in said.split(",") if one_.strip()]
+  if sort[:4] == "list" and said[:1] != "[": return [each.strip() for each in said.split(",") if each.strip()]
   try: return json.loads(said)
   except ValueError: raise ValueError("it takes a value as JSON writes it") from None
 def type_of(value): return "yes or no" if type(value) is bool else "number" if type(value) in (int, float) else "list" if isinstance(value, list) else "table" if isinstance(value, dict) else "text"
@@ -65,6 +65,10 @@ def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 
 class Values(Sheet):
   """A list of names, each with its value in one column behind them. What he seeks stands under the heading of its group."""
   over, lines = True, 99
+  def edits(self, those, n, sort, drops, takes, puts):
+    """What the keys do with one value of a list or a table. puts changes them all, and stands on a row then."""
+    many_ = isinstance(those, list) and len(those) > 1
+    return [("enter", "open" if sort[:4] == "list" or sort[:5] == "table" else "change", takes), ("delete", drops, lambda: puts(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n), n and n - 1 if many_ else None)), *[("alt+up", "move up", lambda: puts(lambda v: v.insert(n - 1, v.pop(n)), n - 1))] * bool(many_ and n)]
   def found(self):
     made, words_ = [], self.sought.lower().split()
     for i in self.rows():
@@ -75,7 +79,7 @@ class Values(Sheet):
   def asks_for(self, said, k, sort, value, then):
     """Ask for a value of that type: one of those that it can be, or a word of his."""
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
-    if those: return self.asks(said, then, those=[(one_, in_words({**k, "type": sort}, one_)) for one_ in those], pick=those.index(value) if value in those else 0)
+    if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=those.index(value) if value in those else 0)
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
 class Config(Values):
   title, hint, empty, tells = "Settings", "Search settings", "Loading the settings", 4
@@ -100,10 +104,8 @@ class Config(Values):
       turns = lambda by: sets(k, (those := k["type"].split(" or "))[(those.index(k["value"]) + by) % len(those)])
       return [(k["key"], 0, name, in_words(k, value), look_, "", [("enter", "change", lambda: self.changes(k, name)), *back, *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (" or " in k["type"] and k["type"] != "yes or no" and value in k["type"].split(" or "))])]
     made = [(k["key"], 0, name, "not saved" if k["key"] in form.drafts else str(len(value)) if value else "none", "warn" if k["key"] in form.drafts else look_, "   add one", [("enter", "add one", lambda: self.adds(k, name)), *back])]
-    for n, one_ in value.items() if isinstance(value, dict) else enumerate(value or []):
-      does = [("enter", "open" if isinstance(one_, (dict, list)) else "change", lambda n=n, one_=one_: self.takes_up(k, name, n, one_)), ("delete", "take it away", lambda n=n: self.puts(k, lambda v: v.pop(n), n and n - 1 if isinstance(value, list) and len(value) > 1 else None))]
-      if isinstance(value, list) and n: does.append(("alt+up", "move up", lambda n=n: self.puts(k, lambda v: v.insert(n - 1, v.pop(n)), n - 1)))
-      made.append((f"{k['key']} {n}", 1, str(n + 1 if isinstance(value, list) else n), in_words({"type": type_of(one_)}, one_), look_, "", does))
+    for n, each in value.items() if isinstance(value, dict) else enumerate(value or []):
+      made.append((f"{k['key']} {n}", 1, str(n + 1 if isinstance(value, list) else n), in_words({"type": type_of(each)}, each), look_, "", self.edits(value, n, type_of(each), "take it away", lambda n=n, each=each: self.takes_up(k, name, n, each), functools.partial(self.puts, k))))
     return made
   def puts(self, k, f, at=None):
     """Change one value of a list or a table, and stand on the row at then, or on the setting itself."""
@@ -149,8 +151,7 @@ class Form(Values):
     for n, name in zip(names_, called_):
       value = part_.get(n) if isinstance(part_, dict) else part_[n]
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else type_of(value))
-      does = [("enter", "open" if sort[:5] == "table" or sort[:4] == "list" else "change", lambda n=n, value=value, sort=sort: self.takes_up(n, value, sort)), ("delete", "remove", lambda n=n: self.changes(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n)))]
-      if isinstance(part_, list) and n: does.append(("alt+up", "move up", lambda n=n: self.changes(lambda v: v.insert(n - 1, v.pop(n)))))
+      does = self.edits(part_, n, sort, "remove", lambda n=n, value=value, sort=sort: self.takes_up(n, value, sort), lambda f, at: (self.changes(f), setattr(self, "at", str(at))))
       made.append(item(str(n), [(f"{name:<{wide}}", ""), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
@@ -166,7 +167,7 @@ class Form(Values):
     else: self.asks("One more", lambda said: self.changes(lambda v: v.append(read_as("text" if form.path else one_of(self.k()), said))), text="")
   def keys(self):
     those = super().keys()
-    if not self.field: those = [("esc", "all" if self.sought else "back", self.ends) if one_[0] == "esc" else one_ for one_ in those]
+    if not self.field: those = [("esc", "all" if self.sought else "back", self.ends) if each[0] == "esc" else each for each in those]
     if self.field or form.of not in form.drafts: return those
     return [*those[:1], ("ctrl+s", "save", lambda: sets(self.k(), self.whole())), ("ctrl+z", "as it was", lambda: (setattr(form, "path", []), undrafts(form.of))), *those[1:]]
   def ends(self):

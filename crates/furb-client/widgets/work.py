@@ -83,7 +83,7 @@ def differs(old, new):
   return made_
 def over_words(those, marks_):
   """The pieces of a line with a second look over some of its words."""
-  made_, marks_ = [], [[*one_] for one_ in marks_ if one_[0]]
+  made_, marks_ = [], [[*each] for each in marks_ if each[0]]
   for said, *look_ in those:
     while said:
       n = min(len(said), len(marks_[0][0])) if marks_ else len(said)
@@ -140,11 +140,11 @@ def turned(hue, bold, codes):
       case 2 | 90: hue = "faint"
       case 22: hue, bold = None if hue == "faint" else hue, False
       case 39: hue = None
-      case one_ if 30 <= one_ <= 37 or 91 <= one_ <= 97: hue = HUES[one_ % 10]
-      case 38 | 48 | 58 as one_:
+      case each if 30 <= each <= 37 or 91 <= each <= 97: hue = HUES[each % 10]
+      case 38 | 48 | 58 as each:
         those = codes[1:4] if codes[:1] == [2] else codes[1:2]
         del codes[:len(those) + 1]
-        if one_ == 38 and those: hue = nearest_ink(*those) if len(those) == 3 else numbered_ink(those[0])
+        if each == 38 and those: hue = nearest_ink(*those) if len(those) == 3 else numbered_ink(those[0])
   return hue, bold
 def rows_of(said): return said.replace("\r\n", "\n").rstrip().split("\n")
 def in_inks(rows, base=""):
@@ -237,8 +237,8 @@ def worded(b, most=90):
     those = parts_of(plain(first))
     if (b.exit or b.error) and not stopped(b): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])] if those else []  # what failed is the last one that is no look at what came
     elif those and program_of(those[0]) in PREPARES: those = those[:1]
-    one_ = re.sub(r"^\S*python3?(?: -\w+)* ['\"]?\S*/kits/([\w-]+)/\w+\.py['\"]?", r"\1", those[0]) if len(those) == 1 and not for_loop(plain(first)) else ""
-    first = "a script" if one_ and SCRIPTED.match(one_) else one_ or ", ".join(programs_of(first)) or bared(plain(first))
+    each = re.sub(r"^\S*python3?(?: -\w+)* ['\"]?\S*/kits/([\w-]+)/\w+\.py['\"]?", r"\1", those[0]) if len(those) == 1 and not for_loop(plain(first)) else ""
+    first = "a script" if each and SCRIPTED.match(each) else each or ", ".join(programs_of(first)) or bared(plain(first))
   if b.kind == "look": return f"{verb} {b.words[0]}: {short(untemp(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
   if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{short(unmarked(str(b.words[2])), most)}"
   return f"{verb} {short(untemp(first), most) if b.kind == 'bash' else tailed(untemp(inside(file_of(b))) if b.kind in ("read", "write") else inside(untemp(first)), most)}"
@@ -255,11 +255,11 @@ def lines_changed(those):
   return [(f" +{more}" * bool(more), "good"), (f" −{less}" * bool(less), "bad")]
 def commands_of(those):
   """Some commands by the programs that they ran, or by the command of a kit that ran them."""
-  each = [[by_command(b)] if by_command(b) else programs_of(b.what) for b in those]
-  names_ = [*dict.fromkeys(n for some in each for n in some)]
+  ways = [[by_command(b)] if by_command(b) else programs_of(b.what) for b in those]
+  names_ = [*dict.fromkeys(n for some in ways for n in some)]
   loud = [n for n in names_ if n not in PREPARES] or names_
   if not loud: return many(len(those), "command")
-  if len(loud) == 1: return loud[0] + (f" {n} times" if (n := sum(loud[0] in some for some in each)) > 1 else "")
+  if len(loud) == 1: return loud[0] + (f" {n} times" if (n := sum(loud[0] in some for some in ways)) > 1 else "")
   return ", ".join(loud[:3 if len(loud) == 3 else 2]) + f" and {len(loud) - 2} others" * (len(loud) > 3)
 def whom(names_):
   """Agents by their names, each a press that goes there."""
@@ -386,7 +386,7 @@ def ran(below, those):
   talked = [s for s in said_ if s.sort == "talk"]
   with_ = [("Talked with " if not calls_ else ", talked with ", "dim"), *whom(s.to if s.own else s.who for s in talked)] if talked else []
   notes_ = [s.text for s in said_ if s.sort == "note"]
-  if notes_ and (calls_ or with_): with_ += [(f", {one_[:1].lower()}{one_[1:]}", "dim") for one_ in notes_[:2]] + [(f" and {len(notes_) - 2} more", "dim")] * (len(notes_) > 2)
+  if notes_ and (calls_ or with_): with_ += [(f", {each[:1].lower()}{each[1:]}", "dim") for each in notes_[:2]] + [(f" and {len(notes_) - 2} more", "dim")] * (len(notes_) > 2)
   words_ = summed(calls_) or ([] if with_ else [(notes_[0] + f" and {len(notes_) - 1} more" * bool(notes_[1:]), "dim")] if notes_ else [(f"{'Failed' if all(map(fault_in, acts_)) else 'Computed'} {len(acts_)} times", "dim")])
   right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), (next((f"  {halted_by(b)}" for b in calls_ if stopped(b)), ""), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
   sign = "  " if open_ else icon("failed", "dim") if bad and not inside_ else icon("folded")
@@ -406,11 +406,11 @@ def alone(a):
   return len(those) == 1 and those[0].end is not None
 def asked_of(those):
   """Whom some questions ask, and what holds each of them up."""
-  def one_(who):
+  def each(who):
     s = session_of(who) or {"does": ""}
     holds_ = {"asks": "asks", "waits": "waits for", "halted": "is stuck:", "paused": "is"}.get(s["does"])
     return name_of(who).replace("@people", "you") + (f", which {holds_} {doing(s).removeprefix('waits for ')}" if holds_ and doing(s) else "")
-  return ", ".join(dict.fromkeys(one_(b.what) for b in those))
+  return ", ".join(dict.fromkeys(each(b.what) for b in those))
 def because(a):
   """What made the model be asked for this program, and what was still open then."""
   acts_ = [b for b in a.talk.acts.values() if b.row < a.row]
@@ -507,12 +507,12 @@ def lines_of(a, those, runs_, bad, whole):
     if n > before + 1 and not whole and any(rows[before:n - 1]): gap(n - before - 1)
     if n - 1 in words_: gap(n - before - 1, "words")
     before, some = n, at[n]
-    one_ = ((busy := going(some)) or some or [None])[-1]
+    each = ((busy := going(some)) or some or [None])[-1]
     name = f"{a.key}|{n}"
     opened = folds.get(name, alone(a))
     sign = going_of(busy) if busy else ("✗", "bad") if bad and bad[0] == n or any(map(wrong, some)) else (f"{n:>3}"[-3:], "faint")
-    gives = (f"{len(busy)} running", "dim") if len(busy) > 1 else (f"{len(some)} done", "dim") if some[1:] and not busy else gave(one_, wide // 3) if some and not (one_.kind == "bash" and (not opened and (one_.lasted < QUICK or lately(one_)) if busy else opened and not (one_.exit or one_.fails))) else ("", "")
-    expects = usual(one_) if len(busy) == 1 else ""
+    gives = (f"{len(busy)} running", "dim") if len(busy) > 1 else (f"{len(some)} done", "dim") if some[1:] and not busy else gave(each, wide // 3) if some and not (each.kind == "bash" and (not opened and (each.lasted < QUICK or lately(each)) if busy else opened and not (each.exit or each.fails))) else ("", "")
+    expects = usual(each) if len(busy) == 1 else ""
     fresh_ = max((b.end or 0 for b in some), default=0) + 0.3 - me.now if a.end is None and some and not busy else 0  # one that ends at once is still seen
     if fresh_ > 0: again(fresh_)
     own, *under = show("line", a, n, rows[n - 1]) or [rows[n - 1]]
@@ -520,8 +520,8 @@ def lines_of(a, those, runs_, bad, whole):
       right=spaced(gives, (f"  {expects}" * bool(expects), "faint"), *lasting(a, some)) if some else None, fill="live" if busy or fresh_ > 0 else "", on=f"open {name}" if some else ""))
     if bad and bad[0] == n and not any(b.fails for b in some): made_.append(text((bad[1], "bad"), lead=("  └  ", "faint aside"), most=6))
     if len(some) > 1 and (busy or opened): made_ += [row_of(a, b, wide) for b in some if whole or b.end is None]
-    elif some and opened: made_.append(came_of(one_))
-    elif busy: made_ += lately(one_)
+    elif some and opened: made_.append(came_of(each))
+    elif busy: made_ += lately(each)
     made_ += under
   if before < len(rows) and not whole and any(rows[before:]): gap(len(rows) - before)
   return made_
@@ -561,13 +561,13 @@ def texts_of(code_):
   """The texts in a program that a person can read while it comes, each with its begin and its end there: "said" of a say(), "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
-    at, said, open_, one_, listed = m.end(), "", True, None, "[" in m[0] or m["join"]
-    while one_ := LITERAL.match(code_, at):
-      part_ = one_[3] if "r" in one_[1].lower() else re.sub(r"(?s)\\(.)", lambda e: LETTERS.get(e[1], e[1]), one_[3])
-      if "f" in one_[1].lower(): part_ = re.sub(r"\{\{|\}\}|\{[^{}]*\}?", lambda e: e[0][0] if e[0] in ("{{", "}}") else "…", part_)
+    at, said, open_, each, listed = m.end(), "", True, None, "[" in m[0] or m["join"]
+    while each := LITERAL.match(code_, at):
+      part_ = each[3] if "r" in each[1].lower() else re.sub(r"(?s)\\(.)", lambda e: LETTERS.get(e[1], e[1]), each[3])
+      if "f" in each[1].lower(): part_ = re.sub(r"\{\{|\}\}|\{[^{}]*\}?", lambda e: e[0][0] if e[0] in ("{{", "}}") else "…", part_)
       said += ("\n" if listed and said else "") + part_
-      at, long_ = one_.end(), one_[2][1:] or said.count("\n") > 1 or len(said) > 160
-      if not one_[4]: break
+      at, long_ = each.end(), each[2][1:] or said.count("\n") > 1 or len(said) > 160
+      if not each[4]: break
       open_ = False
       at = re.compile(r"[ \t\n]*(?:#[^\n]*\n[ \t\n]*)*[+,]?[ \t\n]*").match(code_, at).end() if re.match(r"[ \t]*(?:[+,]|\n[ \t]*[rfRF]{0,2}[\"'])", code_[at:]) and (listed or "(" in m[0] or m["say"]) else at
     if m["say"]: how = "said"
@@ -575,8 +575,8 @@ def texts_of(code_):
     elif len(said) < 60 and at >= len(code_): how = "waits"
     elif not is_prose(said) or len(said) < 60: continue
     else: how = "named" if re.search(rf"\bsay\([^\n]*\b{m['name']}\b", code_[at:]) else "quiet"
-    open_ = open_ or one_ and not one_[4]
-    made_.append((m.start(), at, said if not one_ or one_[4] else re.sub(r"\S+$", "", said.removesuffix("\\")), how, m["name"]))
+    open_ = open_ or each and not each[4]
+    made_.append((m.start(), at, said if not each or each[4] else re.sub(r"\S+$", "", said.removesuffix("\\")), how, m["name"]))
   return made_
 def spoken(code_):
   """A program as it comes, without its texts and what only says them, whose lines are empty, and these texts."""
@@ -630,9 +630,9 @@ def held_up(stuck, all_=True):
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at
-  for one_ in reversed([x for x in a.talk.log if is_a("reply", x) and x.row < a.row]):
-    if one_.code or (one_.wrote or one_.end or 0) + 2 < at: break
-    at = one_.at
+  for each in reversed([x for x in a.talk.log if is_a("reply", x) and x.row < a.row]):
+    if each.code or (each.wrote or each.end or 0) + 2 < at: break
+    at = each.at
   return at
 @draws("writes")
 def writes(below, a):

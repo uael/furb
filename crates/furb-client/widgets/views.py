@@ -30,10 +30,10 @@ def groups_(those, name=None):
 def acts_on(s, chosen=()):
   """What he can do with a session or with all those that he chose, in its row and by the right button."""
   those = [*chosen] or [s]
-  open_, some = [one_ for one_ in those if one_["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
+  open_, some = [each for each in those if each["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
   held_ = s["does"] == "paused"
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
-    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [run("resume()" if held_ else "pause()", one_["id"]) for one_ in open_]), ("ctrl+e", "archive" + some, lambda: [send("end", one_["id"]) for one_ in open_])] * bool(open_),
+    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [run("resume()" if held_ else "pause()", each["id"]) for each in open_]), ("ctrl+e", "archive" + some, lambda: [send("end", each["id"]) for each in open_])] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near")
 def _(name):
@@ -43,7 +43,7 @@ def _(name):
 def _(key_):
   """A project in the side, by its name: what he does there with all of its sessions at once."""
   heads = places().get(key_) or []
-  those = [one_ for s in heads for one_ in (s, *(k for k, _ in below_of(s)))]
+  those = [each for s in heads for each in (s, *(k for k, _ in below_of(s)))]
   held_ = all(s["does"] == "paused" for s in those)
   return heads and [(project_name(heads[0]) if key_ == heads[0]["project"] else key_, None), ("new session there", lambda: begins_in(top_of(heads[0]))),
     ("go on with all" if held_ else "pause all", lambda: [run("resume()" if held_ else "pause()", s["id"]) for s in those if held_ or s["does"] != "paused"]), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
@@ -71,9 +71,9 @@ class Sessions(Sheet):
   def elsewhere(self):
     """Those of his other machines, which a kit knows. One that sleeps says so."""
     made = []
-    for one_ in show("elsewhere"):
-      made.append(item("", [(one_["machine"], "bold"), (f"  {one_['why']}" * bool(one_.get("why")), "warn")]))
-      made += [item(f"{one_['machine']} {s['id']}", [sign(s), (called(s), ""), (f"  {s['folder']}", "faint")], (since(s), "dim"), [("enter", "open", lambda s=s, one_=one_: do("becomes", ["furb", "--at", one_["machine"], s["id"]]))]) for s in one_["sessions"]]
+    for each in show("elsewhere"):
+      made.append(item("", [(each["machine"], "bold"), (f"  {each['why']}" * bool(each.get("why")), "warn")]))
+      made += [item(f"{each['machine']} {s['id']}", [sign(s), (called(s), ""), (f"  {s['folder']}", "faint")], (since(s), "dim"), [("enter", "open", lambda s=s, each=each: do("becomes", ["furb", "--at", each["machine"], s["id"]]))]) for s in each["sessions"]]
     return made
   def row(self, s, away_, chosen):
     said, top = last_of(s), top_of(s)
@@ -141,7 +141,7 @@ def _(below):
   if not fresh(): return []
   on_ = sum(bool(k["on"]) for k in me.kits.values())
   those = [("this machine", "sessions")] * bool(show("elsewhere")) + [(project_name(view.talk.state), "projects"), *[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
-  return [one_ for word_, name in those for one_ in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
+  return [each for word_, name in those for each in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
 
 # What he sent before.
 
@@ -155,7 +155,7 @@ class History(Sheet):
       if said in seen_ or draft.python and said == p["text"] or any(w not in said.lower() for w in words_): continue
       seen_.add(said)
       lines = [" ".join(line.split()) for line in said.splitlines() if line.strip()] or [""]
-      line = max(lines, key=lambda one_: sum(w in one_.lower() for w in words_))
+      line = max(lines, key=lambda each: sum(w in each.lower() for w in words_))
       if (at := min((n for w in words_ if (n := line.lower().find(w)) >= 0), default=0)) > 40: line = "…" + line[at - 20:]
       of_ = stands.get(p.get("in", ""))
       right = [(many(len(lines) - 1, "line") + " more", "faint")] * (len(lines) > 1) + ([(f"   {short(called(of_), 20)}", "dim")] if of_ and of_["id"] != view.id else [])
@@ -250,9 +250,9 @@ class Model(Finds):
     has = self.level(m, now)
     if not lit: return [("  " + (has or "default" * (m["name"] in self.levels) or "effort"), "dim", f"level {m['name']} {has or 'default'}")]
     pad = " " * (me.width >= 80)
-    those = whole_ = [(f"{pad}{one_} ", "bold tab" if one_ == (has or "default") else "", f"level {m['name']} {one_}") for one_ in ("default", *m["efforts"])]
+    those = whole_ = [(f"{pad}{each} ", "bold tab" if each == (has or "default") else "", f"level {m['name']} {each}") for each in ("default", *m["efforts"])]
     while len(those) > 3 and measured(those) + 4 * (those != whole_) > room_:  # those near the lit one stay
-      those = those[:-1] if 2 * next((k for k, one_ in enumerate(those) if one_[1]), 0) < len(those) else those[1:]
+      those = those[:-1] if 2 * next((k for k, each in enumerate(those) if each[1]), 0) < len(those) else those[1:]
     return [("… ", "faint")] * (those[0] != whole_[0]) + those + [("… ", "faint")] * (those[-1] != whole_[-1])
   def does(self, m, now=None):
     if m.get("why"): return [("enter", f"run {to[0]}" if (to := READY.search(m["why"])) else "say why", lambda: self.readies(m))]
@@ -353,7 +353,7 @@ class Help(Sheet):
   title, over, hint = "Help", True, "Search keys and commands"
   def rows(self):
     made, known = [], set()
-    presses_ = lambda name: [("enter", "press it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(one_) for one_ in name.split()]))]
+    presses_ = lambda name: [("enter", "press it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(each) for each in name.split()]))]
     for line in HELP.split("\n"):
       name, _, what = line.partition("|")
       known.add(name)
@@ -382,20 +382,20 @@ def deeds(below):
   made.append(deed("Write in your own editor", lambda: do("editor", whole()), about="Opens your message in $EDITOR, and takes it back once you save and close", key="⌃G"))
   if place.key: made.insert(len(questions()), deed("Go to the latest message", lambda: doors["key", "ctrl+end"][-1][1](), about="The newest message and work", key=keyed("ctrl+end")))
   others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if s["id"] != view.id and s["does"] != "ended"]
-  at = next((n for n, one_ in enumerate(made) if one_.group == "More"), len(made))
+  at = next((n for n, each in enumerate(made) if each.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
   """One thing that he can do, as a row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key=key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
-def fits_word(word_, one_):
+def fits_word(word_, each):
   """How well a word that he typed fits a thing, 0 for best, with the places in its name that fit. None when it does not."""
-  low, own_ = one_.name.lower(), re.escape(word_)
+  low, own_ = each.name.lower(), re.escape(word_)
   if m := re.search(rf"\b{own_}", low): return m.start() / 100, range(m.start(), m.end())
-  if one_.slash[1:].lower().startswith(word_): return 0.6, ()
-  if any(old.startswith(word_) and new == one_.slash[1:] for old, new in OLDER.items()): return 0.7, ()
+  if each.slash[1:].lower().startswith(word_): return 0.6, ()
+  if any(old.startswith(word_) and new == each.slash[1:] for old, new in OLDER.items()): return 0.7, ()
   if (at := low.find(word_)) >= 0: return 1, range(at, at + len(word_))
-  if word_ in one_.slash.lower(): return 1.5, ()
-  if re.search(rf"\b{own_}", f"{one_.about} {one_.now}".lower()): return 3, ()
+  if word_ in each.slash.lower(): return 1.5, ()
+  if re.search(rf"\b{own_}", f"{each.about} {each.now}".lower()): return 3, ()
   if len(word_) > 1 and (m := re.search(r"\b" + "(?:.*?)".join(f"({re.escape(c)})" for c in word_), low)): return 4 + (m.end() - m.start()) / 100, [m.start(k) for k in range(1, len(word_) + 1)]
 class Palette(Finds):
   """All that he can do, found by a few letters: enter or a press does the thing."""
@@ -403,23 +403,23 @@ class Palette(Finds):
   def found(self):
     every, said = show("deeds") or [], self.sought.strip()
     if not said:
-      last = [one_ for name in used.used[:4] for one_ in every if one_.slash == f"/{name}"]
-      for one_ in last: one_.group = "Lately"
-      return self.drawn_rows(sorted(every, key=lambda one_: (one_.group != "Waits for you", one_ not in last, last.index(one_) if one_ in last else 0)))
+      last = [each for name in used.used[:4] for each in every if each.slash == f"/{name}"]
+      for each in last: each.group = "Lately"
+      return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, last.index(each) if each in last else 0)))
     words_, got = said.lower().split(), []
     every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=short(in_words(k, k["value"]), 24)) for k in settings_() if k["key"][-3:] != ".on"]
-    for one_ in every:
-      each = [fits_word(w, one_) for w in words_]
-      if None in each or one_.slash == "/find" and not "find".startswith(words_[0]): continue  # the row at the end finds these very words
-      one_.lit, one_.group = {n for _, places_ in each for n in places_}, "Commands" if one_.group in ("Here", "More") else one_.group
-      got.append((sum(score for score, _ in each) + 2 * (one_.group == "Settings") - 0.3 * (one_.slash[1:] in FIRST) - 0.5 * (one_.slash[1:] in used.used), max(score for score, _ in each), one_))
+    for each in every:
+      fits = [fits_word(w, each) for w in words_]
+      if None in fits or each.slash == "/find" and not "find".startswith(words_[0]): continue  # the row at the end finds these very words
+      each.lit, each.group = {n for _, places_ in fits for n in places_}, "Commands" if each.group in ("Here", "More") else each.group
+      got.append((sum(score for score, _ in fits) + 2 * (each.group == "Settings") - 0.3 * (each.slash[1:] in FIRST) - 0.5 * (each.slash[1:] in used.used), max(score for score, _ in fits), each))
     near_, other, loose = [sorted((g for g in got if (g[1] >= 2) + (g[1] >= 4) == n), key=lambda g: g[0]) for n in range(3)]
-    got = [one_ for _, _, one_ in sorted([*near_, *other[:max(0, 5 - len(near_))]], key=lambda g: g[0])]  # a word that only what a thing is for has brings a crowd, so it fills what few names leave
-    kinds = [*dict.fromkeys(one_.group for one_ in got)]
-    got.sort(key=lambda one_: kinds.index(one_.group))
+    got = [each for _, _, each in sorted([*near_, *other[:max(0, 5 - len(near_))]], key=lambda g: g[0])]  # a word that only what a thing is for has brings a crowd, so it fills what few names leave
+    kinds = [*dict.fromkeys(each.group for each in got)]
+    got.sort(key=lambda each: kinds.index(each.group))
     got.append(deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"))
     if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "It goes into the input and is not sent yet", "", "With these words"))
-    for _, _, one_ in loose[:max(0, 5 - len(near_) - len(other))]: one_.group = "Similar"; got.append(one_)  # letters that lie apart are a guess, so they come last
+    for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # letters that lie apart are a guess, so they come last
     for path, _ in values({"type": "path"}, said)[:3] if len(said) > 1 else []:
       got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: one("Input").type("type", f"@{path} "), about=f"Names {path} in your message", group="Files", says="put it in"))
       got[-1].lit = {*places_of(said, got[-1].name)}
@@ -427,19 +427,19 @@ class Palette(Finds):
   def drawn_rows(self, those):
     """Each thing as a row, under the head of its group: what it does, its command and its key in columns."""
     room_, made, group = within() - 4, [], None
-    slashes = min(20 if room_ >= 86 else 15, max((len(one_.slash) for one_ in those), default=0) + 2)
-    at = self.at if self.at in [one_.slash or one_.name for one_ in those] else those[0].slash or those[0].name if those else ""
-    for one_ in those:
-      lit = (one_.slash or one_.name) == at
-      if one_.group != group: group = one_.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
-      sign_ = 2 * bool(one_.sign)
-      wide = (44 if room_ >= 86 and one_.slash else room_ - slashes * bool(one_.slash) - 11) - 2 - sign_  # with no command its value takes that room
-      now_ = short(one_.now, max(6, wide - len(one_.name) - 2)) if one_.now else ""
-      name_ = lettered(short(one_.name, wide - (len(now_) + 2) * bool(now_)), one_.lit, "", "") + [(f"  {now_}", "" if lit else "dim")] * bool(now_)
-      slash_ = one_.slash + " " * (slashes - len(one_.slash))
-      left = [*([one_.sign] if one_.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), ""), (slash_, "" if lit else "faint")] if room_ >= 86 and one_.slash else [])]
-      does_ = lambda one_=one_: (setattr(keys, "on", ""), one_.does())
-      made.append(item(one_.slash or one_.name, left, [*[(slash_, "" if lit else "faint")] * (room_ < 86 and bool(one_.slash)), (f"{one_.key:>7}", "" if lit else "faint")], [("enter", one_.says, does_), *[("tab", "edit", one_.edits)] * bool(one_.edits)], said=one_.about))
+    slashes = min(20 if room_ >= 86 else 15, max((len(each.slash) for each in those), default=0) + 2)
+    at = self.at if self.at in [each.slash or each.name for each in those] else those[0].slash or those[0].name if those else ""
+    for each in those:
+      lit = (each.slash or each.name) == at
+      if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
+      sign_ = 2 * bool(each.sign)
+      wide = (44 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with no command its value takes that room
+      now_ = short(each.now, max(6, wide - len(each.name) - 2)) if each.now else ""
+      name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "" if lit else "dim")] * bool(now_)
+      slash_ = each.slash + " " * (slashes - len(each.slash))
+      left = [*([each.sign] if each.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), ""), (slash_, "" if lit else "faint")] if room_ >= 86 and each.slash else [])]
+      does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
+      made.append(item(each.slash or each.name, left, [*[(slash_, "" if lit else "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "" if lit else "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
     return made
 THINKS = {"default": "As much as the model takes by itself", "none": "Answers at once with no thought", "minimal": "Hardly thinks, answers soonest", "low": "Thinks little, answers soon", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks all it can, slowest of all"}
 class Words(Sheet):

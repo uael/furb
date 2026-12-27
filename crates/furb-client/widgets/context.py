@@ -38,7 +38,7 @@ ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
 def told_as(name, head):
   """Of what kind a part is, under a name that a person would say, what it did and in which language the words of its row are: None for Python to its end, as a program."""
-  first, at = name.split(" ")[0], lambda one_: f"  {clock(view.talk.acts[one_].at)}" if one_ in view.talk.acts else ""
+  first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
   if name == "first" and (of_ := re.match(r'"""([\w-]+):', head)) or first == "kit": return "Engine", f"The kit {of_[1] if name == 'first' else name[4:]}", "", None
   if name == "first":  # what a kit bound at the start: a name, or one thing in it
     what, key_ = re.match(r"([\w., ]*)(?:\[['\"](.*?)['\"]\])?", head).groups()
@@ -64,7 +64,7 @@ def inked(texts_, lang):
   for said in (plain(said).strip("\n") for said in texts_):
     if lang is not None and (row_ := ROW.match(said)): words_, *end = row_[4].rpartition(row_[3]); inks_ = [*code(row_[1], "py"), [row_[2], "string"], *code(words_, lang), [end[0], "string"], [end[1], ""]]
     else: inks_ = code(said, "py")
-    made_ += [[[one_[0][:2000], *one_[1:]] for one_ in line] for line in by_line(inks_)]  # each a list, so a path stands there as it was written
+    made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]  # each a list, so a path stands there as it was written
   return made_
 
 def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=False, first=""):
@@ -72,7 +72,7 @@ def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=F
 def said_of(p):
   """All that a part says, or None while a piece of it is on its way."""
   if p.said is None:
-    those = [text_at(*one_) for one_ in p.nums]
+    those = [text_at(*each) for each in p.nums]
     if None not in those: p.texts, p.said = (*those,), "\n".join(those)
   return p.said
 def parts_read():
@@ -86,8 +86,8 @@ def parts_read():
   of = *now_, len(view.talk.log), len(how_)
   if known.got is got and known.of == of: return known.parts
   made_, met, empty_ = [], collections.Counter(), []
-  for n, one_ in enumerate(got):
-    name, head, size_ = one_["name"], one_.get("head", ""), one_["size"]
+  for n, each in enumerate(got):
+    name, head, size_ = each["name"], each.get("head", ""), each["size"]
     if name == "furb":
       own_ = "" if n else how_  # in the first seconds of a session something else is the first part
       if own_: made_.append(part_of("Instructions", "How to work in furb", "", None, '"""%s"""' % ast.literal_eval(own_) if own_[:1] in "'\"" else own_))
@@ -138,7 +138,7 @@ def context_bar(wide, of=None):
   if not most: return [("━" * wide, "line")]  # a share of what nobody knows would be a guess
   signs = [(sign, look_) for said, look_ in bar([(n, (KINDS | CACHE)[kind][0]) for kind, n in all_.items()], wide, most) for sign in said]
   if wide >= 20 and 0 < (at := compacts_at()) < most: signs[int(wide * at / most)] = "┿", "dim"
-  return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda one_: one_[1])]
+  return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
 def paid_by():
   """The tokens of the last reply by how they were paid."""
   s, used = view.talk.state, sum(filling()[1].values())
@@ -155,7 +155,7 @@ def _(below):
   used = sum(filling()[1].values())
   if not used: return []
   if not most_(): return [(f"  {size(used)}", "faint", "context")]
-  return [("  " + "context " * (me.width >= 80), "faint", "context"), *[(*one_, "context") for one_ in context_bar(8 if me.width >= 80 else 5)], (f" {used / most_():.0%}", full(used / most_()) or "dim", "context")]
+  return [("  " + "context " * (me.width >= 80), "faint", "context"), *[(*each, "context") for each in context_bar(8 if me.width >= 80 else 5)], (f" {used / most_():.0%}", full(used / most_()) or "dim", "context")]
 
 # The panel: what fills the context, above its bar at the side, or as the head of the page where the window has no side.
 
@@ -170,21 +170,22 @@ def panel(wide):
   used, whole_, here = sum(all_.values()), most_(), v.stands()
   cuts_, past_ = s.get("cuts") or [], past_of()
   right = lambda n, on_=False: [(size(max(1, n)), "" if on_ else "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
-  def kind_row(kind, n, ink_, on_, many_=0): return text((kind, "bold" if on_ else ""), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", ink_), right=right(n, on_), cut=True, fill="mark" if on_ else "", on=f"kind {kind}")
   rows = []
   if here and breadth():
     largest = once(("largest", v.kind), lambda: sorted(sorted(by_file(p for p in those if v.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6], key=lambda p: p.at))  # in the order in which they are read, as all else here
     rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[text((tailed(p.title, wide - 10) if "/" in p.title else p.first if p.kind == "Results" and p.first else p.title, "bold" if p.at == v.part else ""), lead="  ", right=(size(max(1, p.tokens)), "" if p.at == v.part else "dim"), cut=True, fill="mark" if p.at == v.part else "", on=f"reading {p.at}") for p in largest], ""]
   if cuts_:
     first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the one that is open is always among them
-    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "" if row_ == past_ else "faint") if (n_ := sum(one_["size"] for one_ in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
+    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "" if row_ == past_ else "faint") if (n_ := sum(each["size"] for each in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.by == name else "dim", f"by {name}")
   rows += [text(way("Kind"), *[way("Cache")] * (not past_)), ""]
   if past_ or reads.by == "Kind":
     count_ = lambda kind: once(("count", kind), lambda: len({p.title for p in those if p.kind == kind})) if kind in ("Skills", "Memory files", "Files") else 0
     all_on = here and not v.kind and v.part is None
     rows += [text((f"as it stood {hours_of(past_)}", "dim") if past_ else (short(s.get("model") or "no model", wide), "dim", "view model")), text(("Everything", "bold" if all_on else ""), lead=icon("swatch", "dim"), right=[(size(used), "" if all_on else "dim"), (f" of {size(whole_)}" if whole_ else "", "faint")], cut=True, fill="mark" if all_on else "", on="kind Everything")]
-    rows += [kind_row(kind, n, KINDS[kind][0], here and v.kind == kind, count_(kind)) for kind, n in all_.items()]
+    for kind, n in all_.items():
+      on_, many_ = here and v.kind == kind, count_(kind)
+      rows.append(text((kind, "bold" if on_ else ""), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS[kind][0]), right=right(n, on_), cut=True, fill="mark" if on_ else "", on=f"kind {kind}"))
     if whole_: rows.append(text("Free", lead=icon("swatch", "line"), right=right(max(0, whole_ - used)), cut=True))
   else:
     paid = [text(kind, lead=icon("swatch", CACHE[kind][0]), right=[(size(n), "dim"), (f"{n / (used or 1):>7.1%}", "faint")], cut=True, on=f"paid {kind}") for kind, n in paid_by().items() if n >= 1]
@@ -195,16 +196,16 @@ def panel(wide):
 def hours_of(row_):
   """From when to when a past was the one that the model read."""
   cuts_ = cuts_of()
-  n = next((n for n, one_ in enumerate(cuts_) if one_[0] == row_), 0)
+  n = next((n for n, each in enumerate(cuts_) if each[0] == row_), 0)
   return f"until {clock(cuts_[n][1])}" if not n else f"from {clock(cuts_[n - 1][1])} to {clock(cuts_[n][1])}"
 put_away = {}  # each session as it stood when this window began, those that ended too: what they cost stays in the sum
 @on("view")
 def knows_costs(id):
-  if not put_away: send("sessions", then=lambda got, why: put_away.update({one_["id"]: one_ for one_ in got or []}), folder=None, ended=True)
+  if not put_away: send("sessions", then=lambda got, why: put_away.update({each["id"]: each for each in got or []}), folder=None, ended=True)
 def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, view.talk.state.get("project")
-  mine, all_ = s.get("cost") or 0, sum(one_.get("cost") or 0 for one_ in (put_away | stands).values() if one_.get("project") == own)
+  mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
   said = [(f"${mine:,.2f}", "dim", "orders /usage"), (" at list price", "faint", "orders /usage")] if mine else [("no price known", "faint")]
   return text(*said, right=(f"  all sessions ${all_:,.2f}" if wide > 34 else f"  all ${all_:,.2f}", "faint", "orders /usage") if all_ > mine else "", cut=True)
 @draws("filling")
@@ -313,7 +314,7 @@ class Context(Page):
   def keys(self):
     then, esc_, find_ = self.next(), ("esc", "all" if self.finds else "back", self.ends), [("ctrl+f", "find", self.seeks)] * (not self.finds)
     if not self.finds and found(): return []  # the list over his input has them
-    if draft.text and not self.finds: return [*[one_ for one_ in super().keys() if one_[0][:4] == "page"], ("enter", "send", self.sends), *find_, esc_]
+    if draft.text and not self.finds: return [*[each for each in super().keys() if each[0][:4] == "page"], ("enter", "send", self.sends), *find_, esc_]
     turns_ = [("left", "earlier context", lambda: self.turns(-1)), ("right", "later one" * bool(self.past), lambda: self.turns(1))] if self.part is None and not self.sought and view.talk.state.get("cuts") else []
     return [*super().keys()[:-2], *turns_, ("enter", "", lambda: None), *find_, ("tab", "next part" if then else "one kind", (lambda: self.opens(part=then.at)) if then else self.steps), esc_, ("ctrl+c", "", self.ends)]
   def seeks(self):
@@ -355,7 +356,7 @@ def jumps(row_):
   """Show the talk at a row of the log, however old it is."""
   keys.on = ""
   if hides() and row_ <= hides().row: shows_older(hides().row)
-  if one_ := next((one_ for one_ in page() if isinstance(one_, Said) and one_.row == row_), None): leaps(one_.key)
+  if each := next((each for each in page() if isinstance(each, Said) and each.row == row_), None): leaps(each.key)
   elif not view.talk.whole: older(row_, lambda: jumps(row_))
 @command
 def context_():

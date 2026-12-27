@@ -52,7 +52,7 @@ def halts():
 def screen(below):
   """The page. What stands over the input are the views that stand by the facts, as the card of a question. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
-  told_ = [told_of(*one_[:3]) for one_ in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
+  told_ = [told_of(*each[:3]) for each in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
   floats = drawn_(*(v for v in those if v.floats))
@@ -93,9 +93,9 @@ draws("offers")(lambda below: None)  # what a kit offers to begin with, below th
 @draws("welcome")
 def welcome(below):
   """What a new session asks, and which model answers as whom."""
-  name, one_, at = model_now()[0], known_now(), homed(rooted())
-  who = next((a.get("who") for a in me.accounts if a["name"] == one_.get("by")), "")
-  answers_ = (f"{name} is not ready. {one_['why']}", "bad", "view model") if one_.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
+  name, each, at = model_now()[0], known_now(), homed(rooted())
+  who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
+  answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text("What shall we do", *[" in ", (at.rpartition("/")[2] or "/", "bold", "folder")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
 def is_gone():
@@ -111,7 +111,7 @@ def top(below):
   if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   if not breadth() and (not why or me.width >= 80):  # with no side beside the talk
     those = near(rooted())
-    beside_ = [(*one_[:2], "view sessions") for one_ in counted(those)]
+    beside_ = [(*each[:2], "view sessions") for each in counted(those)]
     if not measured(counted([s for s in those if s["id"] != view.id])): beside_ = [(f"   {len(those)} sessions", "dim", "view sessions")] * (len(those) > 1)
     why = [*why, *beside_, *([] if first else show("filled") or [])]
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
@@ -146,9 +146,9 @@ def typed_as(code_, did=""):
   return " ".join([f"/{node.func.id}", *words_])
 def controls_of(key_, s):
   """A stop, a pause or a resume that is on its way, in the words that it will have: he never wrote its code."""
-  acts_ = [re.fullmatch(r"(stop|pause|resume)\((?:'([^']*)')?\)", one_) for one_ in s.line.get("code", "").strip().split("; ")]
+  acts_ = [re.fullmatch(r"(stop|pause|resume)\((?:'([^']*)')?\)", each) for each in s.line.get("code", "").strip().split("; ")]
   if not all(acts_): return None
-  names = [one_[2] for one_ in acts_ if one_[2]]
+  names = [each[2] for each in acts_ if each[2]]
   return Said(view.talk, key_, s.at, me.who, names[0] if len(names) == 1 else "", sort=acts_[0][1], by=key_, names=under_it(*names) if acts_[0][1] == "stop" else names, plain=True, got=s.got)
 def unsent():
   """What he sent and no row holds yet, as it will stand there. A pause holds once its program is over."""
@@ -178,8 +178,8 @@ def afar(node, name, low, high, parts):
     parts[key_], tall = part_, me.laid.get(key_)
     if tall and (least > high or most + tall < low): made.append(text("\n" * (tall - 1)))
     else:
-      one_ = part_[0] if many == 1 else column(*part_)
-      made.append(column(one_ if tall and tall <= 3 * me.height else afar(one_, key_, low - most, high - least, parts), named=key_))
+      each = part_[0] if many == 1 else column(*part_)
+      made.append(column(each if tall and tall <= 3 * me.height else afar(each, key_, low - most, high - least, parts), named=key_))
     least, most = least + (tall or 0), most + (1 << 60 if tall is None else tall)
   return [kind, how, made[::-1]]
 
@@ -200,7 +200,7 @@ def room(below):
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
   if place.key and place.key not in keys:  # it stands in one row with others now, or is gone, and the one above it is still there
     was = above_it()
-    to = next((key_of(one_) for one_ in rows if isinstance(one_, list) and any(x.key == place.key for x in one_)), "") or next((k for k in was if k in keys), "")
+    to = next((key_of(each) for each in rows if isinstance(each, list) and any(x.key == place.key for x in each)), "") or next((k for k in was if k in keys), "")
     place.skip -= sum(me.laid.get(k, 1) for k in was[:was.index(to)]) if to in was else 0
     place.key = to
   place.skip = max(place.skip, 0) * bool(place.key)
@@ -261,7 +261,7 @@ def lets_go_of(*_):
   """Let go of what is long out of sight before the memory of this window is full, since it stands open for weeks beside a hundred agents. It comes again from the daemon."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
-  near_ = {view.id, *(one_.id for those in (view.was, view.ahead) for one_ in those[-lets.sessions:])}
+  near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}
   for t in [*talks.values()]:
     if t.id not in near_ and t.come and t.state.get("does") != "asks" and not any(q["to"] in ("@people", me.who) for q in t.state.get("asks", ())): leaves(t.id)
     elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most, sight.top if t.id == view.id else 1 << 60)):
@@ -339,9 +339,9 @@ def dressed(node, things, key_):
   kind, how, inside, *more = node
   if kind in "cr":
     made_ = []
-    for one_ in inside:
-      made_.append(dressed(one_, things, key_))
-      for piece in one_[2] if things and one_[0] == "t" else ():
+    for each in inside:
+      made_.append(dressed(each, things, key_))
+      for piece in each[2] if things and each[0] == "t" else ():
         for n in [ord(sign) - SIGN for sign in piece[0] if SIGN <= ord(sign) < SIGN + len(things)]:
           if folds.get(f"pasted {n} {key_}"): made_.append(aired(text(things[n][1], role="code"), "quiet", edge="none", pad=2))
     return [kind, how, made_, *more]
@@ -367,8 +367,8 @@ def paste_of(rest):
   """A text that he pasted, by its place in which message."""
   n, _, key_ = rest.partition(" ")
   s = said_by(key_)
-  return "".join(one_[1] for one_ in (parted_in(whole_of(s))[1] if s else [])[int(n):][:1])
-press("pasted", tip=lambda rest: of_paste(rest))(lambda rest: holds(rest.partition(" ")[2], f"pasted {rest}"))
+  return "".join(each[1] for each in (parted_in(whole_of(s))[1] if s else [])[int(n):][:1])
+press("pasted", tip=lambda rest: in_one(first_of(paste_of(rest)), folds_it(f"pasted {rest}")))(lambda rest: holds(rest.partition(" ")[2], f"pasted {rest}"))
 
 def queued(s):
   """Whether no reply has read a message yet that came more than a second ago."""
@@ -405,7 +405,7 @@ def cut_of(s):
   """The cut of the past that this question of the agent to itself, or its answer, became. Its row tells of both."""
   if s.to != "itself": return None
   rest = sorted((x for x in s.talk.log if isinstance(x, Said) and x.row >= s.row and (x.sort == "cut" or x.own and x.to == "itself")), key=lambda x: x.row)
-  gave_, cut_ = (next((x for x in rest if (x.sort == "cut") == one_), None) for one_ in (False, True))
+  gave_, cut_ = (next((x for x in rest if (x.sort == "cut") == each), None) for each in (False, True))
   return cut_ if gave_ and cut_ and gave_.row < cut_.row and (gave_.left or any(x.strip() and x in cut_.more for x in gave_.text.splitlines())) else None
 @draws("talk")
 def talk(below, s):

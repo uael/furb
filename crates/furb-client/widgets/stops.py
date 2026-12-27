@@ -10,7 +10,7 @@ def causes():
 class Stops(View):
   def stands(self): return bool(causes())
   def draw(self):
-    rows, all_ = [], sorted(causes().items(), key=lambda one_: (not cannot(one_[1][0]), -len(one_[1])))
+    rows, all_ = [], sorted(causes().items(), key=lambda each: (not cannot(each[1][0]), -len(each[1])))
     for why, those in all_[:3]:
       few, seen_ = those[:3 if me.width >= 90 else 1], view.id in [s["id"] for s in those]
       names_ = [piece for n, s in enumerate(few) for piece in ((", ", "dim"), (called(s), "bold", f"goes {s['id']}"))[not n:]] + [(f" and {len(those) - len(few)} more", "bold", "view sessions")] * (len(those) > len(few))

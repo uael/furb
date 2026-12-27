@@ -41,9 +41,9 @@ def _(name, said):
   if name not in WAYS or name[:4] == "alt+" and (draft.text if (v := holder()).name == "Input" else v.name == "Search" or isinstance(v, Sheet) and (v.field or v.sought)): return False
   WAYS[name]()
   return True
-def place_of(one_):
+def place_of(each):
   """Where such a way leads, in words."""
-  return called(stands[one_.id]) if one_.id != view.id and one_.id in stands else one(one_.name).title or one_.name if one_.name and one(one_.name) else "where you were"
+  return called(stands[each.id]) if each.id != view.id and each.id in stands else one(each.name).title or each.name if each.name and one(each.name) else "where you were"
 press("back", tip=lambda _: "click to read what stood here before /clear" if to_older() else f"click to go back to {place_of(view.was[-1])}" if view.was else "")(lambda _: goes_back())
 press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}" if view.ahead else "")(lambda _: goes_ahead())
 
@@ -67,7 +67,7 @@ def lit_first(node, on=""):
   if kind == "b": made_, done = lit_first(inside, on); return [kind, how, made_, *more], done
   if kind not in ("c", "r"): return node, False
   made_, done = [], False
-  for one_ in inside:
-    if not done: one_, done = lit_first(one_, on)
-    made_.append(one_)
+  for each in inside:
+    if not done: each, done = lit_first(each, on)
+    made_.append(each)
   return [kind, how, made_, *more], done

@@ -34,16 +34,13 @@ def of_words(key_, name=""):
   s = said_by(key_)
   return in_one(when(s.at) if s else "", folds_it(name or f"more {key_}"))
 def first_of(said): return short(said.strip().split("\n")[0], max(20, me.width - 40))
-def of_paste(rest):
-  """The first line of a pasted text."""
-  return in_one(first_of(paste_of(rest)), folds_it(f"pasted {rest}"))
 def of_thing(at_):
   """A thing of his draft: the first line of a paste, what a skill is for, a session as it stands, or the whole path of a file."""
   if not (thing := at_place(at_)): return ""
   *_, kind, what = thing
   if kind == "session": return told_of_session(what)
   if kind == "paste": return in_one(first_of(what), "click to turn it back into text")
-  if kind == "skill": return in_one(next((str(one_[1]) for one_ in show("skills") or [] if one_[0] == what), ""), "click to choose another one")
+  if kind == "skill": return in_one(next((str(each[1]) for each in show("skills") or [] if each[0] == what), ""), "click to choose another one")
   return in_one(homed(opened(what)), "click to open it")
 def of_view(name):
   """The model of the session with its version and who pays for it, or any other list."""

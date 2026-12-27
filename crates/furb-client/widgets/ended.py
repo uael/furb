@@ -20,7 +20,7 @@ def gathers(below):
   if view.talk.come and (news.opens or returned.back):
     returned.back, new, all_ = False, unseen(), ends_in(view.talk)
     if (those := [s for s in all_ if s in new])[1:] and those[0].key not in ends.back:
-      at = min((one_[0] if isinstance(one_, list) else one_).place for one_ in new) - 0.5
+      at = min((each[0] if isinstance(each, list) else each).place for each in new) - 0.5
       ends.back = dict([*ends.back.items()][-40:]) | {s.key: at for s in those}
       news.line = news.start = those[0].key  # what is new begins with them
     for s in those: s.since = 0
