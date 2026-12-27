@@ -135,6 +135,7 @@ def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\
 def fits(v, t):
   """Whether a value is of an answer type, as each refusal is."""
   if isinstance(t, str): t = eval(t)
+  if isinstance(t, list): t = list[*t]
   o, a = typing.get_origin(t), typing.get_args(t)
   if isinstance(v, furb.Refused) or t is typing.Any: return True
   if isinstance(t, dict): return isinstance(v, dict) and v.keys() == t.keys() and all(fits(v[k], t[k]) for k in t)

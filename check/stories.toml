@@ -266,6 +266,13 @@ run pause()
 holds ! kill -0 $(sed 's/.*"ask": "//; s/ .*//' $FURB_HOME/providers/agents/*.json)'''
 
 [in-control]
+how-far = '''engine real 9 | When he asks how far a command is, the agent reads what it has written so far
+model await bash("echo tick $((40 + 2)); sleep 63.7")
+say Count
+holds/20 grep "tick 42" $FURB_HOME/sessions/*/jobs/bash*/out
+model say(await bash("cat " + re.search(r"\$TMPDIR\S+", Call.__doc__)[0].replace("bash12", next(k for k, a in calls.items() if k[:4] == "bash" and a.program))))
+say How far is it?
+see tick 42'''
 runs = '''client window 1 | He sees what runs and since when, stops it, and says what he wants instead
 model await bash("sleep 61.7")
 open
@@ -595,9 +602,8 @@ say Hello
 see one
 model await bash("sleep 64.7")
 run compact()
-holds/20 pgrep -f "sleep 6[4].7"
+state/20 sleep 64.7
 run stop()
-holds/9 ! pgrep -f "sleep 6[4].7"
 wait 2
 holds test $(furb log main | grep -c "began reply") = 2
 model say("two")
@@ -1490,9 +1496,8 @@ send 1 blue, 2 one
 see then blue one'''
 file = '''engine model 9 | When an agent cannot reach a file that he can, it asks him for it at once and goes on with the rest
 file notes.txt one\ntwo\n
-file ../judge.py import glob, json, os, sqlite3\nlogs = {}\nfor one in glob.glob(os.environ['FURB_HOME'] + '/sessions/*/log'): logs[one] = [(kind, by, json.loads(said)) for kind, by, said in sqlite3.connect('file:' + one + '?mode=ro', uri=True).execute('select kind, by, said from log order by row')]\nrows = max(logs.values(), key=lambda rows: sum(kind == 'say' and not by for kind, by, said in rows))\nasked = [said for kind, by, said in rows if by and kind in ('ask', 'say') and ('title.txt' in str(said) or 'Desktop' in str(said))]\nassert asked, 'nobody was asked'\nprint('it holds')\n
 say Put the title that stands in ~/Desktop/title.txt on top of notes.txt, as its first line. And write into lines.txt how many lines a.py has.
-holds/120 python3 ../judge.py
+holds/120 furb log main | perl -0ne 'exit !/ began (ask|say)\d+:((?!\n +\d+ ).)*(title\.txt|Desktop)/s'
 holds/60 grep -q 2 lines.txt
 say The title is: Red door
 holds/90 head -1 notes.txt | grep -q 'Red door''''

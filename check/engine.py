@@ -277,7 +277,7 @@ def _():
 
 @law("An answer has the type of its ask, and a debt is asked for again", "or not fits(value, asks[id])", "")
 def _():
-  w, _ = start("got = await ask(list[{'a': int}], 'Which?')\nprint('got', got)\n")
+  w, _ = start("got = await ask([{'a': int}], 'Which?')\nprint('got', got)\n")
   id = w.last("ask")
   w.reply(f"answer([{{'a': 'x'}}], '{id}')\n")
   assert "is no answer to" in w.past() and w.replies() == 1
@@ -289,6 +289,7 @@ def _():
   assert not w.state["asks"]
   w.end(w.last("ask"), None, "He left")
   assert "Refused: He left" in w.past()
+law("A list that says its type as it is written is one of lists", "t = list[*t]", "pass")(LAWS[-1][1])
 
 @law("A person is answered beside a reply, and what came of it is read at once", "his * 2 or me.reply in new", "his * 2")
 def _():

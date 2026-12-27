@@ -39,7 +39,7 @@ class Out(Text):
 	'What a command wrote, stderr too, with its exit code.';code=property(lambda self:self.disk)
 	def __repr__(self):return super().__repr__()if self.shown else f"{self.path}\n{shorten(self,4000)or"It wrote nothing"}"
 class Call(Future):
-	'What runs outside. It ends awaited or not, and no restart cuts it. Its name is bound: `await bash12` works in each reply.';heard,rest,line=False,'',0
+	'What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote so far.';heard,rest,line=False,'',0
 	def __init__(self,id,made=None,show=None):super().__init__();self.id,self.made,self.show,self.program,self.parts,self.at=id,made,show,program.get(),asyncio.Queue(),loop.time()
 	def __repr__(self):return self.id
 	def __await__(self):self.heard=True;return(yield from super().__await__())
@@ -55,9 +55,9 @@ def read(path,show=None):
 	if(code:=callable(path)and inspect.getsource(path)):path=f"furb://{path.__module__}/{path.__qualname__}"
 	return call('read',path,me.cwd,code,made=Text,show=show)
 def write(path,text=None):'write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file. It is refused when somebody changed the same lines.';known={t.path:t.disk for a in calls.values()if isinstance((t:=a._result),Text)};text=path if text is None else Text(path,text,known.get(path,''));old,code={*text.disk.split('\n')},source(program.get());return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
-def ask(answer_type,message,to=''):'Ask yourself, a person by to="@people" or an agent by to="judge", for a value of answer_type: str, typing.Literal["a", "b"], {"ok": bool, "why": str}.';return call('ask',to or me.name,typed(answer_type),message)
+def ask(answer_type,message,to=''):'Ask yourself, a person by to="@people" or an agent by to="judge", for an answer_type: str, typing.Literal["a", "b"], {"ok": bool, "why": str}.';return call('ask',to or me.name,typed(answer_type),message)
 def answer(value,id):
-	'End an ask that you owe, and no work: what runs goes on.'
+	'End an ask that you owe. What runs goes on.'
 	if id not in asks or not fits(value,asks[id]):raise Refused(f"You owe {asks}, and {value!r:.200} is no answer to {id}")
 	del asks[id];news.discard(program.get());send('answer',id,value)
 def say(text,to='',about=''):'To your project, or to one, about a call or a place like "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again.';settled();send('say',to,about,str(text))

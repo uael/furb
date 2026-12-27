@@ -75,7 +75,7 @@ class Out(Text):
   def __repr__(self): return super().__repr__() if self.shown else f"{self.path}\n{shorten(self, 4000) or 'It wrote nothing'}"
 
 class Call(Future):
-  """What runs outside. It ends awaited or not, and no restart cuts it. Its name is bound: `await bash12` works in each reply."""
+  """What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote so far."""
   heard, rest, line = False, "", 0
   def __init__(self, id, made=None, show=None):
     super().__init__()
@@ -113,11 +113,11 @@ def write(path, text=None):
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
 
 def ask(answer_type, message, to=""):
-  """Ask yourself, a person by to="@people" or an agent by to="judge", for a value of answer_type: str, typing.Literal["a", "b"], {"ok": bool, "why": str}."""
+  """Ask yourself, a person by to="@people" or an agent by to="judge", for an answer_type: str, typing.Literal["a", "b"], {"ok": bool, "why": str}."""
   return call("ask", to or me.name, typed(answer_type), message)
 
 def answer(value, id):
-  """End an ask that you owe, and no work: what runs goes on."""
+  """End an ask that you owe. What runs goes on."""
   if id not in asks or not fits(value, asks[id]): raise Refused(f"You owe {asks}, and {value!r:.200} is no answer to {id}")
   del asks[id]
   news.discard(program.get())
