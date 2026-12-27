@@ -21,6 +21,7 @@ description: Use before you tell a person where the work on furb stands, whether
 - A condition comes with what it means for him, who brings it about, and what he can do meanwhile. When much is broken at once, say first what you repair and in which order.
 - A cost or a bound that he knows is told again only when something can be made better. A bound that he set is told in the hour in which a check sees it passed, with the count and who brings it back.
 - A count of crashes or faults stands beside the usual count for the same time, so that he sees whether it is much.
+- Whether it gets better, drifts or ends: `uv run -q .agents/skills/measure/day.py --table`. Say in one sentence what got worse and who has it, then the table as it is.
 - What an owner lists for him to undo is held, row by row, against what he was told and his own settings, before you call the work told.
 - Before you stop, say unasked in two sentences whether the goal is reached and what is left.
 
