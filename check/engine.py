@@ -915,10 +915,10 @@ if __name__ == "__main__":
     right = TEXTS[:]
     assert old in "".join(right), old
     TEXTS[:] = [t.replace(old, new) for t in right]
-    try: scene(); seen = "BLIND"
-    except Exception: seen = "holds"
+    try: scene()
+    except Exception: sys.stdout.write(f"holds: {text}\n")
+    else: sys.exit(f"BLIND: {text}")
     TEXTS[:] = right
-    sys.stdout.write(f"{seen}: {text}\n")
   from python_minifier import minify
   less = HOME / "text/engine.min.py"
   TEXTS[0] = LESS = minify(TEXTS[0], remove_literal_statements=False, rename_globals=False, hoist_literals=False)
