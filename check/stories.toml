@@ -4920,15 +4920,16 @@ say Go
 state/20 the kit maker does not begin (SyntaxError
 $ kill -STOP $DAEMON; cp $R/check/maker/quill.py $FURB_HOME/kits/maker/quill.py; kill -9 $DAEMON
 holds/20 grep served ran'''
-brought-anew = '''engine real 9 | A kit that is laid down anew while its service writes a reply cuts nothing of it, and the one that asks for it neither
+brought-anew = '''engine real 9 | Each kit of furb can come from a folder of his, a maker takes the place of the service whose name it bears, and one laid down anew cuts nothing of a reply
 try home 'a=text say("begun")\\n | pause 9 | text await bash("echo quill >> ran")'
-$ cd $FURB_HOME/kits && cp -R $R/kits/providers asks && sed -i.old 's/with = "providers"/with = "asks"/' maker/kit.toml && sed -i.old 's/kits.providers/kits.asks/' ../furb.toml
-set kits.providers.on false
+$ cp -R $R/kits ../own && cd ../own && { printf 'from = "%s/providers"\n' $PWD; for one in [!p]*/kit.toml; do printf '[kits.%s]\nfrom = "%s"\n' ${one%/*} $PWD/${one%/*}; done; } >> $FURB_HOME/furb.toml && cd $FURB_HOME/kits/maker && mv quill.py codex.py && sed -i.old 's|quill.py|codex.py|; s|quill\*|codex/*|; s|"quill"|"codex"|; s|quill-small|codex/small|' kit.toml ../../furb.toml
 say Go
 holds/9 furb log main | grep "reply.* wrote"
-$ cd $FURB_HOME/kits && for one in maker asks; do mv $one ../$one && sleep 2 && mv ../$one $one; done
+$ for one in $FURB_HOME/kits/maker ../own/providers; do mv $one ../out && sleep 2 && mv ../out $one; done
 holds/20 grep quill ran
-holds test $(wc -l < ran) = 1'''
+holds test $(wc -l < ran) = 1
+run print("still", [name for name, one in kits.items() if "/own/" not in str(one["settings"].get("from"))])
+see still []'''
 loops = '''engine real 9 | A reply that writes the same statement again and again is cut
 try home "a=text $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
 say Go

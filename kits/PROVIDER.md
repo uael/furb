@@ -72,10 +72,10 @@ For a service with an API of its own a kit brings one file, its maker, which onl
 ```toml
 [provider]
 with = "providers"           # the kit whose program asks
-maker = "quill.py"        # the file. Its name is that of the service, as in `of = "quill"` and `/login quill`
+maker = "quill.py"        # the file, by the name of its service, as in `/login quill`. As codex.py, chatgpt.py or openai.py it takes the place of the one here
 models = ["quill-*"]      # the names that it answers. With no `/` in any of them they are called as they stand here, else `quill/<name>`
 ```
 
-The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply waits, says which kit does not begin and why, and goes on once the file is mended.
+The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply says it, and waits until the file is mended.
 
 The `check.py` of such a kit adds its small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, and writes a stand-in for its service. Then each play there that is not of one maker is played on yours. https://github.com/uael/furb-subscription does so.

@@ -13,7 +13,7 @@
 One that another kit brings comes in by brings()."""
 import copy, sys
 sys.dont_write_bytecode = True
-import base64, fcntl, fnmatch, hashlib, importlib, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
+import base64, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
 import chatgpt, openai
 from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, stands, tidy, touched
 
@@ -22,16 +22,16 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-PROSE = re.compile(r"([A-Z][\w']*,? [\w'`].*[.:!])\s*$|([A-Z][\w']*,? [\w'`].*?[.:!`])(?=(?:await|async|import|from|for|if|with|def|pass)\b|[A-Za-z_]\w* ?=|[A-Za-z_][\w.]*\()")  # 40 of 66,000 replies had a sentence above the program and no line end behind it
+PROSE = re.compile(r"([A-Z][\w']*,? [\w'`].*[.:!])\s*$|([A-Z][\w']*,? [\w'`].*?[.:!`])(?=(?:await|async|import|from|for|if|with|def|pass)\b|[A-Za-z_]\w* ?=|[A-Za-z_][\w.]*\()")  # a sentence above the program with no line end behind it
 CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
 
 
-MAKERS, BROUGHT = {"codex": chatgpt, "chatgpt": chatgpt}, {}  # by service: each maker but openai, and what furb tells of those of kits
+MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, and what furb tells of it
 
 
 def brings(settings):
-  """Take in what other kits bring. Of two for one service the last counts, as for furb."""
-  for one in settings.get("makers") or (): BROUGHT[os.path.splitext(os.path.basename(one["path"]))[0]] = one
+  """What other kits bring. Of two for one service the last counts, as for furb."""
+  for one in settings.get("makers") or (): BROUGHT[os.path.basename(one["path"])[:-3]] = one
 
 
 def bare(service): return any("/" not in name for name in BROUGHT.get(service, {"models": ()})["models"])
@@ -46,16 +46,19 @@ def named(model):
 
 
 def maker(service):
-  """Who translates for a service. One of another kit is loaded once needed: where that fails its accounts say so, and all others go on."""
+  """Who translates for a service. Where one of another kit does not begin its accounts say so, and all others go on."""
   one = BROUGHT.get(service)
   if one and service not in MAKERS:
     sys.path.append(os.path.dirname(one["path"]))
-    try: made = importlib.import_module(service)
+    try:  # by its path, since it can bear the name of one here
+      it = importlib.util.spec_from_file_location(service, one["path"])
+      made = importlib.util.module_from_spec(it)
+      it.loader.exec_module(made)
     except Exception as no:
       def fails(*_, why="the kit %s does not begin (%s: %s)" % (one["kit"], type(no).__name__, no)): raise Fault("person", why)
       made = types.SimpleNamespace(KEEPS=0, accounts=lambda service, _: [{"name": service}], begin=fails, models=fails, login=fails)
     made.OWN, MAKERS[service] = one["settings"], made
-  return MAKERS.get(service, openai)
+  return MAKERS.get(service, chatgpt if service in ("codex", "chatgpt") else openai)
 
 
 def accounts(service, settings):
@@ -206,7 +209,7 @@ class Try:
 
 
 class Program:
-  """The reply by whole lines, with no fence around it. It is over before what a model can only make up: results come from the world alone, and furb has no tools."""
+  """The reply by whole lines, with no fence around it. It is over before what a model can only make up."""
   def __init__(self): self.text, self.rest, self.words, self.fenced, self.begun, self.over = "", "", [], False, False, ""
 
   def add(self, words, last=False):
@@ -329,7 +332,7 @@ def listen(t, program):
 
 
 def keeps(t, left, over):
-  """Read the past again just before its maker lets go of it: while a reply is written, and `left` times after it, until the agent asks anew. To write it again costs over ten times as much."""
+  """Read the past again just before its maker lets go of it: while a reply is written, and `left` times after it, until the agent asks anew."""
   agent = stands("agents", t.agent)
   while left != 0:
     while True:  # it looks before each read, also when the last one took longer than the time between them
@@ -414,7 +417,7 @@ def main():
       return
     except urllib.error.HTTPError as answer:
       no = t.maker.refuses(t, answer.code, answer.read().decode(errors="replace"), answer.headers)
-      if no is None: continue  # it is asked in another way at once
+      if no is None: continue
     except Fault as fault: no = fault
     except LOST as fault: no = far(way.account.name, fault)
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
@@ -477,7 +480,7 @@ def models():
   for one in work: one.start()
   until = time.time() + 15
   for one in work: one.join(max(0, until - time.time()))
-  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # each agent begins with this list: another order would cost the cache
+  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # each start holds this list, so its order stays, for the cache
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)

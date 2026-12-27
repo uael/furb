@@ -631,7 +631,7 @@ def together(world):
 def keeps(world):
   """The past of an agent at rest, and that of a long reply, is read once more before its maker lets go, and never beside the next reply."""
   w = world(a="")
-  short = "sys.path.append(%r); import %s as maker; maker.KEEPS = 52; import ask; ask.main()" % (os.path.dirname(w.settings["makers"][-1]["path"]), w.of)
+  short = "import ask; ask.brings(ask.load('ask.json')['settings']); ask.maker(%r).KEEPS = 52; ask.main()" % w.of
   w.puts("one.png", b"\x89PNG")
   w.history.insert(0, ["@ada", "[image one.png]"])
   w.done(code=short, keep=2)
