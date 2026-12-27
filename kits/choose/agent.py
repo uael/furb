@@ -1,7 +1,7 @@
 """choose: a person decides on a card with your weights."""
 import furb
 COMMANDS = {"away": "Work on and ask me nothing: each choice takes its best answer until I write again"}
-FIRST = {"away_now": lambda: me.away and f"{me.away} wants to be asked nothing now"}
+FIRST, HERE = {"away_now": lambda: me.away and f"{me.away} wants to be asked nothing now"}, "away_now"
 vars(me).update({"away": "", "took": []} | vars(me))
 
 def choose(question, options: dict, many=False, his="", within=0, to="@people"):
@@ -17,7 +17,7 @@ def choose(question, options: dict, many=False, his="", within=0, to="@people"):
     a = _his((question, to), False, lambda: call(*words, made=lambda *got: _read(options, many, got)))
     a.late = within and loop.call_later(within, _late, a, best)
     return a
-  send("stop", send(*words))  # the log keeps it with its weights, and nobody is asked
+  send("stop", send(*words))  # for the log alone
   if me.away: me.took.append(f"{str(question).splitlines()[0]} **{', '.join(best if many else [best])}**")
   got = loop.create_future()
   got.set_result(best)

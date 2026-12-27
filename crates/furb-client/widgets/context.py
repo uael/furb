@@ -1,4 +1,4 @@
-"""context: what the model reads: how full it is as a bar at the side, what fills it, and each part of it whole, in the place of the talk and in the order in which it is read."""
+"""context: what the model reads: how full it is as a bar at the side, what fills it, and each part whole, in the place of the talk and in the order of its reading."""
 
 KINDS = {  # each kind of what the model reads, in the order in which it stands there, with its ink and what it is
   "Instructions": ("dim", "how to work in furb"),
@@ -44,7 +44,7 @@ def told_as(name, head):
     what, key_ = re.match(r"([\w., ]*)(?:\[['\"](.*?)['\"]\])?", head).groups()
     if "/" in (path := key_ or what or head.partition("\n")[0]): return "Memory files", homed(path), "", "md"
     if key_ and "skill" in what: return "Skills", f"The skill {key_}", "", "md"
-    return "Skills" if "skill" in what else "Engine", "Where it works" if what[:3] == "me." else what.strip().replace("_", " ").capitalize(), "", None
+    return "Skills" if "skill" in what else "Engine", "Its own names" if what[:3] == "me." else (what.strip() or head[2:]).replace("_", " ").capitalize(), "", None
   if first in ("skill", "skills"): return "Skills", f"The skill {name[6:]}", "", "md"
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Talk", f"{by_[1]} ran", "", None
   if first == "program": return "Talk", "Program", at(name[8:]), None

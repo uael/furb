@@ -245,7 +245,7 @@ KEPT = re.compile(r"/projects/[0-9a-f]{12}/")  # what furb keeps for a project i
 def _(below): return wrote_here()
 @still
 def wrote_here():
-  """The files that this session wrote, the last one first, as {whole path: (lines that came, lines that went)}. A kit that knows git gives all that no commit has yet."""
+  """The files that this session wrote, the last first, as {whole path: (lines that came, that went)}. A kit that knows git gives all that no commit has yet."""
   files_ = {}
   for a in view.talk.acts.values():
     if a.kind != "write" or not a.end or a.error or not a.words or KEPT.search(file_of(a)): continue

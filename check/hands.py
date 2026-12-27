@@ -989,7 +989,7 @@ def shows_python(hand):
   """Each part of the context stands there as the Python that the model gets, under the name of what it is, and so does what comes with the next reply."""
   h = filled(hand); said_ = 'It is """so""" still', "a\\nd"; [h.says(one, who="@ada") for one in said_]; h.state(read=0); h.rests(); own = h.own; parts = own["parts_read"](); [own["said_of"](p) for p in parts]; h.rests()
   for p in parts: ast.parse(own["said_of"](p)); assert own["said_of"](p).split() == " ".join("".join(piece[0] for piece in line) for line in own["inked"](p.texts, p.lang)).split(), p
-  assert [p.title for p in parts][:7] == ["How to work in furb", "The engine", "Where it works", "The kit agents", "Known skills", "~/room/AGENTS.md", "Its own names"], [p.title for p in parts]
+  assert [p.title for p in parts][:7] == ["How to work in furb", "The engine", "Its own names", "The kit agents", "Known skills", "~/room/AGENTS.md", "Its own names"], [p.title for p in parts]
   h.press("Everything"); h.shows("known_rules = {}", 'history.append([\'@ada\', r"""Repair the total"""])', "/home/ada/room"); assert [ast.parse(p.said).body[0].value.args[0].elts[1].value for p in parts[-2:]] == [*said_], h.page
 
 @law((CONTEXT, 'capitalize(), "", None', 'capitalize(), "", "md"'), (CONTEXT, '"md" if name == "past" else None', '"md"'), (CONTEXT, 'return "Engine", name, "", None', 'return "Engine", name, "", ""'), (CONTEXT, 're.match(r"[^/]*@", first)', 'first[:1] == "@"'), (CONTEXT, 're.sub(r"\\.ask\\d+$", "", first)', "first"), (CONTEXT, 'if key_ and "skill" in what: return "Skills", f"The skill {key_}", "", "md"', 'if key_ and "skill" in what: return "Skills", f"The skill {key_}", "", None'), (CONTEXT, r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?", ""))
