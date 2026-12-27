@@ -165,7 +165,7 @@ def worse(rows):
   room += [f"{who} added {more:,} tokens since {BASE}, and takes out as much today" for who, more in now["grew"].items() if more > 300]  # less is a repair on its way
   room += [f"An owner waited long: {one}" for one in now["waited"]] + [f"No page names an owner of {', '.join(now['nobody'][:9])}"] * bool(now["nobody"])
   if not (last := before(rows, now)): return room
-  said = room + [f"{now[key]:,} {what}, and {last[key]:,} on {last['hour']}" for key, what in SAYS.items() if key != "whole" and None not in (now[key], last.get(key)) and is_worse(key, now[key], last[key])]
+  said = room + [f"{now[key]:,} {what}, and {last[key]:,} on {last['hour']}{', most in ' * (key == 'rework')}{', '.join(now['heavy'] * (key == 'rework'))}" for key, what in SAYS.items() if key != "whole" and None not in (now[key], last.get(key)) and is_worse(key, now[key], last[key])]
   if (first := before(rows, last)) and now["whole"] > last["whole"] > first["whole"]: said.append(f"The whole grew two days in a row: {first['whole']:,}, {last['whole']:,}, {now['whole']:,} tokens")
   return said + [f"not counted any more: {SAYS[key]}" for key in SAYS if now.get(key) is None and last.get(key) is not None]
 
