@@ -18,7 +18,7 @@
 - Two bare readers who use other harnesses say what they do not believe. They leave at a number that differs from its table and at a claim with no figure. Check each sentence on a measure or another harness.
 - The first screen says what furb is not: no tool calls, no code mode inside of a call, and an agent that extends itself while it runs, each by one real run and never by an adjective.
 - Look up "the first", "the only" and "no other" before they stand there, in the words that a rival would use of himself: a claim to be the first agent with no tool calls fell in one search. What holds is the exact form that nobody else has, with "we know of no other".
-- The film is one real run, drawn by `film.py` as text in `window.svg` (92; a script of ours 45, since nobody believed it). The command demo of the kit starters plays one for a person too. It asks a real model, so a new one needs the yes of who pays, once a week at most: each stays in the history for ever.
+- The film is one real run, drawn from its record as `window.webp`, 1,800 wide (90; as text in an svg 60, which filled the room of an app; a script of ours 45, since nobody believed it). The command demo of the kit starters plays one for a person too. A new one asks a real model, so it needs the yes of who pays, once a week at most: each stays in the history for ever.
 - **License**: AGPL-3.0-only, with `LICENSE-KITS` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
 
 ## Hold the direction until all criteria hold

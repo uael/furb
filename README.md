@@ -10,7 +10,7 @@ It works without asking for approval: [read this before you install it](#install
 
 [Install](#install) · [The first hour](docs/start.md) · [Write a kit](kits/README.md) · [Why it is so](docs/design.md) · [AGPL-3.0](LICENSE)
 
-<img src="docs/window.svg" width="900" alt="A film of the window of furb. A person asks for vouchers in a small shop, with three edge cases and two agents as reviewers. The model writes a program, and its lines run while more of them come: two files change, the tests pass, both agents work at the right, and the answer says what they found.">
+<img src="docs/window.webp" width="900" alt="A film of the window of furb. A person asks for vouchers in a small shop, with three edge cases and two agents as reviewers. The model writes a program, and its lines run while more of them come: two files change, the tests pass, both agents work at the right, and the answer says what they found.">
 
 *One real run with Claude Sonnet, at its real speed: 29 seconds from the question to the answer, for $0.04. One reply changes both files, runs the tests, begins the two reviewers and waits for them.*
 
