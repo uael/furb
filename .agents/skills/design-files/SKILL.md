@@ -26,7 +26,7 @@ A wall never takes a power that models use: an engine of 6,000 tokens that empow
 
 ## What the furb before did, and this one does otherwise
 
-Each had its reason, and most were measured. Weigh one again before you bring it back, since the engine is at its bound.
+Each had its reason, as what `design-agent` lists.
 
 - A write says how many lines the file has and at which it changed, or that nothing changed (88). `0 of 44 lines` (20) was read as a write that did nothing.
   Here: `Text.show` says `0 of 44 lines` again, when the program spells each line that it changed.

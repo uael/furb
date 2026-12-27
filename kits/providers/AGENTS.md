@@ -8,7 +8,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - Each furb of a person shares the files below `$FURB_HOME/providers`, that of a newer build too. So a new form gets a file of a new name.
 - A file that several asks share can be gone between two looks, since `sweep` removes each old one: look by `touched`, or by `os.fstat` of the open file. One `getmtime` with no guard stopped every agent of a session for 40 minutes.
 - An ask that waits looks for its `ask.json`, and ends once that is gone.
-- **What it waits for is the reason alone** (90): the window says before it whether furb goes on by itself and when, by `until`, or what he presses, by `helps()`. A promise inside of the reason (0) was cut where it stood last, and stood there still once it went on.
+- **A wait gives the reason alone** (90), as `waits` in `kits/PROVIDER.md` says. A promise inside of the reason (0) was cut where it stood last, and stood there still once it went on.
 - In a row of the side the time of a limit stands beside its share only while both have room: the longest, `resets Thu 03:00`, takes 26 columns with the span, the share and the gaps. Where the names leave less, each row says the time alone. Without the count the side cuts the share, which is what he looks for.
 
 ## Accounts and the cache
