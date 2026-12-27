@@ -747,7 +747,7 @@ impl Core {
     let Some(one) = self.sessions.get_mut(id) else { return };
     let Stepped { mut stand, rows, kept, refused: no, back, todo, unheard, commands: kits, halted } = stepped;
     one.heard.retain(|row| stand.outbox.remove(row));
-    let gone: Vec<String> = one.stand.open.iter().filter(|(row, _)| back && !stand.open.contains_key(row)).map(|(row, open)| format!("{}{row}", open.kind)).collect();
+    let gone: Vec<String> = one.stand.open.iter().filter(|(row, _)| back && !stand.open.contains_key(row)).map(|(row, open)| open.name(row)).collect();
     let taken: Vec<(String, String)> = one.stand.asked.iter().filter(|(name, _)| back && !stand.asked.contains_key(*name)).map(|(name, key)| (name.clone(), key.clone())).collect();
     let other = one.stand.model != stand.model;
     let cut = stand.cuts.last() > one.stand.cuts.last();
@@ -780,7 +780,7 @@ impl Core {
       // A stop holds also while the agent cannot hear it: what it began ends, and it reads so once it goes on.
       if came.kind() == "run" && came.text(1).lines().last() == Some("stop()") && let Some(one) = self.sessions.get(id) {
         let open = one.stand.open.iter().filter(|(_, open)| open.kind != "ask");
-        self.acts.extend(open.map(|(row, open)| Act::Stop { id: id.to_owned(), name: format!("{}{row}", open.kind), anew: None }));
+        self.acts.extend(open.map(|(row, open)| Act::Stop { id: id.to_owned(), name: open.name(row), anew: None }));
       }
       self.unheard(&name, &came, halted.as_deref().unwrap_or_default());
     }
@@ -843,6 +843,8 @@ impl Core {
   /// A word has its place in a log.
   fn kept(&mut self, id: &str, key: &str, row: i64, again: bool) {
     if let Some(waits) = self.waits.remove(key) {
+      // The state first, else a question stands open behind its answer.
+      self.show(id);
       if again && row == 0 {
         return self.tell(&waits.whom, Told::refused(waits.key, "this question is over: somebody answered it, or it was taken back"));
       }
@@ -851,7 +853,7 @@ impl Core {
         one.prints.insert(format!("run{}", row + 1), (waits.whom.clone(), waits.key.clone()));
       }
       if again && waits.ask {
-        // It was heard before the link broke, so its answer can stand in the log already. Else it comes once it is there.
+        // Heard before the link broke, so its answer can stand in the log already. Else it comes once it is there.
         self.acts.push(Act::Recall { whom: waits.whom.clone(), key: waits.key.clone(), info: one.info.clone(), row });
       }
       self.tell(&waits.whom, Told::Kept { key: waits.key.clone(), row });
@@ -941,7 +943,7 @@ impl Core {
     let (now, model) = (one.stand.at, one.stand.model.clone());
     let new: Vec<(i64, Open)> = one.stand.open.iter().filter(|(row, open)| open.kind != "run" && !open.waits && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(row, open)| (*row, open.clone())).collect();
     for (row, open) in new {
-      let name = format!("{}{row}", open.kind);
+      let name = open.name(row);
       let waits = open.kind == "reply" && !open.first && self.full(&model);
       let Some(one) = self.sessions.get_mut(id) else { return };
       if waits {
@@ -957,7 +959,7 @@ impl Core {
         }
         match serde_json::from_value(line) {
           Ok(line) => self.line(&Whom::Call(id.to_owned(), name), line, now),
-          Err(why) => self.comes(id, Came::new(json!(["done", name, null, format!("this line says nothing that furb knows: {why}")]))),
+          Err(why) => self.comes(id, Came::fails(&name, format!("this line says nothing that furb knows: {why}"))),
         }
       } else if open.kind != "ask" {
         self.acts.push(Act::Start { info: one.info.clone(), name, model: model.clone() });
@@ -968,7 +970,7 @@ impl Core {
             let from = self.called(id, &to);
             self.comes(&to, Came::keyed(format!("{id} {name}"), json!(["say", format!("{from}.{name}"), format!("{}\n[{from} asks and waits for {kind}]", open.text), kind])));
           }
-          Err(why) => self.comes(id, Came::new(json!(["done", name, null, why]))),
+          Err(why) => self.comes(id, Came::fails(&name, why)),
         }
       }
     }
@@ -1165,7 +1167,7 @@ impl Core {
         stops.push((id.clone(), "stop()".to_owned()));
         continue;
       }
-      let runs = stand.open.iter().filter(|(_, open)| lost(&open.whose, project, May::Command)).map(|(row, open)| format!("{}{row}", open.kind));
+      let runs = stand.open.iter().filter(|(_, open)| lost(&open.whose, project, May::Command)).map(|(row, open)| open.name(row));
       let asks = stand.asked.iter().filter(|(name, key)| stand.owes.contains(name) && lost(key.split(' ').next().unwrap_or_default(), project, May::Speak)).map(|(name, _)| name.clone());
       let hands = stand.hands.iter().filter(|(_, who)| lost(who, project, May::Command)).map(|(name, _)| name.clone());
       let names: BTreeSet<String> = runs.chain(asks).chain(hands).map(|name| format!("stop({})", json!(name))).collect();
@@ -1343,7 +1345,7 @@ impl Core {
         let id = own()?;
         let name = self.free(&name, &project, &id);
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
-        // A window sends the name of its place each time that it begins, and a kit that hears the new one sends it back: 107 times in ten seconds, once.
+        // A window sends the name of its place at each start, and a kit that hears it sends it back: once 107 times in ten seconds.
         if one.info.name == name {
           self.took(whom, key);
           return Ok(());

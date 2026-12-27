@@ -6,7 +6,7 @@ use furb_log::{Entry, Step, row_of};
 use furb_protocol::{Asked, Does, Runs, Spoken};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, mem};
+use std::{collections::{BTreeMap, BTreeSet}, fmt::Display, mem};
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Stand {
@@ -105,6 +105,8 @@ pub(crate) fn head(text: &str, most: usize) -> String { text.trim().chars().take
 pub(crate) fn line(text: &str, most: usize) -> String { text.trim().lines().next().unwrap_or_default().chars().take(most).collect() }
 
 impl Open {
+  pub(crate) fn name(&self, row: impl Display) -> String { format!("{}{row}", self.kind) }
+
   fn new(call: &Entry, loaded: &BTreeMap<String, [String; 2]>) -> Self {
     let one = Self { kind: call.kind().to_owned(), by: call.by.clone().unwrap_or_default(), line: call.line, since: call.at, text: head(call.text(1), 200), ..Self::default() };
     match call.kind() {
@@ -144,7 +146,7 @@ fn form(kind: &str) -> Value {
 
 impl Stand {
   /// The row of an open call by its name. Another text with that number in it is none: it would become a path.
-  pub(crate) fn named(&self, name: &str) -> Option<i64> { row_of(name).filter(|row| self.open.get(row).is_some_and(|open| name == format!("{}{row}", open.kind))) }
+  pub(crate) fn named(&self, name: &str) -> Option<i64> { row_of(name).filter(|row| self.open.get(row).is_some_and(|open| name == open.name(row))) }
 
   /// Takes in one step.
   pub(crate) fn hears(&mut self, step: &Step, said: &Said) {

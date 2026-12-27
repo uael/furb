@@ -32,6 +32,7 @@ pub(crate) struct Came {
 
 impl Came {
   pub(crate) fn new(said: Value) -> Self { Self { key: None, said: if let Value::Array(said) = said { said } else { vec![said] } } }
+  pub(crate) fn fails(name: &str, why: impl Into<Value>) -> Self { Self::new(json!(["done", name, null, why.into()])) }
   pub(crate) fn keyed(key: String, said: Value) -> Self { Self { key: Some(key), ..Self::new(said) } }
   /// A word of furb that the agent reads with its next reply, and that wakes it for none.
   pub(crate) fn tells(text: &str) -> Self { Self::set(format!("tell('furb', {})", json!(text))) }
@@ -442,13 +443,13 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   })?;
   if let Some(Lost { key, row, text }) = Lost::of(&folder) && body.log.holds(&key)?.is_none() {
     for (row, open) in &gives.stand.open {
-      let name = format!("{}{row}", open.kind);
+      let name = open.name(row);
       let why = match open.kind.as_str() {
         "reply" => "cut: the log was lost from here on",
         kind @ ("bash" | "write") if !folder.join(if kind == "bash" { "jobs" } else { "writes" }).join(&name).exists() => "nobody knows whether it ran, since what was kept of it went with the log. Look what of it was done before you do it again",
         _ => continue,
       };
-      queue.push_front(Came::new(json!(["done", name, null, why])));
+      queue.push_front(Came::fails(&name, why));
     }
     // Each program went on after this moment, and nobody knows how far, so none does the rest a second time. The word of a person that it had stays owed.
     if !gives.stand.running.is_empty() {
@@ -546,7 +547,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     let by = if info.by.starts_with('@') { &info.by } else { &stand.name };
     queue.push_front(Came::tells(&format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)));
     for (row, open) in stand.open.iter().rev() {
-      queue.push_front(Came::new(json!(["done", format!("{}{row}", open.kind), null, format!("it runs in {} alone, of which you are a copy", stand.name)])));
+      queue.push_front(Came::fails(&open.name(row), format!("it runs in {} alone, of which you are a copy", stand.name)));
     }
     let quiet = format!("asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");
     queue.push_front(Came::set(format!("me.name, me.model, me.of = {}, {}, {}; {quiet}", json!(info.name), json!(if info.model.is_empty() { &stand.model } else { &info.model }), json!(stand.name))));
@@ -650,7 +651,7 @@ fn as_it_was(on: On<'_>, log: Log, top: i64) -> Result<(Body, Stand, Vec<Came>)>
   stand.row = body.log.last()?;
   let mut ends = Vec::new();
   for (row, open) in &stand.open {
-    let name = format!("{}{row}", open.kind);
+    let name = open.name(row);
     if open.kind == "reply" {
       ends.push(Came::new(json!(["done", name, null, "cut: the agent went back to this moment", true])));
     } else if let Some(end) = body.log.end(&name)? {

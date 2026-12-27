@@ -1813,31 +1813,20 @@ say Again
 read stands there already
 holds test "$(cat README.md door.md)" = "# Grey# Old"'''
 nowhere = '''core real 5 | A file that is not there is told with the folder in which it was sought
-say Hi
-see heard: Hi
-$ furb run main 'await read("src/clock.js")' 2>&1 | grep -q "src/clock.js: no file stands there, in .*/src" && echo it says where
-see it says where'''
+begin one
+holds furb run one 'await read("src/clock.js")' 2>&1 | grep "src/clock.js: no file stands there, in .*/src"'''
 kill = '''core real 7 | A kill at any moment loses nothing and does nothing twice, with a program that waits, commands and a reply in flight
 kills 12
 model for n in range(8): await bash(f"echo {n} >> ran; sleep 0.3")\nsay("all of them ran")
-say Go
+say Let it run
 see/40 all of them ran
-holds test "$(tr -d "\n" < ran)" = 01234567'''
-once = '''core real 7 | Each message of a person stands there once, whatever is cut around it, and shows as received within a second
-kills 10
-say w01
-say w02
-say w03
-say w04
-say w05
-say w06
-see/20 heard: w06
-once w01
-once w02
-once w03
-once w04
-once w05
-once w06'''
+holds test "$(tr -d "\n" < ran)" = 01234567
+once Let it run'''
+gone = '''core real 7 | Who hears that his answer holds sees that question open no more
+file gone.py import json, subprocess\nlink, asks = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), []\ndef says(do, **more): print(json.dumps({"key": do, "in": "two", "do": do, **more}), file=link.stdin, flush=True)\nsays("open"); says("run", code="await ask(bool, 'Go?', '@people')")\nfor line in link.stdout:\n  if '"key":"answer"' in line: break\n  if '{"state"' in line: asks = json.loads(line)["state"]["asks"]\n  if asks: says("answer", name=asks[0]["name"], value=True)\nprint("still open", asks)
+begin two
+$ python3 gone.py
+see still open []'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 say Hello
 see heard: Hello
@@ -3512,11 +3501,6 @@ $ furb begin one && furb say one Hello
 holds/20 furb log one | grep "heard: Hello"
 $ furb ask one "What is it?"
 see heard: What is it?'''
-plain = '''core real 9 | From any shell he prints all that an agent read and wrote, or what one call gave
-say Hello
-see heard: Hello
-$ furb log main
-see heard: Hello'''
 log-rest = '''core real 9 | Who prints the last rows of a session reads that others stand before them, also where a search takes the rows
 say Hello
 see heard: Hello

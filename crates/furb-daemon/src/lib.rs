@@ -10,7 +10,6 @@ use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::Pool, s
 use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
-use serde_json::json;
 use std::{collections::BTreeMap, env, fs, io, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
@@ -266,7 +265,7 @@ impl Shell {
       Act::Start { info, name, model } => {
         let (id, call) = (info.id.clone(), name.clone());
         if let Err(why) = (jobs::Job { site, info, name, model, says: self.says.clone() }).start() {
-          say(Happened::Came { id, came: work::Came::new(json!(["done", call, null, format!("it could not begin: {why}")])) });
+          say(Happened::Came { id, came: work::Came::fails(&call, format!("it could not begin: {why}")) });
         }
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
