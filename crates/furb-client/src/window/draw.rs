@@ -164,6 +164,8 @@ struct Frame<'p, 'a> {
   bar: &'a [Tree<'a>],
   /// What stands over the frame: a column, a row and its lines.
   floats: List<'a, (usize, usize, Rows<'a>)>,
+  /// The rows of `Room::beyond`.
+  beyond: List<'a, (usize, List<'a, Cell>)>,
 }
 
 impl Style {
@@ -501,9 +503,9 @@ impl Painter {
       // The widgets guess what a new size does to the last news, so they hear it again also when it is the same.
       self.news.clear();
     }
-    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena) };
+    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena), beyond: List::new_in(arena) };
     let lines = frame.block(tree, room.wide, Some(room.high));
-    let Frame { laid, skip, hits, rows, bar, floats, .. } = frame;
+    let Frame { laid, skip, hits, rows, bar, floats, beyond, .. } = frame;
     self.spare.clear();
     // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up to its first row is longer by them.
     serde_json::to_writer(&mut self.spare, &("laid", laid.as_slice(), skip, rows, hits, self.ids.len().saturating_sub(self.rest.free.unsigned_abs())))?;
@@ -513,6 +515,9 @@ impl Painter {
       self.over = 0;
     }
     self.place(&lines, bar, &floats);
+    for (y, line) in &beyond {
+      self.lay((0, room.high + y), clip(line, self.across).iter().copied());
+    }
     self.stand();
     self.meet();
     let rolls = (self.top..self.top + self.ids.len(), self.across, self.moved);
@@ -1025,6 +1030,7 @@ impl<'a> Frame<'_, 'a> {
       let lines = self.block(one.at(1), wide, None);
       self.laid.push((one.at(0).text(), lines.len()));
     }
+    let more = self.painter.room.beyond;
     let clear = self.block(opts.get("clear"), wide, None).len().saturating_sub(1).cast_signed();
     let (first, into) = (Some(opts.get("first").text()).filter(|key| !key.is_empty()), opts.get("into"));
     let (mut parts, mut tall, mut met) = (self.list(), 0, false);
@@ -1034,7 +1040,7 @@ impl<'a> Frame<'_, 'a> {
     for (n, one) in node.at(2).list().iter().enumerate().rev() {
       let (key, lines) = (one.at(0).text(), self.block(one.at(1), wide, None));
       self.laid.push((key, lines.len()));
-      let shown = top.is_some() || tall < high + skip || reads.is_some_and(|at| n >= at) || (to || first.is_some()) && !met;
+      let shown = top.is_some() || tall < high + skip + more || reads.is_some_and(|at| n >= at) || (to || first.is_some()) && !met;
       met |= key == first.unwrap_or(hit.at(0).text());
       tall += lines.len();
       if shown {
@@ -1105,9 +1111,10 @@ impl<'a> Frame<'_, 'a> {
     rest.free = if most < 0 { 0 } else { under.cast_signed() };
     rest.own = if held.is_some() { rest.free } else { rest.own.min(rest.free) };
     self.bar = if most > 0 || skip > 0 { opts.get("bar").list() } else { &[] };
-    lines.truncate(lines.len() - over);
+    let below = lines.split_off(lines.len() - over);
     let above = lines.len().saturating_sub(high - under.min(high));
-    lines.drain(..above);
+    let near = lines.drain(..above).enumerate().filter_map(|(at, line)| Some(((at + more).checked_sub(above)?, line)));
+    self.beyond = List::from_iter_in(near.chain((more + high..).zip(below.into_iter().take(more))), self.arena);
     ids.drain(..above);
     words.drain(..above);
     lines.resize(high, List::new_in(self.arena));
@@ -1230,7 +1237,7 @@ mod tests {
   use serde_json::{Value, json};
 
   /// A room whose unit is a column, as a terminal has it.
-  fn columns(wide: usize, high: usize) -> Room { Room { wide, high, column: 1, row: 1, cell: None } }
+  fn columns(wide: usize, high: usize) -> Room { Room { wide, high, column: 1, row: 1, cell: None, beyond: 0 } }
 
   fn framed(painter: &mut Painter, tree: &Value, wide: usize, high: usize) {
     let bump = Bump::new();

@@ -114,6 +114,10 @@ pub struct Room {
   pub row: usize,
   /// The width and the height of a cell in pixels, for a face that draws images.
   pub cell: Option<(u16, u16)>,
+  /// So many rows of the feed above the screen, and as many below, come last on a page, for a face that scrolls by less than a row.
+  /// Among them the first one that is seen would have the number `high + beyond`.
+  #[serde(default)]
+  pub beyond: usize,
 }
 
 /// What came from the person or from the face itself.
