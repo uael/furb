@@ -362,7 +362,7 @@ model say("So")
 open 70x55
 send Go
 see/30 it may hold
-see The setting memory'''
+see by the setting memory'''
 in-words = '''client window 1 | The row of finished work says what was done in his words: no word of the shell, no command that a kit ran for itself, no failure where a pipe had enough, and of a failure the line that names it
 $ printf '# Shop\nRun the tests: make\n' > notes
 $ printf 'printf "\\033[31m1 failed\\033[0m, 2 passed"; exit 1\n' > t.sh

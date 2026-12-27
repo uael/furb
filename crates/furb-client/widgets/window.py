@@ -1049,7 +1049,7 @@ class Talk:
     a.rows.append(r["row"])
     match r["did"]:
       case "wrote":
-        at, more, left = a.known, r["text"] or "", r.get("left", 0)
+        at, more, left = a.known, r["text"], r.get("left", 0)
         if left and len(live := a.code[at:].encode()) >= (whole := len(more.encode()) + left): more, left = live[:whole].decode(errors="ignore"), 0  # it came whole while it was written
         a.parts.append([r["row"], more, left])
         a.known += len(more)

@@ -17,18 +17,18 @@ def ended_by(a):
   why_ = REFUSED.sub("", plain(a.fault["why"])).strip() if a.fault else ""
   ends_ = lambda b: any(plain(one).endswith(why_) for one in said) if (said := [one.rstrip() for one in (b.error, str(b.value or "")) if one.strip()]) else b.last == a.fault["cause"]
   return next((b for b in reversed(a.acts) if b.fails and ends_(b)), None) if why_ else None
-NAMES_IT = re.compile(r"(?i)\b(?:\w*error|\w*exception|fail(?:ed|ure|s)?|fatal|panic\w*|not found|no such|denied|refused|cannot|can't|unable|invalid|unknown|missing|expected|usage|killed|timed? out|out of \w+|must|already exists|not a|does not|is not|unbound|undefined|not permitted|furb ended)\b")
+NAMES_IT = re.compile(r"^\W{0,8}(?:(?:line )?\S*:\s+)*(?:(?i:(?:\w+ )?[\w.]*(?:error|exception|fatal|panic)(?: \w+)?(?:[:\[]|$)|usage:|(?:(?:failed|unable) to|cannot|can't|could not|no such|(?:\w+ )?not found|unknown|invalid|missing|permission)\b)|(?:test result: )?(?:FAIL(?:ED)?|ERROR|FATAL|REFUSED|RED)\b|(?:\w+ )?[1-9]\d* (?:fail(?:ed|ing|ures?)|errors?)\b|thread '.*panicked)")
 ENDS_AS = {124: "ran out of time", 126: "may not be run", 127: "no such command", 130: "interrupted", 137: "killed", 139: "crashed", 143: "ended from outside"}
-def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # what a command wrote, for a row with colors of its own: in an error the sign before each color is gone and its number is left
-def reason_in(said):
-  """The line of what a failed command wrote that names its fault, the last one, or all when it is one line. Else nothing: some line of a file is no reason."""
+def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # without the colors that a command gave it: in an error only the number of each is left
+def reason_in(said, command):
+  """The last line with the form of a fault, or said by a program of the command in its name, or the only one. A word of a fault within a line is no reason."""
   rows = [r.strip() for r in unlit(said[-8000:]).split("\n") if re.search(r"\w", r)]
-  return next((r for r in reversed(rows) if NAMES_IT.search(r) and not re.match(r"(?:\w+ )?\b0 (?:failed|errors?)\b", r)), rows[0] if len(rows) == 1 else "")
+  return next((r for r in reversed(rows) if NAMES_IT.search(r) or re.search(rf"(?:^|[|;&(/\n])\s*{re.escape(r.partition(': ')[0])}\s", command)), rows[0] if len(rows) == 1 else "")
 def because_of(b):
   """Why a call failed: of a command how it ended and the line that names its fault, of all else the last line of its error."""
   said = str(b.value or "")
-  if furbs_ := re.search(r"(?s)furb ended this command.*", plain(said)): return " ".join(furbs_[0].split()) + " The setting memory moves this bound."
-  return ": ".join(filter(None, [ENDS_AS.get(b.exit, f"exit {b.exit}"), reason_in(said)])) if b.exit else unlit(b.error).strip().rpartition("\n")[2]
+  if furbs_ := re.search(r"(?s)furb ended this command.*", plain(said)): return " ".join(furbs_[0].split())
+  return ": ".join(filter(None, [ENDS_AS.get(b.exit, f"exit {b.exit}"), reason_in(said, b.words[0])])) if b.exit else unlit(b.error).strip().rpartition("\n")[2]
 def passed(a): return any(b.kind == "reply" and b.row > a.row for b in reversed(a.talk.acts.values()))  # its agent went on, so its fault is past
 def for_him(b): return b.kind == "ask" and b.halted and show("gave ask", b) or []  # what a kit took for him, as pieces: that is over, and no stop
 def stopped(b): return bool(b.halted) and not for_him(b)
