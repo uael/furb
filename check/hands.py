@@ -176,7 +176,7 @@ class Hand:
         self.sessions[name]["asks"] = [ask for ask in self.sessions[name]["asks"] if ask["name"] != line["name"]]
         self.makes("ended", name, name=line["name"], error=line.get("refused", ""), value=line.get("value"), code=None, fails="refused" in line, lines=0, gone=0, who="@ada")
         return [{"rows": {"in": name, "rows": self.rows[name][-1:]}}, {"state": self.sessions[name] | {"row": self.row}}, {"kept": {"key": key, "row": self.row}}]
-      case "run" | "back" | "name" | "end": return [{"kept": {"key": key, "row": 0}}]
+      case "run" | "back" | "name" | "end": self.row += 1; return [{"kept": {"key": key, "row": self.row}}]
       case "set":
         self.settings = [k | ({"value": k["default"], "file": None} if line["value"] is None else {"value": line["value"], "file": ["/home/ada/.furb/furb.toml", 1]}) if k["key"] == line["name"] else k for k in self.settings]
         return given(None)
@@ -667,11 +667,12 @@ def of_a_kit(hand):
   h = hand(); h.brings(sorts='own = state("sorts", up=False)\n@draws("talk")\ndef _(below, s): return column(below(), text("last first" if own.up else "first first", on="sorts"))\n@press("sorts")\ndef _(_): own.up = not own.up')
   h.says("Rows"); h.rests(); h.deaf = True; h.press("first first"); assert "last first" in h.page, h.page
 
-@law((INPUT, "way_[-1].then = lambda", "_ = lambda"), (INPUT, 'if s.sort in ("pause", "resume"): those', "if 0: those"))
+@law((INPUT, "way_[-1].then = lambda", "_ = lambda"), (INPUT, 'if s.sort in ("pause", "resume"): those', "if 0: those"), (PARTS, "controls_of(key_, s) and view", "0 and view"))
 def on_its_way(hand):
-  """The key up brings back a message that is still on its way, and a resume behind a pause goes out."""
+  """The key up brings back a message on its way, and a pause counts until its program ends."""
   h = hand(); h.state(read=0); h.deaf = True; h.sends("Later"); h.key("up", "up"); assert not h.draft; h.links(); assert h.draft == "Later" and len(h.of("back")) == 1, h.said
-  h = hand(); h.deaf = True; h.key("ctrl+z", "ctrl+z"); h.links(); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"], h.said
+  for late in (True, False):
+    h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begins("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links(); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"], h.said
 
 @law((INPUT, "(named_so.rows if low else fit + 1) * unsure()", "0"))
 def held_open(hand):

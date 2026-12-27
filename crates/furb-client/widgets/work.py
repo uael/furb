@@ -394,12 +394,12 @@ def ran(below, those):
   head = text(*purposed([*words_, *with_], acts_, me.width - 2 * edge() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
   return column("", box(head, edge="none", pad=2), *[box(node if folds.get(f"{a.key}|") or folds.get(f"more {a.key}") else closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
 def closer(node): return column(*node[2][1:]) if node and node[0] == "c" and node[2] and node[2][0] == text("") else node  # rows of one list need no air between them
-def in_work(name): return name.removeprefix("run ").partition("|")[::2]
+def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
 @press("open", tip=lambda name: of_work(name))
 def opens_it(name):
   """Open or close a run of programs, a program, one of its lines or a call, and keep its row under the pointer."""
-  own, in_ = in_work(name)
-  if in_.isdigit(): folds.setdefault(name, alone(view.talk.acts[own])); folds[f"{own}|"] = True  # a program opened itself while it ran, and with a line of it opened it stays so
+  own, a, in_ = in_work(name)
+  if in_.isdigit(): folds.setdefault(name, alone(a)); folds[f"{own}|"] = True  # a program opened itself while it ran, and with a line of it opened it stays so
   holds(key_of(row_) if (row_ := on_page(own)) else own, name)
 def alone(a):
   """Whether a program did one thing and ended, so that its line stands open with no press."""
@@ -698,8 +698,7 @@ def of_running(name, runs_):
 @menu("open")
 def _(name):
   """On some work, a program, one of its lines or a call: open it, take what it holds, and hold or stop what runs."""
-  own, in_ = in_work(name)
-  a = view.talk.acts.get(own)
+  own, a, in_ = in_work(name)
   if not a: return []
   those = [b for b in a.acts if shown(b) and in_ in (str(b.line), b.name)] if in_ else [b for b in a.acts if shown(b)]
   b = those[0] if len(those) == 1 else None

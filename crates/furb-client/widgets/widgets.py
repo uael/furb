@@ -152,8 +152,8 @@ def controls_of(key_, s):
   names = [one_[2] for one_ in acts_ if one_[2]]
   return Said(view.talk, key_, s.at, me.who, names[0] if len(names) == 1 else "", sort=acts_[0][1], by=key_, names=under_it(*names) if acts_[0][1] == "stop" else names, got=s.got)
 def unsent():
-  """What he sent and no row holds yet, as it will stand there."""
-  return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and s.row not in view.talk.here]
+  """What he sent and no row holds yet, as it will stand there. A pause holds once its program is over."""
+  return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and (s.row not in view.talk.here or controls_of(key_, s) and view.talk.acts[f"run{s.row}"].end is None)]
 
 def drawn_row(one):
   """A row as the last frame had it, until a word comes or it asks for a frame of its own."""
@@ -363,10 +363,11 @@ def dressed(node, things, key_):
     made_.append([said[at:], look_, *on_])
   return [kind, how, [p for p in made_ if p[0]], *more]
 
+def said_by(key_): return next((s for s in view.talk.log if s.key == key_), None)
 def paste_of(rest):
   """A text that he pasted, by its place in which message."""
   n, _, key_ = rest.partition(" ")
-  s = next((s for s in view.talk.log if s.key == key_ and isinstance(s, Said)), None)
+  s = said_by(key_)
   return "".join(one_[1] for one_ in (parted_in(whole_of(s))[1] if s else [])[int(n):][:1])
 press("pasted", tip=lambda rest: of_paste(rest))(lambda rest: holds(rest.partition(" ")[2], f"pasted {rest}"))
 
@@ -428,8 +429,8 @@ def talk(below, s):
   if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
     open_ = folds.get(f"more {s.key}")
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
-    if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=[("  ", ""), *right], cut=True, left=2, inset=2, on=f"more {s.key}"))
-    return column("", box(column(text(*names, right=[*right, icon(" open")], cut=True, on=f"more {s.key}"), markdown(said_)), edge="none", left=2, inset=2))
+    if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=[("  ", ""), *right], left=2, inset=2, **unfolds(s)))
+    return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), edge="none", left=2, inset=2))
   return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", left=2, inset=2))
 
 @draws("cut")
@@ -439,14 +440,15 @@ def shrunk(below, s):
   was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
   if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
   said_ = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ > 0 and s.sign != "anew" else s.text
-  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"))
+  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, **unfolds(s)))
+def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_): return column("", row_, box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
   row_ = lambda **how: text((s.text, "dim"), lead=icon(s.sign), left=2, inset=2, **how)
   if not s.more: return column("", row_(on=s.on))
-  return more_of(s, row_(right=icon(" open" if folds.get(f"more {s.key}") else " folded"), cut=True, on=f"more {s.key}"))
+  return more_of(s, row_(right=icon(" open" if folds.get(f"more {s.key}") else " folded"), **unfolds(s)))
 
 @draws("stop", "pause", "resume")
 def controlled(below, s):

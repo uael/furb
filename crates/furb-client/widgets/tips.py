@@ -14,8 +14,7 @@ def in_one(*facts): return "   ".join(filter(None, facts))
 
 def of_work(name):
   """Some programs, one of them or one of its lines: when it ran, how long it took, by which model, and what made the model write it or what came of it."""
-  own, in_ = in_work(name)
-  a = view.talk.acts.get(own)
+  own, a, in_ = in_work(name)
   if not a: return folds_it(name)
   if in_.isdigit() or a.kind not in ("reply", "run"):
     those = [b for b in a.acts if b.line == int(in_) and shown(b)] if in_.isdigit() else [a]
@@ -32,7 +31,7 @@ def of_work(name):
   return in_one(model_ if len(model_) < 40 else model_.rpartition("/")[2], when(first.at), seconds(took) if took >= 1 else "", many(len(those), "program") if those[1:] else "", "".join(p[0] for p in why[2]).strip() if why else "", folds_it(name))
 def of_words(key_, name=""):
   """What somebody said, or a row that tells what happened: its whole date."""
-  s = next((s for s in view.talk.log if s.key == key_), None)
+  s = said_by(key_)
   return in_one(when(s.at) if s else "", folds_it(name or f"more {key_}"))
 def of_paste(rest):
   """The first line of a pasted text."""

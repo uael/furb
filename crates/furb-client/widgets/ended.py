@@ -45,5 +45,5 @@ def ended(below, s):
   those.sort(key=lambda x: (x.sign not in ("asks", "todo"), len(x.more) <= 100, -x.row))
   open_ = folds.get(f"more {s.key}")
   fit = those if len(those) < 6 or open_ else those[:4]
-  rest = [text(("show less" if open_ else f"{len(those) - 4} more", "dim"), (f"  {', '.join(x.text for x in those[len(fit):])}", "faint"), lead="  ", cut=True, left=2, inset=2, on=f"more {s.key}")] * (len(those) > 5)
+  rest = [text(("show less" if open_ else f"{len(those) - 4} more", "dim"), (f"  {', '.join(x.text for x in those[len(fit):])}", "faint"), lead="  ", left=2, inset=2, **unfolds(s))] * (len(those) > 5)
   return column("", text(("Ended while you were away", "bold"), (f"  {len(those)}", "dim"), left=2, inset=2), *[node for x in fit for node in end_rows(x)], *rest)
