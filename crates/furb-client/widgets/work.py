@@ -319,7 +319,7 @@ def purposed(words_, those, room):
     if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and " " not in said:
       words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += len(words_[k][0]) - len(said)
   for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else len(said) + 2) > room: return [*made_, (" …" * (not "".join(p[0] for p in made_).endswith("…")), "faint")]
+    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(len(said), 20) + 2) > room: return [*made_, (" …" * (not "".join(p[0] for p in made_).endswith("…")), "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z)(?=[a-z0-9])(?![\w.~-]*/)(?=[^{}<>=]*$).*(?:\b\d[\d,.]* [a-z]{3,}|\b(?:ok|done|pass(?:ed|es)?|holds?|failed|clean|up to date|nothing|none|success\w*|finished|landed|no [a-z]{3,})\b)")
@@ -438,7 +438,8 @@ def program(below, a):
   those, bad = [b for b in a.shown], fault_in(a)
   runs_ = going(those)
   if not those and not bad and said_lines(a.code)[1]: return None
-  open_ = folds.get(f"{a.key}|", bool(runs_))
+  asks_ = bool(runs_) and {f"{a.talk.id} {b.name}" for b in runs_} <= {q.key for q in questions()}  # all that it waits for stands on the card
+  open_ = folds.get(f"{a.key}|", bool(runs_) and not asks_)
   took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in those]]) - max([b.stood for b in those], default=0)
   odd = [b for b in those if failing(b)]
   failed = bad or odd and not runs_
@@ -453,7 +454,7 @@ def program(below, a):
     rest_ = summed([b for b in those if b is not odd[-1]], 40)
     what = [*lit_words(odd[-1], 60), *lowers(rest_, ", ")]
   if culprit and len(those) == 1: bad = None  # the row of the call says it
-  result = ("", "dim") if open_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), "warn") if odd else ("", "")
+  result = ("", "dim") if open_ or asks_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), "warn") if odd else ("", "")
   if not runs_ and not open_ and those[1:] and not odd and not bad and not stopped(those[-1]): result = outcome(those)
   long_ = because_of(those[0]) if len(those) == 1 and not bad and not open_ and those[0].end is not None and (wrong(those[0]) or failing(those[0])) else ""
   if len(long_) > me.width // 3: result = ("", "")

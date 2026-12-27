@@ -1150,7 +1150,7 @@ raw \x1b\][02];[^\x07\x1b]*blue moon'''
 after-open = '''client window 9 | A question of any project stands over the input as soon as the window opens, he answers it there, and what is lit is what goes
 $ mkdir ../far && cd ../far && furb begin core && (furb run core "print(await choose('Which port?', {'red': [9, 'old'], 'blue': [9, 'new']}, his='It stays'))" > ../ran 2>&1 &)
 open 100x30
-see Which port?
+see core of far asks
 wait 1
 press blue
 press Type your own answer
@@ -1291,6 +1291,7 @@ model try: await ask(str, "Which color?", "@people")\nexcept Refused: say("was r
 open
 send Go
 see Which color?
+wait 1
 key ctrl+c
 see was refused'''
 touch = '''choose window 9 | On a phone he reads all of a question by touch alone: a tap on what is cut opens it whole and sends nothing
@@ -1316,8 +1317,8 @@ see row = 11
 press back
 press Submit
 see so as decimals'''
-change = '''choose window 9 | After his answer the window says for some seconds what it was, and one press gives another one in its place
-model say("so " + await choose("How should it be repaired?", {n: [60, "It holds"] for n in ("by hundred", "with a check", "as decimals", "as a fraction")}))
+change = '''choose window 9 | After his answer the window says for some seconds what it was, and one press brings its card back for another one or his own words
+model say("so " + await choose("How should the discount be repaired, so that each price stays whole?", {n: [60, "It holds"] for n in ("by hundred", "with a check", "as decimals", "as a fraction")}))
 model say("I take " + message_ if (message_ := [t for n, t in history if n[:1] == "@"][-1]) else "")
 open 70x28
 send Go
@@ -1327,33 +1328,45 @@ press 2  with a check
 wait 1
 press Submit
 see so with a check
+see Asked you How should
 see You answered with a check
 press change
-see What holds instead?
-press as decimals
+see with a check holds
+wait 1
+key esc
+gone with a check holds
+press change
+wait 1
+press 3  as decimals
 key enter
 see I take that back: as decimals, and not with a check
 see You answered as decimals
-gone about ask'''
-in-words = '''client window 9 | The list says for which session one waits, and what one asks in plain words until he writes there
-model say("Done." + chr(10) + "Which hour is wrong? Then I go on.")
+gone about ask
+press change
+wait 1
+type by hand
+key enter
+see I take that back: by hand, and not as decimals'''
+in-words = '''client window 9 | The list says for which session one waits and what one asks him, and a question of courtesy at the end of an answer is none that waits for him
+model say("Done.")
 say Go
 begin kid
 begin two
 $ furb run kid 'pause()'; furb run two "ask(str, 'Which file?', 'kid')"
 open 160x40
+press two   waits for kid
+model say("Nine is over." + chr(10) + "Shall I take the next one?")
+say Nine
+window 1
+see main Nine is over
+gone asks you
+run ask(str, "Which hour is wrong?", "@people")
+window 1
 see 1 asks you
 see main Which hour is wrong?
 run pause()
 window 1
-see main paused: Which
-press two   waits for kid
-model say('"Is it?" gives no. All pass.')
-say Nine
-run resume()
-window 1
-see unread
-gone asks you'''
+see main paused: Which'''
 low = '''choose window 9 | A long question with many answers leaves these in sight on a phone, and a tap leads to each of them and to all that is asked
 model q = "Which way shall the discount go?" + chr(10) + chr(10).join(f"The fact {n} says that somebody pays for each of these ways, and that it is not the same one." for n in range(1, 8)) + " THE END OF IT."\nv = await choose(q, {f"way {n}, which bears a name that is longer than one row of a phone can ever be, NAME {n}": [80 - n, "Nobody has tried it yet. " * 5 + f"GOOD {n}."] for n in range(9)})\nsay("so " + v[:5])
 open 70x24
@@ -1420,7 +1433,7 @@ model v = await choose("Which color?", $WAYS, within=8)\nsay("so " + v)
 open 120x40
 send Go
 see red is taken in
-name main Which color\? (\d)s .* waiting for you \1s
+gone await choose
 see/20 so red'''
 shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another
 $ python3 -c "print(chr(10).join(f'line {n}' for n in range(60)))" > plan.md
@@ -4462,15 +4475,14 @@ $ touch go
 window 1
 see the slow one is ready
 see ▸ Ran
-see 1 asks you
 send /clear
 see Read what stood here before
-gone asks you
+gone the slow one is ready
 kill daemon
 open
 see Read what stood here before
 gone Blue it is
-gone asks you
+gone the slow one is ready
 window 1
 press Read what stood here before
 see the slow one is ready
@@ -5888,14 +5900,21 @@ wait 2
 say four
 state/30 /login quill a. a: invalid bearer token
 holds test "$(tr '\n' ' ' < done)" = "one two three "'''
-none = '''choose real 9 | /away begins a task that asks nobody: each choice takes what is recommended, and he reads which ones
+none = '''choose real 9 | /away begins a task that asks nobody: each choice takes what is recommended, also the one that stands open, and he reads which ones
+model v = await choose("Which size?", $WAYS)\nsay("then " + v)
 model v = await choose("Which color?", $WAYS)\nsay("so " + v)
 open 120x40
+send Go
+see main asks
+wait 1
 send /away Paint the door
+see then red
 see so red
 see red taken for you by 60 to 55
+gone stopped
 send /decisions
 see Which color?
+see Which size?
 see It is calm'''
 asks-itself = '''engine count 9 | When what an agent began runs for 15 minutes without it, it asks itself whether that is right
 $ PYTHONPATH=check $UV kits/agents/check.py late
@@ -5918,8 +5937,9 @@ gone ✗
 send /decisions
 see It is calm
 press Which color?
-see What holds instead?
-key enter
+see red holds
+wait 1
+key down enter
 see heard: I take that back: blue, and not red'''
 absence = '''engine count 9 | After an absence an agent reads how long it was, which files that it knew were changed, and where git stands
 $ PYTHONPATH=check $UV kits/memory/check.py away changes
@@ -6962,9 +6982,9 @@ see/9 Take ['Postgres', 'SQLite']
 see You answered Postgres, SQLite Which one? change
 # He takes an answer back while the work that it began goes on
 press change
-see What holds instead? esc ×
-see None 10
-key enter
+see Postgres, SQLite holds
+wait 1
+key space down space down space enter
 see/9 heard: I take that back: None, and not Postgres, SQLite
 # The arrows go on through a card with his own words
 model v = await choose("Which way?", {"left": [50, "By the river"], "right": [50, "By the hill"]}, his="The road is closed for good")\nsay(f"We go {v}")

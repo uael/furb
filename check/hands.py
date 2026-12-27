@@ -346,7 +346,7 @@ def late(hand):
   h.hears = lambda line, hears=h.hears: h.ends(one, False) or [{"refused": {"key": line["key"], "why": "it is over"}}] if line["do"] == "answer" else hears(line)
   h.sends("yes"); h.key("enter"); assert len(h.of("say")) == 1, h.said
 
-@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "found() or questions()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"))
+@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "found() or on_card()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"))
 def stays(hand):
   """A window takes the newest furb only once that has drawn a page, else it stays with his draft and says why. By itself it does so once he let it be for half a minute with nothing open, and tries none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: h.asked("anew")

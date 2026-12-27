@@ -15,19 +15,22 @@ def choose(question, options: dict, many=False, his="", within=0, to="@people"):
   best = [row["value"] for row in rows if row["weight"] >= min(top, 70)] if many else rows[0]["value"]
   if not led:
     a = _his((question, to), False, lambda: call(*words, made=lambda *got: _read(options, many, got)))
-    a.late = within and loop.call_later(within, _late, a, best)
+    a.best, a.late = not his and best, within and loop.call_later(within, _late, a, "Nobody answered in time")
     return a
   send("stop", send(*words))  # for the log alone
-  if me.away: me.took.append(f"{str(question).splitlines()[0]} **{', '.join(best if many else [best])}**")
+  _takes(question, best)
   got = loop.create_future()
   got.set_result(best)
   return got
 
-def _late(a, best):
+def _late(a, why):
   if a.done(): return
+  _takes(a.his[0], a.best)
   send("stop", a.id)
-  tell(a.id, "Nobody answered in time, so your best holds")
-  a.set_result(best)
+  tell(a.id, f"{why}, so your best holds")
+  a.set_result(a.best)
+def _takes(question, best):
+  if me.away: me.took.append(f"{str(question).splitlines()[0]} **{best if isinstance(best, str) else ', '.join(best)}**")
 
 def _his(question, free, begin):
   """The same question to a person stands open once."""
@@ -55,19 +58,21 @@ def _read(ways, many, got):
   return got if many else got[0]
 
 def ask(answer_type, message, to=""):
-  if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. Take it by choose(), which keeps it for him, or leave it out and say so at the end")
+  if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. What you may decide goes by choose(), which keeps it for him. What needs his own yes is left out, and you say so at the end")
   begin = lambda: furb.ask(answer_type, message, to)
   return _his((message, to), answer_type is str, begin) if to[:1] == "@" else begin()
 
 def away(task=""):
   """For a person who goes away or wants to be asked nothing: choose() takes the best answer until he writes again."""
   his = hand.get()[:1] == "@" and hand.get()
-  me.away, me.took = his or next((name for name, _ in history[::-1] if name[0] == "@"), "@people"), []
+  me.away = his or next((name for name, _ in history[::-1] if name[0] == "@"), "@people")
+  for a in calls.values():  # the card that he leaves open is taken too, but for what nobody can undo
+    if getattr(a, "best", 0): _late(a, f"{me.away} is away")
   tell(his or "away", task or "I am away: ask me nothing until I write again", "reply" if task else "")
   return "You are asked nothing until you write again. /decisions has what is taken for you, and takes it back"
 
 @on("say")
 def _back(who, *_):
   if not me.away or who.split(" ")[0] not in (me.away, "@people"): return
-  me.away, took = "", me.took
+  me.away, took, me.took = "", me.took, []
   if took: say("I took these without you, and /decisions takes one back:\n" + "\n".join(f"- {one}" for one in took), who.split(" ")[0])

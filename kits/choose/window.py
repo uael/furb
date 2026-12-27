@@ -1,10 +1,9 @@
 """choose in the window: what speaks for each answer, its weight and how it looks, the questions that he puts off, and what was decided without him."""
-card = state("card", of="", read=0)  # the answer of which he reads what it shows, and how far he read
+card = state("card", of="", read=0, anew="")  # the answer of which he reads what it shows, how far he read, and the question whose answer he changes
 parts = {}  # what of the card can be longer than its place, by name, and how high that place is
 
 def ways(b): return b.words[3]["options"] if b.kind == "ask" and b.words[3:] and isinstance(b.words[3], dict) and b.words[3].get("options") else []
-def late(b): return bool(ways(b)) and b.end is not None and bool(b.error) and 0 < b.words[3].get("until", 0) <= b.end + 1
-def led(b): return bool(ways(b)) and (b.words[3].get("led", False) or late(b))
+def led(b): return bool(ways(b)) and (b.words[3].get("led", False) or b.printed.endswith("so your best holds\n"))  # as the kit told its agent
 def taken(b):
   """What was taken without him: the first way, or each one that weighed enough."""
   those = ways(b)
@@ -42,14 +41,14 @@ hidden = []  # the answer on which he stands, all that speaks for it with what i
 class Preview(Page):
   """All that belongs to one answer, or with none to the question, in the place of the talk."""
   said = ""
-  def body(self): return [markdown(self.said)] if self.said else [node for q in questions()[:1] for node in (markdown(q.text), *linked(q))]
+  def body(self): return [markdown(self.said)] if self.said else [node for q in on_card()[:1] for node in (markdown(q.text), *linked(q))]
 @press("preview", tip="click to see all of it")
 def previews(what=""): show_view("Preview", **{"title": "The question"} if what else {"title": hidden[0], "said": hidden[1]})
 def rows_of(said, wide): return sum(1 + max(0, len(unmarked(line)) - 1) // max(1, wide) for line in said.split("\n"))
 def closed(said): return said if "```" in said else re.sub(r"\n[ \t]*\n+", "\n", said)  # what speaks for an answer is one block, and empty rows part the answers
 def reads(by):
-  last = max(map(last_of, parts), default=0) if questions() else 0
-  if not last and any(hidden[2:]) and by > 0 and questions(): return previews() or True
+  last = max(map(last_of, parts), default=0) if on_card() else 0
+  if not last and any(hidden[2:]) and by > 0 and on_card(): return previews() or True
   if not last: return False
   card.read = max(0, min(card.read + by, last))
 key("pagedown")(lambda: reads(me.height // 4))
@@ -95,7 +94,7 @@ def _(below, q):
   wide = me.width - 2 * edge() - 6
   beside_ = any(o.get("shows") for o in those) and wide >= 82
   # In a low window the names of all answers stay: first what speaks for the others goes, then the look of this one behind a press.
-  room_, least = me.height - beside_it() - min(rows_of(q.text, wide) + 99 * bool(linked(q)), asked_high(q)) - (rows_of(final, wide) if final else 0) - 2 * (len(questions()) > 1), min(rows_of(shown_, wide), 6) + 2 if shown_ else 0
+  room_, least = me.height - beside_it() - min(rows_of(q.text, wide) + 99 * bool(linked(q)), asked_high(q)) - (rows_of(final, wide) if final else 0) - 2 * (len(on_card()) > 1), min(rows_of(shown_, wide), 6) + 2 if shown_ else 0
   def left(some):
     """How many rows the look has beside or above these answers."""
     said = 2 * len(those) + 2 + longer + sum(rows_of(closed(o["said"]), (wide * 2 // 5 if beside_ else wide) - 3) for o in some if o.get("said"))
@@ -130,12 +129,12 @@ def _(below, q):
 def _(below, q, n):
   """The other questions stand by their numbers in the head of the card: one message can answer several, as 1 red, 2 blue."""
   those = numbers()
-  if len(those) < 2: return below()
+  if len(those) < 2 or q.takes: return below()
   tabs, at = [[(f"{k}  ", "warn" if one_.key == q.key else "faint", f"turns {one_.key}"), (short(unmarked(one_.text), 24) + "    ", "bold" if one_.key == q.key else "dim", f"turns {one_.key}")] for k, one_ in those.items()], [*those.values()].index(q)
   while at and sum(map(measured, tabs[:at + 1])) > me.width - 2 * edge() - 6: tabs, at = tabs[1:], at - 1  # the one that he sees always has its place
   return column(text(*sum(tabs, []), cut=True), "")
 def turns(to):
-  choice.up, card.read, state("came")[to] = to, 0, [0, False]  # what he does next is meant for it
+  choice.up, card.read, card.anew, state("came")[to] = to, 0, "", [0, False]  # what he does next is meant for it
 press("turns", tip="click to see this question")(turns)
 @key("tab")
 def _():
@@ -161,14 +160,14 @@ def _(said):
 @key("ctrl+l")
 def later():
   """Put the question off. It waits over the input until the same key takes it up."""
-  if those := questions(): puts_off([*off(), those[0].key])
+  if (those := questions()) and not card.anew: puts_off([*off(), those[0].key])
   elif those := one("Later").those(): takes_up(f"{those[0][0].id} {those[0][1]['name']}")
   else: notice("no question waits for you", "dim")
 @draws("hints")
 def _(below):
   those = below()
   at = next((n for n, k in enumerate(those) if k[0] in ("/", "@")), len(those))  # what the question takes stands before what is always there
-  return [*those[:at], *[("ctrl+l", "later")] * bool(questions()), *those[at:]]
+  return [*those[:at], *[("ctrl+l", "later")] * bool(questions() and not card.anew), *those[at:]]
 @press("takeup", tip="click to take it up")
 def takes_up(key_):
   puts_off([k for k in off() if k != key_])
@@ -184,37 +183,40 @@ class Later(View):
 @still
 def taken_back():
   """What he took in place of an answer, by the words of its question, each with its row."""
-  return {s.about: (s.row, m[1]) for s in view.talk.log if (m := re.match("I take that back: (.*), and not ", getattr(s, "text", "")))}
+  return {s.about: (s.row, m[1]) for s in view.talk.log if (m := re.match("(?s)I take that back: (.*), and not ", getattr(s, "text", "")))}
 def holds_(b):
   row_, to = taken_back().get(b.question(), (0, ""))
   return [to] if row_ > b.row else taken(b) if led(b) else [str(v) for v in (b.value if isinstance(b.value, list) else [b.value])]
-def instead(b, to):
-  """Another way holds now, and its agent hears it at once."""
-  send("say", text=f"I take that back: {to}, and not {', '.join(holds_(b))}", about=b.question())
-  keys.on = ""
+def instead(b, to=None):
+  """Another way holds now, and its agent hears it at once. With none all stays."""
+  to, had, card.anew = to if isinstance(to, list) else [to], holds_(b), ""
+  if to not in ([None], had): send("say", text=f"I take that back: {', '.join(to)}, and not {', '.join(had)}", about=b.question())
+@draws("on card")
+def _(below):
+  """The question whose answer he changes stands there as it did."""
+  over_ = [b for b in [view.talk.acts.get(card.anew)] if b]
+  return [*[types.SimpleNamespace(talk=b.talk, key=f"{view.id} {b.name}", name=b.name, text=str(b.words[2]), form=b.words[3], at=b.at, holds=", ".join(holds_(b)), takes=functools.partial(instead, b)) for b in over_], *below()]
 class Just(View):
   """What he has just answered, for some seconds, and the way to another answer."""
   def of(self): return next((b for b, _ in zip(reversed(view.talk.acts.values()), range(99)) if ways(b) and not led(b) and b.end is not None and not b.error and b.who == me.who and me.now - b.end < 15), None)
-  def stands(self): return bool(self.of()) and not questions()  # the next card stands on the input
+  def stands(self): return bool(self.of()) and not on_card()  # the next card stands on the input
   def draw(self):
     again(1)
     b = self.of()
     return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {b.question()}", "faint"), right=[("  change", "accent", f"instead {b.name}")] * (not b.words[3].get("final")), lead="  ", cut=True), "")
-class Instead(Sheet):
-  """The other answers of a question that is over."""
-  over, of = True, ""
-  def rows(self):
-    b = view.talk.acts[self.of]
-    return [item(o["label"], [(way_name(o), "")], [(weight_of(o), "dim")], [("enter", "take this instead", lambda o=o: instead(b, o["label"]))], said=unmarked(o["said"])) for o in ways(b) if o["label"] not in holds_(b)]
 @press("instead", tip="click to take another answer")
-def others(name): show_view("Instead", title="What holds instead?", of=name)
+def others(name):
+  held, those = holds_(view.talk.acts[name]), ways(view.talk.acts[name])
+  keys.on, card.anew, card.read, choice.of, choice.by = "", name, 0, f"{view.id} {name}", None
+  choice.marks = [n for n, o in enumerate(those) if o["label"] in held]
+  choice.at = (choice.marks or [0])[0]  # the one that holds is lit
 
 @draws("usable")
 def _(below, name): return below() and (name != "later" or bool(questions() or one("Later").stands())) and (name != "decisions" or any(map(led, view.talk.acts.values())))
 @draws("gave ask")
 def _(below, b):
   """What was taken, and by how much it led. After an answer of his: whether its agent has read it."""
-  if led(b): return [(short(", ".join(taken(b)), max(12, me.width // 4)), ""), ("  taken, since nobody answered in time" if late(b) else "  taken for you by " + " to ".join(f"{o['weight']:g}" for o in ways(b)[:2]), "dim")]
+  if led(b): return [(short(", ".join(taken(b)), max(12, me.width // 4)), ""), ("  taken, since nobody answered in time" if b.printed[:6] == "Nobody" else "  taken for you by " + " to ".join(f"{o['weight']:g}" for o in ways(b)[:2]), "dim")]
   if str(b.words[0])[:1] != "@" or b.end is None or b.error: return None
   return [(short(told(b.value), 60), ""), ("  read" if b.talk.last > b.last else "  sent", "faint")]
 @draws("call ask")

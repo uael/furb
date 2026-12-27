@@ -82,18 +82,7 @@ def held_back(s):
   if wait > 0: again(wait)
   return wait <= 0
 def cannot(s): return held_back(s) and not s.get("until")  # what goes on by itself at an hour needs nobody
-@functools.lru_cache(99)
-def question_in(said):
-  """The last question of its last paragraph, with the list below it, but none in a quote or in code."""
-  bare_ = re.sub(r"(?s:```.*?(?:```|\Z))|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”", lambda m: m[0].replace("?", " "), said)
-  last_ = re.sub(r"\n\s*\n(?=\s*(?:[-*]|\d+[.)]) )", "\n", bare_).rpartition("\n\n")[2]
-  return next(reversed(re.findall(r"(?:(?![.!?:]\s|\n).)+\?(?=[\s)*_]|$)", last_)), "").strip()
-def asks_what(s):
-  """What it asks him: a question to people, or one in its last words, which stands until somebody writes there."""
-  said = s.get("said") or {}
-  if asks_him(s) or s["does"] not in ("rests", "paused") or "@" not in s["by"][:1] or said.get("who", "@")[:1] == "@": return asks_him(s) and s["question"]
-  return question_in(said.get("ends") or said["text"])
-def asks_now(s): return bool(asks_what(s)) and not cannot(s)  # also while it works on or is paused
+def asks_now(s): return bool(asks_him(s)) and not cannot(s)  # also while it works on or is paused
 def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
   """The name of the session for whose answer it waits, which `on` holds as that agent wrote it: one of its own project before any other."""
@@ -113,7 +102,7 @@ def doing(s):
   """What a session does, in a few words."""
   how = does(s)
   if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
-  if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(question_in(asks_what(s)) or asks_what(s)), 60)
+  if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(s["question"]), 60)
   if waits_on(s): return f"waits for {waits_on(s)}"
   if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
   if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", ""))), 60)

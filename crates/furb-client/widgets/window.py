@@ -1328,9 +1328,13 @@ def asks_him(s):
   return bool(s.get("question")) and s["does"] != "ended" and not (gone and gone >= {q["name"] for q in to_him(talks[s["id"]])} if s["id"] in talks else gone)
 def questions():
   """Each question to this person in the sessions that he follows, the one to which he turned first, then those of the session in view."""
-  those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", **q) for t in talks.values() for q in to_him(t)]
+  those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", takes=None, **q) for t in talks.values() for q in to_him(t)]
   gone = {(w.get("in"), w.get("name")) for w in on_way("answer")}
   return show("questions", sorted((q for q in those if (q.talk.id, q.name) not in gone), key=lambda q: (q.key != choice.up, q.talk.id != view.id, q.at))) or []
+
+def on_card():
+  """The questions as the card has them. A kit can put one of its own first, as one that is over: its takes() gets the answer, or None when all stays."""
+  return show("on card") or []
 
 def still(f):
   """Work something out once for as long as no word came and nothing else asked for the frame. What calls given() or look() takes none of it: only a drawn one asks the daemon again."""
