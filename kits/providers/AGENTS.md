@@ -66,10 +66,10 @@ What holds for each provider of models stands in the skill `design-providers`, w
 
 One maker serves each service that speaks the form of OpenAI, OpenRouter too (85): a service is a line of `SERVICES` in `openai.py` or an account with its `url`, and no new program.
 
-- **A model of OpenAI by a key is asked by Responses** (88), by the code of ChatGPT: Chat Completions [takes no tool](https://developers.openai.com/api/docs/guides/reasoning) of GPT-6 Astra and later, and gives no thought back. What Responses refuses is asked once more without it, and at last by Chat Completions, so a model of before GPT-5 and a proxy serve as they did (`refuses`). By a key the cache takes marks, and what it writes costs 1.25 times the input: the system text and the row `first` have one each. No real key was tried.
+- **A model of OpenAI by a key is asked by Responses** (88), by the code of ChatGPT: Chat Completions [takes no tool](https://developers.openai.com/api/docs/guides/reasoning) of GPT-6 Astra and later, and gives no thought back. What Responses refuses is asked once more without it, and at last by Chat Completions, so a model of before GPT-5 and a proxy serve as they did (`refuses`). By a key the cache takes marks, and what it writes costs 1.25 times the input: the system text and the last row `first` in front have one each. No real key was tried.
 - No temperature is sent. A server of one's own can then take the likeliest word each time and loop on one word: look at this before you change a word of a text for such a model. An Ollama 0.23.2 did not.
 - OpenRouter tells what a reply cost some seconds after it, also of one that was stopped: `GET https://openrouter.ai/api/v1/generation?id=<the id of its events>`. `openai.py` does not read it yet.
-- A model of Claude at OpenRouter gets three marks for the cache: at the end, at the system text, and at the message of the user before the last one, where agents that begin alike part. No paid ask has shown what they save.
+- A model of Claude at OpenRouter gets the marks of `marks()` for the cache, and one at the system text. No paid ask has shown what they save.
 - Where a reply is a call, what a person says after it is a message of the user and no part of the result: the part on ChatGPT says what a model does otherwise.
 
 ### Services that a key is enough for
