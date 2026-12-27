@@ -237,7 +237,7 @@ def found(whole_=False):
     file_, at_ = lambda w: w[0].rstrip("/").rpartition("/")[2], {}
     for w in got: at_.setdefault(file_(w), len(at_))
     got.sort(key=lambda w: (at_[file_(w)], w[0].count("/")))
-  if sign == "/" and low: got += [[OLDER[w], f"/{w} is this one here"] for w in OLDER if w.startswith(low) and command_of(OLDER[w]) and OLDER[w] not in [g[0] for g in got] and OLDER[w] != low][:2]
+  if sign == "/" and low: n = len(got) * (low not in OLDER); got[n:n] = [[now_, f"/{was} is this one here"] for was, now_ in OLDER.items() if was.startswith(low) and command_of(now_) and now_ not in [low, *(g[0] for g in got)]][:2]
   if sign == "/" and len(low) > 1 and not is_off(low) and not unsure(): got = got or [w for w in those if apart(low, w[0].lower())] or [w for name in difflib.get_close_matches(low, [w[0] for w in those], 2) for w in those if w[0] == name]
   if named_so.word != (view.id, sign, at[1]) or me.now - named_so.since < 0.3: return got
   names_ = {tuple(w[:2]) for w in named_so.seen}
@@ -460,7 +460,7 @@ def sends(took=False):
     guess = is_guess(*got[max(hand.pick, 0) % len(got)]) if at[0] == "/" else False
     takes()
     w, low, _ = word() or ("", "", 0)
-    if not guess and not any(w["must"] for w in command_of(draft.text[1:].strip())["words"]) if at[0] == "/" else isinstance(at[0], dict) and (low[-1:] == " " or w["type"].strip("'\"") == "folder"): sends(True); hand.ran = draft.text, me.now
+    if not guess and not (isinstance(w, dict) and w["must"]) if at[0] == "/" else isinstance(at[0], dict) and (low[-1:] == " " or w["type"].strip("'\"") == "folder"): sends(True); hand.ran = draft.text, me.now
     return
   if q and (hasty(q) or gives(q) == "message"): q = None  # it was meant for what stood there before
   goes_on()

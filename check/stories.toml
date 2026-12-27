@@ -4026,8 +4026,6 @@ send Go
 see The red door is open
 type /lea
 see How to note what was found
-type rn
-wait 1
 key enter
 key enter
 see It is noted

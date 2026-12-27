@@ -700,7 +700,7 @@ def held_open(hand):
   h.links(); h.rests()
   assert row() == was and "docs/0.md" in h.page, (was, h.page)
 
-@law((INPUT, "key_for(name) or (command_of(name)", "(command_of(name)"), (INPUT, 'if not guess and not any(', 'if not any('), (INPUT, 'return all(each in rest_ for each in low)', 'return False'))
+@law((INPUT, "key_for(name) or (command_of(name)", "(command_of(name)"), (INPUT, 'if not guess and not (', 'if not ('), (INPUT, 'return all(each in rest_ for each in low)', 'return False'))
 def guessed(hand):
   """A command tells its key, and letters that lie apart in its name find it: an arrow lights it, enter then only writes it, and runs it once he read it."""
   h = hand(); h.state(commands=ALLOW()); h.types("/mod"); assert "f2" in h.line("/model"), h.page
@@ -1288,11 +1288,13 @@ def grouped(hand):
   h.key("enter"); h.rests(3); h.sees("2 on"); assert row("Cut  ") < row("Paint  ") < row("Draw  ") and h.lit() == "sheet paint", h.page
   h.settings = sets(paint=True, draw=False, cut=False, bad=True); h.step(["told", {"settings": {"keys": h.settings, "wrong": []}}]); h.rests(3); h.sees("1 on"); assert row("Paint  ") < row("Cut  ") < row("Draw  ") and h.lit() == "sheet paint", h.page
 
-@law(("kits/skills/window.py", ' and ("command", m[1]) not in doors', ""), kits=("skills",))
+@law(("kits/skills/window.py", ' and ("command", m[1]) not in doors', ""), (INPUT, 'isinstance(w, dict) and w["must"]', 'w["must"]'), (INPUT, "* (low not in OLDER)", ""), kits=("skills",))
 def command_before_skill(hand):
-  """/kits opens the kits also where a skill bears that name, and that of any other skill goes to the agent."""
-  h = hand(); h.gives["skills skills"] = {name: ["a.md", "About it", 9] for name in ("kits", "tone")}; h.types("/tone"); h.key("enter"); h.types("/kits"); h.key("enter"); h.rests()
-  assert "Search kits" in h.page and [one["text"] for one in h.of("say")] == ["/tone"], (h.page, h.said)
+  """/kits opens the kits also where a skill bears that name, and enter sends that of any other skill, by its first letters too. Another name of a command comes before a skill that only begins so."""
+  h = hand(); h.gives["skills skills"] = {name: ["a.md", "About it", 9] for name in ("kits", "tone", "keys-tone")}; h.types("/tone"); h.key("enter"); h.rests(3); h.types("/ton"); h.key("enter"); h.rests(3)
+  h.types("/keys"); assert [w[0] for w in h.own["found"]()] == ["help", "keys-tone"], h.page
+  h.key("ctrl+u"); h.types("/kits"); h.key("enter"); h.rests()
+  assert "Search kits" in h.page and [one["text"] for one in h.of("say")] == ["/tone"] * 2, (h.page, h.said)
 
 @law(("kits/providers/window.py", 'f"orders {way[0]}"', '""'), (SIDE, "    if says: silent", "    if says and not most: silent"), kits=("providers",))
 def not_signed_in(hand):
