@@ -60,7 +60,7 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 
 - **A second special case for one idea means that the idea is wrong.** Replace it, and let the cases go with it.
 - **A repair and a text take out at least what they add**, and a new power takes out what it replaces. What nobody uses any more goes in the same commit: code, setting, test and text.
-- **A bound says how large a part is allowed to be, and no owner moves his own.** That holds for its number, for what is counted and for where it stands. What no story names is a detail and goes first. When a power does not fit, tell who holds the sizes which one and what it costs. Never drop it in silence, and never pack code tighter: a line that nobody can read is no cut.
+- **A bound says how large a part is allowed to be, and no owner moves his own.** That holds for its number, for what is counted and for where it stands. What no story names is a detail and goes first. When a power does not fit, tell who holds the sizes which one and what it costs. Never drop it in silence, and pay neither with tighter code nor with the words that say why it is so: what nobody can follow is no cut.
 - **When you cannot do all of what was asked, say so at once**, with what does not fit. Several orders that exclude each other go back to who gave them.
 - **It holds when the real program showed it**, and not a stand-in or a word of an agent. A check that never failed on a planted fault has proved nothing.
 - **A failure says what is wrong and what one can do.** Nothing waits, drops or repairs in silence.
