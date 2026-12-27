@@ -24,7 +24,7 @@ AREAS = {  # tokens of all files with their tests, lines that ship, and whose fi
   "daemon": (160_000, 9_000, r"crates/|Cargo\.|\.cargo/|rust"),
 }
 OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
-REST = "reserve"  # what no area has: main gives of it in check/given.toml, as [daemon] tokens = 5000, lines = 300, why = "..", and the wholes stay. A size: [sizes] kernel = 2400, why = ".."
+REST = "reserve"  # what no area has: main gives of it in check/given.toml, and the wholes stay
 ALONE = r"check/(bounds\.py$|hooks/|given\.toml$)"
 CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$", 140
 
@@ -49,7 +49,7 @@ def lying(at="."):
   return {path: file.read_bytes() for path in names if path and (file := pathlib.Path(at, path)).is_file()}
 
 def ships(path, text):
-  """The lines that ship: neither blank nor of a test. Comments count, and a line of more than 140 characters counts as often as it would fill 140."""
+  """The lines that ship: neither blank nor of a test. Comments count, and a line counts as often as it fills 140 characters."""
   if not re.match(CODE, path) or re.match(TEST, path): return 0
   total, test = 0, None
   for row in text.splitlines():
@@ -130,14 +130,17 @@ def judges(now, before): return sorted(path for path in {*now, *before} if re.ma
 
 def word(files): return hashlib.sha256(b"\0".join(part for path in sorted(files) if re.match(ALONE, path) for part in (path.encode(), files[path]))).hexdigest()[:12]
 
+@functools.cache
+def version(raw):
+  """check/bounds.py as a commit holds it. It judges that commit, so an area can get another name."""
+  space = {"__name__": "bounds"}
+  exec(raw, space)
+  return space
+
 def moved(now, before):
-  """By name what a change of that which judges lets in: each bound that is larger or gone, each that counts less of the same files, and each hook that is another one."""
+  """What a change of the judges lets in: each bound that is larger or gone, or counts less of the same files, and each other hook."""
   if not (those := judges(now, before)): return
-  def version(files):
-    space = {"__name__": "bounds"}
-    exec(files["check/bounds.py"], space)
-    return space
-  new, old = version(now), version(before)
+  new, old = (version(files["check/bounds.py"]) for files in (now, before))
   most, was, counts, counted = new["bounds"](now), old["bounds"](before), new["held"](now), old["held"](now)
   for name in [*was, "kit, tokens that an agent reads"]:
     if name not in most and name[:3] != "kit": yield f"{name}: {was[name]:,} to no bound"
@@ -147,8 +150,9 @@ def moved(now, before):
   yield from (f"{path} is another one" for path in those if "/hooks/" in path)
 
 def judged(now, before):
-  """Why this change is refused: each bound that it goes above, with the files that grew."""
-  new, old, most, was = held(now), held(before), bounds(now), bounds(before)
+  """Each bound that this change goes above, with the files that grew."""
+  rules = version(raw := now["check/bounds.py"])
+  new, old, most, was = rules["held"](now), rules["held"](before), rules["bounds"](now), version(before.get("check/bounds.py", raw))["bounds"](before)
   for name, parts in new.items():
     total = sum(parts.values())
     if total > most[name] and (total > sum(old[name].values()) or most[name] < was[name]):
