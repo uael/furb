@@ -1,4 +1,4 @@
-"""agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions])."""
+"""agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person wants it: rename(name), await recap("2h"), and await pause_others() until pause_others(False)."""
 COMMANDS = {"rename": "Give this session another name", "recap": "What happened since 2h, or who has a work, by words of it", "btw": "Ask something aside, while the work goes on"}
 FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
 vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "paused": []} | vars(me))
@@ -65,11 +65,9 @@ async def agents(find=""):
   return _told(one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())) or "None"
 
 def rename(name: str):
-  """Rename this session, when a person wants it."""
   return _furb("name", name=name)
 
 async def recap(since=""):
-  """What happened in all sessions since "2h" or the last recap, and whether this one can be closed."""
   n = re.fullmatch(r"(\d+) ?([mhd])\w*", since)
   if since and not n: return await agents(since)
   at, me.looked = loop.time() - int(n[1]) * {"m": 60, "h": 3600, "d": 86400}[n[2]] if n else me.looked, loop.time()
@@ -79,8 +77,7 @@ async def recap(since=""):
   parts = {"Paused": [one["name"] for one in rows if one["does"] == "paused"], "Still runs": runs, "Not committed or pushed": left}
   return "\n".join([f"The last wish: {me.wish}", _told(sorted((one for one in rows if one["does"] != "paused"), key=lambda one: (one["name"] != me.name, one["does"] not in "asks halted"))), *(f"{what}: {', '.join(those)}" for what, those in parts.items() if those)] + ["This session can be closed"] * (not runs and not left))
 
-async def pause_others(on=True):
-  """Pause all other agents, in each project, until pause_others(False) wakes those that it held. It says what became of each."""
+async def pause_others(on=True):  # in each project. It wakes only those that it held
   own = (await bash("echo $FURB_SESSION")).strip()
   rows = [one for one in await _furb("sessions") if one["id"] != own and (one["does"] == "paused") != on]
   those = {one["id"]: f"{one['name']}@{one['top'].rpartition('/')[2]}" for one in rows if on or one["id"] in me.paused}

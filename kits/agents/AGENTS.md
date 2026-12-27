@@ -34,7 +34,7 @@ A `consult` that is stopped while its agent begins leaves that agent here. In th
 | `/recap red door`: words that are no moment seek who has that work, in each session | 86. A word `about=` (60) |
 | `/btw`: a copy answers and ends, the agent goes on, and nothing of it stays in the past | 88. The agent answers between two steps (40): it can turn the work |
 
-- `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies. `/btw` is of people, and the skill `programs` tells `give()`.
+- `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies. `/btw` is of people, and the skill `programs` tells `give()`. Of `rename()`, `recap()` and `pause_others()` the docstring of the kit alone says the call: in three days 4, 4 and 1 of 61 sessions used them.
 - What reads logs is asked while a machine is busy, so no query goes over all rows of one: a `min(at)` took a minute on a long session.
 - After a change of a verb here play the `check.py` of each kit that calls it, by `grep -l 'kits\["agents"\]' kits/*/*.py ../furb-*/*.py`, never with `-r`, which reads the builds of each clone beside it: `agents()` broke on the stand-in of another one.
 - A look at all agents brings 1 kB for each that ever was, into the log too: one before each try to rest made 28 MB.
