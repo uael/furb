@@ -326,7 +326,13 @@ impl Site {
   fn said(&self, path: &Path, wrong: &mut Vec<(PathBuf, usize, String)>) -> Option<String> {
     let was = held(&self.whole).get(path).cloned();
     let (line, why) = match there(reads(path)) {
-      Ok(None) => return None,
+      Ok(None) => {
+        // One that comes in its place begins empty, and brings no rule of this one back.
+        if was.is_some_and(|was| !was.is_empty()) {
+          self.holds(path, "");
+        }
+        return None;
+      }
       Ok(Some(text)) if was.as_ref() == Some(&text) => return was,
       Ok(Some(text)) => {
         let empty = || (text.trim().is_empty() && was.as_ref().is_some_and(|was| !was.trim().is_empty())).then(|| (1, "it is empty".to_owned()));
