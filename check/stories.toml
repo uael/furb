@@ -6001,9 +6001,9 @@ see/9 two
 walk 150 1'''
 
 compiles = '''dx count 9 | Rust that does not compile never comes onto main, also when what it lacks stands open beside it
-$ git init -q $FURB_HOME/t && cd $FURB_HOME/t && mkdir -p check crates/a/src && cp $R/check/builds.py check && printf '[workspace]\nmembers = ["crates/a"]\nresolver = "3"\n' > Cargo.toml && printf '[package]\nname = "a"\nversion = "0.1.0"\nedition = "2024"\n' > crates/a/Cargo.toml && echo 'pub fn one() -> i32 { 1 }' > crates/a/src/lib.rs && git add . && git -c user.name=a -c user.email=a@b commit -qm one && python3 -B check/builds.py
+$ git init -q $FURB_HOME/t && cd $FURB_HOME/t && mkdir check src && cp $R/check/builds.py check && printf '[package]\nname = "a"\nedition = "2024"\n' > Cargo.toml && echo 'pub fn one() -> i32 { 1 }' > src/lib.rs && git add . && git -c user.name=a -c user.email=a@b commit -qm one && python3 -B check/builds.py
 see exit 0
-$ cd $FURB_HOME/t && echo 'pub fn two() -> i32 { three() }' >> crates/a/src/lib.rs && git add . && echo 'fn three() -> i32 { 3 }' >> crates/a/src/lib.rs && python3 -B check/builds.py
+$ cd $FURB_HOME/t && echo 'pub fn two() -> i32 { three() }' >> src/lib.rs && git add . && echo 'fn three() -> i32 { 3 }' >> src/lib.rs && python3 -B check/builds.py
 see REFUSED
 see exit 1
 $ cd $FURB_HOME/t && git add . && python3 -B check/builds.py
@@ -6040,7 +6040,7 @@ $ python3 -B $T/check/times.py 6 sh -c 'echo "RED it leans"; echo by the wall; e
 see 4 of 4 red
 once by the wall'''
 chance = '''dx real 9 | A play that holds only at its second try is told to its owner once it fell so in two runs, though each of them is green, and no more once that step was repaired
-file gh #!/bin/sh\ncase "$2" in\nlist) echo '[{"databaseId": 1, "conclusion": "success", "headSha": "aaaaaaaaaa"}, {"databaseId": 2, "conclusion": "success", "headSha": "bbbbbbbbbb"}, {"databaseId": 3, "conclusion": "cancelled", "headSha": "c"}]';;\nview) printf 'plays-mac (1)\\tx\\tZ ::warning::work-day.thin was red: at `see it says from the shell`: it never shows\\nplays-mac (1)\\tx\\tZ ::warning::work-day.three was red: at `see what stood there before`: it never shows\\n'; [ $3 = 1 ] || printf 'plays-mac (2)\\tx\\tZ ::warning::work-day.window was red: once\\n';;\nesac\n
+file gh #!/bin/sh\n[ $2 = view ] || exec echo '[{"databaseId": 1, "conclusion": "success"}, {"databaseId": 2, "conclusion": "success"}, {"databaseId": 3, "conclusion": "cancelled"}]'\necho 'plays-mac work-day.thin was red: at `see it says from the shell`: no'\necho 'plays-mac work-day.three was red: at `see what stood there before`: no'\n[ $3 = 1 ] || echo 'plays-mac work-day.window was red: once'\n
 $ chmod +x gh; PATH=$PWD:$PATH /usr/bin/python3 -B $R/check/reds.py --chance
 see "work-day.thin fell first 2 times in 2 runs, on mac, last in run 1: at `see it says from the shell`
 gone work-day.window
