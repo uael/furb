@@ -1843,19 +1843,19 @@ see heard: What is it?
 see heard: Hello
 see You go on from its second copy'''
 files-gone = '''core real 7 | When the files of furb go away under an open session each kit goes on, and one line says what is gone
-$ mkdir ../h2 && cp ../h/furb.toml ../h2 && export FURB_HOME=$(cd ../h2 && pwd) && export FURB_ROOT=$(cd .. && pwd)/furb && mkdir ../furb && cp -R $R/kits $R/crates $R/interpreter ../furb && furb begin one && furb ask one Hello && while ! test -e ../h2/before/mark; do sleep 0.5; done; rm -rf ../furb; sleep 3; (furb begin two; furb ask one "What is it?"; furb ask two "And now?"; furb run one "print('skills' in kits)"; sleep 1; furb log one) 2>/dev/null; furb sessions
+$ $ALONE; $COPY; furb begin one && furb ask one Hello && while ! test -e ../h2/before/mark; do sleep 0.5; done; rm -rf ../new; sleep 3; (furb begin two; furb ask one "What is it?"; furb ask two "And now?"; furb run one "print('skills' in kits)"; sleep 1; furb log one) 2>/dev/null; furb sessions
 see heard: What is it?
 see heard: And now?
 see True
 once the files of furb are gone from there'''
 program-gone = '''core real 9 | When a newer install takes away the folder from which an open session runs, it answers his next word, and commands and stops go on, by the furb that is installed
-$ for one in 1 2; do mkdir -p ../u/.local/share/furb/$one; cp -R $R/kits $R/crates $R/interpreter "$(command -v furb)" ../u/.local/share/furb/$one; done; mkdir ../h2 ../u/.local/bin; cp ../h/furb.toml ../h2; unset FURB_ROOT; export FURB_HOME=$(cd ../h2 && pwd); at=$(cd ../u/.local && pwd); $at/share/furb/1/furb begin one && while ! test -e ../h2/before/mark; do sleep 0.5; done; ln -s $at/share/furb/2/furb $at/bin/furb; rm -rf $at/share/furb/1; $at/bin/furb ask one "Are you there?"; $at/bin/furb run one 'print(await bash("echo it runs in $FURB")); a = bash("sleep 60"); await asyncio.sleep(1); stop(a.id); print("it ended:", await asyncio.gather(a, return_exceptions=True))'
+$ for one in 1 2; do mkdir -p ../u/.local/share/furb/$one; cp -R $R/kits $R/crates $R/interpreter "$(command -v furb)" ../u/.local/share/furb/$one; done; mkdir ../u/.local/bin; $ALONE; unset FURB_ROOT; at=$(cd ../u/.local && pwd); $at/share/furb/1/furb begin one && while ! test -e ../h2/before/mark; do sleep 0.5; done; ln -s $at/share/furb/2/furb $at/bin/furb; rm -rf $at/share/furb/1; $at/bin/furb ask one "Are you there?"; $at/bin/furb run one 'print(await bash("echo it runs in $FURB")); a = bash("sleep 60"); await asyncio.sleep(1); stop(a.id); print("it ended:", await asyncio.gather(a, return_exceptions=True))'
 see/40 heard: Are you there?
 see it runs in
 see .local/bin/furb
 see it ended:'''
 program-none = '''core real 7 | When no furb is left on the disk, what fails names the program that is gone and what he can do
-$ mkdir ../h2 ../lone && cp ../h/furb.toml ../h2 && cp "$(command -v furb)" ../lone && export FURB_HOME=$(cd ../h2 && pwd) FURB_ROOT=$R && ../lone/furb begin one && rm -rf ../lone && furb run one 'print(await bash("echo hi"))'; furb log one
+$ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && rm -rf ../lone && furb run one 'print(await bash("echo hi"))'; furb log one
 see the program of furb is gone
 see lone/furb. Install furb again
 gone jobs/bash'''
@@ -1877,25 +1877,22 @@ see its own is
 see /newer
 '''
 newer = '''core real 9 | When furb or a kit changes below an open session, all files of each kit in it stay of one version, also after a restart. What furb brings is new once its past is cut
-$ mkdir ../furb ../h2; cp -R $R/kits $R/crates $R/interpreter ../furb; cp ../h/furb.toml ../h2
-file go.sh export FURB_HOME=$(cd ../h2; pwd) FURB_ROOT=$(cd ../furb; pwd)\nkits() { for one in own:$FURB_ROOT other:$FURB_HOME; do name=${one%%:*}; at=${one#*:}/kits/$name; mkdir -p $at; echo 'about = "It"' > $at/kit.toml; echo $1 > $at/side; echo "def now(): import time; time.sleep($1 == 2); return $1" > $at/look.py; cat > $at/agent.py <<E\n"""$name: it."""\nasync def $name():\n  return $([ $name = own ] && echo $2)($1), await call("look", "$name", "now", []), int(await bash(f"cat '{folder}/side'"))\nE\ndone; }\nkits 1\nfurb begin one; furb begin two; furb ask two Hello; furb run one 'print("first", await own(), await other())'\nprintf '\ndef newer(n): return n\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nprintf '[kits.compact]\nlimit = 77000\n' >> $FURB_HOME/furb.toml\nkits 2 newer; sleep 3\nfurb run one 'print("changed", await own(), await other(), kits["compact"]["settings"]["limit"])'\nfurb run one 'late = asyncio.ensure_future(other())'; kits 3 newer; furb restart; furb run one 'print("late", await late)'; furb run two 'print("slept", await own(), await other())'\nfurb run one 'forget([], "all of it")'; sleep 3\nfurb run one 'print("anew", await own(), await other())'\n
-$ sh go.sh 2>&1
+file go.sh kits() { for one in own:$FURB_ROOT other:$FURB_HOME; do name=${one%%:*}; at=${one#*:}/kits/$name; mkdir -p $at; echo 'about = "It"' > $at/kit.toml; echo $1 > $at/side; echo "def now(): import time; time.sleep($1 == 2); return $1" > $at/look.py; cat > $at/agent.py <<E\n"""$name: it."""\nasync def $name():\n  return $([ $name = own ] && echo $2)($1), await call("look", "$name", "now", []), int(await bash(f"cat '{folder}/side'"))\nE\ndone; }\nkits 1\nfurb begin one; furb begin two; furb ask two Hello; furb run one 'print("first", await own(), await other())'\nprintf '\ndef newer(n): return n\n' >> $FURB_ROOT/crates/furb-agent/text/engine.min.py\nprintf '[kits.compact]\nlimit = 77000\n' >> $FURB_HOME/furb.toml\nkits 2 newer; sleep 3\nfurb run one 'print("changed", await own(), await other(), kits["compact"]["settings"]["limit"])'\nfurb run one 'late = asyncio.ensure_future(other())'; kits 3 newer; furb restart; furb run one 'print("late", await late)'; furb run two 'print("slept", await own(), await other())'\nfurb run one 'forget([], "all of it")'; sleep 3\nfurb run one 'print("anew", await own(), await other())'\n
+$ $ALONE; $COPY; sh go.sh 2>&1
 see first (1, 1, 1) (1, 1, 1)
 see changed (1, 1, 1) (2, 2, 2) 77000
 see late (2, 2, 2)
 see slept (1, 1, 1) (3, 3, 3)
 see anew (3, 3, 3) (3, 3, 3)'''
 update = '''core real 8 | A newer furb tells an agent only of the kits that it changed, also when it cannot read how the one before left him
-$ mkdir ../furb ../h2; cp -R $R/kits $R/crates $R/interpreter ../furb; cp ../h/furb.toml ../h2
-file go.sh export FURB_HOME=$(cd ../h2; pwd) FURB_ROOT=$(cd ../furb; pwd)\nfurb begin one; furb ask one Hello; sleep 2\nkill $DAEMON; while lsof -t "$FURB_HOME/socket"; do sleep 0.1; done\nfor one in $FURB_HOME/sessions/*/log; do sqlite3 $one "update stands set said = 'of another build'"; done\nprintf '\ndef newest():\n  """It is new here."""\n' >> $FURB_ROOT/kits/memory/agent.py\nfurb ask one Again; sleep 1; furb log one\n
-$ sh go.sh 2>&1
+file go.sh furb begin one; furb ask one Hello; sleep 2\nkill $DAEMON; while lsof -t "$FURB_HOME/socket"; do sleep 0.1; done\nfor one in $FURB_HOME/sessions/*/log; do sqlite3 $one "update stands set said = 'of another build'"; done\nprintf '\ndef newest():\n  """It is new here."""\n' >> $FURB_ROOT/kits/memory/agent.py\nfurb ask one Again; sleep 1; furb log one\n
+$ $ALONE; $COPY; sh go.sh 2>&1
 see heard: Again
 see It is new here
 once """skills: texts'''
 newer-torn = '''engine real 7 | When a newer engine cannot take the state of a session, the session goes on by the one before with all that it had, and says so
-$ mkdir ../furb ../h2; cp -R $R/kits $R/crates $R/interpreter ../furb; cp ../h/furb.toml ../h2
-file go.sh export FURB_HOME=$(cd ../h2; pwd) FURB_ROOT=$(cd ../furb; pwd)\ntext=$FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb begin one; furb say one Hello; sleep 2\nfurb run one 'kept = 41'\nprintf '\ndef unpack(*_): raise ValueError("torn state")\n' >> $text\nsleep 3\nfurb run one 'forget([], "all of it")'\nsleep 3\nfurb run one 'print("kept is", kept + 1)'\nfurb ask one "Still there?"\nsleep 1; furb log one\n
-$ sh go.sh 2>&1
+file go.sh text=$FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb begin one; furb say one Hello; sleep 2\nfurb run one 'kept = 41'\nprintf '\ndef unpack(*_): raise ValueError("torn state")\n' >> $text\nsleep 3\nfurb run one 'forget([], "all of it")'\nsleep 3\nfurb run one 'print("kept is", kept + 1)'\nfurb ask one "Still there?"\nsleep 1; furb log one\n
+$ $ALONE; $COPY; sh go.sh 2>&1
 see kept is 42
 see heard: Still there?
 see torn state'''
@@ -1968,6 +1965,10 @@ file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink
 file says cp ../h/lock ../was; python3 five.py || rm ../was
 $ sh says
 holds/30 test $(furb log two | grep -c "@owner: word [0-4]") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
+half-line = '''core real 9 | A line that a kill cuts in its middle reaches no program that listens, so none fails at it
+say Hello
+$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '{"key": "k", "in": "main", "do": "bytes", "path": "big", "known": ""}'; done; sleep 3) | furb link | (sleep 2; kill -9 $DAEMON; cat) | python3 -c 'import json, sys; [json.loads(line) for line in sys.stdin]'
+see exit 0'''
 thought = '''core real 9 | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
 file ../own/think.py import pathlib, time\ndef reply(ask):\n  yield {"waits": "No word for 30 seconds", "until": time.time() + 60, "turn": True}\n  with open(pathlib.Path(__file__).parent / "asked", "a") as one: one.write("once ")\n  yield 12\n  yield "say('it thought ' + 'to its end')\\n"\n
 $ cp $R/check/scripted/* ../own
@@ -2207,7 +2208,7 @@ $ furb ask two "What is it?" && furb log two
 see heard: Hello
 see You go on from its second copy'''
 starter = '''core real 7 | A new build that does not serve gives way by itself to the one before
-$ mkdir ../h2 && cp ../h/furb.toml ../h2 && export FURB_HOME=$(cd ../h2 && pwd) && furb begin one && furb say one Hello && sleep 1 && while ! test -e ../h2/before/mark; do sleep 0.5; done; furb restart; export FURB_INTERPRETER=/nowhere; furb ask one "What is it?"; furb log one; python3 -c 'import os, socket; link = socket.socket(socket.AF_UNIX); link.connect(os.environ["FURB_HOME"] + "/socket"); print(next(line for line in link.makefile() if "notice" in line))'
+$ $ALONE && furb begin one && furb say one Hello && sleep 1 && while ! test -e ../h2/before/mark; do sleep 0.5; done; furb restart; export FURB_INTERPRETER=/nowhere; furb ask one "What is it?"; furb log one; python3 -c 'import os, socket; link = socket.socket(socket.AF_UNIX); link.connect(os.environ["FURB_HOME"] + "/socket"); print(next(line for line in link.makefile() if "notice" in line))'
 see heard: What is it?
 see heard: Hello
 see The furb of now does not start
@@ -2329,7 +2330,7 @@ see keep this
 key f7
 wait 1
 see/3 keep this
-$ mkdir ../new && cp -R $R/crates $R/kits ../new && ln -s $R/interpreter ../new/interpreter && d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; (cd ../new && FURB_ROOT=$PWD furb sessions); kill -CONT $w
+$ $COPY; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
 window 1
 see/9 a newer furb is here
 press take it
@@ -2349,7 +2350,7 @@ see row 110 of it
 gone/2 row 149 of it
 type keep this
 key left left
-$ mkdir ../new && cp -R $R/crates $R/kits ../new && ln -s $R/interpreter ../new/interpreter && d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; (cd ../new && FURB_ROOT=$PWD furb sessions); kill -CONT $w
+$ $COPY; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
 window 1
 see/9 a newer furb is here
 gone/60 a newer furb is here
@@ -2358,7 +2359,7 @@ type X
 see keep thXis
 gone/0 row 149 of it'''
 tries = '''client window 4 | A window takes a newer furb only once that one drew a page beside it, and stays with his draft when it does not run
-$ mkdir ../new && cp -R $R/crates $R/kits ../new && ln -s $R/interpreter ../new/interpreter; FURB_LEFT=tries furb && echo "it draws"; echo 'raise ValueError("torn")' >> ../new/crates/furb-client/widgets/widgets.py; cd ../new && FURB_ROOT=$PWD FURB_LEFT=tries furb 2>&1
+$ $COPY; FURB_LEFT=tries furb && echo "it draws"; echo 'raise ValueError("torn")' >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1
 see it draws
 see torn'''
 taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at /reload by the one that is installed, with the draft kept
@@ -2487,12 +2488,22 @@ see Ended
 holds test -s pid && ! kill -0 $(cat pid)'''
 
 [light]
+hung = '''core real 9 | A project on a disk that answers no more holds up nobody else, as furb runs or begins
+say Hello
+see heard: Hello
+$ mkdir ../h2 && cd ../h2 && furb begin away; (furb run away "await bash('sleep 60.7')" > /dev/null 2>&1 &); sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; sleep 60' > ../hang 2>&1 &
+holds/9 test $(uname) = Darwin || grep h2 /proc/mounts
+$ for n in $(seq 9); do PWD=$P/../h2 timeout 60 furb run away "print($n)" > /dev/null 2>&1 & done; sleep 3; timeout 9 furb say main One
+holds/20 furb log main | grep 'began say.*heard: One'
+kill daemon
+$ timeout 9 furb say main Two
+holds/20 furb log main | grep 'began say.*heard: Two''''
 bound = '''core real 9 | What an agent starts has a bound of memory that furb holds
 set memory 1
 run await bash("python3 -c 'x = bytearray(1200 << 20); x[::4096] = b\"1\" * len(x[::4096]); import time; time.sleep(20)'")
 see/12 furb ended this command'''
 gone = '''core real 9 | A daemon whose home was deleted ends by itself, with all that it began
-$ mkdir ../h2 && cp ../h/furb.toml ../h2 && export FURB_HOME=$(cd ../h2 && pwd) && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && lsof -t "$FURB_HOME/socket" | head -1 > ../pid && test -s ../pid && until pgrep -f "sleep $(cat ../n)"; do sleep 0.1; done && rm -rf ../h2 && echo deleted
+$ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && lsof -t "$FURB_HOME/socket" | head -1 > ../pid && test -s ../pid && until pgrep -f "sleep $(cat ../n)"; do sleep 0.1; done && rm -rf ../h2 && echo deleted
 see deleted
 holds/40 ! kill -0 $(cat ../pid) && ! pgrep -f "sleep $(cat ../n)"'''
 rest = '''core real 9 | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log of theirs open
@@ -2517,7 +2528,7 @@ kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
 holds/20 furb log two | grep "they go tomorrow: old"'''
 told = '''core real 9 | When the disk gets full he is told once, long before anything has to stop
-$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; cp ../h/furb.toml ../h2; export FURB_HOME=$(cd ../h2 && pwd); furb begin one; furb ask one "Before"; furb sessions; dd if=/dev/zero of=../h2/fill bs=1048576 count=$(($(df -k ../h2 | awk 'END { print $4 }') / 1024 - 25)) 2> /dev/null; sleep 4; furb say one "Meanwhile"; rm ../h2/fill; sleep 4; furb ask one "Afterwards"
+$ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; dd if=/dev/zero of=../h2/fill bs=1048576 count=$(($(df -k ../h2 | awk 'END { print $4 }') / 1024 - 25)) 2> /dev/null; sleep 4; furb say one "Meanwhile"; rm ../h2/fill; sleep 4; furb ask one "Afterwards"
 see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room
@@ -3316,7 +3327,7 @@ safe = '''knowledge count 9 | It says that furb asks for no approval, and that a
 $ grep -cE 'asks for no approval|a container' README.md
 see exit 0'''
 python = '''core real 9 | On a machine with no python3 his first message is answered
-$ at=$(dirname $(readlink ../u/.cache/furb/interpreter))/python; mkdir -p $at ../h2; ln -s $at ../u/.cache/furb/python; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nexit 1\n' > ../python3; chmod +x ../python3; export FURB_HOME=$(cd ../h2; pwd) PATH=$(cd ..; pwd):$PATH; echo "PATH='$PATH'" > ../u/.profile; furb begin one; furb ask one Hello; furb run one 'print(await bash("command -v python3"))'
+$ at=$(dirname $(readlink ../u/.cache/furb/interpreter))/python; mkdir -p $at; ln -s $at ../u/.cache/furb/python; $ALONE; printf '#!/bin/sh\nexit 1\n' > ../python3; chmod +x ../python3; export PATH=$(cd ..; pwd):$PATH; echo "PATH='$PATH'" > ../u/.profile; furb begin one; furb ask one Hello; furb run one 'print(await bash("command -v python3"))'
 see/200 heard: Hello
 see furb/python/3'''
 
@@ -5089,7 +5100,7 @@ see/20 It counts 2000 rows
 grows
 file go.sh kill $DAEMON\nwhile lsof -t "$FURB_HOME/socket"; do sleep 0.1; done\ncd ../new && FURB_ROOT=$PWD furb sessions\n
 kill link
-$ mkdir ../new && cp -R $R/crates $R/kits ../new && ln -s $R/interpreter ../new/interpreter && printf '\ndef newest():\n  "The kit is new."\n' >> ../new/kits/memory/agent.py && sh go.sh
+$ $COPY; printf '\ndef newest():\n  "The kit is new."\n' >> ../new/kits/memory/agent.py && sh go.sh
 see main
 answers says There are 9 doors.
 say And doors?
@@ -5734,8 +5745,7 @@ deaf = '''core real 9 | Who says something to an agent that cannot go on, or ask
 begin two
 $ furb run two "bash('sleep 4327')"
 holds/20 pgrep -f "[s]leep 4327"
-$ sqlite3 $TWO/log "delete from text"; rm -f ../h/sessions/*/heap
-kill daemon
+$ sqlite3 -cmd ".timeout 9000" $TWO/log "delete from text"; D=$DAEMON; kill -STOP $D; rm -f ../h/sessions/*/heap; kill -9 $D
 run print("so", await ask(str, "Anybody?", "two"))
 see/9 two did not hear it
 run say("And you", "two")
