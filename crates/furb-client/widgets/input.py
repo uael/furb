@@ -453,7 +453,7 @@ def asked(below, q):
 def choices(below, q):
   """Each choice as a row that takes a press, with what it means beside it."""
   at, several, those = lit(q), is_many(q), picks(q)
-  names = [str(o.get("label") or told(o["value"])) for o in those]
+  names = [*map(labelled, those)]
   wide = max(map(measured, names), default=0) + 5 + 4 * several + 3
   def way(n, o):
     head = text((names[n], "bold"), lead=[numbered(n, n == at), *[icon("ticked" if n in those_marked(q) else "unticked")] * several], **{"w": wide} if o.get("said") and wide <= me.width // 2 else {})

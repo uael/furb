@@ -24,7 +24,6 @@ def reaches(most=1 << 60, then=lambda: None):
   if not me.linked or not lacks() or view.talk.last - view.talk.first > most: then(); return False
   older(then=lambda: reaches(most, then)); return True
 def under():
-  """How many rows stand below the screen."""
   keys = page_keys()
   return place.skip + sum(me.laid.get(k, 4) for k in keys[keys.index(place.key) + 1:]) if place.key in keys else 0
 def hidden_lines():

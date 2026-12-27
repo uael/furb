@@ -173,6 +173,7 @@ def takes_words(q):
   """Whether what he writes answers it with no press on its line for that. Under a card of another session his words are for the one in view."""
   return not picks(q) or q.talk.id == view.id
 def is_many(q): return q.form.get("kind") == "many"
+def labelled(o): return str(o.get("label") or told(o["value"]))
 def picks(q): return [{"value": True, "label": "yes"}, {"value": False, "label": "no"}] if q.form.get("kind") == "yes" else q.form.get("options") or []
 NTH = "first", "second", "third", "fourth", "fifth", "sixth"
 def ways_named(q, said):
@@ -1538,7 +1539,7 @@ def receive(kind, *x):
   """An event of the terminal or of the link."""
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "focused", "size", "rest"): me.near = me.now
-  if me.acting: me.focused, me.marks, me.held, notices[:] = True, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
+  if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
       me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), built=about.get("root"), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", far=about.get("far"), parts=about.get("parts"), began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
@@ -1586,13 +1587,14 @@ def draw():
   if (theme := show("theme")) != me.theme:
     me.theme = theme
     do("theme", {**theme, **{f"{name}-air": look_[3:] for name, look_ in theme.items() if look_[:3] == "on:"}})  # each paper is an ink too
+  status = show("status")
   if me.parts: show("parts")
   side = None if me.parts else show("side")
   if (wide := me.wide - (side[1].get("w", 0) if side else 0)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
   if side: tree[1]["grow"] = True; tree = row(tree, behind(side) if keys.on and getattr(one(keys.on), "over", False) else side)
   if painted: forgets()
-  if (status := show("status")) and status[:2] != me.status:
+  if status and status[:2] != me.status:
     me.status = status[:2]
     do("act", {"status": [status[0], base64.b64encode(homed(status[1]).encode()).decode()]})
     do("act", {"title": f"{homed(status[1])} · furb"})

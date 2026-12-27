@@ -4,7 +4,6 @@ aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id
 TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
-  """How wide the side is, or 0 when the window has no room for it or he hid it."""
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False else 0
 def bar(parts, wide, of=1.0):
   """Shares of one whole as a line, each as (share, look), and what is left. A cell looks as the share at its middle, so many small ones make it no longer."""
@@ -99,7 +98,6 @@ def sign(s):
     case "works" | "opens" | "waits": return "· ", "accent aside"
   return icon("unread") if unread(s) else ("  ", "")
 def doing(s):
-  """What a session does, in a few words."""
   how = does(s)
   if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
   if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(s["question"]), 60)
@@ -243,7 +241,6 @@ def told_of_session(name):
   return told_ + "   click to go there" * (s["id"] != view.id)
 @press("goes", "near", tip=told_of_session)
 def _(name):
-  """Another session, by its id or its name."""
   if s := session_of(name): goes_to(s["id"])
 
 @wheel("side", "near", "project", "agents")
@@ -299,7 +296,6 @@ def _(path):
 def _(path): return [("open it", lambda: opens_changed(path)), ("name it in the message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
 @draws("accounts")
 def _(below, wide):
-  """What each account has left, by the limit that comes first."""
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
   own = known_now().get("by")  # it stands first and in ink, also with no limit to show
   those = [(a, max(a.get("limits") or [], key=lambda each: each[1], default=None), show("account", a, room_)) for a in me.accounts]
@@ -335,7 +331,6 @@ class Beside(Sheet):
   """The same column over the page, for a window with no room beside it: the sessions, and one key apart what is used up."""
   over, about = True, "Sessions"
   def nodes(self):
-    """The rows on which he can stand, by the word of their press."""
     return {x[1]["on"]: x for x in self.drawn if x[1].get("on", "").split(" ")[0] in ("near", "project", "agents", "view")}
   drawn = ()
   def draw(self):

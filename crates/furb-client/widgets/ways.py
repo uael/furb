@@ -28,7 +28,6 @@ def goes_ahead():
   if to.id != view.id or not to.name and to.seek is None: remembers()
   steps_to(to)
 def steps_to(to):
-  """To a place where he was, as he left it."""
   if to.id != view.id: goes_to(to.id, back=True)
   shows_older(to.older)
   if to.at and not to.name and to.seek is None: place.key, place.skip = to.at
@@ -43,7 +42,6 @@ def _(name, said):
   WAYS[name]()
   return True
 def place_of(each):
-  """Where such a way leads, in words."""
   return called(stands[each.id]) if each.id != view.id and each.id in stands else one(each.name).title or each.name if each.name and one(each.name) else "where you were"
 press("back", tip=lambda _: "click to read what stood here before /clear" if to_older() else f"click to go back to {place_of(view.was[-1])}" if view.was else "")(lambda _: goes_back())
 press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}" if view.ahead else "")(lambda _: goes_ahead())

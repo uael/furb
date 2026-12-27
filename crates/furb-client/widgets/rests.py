@@ -1,6 +1,6 @@
 """rests: what furb says and offers once nothing runs."""
 
-rested = types.SimpleNamespace(had=False, at=0.0, called=False)  # whether something worked, since when nothing does, and whether the terminal called him for it since he looked here
+rested = types.SimpleNamespace(had=False, at=0.0, called=False, said="")  # whether something worked, since when nothing does, whether he was called for it since he looked here, and with which words
 def over():
   """That all work here ended while he looks elsewhere, or that none can go on, with what was said last: once, until he looks again."""
   if me.focused: rested.called = False
@@ -12,7 +12,8 @@ def over():
   key_, stuck_ = f"over {rested.at}", next((s for s in near() if still(s)), None)
   rested.called = not me.focused and me.asked != key_
   last = max((s["said"] for s in near() if s.get("said")), key=lambda said: said["at"], default={"text": ""})
-  return [key_, f"{called(stuck_)} {'cannot go on' if cannot(stuck_) else f"goes on at {clock(stuck_['until'])}"}: {short(bared(stuck_.get('why') or ''), 120)}" if stuck_ else f"furb is done: {short(unmarked(last['text']), 120)}"]
+  rested.said = f"{called(stuck_)} {'cannot go on' if cannot(stuck_) else f"goes on at {clock(stuck_['until'])}"}: {short(bared(stuck_.get('why') or ''), 120)}" if stuck_ else f"furb is done: {short(unmarked(last['text']), 120)}"
+  return [key_, rested.said]
 
 draws("esc twice")(lambda below: None)  # what a kit does at a second esc while nothing runs, as (what it does, f)
 def comes_twice():

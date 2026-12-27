@@ -57,8 +57,20 @@ def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)
     yield "card", {"key": q.key, "from": q.talk.id, "who": name_of(q.talk.id), "count": len(on_card()), "waits": pieces([waited(q)]), "asks": show("asked", q), "final": q.form.get("final") or "", "kind": q.form.get("kind", "text"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
-      "answers": [{"name": str(o.get("label") or told(o["value"])), "says": pieces(inline(str(o.get("said") or ""))), "shows": markdown(str(o["shows"])) if o.get("shows") else None} for o in picks(q)]}
+      "answers": [{"name": labelled(o), "says": pieces(inline(str(o.get("said") or ""))), "shows": markdown(str(o["shows"])) if o.get("shows") else None} for o in picks(q)]}
   if a := faster(): yield "answered", {"who": a.who[1:], "says": told(a.value) if not a.error else ""}
+def calls_part():
+  """All that calls for him, each under its key: what an app is told once would be lost with the line, or stand there after he answered elsewhere."""
+  all_ = [{"key": f"over {rested.at}", "says": rested.said}] * bool(rested.called and rested.at)
+  for q in questions():
+    here_ = is_many(q) or q.form.get("final")  # for these he opens furb
+    all_.append({"key": q.key, "from": q.talk.id, "who": name_of(q.talk.id), "says": short(unmarked(q.text), 300), "free": not here_ and bool(q.form.get("free") or q.form.get("kind", "text") == "text"), "answers": [] if here_ else [[labelled(o), f"gives {q.key} {json.dumps(o['value'])}"] for o in picks(q)]})
+  yield "calls", all_
+@press("gives", acts=True)
+def _(rest_):
+  """An answer in a notice. The daemon alone knows whether its question is over."""
+  id_, name, value = rest_.split(" ", 2)
+  send("answer", id_, lambda got, why: why and notice(f"not taken: {why}", "bad", 60), name=name, value=json.loads(value))
 def views_part():
   stands_by.away = next((v.name for v in views() if v.beside and v.stands()), stands_by.away)
   for v in views():
@@ -86,7 +98,7 @@ def draft_part():
 def parts(below):
   """Tell the app what changed since the last frame. What is gone comes with nothing."""
   all_ = {}
-  for f in (side_part, head_part, talk_part, beside_part, card_part, views_part, draft_part):
+  for f in (side_part, head_part, talk_part, beside_part, card_part, calls_part, views_part, draft_part):
     if (got := guarded("furb", f.__name__, lambda: [*f()])) is not FAILED: all_.update(got)
   new = {key_: said for key_, said in all_.items() if key_ not in app.had or app.had[key_] != said} | dict.fromkeys(app.had.keys() - all_.keys())
   if new: do("act", {"parts": new})

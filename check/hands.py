@@ -1053,4 +1053,13 @@ def app_words(hand):
   h.step(["draft", "", 0, 2]); h.key("ctrl+p"); h.rests(); those = json.dumps([v for k, v in h.parts().items() if k.startswith("rows ")], ensure_ascii=False)
   assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar")), those
 
+@law((WINDOW, "me.focused or not me.parts", "True"), (APP, 'is_many(q) or q.form.get("final")', "is_many(q)"), (APP, "for q in questions():", "for q in questions()[:1]:"), (APP, "rested.called and rested.at", "rested.called"))
+def app_calls(hand):
+  """What calls for him stands in an app until somebody answered it, with no answer where nobody can undo it, and that all work ended until he looks or more begins."""
+  h = hand(opens={"parts": True}); h.goes("two"); h.goes("main"); h.step(["focused", ""]); calls = lambda: {one["says"][:12]: one.get("answers") for one in h.parts()["calls"]}
+  one = h.begins("reply", "opus/high"); h.asks("Ship it?", kind="yes", to="two"); last = h.asks("Drop it all?", kind="yes", final=True); h.rests(); assert [len(calls()[said]) for said in ("Ship it?", "Drop it all?")] == [2, 0], calls()
+  h.step(["click", calls()["Ship it?"][0][1]]); h.rests(); assert h.gave("answer") is True and [*calls()] == ["Drop it all?"], (h.said, calls())
+  h.ends(last, value=True); h.ends(one); h.rests(20); h.rests(20); assert [*calls()] == ["furb is done"], calls()
+  h.begins("reply", "opus/high"); h.rests(); assert not calls(), calls()
+
 if __name__ == "__main__": prove()
