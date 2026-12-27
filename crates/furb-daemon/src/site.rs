@@ -9,11 +9,6 @@ use rusqlite::{Connection, OptionalExtension as _, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Mutex, MutexGuard, OnceLock, atomic::{AtomicU8, AtomicU64, Ordering}}, time::{Duration, SystemTime}};
-use trash::Error;
-#[cfg(not(target_os = "macos"))]
-use trash::delete;
-#[cfg(target_os = "macos")]
-use trash::{TrashContext, macos::{DeleteMethod, TrashContextExtMacos as _}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
@@ -30,15 +25,29 @@ pub(crate) const TWICE: u32 = 2;
 /// The end of the name of a folder that goes into the trash.
 const GONE: &str = ".gone";
 
-/// Without a word of Finder, which would ask a person for his yes.
-#[cfg(target_os = "macos")]
-fn trash(path: &Path) -> Result<(), Error> {
-  let mut way = TrashContext::new();
-  way.set_delete_method(DeleteMethod::NsFileManager);
-  way.delete(path)
+/// Moves a folder into the trash of its person, or into that at the top of another disk on which it stands. HOME says whose it is, so what a check removes
+/// goes with the check. No other user of the machine can read there what he said.
+fn trash(path: &Path) -> Result<()> {
+  let (mac, home) = (cfg!(target_os = "macos"), env::home_dir().unwrap_or_default());
+  let disk = |at: &Path| fs::metadata(at).map(|one| one.dev()).ok();
+  let (trash, from) = if disk(&home) != disk(path) {
+    let top = path.ancestors().take_while(|at| disk(at) == disk(path)).last().unwrap_or(path);
+    (top.join(format!("{}{}", if mac { ".Trashes/" } else { ".Trash-" }, fs::metadata(path)?.uid())), path.strip_prefix(top)?)
+  } else if mac {
+    (home.join(".Trash"), path)
+  } else {
+    (env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from).join("Trash"), path)
+  };
+  let (name, files, notes) = (path.file_name().unwrap_or_default(), trash.join(if mac { "" } else { "files" }), trash.join(if mac { "" } else { "info" }));
+  fs::create_dir_all(&files).and_then(|()| fs::create_dir_all(&notes)).at(&trash)?;
+  if !mac {
+    // The desktops of Linux take from this note where it stood and when it went.
+    let (from, sql) = (from.display().to_string().replace('%', "%25").replace(' ', "%20"), "select strftime('%Y-%m-%dT%H:%M:%S', 'now', 'localtime')");
+    let when: String = Connection::open_in_memory()?.query_row(sql, [], |row| row.get(0))?;
+    fs::write(notes.join(name).with_added_extension("trashinfo"), format!("[Trash Info]\nPath={from}\nDeletionDate={when}\n")).at(&notes)?;
+  }
+  fs::set_permissions(path, Permissions::from_mode(0o700)).and_then(|()| fs::rename(path, files.join(name))).at(&files)
 }
-#[cfg(not(target_os = "macos"))]
-fn trash(path: &Path) -> Result<(), Error> { delete(path) }
 
 /// By what the disk knows a folder, whatever its name is: its number, and its birth, since a number is given again.
 fn mark(folder: &Path) -> Option<Value> {
@@ -46,11 +55,11 @@ fn mark(folder: &Path) -> Option<Value> {
   Some(json!([is.ino(), is.created().ok().and_then(|at| at.duration_since(SystemTime::UNIX_EPOCH).ok()).map_or(0.0, |at| at.as_secs_f64())]))
 }
 
-/// The nearest folder at or above one that holds a repository or a `.furb`, or else that one itself. What a project brings with it stands there.
+/// The nearest folder at or above one that holds a repository or a `.furb`, or else that one itself. What a project brings stands there.
 /// The `.furb` in which furb keeps its own files makes no project, or all that lies in the home of a person would be one.
 pub(crate) fn top(folder: &Path) -> &Path { folder.ancestors().find(|one| one.join(".git").exists() || one.join(".furb").is_dir() && !one.join(".furb/home").is_dir()).unwrap_or(folder) }
 
-/// The folder that names the project of a folder: its top, and for a worktree of git that of its repository, so all of them are one project.
+/// The folder that names the project of a folder: its top, and for a worktree of git that of its repository, so all are one project.
 pub(crate) fn shared(folder: &Path) -> PathBuf {
   let top = top(folder);
   let of = || {
@@ -315,7 +324,7 @@ impl Site {
     }
   }
 
-  /// What a project brings, as one digest: its settings, and each file of the kits that they name. Behind it the copy of the folder of each.
+  /// What a project brings, as one digest: its settings, and each file of the kits that they name. Behind it the copy of each folder.
   fn brought(&self, file: &Path, text: &str) -> Result<(String, BTreeMap<PathBuf, PathBuf>)> {
     let (mut all, mut copies) = (text.to_owned(), BTreeMap::new());
     for (name, folder) in named(&settings::joined([(file.to_owned(), text.to_owned())])) {
@@ -326,7 +335,7 @@ impl Site {
     Ok((digest(all.as_bytes()), copies))
   }
 
-  /// The copies of the kits of a project, once he said yes to all of it as it stands now. One that sets nothing needs none. Before a yes none is read.
+  /// The copies of the kits of a project, once he said yes to it as it stands. One that sets nothing needs none. Before a yes none is read.
   fn trusted(&self, file: &Path, text: &str) -> Option<BTreeMap<PathBuf, PathBuf>> {
     let yes = self.index().notes(TRUST).ok().and_then(|mut all| all.remove(&*file.to_string_lossy())).filter(Value::is_string);
     let none = || settings::joined([(file.to_owned(), text.to_owned())]).keys.is_empty().then(BTreeMap::new);
@@ -477,7 +486,7 @@ impl Site {
       let path = own.map(|bin| bin.display().to_string()).chain([self.path().to_owned()]).collect::<Vec<_>>().join(":");
       all.extend([("PATH", path), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
     }
-    // Many commit in one folder, and two that pack its objects at once took commits away. So no command packs by itself, unless the person set these.
+    // Many commit in one folder, and two that packed its objects at once took commits away. So none packs by itself, unless he set these.
     if env::var_os("GIT_CONFIG_COUNT").is_none() {
       let sets = [("GIT_CONFIG_COUNT", "2"), ("GIT_CONFIG_KEY_0", "gc.auto"), ("GIT_CONFIG_VALUE_0", "0"), ("GIT_CONFIG_KEY_1", "maintenance.auto"), ("GIT_CONFIG_VALUE_1", "false")];
       all.extend(sets.map(|(name, value)| (name, value.to_owned())));
@@ -559,7 +568,7 @@ impl Site {
     Some(Watched { changed: changed == Some(true), kits: self.kits(infos), limits: Limits { full: scarce > 1, ..self.limits() }, wrong, moved })
   }
 
-  /// How little room the disk has by now. It has to win some back before the word before is taken back, or he would hear it again and again.
+  /// How little room the disk has by now. It has to win some back before the last word is taken back, or he hears it again and again.
   fn room(&self) -> u8 {
     let was = self.scarce.load(Ordering::Relaxed);
     let under = |most: u64, level: u8| files::room(&self.home.0).is_ok_and(|room| room < if was >= level { most * 2 } else { most });
@@ -665,7 +674,7 @@ impl Counts {
     let free: BTreeSet<&str> = engine.lines().filter_map(verb).collect();
     let (mut taken, mut broken) = (BTreeMap::<String, &String>::new(), BTreeMap::new());
     for (_, name, folder) in on {
-      // One that only draws, asks models, or brings skills or a theme, needs no code of an agent. Any other setting is for code that is gone.
+      // One that only draws, asks models, or brings skills or a theme, needs no code of an agent. Any other is for code that is gone.
       let bare = || ["window.py", "skills"].iter().any(|one| folder.join(one).exists()) || self.kits.get(name).is_some_and(|(_, kit)| kit.get("provider").or_else(|| kit.get("settings")?.get("theme")).is_some());
       let code = match there(fs::read_to_string(folder.join("agent.py"))) {
         Ok(Some(code)) => code,
@@ -849,7 +858,7 @@ impl Index {
   fn at(path: &Path) -> Result<Self> {
     let db = Connection::open(path)?;
     furb_log::takes(&db, &format!("To begin anew with your settings, move `index` and `sessions` out of {}", path.with_file_name("").display()))?;
-    db.execute_batch("pragma journal_mode = wal; pragma synchronous = normal;
+    db.execute_batch("pragma journal_mode = wal; pragma synchronous = normal; pragma secure_delete = on;
       create table if not exists session(id text primary key, name text not null, model text not null, project text not null, folder text not null, by text not null, born real not null, ended integer not null, busy integer not null, stand text) strict;
       create table if not exists project(id text primary key, folder text not null unique) strict;
       create table if not exists person(name text not null, project text not null, may text not null, primary key(name, project)) strict;
@@ -888,10 +897,12 @@ impl Index {
 
   pub(crate) fn remove(&self, id: &str) -> Result<()> {
     self.0.execute("delete from session where id = ?", [id])?;
-    Ok(())
+    self.0.execute("delete from note where name like '%.' || ?", [id])?;
+    // Words of him stood in both, and the file beside the index holds them until a page of it is written over.
+    Ok(self.0.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))?)
   }
 
-  /// Counts that a session is about to open, so a start of the daemon has to look into its log, and knows how often in a row one ended there.
+  /// Counts that a session is about to open, so a start of the daemon looks into its log, and knows how often in a row one ended there.
   pub(crate) fn opens(&self, id: &str) -> Result<()> {
     self.0.prepare_cached("update session set busy = busy + 1 where id = ?")?.execute([id])?;
     Ok(())
