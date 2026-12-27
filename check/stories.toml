@@ -1,7 +1,7 @@
 # What a person has in furb. One story: who holds it, how it is played, at which step of his first hour he meets it (9 is later), what he has, and below that its play.
 # check/play.py says what a step is and plays one, check/wall.py plays all: a story is red until its play ran green on the real program, and nobody calls one green by word.
 # real = the real program with a scripted model and kills, window = the real window, wire = the real program with a stand-in for the service of a model, whose cache and clock a play can see and move, engine = random orders of the engine too, year = a year of one agent in one run, model = a real model, count = a number, eye = a person looks.
-# Who holds a story stands in the table of AGENTS.md, and any other name is a kit outside. An owner who sees a play that is wrong, or has a smaller one, tells dx.
+# Who holds a story owns that part, and any other name is a kit outside. An owner who sees a play that is wrong, or has a smaller one, tells dx.
 
 [work-day]
 two-folders = '''engine real 3 | A folder that the agent sets starts where it stands, as cd does, so it works in two projects from one session
