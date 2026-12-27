@@ -85,7 +85,7 @@ def first_row(rows):
 def lined(key_): return 2 * (key_ == news.line)  # the rows that this line takes
 def with_line(key_, node): return column("", text(("new ", "accent"), rest=("─", "line"), left=2), node) if key_ == news.line else node
 @on("view")
-def _(_): sight.place = None; news.__dict__.update(first="", past="", line="", start="", opens=True)
+def _(_): sight.place = None; news.__dict__.update(NEWS)
 @on("laid")
 def _(*_):
   if not news.live: return

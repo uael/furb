@@ -11,8 +11,8 @@ use std::{collections::BTreeSet, env, ffi::OsStr, fmt::{self, Display, Write as 
 /// Takes the second screen of the terminal, with nothing on it.
 const SCREEN: &str = "\x1b[?1049h\x1b[2J";
 /// Paste as one text, the mouse with each of its moves, the focus, wide signs as one, the size as it changes, keys with
-/// their names and with their release, then its own name, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
-const ENTER: &str = "\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?2027h\x1b[?2048h\x1b[?2031h\x1b[>3u\x1b[>q\x1b[?69$p\x1b]7501;?\x1b\\";
+/// their names and with their release, then its own name and its kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
+const ENTER: &str = "\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?2027h\x1b[?2048h\x1b[?2031h\x1b[>3u\x1b[>q\x1b[>c\x1b[?69$p\x1b]7501;?\x1b\\";
 const LEAVE: &str = "\x1b]2;\x07\x1b]22;\x1b\\\x1b]7501;state=clear\x1b\\\x1b[<u\x1b[?2031l\x1b[?2048l\x1b[?2027l\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l";
 /// Asks whether it took that release, and for the color of its paper.
 const ASKS: &str = "\x1b[?u\x1b]11;?\x1b\\";
@@ -33,13 +33,13 @@ const PART: usize = 4096;
 const PASTE: &[u8] = b"\x1b[200~";
 const PASTE_ENDS: &[u8] = b"\x1b[201~";
 /// The keys by the last byte of their sequence, and those of `~` and `u` by the number before it too.
-const KEYS: [(u8, u32, &str); 45] = [
+const KEYS: [(u8, u32, &str); 44] = [
   (b'A', 0, "up"), (b'B', 0, "down"), (b'C', 0, "right"), (b'D', 0, "left"), (b'F', 0, "end"), (b'H', 0, "home"), (b'M', 0, "enter"),
   (b'P', 0, "f1"), (b'Q', 0, "f2"), (b'R', 0, "f3"), (b'S', 0, "f4"), (b'Z', 0, "shift+tab"),
   (b'~', 1, "home"), (b'~', 7, "home"), (b'~', 3, "delete"), (b'~', 4, "end"), (b'~', 8, "end"), (b'~', 5, "pageup"), (b'~', 6, "pagedown"),
   (b'~', 11, "f1"), (b'~', 12, "f2"), (b'~', 13, "f3"), (b'~', 14, "f4"), (b'~', 15, "f5"), (b'~', 17, "f6"), (b'~', 18, "f7"),
   (b'~', 19, "f8"), (b'~', 20, "f9"), (b'~', 21, "f10"), (b'~', 23, "f11"), (b'~', 24, "f12"),
-  (b'u', 9, "tab"), (b'u', 13, "enter"), (b'u', 27, "esc"), (b'u', 57414, "enter"), (b'u', 127, "backspace"), (b'u', 57417, "left"), (b'u', 57418, "right"),
+  (b'u', 9, "tab"), (b'u', 13, "enter"), (b'u', 27, "esc"), (b'u', 127, "backspace"), (b'u', 57417, "left"), (b'u', 57418, "right"),
   (b'u', 57419, "up"), (b'u', 57420, "down"), (b'u', 57421, "pageup"), (b'u', 57422, "pagedown"), (b'u', 57423, "home"), (b'u', 57424, "end"), (b'u', 57426, "delete"),
 ];
 
@@ -71,9 +71,12 @@ pub(crate) struct Shown {
   cells: Vec<Cell>,
   new: Vec<Cell>,
   line: Vec<Cell>,
+  /// With 0 each cell is written anew.
   wide: usize,
   /// Whether this terminal can move a part of its page, between margins at each side.
   rolls: bool,
+  /// Whether it knows 256 colors and no more.
+  few: bool,
   pub(crate) out: String,
 }
 
@@ -111,8 +114,18 @@ fn plain(text: &str) -> impl Display {
   fmt::from_fn(move |to| text.chars().filter(|sign| !sign.is_control()).try_for_each(|sign| to.write_char(sign)))
 }
 
+/// The number that comes nearest among 256 colors, a cube with six steps on each side and 24 greys: by its parts, and by how far these lie apart, or a warm white is olive.
+fn nearest([red, green, blue]: [i32; 3]) -> i32 {
+  let far = |at: &i32| {
+    let got = if *at < 216 { [at / 36, at / 6 % 6, at % 6].map(|step| step * 40 + step.signum() * 55) } else { [at * 10 - 2152; 3] };
+    let [red, green, blue] = [got[0] - red, got[1] - green, got[2] - blue];
+    [red, green, blue, red - green, green - blue].map(|part| part * part).iter().sum::<i32>()
+  };
+  16 + (0..240).min_by_key(far).unwrap_or(0)
+}
+
 /// Write how a cell looks, from how the one before it does.
-fn codes(style: Style, pen: Option<Style>, to: &mut String) {
+fn codes(style: Style, pen: Option<Style>, few: bool, to: &mut String) {
   // Where the ink alone is another one, as under a light, the rest stands already.
   let ink = style.ink != 0 && pen.is_some_and(|pen| Style { ink: style.ink, ..pen } == style);
   to.push_str(if ink { "\x1b[" } else { "\x1b[0" });
@@ -121,7 +134,8 @@ fn codes(style: Style, pen: Option<Style>, to: &mut String) {
   }
   for (color, code) in [(style.ink, 38), (style.paper, 48)].into_iter().filter(|(color, code)| *color != 0 && *color != OPEN && !(ink && *code == 48)) {
     let [_, red, green, blue] = color.to_be_bytes();
-    let _all = write!(to, "{}{code};2;{red};{green};{blue}", if ink { "" } else { ";" });
+    let start = if ink { "" } else { ";" };
+    let _all = if few { write!(to, "{start}{code};5;{}", nearest([red, green, blue].map(i32::from))) } else { write!(to, "{start}{code};2;{red};{green};{blue}") };
   }
   to.push('m');
 }
@@ -163,7 +177,7 @@ impl Shown {
         let _all = write!(to, "\x1b[{};{}H", at / wide + 1, at % wide + 1);
       }
       if pen != Some(cell.style) {
-        codes(cell.style, pen, to);
+        codes(cell.style, pen, self.few, to);
         pen = Some(cell.style);
       }
       // Terminals differ on how far a sign of several characters goes, and a short one leaves its second cell as it was.
@@ -250,7 +264,7 @@ impl Term {
     self.write(SCREEN)?;
     self.write(ENTER)?;
     self.write(&self.back.as_ref().map_or_default(Back::tells))?;
-    self.shown = Shown { rolls: self.shown.rolls, ..Shown::default() };
+    self.shown.wide = 0;
     match done {
       Ok(end) if end.success() => Ok(()),
       Ok(end) => Err(Fault(format!("your editor ended with {end}"))),
@@ -306,6 +320,10 @@ impl Face for Term {
     self.images = self.images.take().or_else(|| got.iter().any(|input| input.what == "draws").then(BTreeSet::new));
     self.reports |= got.iter().any(|input| input.what == "reports");
     self.shown.rolls |= got.iter().any(|input| input.what == "rolls");
+    if let Some(few) = got.iter().find(|input| input.what == "few") {
+      (self.shown.few, self.shown.wide) = (true, 0);
+      drop(self.write(few.text));
+    }
     got.retain(|input| !matches!(input.what, "reports" | "rolls"));
     got.extend(sized.then(|| input("resized", "")));
     Some(got)
@@ -416,7 +434,7 @@ fn next<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
   match first {
     0x1b => match rest.first()? {
       b'[' => sequence(bytes, arena),
-      b'O' => rest.get(1).map(|end| (key((*end, 0), 0, false, arena), 3)),
+      b'O' => rest.get(1).map(|end| (key((*end, 0), u32::from(*end == b'M'), false, arena), 3)), // Konsole says shift+enter so
       b']' | b'P' | b'_' => told(bytes, arena),
       0x1b => Some((input("key", "esc"), 1)),
       _ => {
@@ -457,7 +475,9 @@ fn named((last, code): (u8, u32)) -> Option<&'static str> {
 /// A key by the end of its sequence and the number in it, with what is held beside it as bits. One that writes a sign gives that sign.
 fn key(which: (u8, u32), held: u32, up: bool, arena: &Bump) -> Input<'_> {
   let what = if up { "release" } else { "key" };
-  let name = match (named(which), char::from_u32(which.1)) {
+  // Some terminals give the signs of a number pad numbers of their own.
+  let code = "0123456789./*-+\r=,".chars().zip(57399..).find(|(_, code)| *code == which.1).map_or(which.1, |(sign, _)| sign.into());
+  let name = match (named((which.0, code)), char::from_u32(code)) {
     (Some(name), _) => name,
     (None, Some(sign)) if which.0 == b'u' && !('\u{e000}'..='\u{f8ff}').contains(&sign) => {
       let name = match sign {
@@ -501,6 +521,10 @@ fn sequence<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> 
     // The second bit of what it took is the release of a key.
     (b'u', _) if let Some(took) = words.strip_prefix('?') => input(if took.parse::<u32>().is_ok_and(|took| took & 2 != 0) { "releases" } else { "" }, ""),
     (b'y', _) if matches!(words, "?69;1$" | "?69;2$") => input("rolls", ""),
+    // While screen hears a mouse it holds each esc back until the next key.
+    (b'c', _) if words.starts_with(">83;") => input("few", "\x1b[?1000l"),
+    // The Terminal of macOS before 26.
+    (b'c', _) if words.starts_with(">1;95;") && env::var_os("COLORTERM").is_none() => input("few", ""),
     _ if words.starts_with('?') => Input::default(),
     which => key(which, held, words.split(';').nth(1).is_some_and(|word| word.ends_with(":3")), arena),
   };
@@ -559,10 +583,12 @@ mod tests {
     }).collect()
   }
 
+  /// A ground that is left `OPEN` was painted black.
   #[test]
   fn a_page_writes_only_what_changed_and_the_ink_alone_where_no_more_did() {
     let ink = |ink: u32| Style { ink: 0x0100_0000 | ink, paper: 0x0120_2020, marks: BOLD };
-    let said = written(&[&[("one two", Style::default())], &[("one six", Style::default())], &[("one six", Style::default())], &[("one ", Style::default()), ("s", ink(1)), ("i", ink(2)), ("x", ink(3))]]);
+    let open = Style { paper: OPEN, ..Style::default() };
+    let said = written(&[&[("one two", open)], &[("one six", open)], &[("one six", open)], &[("one ", open), ("s", ink(1)), ("i", ink(2)), ("x", ink(3))]]);
     assert_eq!(said[1..], [
       "\x1b[?2026h\x1b[?25l\x1b[1;5H\x1b[0msix\x1b[0m\x1b[?2026l", "",
       "\x1b[?2026h\x1b[?25l\x1b[1;5H\x1b[0;1;38;2;0;0;1;48;2;32;32;32ms\x1b[38;2;0;0;2mi\x1b[38;2;0;0;3mx\x1b[0m\x1b[?2026l",
@@ -584,6 +610,12 @@ mod tests {
     assert_eq!(said(" 1b2c3d4", 1), format!("\x1b[?2026h\x1b[?25l\x1b[0m\x1b[?69h\x1b[1;3r\x1b[1;1s\x1b[1T\x1b[?69l\x1b[r{ends}"), "a row with nothing on it stands so already");
   }
 
+  /// The Terminal of macOS 15 took each number of a color with 24 bits for a look of its own: each plate was blue.
+  #[test]
+  fn an_old_terminal_gets_the_nearest_of_its_colors() {
+    assert_eq!([[26; 3], [255; 3], [255, 85, 0], [84, 61, 44], [233, 204, 187]].map(nearest), [234, 231, 202, 237, 223]);
+  }
+
   /// A terminal that gives an umbrella with its sign for a picture one cell kept a letter of the page before in the other one.
   #[test]
   fn both_cells_of_a_joined_sign_are_free_before_it_is_drawn() {
@@ -598,12 +630,6 @@ mod tests {
     assert!(step(&[cell(CLUSTERS, 2)]).contains(&format!("\x1b[2X{umbrella}")));
   }
 
-  /// The bar of a box was painted with the color that the terminal had told, and stood in a black cell on a page with a picture behind it.
-  #[test]
-  fn a_sign_with_no_ground_gets_none() {
-    assert!(!written(&[&[("|", Style { paper: OPEN, ..Style::default() })]])[0].contains("48;2"));
-  }
-
   fn all(mut bytes: &'static [u8]) -> (Vec<Input<'static>>, usize) {
     let (mut got, arena) = (Vec::new(), Box::leak(Box::new(Bump::new())));
     while let Some((input, size)) = next(bytes, arena) {
@@ -615,9 +641,9 @@ mod tests {
 
   #[test]
   fn each_key_has_its_name_and_a_half_one_waits() {
-    let bytes = "hé\r\x1b[13;2u\x1b[1;3D\x1bb\x03\x1b[99;5u\x1b[Z\x7f\x1bOP\x1b[3~\x1b[27u\x1b[1;".as_bytes();
-    let names = ["enter", "shift+enter", "alt+left", "alt+b", "ctrl+c", "ctrl+c", "shift+tab", "backspace", "f1", "delete", "esc"];
-    let want: Vec<Input> = [input("type", "hé")].into_iter().chain(names.map(|name| input("key", name))).collect();
+    let bytes = "hé\r\x1b[13;2u\x1bOM\x1b[1;3D\x1bb\x03\x1b[99;5u\x1b[Z\x7f\x1bOP\x1b[3~\x1b[27u\x1b[57414u\x1b[57404u\x1b[57410u\x1b[1;".as_bytes();
+    let names = ["enter", "shift+enter", "shift+enter", "alt+left", "alt+b", "ctrl+c", "ctrl+c", "shift+tab", "backspace", "f1", "delete", "esc", "enter"];
+    let want: Vec<Input> = [input("type", "hé")].into_iter().chain(names.map(|name| input("key", name))).chain(["5", "/"].map(|sign| input("type", sign))).collect();
     assert_eq!(all(bytes), (want, 4));
   }
 
@@ -631,8 +657,8 @@ mod tests {
     assert_eq!((at(2.5, b"\x1b"), at(2.7, b"h")), (vec![], vec![("key", "esc"), ("type", "h")]));
     assert_eq!((at(3.0, b"\x1b]"), at(3.9, b"hello\r"), at(4.1, b"")), (vec![], vec![], vec![("type", "]hello"), ("key", "enter")]));
     assert_eq!((at(5.0, b"\xc3\r"), at(6.1, b"")), (vec![], vec![("key", "enter")]));
-    assert_eq!((at(7.0, b"\x1b[200~one\r"), at(30.0, b"two\x1b[20"), at(40.0, b"")), (vec![], vec![], vec![]));
-    assert_eq!(at(41.0, b"1~x"), [("paste", "one\rtwo"), ("type", "x")]);
+    assert_eq!((at(7.0, b"\x1b[200~one\r\x1b[A\x03"), at(30.0, b"two\x1b[20"), at(40.0, b"")), (vec![], vec![], vec![]));
+    assert_eq!(at(41.0, b"1~x"), [("paste", "one\r\x1b[A\x03two"), ("type", "x")]);
     assert_eq!((at(50.0, b"\x1b[200~one\rtwo"), at(80.5, b""), at(81.0, b"x")), (vec![], vec![("paste", "one\rtwo")], vec![("type", "x")]));
   }
 
@@ -645,16 +671,10 @@ mod tests {
   }
 
   #[test]
-  fn a_paste_is_one_text_whatever_it_holds() {
-    let got = all(b"\x1b[200~one\r\x1b[A\x03two\x1b[201~x");
-    assert_eq!(got, (vec![input("paste", "one\r\x1b[A\x03two"), input("type", "x")], 0));
-    assert_eq!(all(b"\x1b[200~one\rtwo").0, []);
-  }
-
-  #[test]
   fn the_mouse_and_what_the_terminal_says_are_read() {
     let got = all(b"\x1b[<64;3;4M\x1b[<0;1;2M\x1b]11;rgb:1e1e/2020/ffff\x1b\\\x1b]7501;?:states=idle,blocked\x07\x1bP>|kitty(0.41.1)\x1b\\\x1bP>|WezTerm 2024\x1b\\");
     assert_eq!(got.0, [Input { what: "wheelup", text: "", at: (2, 3) }, Input { what: "down", text: "", at: (0, 1) }, input("paper", "#1e20ff"), input("reports", ""), input("draws", ""), input("", "")]);
     assert_eq!(all(b"\x1b[?3u\x1b[?1u\x1b[?0u"), (vec![input("releases", ""), input("", ""), input("", "")], 0));
+    assert_eq!(all(b"\x1b[>83;40900;0c\x1b[>1;10;0c").0, [input("few", "\x1b[?1000l"), input("", "")]);
   }
 }

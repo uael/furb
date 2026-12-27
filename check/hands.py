@@ -212,7 +212,7 @@ def fault(f, kits, change=()):
     return f"{pathlib.Path(at.filename).name}:{at.lineno}: {'' if isinstance(why, AssertionError) else type(why).__name__ + ' '}{str(why) or 'it does not hold'}"
 
 def twice():
-  """The names that two files of the widgets define, each constant or def that stands twice in one, and a press of one name in two files, of kits too: in one space the later one takes the place of the other."""
+  """Each name that two files of the widgets define or one defines twice, and each press that two files name, of kits too: in one space the later one wins."""
   at, defs = {}, set()
   for file in sorted((ROOT / WIDGETS).glob("*.py")):
     for node in ast.parse(file.read_text()).body if file.name != "kernel.py" else ():
@@ -503,8 +503,8 @@ def all_six(hand):
     assert "deepseek" in under and "kits ▾" in under and "room ▾" in under and len(under.rstrip()) <= min(wide, 84) - 8, h.page
 @law((INPUT, "by * by != 1 or by != was[2]", "1"), (INPUT, 'puts_here("")', "0"), (INPUT, "[1 - n].append(", "[n].append("))
 def of_a_mac(hand):
-  """The keys of a Mac cut and mark what he writes, take back an edit and bring it again. Letters typed one by one are one."""
-  h = hand(); h.step(["paste", "red"]); h.types(" door"); h.key("super+a", "super+x"); h.sees("copied 8"); assert not h.draft
+  """The keys of a Mac cut and mark what he writes, take back an edit and bring it again. Letters typed one by one are one. Over ssh nobody knows whether a copy came."""
+  h = hand(); h.own["me"].far = True; h.step(["paste", "red"]); h.types(" door"); h.key("super+a", "super+x"); h.sees("copied 8 characters, if this terminal"); assert not h.draft
   for key, left in ("super+z", "red door"), ("super+z", "red"), ("super+shift+z", "red door"): h.key(key); assert h.draft == left, h.draft
 @law((WINDOW, "(many or [3])[0]", "3"), (PARTS, "  settles()\n  at, skip", "  at, skip"))
 def silent(hand):

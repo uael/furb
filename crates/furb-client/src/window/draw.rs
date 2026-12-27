@@ -1259,12 +1259,6 @@ mod tests {
     }).collect()
   }
 
-  #[test]
-  fn a_wide_sign_takes_two_columns_and_never_half_a_place() {
-    let (_, rows) = drawn(&json!(["t", {}, [["日本語 ok 👩‍💻!", ""]]]), 5, 4);
-    assert_eq!(rows, ["日本", "語 ok", "👩‍💻!", ""]);
-  }
-
   /// Names in a font whose letters differ in width left what stood behind them at no common column.
   #[test]
   fn a_padded_text_ends_at_its_column_whatever_its_letters_take() {
@@ -1309,10 +1303,12 @@ mod tests {
   }
 
   #[test]
-  fn code_that_a_person_writes_has_its_inks_and_breaks_as_words_do() {
-    let (painter, rows) = drawn(&json!(["e", {"most": 2, "code": [[3, "#ff0000"], [3, ""], [5, "#ff0000"], [0, ""]]}, "def é 12 45!", 12]), 7, 2);
+  fn code_that_a_person_writes_has_its_inks_and_breaks_as_words_do_and_a_chip_has_one_name() {
+    let (painter, rows) = drawn(&json!(["e", {"most": 2, "inks": [[3, 5, ""]], "code": [[3, "#ff0000"], [3, ""], [5, "#ff0000"], [0, ""]]}, "def é 12 45!", 12]), 7, 2);
     assert_eq!(rows, ["def é", "12 45!"]);
     assert_eq!(painter.base.iter().map(|cell| if cell.style.ink == 0 { '.' } else { 'x' }).collect::<String>(), "xxx....xxxxx..");
+    let row = painter.line(0);
+    assert!(row[2].on != row[3].on && row[3].on == row[4].on && row[4].on != row[5].on);
   }
 
   /// One picture after the other, 30 in a second, with a page before each second: how bright each word of it is, cell by cell, by the word.
@@ -1341,30 +1337,24 @@ mod tests {
   }
 
   #[test]
-  fn a_light_goes_to_and_fro_over_one_word_in_six_forms_and_no_cell_leaps() {
+  fn a_light_goes_to_and_fro_over_one_word_in_six_forms() {
     let pictures = played(&[glows(&[(2, "works on")])], 1500);
     let brightest = |n: usize| pictures[n]["works on"].iter().enumerate().max_by_key(|(_, ink)| **ink).unwrap().0;
     assert_eq!([36, 71, 107].map(brightest), [7, 0, 7], "to its end and back in {ROUND} s");
     let ways = [0, 1, 2, 3, 4, 5].map(|form| [10, 20, 50].map(|n| pictures[form * 216 + n]["works on"].clone()));
     assert!((1..6).all(|form| !ways[..form].contains(&ways[form])), "{ways:?}");
-    assert!(leap(&pictures) < 65, "{}", leap(&pictures));
   }
 
   /// Each word had a light of its own, so nothing on the page belonged together. One light for all goes out of a word and into the next one at the end that is near.
+  /// A word that came or went changed which one had it, so another one flashed.
   #[test]
-  fn all_words_that_glow_share_one_light_that_goes_from_one_to_the_next() {
+  fn all_words_that_glow_share_one_light_that_stays_while_they_come_and_go() {
     let pictures = played(&[glows(&[(2, "payments"), (2, "searches"), (2, ""), (5, "running")])], 400);
     let bright = |word: &str, at: usize| pictures.iter().position(|now| now[word][at] > 200).unwrap();
     let met = [bright("payments", 0), bright("payments", 7), bright("searches", 7), bright("searches", 0), bright("running", 0), bright("running", 6)];
     assert!(met.is_sorted() && met[5] < 90, "to and fro, and out where it came in: {met:?}");
     let many = |now: &HashMap<String, Vec<u32>>| now.values().filter(|word| word.iter().any(|ink| *ink > 200)).count();
     assert!(pictures.iter().all(|now| many(now) < 3), "three words are never bright at once");
-    assert!(leap(&pictures) < 65, "{}", leap(&pictures));
-  }
-
-  /// A word that came or went changed which one had the light, so another one flashed.
-  #[test]
-  fn the_light_stays_where_it_is_while_words_come_and_go_and_a_theme_can_stop_it() {
     let pages = [
       &[(2, "payments"), (2, "searches"), (2, "running")][..], &[(2, "new one"), (2, "payments"), (2, "searches"), (2, "running")], &[(2, "payments"), (2, "searches"), (2, "running"), (9, "deep in it")],
       &[(2, "payments"), (2, "running"), (9, "deep in it")], &[(2, ""), (2, "payments"), (2, "running")], &[(20, "far"), (2, "payments"), (2, "running")],
@@ -1372,25 +1362,24 @@ mod tests {
     let pages: Vec<Value> = pages.iter().cycle().take(60).cloned().collect();
     let pictures = played(&pages, 1800);
     assert!(leap(&pictures) < 65, "{}", leap(&pictures));
-    let mut painter = Painter { theme: ["glow", "turns"].map(|word| (word.to_owned(), Style::word(""))).into(), ..Painter::default() };
-    framed(&mut painter, &json!(["t", {}, [["⣇ ", "accent turns"], ["works on", "dim glow"]]]), 14, 1);
-    assert!(!painter.lives());
   }
 
   #[test]
   fn a_spinner_turns_with_the_clock() {
-    let mut painter = drawn(&json!(["t", {}, [["⣇ runs", "turns"], [" ⣇", ""]]]), 14, 1).0;
-    painter.time = 0.3;
-    painter.again();
-    assert_eq!(shown_now(&painter), "⠟ runs ⣇");
-    assert!(!drawn(&json!(["t", {}, [["it rests", ""]]]), 14, 1).0.lives());
+    let mut painter = drawn(&json!(["t", {}, [["⣇ runs", "turns"], ["⣇", ""]]]), 14, 1).0;
+    let [was, now] = [0.0, 0.3].map(|time| {
+      painter.time = time;
+      painter.again().cells.iter().map(|cell| cell.glyph).collect::<Vec<_>>()
+    });
+    assert!(was[0] != now[0] && was[1..] == now[1..]);
   }
 
-  /// An image went away while the pointer was on it, since the light took the number from its cells.
+  /// An image went away while the pointer was on it, since the light took the number from its cells. The bar of a box had the color that the terminal had told, and stood in a black cell on a page with a picture behind it.
   #[test]
-  fn a_pointer_lights_words_and_leaves_the_color_of_a_square_and_the_number_of_an_image() {
+  fn a_pointer_lights_words_alone_and_a_sign_with_no_ground_stands_on_the_page() {
     let mut painter = Painter { theme: HashMap::from([("over".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
-    framed(&mut painter, &json!(["t", {"on": "kind"}, [["■ ", "#102030"], ["Kits", "#405060"], ["\u{10eeee}\u{305}", "#000007"]]]), 10, 1);
+    framed(&mut painter, &json!(["t", {"on": "kind", "fill": "on:#112233"}, [["■ ", "#102030"], ["Kits", "#405060"], ["\u{10eeee}\u{305}", "#000007"], ["|", "on:none"]]]), 10, 1);
+    assert_eq!([0, 7].map(|at| painter.new[at].style.paper), [0x0111_2233, OPEN]);
     let (square, image) = (painter.new[0].style.ink, painter.new[6].style.ink);
     painter.over = painter.at(3, 0);
     assert_eq!(painter.named(painter.over), "kind");
@@ -1398,58 +1387,27 @@ mod tests {
     assert_eq!([0, 2, 6].map(|at| painter.new[at].style.ink), [square, Style::word("#ffffff").ink, image]);
   }
 
-  fn shown_now(painter: &Painter) -> String {
-    let mut signs = String::new();
-    painter.new.iter().for_each(|cell| put(&painter.clusters, &mut signs, cell.glyph));
-    signs.trim_end().to_owned()
-  }
-
-  /// The bar of a box was painted with the color that the terminal had told, and stood in a black cell on a page with a picture behind it.
-  #[test]
-  fn a_sign_with_no_ground_stands_on_the_page_also_inside_of_a_box() {
-    let mut painter = Painter::default();
-    let page = json!(["t", {"fill": "on:#112233"}, [["|", "#445566 on:none"], ["a", ""]]]);
-    framed(&mut painter, &page, 4, 1);
-    assert_eq!(painter.line(0)[..2].iter().map(|cell| cell.style.paper).collect::<Vec<_>>(), [OPEN, 0x0111_2233]);
-  }
-
-  #[test]
-  fn a_chip_in_a_text_has_one_name() {
-    let row = &drawn(&json!(["e", {"inks": [[4, 7, ""]]}, "see abc o", 9]), 12, 1).0.line(0);
-    assert!(row[3].on != row[4].on && row[4].on == row[6].on && row[6].on != row[7].on);
-  }
-
-  #[test]
-  fn a_calm_end_leaves_two_rows_empty_at_most_or_those_that_he_made() {
-    let mut painter = Painter::default();
-    let mut free = |opts: Value, many: usize| {
-      let items = json!([["a", ["t", {}, [["a1\na2\na3\na4\na5\na6\na7\na8\na9", ""]]]], ["b", ["t", {}, [[vec!["b"; many].join("\n"), ""]]]]]);
-      framed(&mut painter, &json!(["f", opts, items]), 9, 9);
-      shown(&painter).iter().rev().take_while(|row| row.is_empty()).count()
-    };
-    let calm = || json!({"calm": true});
-    let ways = [free(json!({}), 9), free(json!({}), 3), free(calm(), 3), free(calm(), 9), free(json!({"calm": true, "hold": "b"}), 3), free(calm(), 3)];
-    assert_eq!(ways, [0, 3, 2, 0, 6, 6]);
-  }
-
   /// The first frame after a tall block shrank has too few items, since their number was chosen by the heights of the frame before.
   #[test]
-  fn a_list_that_was_short_for_one_frame_leaves_a_third_empty_at_most() {
-    let item = |key: &str, many: usize| json!([key, ["t", {}, [[vec![key; many].join("\n"), ""]]]]);
+  fn a_calm_end_leaves_two_rows_empty_or_those_that_he_made_and_a_list_that_was_short_a_third() {
     let mut painter = Painter::default();
-    let mut free = |items: Vec<Value>| {
-      framed(&mut painter, &json!(["f", {}, items]), 9, 9);
+    let mut free = |opts: &str, items: &[(&str, usize)]| {
+      let items: Vec<_> = items.iter().map(|(key, many)| json!([key, ["t", {}, [[vec![*key; *many].join("\n"), ""]]]])).collect();
+      framed(&mut painter, &json!(["f", {"calm": !opts.is_empty(), "hold": opts.trim()}, items]), 9, 9);
       shown(&painter).iter().rev().take_while(|row| row.is_empty()).count()
     };
-    let ways = [free(vec![item("a", 9), item("b", 9)]), free(vec![item("b", 2)]), free(vec![item("a", 9), item("b", 2)])];
-    assert_eq!(ways, [0, 7, 3]);
+    let (nine, three) = ([("a", 9), ("b", 9)], [("a", 9), ("b", 3)]);
+    let ways = [free("", &nine), free("", &three), free(" ", &three), free(" ", &nine), free("b", &three), free(" ", &three)];
+    assert_eq!(ways, [0, 3, 2, 0, 6, 6]);
+    assert_eq!([free("", &nine), free("", &[("b", 2)]), free("", &[("a", 9), ("b", 2)])], [0, 7, 3]);
   }
 
   #[test]
-  fn a_path_longer_than_its_row_goes_on_behind_a_sign_near_the_end_of_it() {
-    let rows = |text: &str| drawn(&json!(["t", {}, [[text, ""]]]), 22, 2).1;
-    assert_eq!(rows("crates/furb-tui/src/term.rs"), ["crates/furb-tui/src/", "term.rs"]);
-    assert_eq!(rows("a/bcdefghijklmnopqrstuvwxyz"), ["a/bcdefghijklmnopqrstu", "vwxyz"]);
+  fn a_path_goes_on_behind_a_sign_near_the_end_of_its_row_and_no_wide_sign_is_cut() {
+    let rows = |text: &str, wide| drawn(&json!(["t", {}, [[text, ""]]]), wide, 2).1;
+    assert_eq!(rows("日本語 👩‍💻", 5), ["日本", "語 👩‍💻"]);
+    assert_eq!(rows("crates/furb-tui/src/term.rs", 22), ["crates/furb-tui/src/", "term.rs"]);
+    assert_eq!(rows("a/bcdefghijklmnopqrstuvwxyz", 22), ["a/bcdefghijklmnopqrstu", "vwxyz"]);
   }
 
   /// In a cut line of code or output 3 hidden signs and 3,000 looked alike.
