@@ -1003,13 +1003,15 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       let faults = File::options().create(true).append(true).open(home.faults()).at(home.faults())?;
       let program = home.goes_on(program)?;
       let mut serve = process::Command::new(if failed.is_some() { &before } else { &program });
+      // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins again in place of the window, and
+      // each shell looks at the folder in PWD first, which never answers on a disk that is away.
+      for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
+        serve.env_remove(own);
+      }
       if let Some(why) = &failed {
         serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER").env("FURB_WHY", why);
-      } else {
-        serve.env_remove("FURB_WHY");
       }
-      // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that terminal begins again in the place of the window.
-      serve.arg("serve").env("FURB_HOME", &home.0).env_remove("FURB_AS").env_remove("FURB_AT").env_remove("OSC7577_TOKEN").env_remove("FURB_JOB").current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
+      serve.arg("serve").env("FURB_HOME", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
       started = Some(serve.spawn().at(program)?);
       continue;
     };
@@ -1070,10 +1072,10 @@ impl Ears {
     Ok(None)
   }
 
-  /// The next line as the daemon wrote it, or nothing once the daemon is gone.
+  /// The next line as the daemon wrote it, or nothing once the daemon is gone. One that a kill cut is none.
   pub fn line(&mut self) -> io::Result<Option<String>> {
     let mut line = String::new();
-    Ok((self.0.read_line(&mut line)? > 0).then_some(line))
+    Ok(self.0.read_line(&mut line).map(|_| line.ends_with('\n'))?.then_some(line))
   }
 }
 

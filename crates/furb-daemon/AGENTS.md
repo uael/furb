@@ -4,7 +4,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 ## What must hold
 
-- One thread decides here, `Core` in `src/core.rs`, and it touches no disk, no process and no clock. What waits for the disk, a lock or a process goes to a thread of a `Pool` or to a supervisor. A mapped file is the disk too, so a saved memory is read on the thread of its step: on the loop each word waited 8 s, twice.
+- One thread decides here, `Core` in `src/core.rs`, and it touches no disk, no process and no clock. What waits for the disk, a lock or a process goes to a thread of a `Pool` or to a supervisor. A mapped file is the disk too, so a saved memory is read on the thread of its step. The folder of a project can hang for ever, as on a network disk: what reads there goes by `there` of `Shell`, with no lock held, as that of the index, which the loop takes too.
 - Between what the log keeps and what acts on it a kill can come. For each new effect name what stands then and what the next start makes of it, and play it by `check/play.py NAME --kills`. A restart cuts the threads as a kill does. What stands in memory alone, such as `inbox`, a start has to find again.
 - A line of a face can come again hours late. What it changes outside of a log is the same when it is done twice, or notes its key in the same file and step, also when it changed nothing.
 - `begins` in `src/core.rs` and `run` in `src/jobs.rs` answer each kind of call. Play each new kind once on the real program: `check/kit.py` plays a kit well with one that nobody answers.
@@ -29,7 +29,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - A face gets the last rows of the session that it opens (88). A thread reads them up to where the question stood (92; on the loop 60), and what comes meanwhile waits in `faces` of that session, so none is lost or twice.
 - What the list tells of a session goes out only when it changed (92), so what it is to tell anew stands in `Stands`.
 - The daemon asks the login shell for its PATH once, on a thread of its own at its start, since that can take a second (`path` in `src/site.rs`). To ask it only with no `TERM` had 84, always 70.
-- A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once. By `exec` between two steps (93 when it was weighed) took some 30 repairs.
+- A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once. By `exec` between two steps (93) took some 30 repairs.
 - The one to go back to served for an hour, or for 10 s while none stands there (`PROVED` and `GOOD` in `src/lib.rs`, `src/before.rs`; 88; the last one 60).
 - Before it reaches a person, a newer furb is packed and played by `release/ready.py` (90; without 60). What fails in the one before too is the fault of the event (86).
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings that file along, and it names the daemon of the first one (90; the place of the file in the sign too 70: an older daemon has none).

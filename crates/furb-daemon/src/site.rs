@@ -8,7 +8,7 @@ use furb_protocol::{Home, May, Model, Place, Setting};
 use rusqlite::{Connection, OptionalExtension as _, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Mutex, MutexGuard, OnceLock, atomic::{AtomicU8, AtomicU64, Ordering}}, time::{Duration, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, atomic::{AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
@@ -22,6 +22,9 @@ const SPARE: &str = "spare";
 pub(crate) const OPENS: u32 = 8;
 /// So often in a row the daemon can end while one opens, and the next one still opens it at once.
 pub(crate) const TWICE: u32 = 2;
+/// So long a folder may take to answer, and for so long an answer counts.
+const SILENT: Duration = Duration::from_secs(2);
+const FRESH: Duration = Duration::from_secs(1);
 /// The end of the name of a folder that goes into the trash.
 const GONE: &str = ".gone";
 
@@ -120,6 +123,9 @@ pub(crate) struct Site {
   path: OnceLock<String>,
   /// How little room the disk has: 1 when people have to hear so, and 2 when nothing new is kept.
   scarce: AtomicU8,
+  /// When each folder answered, or since when it does not, and what tells of a new answer.
+  asked: Mutex<BTreeMap<PathBuf, Result<Instant, Instant>>>,
+  answered: Condvar,
   /// Who holds it alone begins, ends or removes the folder of a job.
   pub(crate) jobs: Mutex<()>,
   /// Who holds it alone writes a second copy or takes one away.
@@ -136,7 +142,7 @@ impl Site {
     let (index, faults) = (Mutex::new(index), Mutex::new((Vec::from_iter(fault), false)));
     let (interpreter, used) = (Interpreter::new(&interpreter, &cache)?, cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults })
+    Ok(Self { home, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
   }
 
   /// The folder of a session: its log, its jobs, what is temporary.
@@ -187,6 +193,26 @@ impl Site {
       faults.0.push(fault);
       faults.1 = false;
     }
+  }
+  /// Which of these folders do not answer within two seconds, as on a network disk that is away.
+  pub(crate) fn away<'a>(self: &Arc<Self>, folders: impl IntoIterator<Item = &'a PathBuf>) -> BTreeSet<PathBuf> {
+    let folders: BTreeSet<&PathBuf> = folders.into_iter().collect();
+    let mut asked = held(&self.asked);
+    for &folder in &folders {
+      if asked.get(folder).is_none_or(|one| one.is_ok_and(|at| at.elapsed() > FRESH)) {
+        let (site, folder, since) = (Arc::clone(self), folder.clone(), Instant::now());
+        asked.insert(folder.clone(), Err(since));
+        thread::spawn(move || {
+          drop(fs::metadata(&folder));
+          held(&site.asked).insert(folder, Ok(Instant::now()));
+          site.answered.notify_all();
+          // Once it is back, the next look says so.
+          held(&site.faults).1 &= since.elapsed() < SILENT;
+        });
+      }
+    }
+    let asked = self.answered.wait_timeout_while(asked, SILENT, |asked| asked.iter().any(|(one, at)| folders.contains(one) && at.is_err_and(|at| at.elapsed() < SILENT))).unwrap_or_else(PoisonError::into_inner).0;
+    asked.iter().filter(|(one, at)| folders.contains(one) && at.is_err()).map(|(one, _)| one.clone()).collect()
   }
   /// What the daemon holds for a project.
   pub(crate) fn private(&self, project: &str) -> PathBuf { self.home.0.join("projects").join(project) }
@@ -541,8 +567,11 @@ impl Site {
   pub(crate) fn moves_on(&self) { self.version.fetch_add(1, Ordering::Relaxed); }
 
   /// What a face and the sessions need of the settings, the kits and the projects, when any of it is not as at the last look.
-  pub(crate) fn watch(&self, infos: &[Info], projects: &BTreeMap<String, PathBuf>) -> Option<Watched> {
-    let moved: Vec<(String, PathBuf)> = projects.iter().filter_map(|(id, folder)| Some((id.clone(), self.moved(id, folder).ok()??))).collect();
+  pub(crate) fn watch(self: &Arc<Self>, infos: &[Info], projects: &BTreeMap<String, PathBuf>) -> Option<Watched> {
+    let away = self.away(projects.values());
+    let there = |project: &String| projects.get(project).is_none_or(|folder| !away.contains(folder));
+    let infos = &*infos.iter().filter(|info| there(&info.project)).cloned().collect::<Vec<_>>();
+    let moved: Vec<(String, PathBuf)> = projects.iter().filter(|(id, _)| there(id)).filter_map(|(id, folder)| Some((id.clone(), self.moved(id, folder).ok()??))).collect();
     let changed = self.changed(infos);
     let (faults, told) = {
       let mut faults = held(&self.faults);
@@ -550,7 +579,7 @@ impl Site {
     };
     let (was, scarce) = (self.scarce.load(Ordering::Relaxed), self.room());
     self.scarce.store(scarce, Ordering::Relaxed);
-    if changed.is_none() && moved.is_empty() && told && was == scarce {
+    if changed.is_none() && moved.is_empty() && away.is_empty() && told && was == scarce {
       return None;
     }
     let disk = match scarce {
@@ -559,7 +588,8 @@ impl Site {
       _ => Some("has less than 64 MiB left, so furb begins nothing new until there is room. What runs goes on"),
     };
     let disk = disk.map(|says| format!("the disk of {} {says}", self.home.0.display()));
-    let mut wrong: Wrong = faults.into_iter().chain(disk).map(|line| (line, [String::new()].into())).collect();
+    let silent = away.iter().map(|folder| format!("{} does not answer, as a network disk that is away. What works there waits, and all else goes on", folder.display()));
+    let mut wrong: Wrong = faults.into_iter().chain(disk).chain(silent).map(|line| (line, [String::new()].into())).collect();
     for info in infos.iter().chain([&Info::default()]) {
       for (path, line, why) in self.counts(info).joined.wrong {
         wrong.entry(format!("{}:{line} counts as not there: {why}", path.display())).or_default().insert(info.project.clone());
@@ -577,7 +607,7 @@ impl Site {
 
   /// Where the folder of a project lies by now, when it has another name beside its old one.
   fn moved(&self, id: &str, folder: &Path) -> Result<Option<PathBuf>> {
-    let (was, now) = (self.index().notes(PLACE)?.remove(id), mark(folder));
+    let (now, was) = (mark(folder), self.index().notes(PLACE)?.remove(id));
     if was == now {
       return Ok(None);
     }
@@ -602,10 +632,10 @@ impl Site {
     files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
     // A kit that somebody puts there or takes away changes the time of its folder.
     files.insert(self.home.0.join("kits"));
-    let mut seen = held(&self.seen);
-    let (mut changed, mut new) = (false, false);
-    for path in files {
-      let is = fs::metadata(&path).ok().and_then(|is| Some((is.modified().ok()?, is.len())));
+    let is = |path: &Path| fs::metadata(path).ok().and_then(|is| Some((is.modified().ok()?, is.len())));
+    let files: Vec<_> = files.into_iter().map(|path| (is(&path), path)).collect();
+    let (mut changed, mut new, mut seen) = (false, false, held(&self.seen));
+    for (is, path) in files {
       match seen.insert(path, is) {
         Some(was) => changed |= was != is,
         None => new = true,
