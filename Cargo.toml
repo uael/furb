@@ -1,6 +1,6 @@
 [workspace]
 # Each by its name: a crate that somebody begins stops no build of the others.
-members = ["crates/furb", "crates/furb-agent", "crates/furb-client", "crates/furb-daemon", "crates/furb-log", "crates/furb-machine", "crates/furb-protocol", "crates/furb-tui"]
+members = ["crates/furb", "crates/furb-agent", "crates/furb-client", "crates/furb-daemon", "crates/furb-log", "crates/furb-macos", "crates/furb-machine", "crates/furb-protocol", "crates/furb-tui"]
 resolver = "3"
 
 [workspace.package]

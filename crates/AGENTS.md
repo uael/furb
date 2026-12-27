@@ -23,6 +23,7 @@ of its own.
 | `furb-client` | What each window shares, whatever draws it: the layout of a page, the pointer over it, the link to its session, and the trait `Face` |
 | `furb-tui` | The terminal as a face |
 | `furb` | The commands of the program, and the window as lines for an app, in `crates/furb/src/page.rs` |
+| `furb-macos` | That window as an app on the Mac: it draws the lines of `furb page`, and says what a hand did |
 
 - Where two crates would need each other, the lower one takes a value: a job gets the program of its supervisor, and the window the place of its daemon (84 to 88). One more crate for the words that both use (50 to 66) has no subject of its own.
 - One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed. Where a caller reacts, the case has a
