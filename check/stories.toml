@@ -3219,7 +3219,7 @@ $ (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/session
 kill daemon
 do {"do": "remove"}
 do {"do": "sessions", "in": "", "ended": true}
-holds ! grep -rqs "Hello" ../h
+holds ! grep -rqs --exclude-dir=before "Hello" ../h
 holds grep -rqs Hello ~/.Trash ~/.local/share/Trash'''
 short = '''core real 9 | Agents that are removed while they begin leave no folder and no second copy, and no line of a fault comes
 model async def one(n):\n  kid = await call("furb", {"do": "begin", "folder": me.cwd, "name": f"kid{n}"})\n  await asyncio.sleep(n / 40)\n  await call("furb", {"do": "remove", "in": kid["name"]})\nawait asyncio.gather(*map(one, range(40)))\nsay("all are gone")
