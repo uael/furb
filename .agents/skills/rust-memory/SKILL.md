@@ -16,7 +16,7 @@ Ask in this order, and stop at the first yes:
 5. **Do values of one type come and go one by one?** They take places that are set again.
 6. Else take an owned value once, with its size known: `with_capacity`, `Box<str>`, `Vec::from(..)`.
 
-Who owns a value and when it ends is the subject of `rust-state`. What stands across an `await` is that of `rust-futures`.
+Who owns a value and when it ends is the subject of `rust-state`. What goes to another thread and comes back is that of `rust-waits`.
 
 ## Lend
 
@@ -33,7 +33,7 @@ fn named(said: &str, row: i64) -> String { .. said.to_owned() }
 
 - When the owner can lend a text only while it holds something open, it takes a closure, and only what that makes of the text goes out. A `get` that returns a `String` would copy it for each caller, also for those that only compare.
 - When the borrow of one field stands in the way of another, take the struct apart: `let Self { painter, bump, .. } = self`. Do not `clone` to please the compiler. A `clone` that only ends an error of the borrow checker means that two parts own one thing: see `rust-state`.
-- `let mut base = mem::take(&mut self.base)` lends a buffer to a call that needs `&mut self` too, and `self.base = base` gives it back. A `?` or a dropped future between the two leaves an empty one behind. So take a buffer so, whose loss costs only its room, and never a state.
+- `let mut base = mem::take(&mut self.base)` lends a buffer to a call that needs `&mut self` too, and `self.base = base` gives it back. A `?` between the two leaves an empty one behind. So take a buffer so, whose loss costs only its room, and never a state.
 - Pass `&str` down, and let the one that keeps the text copy it. A `String` in the arguments makes each caller copy.
 
 ## Read JSON without a copy
@@ -107,11 +107,7 @@ fn visit_str<E: Error>(self, text: &str) -> Got<'a, E> { Ok(Tree::Text(self.0.al
 
 ## Places that are set again
 
-A pool of futures holds the work that runs beside a loop. A future must not move, so each stands in a `Pin<Box<Option<F>>>`. When it ends, `place.set(None)` drops it where it stands, and the next work takes that place with `place.set(Some(work))`. So work that comes again takes no memory, and one `Box` stands for each piece that ever ran at the same time.
-
-- All pieces have one type `F`: one `async fn` that matches on an enum of the work. A `Box<dyn Future>` for each would ask each time.
-- `FuturesUnordered` asks for each future anew. In turn, such a pool asks each piece at each wake, which fits tens of them and not thousands.
-- The same shape without the `Pin` fits any value with room of its own, such as the buffers of clients that come and go. Clear it when it comes back, not when it goes out, so that no old content waits in it.
+What comes and goes in any order, such as the buffers of clients, keeps its room: one that ends leaves its place, and the next one takes it. Clear it when it comes back, not when it goes out, so that no old content waits in it.
 
 ## A file as memory, and a file of a fixed shape
 
@@ -136,7 +132,7 @@ What stable Rust 1.100 lets you put there:
 | With an allocator of its own | Without, on stable |
 |---|---|
 | `Vec`: `new_in`, `with_capacity_in`, `push`, `extend_from_slice`, `reserve_exact`, `retain`, `truncate`, `into_iter`, `into_boxed_slice`, and `write!` into it | `Vec::{drain, splice, extract_if}` |
-| `Box<T>` and `Box<dyn Fn()>`: `new_in` | `Box::pin_in`, so no future in it |
+| `Box<T>` and `Box<dyn Fn()>`: `new_in` | `Box::pin_in` |
 | `Allocator::grow` and the rest of the trait, to write one | `Rc`, `Arc`, `VecDeque`, `BTreeMap`, `HashMap`. `String` has no such form: hold a `Vec<u8, A>`, or a `&str` of the arena |
 
 - The lists and texts of `bumpalo` need no `unsafe impl Allocator`, so they come first. Its own feature for the trait does not compile on stable. A wrapper of `&Bump` of a few lines does, for a type that only takes an `A: Allocator`.

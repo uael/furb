@@ -7,7 +7,7 @@ description: Use before you write or review Rust that starts, stops or waits for
 
 Inside of the process a rule can be a type. Outside, all can fail, stand half done, happen twice, or belong to a stranger by the time that you look.
 So ask three things of each effect: **what stands after a kill at this line, who does the same at the same moment, and how does the next process know that it happened?**
-A kill is the only end that the daemon has, so there is no orderly end to rely on. `job::stop_all` ends the jobs of a folder. How a future waits for these things is in `rust-futures`.
+A kill is the only end that the daemon has, so there is no orderly end to rely on. `job::stop_all` ends the jobs of a folder. How a thread waits for these things is in `rust-waits`.
 
 ## 1. An effect that a kill can cut
 
@@ -39,8 +39,6 @@ let mut first = Ok(());                                                     // G
 for folder in &folders { first = first.and(stop(folder)); }
 ```
 
-The same holds for `try_join!`, which drops the others at the first error.
-
 ## 2. Processes
 
 ```rust
@@ -49,7 +47,7 @@ child.kill().ok();
 
 // Good: the group, first asked and then ended, and who is gone already is no fault.
 signalled(leader, Signal::TERM)?;
-let ended = timeout(GRACE, wait.as_mut()).await;
+let ended = over.recv_timeout(GRACE).ok();
 signalled(leader, Signal::KILL)?;
 ```
 
@@ -57,7 +55,7 @@ signalled(leader, Signal::KILL)?;
 - The number of a group is its own while one of its processes lives or its leader is not reaped. After that it can go to a stranger. So signal before you reap, and signal a number out of a file only when the birth that stands beside it is that of the process with this number now. A lock proves less: a new holder has it before it writes its own number.
 - On macOS a process that forks at that moment can escape one signal: signal again, up to a bound, until the system refuses. A group where only ended processes are left answers `EPERM` there, and one that is gone answers `ESRCH`.
 - What must outlive the daemon is a job: a folder made whole, and a supervisor, `furb keep <folder>`, in a session of its own by `setsid`. The daemon waits for its lock and reads `end`, so a new daemon hears the end as well.
-- Where a future waits for a child, use `compio::process::Command`. `wait` takes the `Child` by value, so take its `id` first. A `Child` that drops runs on, and one that nobody waits for stays as a zombie, also one whose end is asked for only minutes later: a thread waits for it from its start. `ps -axo pid,ppid,stat,lstart,ucomm` still gives the name and the birth of one: births at the minutes of landings showed a server that keeps its children over an `exec`.
+- A `Child` that is dropped runs on, and one that nobody waits for stays as a zombie until its parent ends, as each daemon did that a window had begun. So a thread owns it and waits for it from its start: take its `id` first. `ps -axo pid,ppid,stat,lstart,ucomm` still gives the name and the birth of one: births at the minutes of landings showed a server that keeps its children over an `exec`.
 - What a command writes goes to a file. A full pipe that nobody reads stops the child, one that a grandchild holds stays open after the child, and none outlives the daemon.
 - When pipes it must be, both are read at once, and who stops at a bound on one ends the group before it waits for the other: a child that is stuck at a full stdout keeps its stderr open, so a program that floods took all of its 10 seconds.
 - A command gets each part as a word of its own. A text that goes through a shell is a program that somebody else writes.
@@ -102,12 +100,11 @@ let Some(lock) = held(&path)? else { return Ok(()) };
 - A message has a longest length, and its reader stops there, not after he took the memory. A line above it ends its connection. `faces.rs` still lacks that bound: its `read_until` takes a line of any length.
 - A refusal carries the key of what it refuses, so the client knows which of his asks it was.
 - A write that ends by its timeout can leave half a line on the link, and the next one then reads as its end. So such a link is cut, and what was to be said goes whole over a new one.
-- To end a write that waits on a peer who reads nothing, shut both sides of the link down. `shutdown` of `compio` shuts the write side alone: that wakes the writer on macOS, and on Linux he waits for ever.
-- Bound tries within a span of time, as `rust-futures` says. Counted over its whole life, a link of days ends at its fifth short fault.
+- To end a write that waits on a peer who reads nothing, shut both sides of the link down. The write side alone wakes the writer on macOS, and on Linux he waits for ever.
+- Bound tries within a span of time, as `rust-waits` says. Counted over its whole life, a link of days ends at its fifth short fault.
 - An answer can be lost, so a client sends the same key again. The log finds the event of that key, and gives the same receipt with no second effect. Other words under that key are lost.
-- A read or a write of `compio` takes its buffer by value and gives it back in a `BufResult`, also when it fails. Take it back and use it again. `&UnixStream` reads and writes, so one piece of work can read while another one writes.
+- `&UnixStream` reads and writes, so one thread can read while another one writes: each has its own by `try_clone`.
 - Borrow from the line what you only read: `Word<'a>`, as `rust-memory` writes it, is a `Cow` that takes a copy only of a text with an escaped sign, and `&RawValue` passes JSON on unread.
-- `compio` with `io_uring` alone does not start in a container that forbids it, so the feature `polling` is on.
 
 ## Before you call it done
 

@@ -1,6 +1,6 @@
 ---
 name: rust
-description: Use before you write, change or review any Rust here, also one function. It teaches the order of the work, the shape of a function, types and errors, and names the skill to load beside it for contracts and their words, state, futures, files, memory or unsafe.
+description: Use before you write, change or review any Rust here, also one function. It teaches the order of the work, the shape of a function, types and errors, and names the skill to load beside it for contracts and their words, state, waits, files, memory or unsafe.
 ---
 
 # Rust
@@ -11,7 +11,7 @@ The bar: a stranger reads the code once, finds nothing to take away, and can nam
 |---|---|
 | A `pub` item, a signature, a `lib.rs`, a doc comment, a new crate or module | `rust-contracts` |
 | A field, flag, enum, map, id, or a refusal of the borrow checker | `rust-state` |
-| `async`, a wait, a select, a limit, something that can be stopped | `rust-futures` |
+| A thread, a channel, a wait, a limit, something that can be stopped | `rust-waits` |
 | A process, file, folder, lock or socket | `rust-io` |
 | A copy, a buffer, a large value, a hot loop | `rust-memory` |
 | `unsafe`, a pointer, bytes as a type, the border to wasm | `rust-unsafe` |
@@ -26,7 +26,7 @@ Nothing formats this code. Write as its neighbors do: two spaces, and a line tha
 1. **Say what must hold**, in one sentence with no word of code: "a stop that was asked is never lost, also when the daemon dies". A change with no such sentence has no test either.
 2. **Look for what stands.** Read the contract of each crate that you touch, `crates/*/src/lib.rs`, then `std`, then the crates that are here already. Half of what one wants to write exists.
 3. **Settle the state**: which cases can be, who owns them, what must outlive a kill. This decides more than all code after it.
-4. **Write the contract and the skeleton**: each signature with its doc comment, as the caller wants to read them, and each `async fn` with its waits, since its awaits are the shape. Every other body is `todo!()`. It compiles, and on one screen a reader sees who owns what and who waits for whom.
+4. **Write the contract and the skeleton**: each signature with its doc comment, as the caller wants to read them, and each thread with what it waits for, since the waits are the shape. Every other body is `todo!()`. It compiles, and on one screen a reader sees who owns what and who waits for whom.
 5. **Change the skeleton until nothing is left to take away.** Two or three rounds cost minutes here and days later. In each one ask: which value is there twice, which field exists only to remember where something stands, which branch exists only since a type permits too much? When a comment needs an "and", or a "must not", cut again.
 6. **Write the bodies.** They should be dull by now. When one is not, go back to 3. The lint on `todo!` keeps an empty one out of a commit.
 7. **Plant the fault** that step 1 forbids and see the test, the lint or the compiler refuse it for that reason.
@@ -34,9 +34,9 @@ Nothing formats this code. Write as its neighbors do: two spaces, and a line tha
 
 To judge a claim about the language, a crate or a lint, compile it. A case answers in seconds and waits for no lock of cargo:
 ```sh
-uv run .agents/skills/rust/case.py run /tmp/case.rs compio futures-util   # compiles it and runs its `main` or its tests
+uv run .agents/skills/rust/case.py run /tmp/case.rs rustix serde_json       # compiles it and runs its `main` or its tests
 uv run .agents/skills/rust/case.py lints /tmp/case.rs                     # what clippy says by the rules of this workspace
-uv run .agents/skills/rust/api.py compio-io 'fn (read|write)'             # what a crate offers, in the version of Cargo.lock
+uv run .agents/skills/rust/api.py rustix 'fn (kill|wait)'                  # what a crate offers, in the version of Cargo.lock
 ```
 A commit checks Rust but plays no clippy, so play it first on each crate that you changed or that calls it: `cargo clippy --no-deps -p CRATE --all-targets`. `cargo clippy -p furb --all-targets` reads the tests of `furb` alone, and 36 warnings in tests of other crates came into `main` so. A test module that unwraps has the `#[expect(..)]` of its neighbors. Clippy refuses more than seven arguments, `self` among them, a function of more than 100 lines, and an index into a `Value` of serde_json. Look for the name of each new method by `git grep -nP 'fn NAME\b'` too: the `impl` of one type stands in several files, and two methods of one name cost a whole play.
 A program of several files of your own, as for a measure, stands outside of this tree, where the default toolchain of the machine can lack `cargo`. Build it by `cargo +$(rustup show active-toolchain | cut -d' ' -f1)`, with the part in `$(..)` run here.
@@ -140,7 +140,7 @@ let text = fs::read_to_string(path).at(path)?;                    // Good
 
 Stop at each of these, and say in one sentence why it stands, or take it out:
 - `bool` and `Option` in a struct or a signature, `_ =>`, `pub`, `clone()`, `Rc`, `dyn`, `'static`, a text or a number that stands for a case, a type parameter, a new crate;
-- a field that only says where one piece of work stands: is it the line of its `async fn`?
+- a field that only says where one piece of work stands: is it the line of its function?
 - `unwrap_or`, `unwrap_or_default`, `.ok()`, `let Ok(..) = .. else { return Ok(()) }`: which failure does it hide, and who hears of it?
 - `as`, an index, a length from outside, a loop or a wait with no bound;
 - two lines that must stand in this order: does the type or a comment say so?

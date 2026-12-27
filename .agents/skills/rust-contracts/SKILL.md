@@ -48,7 +48,7 @@ What a caller asks, in his order. The first sentence stands alone, since lists s
 | What must be true before, and what is true after | the types do not say it | "Hold the lock of the session first: two loops on one log would each do what is open." |
 | What it leaves out | a reader would take it for granted | "It does not reach what a command left behind when it ended." |
 | A failure | the caller can do something about it, or something is left half done | "It gives up when five supervisors in a row were killed, and a part of the command may then still run." |
-| A drop | it is a public `async fn` | "Dropping the future stops nothing: the job goes on, and the next call waits for it again." |
+| What goes on | it waits, and who waits can be gone before the end | "The job goes on when nobody waits for it, and the next call waits for it again." |
 | A panic | it can | under `# Panics`, with the condition |
 | The cost | it is not what the name lets one expect: a copy of all, a full sync, a wait for a lock | "It takes seconds on a fresh machine." |
 | `# Safety` | it is `unsafe` | each condition as one that the caller can check |
@@ -66,13 +66,13 @@ pub fn held(path: &Path) -> io::Result<Option<File>>
 ```
 
 ```rust
-/// Waits for what a client writes.                                                             // Bad: may it stand in a select?
-pub async fn lines(stream: &UnixStream, rest: Vec<u8>) -> Option<(usize, Vec<u8>)>
+/// Runs the job in `folder` and waits for its end.                                             // Bad: and when furb ends before it?
+pub fn run(folder: &Path, supervisor: &Supervisor) -> io::Result<End>
 
-/// Waits for whole lines of a client, and gives nothing once he left. ..
+/// Runs the job in `folder` and waits for its end, or only waits when it runs already.
 ///
-/// Drop it only together with the connection: `rest` goes with it, and so do the bytes that came.   // Good
-pub async fn lines(stream: &UnixStream, rest: Vec<u8>) -> Option<(usize, Vec<u8>)>
+/// It goes on when nobody waits any more, as after a kill of furb, and the next call gives the same end.   // Good
+pub fn run(folder: &Path, supervisor: &Supervisor) -> io::Result<End>
 ```
 
 A type says what a value of it stands for and what is always true of it. A field says what its name and type leave open: the unit, who sets it, what none means. A case of an enum says when it comes about, not its name again. When a field has nothing left to say, its name is right, and its line says what it is good for.
@@ -99,7 +99,7 @@ A comment inside a body gives a reason that the code cannot show: why this order
 
 ## What a machine holds, and what it cannot
 
-The lints of `Cargo.toml` hold that each public item has words (`missing_docs`), that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). `uv run -q --no-project .agents/skills/rust-contracts/contracts.py` holds the rules on `pub`, on `pub use`, on bodies and on unused items. It also reads the words, and refuses three things: a comment that adds no word to its item, a public async fn that is silent on a drop, and one longer than its place permits. The bounds stand in it as `LONGEST`. It is red by now, since `furb-log` and `furb-daemon` do work in their `lib.rs`: hold the lines of your own change against it. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
+The lints of `Cargo.toml` hold that each public item has words (`missing_docs`), that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). `uv run -q --no-project .agents/skills/rust-contracts/contracts.py` holds the rules on `pub`, on `pub use`, on bodies and on unused items. It also reads the words, and refuses two things: a comment that adds no word to its item, and one longer than its place permits. The bounds stand in it as `LONGEST`. It is red by now, since `furb-log` and `furb-daemon` do work in their `lib.rs`: hold the lines of your own change against it. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
 
 Whether the words are true and enough no machine will see. So before you call a contract done:
 1. Read each sentence against the code, and name the line that makes it true.

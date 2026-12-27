@@ -10,12 +10,11 @@ A contract is the lib.rs of a crate, and the file of each `pub mod` in one. Thes
 - works: a function in a contract is one expression that calls, reads a field or builds a value. It holds no branch, loop, closure or statement.
 - unused: another crate names each public item, or a public item that is used names it in its signature.
 
-And these on the words, the first two in every file:
+And these on the words, in every file:
 - says nothing: a doc comment has a word that its item does not have already in its name, its types and the name of its owner.
 - long: a doc comment holds at most as many lines as LONGEST says for its kind. An example in it counts for nothing.
-- no drop: a public async function says what is left when its future is dropped, with a form of the word drop.
 
-No crate brings another runtime in, since its queues and timers wake nobody here.
+No crate brings an async runtime in: a thread waits here, as the skill `rust-waits` says.
 
 `unused` compares names alone, so it misses an item whose name another crate uses for another thing. `says nothing` sees the emptiest words
 alone, and no rule sees whether a sentence is true or helps: that takes a reader, as the skill `rust-contracts` says.
@@ -100,10 +99,8 @@ def spoken(path, tree, shown):
     if node.type in ("field_declaration", "enum_variant"): own += " " + name(owner)
     elif owner and owner.type == "impl_item": own += " " + text(owner.child_by_field_name("type"))
     if not roots("\n".join(lines)) - roots(own): yield f"says nothing: {place}: {' '.join(lines)}"
-    waits = body and any(child.type == "function_modifiers" and "async" in text(child) for child in node.children)
-    if shown and waits and public(node) and not re.search(r"\bdrop", " ".join(lines), re.I): yield f"no drop: {place}"
 
-def runtimes(lock): return [f"another runtime: Cargo.lock has {name}, and each thread has one of `compio`" for name in ("async-std", "smol", "tokio") if f'name = "{name}"' in lock]
+def runtimes(lock): return [f"an async runtime: Cargo.lock has {name}, and here a thread waits" for name in ("async-std", "compio", "smol", "tokio") if f'name = "{name}"' in lock]
 
 def faults(crates):
   """The faults of these crates, each a name with its files as texts by their path."""
@@ -136,8 +133,8 @@ def faults(crates):
 GOOD = {
   "a": {"lib.rs": "//! a: what ends.\nmod work;\n/// Why a job is over.\npub struct End { pub code: i32 }\n"
     "impl End { pub fn well(&self) -> bool { work::well(self) } pub fn new() -> Self { Self { code: 0 } } }\n"
-    "/// Waits for the job in a folder. When it is dropped, the job runs on.\n///\n/// ```\n" + "/// let a = 1;\n" * 12 + "/// ```\n"
-    "pub async fn run(at: &str) -> End { work::run(at).await }\n#[cfg(test)]\nmod tests { fn one() { let a = 1; assert_eq!(a, 1); } }",
+    "/// Waits for the job in a folder. It runs on when nobody waits.\n///\n/// ```\n" + "/// let a = 1;\n" * 12 + "/// ```\n"
+    "pub fn run(at: &str) -> End { work::run(at) }\n#[cfg(test)]\nmod tests { fn one() { let a = 1; assert_eq!(a, 1); } }",
     "work.rs": "pub(crate) fn run(at: &str) -> End { let a = 1; End { code: a } }"},
   "b": {"main.rs": "fn main() { let end = a::run(\"x\"); if end.code == 0 && end.well() { End::new(); } }"},
 }
@@ -148,7 +145,6 @@ PLANTS = {
   "unused": ("a", "lib.rs", "pub fn alone() { work::alone() }"),
   "says nothing": ("a", "work.rs", "/// Gets the end of the job.\nfn job_end() {}"),
   "long": ("a", "work.rs", "/// Why nobody may.\n" * 6 + "fn one() {}"),
-  "no drop": ("a", "lib.rs", "impl End { /// Waits for one more.\n pub async fn run(&self) { work::more().await } }"),
 }
 
 def texts(crates): return {crate: {pathlib.Path(crate, path): code for path, code in files.items()} for crate, files in crates.items()}
@@ -172,7 +168,7 @@ def main():
   for rule, (crate, path, code) in PLANTS.items():
     seen = faults(texts({**GOOD, crate: {**GOOD[crate], path: GOOD[crate][path] + "\n" + code}}))
     if len(seen) != 1 or not seen[0].startswith(rule + ":"): told.append(f"NOT SEEN: {rule}: {seen}")
-  if len(runtimes('name = "tokio"\nname = "tokio-util"')) != 1: told.append("NOT SEEN: another runtime")
+  if len(runtimes('name = "tokio"\nname = "tokio-util"')) != 1: told.append("NOT SEEN: an async runtime")
   told += runtimes((ROOT / "Cargo.lock").read_text())
   crates = {folder.name: {path.relative_to(ROOT): path.read_text() for path in sorted((folder / "src").rglob("*.rs"))} for folder in sorted((ROOT / "crates").iterdir()) if folder.is_dir()}
   shown = [crate for crate, files in crates.items() if any(path.name == "lib.rs" for path in files)]

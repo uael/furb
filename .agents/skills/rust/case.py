@@ -5,7 +5,7 @@
   uv run .agents/skills/rust/case.py lints FILE [CRATE]...   tell what clippy says of it by Cargo.toml of this workspace
   uv run .agents/skills/rust/case.py doc PAGE PATTERN        tell the lines of a page of the installed documentation, as `std/fs/struct.File try_lock`
 
-A CRATE is one that this workspace has built, such as `compio` or `futures-util`, with the features that it has here.
+A CRATE is one that this workspace has built, such as `rustix` or `serde_json`, with the features that it has here.
 Exit 1 says that it did not compile, that it failed, that a lint fired, or that nothing matched."""
 import html, itertools, json, os, pathlib, re, subprocess, sys, tempfile, tomllib
 

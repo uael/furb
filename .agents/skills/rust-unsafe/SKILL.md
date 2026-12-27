@@ -139,7 +139,7 @@ fn paid(caller: &mut Caller<'_, Host>, size: i32) -> wasmtime::Result<()> {
 
 In a try with 100,000 units, a loop called a host function 33,333 times without it, and 100 times with it. The end is the same as for any loop, so nothing new must be handled.
 
-**After a trap the sandbox is dead.** The memory stopped in the middle of a change. Never call it again, not even to ask what was wrong: `Stopped::Raised` and `Stopped::Cut` hold what is known. The session takes the last snapshot and plays the events after it. The same holds for a step whose future was dropped before its end.
+**After a trap the sandbox is dead.** The memory stopped in the middle of a change. Never call it again, not even to ask what was wrong: `Stopped::Raised` and `Stopped::Cut` hold what is known. The session takes the last snapshot and plays the events after it.
 
 **The same events give the same memory.** The log is the truth, and an agent after a restart is its snapshot with the events since. If one run differs from the other, that agent has asked for calls that the log does not know. So nothing that differs between two runs or two machines may enter: no clock, chance, address, environment, order of a hash, or fuel that is left. `config()` holds what the processor would decide: one form of NaN, and no relaxed SIMD. For each new option of wasmtime ask whether two machines can differ in it.
 

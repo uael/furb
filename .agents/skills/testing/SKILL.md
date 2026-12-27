@@ -89,7 +89,7 @@ Let `check/wall.py` build, or join a build to its checks by `&&`: with `;` eight
 - Your shell is no measure of the machine of a person: one here allows 1,048,576 open files, and a program that he starts from his desktop 256, so nobody saw that a session ended at its 36th agent. Set such a bound for the child alone, as `crowds` of `old:xtask/check/breaks.py`.
 - A rest that has to outlast a time of the product, such as the 0.4 s after which a key counts as held, is clearly longer than that and shorter than the next one: two that were as long showed their planted fault on a busy machine and hid it at GitHub, where nothing was slow.
 - To prove that something does not wait for a limit, set that limit to a minute in the check, and never count tenths of a second.
-- Time is a value that the test gives, as `Sandbox::step` takes it. `compio` has no paused clock, so what waits for a process runs on the real one, in `Runtime::new().unwrap().block_on(...)`.
+- Time is a value that the test gives, as `Core::happens` takes it. What waits for a process runs on the real clock, so the test hears its end through a channel with a limit of some seconds.
 - A call that never ended has no exit code. Name the code that you expect: `if code` takes the `None` of a timeout for a good end.
 - A planted fault plays only the part whose law it breaks, and ends at that law. A repository that a check makes holds only the files that the program under it reads, as `small` in `old:xtask/check/placed.py`.
 - What a test starts has a limit of its own, such as 30 s, since a planted fault can let it go on. What it leaves at work gets no pipe of the test, `stdout` and `stderr` to `DEVNULL`: who reads the output of its parent waits for its end too.

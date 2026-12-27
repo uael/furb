@@ -13,7 +13,7 @@ Most faults of a session are faults of state: two values that must agree and do 
 |---|---|
 | It must outlive a kill | A row of the log or a file, written before anything acts on it. The field in memory is a copy that a start makes again |
 | It follows from something else | A function. A stored copy drifts from its source |
-| It matters only while one piece of work runs | A local of the `async fn` that does the work: its awaits are its states. See `rust-futures` |
+| It matters only while one piece of work runs | A local of the function that does the work: the line where it waits is its state. See `rust-waits` |
 | All read it and nobody changes it | A borrow of a value that lives longer than all of them. When it is replaced while they live, as the settings, its owner sends the new one |
 | One part changes it | A private field of that part, which lends `&mut` or offers one function for each change |
 
@@ -65,7 +65,7 @@ let body = if let Phase::Ready { body, .. } = mem::replace(&mut one.phase, Phase
 self.acts.push(Act::Step { info: one.info.clone(), stand: one.stand.clone(), body, came: mem::take(&mut one.inbox), first });
 ```
 
-- The change is one plain `fn` with no `await`, so no drop of a future leaves half of it. It takes what happened and the time as values, and gives what must follow as values, as `Core::happens` hears and `Core::acts` gives. So a test plays any order of events with no process and no clock.
+- The change is one plain `fn` that waits for nothing, so no stop leaves half of it. It takes what happened and the time as values, and gives what must follow as values, as `Core::happens` hears and `Core::acts` gives. So a test plays any order of events with no process and no clock.
 - What can fail comes first, then the commit, then the fields, then the effects. `crates/furb-daemon/src/work.rs` checks the answer, records the event with its calls in one transaction, changes the session, and only then gives what the calls ask. In short:
 
 ```rust
@@ -102,7 +102,7 @@ It tells you that two parts hold one value. Take the first way that fits. No ste
 1. **Take less.** A method on `&mut self` borrows all fields. Give it the ones that it needs. A closure borrows only the fields that it names.
 2. **End the borrow.** Bind the number or the name that you need before the change: `let row = one.stand.row;`.
 3. **Take it out.** `for (event, cuts) in mem::take(&mut self.queue)` owns the list while its body calls `&mut self`, and puts back what stays. Look at each way out of the loop: a `?` in it drops the rest.
-4. **Say it to its owner.** One agent cannot reach another one, so it sends to the one that knows both. Between two futures this is a queue, between two plain functions the return value. This ends most rings between two parts, and it is what makes each testable.
+4. **Say it to its owner.** One agent cannot reach another one, so it sends to the one that knows both. Between two threads this is a channel, between two plain functions the return value. This ends most rings between two parts, and it is what makes each testable.
 5. **Name it.** Store a key and let the owner look it up: a call holds `client: u64`, never a reference to a client.
 6. **Two of one list** come from `split_at_mut` or `get_disjoint_mut`.
 
@@ -115,9 +115,9 @@ It tells you that two parts hold one value. Take the first way that fits. No ste
    | Owners that come and go | `QCell` of `qcell` | An id that is compared at each access |
    | An index or a handle that belongs to one arena | `generativity` | A lifetime. It proves where the handle comes from, not that the place still lives |
 
-   It costs each reader a type with a lifetime or an owner that goes through every call, so it stands after the six ways above. It does not reach across an `await`. Prove a new one with a `compile_fail` test for a wrong token and one for two writers.
+   It costs each reader a type with a lifetime or an owner that goes through every call, so it stands after the six ways above. Prove a new one with a `compile_fail` test for a wrong token and one for two writers.
 
-An `Rc` says that nobody knows who ends the value, and a map of `Rc` says that two parts believe they own its entries. Look for the owner first: a future of the pool borrows from the root what never changes, as `&Interpreter`, and one object that reads and writes a stream borrows the stream from itself. What is left is a value that never changes and outlives the one that made it. Say so in one line where it is declared. `Arc` is for what goes to a thread that blocks.
+An `Rc` says that nobody knows who ends the value, and a map of `Rc` says that two parts believe they own its entries. Look for the owner first: what a thread needs goes along by value and comes back with its end, as the Python of a session does. What is left is a value that never changes and outlives the one that made it. Say so in one line where it is declared. `Arc` is for what goes to another thread.
 
 ## 5. Names that outlive the thing
 
