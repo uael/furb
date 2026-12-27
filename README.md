@@ -90,7 +90,7 @@ Ten tasks are too few to say which one solves more, and the logs of these runs a
 |---|---|
 | You change your mind | Write while it works, and it goes on with your words. `■ stop` ends one command with the program that waits for it, Esc twice ends all. A file that it changed stays changed, so `git diff` is your way back |
 | A program fails half way | What ran stays done, as in any script. The model reads the error with all that came before it, and goes on from there |
-| You close the window | It asks whether the work goes on, pauses or ends. `furb` in the same folder shows it again |
+| You close the window | It asks whether the work goes on, ends, or pauses, where a command that runs still comes to its end. `furb` in the same folder shows it again |
 | furb is killed, or updated while it works | Commands keep running, and the session takes them up again |
 | The machine goes down | What was said, the variables and each finished result are kept. The agent hears which command was cut, and none begins again by itself |
 | The log of a session is damaged | It goes on from a second copy, about a minute old at most, and says what it no longer knows. The damaged one stays beside it |
@@ -117,12 +117,12 @@ furb
 `/login` connects a model: ChatGPT, OpenRouter or any service that speaks the format of OpenAI, by a subscription or by a key. A model of Ollama, LM Studio or llama.cpp on this machine is in the list by itself.
 
 > [!NOTE]
-> Claude comes by a kit of its own, [furb-subscription](https://github.com/uael/furb-subscription), which uses the official `claude` program. Where that is on your machine, the first screen and `/login` offer the kit by one press. We do not know whether [the terms of Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allow that for a subscription, and they could restrict your account.
+> Claude comes by a kit of its own, [furb-subscription](https://github.com/uael/furb-subscription), which uses the official `claude` program. Where that is on your machine, the first screen and `/login` offer the kit: press it, read what it does, and say yes. We do not know whether [the terms of Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allow that for a subscription, and they could restrict your account.
 
 Without a window, in a script or in CI:
 
 ```sh
-furb begin review
+furb begin review   # a session with no window, by a name that you choose
 git diff | furb ask review "Review this change. Reply with only the worst problem." -
 ```
 
@@ -130,7 +130,7 @@ git diff | furb ask review "Review this change. Reply with only the worst proble
 
 `furb --at my-server` opens your sessions on another machine over `ssh`, where furb has to be installed too.
 
-**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, skills and commands are read from where they stand. What is not read: `.claude/CLAUDE.md`, `.claude/rules`, the `$ARGUMENTS` of a command, hooks and permission rules. So your deny rules do not hold here.
+**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, `.claude/skills` and `.claude/commands` are read from where they stand. What is not read: `.claude/CLAUDE.md`, `.claude/rules`, hooks and permission rules. So your deny rules do not hold here.
 
 ## Read on
 
