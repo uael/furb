@@ -41,7 +41,7 @@ def once(w):
   assert not w.state["asks"]
   used(w, 310000)
   chosen(w, text="The door is blue")
-  assert "The door is blue" in w.past() and "work done" in w.past() and w.log.count(None) == 1, w.past()
+  assert "The door is blue" in w.past() and "work done" in w.past() and w.log.count(None) == 1
 
 def goes_on(w):
   """What came beside the question is asked again after the cut, and a first try to answer it that broke stands in no past"""
@@ -50,7 +50,7 @@ def goes_on(w):
   w.go(f"answer(42, {w.state['asks'][0]!r})")
   assert "is no answer" in w.past()
   chosen(w)
-  assert w.replies() and "again more" in w.read and "a person a word" in w.read and "is no answer" not in w.past(), w.past()
+  assert w.replies() and "again more" in w.read and "a person a word" in w.read and "is no answer" not in w.past()
 
 def finds(w):
   """After /clear nothing of before is in the past, and what it seeks there is not hidden by the question about it, nor by its own search"""
@@ -59,18 +59,20 @@ def finds(w):
   w.do_furb = lambda id, line: asked.append(line["before"])
   w.go("past('Blue')")
   w.go("/clear()")
-  assert "Blue" not in w.past() and "past('words') finds it" in w.past("past") and "def past(" in w.past("first"), w.past()
+  assert "Blue" not in w.past() and "past('words') finds it" in w.past("past") and "def past(" in w.past("first")
   assert [more for who, _, *more in w.told if who == "past"] == [[True]], "a face knows it from a compact"
   w.go("@Which color?")
   w.go("later = 1")
   row = w.heap.loop.row
+  w.step("set", "me.anew = 1")
+  w.go("later = 2")
   w.go("past('Blue')")
-  assert asked[0] is None and 0 < (asked[-1] or 0) <= row, (asked, row)
+  assert asked[0] is None and 0 < (asked[-1] or 0) <= row
 
 def heavy(w):
   """The names that cross stand in the past after a compact, and large ones are told with their size"""
   w.go("price = 4\nbig = 'x' * 1200000\nforget()")
-  assert "price = 4\nbig: str  # 1200000 long" in w.past("names") and "largest first: [('big', 1" in w.past("past"), w.past("past")
+  assert "price = 4\nbig: str  # 1200000 long" in w.past("names") and "largest first: [('big', 1" in w.past("past")
 
 def keeps(w):
   """A part that it names stays word for word, what a person said must stay is in the question, and a kit that fails there is told"""
@@ -82,7 +84,7 @@ def keeps(w):
   assert "This must stay: the color" in w.past("ask") and "ZeroDivisionError" in w.past("kit bad")
   w.go("/compact('the size')")
   chosen(w, part)
-  assert "all here" in w.past() and "Said after that: the size" in w.past() and "no room" not in w.past(), w.past()
+  assert "all here" in w.past() and "Said after that: the size" in w.past() and "no room" not in w.past()
 
 def lost(w):
   """A part that it names and that found no room is named in what stands for the past"""
@@ -92,7 +94,7 @@ def lost(w):
   w.load("compact", engine.KITS["compact"], start=20000)
   w.go("/compact()")
   chosen(w, part)
-  assert f"These found no room, and past('words') finds them: {part}" in w.past("past") and "abab" not in w.past(), w.past("past")
+  assert f"These found no room, and past('words') finds them: {part}" in w.past("past") and "abab" not in w.past()
 
 def people(w):
   """Of the words of people the newest stay, and a year of them fills no past. Of their images the newest six stay, and of an older one its name"""
@@ -101,7 +103,7 @@ def people(w):
   w.go("/compact()")
   chosen(w)
   his = w.past("@ada")
-  assert "Word 39" in his and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his, his[-300:]
+  assert "Word 39" in his and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his
 
 def named(w):
   """A long message of a person is whole under its name, also where a cut left only its two ends in the row"""
@@ -110,7 +112,7 @@ def named(w):
   used(w, 260000)
   chosen(w)
   w.go("later = 1")
-  assert w.log.count(None) == 2 and "start word" in w.past() and "word " * 2000 not in w.past() and "True" in w.go(f"print({name} == 'start ' + 'word ' * 4000 + 'end')"), w.past()[-3000:]
+  assert w.log.count(None) == 2 and "start word" in w.past() and "word " * 2000 not in w.past() and "True" in w.go(f"print({name} == 'start ' + 'word ' * 4000 + 'end')")
 
 def long(w):
   """A past that the model refuses as too long is cut without a question"""
@@ -118,7 +120,7 @@ def long(w):
   for n in range(12): w.go(f"print('{chr(97 + n)}' * 30000)")
   w.end(w.last(), None, "too long: 1,200,000 tokens")
   w.settle()
-  assert w.log.count(None) == 2 and "a" * 300 not in w.past() and "l" * 300 in w.past(), len(w.past())
+  assert w.log.count(None) == 2 and "a" * 300 not in w.past() and "l" * 300 in w.past()
 
 def rests(w):
   """One at rest is asked shortly before its past leaves the cache, as its maker says when, and never where he says nothing or the past is small"""
@@ -138,7 +140,7 @@ def late(w):
   w.go("apple = 7\nawait bash('sleep 9000')")
   used(w, 260000)
   chosen(w)
-  assert "You bound: apple\n" in w.past("past"), w.past("past")
+  assert "You bound: apple\n" in w.past("past")
 
 def newest(w):
   """The newest work stays word for word but for a key, whatever is named, a program beside what it printed, and the question about it never"""
@@ -179,7 +181,7 @@ def off(w):
   w.go("later = 1")
   [id] = w.state["asks"]
   w.go(f"say('so')\nanswer('keep: none\\noff: tone\\nGo on', {id!r})")
-  assert "Speak low" not in w.past() and w.past().count("Red is warm") == 1800, w.past().count("Red is warm")
+  assert "Speak low" not in w.past() and w.past().count("Red is warm") == 1800
 
 def stays(w):
   """While a program holds the new start back, the rules and the skills that come with it stay as they stand"""
@@ -190,7 +192,7 @@ def stays(w):
   w.go("print(await skill('red'))")
   used(w, 260000)
   chosen(w)
-  assert w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == w.past().count("Deep rule") == 200 and w.log.count(None) == 1, w.past().count("Red is warm")
+  assert w.past().count("Red is warm") == 1800 and w.past().count("Root rule") == w.past().count("Deep rule") == 200 and w.log.count(None) == 1
 
 def walks(w):
   """However compacts, /clear and work follow each other, a start is under its bound, holds no long text twice, and loses no word of a person and no debt"""
@@ -215,7 +217,7 @@ def walks(w):
       long = [text for who, text in rows if len(text) > 1000 and who[-5:] != "first"]
       past = w.past()
       holds = {"bound": sum(map(len, past)) / 2.5 < 99000, "twice": len(long) == len({*long}), "skill": past.count("Red is warm") == 1800, "rule": past.count("Root rule") == 200, "word": word in past, "same": [tuple(t) for t in w.heap.furb.kits["compact"]["_rows"]()] == [*map(tuple, rows)], "owed": "judge.ask7" in w.state["asks"] and "Tell me the color" in past}
-      assert all(holds.values()), (n, word, holds, past.count("Red is warm"), past.count("Root rule"), [who for who, _ in rows])
+      assert all(holds.values()), (n, word, holds)
   assert seen > 7, seen
 
 prove("kits/compact", {
@@ -223,7 +225,7 @@ prove("kits/compact", {
   begins: [("me.used > _most()", "me.used > 9 * _most()"), ("me.tried * 7 / 6", "0")],
   once: [("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [("if state: me.cut", "if 0: me.cut"), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ("said, True)", "said)")],
+  finds: [("if state and", "if 0 and"), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ("said, True)", "said)")],
   heavy: ("> 1000000", "> 10000000"),
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],

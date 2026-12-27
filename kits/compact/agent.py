@@ -121,6 +121,6 @@ start(_due)
 
 @on("begin")
 def _large(state="", rows={}, *_):
-  if state: me.cut, me.used, me.tried = loop.row, 0, -1
+  if state and rows["me.anew"][0] != "me.anew = 1": me.cut, me.used, me.tried = loop.row, 0, -1  # else the daemon began it anew, with its whole past
   sizes = collections.Counter({k: len(data) for k, (_, data) in rows.items() if k[:3] != "me."})
   if sizes.total() > 1000000: tell("past", f"Each compact carries your names. del what is over, largest first: {sizes.most_common(20)}")

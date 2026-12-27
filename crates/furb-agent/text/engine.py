@@ -200,8 +200,7 @@ def ran(line):
 def note(*row): transcript.append([row[0], ran(line(*row))])
 
 def shorten(text, most=40000):
-  half = most // 2
-  return text if len(text) <= most else f"[Both ends of {len(text)} characters]\n{text[:half]}\n[..]\n{text[-half:]}"
+  return text if len(text) <= most else f"{text[:most // 2]}\n[{len(text) - most} more characters]\n{text[-most // 2:]}"
 
 def tell(who, what, by="", it="", *end):
   if getattr(what, "shown", 0):  # you read what its show picked
@@ -209,8 +208,8 @@ def tell(who, what, by="", it="", *end):
     return
   text = (repr if isinstance(what, Text) else str)(what)
   there = [name for name, t in transcript if text[500:] and by != "reply" and who[:3] != "run" and text.strip() in t]
-  shown = sum(len(t) for name, t in transcript[me.sent:] if name == who)
-  text = f"It stands in {there[-1]}" if there else shorten(text, max(1000, 40000 - shown // 3))
+  shown = len(text) + sum(len(t) for name, t in transcript[me.sent:] if name == who)
+  text = f"It stands in {there[-1]}" if there else shorten(text, 2000 if shown > 120000 else 40000)  # nobody meant to read so much
   note(who, text, it, what)
   if (by or who)[:5] == "reply": news.add(who)
   bare = re.sub(r"  File .*\n(    .*\n)*|\d", "", text)  # a number that grows is nothing new, and no other text with the same fault

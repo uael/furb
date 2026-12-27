@@ -19,7 +19,7 @@ def send(kind, *words):
 
 def source(name, code=None):
   """The text of a program, a kit or furb, where a traceback looks for it."""
-  if code is not None: linecache.cache[name] = len(code), None, code.splitlines(True), name
+  if code is not None: linecache.cache[name] = 0, None, code.splitlines(True), name
   return "".join(linecache.getlines(name))
 
 def define(name, code, space, own=None): exec(compile(source(name, code), name, "exec"), space, own)
@@ -37,13 +37,13 @@ class Pickler(pickle.Pickler):
   def reducer_override(self, x):
     if isinstance(x, types.ModuleType): return importlib.import_module, (x.__name__,)
     if isinstance(x, furb.Text): return type(x), (x.path, str(x), x.disk)
-    if isinstance(x, furb.Call): return again, (x.id, x.program, getattr(x.made, "__name__", ""), *([x.result()] if x.done() else []))
+    if isinstance(x, furb.Call): return again, (x.id, x.program, getattr(x.made, "__name__", ""), *([x._exception or x._result] if x.done() else []))
     return NotImplemented
 
 def again(id, by, made, *got):
   if id in furb.calls: return furb.calls[id]
   a = furb.Call(id, verbs.get(made))
-  a.program = by
+  a.program, a.heard = by, not by  # who waited in a kit is gone
   if got: a.set_result(*got)
   return a
 
@@ -70,7 +70,7 @@ def small(v, data):  # whether its line binds it whole. A repr has no end where 
   except Exception: return False
 
 def unpack(state="", rows={}):
-  """Take it in, for a line on each name."""
+  """The lines that tell it."""
   if state: vars(furb).update(loaded(state))
   share()
   told, lost = {}, []
@@ -82,6 +82,7 @@ def unpack(state="", rows={}):
       if k[:3] == "me." or isinstance(v := names[k], furb.Call): continue
       told[k] = ast.unparse(shown(ast.parse(code).body[0])) if mine else f"{k}: {type(v).__name__}" + (f"  # {len(v)} long" if hasattr(type(v), "__len__") else "") if data else code
     except Exception: lost.append(k)
+  if furb.me.sent: told.clear()  # a past that was not cut holds them
   old = [*told][:-60]
   return [f"# {len(old)} older names are bound too: {', '.join(old[-300:])}"] * bool(old) + [*told.values()][-60:] + [f"# These could not cross: {', '.join(lost)}"] * bool(lost)
 
@@ -214,7 +215,6 @@ def step(data):
   return text.encode()
 
 def begin(engine, kits=(), *_):
-  """Put furb into a heap, with its kits."""
   global furb, own
   source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so a program can read each def that the engine takes from here
   furb = sys.modules["furb"] = types.ModuleType("furb")

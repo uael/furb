@@ -4,7 +4,7 @@ A kit is a folder with a little Python that adds one power. It gives the agents 
 
 | File | What it is |
 |---|---|
-| `kit.toml` | `title`, `about` and its settings. Only this file must be there. `shown = true` is for the few kits whose verbs an agent needs unasked: see below |
+| `kit.toml` | `title`, `about` and its settings. Only this file must be there. `shown = true` is for the few kits whose verbs an agent needs unasked |
 | `agent.py` | runs inside each agent, beside its programs |
 | `look.py` | functions that run on the machine, outside of any agent |
 | `window.py` | runs in each open window |
@@ -31,7 +31,7 @@ default = 60
 about = "How long a watch waits before its next run"
 ```
 
-`/config` shows the value with its unit, so the title names none: `seconds` says `1 minute` by itself. For a number write `words = { "0" = "no bound", "*" = "* tokens" }`: the words for a value, with `*` for each other one, and he can type them too.
+`/config` shows 60 `seconds` as `1 minute`, so the title names no unit. For a number `words = { "0" = "no bound", "*" = "* tokens" }` says a value in words, with `*` for each other one, and he can type them too.
 
 `kits/watch/agent.py`
 
@@ -79,7 +79,7 @@ _again()
 
 The docstring of the module, and the head and docstring of each def and class that has one. A def without one works unshown, and one that begins with `_` is yours alone. Say what it gives and what its name does not, in 100 tokens, 1,000 at most.
 
-An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry of a dict, `more_kits = {'watch': 'runs a command again and again, and wakes you when it says something else.'}`, and `await kit("watch")` shows it the verbs, also after each compact. They work before that too. So the words behind the name in the docstring of the module say in one line when an agent wants the kit, and how a verb is called stands in its own docstring. A kit with no verb for an agent stands nowhere.
+An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. They work before that too. So the docstring of the module says in one line when an agent wants the kit, and that of a verb how it is called. A kit with no verb for an agent stands nowhere.
 
 ## What `agent.py` may bind
 
@@ -87,7 +87,7 @@ An agent reads that at its start only of a kit with `shown = true`, or where a p
 |---|---|
 | a def | a verb of the agent and of every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | these defs, `async` or not, are commands of people too, with the words that they read. `/watch ls` runs `watch("ls")` as a program of that person, and he sees its value or what it prints. One that only changes the window stands in `window.py`, where no agent pays for it |
-| `FIRST = {"watched_now": watched}` | plain values that open the past at each birth and after each compact, each by the def that gives it: furb binds the name for every program by a line that the agent reads. Give the data that it is: names as a list, names with what each is as a dict, and a text only where somebody wrote one. A dict is one row with an entry in each line, and one that holds texts of some lines, as files, has a row for each key. What is empty stands nowhere. The defs run side by side with those of other kits, before a model is asked |
+| `FIRST = {"watched_now": watched}` | plain values that open the past at each birth and after each compact, each by the def that gives it: furb binds the name for every program by a line that the agent reads. Give the data that it is: names as a list, names with what each is as a dict, and a text only where somebody wrote one. A dict is one row with an entry in each line, and one that holds texts of some lines, as files, has a row for each key. What is empty stands nowhere. All defs run side by side, before a model is asked |
 | `BEFORE` | a def with no argument, whose text stands in the question of the kit compact on what stays. `""` asks nothing |
 | a def with a name of `engine.py`, as `write` | takes its place for programs. `return below["write"](path, text)` goes on to the one before it, and `raise Refused(why)` forbids. A def `call(kind, *words, **k)` stands before all that begins, `bash()` and a reply too. A name of another kit is refused |
 
@@ -132,7 +132,7 @@ A compact, `/clear` and a new furb are one thing: the agent goes on in a new mem
 
 - A plain value on `me`, as `me.watch`, crosses. Read it from `me` each time, from `"begin"` on.
 - A job ends, so begin it again, as `_again` above.
-- A command or a question that is open goes on, and `calls["ask12"]` is it. Keep its name on `me` to await it again. Else the agent reads its end.
+- A command or a question that is open goes on, and `calls["ask12"]` is it. Keep its name on `me` to await it again, else nobody hears its end.
 
 ## Try it
 
@@ -298,4 +298,4 @@ key enter
 holds grep heads/red .git/HEAD""", ("goes(name))", "copy(name))"))})
 ```
 
-`PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B kits/branch/check.py` plays it, and with `lists` behind it that one alone.
+It runs as above, with `--with pyte` before `python`.

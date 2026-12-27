@@ -14,7 +14,7 @@ async def _known():
   return known
 
 async def skills(find=""):
-  """What each skill is for, as a text, also where known_skills says nothing. With words, those that hold one, the nearest first."""
+  """What each skill is for, as a text, also where known_skills says nothing. With words, those that hold one."""
   rows, room, found = [], 9000, await _found()
   fits = {name: sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split()) for name in found}
   for name in sorted(found, key=lambda name: -fits[name]):

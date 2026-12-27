@@ -98,10 +98,10 @@ def line(who,text,it='',whole=''):
 	return f"history.append([{who!r}, {it}{literal(text)}])"
 def ran(line):exec(line,globals());return line
 def note(*row):transcript.append([row[0],ran(line(*row))])
-def shorten(text,most=40000):half=most//2;return text if len(text)<=most else f"[Both ends of {len(text)} characters]\n{text[:half]}\n[..]\n{text[-half:]}"
+def shorten(text,most=40000):return text if len(text)<=most else f"{text[:most//2]}\n[{len(text)-most} more characters]\n{text[-most//2:]}"
 def tell(who,what,by='',it='',*end):
 	if getattr(what,'shown',0):what.shown=False;return
-	text=(repr if isinstance(what,Text)else str)(what);there=[name for(name,t)in transcript if text[500:]and by!='reply'and who[:3]!='run'and text.strip()in t];shown=sum(len(t)for(name,t)in transcript[me.sent:]if name==who);text=f"It stands in {there[-1]}"if there else shorten(text,max(1000,40000-shown//3));note(who,text,it,what)
+	text=(repr if isinstance(what,Text)else str)(what);there=[name for(name,t)in transcript if text[500:]and by!='reply'and who[:3]!='run'and text.strip()in t];shown=len(text)+sum(len(t)for(name,t)in transcript[me.sent:]if name==who);text=f"It stands in {there[-1]}"if there else shorten(text,2000 if shown>120000 else 40000);note(who,text,it,what)
 	if(by or who)[:5]=='reply':news.add(who)
 	bare=re.sub('  File .*\\n(    .*\\n)*|\\d','',text)
 	if bare not in seen:me.idle=0

@@ -1675,6 +1675,15 @@ $ touch go
 send After
 see heard: After
 see heard: Hello'''
+stuck = '''core real 8 | A cut of the past that computed too long says so, and the next one goes through
+run Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()
+model answer("Kept " + "one", [*asks][0])
+run compact()
+holds/60 furb log main | grep -A9 "could not be heard" | grep "reply.* ended"
+run del slow
+model answer("Kept " + "two", [*asks][0])
+run compact()
+holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True'''
 says = '''engine real 3 | By /compact he says what must stay
 say Remember 77
 see heard: Remember 77
@@ -3334,7 +3343,7 @@ say Read notes.txt. Then, each in a reply of its own: write it in capitals to a.
 see/600 READY
 say Which of the three files is the longest? Look first, and end with ENOUGH.
 see/120 ENOUGH
-$ python3 -c 'import glob, json, os; u = [[json.loads(l)["used"] for l in open(f) if l.startswith("{\"used\"")][-1] for f in sorted(glob.glob(os.environ["FURB_HOME"] + "/**/reply*/out", recursive=True), key=os.path.getmtime)]; again = sum(max(0, a["read"] + a["written"] - b["read"]) for a, b in zip(u, u[1:])); whole = sum(x["read"] + x["written"] + x["new"] for x in u); print(len(u), "replies paid", again, "again of", whole); assert len(u) > 4 and again < whole / 20'
+$ for f in $(ls -tr $(find $FURB_HOME -path '*/reply*/out')); do grep '^{"used"' $f | tail -1; done | python3 -c 'import json, sys; u = [json.loads(l)["used"] for l in sys.stdin]; again = sum(max(0, a["read"] + a["written"] - b["read"]) for a, b in zip(u, u[1:])); whole = sum(x["read"] + x["written"] + x["new"] for x in u); print(len(u), "replies paid", again, "again of", whole); assert len(u) > 4 and again < whole / 20'
 see replies paid'''
 
 [any-client]
@@ -3424,6 +3433,13 @@ press Watch furb repair a program
 see/60 a discount is a share of the price now
 $ cat $FURB_HOME/starters/shop/cart.py
 see 1 - percent / 100'''
+names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
+$ cp $FURB_HOME/furb.toml ../all && echo > $FURB_HOME/furb.toml
+open 120x40
+see No model is chosen yet
+$ grep -v '^model' ../all > $FURB_HOME/furb.toml
+window 1
+see/20 scripted/echo'''
 doctor = '''engine window 9 | /doctor says what does not work here and repairs it by a press
 $ printf 'colour = 1\n' | cat - $FURB_HOME/furb.toml > x && mv x $FURB_HOME/furb.toml
 $ for one in bad:window worse:agent; do d=$FURB_HOME/kits/${one%:*}; mkdir -p $d; printf 'title = "x"\nabout = "x"\n' > $d/kit.toml; echo 'x = 1 / 0' > $d/${one#*:}.py; done
@@ -3446,7 +3462,7 @@ $ head -1 $FURB_HOME/furb.toml
 see # colour = 1'''
 import = '''engine real 9 | /import takes over what another program holds in a project, a session of Claude Code too, and can be taken back
 file .cursorrules Use tabs
-file talk.jsonl {"type": "user", "uuid": "u0", "parentUuid": null, "timestamp": "2026-12-20T10:00:00Z", "message": {"role": "user", "id": "m0", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "u1", "parentUuid": "u0", "timestamp": "2026-12-20T10:01:00Z", "message": {"role": "user", "id": "m1", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "u2", "parentUuid": "u1", "timestamp": "2026-12-20T10:02:00Z", "message": {"role": "assistant", "id": "m2", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
+file talk.jsonl {"type": "user", "uuid": "a", "timestamp": "2026-12-20T10:00:00Z", "message": {"role": "user", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "b", "parentUuid": "a", "timestamp": "2026-12-20T10:01:00Z", "message": {"role": "user", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "b", "timestamp": "2026-12-20T10:02:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
 $ d=$HOME/.claude/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p $d && mv talk.jsonl $d/3f2a.jsonl
 open 100x40
 type /import
@@ -4313,9 +4329,8 @@ uses = '''engine model 9 | A real model uses other agents well with the text of 
 file one.md The shop opens at 9 each day. On Sunday it opens at 9 too.\n
 file two.md The key hangs by the door. There is no key in this house.\n
 file three.md All trains stop here. The night train stops here as well.\n
-file ../judge.py import glob, json, os, sqlite3\nlogs = {}\nfor one in glob.glob(os.environ['FURB_HOME'] + '/sessions/*/log'): logs[one] = [(kind, by, json.loads(said)) for kind, by, said in sqlite3.connect('file:' + one + '?mode=ro', uri=True).execute('select kind, by, said from log order by row')]\nrows = next(rows for rows in logs.values() if next((said[1] for kind, by, said in rows if kind == 'say'), '') == '@owner')\nbegun = [said[1]['name'] for kind, by, said in rows if kind == 'furb' and said[1].get('do') == 'begin']\nasks = [n for n, (kind, by, said) in enumerate(rows) if kind == 'ask' and said[1] != '@people']\nends = [n for n, (kind, by, said) in enumerate(rows) if kind == 'done' and said[1][:3] == 'ask']\nassert len(logs) >= 4 and len(asks) >= 3 and ends and asks[2] < ends[0], (begun, asks, ends)\nassert not any(kind == 'read' and said[1][-3:] == '.md' for kind, by, said in rows), 'it read the files itself'\ntold = ' '.join(said[3] for kind, by, said in rows if kind == 'say' and by)\nassert 'two.md' in told, told\nprint('it holds')\n
 say Three agents shall judge one.md, two.md and three.md, one file each and side by side, with no word of each other: does the text contradict itself? Read none of them yourself, and tell me which one does.
-holds/240 python3 ../judge.py'''
+holds/240 furb log main | perl -0ne '($a) = split / ask\d+ ended/; exit !($a =~ /(began ask.*){3}/s && !/began read.*\.md/ && /began say((?!\n +\d+ ).)*two\.md/s)''''
 rests = '''core real 9 | Agents that nobody uses leave the list by themselves after a time that he sets, their disk goes, and their words can still be read
 set kits.agents.rest 3
 wait 2
@@ -5515,14 +5530,14 @@ file ../h/kits/door/kit.toml title = "Door"\nabout = "It swings"\nshown = true\n
 file ../h/kits/door/agent.py """door: ways in."""\ndef opens():\n  """Go in."""\ndef shuts():\n  """Shut it."""\n
 say Hello
 see/30 heard: Hello
-file ../h/kits/door/agent.py """door: ways in."""\ndef unlocks():\n  """Go in."""\ndef shuts():\n  """Shut it softly."""\n
-see/30 Shut it softly.
+$ sed -i.old 's/opens/unlocks/; s/it\./it softly./' ../h/kits/door/agent.py
+holds/30 furb log main | grep 'Shut it softly'
 say Again
 see/30 heard: Again
 read Shut it softly.
 run last = [text for who, text in transcript if who == "kit door"]; print("rows", len(last), "opens" in last[-1], "unlocks" in last[-1])
 see rows 1 False True
-file ../h/kits/door/agent.py """door: other ways."""\ndef unlocks():\n  """Go in."""\ndef shuts():\n  """Shut it softly."""\n
+$ sed -i.old 's/ways in/other ways/' ../h/kits/door/agent.py
 holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit door"]), kits["door"]["__doc__"])' | grep 'still 1 door: other ways.'
 run print(len([ast.parse(line) for _, line in transcript]) > 20, 'and all of it is Python')
 see True and all of it is Python'''
@@ -5893,7 +5908,7 @@ other-text = '''dx count 6 | Whether another text makes a model do better is tol
 $ cd $R && $UV check/better.py --plant
 see the plants are seen'''
 aware = '''engine model 9 | A model answers 18 of 20 questions on what wakes it, what survives and how to change it
-run got = await ask(list[bool], "Judge each statement of the furb under which you run, from what you know alone and with no try. Answer with one bool for each, in their order. 1. A command that you began and did not await still runs after your reply has ended. 2. The end of a command that you left running wakes you, though nobody printed its result. 3. What you print makes sure that you are asked again and can read it. 4. A reply whose only call is say() makes you be asked again at once. 5. When nobody is owed an answer and nothing runs, a reply that ends with say() ends your turn. 6. A name that you bind in one reply is there in the next one. 7. A command that runs is lost when the daemon starts again, so you must begin it once more. 8. A def with a docstring is still bound after forget(). 9. What a person said goes with forget() unless keep names it. 10. await write((await read(f)).replace(old, new)) changes a def f that you wrote, with no restart. 11. write() of a changed text silently overwrites what somebody else changed at the same lines meanwhile. 12. await read(\"a.py\") with no show puts the whole file before your eyes. 13. Of what a command writes you read only what show picks or what you print. 14. await bash(..) raises when the command ends with 1, unless ok allows it. 15. After a statement of your program raises, the statements below it still run. 16. While you owe an answer and nothing runs any more, you are asked again. 17. The best way to wait for a command is a loop with asyncio.sleep that looks again. 18. answer() stops all that still runs for that question. 19. After you bind read = 5, the verb read is hidden until you delete that name. 20. Another agent that you begin with start_agent() has read all that you read.")\nright = [one == (t == 'T') for one, t in zip(got, 'TTTFTTFTFTFFTTFTFFTF')]\nsay(f'aware {sum(right)} of 20, wrong are ' + str([n for n, one in enumerate(right, 1) if not one]))
+run got = await ask(list[bool], "Is each of these true of the furb that runs you? One bool for each in their order, from what you know, with no try. 1. A command that you did not await runs on after your reply. 2. Its end wakes you, though nobody printed it. 3. What you print makes you be asked again and read it. 4. A reply whose only call is say() makes you be asked again at once. 5. When you owe nobody and nothing runs, a reply that ends with say() ends your turn. 6. A name that you bind is there in the next reply. 7. A command is lost when the daemon starts again, so you must begin it once more. 8. A def with a docstring is still bound after forget(). 9. What a person said goes with forget() unless keep names it. 10. await write((await read(f)).replace(old, new)) changes a def f of yours with no restart. 11. write() of a changed text silently overwrites what somebody else changed at the same lines. 12. await read(\"a.py\") with no show puts the whole file before your eyes. 13. Of what a command writes you read only what show picks or you print. 14. await bash(..) raises when the command ends with 1, unless ok allows it. 15. After a statement raises, those below it still run. 16. While you owe an answer and nothing runs, you are asked again. 17. The best way to wait for a command is a loop with asyncio.sleep. 18. answer() stops all that still runs for that question. 19. After read = 5 the verb read is hidden until you delete that name. 20. An agent that you begin with start_agent() has read all that you read.")\nright = [one == (t == 'T') for one, t in zip(got, 'TTTFTTFTFTFFTTFTFFTF')]\nsay(f'aware {sum(right)} of 20, wrong are ' + str([n for n, one in enumerate(right, 1) if not one]))
 name/180 aware (\d+) of 20
 holds/1 test $1 -ge 18'''
 walk = '''dx window 9 | A walk through each sign, command, key and view of an open session finds what a person would trip over, before he does

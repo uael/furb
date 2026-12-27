@@ -76,10 +76,12 @@ def gives(w):
   assert w.furb.did("run")[0]["code"] == "def twice(x): return x * 2\n\ncases = [1, 2]\n", w.furb.lines
 
 def late(w):
-  """A command that runs long is told once, with the place of what it wrote"""
+  """A command that runs long is told once, with the place of what it wrote, and no short one beside it"""
   w.do_bash = lambda *_: None
-  w.go("a = bash('sleep 9999')")
-  assert "jobs/bash" in w.go("+1900")
+  w.go("a = bash('sleep 9999')\nloop.call_later(1790, bash, 'date')")
+  got = w.go("+1900")
+  assert "jobs/bash" in got and ", bash" not in got, got
+  w.end(w.last("bash"), ["$ date", "", 0])
   w.go("print('I wait', 'for it')")
   assert "jobs/bash" not in w.go("+4000")
 
@@ -138,6 +140,6 @@ prove("kits/agents", {
   seeks: ("find.lower().split()", "()"),
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
-  late: ("told += new", "pass"),
+  late: [("told += new", "pass"), (" and a.at <= loop.time() - 900", "")],
   rests: ("over := me.by and quiet", "over := quiet"),
 }, furb=Furb)

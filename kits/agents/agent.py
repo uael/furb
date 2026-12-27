@@ -66,7 +66,7 @@ async def agents(find=""):
   return _told(one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())) or "None"
 
 def rename(name: str):
-  """Give this session another name, when a person wants it."""
+  """Rename this session, when a person wants it."""
   return _furb("name", name=name)
 
 async def recap(since=""):
@@ -121,9 +121,9 @@ async def _late():
   told, sent, quiet, step = [], me.sent, 0, min(900, settings["rest"])
   while await _more.wait():
     await asyncio.sleep(step)
-    runs = [a.id for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]
+    runs = [a for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]
     quiet, sent = quiet + step if me.sent == sent else 0, me.sent
-    if quiet >= 900 and (new := [id for id in runs if id not in told]):
+    if quiet >= 900 and (new := [a.id for a in runs if a.id not in told and a.at <= loop.time() - 900]):
       told += new
       tell("agents", f"{', '.join(new)} runs for 15 minutes or more. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
     if over := me.by and quiet >= settings["rest"] and not runs and not asks: _furb("end")
