@@ -392,7 +392,7 @@ def by_line(said):  # of a text that was colored as one, since a line inside of 
   return [[p for p in line if p[0]] for line in made]
 @keeping(200_000)
 def fenced(said, name, first=1, wide=0):  # a line that is too long goes on below its own indent, and the name stands where the first line leaves room
-  made, rows = [], by_line(code(said, name or "py")); high = len(rows) > 1 and name.lower() in LANGUAGES and len(str(first + len(rows) - 1))
+  made, rows = [], by_line(code(said, name)); high = len(rows) > 1 and name.lower() in LANGUAGES and len(str(first + len(rows) - 1))
   for n, line in enumerate(rows, first):
     if pad := re.match(" {0,24}", line[0][0] if line else "")[0]: line[0][0] = line[0][0][len(pad):]
     lead = [(f"{n:>{high or 1}}  ", "faint aside")] * bool(high) + [(pad, "")]
