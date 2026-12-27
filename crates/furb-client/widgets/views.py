@@ -59,7 +59,7 @@ class Sessions(Sheet):
   def rows(self):
     """By his groups and by project, this one first. In each those that he pinned come first, then those that ask, then those that work."""
     all_, places, made = every_session(), {}, []
-    own, groups = stands.get(view.id, {}).get("project"), me.notes.get("groups") or {}
+    own, groups = in_view().get("project"), me.notes.get("groups") or {}
     chosen = [s for s in all_ if s["id"] in self.chosen]
     for s in all_: places.setdefault((2, "Archived") if s["does"] == "ended" else (0, groups[s["id"]]) if s["id"] in groups else (1, s["project"]), []).append(s)
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0] == 2, p[0] != (1, own), p[0][0], -max(s["last"] for s in p[1]))):

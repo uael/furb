@@ -169,7 +169,7 @@ def efforts(): return ["default", *those] if (those := known_now().get("efforts"
 
 def sessions_named(name=None):
   """The sessions that he can name, or those of one name: that of this project first, as an agent takes the name too, and then the newest."""
-  own = stands.get(view.id, {}).get("project")
+  own = in_view().get("project")
   return sorted((s for s in stands.values() if s["name"] and name in (None, s["name"])), key=lambda s: (s.get("project") != own, s["does"] == "ended", -s.get("born", 0)))
 def addressed(said):
   """The session with whose name his words begin, as "@judge stop that", and what follows it."""

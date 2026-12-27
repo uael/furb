@@ -89,6 +89,7 @@ def shine(word, look_="ember"):
   """A word that says what goes on, with the light of the page over it. The window draws it by itself, thirty times a second, and leads it from one such word to the next."""
   each_second()
   return [(word, f"{look_} glow")]
+def spaced(*x): return [("  ", ""), *x]
 def text(*x, lead=None, right=None, rest=None, **o):
   """A paragraph. lead stands before its first row and indents the others, right stands at the right end of the first,
   rest=("─", style) fills what is free before it, cut=True keeps one row, on="name" takes a click."""
@@ -234,9 +235,9 @@ def is_sure(of):
   second = sure.of == of and sure.until > me.now
   sure.of, sure.until = "" if second else of, me.now + 4
   return second
-def stopping(on, what):
+def stopping(on, what, word="stop"):
   """The press that stops something. After the first one it asks in its place, and names what would end."""
-  if sure.of != on or sure.until <= me.now: return [("  ", "", on), (*icon("stop"), on), ("stop", "faint", on)]
+  if sure.of != on or sure.until <= me.now: return [("  ", "", on), (*icon("stop"), on), (word, "faint", on)]
   again(sure.until - me.now)
   return [("  ", "", on), (*icon("stop", "bad"), on), (f"stop {what}?", "bad", on)]
 def keyed(name):
@@ -782,7 +783,8 @@ class Page(View):
   def draw(self):
     tall = me.laid.get(f"page {self.name}")
     if tall is not None: self.last = max(0, tall - me.room + 2); self.skip = min(self.skip, self.last)  # before its first frame nobody knows how tall it is
-    return column(paged(self.head()), "", ["f", {"top": self.skip, "left": edge(), "inset": edge()}, [[f"page {self.name}", column(*self.body())]]], grow=True)
+    return self.scrolled(self.skip, [[f"page {self.name}", column(*self.body())]])
+  def scrolled(self, skip, rows, **o): return column(paged(self.head()), "", ["f", {"top": skip, "left": edge(), "inset": edge(), **o}, rows], grow=True)
   def moves(self, rows): self.skip = max(0, min(self.skip + rows, self.last))
   def wheel(self, rows): self.moves(rows)
   def keys(self): return self.turning(up=-1, down=1, pageup=-(me.room // 2), pagedown=me.room // 2, home=-1 << 20, end=1 << 20) + self.closing("back")
@@ -849,7 +851,7 @@ class Sheet(Page):
     one_, drawn = self.here(those), []
     if self.over: return self.lies(those, one_)
     at = next((n for n, i in enumerate(those) if i is one_), 0)
-    under = [*((one_.below() if callable(one_.below) else one_.below) or []), *([self.drawn_field()] if self.field else [])] if one_ else []
+    under = [*self.under(one_), *([self.drawn_field()] if one_ and self.field else [])]
     if one_ and (room_ := me.width - 8 - measured(one_.right) - measured(one_.left[:-1])) < measured(one_.left[-1:]):  # what is cut in the row where he stands goes on below it
       words_ = one_.left[-1][0]
       cut_ = words_.rfind(" ", 0, max(0, room_ - 3)) + 1
@@ -862,11 +864,12 @@ class Sheet(Page):
       else: left -= needs(hi); hi += 1
     if at + 1 < hi < len(those) and not those[hi - 1].name: hi -= 1  # a heading whose rows do not show
     for i in those[lo:hi]:
-      drawn += [""] * (not i.name and bool(drawn)) + [text(*i.left, right=[("  ", ""), *i.right], cut=True, lead="  " if i.name else "", fill=self.ground(i, i is one_) if i.name else "", on=f"sheet {i.name}" if i.name else "")]
+      drawn += [""] * (not i.name and bool(drawn)) + [text(*i.left, right=spaced(*i.right), cut=True, lead="  " if i.name else "", fill=self.ground(i, i is one_) if i.name else "", on=f"sheet {i.name}" if i.name else "")]
       if i is one_ and under: drawn.append(box(under_, edge="none", left=4))
     more = text((f"{lo + 1} to {hi} of {len(those)}", "faint"), left=2) if hi - lo < len(those) else None
     return column(paged(self.head()), "", paged(column(*drawn or [self.none_(left=2)], more)), grow=True)
   def none_(self, **how): return text((f"nothing holds “{self.sought}”" if self.sought else self.empty, "dim"), **how)
+  def under(self, one_): return one_ and (one_.below() if callable(one_.below) else one_.below) or []
   def lies(self, those, one_):
     """What a list over the talk shows, on one plate that grows up from the input: its title and the way out, its rows, a line, the field in which he types, and what is said of the lit row."""
     lines = []
@@ -875,7 +878,7 @@ class Sheet(Page):
     seen_whole = one_ and measured(one_.left) + measured(one_.right) + 4 <= room_ and one_.left and one_.left[-1][0] == one_.said
     said_ = one_.said if one_ and isinstance(one_.said, list) else text((short(one_.said, self.tells * room_ - 8) if one_ and not seen_whole else "", "dim"), left=2)
     field = self.drawn_field() if self.field else edit(self.sought, len(self.sought), hint=self.hint, lead=pieces(("› ", "accent")))
-    under = (one_.below() if callable(one_.below) else one_.below) or [] if one_ else []
+    under = self.under(one_)
     foot = [*[box(column(*under, most=max(4, me.height // 3)), edge="none", left=2)] * bool(under), parted(), field, said_, *[""] * (1 + self.tells - tall(field, room_) - tall(said_, room_))]  # it keeps its height, so no row moves
     at, high = next((n for n, i in enumerate(lines) if i is one_), 0), max(3, min(self.lines, me.height - 12 - tall(column(*foot), room_)))
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
@@ -883,7 +886,7 @@ class Sheet(Page):
     seen_, more = lines[self.first:self.first + high], sum(bool(i and i.name) for i in lines[self.first + high:])
     if more and seen_[-1] and not seen_[-1].name: seen_[-1] = None  # no heading at the end with nothing below it
     lit = lambda i: [(i.left[0][0], f"{i.left[0][1]} bold", *i.left[0][2:]), *i.left[1:]] if i is one_ and i.left else i.left
-    rows = ["" if i is None else text(*lit(i), right=[("  ", ""), *i.right], lead="  ", cut=True, fill=self.ground(i, i is one_), on=f"sheet {i.name}") if i.name else text(*i.left, right=i.right, cut=True) for i in seen_]
+    rows = ["" if i is None else text(*lit(i), right=spaced(*i.right), lead="  ", cut=True, fill=self.ground(i, i is one_), on=f"sheet {i.name}") if i.name else text(*i.left, right=i.right, cut=True) for i in seen_]
     return plate(column(self.head(), "", *rows or [self.none_(lead="  ")], text(icon("more"), (f"{more} more", "faint")) if more else "", *foot), "fill", on="tell sheet")
   def keys(self):
     i, f = self.here(), self.field
@@ -1209,6 +1212,7 @@ def stood(**more):
   """Where he is, for the ways that lead back here: the session, the view over its talk with how it stands, the words that he seeks, and the row that he reads."""
   v = one(keys.on)
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
+def in_view(): return stands.get(view.id, {})
 def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
 def goes_to(id, back=False):
   """Show another session. back says that he goes one of the ways of ways.py."""
@@ -1428,7 +1432,7 @@ def begins(name="", model="", folder="", then=None):
     if why: me.barred = why; return notice(f"no session begins: {why}", "bad", 60)
     lists([got]); goes_to(got["id"])
     if then: then()
-  send("begin", "", then=stands_, folder=folder or stands.get(view.id, {}).get("folder") or me.folder, name=name, model=model)
+  send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)
 
 def receive(kind, *x):
   """An event of the terminal or of the link."""

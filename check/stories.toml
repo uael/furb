@@ -660,17 +660,17 @@ see It waits for you
 see Stopped
 gone failed:
 holds ! pgrep -f "sleep 6[2].3"'''
-asks = '''client window 3 | A press on stop asks first, in its place, and names what would end. After some seconds it stands there as before, and a second press in time ends it
+asks = '''client window 3 | A press on stop asks first, in its place, and names what would end. After some seconds it stands there as before, and a second press in time ends it. Beside one of several commands it ends that one alone
 model a, b = bash("sleep 62.4"), bash("sleep 62.5")\nawait asyncio.gather(a, b)
 open 70x28
 send Go
 press ■ stop
 see stop sleep 62.4, sleep 62.5?
 gone/9 sleep 62.5?
-holds pgrep -f "sleep 6[2].4"
-press ■ stop
-press sleep 62.5?
+press    ■
+press sleep 62.4?
 see You stopped sleep 62.4
+holds pgrep -f "sleep 6[2].5"
 holds ! pgrep -f "sleep 6[2].4"'''
 opened = '''client window 3 | A command that he stopped says so and by whom, and opened it shows what it had written until then, as one that went well
 model await bash("seq 1 3; echo half way; sleep 62.8")

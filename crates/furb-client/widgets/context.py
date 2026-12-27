@@ -18,12 +18,13 @@ reads = state("reads", open=False, by="Kind")  # the panel, which stands open or
 texts = {}  # what each part says, by its session, the past of which it is, its place and its size
 known = types.SimpleNamespace(got=None, of=None, parts=[], at=None, rate=1 / 3)  # rate: how many tokens a letter takes, by the last reply
 
+def cuts_of(): return view.talk.state.get("cuts") or []
 def past_of():
   """The row at which the past ended that he has open, or 0 for that of now."""
   return one("Context").past if one("Context").stands() else cut_at(view.older)
 def cut_at(row_):
   """The row of the first cut of the past behind a row, or 0 where none is yet."""
-  return next((at for at, _ in view.talk.state.get("cuts") or [] if at >= row_), 0) if row_ else 0
+  return next((at for at, _ in cuts_of() if at >= row_), 0) if row_ else 0
 def up_to(row_): return {"upto": row_ - 1} if row_ else {}  # a cut stands at the first row of what comes after it
 def text_at(n, size_):
   """All that a part of the past says, or None until the daemon gave it: until then its time of asking stands there."""
@@ -127,7 +128,7 @@ def fresh_cut():
   """The cut from which the agent began anew, with no reply asked since: what the last one read is gone by then."""
   for x in reversed(view.talk.log):
     if x.row <= view.talk.state.get("read", 0): return None
-    if isinstance(x, Said) and x.sort == "cut" and any(r[0] >= x.row for r in view.talk.state.get("cuts") or []): return x
+    if isinstance(x, Said) and x.sort == "cut" and any(r[0] >= x.row for r in cuts_of()): return x
 def most_():
   """How many tokens the past can hold with the model of the next reply, by the list of models, or else as the last reply said."""
   s = view.talk.state
@@ -194,7 +195,7 @@ def panel(wide):
   return [*rows, ""]
 def hours_of(row_):
   """From when to when a past was the one that the model read."""
-  cuts_ = view.talk.state.get("cuts") or []
+  cuts_ = cuts_of()
   n = next((n for n, one_ in enumerate(cuts_) if one_[0] == row_), 0)
   return f"until {clock(cuts_[n][1])}" if not n else f"from {clock(cuts_[n - 1][1])} to {clock(cuts_[n][1])}"
 put_away = {}  # each session as it stood when this window began, those that ended too: what they cost stays in the sum
@@ -282,7 +283,7 @@ class Context(Page):
     if far: made_ += [["air", column(*[""] * me.height)], *far]
     rows = [self.tall(n) or 4 for n in range(len(those))]
     all_ = sum(rows)
-    return column(paged(self.head()), "", ["f", {"top": self.hid, "left": edge(), "inset": edge(), **({"bar": [sum(rows[:self.at]) + self.hid, me.room, all_]} if all_ > me.room else {})}, made_], grow=True)
+    return self.scrolled(self.hid, made_, **({"bar": [sum(rows[:self.at]) + self.hid, me.room, all_]} if all_ > me.room else {}))
   def moves(self, rows):
     """Down by so many rows, to the last one at most, where it stays while the text of the last part comes in."""
     if not getattr(self, "shown", None): return
@@ -304,7 +305,7 @@ class Context(Page):
     if part is None: self.sought, self.finds = "", False
   def turns(self, by_):
     """To the past before or after the one that he reads. The last one is that of now."""
-    ways = [*(row_ for row_, _ in view.talk.state.get("cuts") or []), 0]
+    ways = [*(row_ for row_, _ in cuts_of()), 0]
     self.goes_past(ways[max(0, min(len(ways) - 1, (ways.index(self.past) if self.past in ways else len(ways) - 1) + by_))])
   def goes_past(self, row_):
     if row_ != self.past: self.past = row_; self.came = (); self.opens(self.kind)

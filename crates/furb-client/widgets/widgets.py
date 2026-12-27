@@ -354,7 +354,7 @@ def dressed(node, things, key_):
     for m in STANDS.finditer(said) if not on_ else ():
       n, end = ord(m[0][0]) - SIGN, m.end()
       if 0 <= n < len(things): word_ = [label(*things[n]), f"chip-{things[n][0]}", f"pasted {n} {key_}" if things[n][0] == "paste" else f"file {things[n][1]}"]
-      elif m[0][0] == "@" and (to := next((s for s in stands.values() if s["name"] == m[0][1:]), None)):  # a session, as the draft wrote it or by its name alone
+      elif m[0][0] == "@" and (to := session_of(m[0][1:])):  # a session, as the draft wrote it or by its name alone
         word_ = [f"{icon('agent')[0]}{to['name']}", "chip-agent", f"goes {to['id']}"]
         end += len((re.match(r" \(session \S+ of [^)\n]*\)", said[end:]) or [""])[0])
       elif "/" in m[0] or "." in m[0] or m[0][0] == "$": word_ = [m[0], "chip-file" if m[0][0] == "@" else "chip-skill", f"orders /skills {m[0][1:]}" if m[0][0] == "$" else f"file {m[0][1:].strip(chr(34))}"]
@@ -429,7 +429,7 @@ def talk(below, s):
   if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
     open_ = folds.get(f"more {s.key}")
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
-    if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=[("  ", ""), *right], **INSET, **unfolds(s)))
+    if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=spaced(*right), **INSET, **unfolds(s)))
     return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), edge="none", **INSET))
   return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", **INSET))
 

@@ -30,7 +30,7 @@ def begun(s):
   return s
 def near():
   """The sessions of this project that are open, each below the one that began it, the newest first."""
-  own = stands.get(view.id, {}).get("project")
+  own = in_view().get("project")
   return [x for heads in places().values() for one_ in heads if one_["project"] == own for x in ((one_, 0), *below_of(one_))]
 def below_of(s, deep=1):
   """Those that a session began, each with those of its own below it."""
@@ -51,7 +51,7 @@ def unread(s):
 @on("state", "sessions", "view", "focused")
 def _(*_):
   """What stands before him is read, in each window of his and also after a restart."""
-  at = (stands.get(view.id, {}).get("said") or {}).get("at", 0)
+  at = (in_view().get("said") or {}).get("at", 0)
   if me.focused and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
 def does(s):
   """What it does, as he sees it: one to which he just wrote works from that key on, and one between two replies has not stopped."""
