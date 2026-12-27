@@ -249,7 +249,8 @@ impl Window<'_> {
       return fs::remove_file(&self.waits).or_else(|why| if why.kind() == ErrorKind::NotFound { Ok(()) } else { Err(why) }).map_err(Fault::at(&self.waits));
     }
     let new = self.waits.with_extension("new");
-    fs::create_dir_all(new.parent().unwrap_or(&new)).and_then(|()| File::create(&new)).and_then(|mut file| file.write_all(lines.as_bytes()).and_then(|()| Ok(fsync(&file)?))).and_then(|()| fs::rename(&new, &self.waits)).map_err(Fault::at(&new))
+    // It makes no home that somebody deleted.
+    fs::metadata(&self.here.place.home.0).and_then(|_| fs::create_dir_all(new.parent().unwrap_or(&new))).and_then(|()| File::create(&new)).and_then(|mut file| file.write_all(lines.as_bytes()).and_then(|()| Ok(fsync(&file)?))).and_then(|()| fs::rename(&new, &self.waits)).map_err(Fault::at(&new))
   }
 
   fn live(&mut self) -> Result<()> {
