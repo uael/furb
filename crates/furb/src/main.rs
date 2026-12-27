@@ -11,7 +11,8 @@ use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Read
 
 /// furb: an agent whose every reply is a program that runs at once.
 #[derive(Parser)]
-#[command(version, disable_help_subcommand = true)]
+// Other programs name the way back to the last session so, and `furb` alone is that way.
+#[command(version, disable_help_subcommand = true, arg = clap::arg!(-c --resume).alias("continue").hide(true))]
 struct Furb {
   /// The session that the window opens, by its name or its id. With none it is the last one of this folder, or a new one.
   name: Option<String>,
@@ -21,14 +22,9 @@ struct Furb {
   /// The folder in which furb keeps all of you, in the place of `FURB_HOME`.
   #[arg(long, value_name = "FOLDER", global = true)]
   home: Option<PathBuf>,
-  /// How other programs name the way back to the last session.
-  #[arg(short = 'c', long, alias = "continue", hide = true)]
-  resume: bool,
   #[command(subcommand)]
   command: Option<Command>,
 }
-
-const LAST: &str = "`furb` opens the last session here, and `furb sessions` lists all";
 
 /// Which sessions a command means.
 #[derive(Args)]
@@ -152,7 +148,7 @@ impl Link {
       let all: Vec<Stands> = serde_json::from_value(self.asks("", What::Sessions { folder: Some(whole(&folder)?), ended: false })?)?;
       names.extend(all.into_iter().map(|one| one.id));
     }
-    if names.is_empty() { Err(Fault(format!("name a session, or all of a project by --project FOLDER. {LAST}"))) } else { Ok(names) }
+    if names.is_empty() { Err(Fault("name a session, or all of a project by --project FOLDER. `furb` opens the last session here, and `furb sessions` lists all".to_owned())) } else { Ok(names) }
   }
 
   fn runs(&mut self, those: Those, code: &str) -> Result<()> {
@@ -211,9 +207,6 @@ fn does(furb: Furb) -> Result<()> {
   if !named.is_empty() {
     let program = Place::program()?;
     return Err(Fault::at(&program)(process::Command::new(&program).args(env::args_os().skip(1)).envs(named.into_iter().filter_map(|(name, value)| Some((name, value?)))).exec()));
-  }
-  if furb.resume {
-    return Err(Fault(LAST.to_owned()));
   }
   if let (Some(name), Some(_)) = (&furb.name, &furb.command) {
     return Err(Fault(format!("{name} is no command. The session stands behind it, as in `furb say {name} Hello`")));
