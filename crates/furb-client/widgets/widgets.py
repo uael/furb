@@ -96,7 +96,7 @@ def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
   who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
-  return column(text("What shall we do", *[" in ", (at.rpartition("/")[2] or "/", "bold", "folder")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
+  return column(text("What shall we do", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
 def is_gone():
   """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, and nothing blinks for that."""

@@ -135,11 +135,13 @@ class Projects(Sheet):
     typed_ = [path[:-1].replace("~", me.home, 1) for path in given("paths", word=near_ + self.sought, folders=True) or []] if self.sought else []
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 @draws("place")
-def _(below):
-  """Where a session with no word yet works and with what, in the row of the input. Each is a press away from another one."""
+def _(below, room_):
+  """Where a session with no word yet works and with what, in the row of the input. Each is a press away from another one. The folder gets what the model leaves, since the header has it too."""
   if not fresh(): return []
   on_ = sum(bool(k["on"]) for k in me.kits.values())
-  those = [("this machine", "sessions")] * bool(show("elsewhere")) + [(project_name(view.talk.state), "projects"), *[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
+  those = [("this machine", "sessions")] * bool(show("elsewhere")) + [*[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
+  own_, left_ = project_name(view.talk.state), room_ - sum(measured(word_) + 4 for word_, _ in those) - 4
+  if left_ >= min(6, len(own_)): those.insert(those[0][0] == "this machine", (short(own_, left_), "projects"))
   return [each for word_, name in those for each in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
 
 # What he sent before.

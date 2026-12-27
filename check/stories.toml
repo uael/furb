@@ -3662,7 +3662,16 @@ see a draft
 press far ▾
 send besi
 see beside ▾
-see a draft'''
+see a draft
+# The folder gets what the model and the kits leave, to the last column, and goes where that is too little
+size 62x40
+gone beside ▾
+see 11 kits ▾
+press beside?
+see Begin in
+key esc
+size 63x40
+see model.py beside ▾ 11 kits ▾'''
 shell = '''core real 9 | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in
 file ../u/bin/mine #!/bin/sh\necho my own tool\n
 file ../u/.profile export PATH="$P/../u/bin:$PATH"\ntrap 'echo bye; exit 3' EXIT\ncase $- in *i*) exec true ;; esac\n
@@ -7827,9 +7836,9 @@ see quill-small current by a default low medium high
 key esc
 # However long a name is, the row under the input says which model answers
 send /rename How furb works in all of its parts and in more of them
-see to How furb works in all of it… quill-small default effort
+see to How furb works in all of its … quill-small default effort
 size 70x50
-see to How furb… quill-small effort
+see to How furb w… quill-small effort
 key f2
 see quill-small current
 key esc

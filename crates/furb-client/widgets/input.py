@@ -692,13 +692,14 @@ def goes_out(name, to):
   (model, level), gap_ = model_now(), 6 if me.width >= 90 else 3
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
   name = to["name"] if to else name
-  behind_ = [*show("model"), *[("  ", ""), (level, "dim", "key f3")] * bool(level), *show("place")]
+  behind_ = [*show("model"), *[("  ", ""), (level, "dim", "key f3")] * bool(level)]
+  behind_ += show("place", beside_ways() - gap_ - min(16, len(model.rpartition("/")[2])) - measured(pieces(behind_)))
   room_ = beside_ways() - gap_ - measured(pieces(behind_)) - measured(pieces(quiet()))
   if len(model) + len(name) + 6 > room_: model = model.rpartition("/")[2]
   left_ = room_ - len(model) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if to else "dim", "others"), ("   ", "")] if to or left_ >= min(8, len(name)) else []
   return [(" " * gap_, ""), *who_, (short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_]
-def beside_ways(): return within() - 29  # what the row under the input has beside the two ways to write and their key
+def beside_ways(): return within() - 27  # what the row under the input has beside the two ways to write and their key
 @press("others", tip="click to send this to somebody else")
 def _(_):
   if not callable_(): return notice("Nobody else is here yet. /new begins another session", "dim")
