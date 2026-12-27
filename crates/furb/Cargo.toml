@@ -14,5 +14,4 @@ furb-machine = { workspace = true }
 furb-protocol = { workspace = true }
 furb-tui = { workspace = true }
 clap = { workspace = true }
-compio = { workspace = true }
 serde_json = { workspace = true }

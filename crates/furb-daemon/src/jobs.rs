@@ -1,13 +1,11 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
 use crate::{pool::held, core::Happened, site::{Asks, Info, Site}, work::Came};
-use compio::{runtime::Runtime, time::sleep};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Supervisor, Tail}};
 use furb_protocol::{Stuck, Told};
-use futures_util::{FutureExt as _, pin_mut, select};
 use serde_json::{Value, json};
-use std::{fs, io, mem, path::{Path, PathBuf}, sync::{Arc, mpsc::Sender}, thread, time::Duration};
+use std::{fs, io, mem, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 /// One call at work.
 pub(crate) struct Job {
@@ -111,32 +109,22 @@ impl Job {
 
   /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough.
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
+    let (supervisor, place, (says, ends)) = (Supervisor(self.site.program()?), folder.to_owned(), mpsc::channel());
+    thread::spawn(move || drop(says.send(job::run(&place, &supervisor))));
     let (path, mut tail) = (folder.join("out"), None);
-    let mut look = || {
-      tail = tail.take().or_else(|| Tail::open(&path));
-      tail.as_mut().is_none_or(|tail| {
+    loop {
+      let end = ends.recv_timeout(every);
+      tail = tail.or_else(|| Tail::open(&path));
+      let more = tail.as_mut().is_none_or(|tail| {
         tail.look();
         hears(tail)
-      })
-    };
-    let supervisor = Supervisor(self.site.program()?);
-    Runtime::new()?.block_on(async {
-      let run = job::run(folder, &supervisor).fuse();
-      pin_mut!(run);
-      loop {
-        let wait = sleep(every).fuse();
-        pin_mut!(wait);
-        select! {
-          end = run => {
-            look();
-            return end.map(Some).map_err(Fault);
-          }
-          () = wait => if !look() {
-            return Ok(None);
-          },
-        }
+      });
+      match end {
+        Ok(end) => return end.map(Some).map_err(Fault),
+        Err(RecvTimeoutError::Timeout) if more => {}
+        Err(_) => return Ok(None),
       }
-    })
+    }
   }
 
   fn read(&self, call: &Entry) -> Result<Value> {

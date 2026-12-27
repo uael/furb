@@ -18,4 +18,3 @@ serde_json = { workspace = true }
 wasmtime = { version = "52", default-features = false, features = ["async", "cranelift", "runtime", "std"] }
 
 [dev-dependencies]
-compio = { workspace = true }

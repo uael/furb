@@ -9,12 +9,10 @@ license.workspace = true
 workspace = true
 
 [dependencies]
-compio = { workspace = true }
 furb-agent = { workspace = true }
 furb-log = { workspace = true }
 furb-machine = { workspace = true }
 furb-protocol = { workspace = true }
-futures-util = { workspace = true }
 rustix = { workspace = true }
 rusqlite = { version = "0.44", features = ["bundled"] }
 serde = { workspace = true }

@@ -2,7 +2,6 @@
 #![expect(clippy::print_stdout, reason = "a command tells who gave it what came of it")]
 
 use clap::{Args, Parser, Subcommand};
-use compio::runtime::Runtime;
 use furb_machine::{At as _, Fault, Result, job};
 use furb_protocol::{Did, Does, Page, Place, Stands, What, at, join};
 use serde_json::{Value, json};
@@ -220,7 +219,7 @@ fn does(furb: Furb) -> Result<()> {
         says(line);
       }
     }
-    Command::Keep { folder } => return Runtime::new()?.block_on(job::keep(&folder)).at(&folder),
+    Command::Keep { folder } => return job::keep(&folder).at(&folder),
     _ => {}
   }
   let mut link = Link::new()?;

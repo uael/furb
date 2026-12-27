@@ -12,7 +12,7 @@
 //!
 //! ```no_run
 //! # use std::{env, path::Path};
-//! # async fn build() -> Result<(), Box<dyn std::error::Error>> {
+//! # fn build() -> Result<(), Box<dyn std::error::Error>> {
 //! use furb_machine::job::{How, Supervisor, Spec};
 //!
 //! let folder = Path::new("jobs/build");
@@ -20,7 +20,7 @@
 //! let spec = Spec { program, cwd: "/src/furb".into(), env: Vec::new(), timeout: Some(600.0), memory: Some(0.5), together: None, apart: false, tells: Vec::new() };
 //! furb_machine::job::make(folder, &spec, &[])?;
 //!
-//! let end = furb_machine::job::run(folder, &Supervisor(env::current_exe()?)).await?;
+//! let end = furb_machine::job::run(folder, &Supervisor(env::current_exe()?))?;
 //! if end.how == How::Ended && end.code.get() == 0 {
 //!   println!("{}", furb_machine::job::output(&folder.join("out")).text);
 //! }
@@ -148,15 +148,15 @@ pub struct Output {
 /// The folder comes into its place whole: after a kill nothing of it is missing where it stands. A loss of power can leave its files empty.
 pub fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<()> { folder::make(folder, spec, files) }
 
-/// Runs a job to its end, or waits for the end when it runs already. It needs a runtime of compio.
+/// Runs a job to its end, or waits for the end when it runs already.
 ///
-/// Dropping the future stops nothing: the job goes on, and the next call waits for it again.
+/// When the thread that waits ends sooner the job goes on, and the next call waits for it again.
 ///
 /// # Errors
 ///
 /// It gives up when five supervisors in a row were killed, and a part of the command may then still run. The error says so in words for a
 /// person, with what they wrote.
-pub async fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { folder::run(folder, supervisor).await }
+pub fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { folder::run(folder, supervisor) }
 
 /// The program of a job with its words, or nothing when no job stands there.
 pub fn program(folder: &Path) -> io::Result<Option<Vec<String>>> { folder::program(folder) }
@@ -230,9 +230,7 @@ pub struct Peak {
 /// What the command of a job held at most, or nothing when nobody saw it hold more than 0.27 GB.
 pub fn peak(folder: &Path) -> Option<Peak> { folder::peak(folder) }
 
-/// The whole life of a supervisor. The program of [`Supervisor`] calls it as it starts with `keep <folder>`, and ends when it returns. It
-/// needs a runtime of compio.
+/// The whole life of a supervisor. The program of [`Supervisor`] calls it as it starts with `keep <folder>`, and ends when it returns.
 ///
-/// Call it nowhere else: it takes the process out of its session, and relies on the lock that [`run`] gives it as stdin. Never drop it: the
-/// command would run on with nobody to write its end.
-pub async fn keep(folder: &Path) -> io::Result<()> { supervisor::keep(folder).await }
+/// Call it nowhere else: it takes the process out of its session, and relies on the lock that [`run`] gives it as stdin.
+pub fn keep(folder: &Path) -> io::Result<()> { supervisor::keep(folder) }

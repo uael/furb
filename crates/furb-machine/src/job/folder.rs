@@ -14,7 +14,6 @@
 //! stand there before the folder does.
 
 use crate::{files::there, held, job::{End, Peak, Supervisor, Spec, output::output, processes::{Kin, Leader, gb}}};
-use compio::runtime::spawn_blocking;
 use rustix::process::test_kill_process_group;
 use std::{fs::{self, File}, io::{self, Write as _}, os::unix::fs::FileExt as _, path::Path, process, sync::{Mutex, PoisonError}};
 
@@ -64,10 +63,7 @@ pub(crate) fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::R
   fs::rename(new, folder)
 }
 
-pub(crate) async fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> {
-  let (place, supervisor) = (folder.to_path_buf(), supervisor.clone());
-  spawn_blocking(move || ended(&place, &supervisor).map_err(|why| format!("{}: {why}", place.display()))).await.map_err(|why| format!("{why:?}"))?
-}
+pub(crate) fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { ended(folder, supervisor).map_err(|why| format!("{}: {why}", folder.display())) }
 
 pub(crate) fn peak(folder: &Path) -> Option<Peak> {
   let (claim, mut held, mut machine) = (File::open(folder.join("claim")).ok()?, [0; 8], [0; 8]);

@@ -22,7 +22,6 @@ puns = "0.3.0-beta.4"
 serde = { version = "1", features = ["derive"] }
 # Without `float_roundtrip` one in eight moments of the clock of Linux comes back from a file as another number.
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip", "preserve_order"] }
-futures-util = { version = "0.3", default-features = false, features = ["std"] }
 libc = "0.2"
 memmap2 = "0.9"
 rustix = { version = "1", features = ["process"] }
@@ -30,7 +29,6 @@ sha2 = "0.10"
 similar = { version = "3", default-features = false }
 # Polling alone, on Linux too: Docker refuses io_uring by default, and macOS has none, so one driver is all that runs.
 foldhash = { version = "0.2", default-features = false }
-compio = { version = "0.19", default-features = false, features = ["macros","process","time","signal","net","runtime","io","polling"] }
 
 # Each lint stands at `warn`, and `.cargo/config.toml` makes each warning fail the build. A lint is here only when no
 # group below holds it. A crate takes the set by `[lints] workspace = true`.
