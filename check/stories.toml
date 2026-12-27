@@ -1274,7 +1274,7 @@ press back
 press Submit
 see so as decimals'''
 change = '''choose window 9 | After his answer the window says for some seconds what it was, and one press gives another one in its place
-model d = "```py" + chr(10) + chr(10).join(f"row = {n}" for n in range(12)) + chr(10) + "```"\nv = await choose("How should it be repaired?", {n: [w, "This is the smallest repair of all: it makes ten percent of a hundred give ninety and keeps the test. It still accepts nonsense such as 150 or -10, and the result stays a float that nobody rounds. " + n.upper() + " HAS ITS END.", d] for n, w in (("by hundred", 65), ("with a check", 60), ("as decimals", 40), ("as a fraction", 20))})\nsay("so " + v)
+model say("so " + await choose("How should it be repaired?", {n: [60, "It holds"] for n in ("by hundred", "with a check", "as decimals", "as a fraction")}))
 model say("I take " + message_ if (message_ := [t for n, t in history if n[:1] == "@"][-1]) else "")
 open 70x28
 send Go
