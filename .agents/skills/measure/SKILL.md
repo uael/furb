@@ -23,7 +23,7 @@ Take the largest real case and ten times that, not the case on your desk. A sess
 | What one thread of a living program does with its time, and who asks for it | `python3 .agents/skills/measure/loop.py <pid> 20`. A wait for the disk counts too: 12% of the loop of a session was one `fstat`, asked again at each round |
 | Which single calls held that thread, for how long and who asked | `python3 .agents/skills/measure/stands.py <pid> 30`, when somebody waits now and then and each share is small |
 | How long the largest session takes to open | `check/year.py --disk 14` |
-| Whether the work goes better than yesterday: the wait for a wish, what a person came back to, repairs, the time in which only a command ran, the areas with no room left, tokens of a commit, and the whole with each kit beside it | `uv run -q .agents/skills/measure/day.py` counts once and says only what got worse, `--show` each day, `--grew` what each owner added |
+| Whether the work gets better, drifts and ends, for a person who asks | `uv run -q .agents/skills/measure/day.py --table`, in ten seconds and from any folder: each number beside the day before. With no word it counts once and says only what got worse, `--show` each day, `--grew` what each owner added |
 | What a real task costs and how long it takes, against other harnesses | `../furb-bench/bench.py`, below |
 
 | What guards it, since a count does not change with the load | Command |
