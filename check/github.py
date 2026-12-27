@@ -2,6 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 With --times each plays so often, as check/times.py does, since a new or a changed one can be red by chance.
+Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, for a change of what all stand on. What main has red already is not yours.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
@@ -16,6 +17,9 @@ PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/nu
           plays() { uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; }
           export -f plays; printf '%s\\n' NAMES | xargs -P SIDE -n 1 bash -c 'plays "$0"'
           for one in NAMES; do echo "### $one"; cat "$RUNNER_TEMP/$one"; done; echo "### end"
+          for one in BACK; do git checkout -q HEAD^ -- "$one" || rm -f "$one"; done
+          [ -z "BACK" ] || { again() { uv run -q --with pyte python -B check/play.py $1 > /dev/null 2>&1 && echo "### without $1"; }; export -f again
+            again work-day.thin; printf '%s\\n' NAMES | xargs -P 4 -n 1 bash -c 'again "$0"'; } || true
 """
 
 def ran(*words, stdin=None, fails=False, **env):
@@ -59,8 +63,9 @@ def main(words):
   if lost := [one for one in names if "." in one and one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{os.getpid()}"
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]"))
+  back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if not whole:
-    those = PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "").replace("SIDE", "1" if times else "4")
+    those = PLAYS.replace("NAMES", " ".join(names)).replace("BACK", " ".join(back)).replace("TIMES", f"check/times.py {times} python -B " if times else "").replace("SIDE", "1" if times else "4")
     yml = re.sub(r"share: \[.*?\]", "share: [1]", re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
@@ -91,6 +96,7 @@ def main(words):
   print(*rows[begin:end] if begin else rows[-60:], sep="\n")
   red = {row.split()[1] for row in rows[begin:end] if row.startswith("RED ")}
   for one in {*names} & {*marks} - red if begin else (): keeps(play=marks[one], times=int(times or 1))
+  if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
   sys.exit(bool(red) or not begin)
 
 if __name__ == "__main__": main(sys.argv[1:])
