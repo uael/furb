@@ -38,9 +38,11 @@ def installs(w):
   mine = w.folder / "home/kits/hail/agent.py"
   w.furb = lambda line: sets.append(line) or {"keys": []}
   sets = []
-  w.go("/install('them/furb-hail')")
-  assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
-  got = w.go('="Install it"')
+  for said in "Not now", "Install it":
+    w.go("/# @ada\ninstall('them/furb-hail')")
+    assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
+    got = w.go(f'="{said}"')
+    assert "Refused" not in got, got
   assert mine.exists() and sets[-1]["name"] == "kits.hail.on" and "is on" in got, (sets, got)
   return mine
 
@@ -134,7 +136,7 @@ if stands_in:
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(str(here), {
-  installs: ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"),
+  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None")],
   upgrades: ('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'),
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(at)", '== "no"'),
