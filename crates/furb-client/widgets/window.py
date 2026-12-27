@@ -1052,8 +1052,8 @@ class Talk:
   def notes(self, row, at, text, sign, **more): self.log.append(Said(self, row, at, "", text, sort="note", sign=sign, **more))
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent is for it alone. He reads what failed, and which files and skills it read. A kit whose words are for him too draws them, by draws("told")."""
-    had = self.log[-1] if self.log else None
-    if name[:6] == "skill " and is_a("note", had) and had.names and 0 < row - had.row < 20:  # he named several, which come one after the other
+    had = next((s for s in self.log[-3:] if is_a("note", s) and s.names and 0 < row - s.row < 20), None)
+    if name[:6] == "skill " and had:  # he named several, which come one after the other, and a program can begin between them
       had.names += name[6:],
       had.text, had.more = f"Read the skills {', '.join(had.names[:-1])} and {had.names[-1]}", ""
     elif name == "fault":
