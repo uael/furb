@@ -269,10 +269,12 @@ class World:
     subprocess.run([sys.executable, "-Sc", ""])
     return min(8, max(1, (time.monotonic() - begun) / 0.02))
   def until(self, holds, seconds, why):
-    end = time.monotonic() + seconds * self.pace
+    begun = time.monotonic()
     while not (got := holds()):
       self.raises()
-      if time.monotonic() > end: raise Red(why() if callable(why) else why)
+      if time.monotonic() - begun > seconds * self.pace:
+        del self.pace  # others may have begun since it was taken
+        if time.monotonic() - begun > seconds * self.pace: raise Red(why() if callable(why) else why)
       time.sleep(0.05)  # at 0.02 five plays took three cores to look
     return got
   def raises(self):
@@ -312,8 +314,9 @@ class World:
           self.face.key(name)
       case "press" | "menu" | "drag" | "point":
         where, since = self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press: {rest}"), time.monotonic()
-        for _ in range(60 * (verb != "drag" and seconds > 0)):  # a person meets what stands still, and what came under his hand takes no press
-          if time.monotonic() - since > 0.45: break
+        slow = max(1, self.pace / 2)  # so much later a busy machine draws what moves
+        for _ in range(int(60 * slow) * (verb != "drag" and seconds > 0)):  # a person meets what stands still, and what came under his hand takes no press
+          if time.monotonic() - since > 0.45 * slow: break
           time.sleep(0.05)
           if (at := self.face.at(rest) or where) != where: where, since = at, time.monotonic()
         x, y = where
@@ -341,7 +344,7 @@ class World:
       case "holds":
         ran = []
         def holds():
-          ran[:] = [subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60)]
+          ran[:] = [subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60 * self.pace)]
           return not ran[0].returncode
         try: self.until(holds, seconds, f"it never holds: {rest}")
         except Red:
