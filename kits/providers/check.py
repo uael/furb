@@ -198,7 +198,7 @@ class World:
       with open(self.at + "/asked") as file: return [one for one in map(json.loads, file) if who in ("", one["who"])]
     except OSError: return []
   def runs(self, *words, said=""):
-    try: got = subprocess.run([sys.executable, "-B", self.kit + "/ask.py", *words], input=json.dumps({"settings": self.settings}) + "\n" + said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=60)
+    try: got = subprocess.run([sys.executable, "-B", self.kit + "/ask.py", *words], input=json.dumps({"settings": self.settings}) + "\n" + said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=40)
     except subprocess.TimeoutExpired as no: raise AssertionError(no)
     return [json.loads(line) for line in got.stdout.splitlines()]
   def look(self, *words): return json.loads(subprocess.run([sys.executable, "-B", "-c", "import json, sys; sys.path.insert(0, %r); import look; print(json.dumps(look.account(*json.load(sys.stdin))))" % self.kit], input=json.dumps([self.settings, *words]), env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=60, check=True).stdout)
@@ -924,7 +924,7 @@ def lays(service, scripts):
 def main(*asked):
   names = [one for one in PLAYS if not asked or one.startswith(asked)]
   faults = [one for one in FAULTS if not asked or "--plant" in asked and (not names or one[0].startswith(asked))]
-  with concurrent.futures.ThreadPoolExecutor(12) as pool: got = [*zip(names, pool.map(judged, names)), *zip(("fault " + one[0] for one in faults), pool.map(lambda one: planted(*one), faults))]
+  with concurrent.futures.ThreadPoolExecutor(40) as pool: got = [*zip(names, pool.map(judged, names)), *zip(("fault " + one[0] for one in faults), pool.map(lambda one: planted(*one), faults))]
   for name, why in got: print("RED %s: %s" % (name, why) if why else "green " + name)
   sys.exit(any(why for _, why in got))
 
