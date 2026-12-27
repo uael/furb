@@ -84,7 +84,9 @@ def counts(cache, one, asked):
 
 def steps(folder, who, asked, model, effort, agent):
   """The next answer of this account, in the steps of kits/providers/check.py. What was read and written comes before the first one."""
-  folder, one = pathlib.Path(folder), {"at": time.time(), "agent": agent, "who": who, "model": model, "effort": effort, "dropped": 0}
+  folder = pathlib.Path(folder)
+  fcntl.flock(first := open(folder / "open", "a"), fcntl.LOCK_SH)  # until its first word came, since a clock that jumps there makes its link look dead
+  one = {"at": time.time(), "agent": agent, "who": who, "model": model, "effort": effort, "dropped": 0}
 
   def note(kind, **more):
     with open(folder / "asked", "a") as file: file.write(json.dumps({**one, "kind": kind, **more}) + "\n")
@@ -109,6 +111,7 @@ def steps(folder, who, asked, model, effort, agent):
   note("kept" if again else "reply", more=not took and not again)
   time.sleep(0.2)
   yield "begins", one["read"], one["written"], one["plain"]
+  first.close()
   yield "thinks", f"{who} {model} {end} 300"
   begun, lines = time.time(), text.splitlines(True)
   if fault == "cut": lines[-1] = lines[-1][:len(lines[-1]) // 2]
@@ -199,7 +202,9 @@ class Service:
       at = min((until - 25 for until in ends.values() if until - 25 > now and until not in tried), default=now + 300)
       by = min(left, max(1, at - now))
       left, self.skipped = left - by, self.skipped + by
-      with open(self.folder / "skipped", "r+b") as file: file.write(struct.pack("d", self.skipped))
+      with open(self.folder / "open", "a") as first, open(self.folder / "skipped", "r+b") as file:
+        fcntl.flock(first, fcntl.LOCK_EX)
+        file.write(struct.pack("d", self.skipped))
       due = {agent: end for agent, end in ends.items() if at <= end - 25 <= now + by}
       tried, until = tried | {*due.values()}, time.time() + (15 if due else 0.4)
       while time.time() < until and (not due or any(self.ends().get(agent) == end for agent, end in due.items())):

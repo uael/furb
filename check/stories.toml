@@ -5375,10 +5375,10 @@ answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
 answers shorter The stock has 2000 rows.
-passes 20 min
+passes 15 min
 see/20 The stock has 2000 rows
-state/20 rests
-passes 40 min
+holds/20 for one in ../h/sessions/*/jobs/reply*; do test -e $one/end || exit 1; done
+passes 45 min
 spends 5 request'''
 
 [makes-it-his]
