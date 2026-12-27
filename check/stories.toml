@@ -5904,6 +5904,9 @@ holds/20 furb log two | grep 'stop("main.ask'
 $ touch go
 holds/20 furb log two | grep pushed'''
 asleep = '''core real 9 | A session that he put away works on for an agent that asks it, by its clock too, and stays away
+run 1
+file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Its start takes a while"\n
+file ../h/kits/slow/agent.py FIRST = {"slow": lambda: asyncio.sleep(2)}\n
 begin two
 do {"do": "end", "in": "two"}
 model import asyncio\nawait asyncio.sleep(2)\nanswer("woke up", [*asks][0])
