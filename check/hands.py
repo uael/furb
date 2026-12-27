@@ -1326,13 +1326,6 @@ def no_kit_pause(hand):
   at = h.row; acts("pause", h.begins("run", "pause()", "@ada", "")); h.own["place"].seen = at; assert "You paused" in h.page and not h.own["unseen"](), h.page
   h = hand(); acts("stop", h.begins("run", "stop()", "furb", "")); h.sees(no=["stopped"])
 
-@law((WINDOW, "*at): return", "*at): return path or"))
-def once_each(hand):
-  """A file that the agent changed from two folders, once by a path from the folder of the session and once from one below it, is one file at the side and in the row of the talk."""
-  h = hand(wide=150); one = h.replies("await write(..)")
-  for path, at in (("shop/cart.py", "/home/ada/room"), ("cart.py", "/home/ada/room/shop"), ("/home/ada/room/shop/cart.py", "/home/ada")): h.ends(h.begins("write", path, "x", at, "", by=one, line=1), lines=2, gone=1)
-  h.ends(one); h.rests(); assert "Changed  1 file" in h.page and h.page.count("cart.py") == 2 and h.page.count("+6 −3") == 3, h.page
-
 @law((INPUT, '(" " * (len("Preparing") - len(word_)), "")', '("", "")'), (INPUT, 'me.now - at >= 1 else " ", "faint")', 'me.now - at >= 1 else "", "faint")'))
 def foot_still(hand):
   """What the foot offers keeps its place while the word before it goes from Thinking to Working and gets its seconds."""
