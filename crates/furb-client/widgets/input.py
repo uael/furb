@@ -761,7 +761,10 @@ def foot(below):
   if v.name == "Input": return hints(show("hints"), show("standing"), all_=bool(asked_here()) and me.height >= 30)
   those = [("up down", "move", "key down")] * (isinstance(v, Sheet) and (not v.field or bool(v.field.those))) + [(name, what) for name, what, _ in v.keys() if what]
   return hints([k for k in those if k[0] != "esc" or me.width >= 90 or not getattr(v, "over", False)])  # the corner of a list over the talk has it
-for sign_ in "/@$": key(sign_)(functools.partial(lambda one_: one("Input").type("type", one_), sign_))
+def puts_sign(sign_):
+  """A press on a sign of the foot writes it so that its list opens, which it does behind a blank alone."""
+  one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_)
+for sign_ in "/@$": key(sign_)(functools.partial(puts_sign, sign_))
 
 # What he seeks in the talk.
 
