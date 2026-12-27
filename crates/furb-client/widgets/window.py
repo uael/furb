@@ -954,7 +954,7 @@ class Act:
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = False  # its program heard it as a failure
   times = 1  # so many replies that failed before a word, as one row
-  known = lines = gone = cause = last = cut = upto = heard = 0  # known: so many letters of its code stand in rows. upto: so many bytes of its output are here, and heard is when the first of them came. last: the row of its end. cut: what is left out of its words, as left is of its value
+  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: so many tokens a reply read. known: so many letters of its code stand in rows. upto: so many bytes of its output are here, and heard is when the first of them came. last: the row of its end. cut: what is left out of its words, as left is of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
     self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each of its ends: a way back ends what ran at that moment once more
@@ -1064,6 +1064,7 @@ class Talk:
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
     a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r.get("error", ""), r["value"], r["code"], r.get("lines", 0), r.get("gone", 0), r["cause"], r["row"]
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or r.get("error", "")[:28] == "cut: the agent went back to " or len(a.ends) < 2 and a.halted
+    a.took = r.get("read", 0)
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
     if had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == "stop" and a.name in s.names), None): had.place = r["row"] + 0.5  # it stands below what it ended
     if a.kind in ("reply", "run"): a.wrote = r["at"]
@@ -1108,7 +1109,10 @@ class Talk:
     runs = {r["name"]: r for r in self.state.get("runs", ())}  # one that is here before its row, and has no text, waits for that row
     for r in was.get("runs", ()):  # what held a reply up, and holds it no more
       went = r["name"] in runs or (a := self.acts.get(r["name"])) and a.code and not a.error  # it can be over already
-      if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck"): self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", f"It went on after {seconds(me.now - r['since'])}. What had held it: " + re.sub(r"^(/|\S+ goes on with ).*?\. ", "", r["stuck"]["why"]), sort="note", sign="done"))
+      if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck") and (r["stuck"].get("turn") or me.now - r["since"] >= 2):  # where another account steps in he has to read which one is out
+        said = f"It went on after {seconds(me.now - r['since'])}. What had held it: " + re.sub(r"^(/[\w -]+|\S+ goes on with .*?)\. ", "", r["stuck"]["why"])
+        if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text = said  # it was held up again since then
+        else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"]))
     for name, r in runs.items():
       if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0])); self.open.add(name)
       if name in self.acts and self.acts[name].last <= self.state.get("row", 0): self.acts[name].runs, self.acts[name].end = r, None  # a row can have come since that says its end
