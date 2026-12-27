@@ -13,9 +13,9 @@ In furb `product` has this role. Another owner reads here how a story is written
 
 ## Take in what he says, at once
 
-In the reply in which you read a word of his, each of its points becomes one of these, and then it is spent. A `go` or a `yes` answers the offer right before it: read that one first, with its conditions.
+In the reply in which you read a word of his, each of its points becomes one of these, and then it is spent. A `go`, a `yes` or a `weigh` answers what stood right before it, a card too: read that first, with its conditions.
 
-1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once, by the skill `learn`. It names his message only for the points that it holds, and never quotes it. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
+1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once, by the skill `learn`. It names his message only for the points that it holds, never quotes it, and says of a step or a measure that an agent added that it is no word of his. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
 2. **A rule in its place**, when it says how to work: the skill, the agent file or the check of the part that it binds. Its owner writes it, so hand him the meaning. What need not be is such a rule too: it ends work that is under way, so who does that work hears it at once.
 3. **A mark that it asks for nothing**, when it asks, thanks, or says again what stands there. When he had to say it again, the line was wrong, buried or not done: find out which, and count it at the line.
 
@@ -57,7 +57,7 @@ Keep three groups: now, next and later. Take them in this order, and the first a
 
 What is now is small enough that each line of it has somebody at work. When something comes in, something goes out. Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
 
-How it looks and feels stands in the first rank of each plan beside what works, and never as what comes after. When he will judge a thing by eye, its first step is a picture to which he says yes, before any code of it: an app that he had asked for as "native" was built for a day in a look that he then refused.
+How it looks and feels stands in the first rank of each plan beside what works, and never as what comes after. When he will judge a thing by eye, its first step is a picture for him, before any code of it.
 
 ## Who has it
 
