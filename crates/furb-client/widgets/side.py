@@ -351,7 +351,7 @@ class Beside(Sheet):
     return plate(column(head, "", *self.drawn), "fill", on="tell sheet")
   def moves(self, by):
     those = [*self.nodes()]
-    at = those.index(self.at) + by if self.at in those else 0
+    at = nth(those, self.at, -by) + by
     if at >= len(those) and aside.under: aside.first += by; self.at = ""
     elif at < 0 and aside.first: aside.first += by; self.at = ""
     if those and self.at: self.at = those[max(0, min(at, len(those) - 1))]

@@ -225,7 +225,7 @@ FIRST = "model effort cd find copy stop config members allow help quit".split() 
 used = state("deeds", used=[])  # the commands that he gave last, the newest first
 def rank_of(name):
   """The place of a command in a list with no letters: the three that he gave last, then those that one wants most."""
-  return used.used[:3].index(name) if name in used.used[:3] else 3 + FIRST.index(name) if name in FIRST else 99
+  return nth([*used.used[:3], *FIRST], name, 99)
 named_so = types.SimpleNamespace(of="", got=[], rows=0, at=0, word=None, seen=[], since=0)  # the last answer for a name behind @, how many rows its list had when, and the rows that he sees for which word since when
 def as_files(paths): return [[path, "folder" if path[-1:] == "/" else "file"] for path in paths]
 def files_for(low):
@@ -591,7 +591,7 @@ def next_way(q, step):
   """The next row of the card, of which the last one is that for his own words. His draft stays."""
   rows_, at = [*range(len(picks(q))), *[-2] * bool(q.form.get("free"))], stands_at(q)
   at = -2 if gives(q) == "words" else at
-  n = rows_.index(at) if at in rows_ else -1
+  n = nth(rows_, at, -1)
   choice.at, choice.by = rows_[(n + step + (n < 0 and step < 0)) % len(rows_)], draft.text
 def moves(step):
   """Up and down: in the list, in the choices of a question, in the rows of the draft, and at its ends through what he sent."""

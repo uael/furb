@@ -325,7 +325,7 @@ class Context(Page):
   def turns(self, by_):
     """To the past before or after the one that he reads. The last one is that of now."""
     ways = [*(row_ for row_, _ in cuts_of()), 0]
-    self.goes_past(ways[max(0, min(len(ways) - 1, (ways.index(self.past) if self.past in ways else len(ways) - 1) + by_))])
+    self.goes_past(ways[max(0, min(len(ways) - 1, nth(ways, self.past, len(ways) - 1) + by_))])
   def goes_past(self, row_):
     if row_ != self.past: self.past = row_; self.came = (); self.opens(self.kind)
   def steps(self):

@@ -384,7 +384,7 @@ def deeds(below):
   """All that he can do now, each a deed()."""
   made = [deed(f"Answer {q.talk.name}", lambda q=q: goes_to(q.talk.id), about=short(unmarked(q.text)), group="Waits for you", says="open") for q in questions()]
   stands_, own_ = dict(zip(("model", "effort"), model_now())), {name for sort, name in doors if sort == "command"}
-  every = sorted(all_commands(), key=lambda c: (c["name"] not in own_, FIRST.index(c["name"]) if c["name"] in FIRST else 99, c.get("kit") or "furb", c["name"]))
+  every = sorted(all_commands(), key=lambda c: (c["name"] not in own_, nth(FIRST, c["name"], 99), c.get("kit") or "furb", c["name"]))
   for c in every:
     if show("usable", c["name"]) is False: continue
     made.append(deed(phrase(c["about"]), lambda c=c: begins_command(c, "Palette"), f"/{c['name']}", c["about"], key_for(c["name"]), "Here" if c["name"] in own_ else "More", stands_.get(c["name"], ""), edits=c["words"] and (lambda c=c: show_view("Words", of=c, was="Palette"))))  # tab asks for the words that it can do without
@@ -420,7 +420,7 @@ class Palette(Finds):
     if not said:
       last = [each for name in used.used[:4] for each in every if each.slash == f"/{name}"]
       for each in last: each.group = "Lately"
-      return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, last.index(each) if each in last else 0)))
+      return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, nth(last, each))))
     words_, got = said.lower().split(), []
     every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=short(in_words(k, k["value"]), 24)) for k in settings_() if k["key"][-3:] != ".on"]
     for each in every:

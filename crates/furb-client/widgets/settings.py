@@ -81,7 +81,7 @@ class Values(Sheet):
   def asks_for(self, said, k, sort, value, then):
     """Ask for a value of that type: one of those that it can be, or a word of his."""
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
-    if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=those.index(value) if value in those else 0)
+    if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
 class Config(Values):
   title, hint, empty, tells = "Settings", "Search settings", "Loading the settings", 4
@@ -134,7 +134,7 @@ class Form(Values):
   hint = "Search its parts"
   def k(self): return next((k for k in settings_() if k["key"] == form.of), None)
   def whole(self): return form.drafts.get(form.of, (self.k() or {}).get("value"))
-  def part(self): return functools.reduce(lambda v, step: v[step], form.path, self.whole())
+  def part(self, of=None): return functools.reduce(lambda v, step: v[step], form.path, self.whole() if of is None else of)
   def fields(self): return (self.k().get("fields") or {}) if len(form.path) == 1 and "tables" in self.k()["type"] else {}
   def head(self):
     self.title = "".join([(self.k() or {}).get("title", "Setting"), *(f" ▸ {int(step) + 1 if type(step) is int else step}" for step in form.path)])
@@ -142,7 +142,7 @@ class Form(Values):
   def counts(self): return [("not saved yet", "warn")] * (form.of in form.drafts)
   def changes(self, f):
     """Change the part in view, in a copy of the whole that waits until he saves it."""
-    form.drafts = {**form.drafts, form.of: copied(self.whole(), lambda now_: f(functools.reduce(lambda v, step: v[step], form.path, now_)))}
+    form.drafts = {**form.drafts, form.of: copied(self.whole(), lambda now_: f(self.part(now_)))}
   def holds_at(self, n, value): self.changes(lambda v: v.__setitem__(n, value))
   def rows(self):
     if not self.k(): return []

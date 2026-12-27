@@ -115,21 +115,10 @@ def changed_by(b):
   if len(now_) + len(was) > 400_000: return [text(("too long to show here: a press on its name opens the file", "faint"))]
   return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("nothing in it changed", "faint"))]
 
-# What a command colored keeps its parts: each color of a terminal becomes the nearest ink of furb, which can be read on each paper.
+# What a command colored keeps its parts: each of the 16 colors with a name becomes an ink of furb, which can be read on each paper. Any other one is plain.
 
 HUES = "faint", "bad", "good", "warn", "you", "keyword", "call", ""  # for black, red, green, yellow, blue, magenta, cyan and white
-CIRCLE = "bad", "warn", "good", "call", "you", "keyword"  # around the circle of the hues, from red on
 COLORS = re.compile(r"\x1b\[([\d;:]*)m")
-def nearest_ink(r, g, b):
-  """The ink that is nearest to a color of a program. A grey says how much it matters."""
-  high, low = max(r, g, b), min(r, g, b)
-  if high - low < 40: return "faint" if high < 120 else "dim" if high < 200 else ""
-  return CIRCLE[round(((g - b) / (high - low) if high == r else 2 + (b - r) / (high - low) if high == g else 4 + (r - g) / (high - low)) % 6) % 6]
-def numbered_ink(n):
-  """One of the 256 colors of a terminal: 16 with a name, a cube with six steps on each side, and greys."""
-  if n < 16: return "faint" if n == 8 else HUES[n % 8]
-  if n > 231: return nearest_ink(*[8 + 10 * (n - 232)] * 3)
-  return nearest_ink(*((0, 95, 135, 175, 215, 255)[(n - 16) // k % 6] for k in (36, 6, 1)))
 def turned(hue, bold, codes):
   """The look after one sign of a program, where None is that of the text around it. Grounds, lines and all else are left out."""
   while codes:
@@ -141,9 +130,9 @@ def turned(hue, bold, codes):
       case 39: hue = None
       case each if 30 <= each <= 37 or 91 <= each <= 97: hue = HUES[each % 10]
       case 38 | 48 | 58 as each:
-        those = codes[1:4] if codes[:1] == [2] else codes[1:2]
-        del codes[:len(those) + 1]
-        if each == 38 and those: hue = nearest_ink(*those) if len(those) == 3 else numbered_ink(those[0])
+        way, n, *_ = *codes, 0, 0
+        del codes[:4 if way == 2 else 2]
+        if each == 38: hue = HUES[n % 8] if way == 5 and n < 16 else None
   return hue, bold
 def rows_of(said): return re.sub(r"\A\s*\n", "", said.replace("\r\n", "\n")).rstrip().split("\n")
 def in_inks(rows, base=""):
@@ -503,7 +492,7 @@ def lines_of(a, those, runs_, bad, whole):
   rows, made_, skips = by_line(python(code_)), [], wasted(a)
   at = collections.defaultdict(list)
   for b in those: at[min(b.line or len(rows), len(rows))].append(b)
-  for t in unsaid(a, texts_of(code_)) if a.end is None else ():  # its words stand below it
+  for t in unsaid(a) if a.end is None else ():  # its words stand below it
     if will_say(a, t): lo, hi = code_.count("\n", 0, t[0]), code_.count("\n", 0, t[1]) + 1; rows[lo:hi] = [None] * (hi - lo)
   said, _ = said_lines(code_)
   quiet_ = {n for n in said if n not in at and n - 1 in said}
@@ -601,13 +590,13 @@ def spoken(code_):
   return SAID.sub("", code_) if not code_.strip() else code_, texts_
 SAID = re.compile(r"\A\s*(?:#[^\n]*\n\s*)*\Z")  # nothing but remarks is no code yet
 def key_in(a, t): return a.talk.kept.get(key_ := f"{a.name}~{t[0]}", key_)
-def unsaid(a, texts_):
-  """Those that the page does not hold yet as what the agent said."""
-  return [t for t in texts_ if t[3] != "waits" and key_in(a, t) not in a.said]
+def unsaid(a):
+  """The texts of a program that the page does not hold yet as what the agent said."""
+  return [t for t in texts_of(a.code) if t[3] != "waits" and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
   """The key that these words had while their program was written: that of the text which begins as they do, or of the next one whose beginning nobody knew then."""
-  those = [(re.split("…", t[2])[0].strip()[:60], key_in(a, t)) for t in unsaid(a, texts_of(a.code))]
+  those = [(re.split("…", t[2])[0].strip()[:60], key_in(a, t)) for t in unsaid(a)]
   return next((key_ for begins_, key_ in those if begins_ and begins_ in said), "") or next((key_ for begins_, key_ in those if not begins_), "")
 def will_say(a, t):
   """Whether a program that is written says this text once what runs before it ended: a line of its own does, and none that hangs on a condition."""
@@ -623,11 +612,11 @@ def stands_half(a, t): return bool(a.talk.half) and a.talk.half.text.startswith(
 def again_(below, a, more):
   """The key of the text in this answer that says what was cut before, and so many letters more."""
   half_ = a.talk.half.text
-  return next((key_in(a, t) for t in unsaid(a, texts_of(a.code)) if t[2].startswith(half_) and len(t[2].rstrip()) >= len(half_) + more), "")
+  return next((key_in(a, t) for t in unsaid(a) if t[2].startswith(half_) and len(t[2].rstrip()) >= len(half_) + more), "")
 @draws("lost")
 def lost(below, a, under):
   """What an answer had said when it was stopped or cut, since no say() brings it any more. Why stands below it, where the row of a stop does not say it."""
-  texts_ = [t for t in unsaid(a, texts_of(a.code)) if t[2].strip() and not never_sure(a, t)]
+  texts_ = [t for t in unsaid(a) if t[2].strip() and not never_sure(a, t)]
   a.lost = a.lost or bool(texts_)
   made_ = [Said(a.talk, a.last, a.at, a.talk.name, t[2].rstrip(), by=a.name, own=True, quiet=t[3] == "quiet", key=key_in(a, t), place=a.last + 0.4) for t in texts_ if not stands_half(a, t)]
   if made_ and not under: why_ = halted_by(a) if a.halted else plain(a.error); made_[-1].why = why_[:1].upper() + why_[1:]
@@ -636,9 +625,9 @@ def lost(below, a, under):
 def spread(below, a):
   """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it."""
   if a.end is not None: return [a]
-  code_, texts_ = spoken(a.code)
+  code_, _ = spoken(a.code)
   lines_, above_, below_, stood = code_.split("\n"), [], [], False
-  for t in unsaid(a, texts_):
+  for t in unsaid(a):
     if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
     if stands_half(a, t): stood = True; continue
     waits_, said_ = never_sure(a, t), t[2]
@@ -712,17 +701,18 @@ def _(path): return [(tailed(inside(path), 40), None), *of_file(inside(path))]
 def _(url): return [(short(re.sub(r"\Ahttps?://", "", url), 40), None), ("open it", lambda: do("open", url)), copies(url, "its address"), ("add it to my message", lambda: adds(f"{url} "))]
 @menu("clip")
 def _(said): return [(short(said, 40), None), copies(said)]
+def pasted_(said): return f"Pasted text, {many(said.count(chr(10)) + 1, 'line')}", None
 @menu("pasted")
 def _(rest):
   if not (said := paste_of(rest)): return []
-  return [(f"Pasted text, {many(said.count(chr(10)) + 1, 'line')}", None), ("fold it" if folds.get(f"pasted {rest}") else "open it", lambda: presses(f"pasted {rest}")), copies(said), ("add it to my message", lambda: one("Input").type("paste", said))]
+  return [pasted_(said), ("fold it" if folds.get(f"pasted {rest}") else "open it", lambda: presses(f"pasted {rest}")), copies(said), ("add it to my message", lambda: one("Input").type("paste", said))]
 @menu("caret")
 def _(at_):
   """On a thing of his draft."""
   if not (thing := at_place(at_)): return []
   lo, hi, kind, what = thing
   does = lambda words_: (words_, lambda: presses_on(thing))
-  own = {"paste": lambda: [(f"Pasted text, {many(what.count(chr(10)) + 1, 'line')}", None), does("turn it back into text"), copies(what)], "skill": lambda: [(f"${what}", None), does("choose another one"), copies(f"${what}", "its name")],
+  own = {"paste": lambda: [pasted_(what), does("turn it back into text"), copies(what)], "skill": lambda: [(f"${what}", None), does("choose another one"), copies(f"${what}", "its name")],
     "session": lambda: [(f"@{called(s) if (s := session_of(what)) else what}", None), does("go there")]}.get(kind, lambda: [(tailed(what, 40), None), *of_file(what)[:2]])
   return [*own(), ("take it out", lambda: change(lo, hi + draft.text[hi:hi + 1].isspace()))]
 def of_running(name, runs_):

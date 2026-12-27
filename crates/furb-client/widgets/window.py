@@ -258,6 +258,7 @@ def seconds(s):
   if s < 60: return f"{s:.0f}s"
   return f"{s // 60:.0f}m {s % 60:02.0f}s" if s < 3600 else f"{s // 3600:.0f}h {s % 3600 // 60:02.0f}m"
 def size(n): return f"{n:,.0f}" if n < 1000 else (f"{n / 1000:.1f}" if n < 9950 else f"{n / 1000:.0f}").removesuffix(".0") + "k" if n < 999_500 else f"{n / 1e6:.1f}".removesuffix(".0") + "M"
+def nth(those, one, none=0): return those.index(one) if one in those else none
 def many(n, one): return f"{n:,} {one}" + "s" * (n != 1)
 def tailed(path, most):
   """A path in so many columns: what is cut is its front, between two folders, so the name of the file stays."""
@@ -627,9 +628,14 @@ def takes_state(first=False):
     each.clear(); each.update(json.loads(json.dumps(firsts.get(name, {}))) | had.get(name, {}))
   me.dirty = bool(early_)  # what he wrote before it stood is kept too
   if first: emit("joins", early_)
+COPIES = """tr -d '"' | base64 --decode | if [ "$SSH_CONNECTION" ]; then [ "$TMUX" ] && tmux load-buffer -w -; else LC_CTYPE=UTF-8 pbcopy || wl-copy || xclip -sel c || xsel -ib; fi >/dev/null 2>&1"""
 def copy(text):
   """Put a text on the clipboard of this person, also over ssh."""
-  do("act", {"copy": base64.b64encode(text.encode()).decode()})
+  do("act", {"copy": (said := base64.b64encode(text.encode()).decode())})
+  each = Program("", lambda _: None, "/bin/sh", "-c", COPIES)  # half of all terminals take none from a program
+  each.ends = True
+  do("give", each.name, said)
+  each.end()
   notice(f"copied {len(text):,} character{'s' * (len(text) != 1)}: {short(text[:999].strip().split(chr(10))[0], 40)}", "", 3)
 def notice(said, style="dim", stay=8, of=""):
   """Say something to this person alone, for some seconds. A newer word of the same cause takes its place, and is_past(of) ends it."""

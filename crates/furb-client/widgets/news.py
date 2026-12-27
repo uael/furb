@@ -30,7 +30,7 @@ def under():
 def hidden_lines():
   """How many of them say something: a row that is whole below the screen has a line of air."""
   keys, left_ = page_keys(), place.skip
-  at = keys.index(place.key) if place.key in keys else len(keys)
+  at = nth(keys, place.key, len(keys))
   n = sum(me.laid.get(k, 4) - 1 for k in keys[at + 1:])
   for k in keys[at::-1] if place.key in keys else ():
     if left_ <= 0: break

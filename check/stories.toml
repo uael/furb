@@ -3012,7 +3012,7 @@ see notes.md opens beside
 $ printf '#!/bin/sh\nexit 3\n' > ../open; cp ../open ../xdg-open
 press the site
 see nothing here opens https://example.com/door
-clip https://example.com/door'''
+holds grep com/door ../clip'''
 foot = '''client window 2 | The foot says what the pointer rests on before what a press does: the whole path of a file, the address of a link, the date of an hour, and of work when it ran, by which model and why
 file docs/plan.md a
 model await bash("echo one")\nsay("See [the plan](docs/plan.md)")
@@ -8097,7 +8097,7 @@ see scout was removed. enter again sends this to a new session
 key enter
 see/9 heard: half a word'''
 closes = '''dx window 3 | Each key opens its list over his draft and esc brings back what stood there, of several the last one first, and what he begins once more stands there in grey
-file paint.sh printf '\033[31m1 failed\033[0m, \033[38;5;40m11 passed\033[0m\nover\n'\n
+file paint.sh printf '\033[31m1 failed\033[0m, \033[38;5;10m11 passed\033[0m\nover\n'\n
 open 150x60
 model await start_agent("judge")\nt = await read("a.py")\nawait write(t.replace("1", "1 * t" + "ax"))\nawait write("b.py", "y = 2")\nr = await bash("sh paint.sh")\nsay("I asked ◇ and changed two")
 send Change them and ask @judge (session judge of p) about it

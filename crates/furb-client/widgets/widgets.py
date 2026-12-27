@@ -213,7 +213,7 @@ def room(below):
   if not first and top_ and top_[0] in keys: first, *from_ = top_
   sight.place = (place.key, place.skip) if still_ and not first else None
   at, skip, hold = keys.index(first or place.key) if first or place.key else len(rows) - 1, place.skip * (not first), sight.hold
-  if sight.to and sight.hit: at = keys.index(sight.hit[0]) if sight.hit[0] in keys else at
+  if sight.to and sight.hit: at = nth(keys, sight.hit[0], at)
   if hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads, or what he opens or seeks, can need a screen of the rows below it, and only the painter knows how many
     own_ = min(skip, me.laid.get(keys[at], 1))
     while at < len(rows) - 1 and skip - own_ < me.height: at += 1; skip += me.laid.get(keys[at], 1)
@@ -222,7 +222,7 @@ def room(below):
   below_, all_ = sum(tall[at + 1:]) + skip, sum(tall)
   made, left, parts = [], me.height * 3 // 2 + skip, {}
   low, high = (-1 << 60, 1 << 60) if first or sight.seek or sight.to or sight.hold else (skip - me.height, skip + 2 * me.height)  # what he goes to, seeks or opens can stand anywhere
-  unknown_ = [n for n in range(min(at + 1, keys.index(news.start) if news.start in keys else at + 1), len(rows)) if keys[n] not in me.laid]
+  unknown_ = [n for n in range(min(at + 1, nth(keys, news.start, at + 1)), len(rows)) if keys[n] not in me.laid]
   far = [[keys[n], with_line(keys[n], row_at(rows, n) or "")] for n in [*unknown_, *(n for n in range(at + 1, len(rows)) if keys[n] in me.laid and isinstance(rows[n], Act))][:120]]  # how much stands below, and above it of what is new
   if unknown_[120:]: again(0.05)
   while at >= 0 and left > 0:
@@ -280,7 +280,7 @@ def scroll(rows):
   keys = page_keys()
   if not keys: return
   settles()
-  at, skip = keys.index(place.key) if place.key in keys else len(keys) - 1, place.skip + rows
+  at, skip = nth(keys, place.key, len(keys) - 1), place.skip + rows
   tall, leap_ = lambda n: me.laid.get(keys[n], 4), skip > 20 * me.height
   sure = lambda n: leap_ or keys[n] in me.laid  # how tall a row is that no frame had yet the painter finds, and only a leap over hundreds of rows guesses it
   while at and skip >= tall(at) and sure(at): skip -= tall(at); at -= 1
