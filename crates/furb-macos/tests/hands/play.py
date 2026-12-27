@@ -6,7 +6,7 @@ check/door.py shuts the windows of a Mac, so only its furb stands behind it."""
 import os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[4]
-FURB, HANDS = [*sys.argv[1:], *(["target/debug/furb"] * (len(sys.argv) < 2)), *([max(ROOT.glob("target/debug/build/furb-macos/*/out/hands-*[!d]"), key=os.path.getmtime)] * (len(sys.argv) < 3))]
+FURB, HANDS = [*sys.argv[1:], *(["target/debug/furb"] * (len(sys.argv) < 2)), *([max((one for one in ROOT.glob("target/debug/build/furb-macos/*/out/hands-*") if not one.suffix), key=os.path.getmtime)] * (len(sys.argv) < 3))]
 HOME = f"""mkdir $HOME/h $HOME/shop; cd $HOME/shop
 printf 'model = "scripted/echo"\\nkits.scripted.from = "{ROOT}/check/scripted"\\n' > $HOME/h/furb.toml
 printf '#!/bin/sh\\nexport FURB_ROOT={ROOT} FURB_HOME=%s/h FURB_INTERPRETER=%s/.cache/furb/interpreter; exec {ROOT / FURB} "$@"\\n' $HOME $HOME > $HOME/furb; chmod +x $HOME/furb
