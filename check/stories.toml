@@ -1076,18 +1076,23 @@ model pause 1\nsay("The doors are **red**")
 type Go
 key enter blur
 raw/20 furb is done: The doors are red'''
-back = '''client window 7 | When he comes back what ended stands together, the large first, and what asks him waits at the input
+back = '''client window 7 | When he comes back what ended and he did not see stands together, the large first, and what asks him waits at the input
 open 120x40
 send Hello
 see heard: Hello
 key blur
 begin two
-in two: say The red door
+$ mkdir shop; cd shop; git init -q .; furb begin far
+open 100x40
+in two: say The blue door
+press two
+see heard: The blue door
+in far: say The red door
 wait 1
 window 1
 key focus
-see While you were away
-see two heard: The red door
+see While you were away 1 session ended
+see far of shop heard: The red door
 key esc
 gone While you were away'''
 other = '''client window 5 | A question or an end in another session shows its name within a second, and one press leads there

@@ -286,11 +286,10 @@ def leaves_it(*_):
   """He looks elsewhere, or closes this window: what each session had cost until now tells later how much it did meanwhile."""
   note("left", {"at": me.now, "cost": {s["id"]: s.get("cost", 0) for s in stands.values()}})
 def comes_back():
-  """What ended meanwhile, the largest work first."""
+  """What ended meanwhile and he saw in no other window, the largest work first."""
   if not (had := me.notes.get("left")): return
   size_ = lambda s: (s.get("cost", 0) - had["cost"].get(s["id"], 0), s["last"] - max(s["born"], had["at"]))
-  those = [s for s in stands.values() if s["does"] in ("rests", "ended") and s.get("first") and s["since"] > had["at"]]
-  away.rows = sorted(those, key=size_, reverse=True) if any(s["id"] != view.id for s in those) else []
+  away.rows = sorted((s for s in stands.values() if s["does"] in ("rests", "ended") and unread(s) and s["since"] > had["at"]), key=size_, reverse=True)
 on("focused")(lambda here_: comes_back() if here_ else leaves_it())
 @on("view")
 def _(id):
@@ -300,7 +299,7 @@ class Returned(View):
   def stands(self): return bool(away.rows)
   def draw(self):
     fit = max(3, me.height // 6)
-    row_ = lambda s: text((called(s), ""), (f"  {short(unmarked((s.get('said') or {}).get('text', '')), 120)}", "dim"), lead=icon("done"), right=(f"  {clock(s['since'])}", "faint"), cut=True, on=f"goes {s['id']}")
+    row_ = lambda s: text((name_of(s["id"]), ""), (f"  {short(unmarked((s.get('said') or {}).get('text', '')), 120)}", "dim"), lead=icon("done"), right=(f"  {clock(s['since'])}", "faint"), cut=True, on=f"goes {s['id']}")
     return column(plate(column(text(("While you were away", "bold"), (f"  {many(len(away.rows), 'session')} ended", "dim"), right=("esc", "faint", "key esc")), *[row_(s) for s in away.rows[:fit]], text((f"{len(away.rows) - fit} more", "dim"), on="view sessions") if len(away.rows) > fit else None), "quiet", edge="bar", style="dim"), "")
 
 # All that he can do.
