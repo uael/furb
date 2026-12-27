@@ -26,7 +26,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 
 ## Write one
 
-- A fault that a session met gets the smallest play that shows it, in `check/stories.toml` or in the `check.py` of its kit, and its cause a line in `check/laws.toml`. What a person types or presses has a play in the window: a run through the socket says nothing of the window.
+- A fault that a person met becomes a scene of a day in `[days]` of `check/stories.toml`, by keys, words, files and a kill alone. One that only an agent or a kit shows gets the smallest play, there or in the `check.py` of its kit. `check/hands.py` and `check/engine.py` take what no play can show, and lose a law once a play sees each of its faults.
 - It starts what it needs with a `stdin` of its own. What ends a play in a `finally` raises nothing itself.
 - A program here that no story and no job of `prove.yml` names breaks unseen, and what it guards after it. The commit that did it is found in two minutes: play the check of now on copies that hold the one folder, such as `widgets`, of an older commit.
 - **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front of its command.** Its `HOME` and its `$TMPDIR` are one new folder, short enough for the path of a socket, a Mac refuses it each write, delete, signal, local socket and login outside, but lets the network through, and at its end all that it began ends and the folder goes, so it cleans up nothing. What imports `play`, `kit` or `trial` goes behind that door by itself.
@@ -48,7 +48,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 
 ## The window in a play
 
-- A press goes to the first place of its words, also in the code of a reply, in the first row and at the side: name the neighbor too, but the press lands in the middle of what you wrote, so that has to be the thing itself. In a law of `hands.py` `h.step(["click", "kind Files", 1, 1])` takes a thing by its name, which holds when somebody moves the rows around it, and what the daemon answers is drawn one `h.rests()` later, so a law that looks before that is blind to its fault. It goes to where the word stood a moment before, so in a list that moves press, look for what opens within two seconds, and press again.
+- A press goes to the first place of its words, also in the code of a reply, in the first row and at the side: name the neighbor too, as in `press 2  blue`, but the press lands in the middle of what you wrote, so that has to be the thing itself. In a law of `hands.py` `h.step(["click", "kind Files", 1, 1])` takes a thing by its name, which holds when somebody moves the rows around it, and what the daemon answers is drawn one `h.rests()` later, so a law that looks before that is blind to its fault. It goes to where the word stood a moment before, so in a list that moves press, look for what opens within two seconds, and press again.
 - What he types stands in its field at once, so `see` with that value holds also when the session refuses it: wait for what only the saved state shows. Behind keys that filter a list wait for words that the whole list lacks.
 - What furb or a kit tells the agent alone, by `tell()`, is no row of the window: `read TEXT`, or `holds furb log main | grep -F 'TEXT'` where no model is asked after it. `read` and `see` also find what stood there before, as a docstring of the start or a list at the side, and then the play is green for nothing: take words that the act alone brings.
 - A question takes no key, word or press before it stood for 0.7 s: `wait 1` behind the `see` of each question, the second one too, or the play is red by chance.
@@ -59,7 +59,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - The window of a guest, `open 120x40 @bob`, takes the kits of its own machine, and none of the session.
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
 - What a play asks of the system has to be so on both: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, where `cat` ends with 1 on both, what `sudo mount` brings belongs to root, and `sqlite3 -readonly` opens no log on macOS, so a count of its rows is 0 there.
-- Many rows come by one program that says them in a loop, as one step.
+- `ctrl+u` empties a draft. A second `ctrl+c` with nothing typed closes the window.
 - Play a view at 150x60, 70x55 and 70x28: each has faults of its own. A verdict on time comes from a quiet moment alone: above a load of the number of cores a key took 4 s.
 
 ## A session in a play
