@@ -11,6 +11,7 @@ MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds that
 KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b", "f2", "esc", "f3", "esc", "f4", "pagedown", "pageup", "esc"]
 # By the words that name it.
 PLANTS = {"in his context": ((f"{hands.WIDGETS}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.PARTS, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.PARTS, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
+VIEWS = "changes", "kits", "config", "usage", "tasks", "context", "doctor", "skills", "decisions"
 LONG = []
 
 def nothing(why): sys.exit(print(f"No real session was judged: {why}"))
@@ -21,11 +22,11 @@ def asked(*lines):
   link.settimeout(60)
   try:
     link.connect(str(pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser() / "socket"))
-    link.sendall("".join(json.dumps({"key": f"lives.{n}", **line}) + "\n" for n, line in enumerate(lines)).encode())
+    link.sendall("".join(json.dumps({**line, "key": f"lives.{n}"}) + "\n" for n, line in enumerate(lines)).encode())
     for line in link.makefile():
       (kind, x), = json.loads(line).items()
-      if kind == "refused": nothing(f"the daemon refused, {x['why']}")
-      if kind == "given": got[x["key"]] = x["value"]
+      if kind == "refused" and lines[0]["do"] != "look": nothing(f"the daemon refused, {x['why']}")
+      if kind in ("given", "refused"): got[x["key"]] = x.get("value")
       if len(got) == len(lines): return [got[f"lives.{n}"] for n in range(len(lines))]
   except OSError as why: nothing(f"no daemon answered, {why}")
   nothing("the daemon ended")
@@ -45,6 +46,22 @@ def lives(page, change=(), kits=()):
       if took > MOST: return f"{act} {'its rows' if act == 'told' else what or 'a window'} took {took:.1f} s of the processor"
   except AssertionError as why: return str(why)
 
+class Real(hands.Hand):
+  """A window whose kits look at what this machine really has."""
+  def hears(self, line): return [{"given": {"key": line["key"], "value": asked({**line, "in": self.real})[0]}}] if line["do"] in ("look", "settings") else super().hears(line)
+
+def views(one, page, change=()):
+  """The view of a command that fails with all kits of this person, or does not open."""
+  Real.real, name = one["id"], "the first page"
+  home = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser()
+  try:
+    h = Real(change, [str(at.parent) for root in (hands.ROOT, home) for at in sorted(root.glob("kits/*/window.py"))])
+    h.state(cwd=one["folder"]); h.step(["told", {"rows": {**page, "in": "main"}}])
+    for name in VIEWS:
+      h.types(f"/{name}"); h.rests(); h.key("enter"); h.rests(); assert not h.of("say"), "it went to the agent"
+      h.key("pagedown", "down", "enter"); h.rests(); h.key("esc", "esc", "esc", "ctrl+u"); h.rests()
+  except AssertionError as why: return f"/{name}: {why}"
+
 def main():
   words = sys.argv[1:]
   those = [one for one in asked({"do": "sessions", "folder": None, "ended": True})[0] if not words or any(word in one["name"] for word in words)]
@@ -52,11 +69,12 @@ def main():
   pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS}, {"do": "context", "in": one["id"]}) for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
   if not pages: nothing("none is there")
   kits = [str(one.parent) for one in sorted(hands.ROOT.glob("kits/*/window.py"))]
-  red = [f"RED {one['name']}: {why}" for one, page in zip(those, pages) if (why := lives(page, (), kits))]
+  red = [f"RED {one['name']}: {why}" for one, page in zip(those, pages) if (why := lives(page, (), kits))] + [f"RED {why}" for why in [views(those[0], pages[0][0])] if why]
   print("\n".join([*red, f"{len(pages)} real sessions of up to {max(len(page['rows']) for page, _ in pages)} rows, {len(red)} red, the longest step {max(LONG):.3f} s"]))
   if red: sys.exit(1)
   longest, fullest = max(pages, key=lambda page: len(page[0]["rows"])), max(pages, key=lambda page: len(page[1] or ()))
   seen = {name: lives(fullest if name == "in his context" else longest, change) for name, change in PLANTS.items() if fullest[1] or name != "in his context"}  # a new session holds no context
+  seen["/kits of furb failed"] = views(those[0], pages[0][0], ((f"{hands.WIDGETS}/settings.py", 'show_view("Kits"', 'show_view("Nowhere"'),))
   if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
   print(*(f"A planted fault is seen: {why}" for why in seen.values()), sep="\n")
 

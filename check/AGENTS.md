@@ -13,7 +13,7 @@ What counts is the time from a saved file to its verdict. When all waited for on
 | a text for people or agents | `docs/check.py` | 0.2 s | 2 s |
 | anything that git holds | `check/bounds.py`, as the hook does | 2.6 s | 3 s |
 | a kit | its `check.py`: the laws that the open diff touches, by `check/touched.py` | 0.5 s, 47 s with one in the window, where all of `tasks` took 142 | 10 s |
-| a widget, on the real sessions of this home | `check/lives.py` | 4 s for 19 | 10 s |
+| a widget or a view, on the 40 newest sessions and with the kits of this home | `check/lives.py` | 25 s, 15 of processor | 30 s |
 | the engine | `check/engine.py 300` | 12 s | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s, at a load of 75 | 30 s |
 | single stories, at GitHub with the open files | `check/github.py` | 45 s, and some minutes with changed Rust | 60 s |
