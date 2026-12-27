@@ -2596,6 +2596,7 @@ see heard: Hello
 $ rm -rf "$FURB_HOME" && test ! -e "$FURB_HOME" && echo deleted
 window 1
 see/40 somebody deleted
+send Are you there
 wait 6
 holds/1 test ! -e "$FURB_HOME"'''
 to-the-last = '''core real 4 | `furb --resume`, `-c` and `--continue`, the words of other programs, open the last session here, as `furb` alone does
