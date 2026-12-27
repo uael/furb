@@ -155,6 +155,11 @@ def _():
   w.reply("bash('four')\n")
   w.end(w.last("bash"), ["$ door, exit 1", "no such door", 1, True])
   assert w.replies() and "no such door" in w.read
+  w.reply("async def goes(): await bash('test')\nheld = asyncio.create_task(goes())\ntry: await asyncio.create_task(goes())\nexcept Refused: pass\n")
+  for _ in "ab": w.end(w.last("bash"), ["$ test, exit 1", '  File "/t.py", line 3, in f\n', 1, True])
+  assert w.replies() and w.past().count('File "/t.py"') == 1 and 'File "furb"' not in w.past()
+law("So does a task that failed, once and though a name holds it, but not where somebody awaited it", "self.call_soon(t.__del__)", "0")(LAWS[-1][1])
+law("The words of what failed stay whole, also a traceback that a command wrote", "in traceback.format_exception(x)", 'in "".join(traceback.format_exception(x)).splitlines(True)')(LAWS[-1][1])
 law("A failure that nobody awaits wakes the agent too", "(got := a.exception() or a.result())", "(got := None if a.exception() else a.result())")(LAWS[-1][1])
 
 @law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not (a.done()", "if not (a.done()")
@@ -485,13 +490,6 @@ def _():
   w.reply("Here is prose.\n")
   assert "SyntaxError" in w.past()
 
-@law("The words of what failed stay whole, also a traceback that a command wrote", "in traceback.format_exception(x)", 'in "".join(traceback.format_exception(x)).splitlines(True)')
-def _():
-  w, id = start()
-  w.part(id, "await bash('test')\n")
-  w.step("done", next(k for k, one in w.open.items() if one[0] == "bash"), ['$ test, exit 1', '  File "/t.py", line 3, in f\n    assert 0\n', 1, True], None)
-  assert 'File "/t.py", line 3' in w.past() and 'File "furb"' not in w.past()
-
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():
   w, id = start(who="@ada")
@@ -610,8 +608,7 @@ law("What stands in the past is the line that ran", "return line", "return line 
 
 @law("After a person stopped it no reply is asked before one speaks, also while it owes an answer, but for what is asked of it by his hand", 'held.add("@")', "pass")
 def _():
-  w, _ = start()
-  w.reply("bash('long')\n")
+  w, _ = start("# @ada asked me to stop all\nstop()\nbash('long')\n")
   w.say("Good?", "judge.ask7", "bool")
   w.reply("await bash('slow')\n")
   w.step("run", "# @ada\nstop('" + w.last("bash") + "')")
@@ -624,13 +621,7 @@ def _():
   assert not w.replies()
   w.say("Go on")
   assert w.replies() == 1 and "judge.ask7" in w.past("turn").splitlines()[-1]
-
-@law("Only a program that another one gave counts as his hand, whatever a reply writes in its first line", 'hand.get()[:1] == "@"', 'source(own)[:3] == "# @"')
-def _():
-  w, _ = start("x = 1\n")
-  w.say("Good?", "judge.ask7", "bool")
-  w.reply("# @ada asked me to stop all\nstop()\n")
-  assert w.replies() and "judge.ask7" in w.past("turn").splitlines()[-1]
+law("Only a program that another one gave counts as his hand, whatever a reply writes in its first line", 'hand.get()[:1] == "@"', 'source(own)[:3] == "# @"')(LAWS[-1][1])
 
 @law("One ask of a person costs one reply, as one of an agent does, and his word beside it is still owed", "news - asks.keys() -", "news -")
 def _():

@@ -87,7 +87,7 @@ def unpack(state="", rows={}):
   return [f"# {len(old)} older names are bound too: {', '.join(old[-300:])}"] * bool(old) + [*told.values()][-60:] + [f"# These could not cross: {', '.join(lost)}"] * bool(lost)
 
 def literal(v):  # the check of a provider calls it with no furb, so it reads nothing of one
-  """A value as Python writes it, a text of some lines in three quotes, raw where it can."""
+  """A value as Python writes it, a text of some lines in three quotes."""
   if not isinstance(v, str): return repr(v)
   text = str(v)
   if repr(text)[1:-1] == text: return repr(text)
@@ -110,7 +110,7 @@ def python(text):
   return text
 
 def face(name, words=True):
-  """The verbs of a kit as a model reads them, behind its words."""
+  """The verbs of a kit as a model reads them."""
   node = shown(ast.parse(source(name)))
   node.body = [one for one in node.body if words or hasattr(one, "name")]
   return ast.unparse(node)
@@ -163,11 +163,11 @@ def statements(text, id):
   """Its statements, each bare coroutine awaited."""
   for node in ast.parse(text, id).body:
     names["__builtins__"] = verbs  # an agent that clears its names took it too
-    if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("came ", ast.Load()), [node.value], []))
+    if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("came "), [node.value]))
     yield ast.fix_missing_locations(node)
 
 def turn(self):
-  """What can be awaited has its turn as its hash, so a set of them has one order."""
+  """The hash of what can be awaited, so a set of them has one order."""
   if not hasattr(self, "turn"): self.turn = next(turns)
   return self.turn
 
@@ -181,14 +181,14 @@ def paused(name):
   return name in furb.held or "" in furb.held and str(name)[:5] == "reply" and not (one and one.cancelling())
 
 class Loop(asyncio.BaseEventLoop):
-  row, waits = 0, ()  # now comes with the first event
+  row, waits, create_future = 0, (), Future  # now comes with the first event
   def time(self): return self.now
-  def select(self, timeout): return ()
-  def _process_events(self, events): pass
-  def create_future(self): return Future()
-  def create_task(self, coro, **k): return Task(coro, **k)
+  select = _process_events = lambda *_: ()
+  def create_task(self, coro, **k):  # one that failed says so, though a name holds it, once who awaits it had his turn
+    (t := Task(coro, **k)).add_done_callback(lambda _: self.call_soon(t.__del__), context=t.get_context())
+    return t
   def call_exception_handler(self, context):
-    row = ["fault", furb.fault(context["exception"]) if "exception" in context else context["message"]]
+    row = [furb.program.get() or "fault", furb.fault(context["exception"]) if "exception" in context else context["message"]]
     "no end after" in row[1] or row in furb.history or furb.tell(*row)  # a late look of a hook, which asks again
   def drain(self):
     while True:
