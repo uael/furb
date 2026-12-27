@@ -129,7 +129,9 @@ def rule(w):
   assert "holds no more" in w.go("@Go on"), w.past()
   look, path = runpy.run_path(w.kits["memory"] / "look.py"), str(w.folder / "more.md")
   w.put(path, "")
-  with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert path not in look["now"](str(w.folder), [], ["more.md"], {path: [look["digest"]("Red")]}, {})[0]
+  w.put(path + "s", "Red")
+  both = dict.fromkeys([path + "s", path], [look["digest"]("Red")])
+  with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
 def away(w):
   """After an absence the agent reads how long it was"""
@@ -146,5 +148,5 @@ prove("kits/memory", {
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("if not _stands(text, transcript)", ""), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
+  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
 }, files=FILES)

@@ -32,7 +32,7 @@ def now(cwd, wrote, names, rules, files):
   new, known = {}, {full(path): one for path, one in rules.items()}
   for path in at.values():
     before, start = known.get(path, []), len(seen)
-    parts = [*seen.values()][start:] if (text := whole(path, seen)) else []
+    parts = [*seen.values()][start:] if (text := whole(path, seen)) else before * (os.path.isfile(path) and {*before} <= {*seen.values()})
     if parts != before: new[path] = [text, bool(more := {*parts} - {*before}) and more <= {*files.values()}, parts]
   now = {those[-1]: (read(one), {files[name] for name in those}) for one, those in had.items() if one not in at and os.path.isfile(one)}
   return new, {path: text for path, (text, those) in now.items() if digest(text) not in those}, {one: [at[place(path)] for path in found] for one, found in near.items()}, os.path.expanduser("~"), os.getcwd()
