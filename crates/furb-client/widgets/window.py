@@ -1217,9 +1217,10 @@ def stood(**more):
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
 def in_view(): return stands.get(view.id, {})
 def is_removed(): return in_view().get("gone")  # somebody removed the session in view
+removed = set()  # what the daemon still named while it took it away
 def drops(id):
   """Let go of a session that is no more, and of each way that leads to it."""
-  stands.pop(id, None); talks.pop(id, None)
+  stands.pop(id, None); talks.pop(id, None); removed.add(id)
   view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
 def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
 def goes_to(id, back=False):

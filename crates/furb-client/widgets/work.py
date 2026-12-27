@@ -437,16 +437,16 @@ def program(below, a):
   took = max([a.end or me.now, *[b.end or me.now for b in those]]) - min([a.wrote or a.at, *[b.at for b in those]]) - max([b.stood for b in those], default=0)
   odd = [b for b in those if failing(b)]
   failed = bad or odd and not runs_
+  culprit = next((b for b in those if bad and wrong(b) and because_of(b) == bad[1]), None)
   if runs_:
     each_second()
     asks_ = [b for b in runs_ if b.kind == "ask"]
     commands_, done = [b for b in runs_ if b.kind != "ask"], len(those) - len(runs_)
     what = [*([("Paused", "warn")] if is_held(a.name) else shine("Running" if commands_ else "Waiting")), (f" {many(len(commands_), 'command')}" if commands_ else f" for {asked_of(asks_)}", ""), (f", {done} done" * bool(done), "dim"), (", then says this" * any(isinstance(r, Said) for r in show("spread", a) or ()), "dim"), (f", asking {asked_of(asks_)}" if asks_ and commands_ else "", "")]
-  else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad else [])] or [("Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
+  else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad and getattr(culprit, "kind", "") != "write" else [])] or [("Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if odd and not bad and not runs_ and those[1:]:  # what went wrong stands first
     rest_ = summed([b for b in those if b is not odd[-1]], 40)
     what = [*lit_words(odd[-1], 60), *lowers(rest_, ", ")]
-  culprit = next((b for b in those if bad and wrong(b) and because_of(b) == bad[1]), None)
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = ("", "dim") if open_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), "warn") if odd else ("", "")
   if not runs_ and not open_ and those[1:] and not odd and not bad: result = outcome(those)

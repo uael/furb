@@ -50,7 +50,7 @@ def _(key_):
 def top_of(s): return str(s.get("top") or s["folder"])
 def every_session():
   """Those of all projects, the archived too."""
-  those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or []}
+  those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 def top_words(top, look_): return [(top.rpartition("/")[2] or "/", look_), (f"  {homed(top)}", "faint")]
