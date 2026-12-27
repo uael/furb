@@ -918,6 +918,14 @@ def foot_still(hand):
   one = h.begins("reply"); h.rests(0.1); thinks = keys_(); h.writes(one, "await bash('make')"); h.rests(0.1); works = keys_(); h.rests(3); counts = keys_()
   assert "Thinking" in thinks[0] and "Working" in works[0] and re.search(r"\d+s", counts[0]) and len({thinks[1], works[1], counts[1]}) == 1, (thinks, works, counts)
 
+@law((WORK, " and (b.lasted >= 0.3 or again(0.3))", ""), (PARTS, " and (b := awaited(s.talk)) and (me.now - b.at >= 0.5 or again(0.5))", ""), (SIDE, 'is_his(x) and x.row > s["row"]', "False"))
+def no_blink(hand):
+  """What is over in a moment lights no line and puts no word over a draft. What he said is work before the state of the session knows of it."""
+  lit = lambda: "live" in [one[1].get("fill") for one in nodes(h.tree, "t")]
+  h = hand(); h.done(h.replies("await bash('make')")); h.says("Go", "@ada"); h.rests(0.4); assert "Done" not in h.foot, h.foot
+  one = h.begins("reply"); h.step(["told", {"grows": {"in": "main", "name": one, "from": 0, "text": "await bash('ls')\nsay('It holds')\n"}}]); h.bash("ls", one); h.step(far=0.01); h.sees("It holds", no=["A draft"]); assert not lit(), h.page
+  h.rests(2); h.sees("A draft"); assert lit(), h.page
+
 @law((INPUT, 'or now_of(in_view())[0] == "works"', ""))
 def one_clock(hand):
   """What he sent is work from that key on, though furb has not answered, and the foot, the row at the side and the count say so with one time."""

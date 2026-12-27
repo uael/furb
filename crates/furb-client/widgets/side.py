@@ -66,7 +66,7 @@ def now_of(s):
     return "waits" if why_.get("until") or why_.get("turn") else "halted", dry_since(dry) if dry else at if how == "halted" else began
   if how == "waits" and (b := awaited(t)): return how, me.now - b.lasted
   if how == "works" or how == "asks" and not asks_him(s): return "works", began
-  mine_ = [p.at for p in sent.values() if p.line["do"] == "say" and (p.line.get("in") or view.id) == s.get("id")] if how == "rests" and me.linked else ()
+  mine_ = [p.at for p in sent.values() if p.line["do"] == "say" and (p.line.get("in") or view.id) == s.get("id")] + [x.at for x in (t.log[-1:] if t else ()) if is_his(x) and x.row > s["row"]] if how == "rests" and me.linked else ()  # its row comes a moment before the state that knows it
   return ("works", mine_[0]) if mine_ else (how, at)
 def does(s): return now_of(s)[0]
 def awaited(t):

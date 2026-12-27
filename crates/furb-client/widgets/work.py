@@ -680,7 +680,7 @@ def writes(below, a):
   shown_ = []
   for n, r in rows if open_ else rows[-ROLLS:]:
     b, name = at.get(n), f"{a.key}|{n}"
-    shown_.append(text(*r, lead=(f"{n:>3}  ", "faint aside"), cut=not open_, role="code", right=spaced(gave(b, me.width // 4)) if b and not lately(b) else None, fill="live" if b and b.end is None else "", on=f"open {name}" if b else ""))
+    shown_.append(text(*r, lead=(f"{n:>3}  ", "faint aside"), cut=not open_, role="code", right=spaced(gave(b, me.width // 4)) if b and not lately(b) else None, fill="live" if b and b.end is None and (b.lasted >= 0.3 or again(0.3)) else "", on=f"open {name}" if b else ""))
     if b: shown_ += [came_of(b)] if folds.get(name) else lately(b)
   hidden_ = len(rows) - ROLLS
   more_ = [text((f"… {many(hidden_, 'line')} above" if not open_ else "show the last lines alone", "faint"), lead=("     ", "aside"), on=f"open {a.key}|")] if hidden_ > 0 else []
