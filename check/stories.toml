@@ -4361,11 +4361,12 @@ begin two
 model pause 3\nsay("first over")
 say Go
 see/9 first over'''
-anew = '''core real 9 | A reply that waits at a limit takes a new setting at once, also with no window and after its memory was put away
+anew = '''core real 9 | A reply that waits at a limit takes a new setting at once, also with no window and its memory put away
 begin two
-model waits the limit is reached\npause 60\nsay("too late")
+model waits the limit is reached\npause 60\nsay("late")
 $ (furb say two Go > /dev/null 2>&1 &)
 wait 14
+$ rm ../m/took*
 set agents.most 9
 holds/20 furb log two | grep "heard: Go"'''
 says-limit = '''core real 5 | The list says of a session that works what its reply waits for, such as a limit, and when it goes on by itself
