@@ -164,11 +164,6 @@ impl Log {
   /// The end of a call, when it has one.
   pub fn end(&self, name: &str) -> Result<Option<Entry>> { self.one("kind = 'done' and row > ? and json_extract(said, '$[1]') = ? order by row desc limit 1", params![row_of(name).unwrap_or(0), name]) }
 
-  /// Each call of a kind up to a row that has no end there, the oldest first.
-  pub fn left(&self, kind: &str, top: i64) -> Result<Vec<Entry>> {
-    self.all("kind = ?1 and by is not null and row <= ?2 and not exists (select 1 from log done where done.kind = 'done' and done.row between log.row and ?2 and json_extract(done.said, '$[1]') = ?1 || log.row) order by row", params![kind, top])
-  }
-
   /// All the text of a program that came so far.
   pub fn wrote(&self, name: &str) -> Result<String> {
     let parts = self.all("kind = 'wrote' and by is null and row > ? and json_extract(said, '$[1]') = ? order by row", params![row_of(name).unwrap_or(0), name])?;
@@ -199,15 +194,10 @@ impl Log {
 
   /// The row `born` from which the agent, as it was after the row `top`, is played, and each event after it in its order.
   pub fn past(&self, top: i64) -> Result<(Option<Entry>, Vec<Entry>)> {
-    let (mut born, mut events) = (None, Vec::new());
+    let (born, mut events) = (self.born(top)?, Vec::new());
+    let from = born.as_ref().map_or(1, |born| born.row + 1);
     for span in self.line(top)? {
-      let mut from = *span.start();
-      if let Some(one) = self.one("kind = 'born' and by is null and row between ? and ? order by row desc limit 1", params![span.start(), span.end()])? {
-        from = one.row + 1;
-        events.clear();
-        born = Some(one);
-      }
-      events.append(&mut self.all("by is null and row between ? and ? order by row", params![from, span.end()])?);
+      events.append(&mut self.all("by is null and row between ? and ? order by row", params![from.max(*span.start()), span.end()])?);
     }
     Ok((born, events))
   }

@@ -49,7 +49,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
       let ask = if entry.said.len() > 3 { who.to_owned() } else { String::new() };
       Did::Said { who: if ask.is_empty() { who } else { who.rsplit_once('.').map_or(who, |(who, _)| who) }.to_owned(), to: to.to_owned(), about: about.to_owned(), text: cut(entry.text(2), false, &mut left, most), ask }
     }
-    (None, "wrote") => Did::Wrote { name: owned(1), text: Some(cut(entry.text(2), false, &mut left, most)) },
+    (None, "wrote") => Did::Wrote { name: owned(1), text: cut(entry.text(2), false, &mut left, most) },
     (None, "back") => Did::Back { to: entry.said.get(1).and_then(Value::as_i64).unwrap_or(0) },
     (None, "done") => ended(entry, call(row_of(entry.text(1))?).as_ref(), &mut left, most),
     (None, _) | (Some(_), "commands" | "begin") => return None,

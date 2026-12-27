@@ -31,13 +31,13 @@ pub struct Line {
   /// A name that the face makes for this line, by [`key`]. Said again, also hours later, it counts once, and the answer names it.
   pub key: String,
   /// The session that it is about, by its id or its name. It is empty where none is meant.
-  #[serde(default, rename = "in", skip_serializing_if = "String::is_empty")]
+  #[serde(default, rename = "in")]
   pub session: String,
   /// The session whose agent says it, for `furb say` in a command of an agent. It has the rights of that agent.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub by: String,
   /// The folder from which a person says it, so that a name means a session of the project there.
-  #[serde(default, skip_serializing_if = "Option::is_none")]
+  #[serde(default)]
   pub from: Option<PathBuf>,
   /// What it wants.
   #[serde(flatten)]
@@ -105,7 +105,7 @@ pub enum What {
     /// The words.
     text: String,
     /// What they are about, as `src/log.rs:12` or `bash12`.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     about: String,
   },
   /// Speak. Asks the agent, and gives its answer once it comes. A refusal is [`Told::Refused`].
@@ -124,7 +124,7 @@ pub enum What {
     #[serde(default)]
     value: Value,
     /// Why nobody answers it, in place of a value.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     refused: String,
   },
   /// Command. Runs a program in the agent, with no model between, and gives what it printed. One that raises or is stopped is refused with that. Each command that reaches an agent is one: `stop("bash12")`, `me.cwd = "src"`.
@@ -132,10 +132,10 @@ pub enum What {
     /// The program.
     code: String,
     /// What a press of his does by it, in the words of that press.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     did: String,
     /// It goes on once the link that began it closes, and nobody gets what it prints.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[serde(default)]
     stays: bool,
   },
   /// Command. Begins a session, and gives its [`Stands`].
@@ -590,7 +590,7 @@ pub struct Row {
   #[serde(flatten)]
   pub did: Did,
   /// How many bytes are left out. [`What::Whole`] gives them.
-  #[serde(default, skip_serializing_if = "is_zero")]
+  #[serde(default)]
   pub left: u64,
 }
 
@@ -633,8 +633,8 @@ pub enum Did {
   Wrote {
     /// Its name, as `reply12`.
     name: String,
-    /// The part. An empty one is the end, and null says that it broke off.
-    text: Option<String>,
+    /// The part. An empty one is the end.
+    text: String,
   },
   /// Something that the agent reads of a program or a call.
   Told {
@@ -877,9 +877,6 @@ impl What {
   /// Whether the owner alone may do it, whatever right somebody else has.
   pub const fn owners(&self) -> bool { matches!(self, Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. }) }
 }
-
-#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde gives a reference")]
-const fn is_zero(n: &u64) -> bool { *n == 0 }
 
 /// The folder in which furb keeps all of a person: his settings, his sessions, his kits and the socket.
 #[derive(Clone, Debug, PartialEq, Eq)]
