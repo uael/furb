@@ -163,12 +163,8 @@ def he_lit(q):
   return choice.of == q.key and choice.by is not None and not q.form.get("final") and not came.get(q.key, [0, False])[1] and bool(choice.marks if is_many(q) else choice.at >= 0)
 def goes_along(q): return state("draft").text if he_lit(q) and not ways_named(q, state("draft").text) else ""
 def gives(q):
-  """What enter does while this question waits, as the card, the row under the input and the foot all say it: "answer" gives the lit one, "words" what he wrote, and "message" sends what he had begun before it came, so it stays open."""
-  said = state("draft").text
-  if not has_keys(q) or an_order(said): return "message"
-  if his_own(q): return "words"
-  if not said or (choice.of, choice.by) == (q.key, said) or he_lit(q): return "answer"
-  return "message" if hasty(q) or came[q.key][1] else "answer" if named_by(q) else "words" if takes_words(q) else "message"
+  """What enter does while this question waits: "answer" gives the lit one, "words" what he wrote, and with all else it stays open."""
+  return show("aims", q)[0]
 def takes_words(q):
   """Whether what he writes answers it with no press on its line for that. Under a card of another session his words are for the one in view."""
   return not picks(q) or q.talk.id == view.id

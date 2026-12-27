@@ -300,7 +300,7 @@ def came_out(hand):
   h.step(["told", {"grows": {"in": "main", "name": two, "from": 0, "text": "row one\nrow two\nrow three\nrow four\n"}}]); h.rests()
   h.sees(no=["row one"]); assert all(f"row {n}" in h.page for n in ("two", "three", "four")), h.page
 
-@law((WINDOW, 'if not said or (choice.of, choice.by) == (q.key, said) or', 'if not said or'), (WINDOW, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"answer" if q and gives(q) != "message" else', '"answer" if q else'), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
+@law((INPUT, 'if not said or (choice.of, choice.by) == (q.key, said) or', 'if not said or'), (INPUT, 'return "message" if hasty(q) or came[q.key][1] else', 'return'), (INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"run": "run", "answer": "answer", ', '"run": "run", '), (INPUT, '("  the question stays open" if', '("" if'), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
 def enter_gives(hand):
   """What enter does while a question waits is one thing in the card, under the input and in the foot. What he began before it came is a message. An answer that he lights then is his answer, and his draft stays. What he writes after it came are his own words."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
@@ -314,7 +314,7 @@ def enter_gives(hand):
   h.types("neither"); h.sees("Your own answer", "Submit"); assert h.lit() == f"ownwords main {one}", h.page
   h.key("enter"); assert h.gave("answer") == "neither", h.said
 
-@law((WINDOW, " or he_lit(q)", ""), (INPUT, "if along: send(", "if 0: send("), (WINDOW, " or an_order(said)", ""), (WINDOW, 'not q.form.get("final") and ', ""), (INPUT, " and not goes_along(q): return", ": return"), (INPUT, "if q and not slash:", 'if q and said[0] != "/":'))
+@law((INPUT, " or he_lit(q)", ""), (INPUT, "if along: send(", "if 0: send("), (INPUT, " or an_order(said)", ""), (WINDOW, 'not q.form.get("final") and ', ""), (INPUT, 'if q and does_ == "answer": return chosen(q)', "pass"))
 def words_go_along(hand):
   """An answer that he lit stays lit as he writes on, and his words go right behind it. An order and words for another session are none of these. Where nobody can undo it his words, also a path, are an answer of their own."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
@@ -695,7 +695,7 @@ def seen_still(hand):
   h = hand(); h.gives["paths"] = ["src/notes.md"]; h.types("@not"); h.rests(); h.gives["paths"] = []; h.rests(24); h.rests()
   h.sees("notes.md")
   h.key("enter"); assert h.draft.strip() == "@src/notes.md" and not h.said, (h.draft, h.said)
-@law((INPUT, "(short(model, max(8, room_ - measured(who_)))", "(model"), (INPUT, 'model = model.rpartition("/")[2]', "pass"), (INPUT, "if elsewhere_ or left_ >= min(8, len(name)) else []", "if 1 else []"))
+@law((INPUT, "(short(model, max(8, room_ - measured(who_)))", "(model"), (INPUT, 'model = model.rpartition("/")[2]', "pass"), (INPUT, "if to or left_ >= min(8, len(name)) else []", "if 1 else []"))
 def all_six(hand):
   """The row in which he chooses where a new session works and with what shows each of them, however long the name of its model is."""
   for wide in (150, 100, 70):
@@ -933,7 +933,7 @@ def goes_on_itself(hand):
   h.knows(6); h.sees("3 waiting"); assert f"kid2, kid1, main go on at {hour}" in h.page.replace("kid1, kid2", "kid2, kid1").replace("main, kid2, kid1", "kid2, kid1, main") and h.finds("another model for all").startswith("mends"), h.page
   h.step(["focused", ""]); h.rests(6); h.rests(6); assert f"goes on at {hour}: a: at its 5-hour limit" in str([one for kind, one, _ in h.did if kind == "act" and "notify" in one]), h.did
 
-@law((WINDOW, 'if x == view.id and x in [w.get("in") for w in on_way("remove")]:', "if x == view.id:"), (WINDOW, "      drops(x)\n", "      stands.pop(x, None); talks.pop(x, None)\n"), (WINDOW, "  if is_removed(): drops(view.id)\n", "  if 0: pass\n"), (WINDOW, "  if words_: state", "  if 0: state"), (WINDOW, "view.was and goes_to(view.was.pop().id, back=True) or", "0 or"), (INPUT, '(is_removed() or draft.asked', "(draft.asked"))
+@law((WINDOW, 'if x == view.id and x in [w.get("in") for w in on_way("remove")]:', "if x == view.id:"), (WINDOW, "      drops(x)\n", "      stands.pop(x, None); talks.pop(x, None)\n"), (WINDOW, "  if is_removed(): drops(view.id)\n", "  if 0: pass\n"), (WINDOW, "  if words_: state", "  if 0: state"), (WINDOW, "view.was and goes_to(view.was.pop().id, back=True) or", "0 or"), (INPUT, '(does_ == "begins" or draft.asked', "(draft.asked"))
 def removed(hand):
   """The session in view that he removes gives way to the one from which he came. When somebody else did it the page and his draft stay, his words go to no other agent, and no way leads there once he left."""
   h = hand(); own = h.own; lost = lambda name: (h.step(["told", {"removed": name}]), h.rests())

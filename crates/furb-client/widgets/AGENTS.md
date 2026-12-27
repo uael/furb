@@ -19,6 +19,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - All files here but `kernel.py` run in one space, so a new name takes the place of an old one for all who call it: `check/hands.py` refuses a name that two files define, a def or a constant that stands twice in one, and a press of one name in two files, of kits too: a kit that takes `on="part 3"` hides the `part` of all others.
 - Widgets see a copy of the names of `window.py`, without those that begin with `_`: change its lists in place, `notices[:] = ...`. A kit sees the names of `window.py` alone.
 - No kit has a name here: give a door. `show("gave search", b)` of a widget that nothing defines gives `None`, and `@draws("gave search")` in a kit fills it.
+- What enter does with his draft, and for whom, says `aims()` alone: enter, the card, the row under the input and the foot ask it (88; each by itself 0: the row said `answers main`, and his words went to another session).
 - `hints()` puts `show("standing")` at the left of the foot and always keeps `esc`, the way out. At rest what the input takes stands before what a kit offers.
 - `show("side")` runs first and sets `me.width`. Each screen shows `top` and `foot`, since kits wrap these, and all but a view in place of the talk show `input`.
 - A list over the input lies over each `notice()`: what he must read while it is open stands in the list.
