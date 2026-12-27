@@ -13,12 +13,12 @@
 
 ## The pages
 
-- For people `README.md`, `start.md` and `kits/README.md`, and why furb is as it is `design.md`. `not-built.md` holds what was decided for a kit and stands nowhere yet: what is built leaves it. `/help` and `/config` say each command and each setting, from the program itself. A new word in `README.md` needs two readers. `python3 -B docs/check.py` is red when a page names what is not there, and never when a sentence is wrong: play what it promises.
+- For people `README.md`, `start.md` and `kits/README.md`, and why furb is as it is `design.md`. `not-built.md` holds what was decided for a kit and stands nowhere yet: what is built leaves it. `/help` and `/config` say each command and each setting, from the program itself. `README.md` stands beside the line that installs the last release, so what is newer on `main` enters it with the next one, as a step of that work. `python3 -B docs/check.py` is red when a page names what is not there, and never when a sentence is wrong: play what it promises.
 - Play each command of a page as it stands, behind `check/door.py`, whose `HOME` is new, and once where it refuses. What a stranger lacks shows only there. Begin his shell by `env -i`, since the door names this tree in `FURB_ROOT`, and an installed furb then takes the kits of the tree.
-- Two bare readers who use other harnesses say what they do not believe. They leave at a number that differs from its table and at a claim with no figure. Check each sentence on a measure or another harness.
+- Two bare readers who use other harnesses say of each new word in `README.md` what they do not believe. They leave at a number that differs from its table and at a claim with no figure. Check each sentence on a measure or another harness.
 - The first screen says what furb is not: no tool calls, no code mode inside of a call, and an agent that extends itself while it runs, each by one real run and never by an adjective.
 - Look up "the first", "the only" and "no other" before they stand there, in the words that a rival would use of himself: a claim to be the first agent with no tool calls fell in one search. What holds is the exact form that nobody else has, with "we know of no other".
-- The film is one real run, drawn from its record as `window.webp`, 1,800 wide (90; as text in an svg 60, which filled the room of an app; a script of ours 45, since nobody believed it). The command demo of the kit starters plays one for a person too. A new one asks a real model, so it needs the yes of who pays, once a week at most: each stays in the history for ever.
+- The film is one real run, drawn from its record as `window.webp`, 1,800 wide (90; as text in an svg 60, which filled the room of an app; a script of ours 45, since nobody believed it). A new one asks a real model, so it needs the yes of who pays, once a week at most: each stays in the history for ever.
 - **License**: AGPL-3.0-only, with `LICENSE-KITS` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
 
 ## Hold the direction until all criteria hold
@@ -28,9 +28,9 @@
 - A judge of images gets the names of the files by code that fails at none.
 - A check that only reads files plays on what is committed and never in the tree, which holds the open edits of others: `git clone -q --shared . $TMPDIR/docs-try`, copy your files in, play it there, and delete it.
 - The candidate is one commit, and what judges it plays at GitHub by its hash, so nobody holds still for it (85; a stop of all commits before the end 30).
-- Before you tell a person a number of another owner, play it on the session that he uses: a page that came after 2 to 8 s took over 60 s an hour later, on a newer build. With a share say what the whole is: 198 of 225 were of points picked as weak before.
+- Before you tell a person a number of another owner, play it on the session that he uses: 2 to 8 s were over 60 s an hour later. With a share say what the whole is: 198 of 225 were of points picked as weak before.
 - Of many rows that a reader found, seek the one cause and send that, with the rows as examples.
-- A wish that became a rule of a skill is half done: ask in the same go which of them the product does not follow yet, with the place that has to change, and give these to builders at once. Of 243 rules of one night 91 were so.
+- A wish that became a rule of a skill is half done: ask in the same go which of them the product does not follow yet, with the place that has to change, and give these to builders at once.
 - A large reading: one fresh agent of the best model reads whole, on a clone, and writes each find as a record: the exact words, the line of code or text that refutes them, which of both is newer by `git log -S'WORDS'`, who acts wrongly, the new words, a weight. Code checks that each quote stands once, and applies what you take. Hold twenty against the code yourself: when more than one is weak, a second reader of another maker judges all.
 - After you put a question to a person, look at its card in his own window by `rex capture`: one with a table hid all its answers, and he met it before you did.
 - Before a candidate fresh readers go over what was committed since the last review, one for each part, with leave to change nothing. Each way to a model that `README.md` names is played with the stand-in for its service, and no check asks a real model. What only the service itself can show is told as not proven, before the release.
