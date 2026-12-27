@@ -13,20 +13,6 @@ pub(crate) fn from<E: Error + 'static>(why: &E) -> Fault {
   Fault(format!("{}: {why}", if ["alloc", "core", "std"].contains(&from) { "the system" } else { from }))
 }
 
-pub(crate) fn homed(home: &Path, text: &str) -> String {
-  let Some(home) = home.to_str().map(|home| home.trim_end_matches('/')).filter(|home| !home.is_empty()) else { return text.to_owned() };
-  let named = |sign: char| sign.is_alphanumeric() || matches!(sign, '/' | '.' | '-' | '_');
-  let mut parts = text.split(home);
-  let mut told = parts.next().unwrap_or_default().to_owned();
-  for rest in parts {
-    // A sign of a name at either side makes it a part of another path, such as `/home/ada` in `/home/adam`.
-    let other = told.ends_with(named) || rest.starts_with(|sign| sign != '/' && named(sign));
-    told.push_str(if other { home } else { "~" });
-    told.push_str(rest);
-  }
-  told
-}
-
 pub(crate) fn now() -> f64 {
   SystemTime::now().duration_since(UNIX_EPOCH).map_or(0.0, |since| since.as_secs_f64())
 }

@@ -48,16 +48,6 @@ impl fmt::Debug for Fault {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
 }
 
-/// A text for a person, with `~` in the place of his home at the head of each path. Give a program the text as it was: to a shell `~` inside
-/// of quotes is no folder.
-///
-/// ```
-/// let text = "/home/ada: no /home/ada/a.rs, and FURB=/home/ada/b. /home/adam and /mnt/home/ada stay";
-/// assert_eq!(furb_machine::homed("/home/ada".as_ref(), text), "~: no ~/a.rs, and FURB=~/b. /home/adam and /mnt/home/ada stay");
-/// assert_eq!(furb_machine::homed("/".as_ref(), "/etc"), "/etc");
-/// ```
-pub fn homed(home: &Path, text: &str) -> String { base::homed(home, text) }
-
 /// The seconds since 1970.
 pub fn now() -> f64 { base::now() }
 

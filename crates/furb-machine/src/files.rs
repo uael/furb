@@ -146,9 +146,6 @@ pub fn stop(note: &Path) -> io::Result<()> { fs::write(note.with_extension("stop
 /// The writes of furb in one folder take turns, also those of two sessions.
 pub fn replace(path: &Path, text: &[u8]) -> io::Result<()> { whole::replace(path, text) }
 
-/// As [`replace`], for what may be lost with the power: it waits for no disk. One process alone writes there.
-pub fn lays(path: &Path, text: &[u8]) -> io::Result<()> { whole::lays(path, text) }
-
 /// The bytes that are free for this person on the disk of `path`.
 pub fn room(path: &Path) -> io::Result<u64> { whole::room(path) }
 
