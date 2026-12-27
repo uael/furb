@@ -1329,8 +1329,11 @@ run pause()
 window 1
 see main paused: Which
 see two waits for kid
+model say('"Is it?" gives no. All pass.')
 say Nine
+run resume()
 window 1
+see unread
 gone asks you'''
 low = '''choose window 9 | A long question with many answers leaves these in sight on a phone, and a tap leads to each of them and to all that is asked
 model q = "Which way shall the discount go?" + chr(10) + chr(10).join(f"The fact {n} says that somebody pays for each of these ways, and that it is not the same one." for n in range(1, 8)) + " THE END OF IT."\nv = await choose(q, {f"way {n}, which bears a name that is longer than one row of a phone can ever be, NAME {n}": [80 - n, "Nobody has tried it yet. " * 5 + f"GOOD {n}."] for n in range(9)})\nsay("so " + v[:5])
@@ -3303,7 +3306,7 @@ holds pgrep -f "[s]leep 66.4"
 $ furb end two; sleep 3
 holds/1 test $(sqlite3 $TWO/log "select count(*) from log where kind = 'reply'") = 1'''
 closes = '''client window 5 | When he closes the last window on work that runs, he says whether it goes on, pauses or ends
-model await bash("sleep 3; echo x > ran")\nsay("over")
+model await bash("sleep 3; echo x > ran")
 open
 send Go
 see sleep 3

@@ -68,8 +68,10 @@ def held_back(s):
 def cannot(s): return held_back(s) and not s.get("until")  # what goes on by itself at an hour needs nobody
 @functools.lru_cache(99)
 def question_in(said):
-  """The last sentence of a text that ends with a question mark."""
-  return next(reversed(re.findall(r"(?:(?![.!?:]\s|\n).)+\?(?=[\s)*_\"”]|$)", said)), "").strip()
+  """The last question of its last paragraph, with the list below it, but none in a quote or in code."""
+  bare_ = re.sub(r"(?s:```.*?(?:```|\Z))|`[^`\n]*`|\"[^\"\n]*\"|“[^”\n]*”", lambda m: m[0].replace("?", " "), said)
+  last_ = re.sub(r"\n\s*\n(?=\s*(?:[-*]|\d+[.)]) )", "\n", bare_).rpartition("\n\n")[2]
+  return next(reversed(re.findall(r"(?:(?![.!?:]\s|\n).)+\?(?=[\s)*_]|$)", last_)), "").strip()
 def asks_what(s):
   """What it asks him: a question to people, or one in its last words, which stands until somebody writes there."""
   said = s.get("said") or {}
@@ -212,7 +214,7 @@ press("renames", tip="click to give it another name")(lambda id: renames(stands[
 press("archives", tip="click to put it away. A word opens it again", acts=True)(lambda id: send("end", id))
 def told_of_session(name):
   """What a session is, before what a press on it does: its model, how full it is, who began it and what for."""
-  s = next((s for s in stands.values() if name in (s["id"], s["name"])), None)
+  s = session_of(name)
   if not s: return "click to go there"
   who = "you" if s["by"] == me.who else called(stands[s["by"]]) if s["by"] in stands else s["by"]
   said = [called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{who} began it"]
@@ -224,7 +226,7 @@ def told_of_session(name):
 @press("goes", "near", tip=told_of_session)
 def _(name):
   """Another session, by its id or its name."""
-  if to := next((s["id"] for s in stands.values() if name in (s["id"], s["name"])), None): goes_to(to)
+  if s := session_of(name): goes_to(s["id"])
 
 @wheel("side", "near", "project", "agents")
 def _(rows): aside.first += 1 if rows > 0 else -1

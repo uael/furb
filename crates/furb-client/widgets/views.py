@@ -39,7 +39,7 @@ def acts_on(s, chosen=()):
     ("ctrl+t", ("unpin" if s["id"] in (me.notes.get("pins") or []) else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near")
 def _(name):
-  s = next(s for s in stands.values() if name in (s["id"], s["name"]))
+  s = session_of(name)
   return [*[(what, f) for _, what, f in acts_on(s)], ("new session there", lambda: begins_in(top_of(s)))]
 @menu("project")
 def _(key_):
@@ -490,7 +490,7 @@ def _(name, x, y):
   v = holder()
   those = [pair for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for pair in got]
   if sort == "sheet" and isinstance(v, Sheet) and (i := next((i for i in v.rows() if i.name == rest_), None)): v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
-  titled_ = next((called(s) for s in stands.values() if sort in ("goes", "near") and rest_ in (s["id"], s["name"])), "") or (short(rest_, 40) if sort == "sheet" else "")
+  titled_ = called(s) if sort in ("goes", "near") and (s := session_of(rest_)) else short(rest_, 40) if sort == "sheet" else ""
   if any(f for _, f in those): those = [(titled_, None)] * bool(titled_ and those[0][1]) + those
   else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what fills the context", context_), ("all that you can do", lambda: show_view("Palette"))]
   m = one("Menu")

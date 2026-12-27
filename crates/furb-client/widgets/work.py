@@ -695,7 +695,7 @@ def _(name):
   all_()  # here by the time he copies it
   if b.kind in ("read", "write"): return [title, fold_, *[(f"{what} the file" if what == "open" else what, f) for what, f in [("open", of_file(inside(str(b.words[0])))[0][1]), *of_file(inside(str(b.words[0])))[1:]]], *of_running(b.name if in_ else a.name, runs_)]
   if b.kind == "bash": return [title, fold_, copies(str(b.words[0]), "the command"), *[copies(lambda: plain(all_() or b.out), "what it wrote")] * bool(b.value or b.out), *of_running(b.name if in_ else a.name, runs_)]
-  return [title, fold_, *[(f"go to {helper(b)}", lambda: doors["press", "goes"][0][1](helper(b)))] * (b.kind == "ask" and any(helper(b) in (s["id"], s["name"]) for s in stands.values())), *[copies(lambda: told(all_()), "the answer")] * (b.kind == "ask" and b.end is not None), *of_running(b.name if in_ else a.name, runs_)]
+  return [title, fold_, *[(f"go to {helper(b)}", lambda: doors["press", "goes"][0][1](helper(b)))] * bool(b.kind == "ask" and session_of(helper(b))), *[copies(lambda: told(all_()), "the answer")] * (b.kind == "ask" and b.end is not None), *of_running(b.name if in_ else a.name, runs_)]
 @menu("stop")
 def _(name):
   a = view.talk.acts.get(name)

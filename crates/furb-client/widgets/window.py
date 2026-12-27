@@ -1004,10 +1004,11 @@ class Talk:
     if did == "said": self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
     elif did == "call": self.calls(r)
     elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "The past was cut, and the agent goes on with what it kept", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0)))
-    elif did == "back": self.away.append((r["to"], row)); self.log.append(Said(self, row, at, "", "Went back, and what stood here since then is no part of the past any more", sort="note", sign="back")); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
+    elif did == "back": self.away.append((r["to"], row)); self.notes(row, at, "Went back, and what stood here since then is no part of the past any more", "back"); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
+  def notes(self, row, at, text, sign, **more): self.log.append(Said(self, row, at, "", text, sort="note", sign=sign, **more))
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent is for it alone. He reads what failed, and which files and skills it read. A kit whose words are for him too draws them, by draws("told")."""
     had = self.log[-1] if self.log else None
@@ -1016,18 +1017,19 @@ class Talk:
       had.text, had.more = f"Read the skills {', '.join(had.names[:-1])} and {had.names[-1]}", ""
     elif name == "fault":
       by_ = next((kit_ for kit_ in reversed(re.findall(r'File "([\w-]+)", line', said)) if kit_ in me.kits), "")
-      self.log.append(Said(self, row, at, "", f"{f'The kit {by_}' if by_ else 'furb'} failed: {short(said.strip().rpartition(chr(10))[2], 160)}", sort="note", sign="failed", more=said, left=left))
-    elif name[:6] == "skill ": self.log.append(Said(self, row, at, "", f"Read the skill {name[6:]}", sort="note", sign="came", more=said, left=left, names=(name[6:],)))
-    elif name == "furb" and (of_ := re.match(r"You are (\S+), a copy of (\S+) from here on", said)): self.log.append(Said(self, row, at, "", f"From here on this is {of_[1]}, a copy of {of_[2]}", sort="note", sign="next"))
-    elif "/" in name: self.log.append(Said(self, row, at, "", f"{inside(name)} changed" if said[:11] == "It changed:" else f"Read {inside(name)}", sort="note", sign="came", more=said, left=left))
+      self.notes(row, at, f"{f'The kit {by_}' if by_ else 'furb'} failed: {short(said.strip().rpartition(chr(10))[2], 160)}", "failed", more=said, left=left)
+    elif name[:6] == "skill ": self.notes(row, at, f"Read the skill {name[6:]}", "came", more=said, left=left, names=(name[6:],))
+    elif name == "furb" and (of_ := re.match(r"You are (\S+), a copy of (\S+) from here on", said)): self.notes(row, at, f"From here on this is {of_[1]}, a copy of {of_[2]}", "next")
+    elif "/" in name: self.notes(row, at, f"{inside(name)} changed" if said[:11] == "It changed:" else f"Read {inside(name)}", "came", more=said, left=left)
     else: self.log.append(Said(self, row, at, name, said, sort="told"))
   def calls(self, r):
     kind, w, row, at, by = r["kind"], r["words"], r["row"], r["at"], r["by"]
     if kind == "say" and w[1] == "/":  # an agent gives a command to the window that is open on it. What only a person can do is refused there
-      self.log.append(Said(self, row, at, "", f"{self.name} gave this window {short(w[2], 80)}", sort="note", sign="gave", on=f"orders {w[2]}"))
+      self.notes(row, at, f"{self.name} gave this window {short(w[2], 80)}", "gave", on=f"orders {w[2]}")
       return guarded("furb", w[2].split(" ")[0], order, w[2]) if self.come and row == self.last and self.id == view.id else None
-    if kind == "say": return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=w[0], about=w[1], by=by, left=r.get("left", 0)))
-    if kind == "answer": return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], by=by, left=r.get("left", 0)))
+    if kind in ("say", "answer"):
+      to, about = (w[0], w[1]) if kind == "say" else (self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], "")
+      return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r.get("left", 0)))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS and (had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == kind and s.cause == r["cause"]), None)):  # one act of his is one row, whatever it ends
       if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name
@@ -1186,6 +1188,7 @@ def stood(**more):
   """Where he is, for the ways that lead back here: the session, the view over its talk with how it stands, the words that he seeks, and the row that he reads."""
   v = one(keys.on)
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
+def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
 def goes_to(id, back=False):
   """Show another session. back says that he goes one of the ways of ways.py."""
   if id == view.id or not id: return
