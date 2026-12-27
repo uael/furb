@@ -2447,9 +2447,10 @@ see row 110 of it
 gone/2 row 149 of it
 type keep this
 key left left
-$ $COPY; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
+$ $COPY; echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
 window 1
 see/9 a newer furb is here
+wait 1
 gone/60 a newer furb is here
 see row 110 of it
 type X
@@ -3600,13 +3601,13 @@ doctor = '''engine window 9 | /doctor says what does not work here and repairs i
 $ printf 'colour = 1\n' | cat - $FURB_HOME/furb.toml > x && mv x $FURB_HOME/furb.toml
 $ for one in bad:window worse:agent; do d=$FURB_HOME/kits/${one%:*}; mkdir -p $d; printf 'title = "x"\nabout = "x"\n' > $d/kit.toml; echo 'x = 1 / 0' > $d/${one#*:}.py; done
 open 100x40
+see window.py of bad failed
 type Hello
 key enter
 see/20 heard: Hello
 type /doctor
 key enter
 see/20 no setting is named colour
-see The kit bad
 see The kit worse
 key enter
 gone/20 no setting is named colour

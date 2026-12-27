@@ -17,7 +17,8 @@ def begin(engine, *_):
   furb = sys.modules["window"] = types.ModuleType("window")
   files = [one.split("\n", 1) for one in engine.split("\f")[1:]]
   exec(compile(files[0][1], files[0][0], "exec"), vars(furb))
-  furb.load("furb", {name: code for name, code in files[1:]})
+  furb.own_kits.update({name.split("/")[-2]: code for name, code in files if "/" in name})
+  furb.load("furb", {name: code for name, code in files[1:] if "/" not in name})
 
 def step(data):
   furb.me.now, _, events = json.loads(data)

@@ -17,6 +17,7 @@ me = types.SimpleNamespace(heard=0.0, who="", at="", may="command", people=[], b
   near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, letters={}, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rests_at=(0, 0), rows=[0], skip=0, hits=0, laid={}, theme=None,
   status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
+own_kits = {}  # the window.py of each kit that came with this window
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
 
 def keeping(most):
@@ -507,19 +508,16 @@ def load(name, code, **given):
   loading, made[:] = name, was
   space = {**{k: v for k, v in globals().items() if k[0] != "_"}, "__name__": name, **given}
   try:
-    for file, said in (code if isinstance(code, dict) else {name: code}).items():
+    for file, said in (code if isinstance(code, dict) else {f"{name}/window.py": code}).items():
       files.add(file)
       exec(compile(said, file, "exec"), space)
     me.broken.pop(name, None)
-    is_past(f"window of {name}")
-  except Exception as why:
-    if name == "furb": raise
-    made[:] = was
-    me.broken[name] = fault(why)
-    notice(f"window.py of {name} has an error, so it is off until it changes: {fault(why)}", "bad", 30, f"window of {name}")
-  finally: loading = "furb"
-  doors.clear()
-  for each in sorted(made, key=lambda m: m[0] != "furb"): doors.setdefault(each[1:3], []).append((each[0], *each[3:]))
+    is_past(f"window.py of {name}")
+  except Exception: made[:] = was; raise
+  finally:
+    loading = "furb"
+    doors.clear()
+    for each in sorted(made, key=lambda m: m[0] != "furb"): doors.setdefault(each[1:3], []).append((each[0], *each[3:]))
 
 FAILED = object()
 loaded = {}  # what each kit was loaded from
@@ -540,11 +538,12 @@ def takes_kits():
     guarded(name, "window.py", takes_kit, name, code, each.get("settings") or {})
 runs = bytearray([1, 107, 105, 116, 2, *[0] * 59])  # whose code runs now, always at one place of the memory: window.rs reads it there once a step was cut
 def guarded(kit, name, f, *x):
-  """Run a function of furb or of a kit. What it raises shows as one line."""
+  """Run a function of furb or of a kit. What it raises shows as one line, and /kits keeps it until the kit changes."""
   was, runs[5:] = runs[5:], kit.encode()[:58].ljust(59, b"\0")
   try: return f(*x)
   except Exception as why:
-    notice(f"{name} of {kit} failed: {fault(why)}", "bad", 20)
+    me.broken[kit] = said = fault(why)
+    notice(f"{name} of {kit} failed: {said}" + (". /reload takes the newer furb" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
     return FAILED
   finally: runs[5:] = was
 
@@ -1449,6 +1448,8 @@ def hears(said):
       for asked_, had in seen.items():
         if asked_.startswith('["models"'): had["at"] = -99  # who is signed in says which of them are ready
     case "kits":
+      for each in x:  # that of a newer furb calls what only its own window has
+        if me.root != me.built and each["folder"] == f"{me.root}/kits/{each['name']}": each["window"] = own_kits.get(each["name"], "")
       me.kits.update({each["name"]: each for each in x}); takes_kits()
     case "newer": me.newer = x
     case "removed":
@@ -1514,7 +1515,7 @@ def receive(kind, *x):
   if me.acting: me.focused, me.marks, me.held, notices[:] = True, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
-      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
+      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), built=about.get("root"), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
       for line in me.waits or (): waits_for_it(line)
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why

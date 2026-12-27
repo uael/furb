@@ -15,7 +15,7 @@ def page(kit):
   """What fails while this kit alone is on, or nothing."""
   import hands
   h = None
-  fails = lambda: next((said for said, *_ in h.furb.notices if " has an error" in said or " failed: " in said), "")
+  fails = lambda: next((said for said, *_ in h.furb.notices if " failed: " in said), "")
   try:
     h = hands.Hand((), [kit])
     if why := fails(): return why

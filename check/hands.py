@@ -1,10 +1,9 @@
-"""hands: what a key, a press or a word of a person does in the window, in a second: the widgets alone in front of a small daemon, with no window, no session and no build.
+"""hands: what a key, a press or a word of a person does in the window: the widgets alone in front of a small daemon, with no session or build.
 
 uv run -q --no-project -p 3.14 python -B check/hands.py [--once] [LAW ..]    --once plays no planted fault, and says which one lost its place
 
-A law acts as he does, `h.key("ctrl+p")`, `h.types("go")`, `h.press("Send")` for a text that he sees, and looks at `h.page`, `h.draft` and `h.said`. What `h.gives` holds is asked once and kept for its time: after a change of it `h.rests(70)`. It holds on the widgets as they are, and is
-played again with each fault that stands over it, as `@law((FILE, old, new))`: one that is green then proves nothing. A story of check/stories.toml says that the whole furb does a thing, and a law
-here that a key at a wrong moment does no harm. A kit outside plays its own by `hands.prove(LAWS)` in its check.py."""
+A law acts as he does, `h.key("ctrl+p")`, `h.types("go")`, `h.press("Send")` for a text that he sees, and looks at `h.page`, `h.draft` and `h.said`. What `h.gives` holds is asked once and kept for its time: after a change of it `h.rests(70)`. With each
+fault that stands over it, as `@law((FILE, old, new))`, it is red. A story says that the whole furb does a thing, and a law that a key at a wrong moment does no harm. A kit outside plays its own by `hands.prove(LAWS)` in its check.py."""
 import ast, builtins, dis, functools, itertools, json, os, pathlib, re, sys, time, tomllib, traceback, types
 
 ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().parents[1])
@@ -74,7 +73,7 @@ class Hand:
       made = json.loads(self.kernel.step(json.dumps([self.now, self.n, events])))
       self.tree = made["page"] or self.tree
       self.first = self.first or made["page"]
-      self.faults += [said for said, *_ in self.furb.notices if " failed: " in said and said not in self.faults]
+      self.faults += [said for said, *_ in self.furb.notices if " failed: " in said and " of bad " not in said and said not in self.faults]
       assert not self.faults, self.faults
       events, far = [["told", one] for kind, one, more in made["calls"] for one in (self.hears(one) if kind == "send" and not self.deaf else self.did.append([kind, one, more]) or ())], 0.01
       if not events: return
@@ -867,7 +866,7 @@ def grouped(hand):
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
   kit = lambda name, on, window="": {"name": name, "title": name.capitalize(), "about": f"Does {name}", "on": on, "window": window, "settings": {}, "folder": ""}
   h.settings = sets(paint=True, draw=False, cut=True, bad=True); h.links({"kits": [kit("paint", True), kit("draw", False), kit("cut", True), kit("bad", True, "1/0")]}); h.sends("/kits"); h.rests()
-  h.sees("ZeroDivisionError", "2 on"); assert row("could not be loaded") < row("Bad  ") < row("On here") < row("Cut  ") < row("Paint  ") < row("Draw  "), h.page
+  h.sees("ZeroDivisionError", "2 on"); assert row("These failed") < row("Bad  ") < row("On here") < row("Cut  ") < row("Paint  ") < row("Draw  "), h.page
   h.types("paint"); h.key("enter"); h.sees("1 on", no=["On here"]); assert h.of("set")[-1]["name"] == "kits.paint.on" and row("Off") < row("Paint  ") and not h.lit(), h.page
   h.key("esc"); h.press("Cut  "); h.sees("just moved"); assert len(h.of("set")) == 1 and row("Cut  ") < row("Draw  ") < row("Paint  "), h.page
   h.rests(3); assert h.lit() == "sheet paint", h.lit()

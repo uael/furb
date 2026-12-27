@@ -185,7 +185,7 @@ def _(t, r):
   if name and t is view.talk and r["row"] > loads.last.get(name, [0])[0]: loads.last = {**loads.last, name: [r["row"], failed[2].strip().split("\n")[-1] if failed else ""]}
 @draws("broken")
 def _(below):
-  """Each kit that is on and could not be loaded, here or by the agent, with the reason."""
+  """Each kit that is on and failed, here or for the agent, with the reason."""
   return {name: why for name, why in [*((name, "It computed too long, so it is off in this window. /reload brings it back") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
 class Kits(Values):
   """Each kit in the group of what it is now. One that he turns goes there at once, and he with it."""
@@ -198,7 +198,7 @@ class Kits(Values):
     long_ = sorted(map(len, map(title_of, stands_))) or [0]
     wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (within() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
     made = [item("", ("From others", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", "fills"), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
-    for group, head_ in (("failed", "Off, since they could not be loaded"), ("on", "On here"), ("off", "Off")):
+    for group, head_ in (("failed", "These failed"), ("on", "On here"), ("off", "Off")):
       if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue

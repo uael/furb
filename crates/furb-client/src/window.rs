@@ -114,11 +114,12 @@ struct Window<'a> {
   goes: Goes,
 }
 
-/// The kernel of the widgets, and all of them as one text, each behind its name, so that a fault says where it stands.
+/// The kernel of the widgets, and all of them as one text with those of the kits of furb, each behind its name, so that a fault says where it stands.
 fn texts(root: &Path) -> Result<[String; 2]> {
   let folder = root.join("crates/furb-client/widgets");
   let read = |name: &str| fs::read_to_string(folder.join(name)).map_err(Fault::at(folder.join(name)));
   let mut names: Vec<String> = fs::read_dir(&folder).map_err(Fault::at(&folder))?.flatten().filter_map(|one| one.file_name().into_string().ok()).filter(|name| Path::new(name).extension() == Some(OsStr::new("py")) && name != "kernel.py").collect();
+  names.extend(fs::read_dir(root.join("kits")).into_iter().flatten().flatten().filter_map(|kit| Some(format!("../../../kits/{}/window.py", kit.file_name().to_str()?))).filter(|name| folder.join(name).exists()));
   names.sort_unstable_by_key(|name| (name != "window.py", name != "widgets.py", name.clone()));
   let mut all = String::new();
   for name in names {
@@ -214,7 +215,7 @@ impl Window<'_> {
     waits.extend(serde_json::from_str::<Value>(&mem::take(&mut self.kept)));
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 { CALM } else { 0.0 };
-    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "folder": folder, "width": room.wide / room.column, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare})))?;
+    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "root": self.here.place.root, "folder": folder, "width": room.wide / room.column, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
