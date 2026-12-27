@@ -130,15 +130,20 @@ def aged(s):
   if how != "rests" or past < 3600: again(1 - past % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return ("now" if how == "rests" else f"{int(past)}s" if past >= 1 else "") if past < 60 else f"{past // 60:.0f}m" if past < 3600 else f"{past // 3600:.0f}h" if past < 86400 else f"{past // 86400:.0f}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
-def counted(those):
-  """How many ask him, work and are held, for the head of a list. One that waits for its own command works, since he has nothing to do there."""
+def counted(those, wide=999):
+  """How many ask him, work and are held, for the head of a list, with what fits into so much room. One that waits for its own command works, since he has nothing to do there."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
   new = sum(map(unread, those))
   some = lambda *of: sum(does(s) in of for s in those)
   stuck_, held_ = some("halted"), some("paused")
   late_ = sum(map(held_back, those)) - stuck_
   work_ = some("works", "opens", "waits") - late_
-  return [(f"  {asks_} ask{'s' * (asks_ == 1)} you" * bool(asks_), "warn"), (f"  {stuck_} stuck" * bool(stuck_), "warn"), (f"  {new} unread" * bool(new), "accent"), *([("  ", ""), *shine(f"{work_} working")] if work_ else []), (f"  {late_} waiting" * bool(late_), "dim"), (f"  {held_} paused" * bool(held_), "warn")]
+  told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
+  all_ = [each for each in (told_(asks_, f"ask{'s' * (asks_ == 1)} you", "warn"), told_(stuck_, "stuck", "warn"), told_(new, "unread", "accent"), [("  ", ""), *shine(f"{work_} working")] if work_ else [], told_(late_, "waiting", "dim"), told_(held_, "paused", "warn")) if each]
+  less_ = [[(word.replace(" you", ""), *look_) for word, *look_ in each] for each in all_]
+  if broad(sum(less_, [])) <= wide < broad(sum(all_, [])): all_ = less_
+  while all_[1:] and broad(sum(all_, [])) > wide: all_.pop()  # a count is whole or away
+  return sum(all_, [])
 draws("session", "elsewhere", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
 # The list of them.
@@ -212,9 +217,7 @@ def _(below, wide, high=0):
   """His sessions under their projects, in an order that holds while they work. What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
-  counts_, key_ = [("Sessions", "bold"), *counted(alive())], keyed("ctrl+b")
-  if broad(less_ := [(word.replace(" you", ""), *look_) for word, *look_ in counts_]) <= wide < broad(counts_): counts_ = less_
-  while broad(counts_) > wide: counts_.pop()  # a count is whole or away
+  counts_, key_ = [("Sessions", "bold"), *counted(alive(), wide - 8)], keyed("ctrl+b")
   head = text(*counts_, right=(key_, "faint", "key ctrl+b") if broad(counts_) + broad([(key_, "")]) < wide else None, cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high

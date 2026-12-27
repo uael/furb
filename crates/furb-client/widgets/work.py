@@ -225,11 +225,12 @@ def by_command(b):
   a = b.talk.acts.get(b.by)
   return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if any(c["name"] == name for c in commands())), "")
 FROM_ROOT = re.compile(r"""(?<![^\s<>=('"])~?(?:/[\w.@+*%${}-]+)+/?""")  # a path from its root, in a command
+def brief(said): return FROM_ROOT.sub(lambda m: tailed(m[0], 26), untemp(said))
 def done_by(command, failed=False):
   """What a command does, and not how it got there."""
   those = parts_of(command)
   if those and (failed or program_of(those[0]) in PREPARES): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])]  # what failed is the last one that is no look at what came
-  return loop_of(command) or (FROM_ROOT.sub(lambda m: tailed(m[0], 26), untemp(started(those[0]))) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
+  return loop_of(command) or (brief(started(those[0])) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
 def worded(b, most=90):
   """A call in the words of a row."""
   verb, thing = sort_of(b)
@@ -238,7 +239,7 @@ def worded(b, most=90):
   if b.kind == "bash":
     if by_ := by_command(b): return f"{verb} {by_}"
     first = done_by(plain(first), (b.exit or b.error) and not stopped(b))
-  if b.kind == "look": return f"{verb} {b.words[0]}: {short(untemp(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
+  if b.kind == "look": return f"{verb} {b.words[0]}: {short(brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), most)}"
   if b.kind == "ask": return f"{verb} {'' if first[:1] == '@' else first + '  '}{b.question(most)}"
   return f"{verb} {short(untemp(first), most) if b.kind == 'bash' else tailed(untemp(inside(file_of(b))) if b.kind in ("read", "write") else inside(untemp(first)), most)}"
 def lit_words(b, most=90):

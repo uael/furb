@@ -109,15 +109,16 @@ def top(below):
   first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # the only session of a folder needs no name
   why = [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else []
   if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
-  if not breadth() and (not why or me.width >= 80):  # with no side beside the talk
-    those = near(rooted())
-    beside_ = [(*each[:2], "view sessions") for each in counted(those)]
-    if not measured(counted([s for s in those if s["id"] != view.id])): beside_ = [(f"   {len(those)} sessions", "dim", "view sessions")] * (len(those) > 1)
-    why = [*why, *beside_, *([] if first else show("filled") or [])]
+  alone_ = not breadth() and (not why or me.width >= 80)  # with no side beside the talk
+  those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
-  room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces(why)) - min(len(off) + 6, 30) * bool(off)
-  folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_).rpartition("/")
-  return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), lead="  " * bool(me.letters), right=why, cut=True)
+  room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces([*why, *filled_]))
+  beside_ = counted(those, room_ - len(last) - 2)  # the folder keeps its name: where the agent stands goes first, then who is paused or works
+  if not counted([s for s in those if s["id"] != view.id]): beside_ = [(f"   {len(those)} sessions", "dim")] * (len(those) > 1)
+  room_ -= measured(beside_)
+  if room_ - min(len(off) + 6, 30) < len(last) + 2: off = ""
+  folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_ - min(len(off) + 6, 30) * bool(off)).rpartition("/")
+  return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), lead="  " * bool(me.letters), right=[*why, *[(*each[:2], "view sessions") for each in beside_], *filled_], cut=True)
 press("orders", tip="click to do it", acts=True)(lambda line: order(line))
 press("newer", tip="click to take the newer furb. What runs goes on")(lambda _: reload())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))
@@ -443,15 +444,15 @@ def shrunk(below, s):
   was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
   if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
   said_ = s.text + f", {size(was)} to {size(now_)} tokens" * (was > now_ > 0 and s.sign != "anew")
-  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)))
+  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts afresh. You can still read all of the talk above" if s.sign == "anew" else "For the agent this stands in place of the talk above. You can still read all of it")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
-def more_of(s, row_): return column("", row_, box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
+def more_of(s, row_, about_=""): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, "more"))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
-  row_ = lambda **how: text((s.text, "dim"), lead=icon(s.sign), **INSET, **how)
-  if not s.more: return column("", row_(on=s.on))
-  return more_of(s, row_(right=icon(" open" if folds.get(f"more {s.key}") else " folded"), **unfolds(s)))
+  if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
+  open_ = folds.get(f"more {s.key}")  # as each row of work that opens
+  return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=icon(" open") if open_ else "", **INSET, **unfolds(s)))
 
 @draws("stop", "pause", "resume")
 def controlled(below, s):
@@ -462,10 +463,11 @@ def controlled(below, s):
   way_ = hasattr(s, "got")  # it is on its way
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
+  if s.sort == "pause" and [on_ for row, (_, on_) in sorted(s.talk.holds.get(s.text, {}).items()) if row < s.row][-1:] == [True]: return None  # it was paused already
   who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
   of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or b.end is None or stopped(b))]
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
-  what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or "all that ran" if s.sort == "stop" else "the agent")
+  what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("all that ran" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")  # it keeps its past
   if agent: then = f"  Open {name_of(agent)} to go on from there"

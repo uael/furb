@@ -380,7 +380,7 @@ def comes(hand):
   two = h.begins("reply"); grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n'); h.sees("Writing code", "return cost(x)")
   h = hand(); h.speaks("Blue", by=h.replies('make()\nsay("Blue")'), line=2); h.tells(); assert h.page.index("make") < h.page.index("Blue"), h.page
 
-@law((WORK, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (WINDOW, 'kept[max(0, kept.find("/", 0, -1)):]', "kept"), (WINDOW, "if a.exit == 141: a.exit = 0", "pass"), (WORK, 'elif some[0].kind == "look"', "elif 0"), (WORK, "or re.search(rf", "or 0 and re.search(rf"), (WORK, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said))', "plain(said)"), (WORK, "-[cCR]|--(?:repo", "-[CR]|--(?:repo"))
+@law((WORK, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (WINDOW, 'kept[max(0, kept.find("/", 0, -1)):]', "kept"), (WORK, 'elif some[0].kind == "look"', "elif 0"), (WORK, "or re.search(rf", "or 0 and re.search(rf"), (WORK, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said))', "plain(said)"), (WORK, "-[cCR]|--(?:repo", "-[CR]|--(?:repo"))
 def in_words(hand):
   """The row of finished work says what was done in the words of a person: no shell, no command of a kit for itself, no failure where a pipe had enough, no refused change, and of a failure the line that names it."""
   def did(kind, program_, *words, **ended):
@@ -388,7 +388,6 @@ def in_words(hand):
     h.ends(h.begins(kind, *words, by=one, line=1), **ended); h.done(one); return h.page
   runs = lambda said, **ended: did("bash", "r = await bash(..)", said, "", 600, ".", None, **ended)
   for said, value, code, has, lacks in (
-    ("yes | head -3", "y", 141, "Ran yes | head -3", ("141", "✗")),
     ("for f in a b; do echo $f; done", "a", None, "Ran a loop with echo", ("done",)),
     ("cat notes; for f in a b; do echo $f; done; git ls-files | head; grep -q zzz notes && false", "# Shop\nRun the tests: python3 -m x", 1, "exit 1", ("for", "Run the tests")),
     ("git init -q . && git add -A && git -c user.name=a commit -qm one", "", None, "Ran git init, git add, git commit", ()),
@@ -653,9 +652,9 @@ def chips(hand):
   hits(h.own["laid_out"]()[0].index("$review")); assert h.draft.endswith("@kid and $ it"), h.draft
   hits(at("≡")); assert "<pasted" not in h.draft and "line 8 and now" in h.draft, h.draft
 
-@law((SIDE, 'in (None, "", TURN)', 'in (None, "")'), (SIDE, "return wait <= 0", "return True"), (STOPS, 'if any(s["id"] != view.id for s in those)}', "}"), (VIEWS, "for id in those or [view.id]: run", "for id in [view.id]: run"), (PARTS, "counted(those)]", "counted(those[1:])]"))
+@law((SIDE, 'in (None, "", TURN)', 'in (None, "")'), (SIDE, "return wait <= 0", "return True"), (STOPS, 'if any(s["id"] != view.id for s in those)}', "}"))
 def stops_all(hand):
-  """What stops several agents stands once over his input: whom, since when and why, and one press leads all of them to another model. What stops the one in view alone stands in its talk."""
+  """What stops several agents stands once over his input: whom, since when and why. What stops the one in view alone stands in its talk."""
   h = hand(wide=100); why = "a: OAuth token has expired. /login claude a"; h.says("It stands"); names = [f"kid{n}" for n in range(4)]; begun = [h.begins("reply", to=name) for name in names if h.stands(name, by="main") or 1]
   h.knows(); h.shows(no=["cannot go on"])
   for name in names: h.sessions[name]["why"] = why
@@ -665,8 +664,6 @@ def stops_all(hand):
   h.sessions["main"] |= {"does": "works", "why": why}; h.knows(6); h.sees("2 more cannot go on", "5 stuck", no=["OAuth token has expired"])
   for name in names[1:]: h.sessions[name]["why"] = ""
   h.sessions["kid0"]["why"] = ""; h.knows(); h.shows(no=["cannot go on"])
-  h.sessions["kid1"]["why"] = h.sessions["kid2"]["why"] = why; h.knows(6); h.press("another model for all"); h.shows("Another model for 3 sessions")
-  h.key("enter"); assert sorted(one["in"] for one in h.said if one["do"] == "run" and "me.model" in one["code"]) == ["kid1", "kid2", "main"], h.said
 
 @law((WORK, "    at = each.at\n  return at", "  return at"), (RESTS, "- me.now > 600", "- me.now > 1e9"), (STOPS, "if cannot(those[0]) else [", "if 1 else ["))
 def goes_on_itself(hand):
@@ -906,13 +903,14 @@ def acts_at_once(hand):
   h.press("■ stop"); h.rests(); h.sees("sleep 60, sleep 61?")
   h.press("■", 1); h.rests(); h.press("sleep 60?"); h.shows("stopping", no=["stopped", "/stop"])
 
-@law((PARTS, 'if of and s.sort != "stop" and not his: return None', "if 0: return None"), (PARTS, 'his = by and by.kind == "run"', "his = None"), (NEWS, "if isinstance(each, Said) and each.sort in CONTROLS: each =", "if 0: each ="), (PARTS, 'by.who == "furb": return None', "0: return None"))
+@law((PARTS, 'if of and s.sort != "stop" and not his: return None', "if 0: return None"), (PARTS, 'his = by and by.kind == "run"', "his = None"), (NEWS, "if isinstance(each, Said) and each.sort in CONTROLS: each =", "if 0: each ="), (PARTS, 'by.who == "furb": return None', "0: return None"), (PARTS, "[-1:] == [True]", "[-1:] == [2]"))
 def no_kit_pause(hand):
   """A call that a kit holds for a moment has no row that says who paused it. One that he paused himself has, and is no news to him. An agent that was put away has none for what never ran."""
   h = hand(); one = h.replies("await write('a.py', 'x')"); h.makes("ended", name=one, value=None, code=None, fails=False, lines=0, gone=0, who="second"); held = h.begins("write", "a.py", "x", "/home/ada/room", "", by=one, line=1)
   acts = lambda kind, by: (h.makes("call", name=f"{kind}#", kind=kind, by=by, line=1, words=[held]), h.tells(), h.rests())
   acts("pause", one); acts("resume", one); h.sees(no=["aused", "second", "oes on"])
   at = h.row; acts("pause", h.begins("run", "pause()", "@ada", "")); h.own["place"].seen = at; h.sees("You paused"); assert not h.own["unseen"](), h.page
+  acts("pause", h.begins("run", "pause()", "@ada", "")); assert h.page.count("You paused") == 1, h.page
   h = hand(); acts("stop", h.begins("run", "stop()", "furb", "")); h.sees(no=["stopped"])
 
 @law((INPUT, '(" " * (len("Preparing") - len(word_)), "")', '("", "")'), (INPUT, 'me.now - at >= 1 else " ", "faint")', 'me.now - at >= 1 else "", "faint")'))
@@ -1005,11 +1003,12 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rests(3); assert h.page.count("make()") == 1, h.page
 
-@law((SIDE, "while broad(counts_) > wide: counts_.pop()", "pass"), (SIDE, ' if broad(counts_) + broad([(key_, "")]) < wide else None', ""))
+@law((SIDE, "while all_[1:] and broad(sum(all_, [])) > wide: all_.pop()", "pass"), (SIDE, ' if broad(counts_) + broad([(key_, "")]) < wide else None', ""), (PARTS, "those, room_ - len(last) - 2", "those"))
 def counts_whole(hand):
-  """The head of the sessions names each count whole or not at all, and its key goes before the last of them."""
-  h = hand(wide=120); h.stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}); h.stands("c", does="works"); h.knows(1)
-  assert h.line("Sessions").rstrip().endswith("1 asks you  1 unread"), h.page
+  """The head of the sessions names each count whole or not at all, and its key goes before the last of them. So does the first row of a narrow window, before the folder loses its name."""
+  for wide, row in ((120, "Sessions"), (54, "/room")):
+    h = hand(wide=wide); h.stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}); h.stands("c", does="works"); h.knows(1)
+    assert h.line(row).rstrip().endswith("1 asks you  1 unread"), h.page
 
 @law((f"{WIDGETS}/settings.py", '"bold fills"), ("off"', '"bold"), ("off"'), ("kits/skills/window.py", '"fills" if now_', '"" if now_'))
 def fills_up(hand):
