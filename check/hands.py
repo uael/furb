@@ -540,6 +540,13 @@ def stopped_agent(hand):
   h.tells(last=2); h.ends(asked, error="it was stopped", stopped="@ada"); h.ends(one, error="it was stopped", stopped="@ada"); h.rests()
   assert "stopped judge  Open" in h.page and h.finds("Open judge to go on from there") == "goes judge", h.page
 
+@law((WORK, "those[-1] in acts_[-1:]", "those[-1] is acts_[-1]"))
+def only_words(hand):
+  """A stretch in which agents only wrote to each other, with no work of this one between, is one row too."""
+  h = hand()
+  for said_ in "Which bound holds?", "It is the second one": h.makes("said", who="judge", about="", text=said_, ask=""); h.tells()
+  h.rests(); assert "Talked with judge" in h.page, h.page
+
 @law((WINDOW, "if rows and isinstance(rows[-1], list) and bad(one_)", "if 0 and bad(one_)"), (WORK, 'return (next_.key, "retried" if same else "went on") if next_ else None', "return None"), (WORK, "  folds[f\"{name}|\"] = True\n  leaps", "  leaps"), (WORK, 'f"open {name}|")', '"")'), (f"{WIDGETS}/widgets.py", "if folds != sight.folds:", "if 0:"), (WORK, "*([] if open_ else outcome(calls_))", "*[]"))
 def one_row(hand):
   """All work between two answers is one row: what it was for, then what ran, and what its last command said. One that failed leads to the program that went on."""
