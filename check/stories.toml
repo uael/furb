@@ -3354,7 +3354,8 @@ $ furb run one 'stop()'
 holds grep "ended 1 after begun: furb: stopped at line 1" ../end
 $ furb run one 'a = bash("sleep 3" + "8.7")'; furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
 see/60 too long, so 1
-see it computed for too long
+see it computed for too long with no `await`: give heavy work to python3 by bash()
+wait 1
 holds pgrep -f "^sleep 38[.]7"
 $ furb run one 'print("Traceback " + "of before")'; echo "a printed one is no fault: $?"
 see a printed one is no fault: 0'''
