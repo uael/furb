@@ -9,9 +9,8 @@ def clear(w):
   assert "so red" in w.go(CLEAR)
 
 def close(w):
-  """A close choice waits for a person, the heaviest first"""
-  assert "so red" not in w.go(CLOSE)
-  assert w.asked[-1][3]["options"][0]["value"] == "red"
+  """A close choice waits for a person, the heaviest first, and is asked once"""
+  assert "so red" not in w.go(CLOSE) + w.go(CLOSE) and [one[3]["options"][0]["value"] for one in w.asked] == ["red"]
 
 def his(w):
   """What nobody can undo is asked, however clear it is"""
@@ -42,17 +41,12 @@ def silent(w):
   assert "leave out within" in w.go(CLOSE.replace("})", "}, within=9, his='It is gone')"))
 
 def beside(w):
-  """An answer turns to work after 3 seconds, also when its program waits for something slow beside it"""
+  """The agent reads his answer, and acts on it while its program waits for something slow. Beside another question only his own words do so"""
   w.do_bash = lambda *x: None  # it stays open
-  w.go("""v, _ = await asyncio.gather(choose("Which color?", {"blue": [80, "calm"], "red": [90, "bold"]}), bash("sleep 600"))""")
-  w.go('="blue"')
-  assert "He answered: blue" in w.go("+5") + w.go("1 + 1")
+  one, two = CLOSE.split("\n")[0][10:], "ask(str, 'And which?', '@people')"
+  for those, said, acts in ((one, two), "blue", False), ((two, one), "stop all agents", True), ((one, "bash('sleep 600')"), "blue", True):
+    w.go(f"await asyncio.gather({', '.join(those)})")
+    assert f"?”: {said}" in w.go(f'="{said}"') and ("so do now" in w.go("+5") + w.go("1 + 1")) == acts
+    two in those and w.go('="red"')
 
-def order(w):
-  """His own words to one of several questions reach the agent at once, and an answer that was offered waits for the others"""
-  for one, said in (CLOSE.split("\n")[0][10:], "blue"), ("ask(str, 'Which?', '@people')", "stop all agents"):
-    w.go(f"await asyncio.gather({one}, {one})"); w.go(f'="{said}"')
-    assert (f"He answered: {said}" in w.go("+5") + w.go("1 + 1")) == (said != "blue")
-    w.go('="red"')
-
-prove("kits/choose", {order: ("if not _own(got, a.ways) and any(", "if any("), clear: ('top - rest[0] >= settings["lead"]', "False"), close: ("not (many or his) and", "True or"), his: ("not (many or his)", "not many"), back: ("if own := _own(got, ways):", "if 0:"), silent: ("  a.set_result(best)", "  pass"), beside: ("await asyncio.sleep(3)", "return"), away: ("me.away, took = \"\", me.took", "took = []")})
+prove("kits/choose", {clear: ('top - rest[0] >= settings["lead"]', "False"), close: [("not (many or his) and", "True or"), ("== question and not b.done()", "== 0")], his: ("not (many or his)", "not many"), back: ("if own :=", "if 0 and"), silent: ("  a.set_result(best)", "  pass"), beside: [("await asyncio.sleep(3)", "return"), ("(a.exception() or a.free or not any(", "(not any("), ("tell(\"choose\"", "0 and tell(\"choose\"")], away: ("me.away, took = \"\", me.took", "took = []")})

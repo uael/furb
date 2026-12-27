@@ -195,10 +195,11 @@ class Just(View):
     b = self.of()
     return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {short(unmarked(str(b.words[2])), 80)}", "faint"), right=[("  change", "accent", f"instead {b.name}")] * (not b.words[3].get("final")), lead="  ", cut=True), "")
 class Instead(Sheet):
-  """The other answers of a question that he has just answered."""
+  """The other answers of a question that is over."""
   over, of = True, ""
   def rows(self): return [item(o["label"], [(way_name(o), "")], [(weight_of(o), "dim")], [("enter", "take this instead", lambda o=o: instead(view.talk.acts[self.of], o["label"]))], said=unmarked(o["said"])) for o in ways(view.talk.acts[self.of]) if o["label"] not in holds_(view.talk.acts[self.of])]
-press("instead", tip="click to take another answer")(lambda name: show_view("Instead", title="What holds instead?", of=name))
+@press("instead", tip="click to take another answer")
+def others(name): show_view("Instead", title="What holds instead?", of=name)
 
 @draws("gave ask")
 def _(below, b):
@@ -224,10 +225,8 @@ class Decisions(Sheet):
   """What was decided without him in this session, the newest first."""
   empty = "Nothing was decided without you here"
   def rows(self):
-    return [item(b.name, [(short(unmarked(str(b.words[2])), 80), "")], [(", ".join(taken(b)), "accent"), (weight_of(ways(b)[0]), "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: self.takes_back(b))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]
+    return [item(b.name, [(short(unmarked(str(b.words[2])), 80), "")], [(", ".join(taken(b)), "accent"), (weight_of(ways(b)[0]), "dim"), (f"  {clock(b.at)}", "faint")], [("enter", "take it back", lambda b=b: others(b.name))], lambda b=b: self.told(b)) for b in sorted(view.talk.acts.values(), key=lambda b: -b.row) if led(b)]
   def told(self, b): return [text((o["label"], "bold" if o["label"] in taken(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(weight_of(o), "dim"), cut=True) for o in ways(b)]
-  def takes_back(self, b):
-    self.asks("What holds instead?", lambda to: instead(b, to), those=[(o["label"], o["label"]) for o in ways(b) if o["label"] not in taken(b)])
 @command
 def decisions():
   """What was decided without you, with its ways and weights, and the way to take one back."""
