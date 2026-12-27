@@ -3616,26 +3616,26 @@ $ d=$HOME/.claude/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p $d &
 open 100x40
 type /import
 key enter
-see/20 Rules in .cursorrules
+see Rules in .cursorrules
 see Add up my invoices
 key enter
-see/20 take it back
+see take it back
 $ cat $FURB_HOME/projects/*/furb.toml
 see .cursorrules
 window 1
 key enter
-gone/20 take it back
+gone take it back
 key down enter
 see/30 March has no header, and I have not repaired that yet
 type Which number comes first?
 key enter
-see/20 heard: Which number
+see heard: Which number
 read numbered from 7301 on
 type /import
 key enter
-see/20 taken
+see taken
 key down d
-gone/20 taken'''
+gone taken'''
 install = '''product real 9 | One command installs it from a release on a Mac or on Linux, and says what changed
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
@@ -6550,9 +6550,9 @@ type , and more
 window 1
 see one plan, and more
 key enter
-see/9 heard: one plan, and more
+see heard: one plan, and more
 window 2
-see/9 heard: one plan, and more
+see heard: one plan, and more
 see Message main
 key up
 see esc your draft
@@ -6571,27 +6571,27 @@ wait 1
 kill window
 $ kill -CONT $DAEMON
 open
-see/9 heard: delete it
-see/9 heard: then the second
+see heard: delete it
+see heard: then the second
 see ▕ and this
 key ctrl+c
 # A question that he answers in one window is over in the other: what he wrote there goes nowhere until he says so once more
 open
 model v = await ask(bool, "Ship it?", "@people")\nsay(f"shipped {v}")
 send Go
-see/9 Ship it?
+see Ship it?
 window 1
-see/9 Ship it?
+see Ship it?
 wait 1
 type yes
 window 2
 press yes
-see/9 shipped True
+see shipped True
 window 1
 key enter
 see The question for which you wrote this is over
 key enter
-see/9 heard: yes
+see heard: yes
 # The first ctrl+c says what the second one does
 key ctrl+c
 see Press ⌃C again to close.
@@ -6917,7 +6917,7 @@ open 120x50
 # Three questions at once keep their numbers, and he answers them in any order
 model a, b, c = await asyncio.gather(*[ask(bool, f"Is {n} right?", "@people") for n in "ABC"])\nsay(f"So {a} {b} {c}")
 send Ask three
-see/9 1 Is A right? 2 Is B right? 3 Is C right?
+see 1 Is A right? 2 Is B right? 3 Is C right?
 wait 1
 press 1  yes
 gone 1 Is A right?
@@ -6929,11 +6929,11 @@ press 2  no
 gone 3 Is C right?
 wait 1
 key enter
-see/9 So True True False
+see So True True False
 # While a list has the page a question is one row over it
 model v = await ask(bool, "Is it dry?", "@people")\nsay(f"Dry: {v}")
 send Ask one
-see/9 Is it dry?
+see Is it dry?
 key ctrl+p
 see Change a setting
 gone › 1 yes
@@ -6941,11 +6941,11 @@ key esc
 see › 1 yes
 wait 1
 key enter
-see/9 Dry: True
+see Dry: True
 # He weighs answers with their reasons, takes two, and sees what each would change
 model v = await choose("Which one?", {"Postgres": [60, "It **holds** all"], "SQLite": [55, "It is a file"], "None": [10, "Nothing changes"]}, many=True)\nsay(f"Take {v}")
 send Choose
-see/9 Which one?
+see Which one?
 see weight of 100
 see › 1 [ ] Postgres recommended
 see 2 [ ] SQLite 55
@@ -6957,18 +6957,18 @@ see Submit enter
 key up space
 see › 1 [✓] Postgres
 key enter
-see/9 Take ['Postgres', 'SQLite']
+see Take ['Postgres', 'SQLite']
 see You answered Postgres, SQLite Which one? change
 # He takes an answer back while the work that it began goes on
 press change
 see Postgres, SQLite holds
 wait 1
 key space down space down space enter
-see/9 heard: I take that back: None, and not Postgres, SQLite
+see heard: I take that back: None, and not Postgres, SQLite
 # The arrows go on through a card with his own words
 model v = await choose("Which way?", {"left": [50, "By the river"], "right": [50, "By the hill"]}, his="The road is closed for good")\nsay(f"We go {v}")
 send Which way
-see/9 Which way?
+see Which way?
 see The road is closed for good
 wait 1
 type as you like
@@ -6982,11 +6982,11 @@ see › 1 left
 key ctrl+u
 see Press enter to answer, or write your own words
 key enter
-see/9 We go left
+see We go left
 # He puts one off, and it comes back
 model v = await ask(str, "What is its name?", "@people")\nsay(f"It is called {v}")
 send Name it
-see/9 What is its name?
+see What is its name?
 wait 1
 key ctrl+l
 see for later What is its name? ⌃L takes it up
@@ -6996,7 +6996,7 @@ see Type your answer
 wait 1
 type Rex
 key enter
-see/9 It is called Rex'''
+see It is called Rex'''
 talk = '''dx window 2 | He reads an answer as it comes, pauses and stops, is called when he looks elsewhere, and each thing on the page says what it is and what he can do with it
 open 120x50
 # An answer stands there as the words that it is, while it is written and after
@@ -7232,7 +7232,7 @@ $ mkdir -p ../h/kits/doors; printf 'title = "Doors"\nabout = "Opens the doors of
 open 120x50
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
 send Open them
-see/9 It gives 7
+see It gives 7
 # He turns it off in its list, and on again
 type /kits doors
 key enter
@@ -7240,17 +7240,17 @@ see Kits 1 found
 see enter turn off
 wait 0.7
 key enter
-see/9 enter turn on
+see enter turn on
 key esc esc
 gone Kits 1 found
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
 send And now
-see/9 No such verb
+see No such verb
 send /kits doors
 see enter turn on
 wait 0.7
 key enter
-see/9 enter turn off
+see enter turn off
 key ctrl+s
 see How many doors 7
 wait 0.5
@@ -7266,11 +7266,11 @@ key esc
 gone Search settings
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
 send With my number
-see/9 It gives 9
+see It gives 9
 # What a row of its window draws shows at his press, before furb has answered
 $ printf 'own = state("sorts", up=False)\n@draws("talk")\ndef _(below, s): return column(below(), text("last first" if own.up else "first first", on="sorts"))\n@press("sorts")\ndef _(_): own.up = not own.up\n' > ../h/kits/doors/window.py
 window 1
-see/20 first first
+see first first
 wait 3
 $ kill -STOP $DAEMON
 window 1
@@ -7278,32 +7278,32 @@ press first first
 see/2 last first
 $ kill -CONT $DAEMON; rm ../h/kits/doors/window.py
 window 1
-gone/20 last first
+gone last first
 wait 3
 # Its code is torn, and the work goes on: he reads why, and sees it come back once it is mended
 $ printf 'def doors():\n  return 1 +* 2\n' > ../h/kits/doors/agent.py
 window 1
-see/9 the kit doors is off
+see the kit doors is off
 send Again
-see/9 heard: Again
+see heard: Again
 send /kits doors
 see These failed
 see SyntaxError
 $ printf 'def doors():\n  return 8\n' > ../h/kits/doors/agent.py
 window 1
-gone/9 These failed
+gone These failed
 see On here
 key esc esc
 gone Kits 1 found
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
 send Once more
-see/9 It gives 8'''
+see It gives 8'''
 reads = '''dx real 9 | What the agent reads of a day: each failure with its place, also of what it did not wait for, both ends of what is long, and nothing that it did not ask for
 $ seq 1 400 | sed 's/^/plank /' > shed.txt
 # What it awaited stays away, and what it showed comes once
 model a = await bash("echo paid for | tr a-z A-Z")\nsay("First")
 say Begin
-see/9 First
+see First
 model await read("shed.txt", span(2, 3))\nsay("Second")
 say Look
 see Second
@@ -7318,7 +7318,7 @@ holds/1 test $(grep -o 'plank 3' $(ls ../m/ask* | tail -1) | wc -l) = 1
 model bad = bash("seq 1 5000 | sed 's/^/row /'; exit 3")\nawait bad\nsay("Never said")
 model say("Fourth")
 say Break
-see/9 Fourth
+see Fourth
 read await bad furb.Refused: $ seq 1 5000 | sed 's/^/row /'; exit 3, exit 3 row 1 row 2 row 3
 read more characters]
 read row 4999 row 5000
@@ -7326,7 +7326,7 @@ unread row 2500
 model await bash("echo begun | tr a-z A-Z; sleep 30", timeout=1)
 model say("Fifth")
 say Too long
-see/9 Fifth
+see Fifth
 read BEGUN
 read exit 124
 read ended after 1 s, its timeout
@@ -7334,31 +7334,31 @@ read ended after 1 s, its timeout
 model [bash("sleep 1; touch late"), 1 / 0]
 model await bash("sleep 2; touch after")\nsay("Sixth")
 say Divide
-see/9 Sixth
+see Sixth
 read [bash("sleep 1; touch late"), 1 / 0] ~~^~~ ZeroDivisionError: division by zero
 holds/1 test -e after && test ! -e late
 # A change of words that do not stand there names the line that comes nearest
 model t = await read("shed.txt")\nawait write(t.replace("plink 7", "door"))
 model say("Mended")
 say Mend
-see/9 Mended
+see Mended
 read furb.Refused: shed.txt: this stands there 0 times: 'plink 7'. The nearest lines: ['plank 7'
 # What it did not wait for wakes it when it fails, a command and a task
 model c = bash("echo quite wrong | tr a-z A-Z; exit 4")\nsay("I go on")
 model say("Seventh")
 say Unawaited
-see/9 Seventh
+see Seventh
 read exit 4, exit 4 QUITE WRONG
 model async def broken():\n  await asyncio.sleep(0.5)\n  raise ValueError("the pipe is dry".upper())\nx = asyncio.create_task(broken())\nsay("It runs")
 model say("Eighth")
 say Task
-see/9 Eighth
+see Eighth
 read THE PIPE IS DRY
 # Of a write it reads what its program does not spell, of a large one both ends, and a wrong show keeps the file
 model await write("b.txt", chr(10).join(["one row", "ab" * 3, ""]))\nawait write("c.txt", chr(10).join(f"beam {n}" for n in range(3000)))\nprint("so")
 model say("Ninth")
 say Write
-see/9 Ninth
+see Ninth
 read b.txt, 1 of 2 lines @2 ababab c.txt, 3000 of 3000 lines beam 0 beam 1
 read beam 2998 beam 2999
 unread beam 1500
@@ -7376,19 +7376,19 @@ holds/1 test $(wc -c < $(ls ../m/ask* | tail -1)) -lt 200000'''
 hears = '''dx real 9 | People speak, stop, pause and run beside an agent at work: each word is answered once, what broke off is asked for again, and nobody waits for a reply that never comes
 model await bash("sleep 4.1")\nsay("The roof is done")
 say Paint the roof
-state/9 sleep 4.1
+state sleep 4.1
 # He is answered beside the work, and that reads what runs
 model say("The door is red")
 say And the door?
 see The door is red
 read You owe: a person a word. What runs: reply
 read (goes on from line 1), bash
-see/9 The roof is done
+see The roof is done
 # Two words that come before a reply began have one answer
 model pause 4\nsay("Never")
 model say("Both")
 say Paint the gate
-read/9 Paint the gate
+read Paint the gate
 say And the fence
 see Both
 read Paint the gate
@@ -7419,7 +7419,7 @@ run stop()
 wait 1
 model say("It ended")
 say After
-see/9 It ended
+see It ended
 # One stop ends any other, and it reads at which line
 model await bash("sleep 60.4")\nsay("Never said")
 say Wait long
@@ -7428,12 +7428,12 @@ run stop()
 wait 1
 model say("I see")
 say And so
-see/9 I see
+see I see
 read stopped at line 1 by run
 model say("Half")\ndone cut: the line broke
 model say("Whole")
 say Cut it
-see/9 Whole
+see Whole
 read # say("Half")
 read cut: the line broke
 model done cut: the line broke
@@ -7443,23 +7443,23 @@ model done cut: the line broke
 model done cut: the line broke
 model say("Through")
 say On a bad line
-see/20 Through
+see Through
 holds/1 ! furb log main | grep 'How do I go on'
 model I think that this is right.
 model say("Now as a program")
 say Prose
-see/9 Now as a program
+see Now as a program
 read # I think that this is right.
 read SyntaxError: invalid syntax
 model quiet = 1
 model quiet = 2
 model say("Here it is")
 say Speak
-see/9 Here it is
+see Here it is
 model await asyncio.Future()
 model say("It went on")
 say Nothing
-see/9 It went on
+see It went on
 read What runs: reply
 read (goes on from line 1)
 run stop()
@@ -7472,84 +7472,84 @@ run pause()
 wait 2.5
 holds/1 test ! -e past
 run resume()
-see/9 Past it
+see Past it
 run pause()
 model say("Not before he says so")
 say While paused
 wait 1
 holds/1 test $(ls ../m/next* | wc -l) = 1
 run resume()
-see/9 Not before he says so
+see Not before he says so
 # What he pressed stands above its program
 do {"do": "run", "code": "y = 1", "did": "He opened the door"}
 model say(f"It is {y}")
 say Pressed
-see/9 It is 1
+see It is 1
 read #· He opened the door y = 1'''
 cuts = '''dx real 9 | After a cut the agent knows what it bound and what failed, reads its start once, and a word of any length and form comes to it unchanged
 model kept = {"roof": "blue"}\nbad = bash("echo no way; exit 7")\nw = await asyncio.wait([bad])\nlong = bash("until test -e go; do sleep 0.2; done; echo all planks | tr a-z A-Z")\ngone = bash("sleep 61")\nstop(gone)\nsay("Bound")
 say Bind
-see/9 Bound
+see Bound
 model forget(text="The roof is mine")
 model try:\n  await bad\nexcept Refused: say(f"The roof is {kept['roof']}, and it still failed")
 say Forget
-see/9 The roof is blue, and it still failed
+see The roof is blue, and it still failed
 read The roof is mine
 read kept = {'roof': 'blue'}
 read What runs: bash
 holds/1 test $(grep -o 'agents: others beside you' $(ls ../m/ask* | tail -1) | wc -l) = 1
 model try:\n  await gone\nexcept asyncio.CancelledError: say("It is stopped still")
 say Is it going?
-see/9 It is stopped still
+see It is stopped still
 model say((await asyncio.gather(long, bash("touch go")))[0])
 say And then
-see/9 ALL PLANKS
+see ALL PLANKS
 $ furb say main "$(printf 'a\047\047\047b\042\042\042c \134n {x} \134')"
-holds/9 furb log main | grep -F "$(printf 'heard: a\047\047\047b\042\042\042c \134n {x} \134')"
+holds furb log main | grep -F "$(printf 'heard: a\047\047\047b\042\042\042c \134n {x} \134')"
 $ furb say main "$(seq 1 20000)" > /dev/null
 run pass
-see/9 heard: 1 2 3 4 5 6
+see heard: 1 2 3 4 5 6
 name (\d+) \S+ said @owner 1 2 3 4 5 6
 model say(f"It ends with {said$1[-5:]}")
 say How long
-see/9 It ends with 20000
+see It ends with 20000
 model globals().clear()
 model say("Still here")
 say Clear
-see/9 Still here
+see Still here
 model say(str(await bash("echo works | tr a-z A-Z")))
 say Again
-see/9 WORKS'''
+see WORKS'''
 kills = '''dx window 9 | furb and the whole machine die in the middle of his work, of a thought, of a question and of a pause: each goes on, nothing runs twice, and his draft stands there
 open 120x50
 # The daemon dies under a command, under a thought and under a question: each goes on, and nothing runs twice
 model await bash("echo one >> done; sleep 3.1; echo two >> done")\nsay("Both are done")
 send Build it
-holds/9 grep one done
+holds grep one done
 kill daemon
-see/20 ▸ Ran sleep 3.1
+see ▸ Ran sleep 3.1
 see Both are done
 holds/1 test "$(tr '\n' ' ' < done)" = "one two "
 model pause 2\nsay("It was thought once more")
 send Think
 wait 0.7
 kill daemon
-see/20 It was thought once more
+see It was thought once more
 once It was thought once more
 model v = await ask(str, "What is its name?", "@people")\nsay(f"It is called {v}")
 send Name it
-see/9 What is its name?
+see What is its name?
 kill daemon
 wait 1.5
 see What is its name?
 see main asks
 type Rex
 key enter
-see/9 It is called Rex
+see It is called Rex
 # What he paused stays so
 model await bash("until test -e go; do sleep 0.1; done")\nawait bash("touch past")\nsay("Past it")
 send Work
-see/9 until test
+see until test
 send /pause
 see ‖ Paused
 kill daemon
@@ -7558,26 +7558,26 @@ wait 3
 holds/1 test ! -e past
 see ‖ Paused
 send /resume
-see/9 You resumed the agent
-holds/9 test -e past
+see You resumed the agent
+holds test -e past
 # The whole machine goes down: his draft stands there, the agent knows what it knew, and it reads what was cut
 model kept = 7\nawait bash("echo it >> began; sleep 59.2; echo three >> done")\nsay("Never said")
 model say("The machine went down, I look what is there")
 send Once more
-holds/20 ls began
+holds ls began
 type half a draft
 see half a draft
 wait 1
 kill all
 open 120x50
-see/20 half a draft
+see half a draft
 see/30 ✗ Ran sleep 59.2, failed
 see the process that kept it was killed from outside
 see The machine went down
 key ctrl+u
 model say(f"It kept {kept}")
 send What did you keep
-see/9 It kept 7
+see It kept 7
 holds/1 test "$(tr '\n' ' ' < done)" = "one two "'''
 cleared = '''dx window 4 | After a cut and after /clear the page and the context show what stands now, each end by one key, and one step back leads to what was before
 open 150x60
@@ -7799,22 +7799,22 @@ guest = '''dx window 3 | Two people sit before one session: what the other one a
 open 120x40
 model say("The red door")
 send Hello
-see/9 The red door
+see The red door
 # A guest who may speak sees the same page, and what he answers stands under his name
 do {"do": "allow", "who": "@bob", "may": "speak"}
 open 120x40 @bob
-see/9 The red door
+see The red door
 begin judge
 begin bob
 window 1
 model r = await ask(bool, "Ship it?", "@people")\nsay(f"It goes out: {r}")
 send Ask us both
-see/9 › 1 yes
+see › 1 yes
 window 2
-see/9 › 1 yes
+see › 1 yes
 wait 1
 key enter
-see/9 It goes out: True
+see It goes out: True
 gone main asks
 window 1
 see bob answered yes Ship it?
@@ -7824,36 +7824,36 @@ see It goes out: True
 # What he wrote to a question that somebody else answered first goes nowhere until he says so once more
 model r = await ask(bool, "Tear it down?", "@people")\nsay(f"It is torn: {r}")
 send Ask once more
-see/9 › 1 yes
+see › 1 yes
 wait 1
 type no, wait for the rain
 window 2
-see/9 › 1 yes
+see › 1 yes
 wait 1
 key enter
-see/9 It is torn: True
+see It is torn: True
 window 1
-see/9 bob answered yes Tear it down?
+see bob answered yes Tear it down?
 key enter
 see The question for which you wrote this is over. enter again sends it to main
 see ▕ no, wait for the rain
 gone/0 heard: no, wait
 key enter
-see/9 heard: no, wait for the rain
+see heard: no, wait for the rain
 # The name of an agent in front sends his words there, and that of a person leaves them here
 send @judge stop that
 see sent to judge, and not to main
-holds/9 furb log judge | grep 'heard: @judge stop that'
+holds furb log judge | grep 'heard: @judge stop that'
 window 1
 send @bob look at this
 see you to @bob
-holds/9 furb log main | grep '@owner to @bob: @bob look at this'
+holds furb log main | grep '@owner to @bob: @bob look at this'
 window 1
 wait 1.5
 see Done
 gone/0 queued
 send And you
-see/9 look at this heard: And you'''
+see look at this heard: And you'''
 models = '''dx window 4 | He sees and changes which model answers and how much it thinks, however long a name is, and what stops several agents stands once, with one press for all
 try home a="$(printf 'text say("a one")\ntext say("a two")\n'; for n in $(seq 40); do echo status 401 invalid bearer token; done)"
 open 100x50
@@ -7906,61 +7906,61 @@ open 120x50
 # The foot says how the work ended, and the time in which it waited for him is none of its own
 model await bash("sleep 2.2")\nsay("It went well")
 send One
-see/9 It went well
-see/9 Done in
+see It went well
+see Done in
 model await bash("sleep 60.5")\nsay("Never")
 send Two
-name/9 Waiting (\d)s for sleep 60.5
+name Waiting (\d)s for sleep 60.5
 key esc esc
-see/9 Stopped after
+see Stopped after
 see stopped by you
 gone Done
 model v = await ask(str, "Which one?", "@people")\nsay(f"So {v}")
 send Three
-see/9 Which one?
+see Which one?
 wait 12
 type red
 key enter
-see/9 So red
+see So red
 name (Done(?: in \ds)?) /
 model say("It is")\npause 4\nsay("whole now")
 send Four
-see/9 It is
+see It is
 send /pause
 see ‖ Paused
 gone/0 Working
 send /resume
-see/9 whole now
+see whole now
 # What came to nothing or was red before its repair is no failure, what stays red is one
 model await bash("grep -n zebra a.py")\nsay("It is not there")
 send Five
-see/9 ▸ Ran grep -n zebra a.py nothing found
+see ▸ Ran grep -n zebra a.py nothing found
 gone/0 ✗
 model await bash("sh check.sh", ok=None)\nsay("It is red")
 send Six
-see/9 ✗ Ran check.sh exit 1: FAILED (failures=1)
+see ✗ Ran check.sh exit 1: FAILED (failures=1)
 $ echo 3 >> a.py
 model await bash("sh check.sh", ok=None)\nawait bash("ls nowhere", ok=None)\nsay("It holds")
 send Seven
-see/9 ▸ Ran check.sh
+see ▸ Ran check.sh
 see ▸ Ran check.sh exit 1: FAILED (failures=1) retried
 gone/0 ✗
 model await write("a.py", "z = 1")
 model say("It stands there")
 send Eight
-see/9 ✗ Could not change a.py
+see ✗ Could not change a.py
 gone/0 +1
 gone/0 , failed
 # What runs shows its last three rows, and what ended before its time says why and by whom
 model await bash("for n in one two three four; do echo row $n; done; sleep 2.5")\nsay("Rows")
 send Nine
-see/9 row two row three row four
+see row two row three row four
 gone/0 row one
-see/9 ▸ Ran a loop with echo 4 lines
+see ▸ Ran a loop with echo 4 lines
 model await bash("echo half of it; sleep 9", timeout=1)
 model say("It took too long")
 send Ten
-see/9 ✗ Ran sleep 9, failed ran out of time
+see ✗ Ran sleep 9, failed ran out of time
 see It took too long
 see Done
 press Ran sleep 9
@@ -7969,28 +7969,28 @@ see ended after 1 s, its timeout
 key esc
 model b = bash("sleep 60.6")\nawait asyncio.sleep(0.5)\nstop(b)\nsay("I ended it")
 send Eleven
-see/9 ■ Ran sleep 60.6 stopped by main
+see ■ Ran sleep 60.6 stopped by main
 model await bash("ls -la .; wc -c a.py check.sh")\nsay("Counted")
 send Twelve
-see/9 ▸ Ran ls -la .
+see ▸ Ran ls -la .
 gone total
 model await bash("sh color.sh", ok=None)\nsay("In color")
 send Thirteen
-see/9 exit 1: 1 failed, 11 passed
+see exit 1: 1 failed, 11 passed
 gone/0 [0m
 press Python
 send [*range(3)][9]
-see/9 IndexError: list index out of range
+see IndexError: list index out of range
 see Failed
 press Prompt
 # The first ctrl+c says what the second one does
 key ctrl+c
 see Press ⌃C again to close.
 gone/0 becomes of the work
-gone/12 again to close
+gone again to close
 model await bash("sleep 60.8")
 send Fourteen
-see/9 for sleep 60.8
+see for sleep 60.8
 key ctrl+c
 see Press ⌃C again to close. You then say what becomes of the work.
 key ctrl+c
