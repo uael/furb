@@ -198,9 +198,11 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
         }
         body = opened(on, body.log)?;
         body.room = usize::MAX;
-        if stays.is_some() {
-          let why = format!("You go on in the memory of before, with all that you had, since you could not begin anew: {why}");
-          ahead(queue, vec![Came::set("me.anew = False"), Came::tells(&why)]);
+        // Its past was cut, and to hand over all that it holds takes more than a step may. So it stays where it is, and this event comes again.
+        let again = mem::take(&mut stand.past) > 0 && stays.is_none();
+        if again || stays.is_some() {
+          let why = format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}");
+          ahead(queue, [Came::set("me.anew = False"), Came::tells(&why)].into_iter().chain(again.then_some(came)).collect());
         } else if came.text(1) != RENEWS {
           blame(&came, &stand, &why, queue);
         }

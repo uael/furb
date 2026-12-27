@@ -1664,11 +1664,13 @@ $ touch go
 send After
 see heard: After
 see heard: Hello'''
-stuck = '''core real 8 | A cut of the past that computed too long says so, and the next one goes through
-run Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()
-model answer("Kept " + "one", [*asks][0])
-run compact()
-holds/60 furb log main | grep -A9 "could not be heard" | grep "reply.* ended"
+stuck = '''core real 9 | A cut of the past that computes too long says so. He is heard on, and the next one goes through
+model Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()\nforget((), "short")\nx = await bash("true")
+say Go
+holds/20 furb log main | grep 'You go on in the memory of before'
+say Again
+holds/20 furb log main | grep 'began say.*heard: Again'
+holds/20 furb sessions | grep 'main *rests'
 run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
@@ -1795,9 +1797,9 @@ once w06'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 say Hello
 see heard: Hello
-file links.py import json, os, socket\nclass Link:\n  def __init__(self, key):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n    self.is_read(key)\n  def says(self, key, do, **words): self.link.sendall(json.dumps({"key": key, "in": "main", "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      (kind, what), = json.loads(self.lines.readline()).items()\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", folder=os.getcwd())\n    self.hears(key)\nold, new = Link("one"), Link("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nold.says("last", "say", text="the last door")\nprint("the new link hears", new.hears("word"))\n
+file links.py import itertools, subprocess as s\nold, new = [s.Popen(["furb", "link"], stdin=s.PIPE, stdout=s.PIPE, text=True) for _ in "12"]\ndef says(link, *those):\n  print(*those, '{"key": "read", "do": "sessions"}', sep=chr(10), file=link.stdin, flush=True)\n  return next(one for one in link.stdout if '"key":"read"' in one or '"key":"word"' in one)\nword = '{"key": "word", "in": "main", "do": "say", "text": "a red door"}'\nsays(old, '{"key": "busy", "in": "main", "do": "run", "code": "sum(i * i for i in range(4_000_000))"}')\nfirst = says(new, word)\nsays(old, word, word.replace("word", "last").replace("a red", "the last"))\nprint(next(one for one in itertools.chain([first], new.stdout) if '"key":"word"' in one))\n
 $ python3 links.py
-see the new link hears kept
+see {"kept":{"key":"word"
 say Go on
 see heard: Go on
 once a red door
@@ -4032,12 +4034,14 @@ see 1 found there
 $ cd ~/far && furb run below 'me.cwd = "~/far/needle"' && cd .. && mv far near
 holds/20 cd ~/near && furb run below 'print("now in", me.cwd)' | grep "now in .*/near/needle"'''
 many-projects = '''core real 9 | In a folder that holds all his projects @ and /cd find each project by its name, however many files the others have
-$ python3 -c 'import os; [(os.makedirs(at := f"../all/many/deep/{n}"), [open(f"{at}/{k}", "w").close() for k in range(1000)]) for n in range(21)]'; mkdir -p ../all/his/needle-app
+$ python3 -c 'import os; [(os.makedirs(at := f"../all/many/deep/{n}"), [open(f"{at}/{k}", "w").close() for k in range(1000)]) for n in range(21)]'; mkdir -p ../all/{his,our,any,old}/needle-app
 do {"do": "begin", "folder": "$P/../all", "name": "two"}
 do {"do": "paths", "in": "two", "word": "needle", "folders": false}
 see/9 his/needle-app/
+see our/needle-app/
 do {"do": "paths", "in": "two", "word": "needle", "folders": true}
-see/9 his/needle-app/'''
+see/9 any/needle-app/
+see old/needle-app/'''
 twins = '''client window 2 | A session of another project that bears the same name is offered with its project, and his message goes to that one
 begin loop
 $ mkdir -p ../Recipes ../Third && cd ../Recipes && git init -q . && furb begin loop && cd ../Third && git init -q . && furb begin only && for n in 1 2 3 4 5 6 7 8 9; do furb begin many$n; done
@@ -5793,12 +5797,12 @@ see/20 heard: Hello
 read @bob has no right here any more'''
 login = '''core real 9 | A person is his login alone, however many windows he has, and an agent acts under the name of its person
 do {"do": "allow", "who": "@bob", "may": "command"}
-file two.py import queue, sys, threading\nsys.path.append("$T/clients")\nfrom furb import _hears, _line, _told\nnews = queue.Queue()\nfor _ in "12": threading.Thread(target=lambda: [news.put(one) for one in _hears(_line("here"))], daemon=True).start()\nprint(next(said for kind, what in iter(news.get, 0) if kind == "people" and "('@bob', 2)" in (said := str([(one["name"], one["faces"]) for one in what]))))\n_told("kept", _line("note", name="draft.x", value="half"))\nnext(what for _, what in iter(news.get, 0) if "half" in str(what))\n_told("kept", _line("here"))\nprint("both have it")\n
-$ export FURB_AS=@bob; python3 two.py; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"; unset FURB_AS; furb sessions --json
-see ('@bob', 2)
-see both have it
+$ export FURB_AS=@bob; for n in 1 2; do (echo '{"key": "k", "do": "here"}'; sleep 20) 2>&1 | furb link > ../$n 2>&1 & done; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"
 see True
-see "by":"@bob"'''
+holds/9 grep '"name":"@bob"[^}]*"faces":2' ../1
+$ (echo '{"key": "n", "do": "note", "name": "draft.x", "value": "half"}'; sleep 1) | FURB_AS=@bob furb link > /dev/null
+holds/9 grep half ../1 && grep half ../2
+holds furb sessions --json | grep '"by":"@bob"''''
 guest = '''client window 9 | A guest who may only read is refused each word, question, command and stop, and his window says so
 model say("The red door")
 model await bash("sleep 60")
