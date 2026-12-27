@@ -281,7 +281,7 @@ def middle(world):
 
 @play(*ALL)
 def full(world):
-  """All are at their limit: it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted, for the line of each."""
+  """At the limit of all it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted."""
   w = world(a="limit 3600", b="limit 6")
   one = w.ask().comes("until")
   holds("a: " in one.waits and "b: " in one.waits and one.last("until") < time.time() + 8, one.rows)
@@ -313,7 +313,7 @@ def cut(world):
 
 @play(*ALL)
 def stray(world):
-  """A line that is no event is left out, and the reply goes on. One that came torn held words of the program, so that try ends: see `cut`."""
+  """A line that is no event is left out. One that came torn held words of the program, so that try ends."""
   one = world(a="stray | text x = 1\\n | stray | text y = 2\\n | stray").done()
   holds(one.text == "x = 1\ny = 2\n" and not one.waits, one.rows)
 
@@ -352,7 +352,7 @@ def down(world):
 
 @play(*ALL)
 def hangs(world):
-  """Silence is told and ends the ask, before the first line, where it is asked again, and in the middle, where what ran stays. While signs of life come the model thinks, and nobody reads that it is silent."""
+  """Silence is told and ends the ask: before the first line it is asked again, and later what ran stays. While signs of life come nobody reads that it is silent."""
   w = world(a="")
   own = w.of == "desk"
   w.puts("a", "pause 60\n" + "stray | " * (not own) + "pause 5 | text x = 1\\n")
@@ -673,7 +673,7 @@ def unused(world):
 
 @play()
 def hours(world):
-  """An account with a limit of some hours answers before one that has a week alone, also when that week ends sooner: what it does not use of these hours is gone, and the other one goes on in its gaps. A free reset is still used up before its day, and an account that never answered is tried."""
+  """An account with a limit of some hours answers before one that has a week alone, also when that week ends sooner, since what it leaves of these hours is gone. A free reset is still used up before its day, and an account that never answered is tried."""
   w, now = world(a="", b=""), time.time()
   week = {"limits": {"week": [0.1, now + 5e5]}, "resets": now + 5e5}
   for case, known, who in ("a week alone", week, "a"), ("a free reset", dict(week, free=[now + 1e5]), "b"), ("never asked", {}, "b"):
@@ -717,7 +717,7 @@ def renews(world):
   """A sign-in that ended is renewed by one process alone."""
   w = world(a="")
   w.puts("a.json", json.dumps({"access": token("a", 1), "refresh": "r", "expires": 1000, "account": "a"}))
-  go = "import os, time, ask\nwhile not os.path.exists(%r): time.sleep(0.01)\nask.main()" % (w.at + "/go")  # all at one moment, however full the machine is
+  go = "import os, time, ask\nwhile not os.path.exists(%r): time.sleep(0.01)\nask.main()" % (w.at + "/go")  # all at one moment
   three = [w.ask(name, code=go) for name in "abc"]
   time.sleep(1)
   open(w.at + "/go", "w").close()
@@ -817,8 +817,8 @@ def login(world):
   holds("no such key" in said[-1]["done"] and not any("set" in one for one in said), said)
   said = w.runs("login", "desk", "a", said="sk-secret\n")
   holds(said[-1]["done"] == "" and any("set" in one for one in said) and "sk-secret" not in json.dumps(said), said)
-  said = w.runs("login", "azure", said=w.url + "/v1\nsk-secret\n")
-  holds("$RESOURCE" in said[0].get("asks", "") and w.url in str(said[-2:]), said)
+  said = w.runs("login", "azure", said=w.url + "/none\n$ echo sk-secret\n")
+  holds("$RESOURCE" in said[0].get("asks", "") and w.url in str(said[-2:]) and "/model azure/NAME" in str(said[-1]), "it has no list:", said)
   said = w.runs("login", "openrouter", said="123456\n")
   holds(sum("asks" in one for one in said) == 2, "nobody says that the digits of a mail are no address:", said)
 
@@ -835,7 +835,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "unused": [("account is on hold|", ""), ("now + 86400", "now")],
     "fallback": [('name if no.only != "all" else "all"', '"all"')],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0"), ('str(no) not in (was.get("no"), was.get("why"))', "True")],
-    "login": [("if said[0] != \"/\": say(", "if False: say(")],
+    "login": [("if said[0] != \"/\": say(", "if False: say("), ('"run": ["sh"', '"no": ["sh"')],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and"),
       ("weekly = limits and", "weekly = not limits or")],
@@ -899,7 +899,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "by_responses": [('details.get("cache_write_tokens")', "0"), ('"marks" not in t.way.without', "False")],
   },
   "openai.py": {
-    "login": [(r"[^$\s]+", ".*")],
+    "login": [(r"[^$\s]+", ".*"), ('"code", 0) != 404', '"code", 0)')],
     "hangs": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
     "local": [('+ ["local"]', "+ []")],

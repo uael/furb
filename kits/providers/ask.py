@@ -9,8 +9,7 @@
   tends(t)                       what it looks up beside a reply
   login(name, account, settings)   signs in, and gives the account as the settings name it
   first(), cheap(names)          if it has them: the model that he had set elsewhere, and the one for small work
-
-One that another kit brings comes in by brings()."""
+"""
 import copy, sys
 sys.dont_write_bytecode = True
 import base64, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
@@ -293,7 +292,7 @@ def listen(t, program):
   def ends():
     tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "effort": t.effort, "held": sum(t.used.get(word, 0) for word in ("read", "written", "new")), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
     say(used=t.cost())
-    t.kept = 0  # it is told, so the next reply tells only what comes from here on
+    t.kept = 0  # told, so the next reply tells only what comes later
     say(done="")
     threading.Timer(5, t.stop).start()  # only its last words are still to come
   try:
@@ -315,7 +314,7 @@ def listen(t, program):
           if not t.heard:
             t.heard, missed = True, t.missed()
             tidy(lambda: t.account.answers(t.since), lambda: os.path.exists(down) and os.remove(down), t.shares)
-            tells(missed, **{"turn": True} if missed else {})  # with "" the wait is over, and what the accounts said is looked at anew
+            tells(missed, **{"turn": True} if missed else {})  # with "" the wait is over
             if t.maker.KEEPS and t.settings["keep"]: threading.Thread(target=keeps, args=(t, None, over), daemon=True).start()
         elif what == "end": program.add("", last=True)
         if what == "end" or program.over == "made up":
@@ -335,7 +334,7 @@ def keeps(t, left, over):
   """Read the past again just before its maker lets go of it: while a reply is written, and `left` times after it, until the agent asks anew."""
   agent = stands("agents", t.agent)
   while left != 0:
-    while True:  # it looks before each read, also when the last one took longer than the time between them
+    while True:  # it looks before each read, however long the last one took
       if over.is_set() or load(agent).get("ask") != START: return
       if time.time() >= t.read + t.maker.KEEPS - 50: break
       time.sleep(min(1, t.maker.KEEPS / 50))
@@ -369,7 +368,7 @@ def wait(why, until, sooner, **more):
 
 
 def helps(account, why):
-  """What a person can do when nothing but he brings it back, as a command that he presses."""
+  """The command that a person presses when only he can bring it back."""
   return "/kits" if why.startswith("the kit ") else "/model" if re.search("has no effort|no model|selected model|tokens there", why) else "/login %s %s" % (account.of, account.name)
 
 
@@ -472,7 +471,7 @@ def models():
       rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "until": end if end > time.time() else None, "limits": limits})
     for name, one in (all_ or listed(service)).items():
       full = name if bare(service) else "%s/%s" % (service, name)
-      if named(full)[0] != service: continue  # a name that only another furb knows: nothing here could ask it
+      if named(full)[0] != service: continue  # only another furb knows it
       able = [account for account in own if account.ready(name, 1e9)]
       told[full] = {"efforts": one.get("efforts") or [], "takes": one.get("takes"), "reads": one.get("reads"), "model": one.get("model"), "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
   services = [*dict.fromkeys([*BROUGHT, "codex", *(one.get("of", one["name"]) for one in settings["accounts"]), *openai.here()])]
@@ -498,13 +497,12 @@ def login(service, name=""):
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
   try:
     given = maker(service).login(name, Account(service, known), settings)
-    if maker(service) is openai: openai.looks(Account(service, given), settings)  # a key that is refused is no sign-in
-  except (Fault, *LOST) as no:
-    if getattr(no, "code", 0) != 404: return say(done=str(no if isinstance(no, Fault) else far(service, no)))
+    found = maker(service) is not openai or openai.looks(Account(service, given), settings)  # a key that is refused is no sign-in
+  except (Fault, *LOST) as no: return say(done=str(no if isinstance(no, Fault) else far(service, no)))
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
   with Account(service, given).changes() as kept: kept.update(signed=time.time(), full={}, shut=0, why="", no="")
-  say(done="", says="%s is signed in" % name)
+  say(done="", says="%s is signed in" % name if found else "%s has no list of models. Name one, by /model %s/NAME: its first reply tries the key" % (name, service))
 
 
 if __name__ == "__main__": {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()

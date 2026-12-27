@@ -1,6 +1,6 @@
 # A program that asks a model
 
-A kit whose `kit.toml` has a `[provider]` asks models for every agent: `kits/providers`, which furb brings, or `check/scripted`, the smallest one, for proofs.
+A kit whose `kit.toml` has a `[provider]` asks models for every agent: `kits/providers`, or for proofs `check/scripted`, the smallest one.
 
 ```toml
 [provider]
@@ -29,14 +29,14 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 |---|---|---|
 | `{"text": "x = 1\n"}` | the next whole lines of the program | `["wrote", id, text]` |
 | `{"thinks": "First"}` | the next words of a thought, or `""` for one with no words | shows them to people, and to no model |
-| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. A command at its end, as ` /ask_again`, is a press too, and he need not use it. `"turn": true` beside it: nothing is wrong yet, as while a model thinks, and a script waits on. `""` says that the wait is over | shows the last one until another line comes |
+| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it when furb goes on by itself, or that it waits for him: then `why` begins with his command, as `/login codex a. `. One at its end, as ` /ask_again`, he can press too. `"turn": true` beside it: nothing is wrong yet, as while a model thinks, and a script waits on. `""` says that the wait is over | shows the last one until another line comes |
 | `{"used": {..}}` | what it cost so far. The last one counts, also of a reply that was stopped | keeps it |
 | `{"done": ""}` | the program is whole | `["done", id, used, null]` |
 | `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |
 
 The classes: `cut` (the maker left in the middle: what ran, ran, and the agent is asked again with that in its past), `too long` (the past), `too much` (the reply), `refused` (by a safety check). Nothing else ends a reply: **the program itself waits** for a limit, a busy host, a lost network and a missing sign-in, and goes on by itself.
 
-`used`: the tokens `read` (from the cache), `written` (into it), `new` (neither), `out`, and `kept` (to keep it warm meanwhile, counted as `new`). `lasts`, for how many seconds more the past stays in the cache with nobody at work, or null. `usd`, what that costs by the list, or null when nobody knows. `plan`, whether a subscription covers it. `by`, the account that answered. `model`, its exact name, which can be another one than was asked while that is at its limit, and `was` the one for which the name stood until now, said once. `reads`, how many tokens it can read, or null. `limits`, by the name of each limit its used share and its end, as `{"5 h": [0.42, 1766700000]}`.
+`used`: the tokens `read` (from the cache), `written` (into it), `new` (neither), `out`, and `kept` (to keep it warm meanwhile, counted as `new`). `lasts`, for how many seconds more the past stays in the cache with nobody at work, or null. `usd`, what that costs by the list, or null. `plan`, whether a subscription covers it. `by`, the account that answered. `model`, the exact name of what answered, and `was`, said once, the one for which the name stood before. `reads`, how many tokens it can read, or null. `limits`, by the name of each limit its used share and its end, as `{"5 h": [0.42, 1766700000]}`.
 
 What the host holds:
 
@@ -59,11 +59,11 @@ A model reads one Python program: each row is Python, and you add no word. Betwe
  "accounts": [{"name": "second", "of": "codex", "who": "ada@example.com", "why": "at its weekly limit", "until": 1766700000, "limits": {"week": [1, 1766700000]}}]}
 ```
 
-`takes` says what it reads, as `image`, or null when nobody knows. `by` is the account that would answer now, else null and `why`. The accounts of a service stand in the order in which they serve. `first` is the model of a person who chose none, and `names` says which one a word means while no setting does.
+`takes` says what it reads, as `image`, or null when nobody knows. `by` is the account that would answer now, else null and `why`. The accounts of a service stand in their order. `first` is for a person who chose none, and `names` says which one a word means while no setting does.
 
 ## Sign in
 
-`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer it takes as a line on stdin and which no log may keep, since it can be a key, `{"set": {"accounts": [..]}}`, settings of the kit that the host writes for this person, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`.
+`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer is a line on stdin that no log keeps, since it can be a key, `{"set": {"accounts": [..]}}`, settings that the host writes for him, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`.
 
 ## A maker of your own
 

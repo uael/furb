@@ -111,15 +111,12 @@ def got(url, body=None, heads={}, timeout=20):
 
 
 def secret(place):
-  """What a setting names by { file }, { env } or { keychain }. A failure names the place, and never the secret."""
-  (kind, name), found = next(iter(place.items())), ""
-  if kind == "env": found = os.environ.get(name, "")
-  elif kind == "keychain":
-    try: found = subprocess.run(["security", "find-generic-password", "-w", "-s", name], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout.decode()
-    except subprocess.TimeoutExpired: raise Fault("person", "the keychain asks whether `security` may read %s" % name)
-  elif os.path.exists(os.path.expanduser(name)):
-    with open(os.path.expanduser(name)) as file: found = file.read()
-  if not found.strip(): raise Fault("person", "nothing stands in %s %s" % (kind, name))
+  """What a setting names, as kit.toml says. A failure names the place, and never the secret."""
+  kind, name = next(iter(place.items()))
+  how = {"file": ["cat", os.path.expanduser(name)], "keychain": ["security", "find-generic-password", "-w", "-s", name], "run": ["sh", "-c", name]}.get(kind)
+  try: found = subprocess.run(how, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=60).stdout.decode() if how else os.environ.get(name, "")
+  except subprocess.TimeoutExpired: raise Fault("person", "%s `%s` gives no answer: it may ask something on the screen" % (kind, name))
+  if not found.strip(): raise Fault("person", "%s `%s` gives no key" % (kind, name))
   return found.strip()
 
 
@@ -189,13 +186,13 @@ class Account:
     else:
       with self.changes() as known:
         known["why"] = str(no)
-        if no.kind == "shut": known["shut"] = now + 86400  # no time ends that and each ask only adds to it
+        if no.kind == "shut": known["shut"] = now + 86400  # each ask only adds to that
         else: known.update(parked=now, tried=now, full=dict(known.get("full") or {}, **{name if no.only != "all" else "all": max(no.until or now + 300, now + 5)}))
 
     return str(no) not in (was.get("no"), was.get("why"))
 
   def lacks(self, name):
-    """Whether a reply of the last half hour found nobody signed in there. It stops none, but others come first: see `out`."""
+    """Whether a reply of the last half hour found nobody signed in there. It stops none, but others come first."""
     known = self.known()
     return (known.get("lacks") or {}).get(name, 0) > max(known.get("signed", 0), time.time() - 1800)
 
@@ -255,11 +252,12 @@ def answers(question):
 
 
 def keyed(given, page, key=""):
-  """An account with a key that a person makes on a page. It stands in a file of its own, or in the one that he names."""
+  """An account with a key that a person makes on a page. What he writes stands in a file of its own."""
   if not key:
     say(open="https://" + page, says="Make a key on this page")
-    key = answers("The key, or the file in which it stands")
+    key = answers("The key, its file, or $ and a command that prints it")
   if not key: raise Fault("person", "no key was given")
+  if key[0] == "$": return dict(given, key={"run": key[1:].strip()})
   if not re.match(r"[~/.]", key):
     path = os.path.join(HOME, "keys", re.sub(r"\W+", "-", given["name"]) + ".key")
     save(path, key)
@@ -271,7 +269,7 @@ def proved(proof): return base64.urlsafe_b64encode(hashlib.sha256(proof.encode()
 
 
 def by_page(page, port=0, host="localhost"):
-  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. It comes to a port of this machine, or he pastes the address of the page that found nobody."""
+  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. It comes to a port of this machine, or he pastes the address that found nobody."""
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
 
   class Back(http.server.BaseHTTPRequestHandler):

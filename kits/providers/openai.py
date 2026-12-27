@@ -199,7 +199,10 @@ def most(one):
 def looks(account, settings):
   """What a service has, once a day. Its own word goes before that of models.dev."""
   url, key = where(account, settings)
-  said, known = got(url + "/models", heads={"Authorization": "Bearer " + key} if key else {}), {}
+  said, known = {}, {}
+  try: said = got(url + "/models", heads={"Authorization": "Bearer " + key} if key else {})
+  except OSError as no:
+    if getattr(no, "code", 0) != 404: raise  # it has no list, so he names a model himself
   if (account.of in SERVICES or url.startswith("https://")) and account.of != "openrouter":
     try: known = provider(account.of, url).get("models") or {}
     except NONSENSE: pass
@@ -209,8 +212,9 @@ def looks(account, settings):
     more, thinks = known.get(name) or {}, one.get("supported_parameters")
     limit = more.get("limit") or {}
     found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "price": priced(more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
-  lists(account.of, found)
+  if found: lists(account.of, found)
   with account.changes() as known: known.update(looked=time.time(), who="billed by use" if key else "")
+  return found
 
 
 def tends(t):
