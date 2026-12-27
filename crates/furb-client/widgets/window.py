@@ -117,6 +117,7 @@ def aired(x, fill, **o):
 def edge():
   """How far the page stands from each side: two columns, and more where the window is wider than any page."""
   return max(2 if me.width >= 50 else 0, (me.width - 160) // 2)
+def within(): return me.width - 2 * edge()  # what a row has between them
 def paged(x, **o):
   """A widget between the two sides of the page. The room brings its own sides, and any other place of the screen has them."""
   return x and box(x, edge="none", left=edge(), inset=edge(), **o)
@@ -362,7 +363,7 @@ def picture(path, name="", wide=0, deep=0):
   said = text((name or untemp(path), "link", f"file {path}"), (f"  {shot.why or 'loading the image' * bool(me.cell and me.linked and not shot.size)}", "faint"))
   if not me.cell or not shot.size: return said
   (across, down), (x, y) = shot.size, me.cell
-  wide, high = min(wide or READS, me.width - 2 * edge() - 6, len(MARKS)), min(alike.high or max(4, me.height // 3 - 2), len(MARKS))
+  wide, high = min(wide or READS, within() - 6, len(MARKS)), min(alike.high or max(4, me.height // 3 - 2), len(MARKS))
   part = min(1, wide * x / across, high * y / down)
   wide, high = max(1, min(wide, round(across * part / x))), max(1, min(high, round(down * part / y)))
   number = int(shot.sha[:6], 16) ^ (wide << 7 | high) or 1  # one that has another size there is another image to the terminal
@@ -402,10 +403,10 @@ def markdown(said, wide=0, base="", deep=0):
   """A text as people and models write it. A row that is ![name](shot.png) shows that image, and a press opens what stands in <details>."""
   if deep > 8: return text(("nested too deep to show", "faint"))
   made, late = marked(said, base), {"picture": picture, "part": part, "quote": quoted, "drawn": by_kit}
-  return [*made[:2], [late[x[0]](*x[1:], wide, deep + 1) if x[0] in late else x for x in beside_(made[2], wide or me.width - 2 * edge() - 6)]] if "![" in said or ">" in said or "```" in said or "~~~" in said or "|" in said else made
+  return [*made[:2], [late[x[0]](*x[1:], wide, deep + 1) if x[0] in late else x for x in beside_(made[2], wide or within() - 6)]] if "![" in said or ">" in said or "```" in said or "~~~" in said or "|" in said else made
 def by_kit(name, said, below, above, more, wide, deep):  # a kit draws a fence of its name, and "rows" is each table. All words are given
   if made := show(f"fence {name}", said, wide): return column(*[""] * above, made, *[""] * more)
-  return below if name == "rows" else aired(fenced(said, name, below, (wide or me.width - 2 * edge() - 6) - 4), "quiet", edge="none", pad=2)
+  return below if name == "rows" else aired(fenced(said, name, below, (wide or within() - 6) - 4), "quiet", edge="none", pad=2)
 def beside_(those, wide):
   """Pictures with nothing but empty rows between them stand side by side, while each of them has 24 columns."""
   made, held = [], []
@@ -867,7 +868,7 @@ class Sheet(Page):
     """What a list over the talk shows, on one plate that grows up from the input: its title and the way out, its rows, a line, the field in which he types, and what is said of the lit row."""
     lines = []
     for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
-    room_ = me.width - 2 * edge() - 6
+    room_ = within() - 6
     seen_whole = one_ and measured(one_.left) + measured(one_.right) + 4 <= room_ and one_.left and one_.left[-1][0] == one_.said
     said_ = one_.said if one_ and isinstance(one_.said, list) else text((short(one_.said, self.tells * room_ - 8) if one_ and not seen_whole else "", "dim"), left=2)
     field = self.drawn_field() if self.field else edit(self.sought, len(self.sought), hint=self.hint, lead=pieces(("› ", "accent")))

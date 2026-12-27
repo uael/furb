@@ -65,10 +65,11 @@ def dropped(said):
   if "\n" in said.strip() or len(said) > 4000: return []
   those = [re.sub(r"\\(.)", r"\1", one_.strip("'\"").removeprefix("file://")) for one_ in re.findall(r"'[^']+'|\"[^\"]+\"|(?:\\.|\S)+", said)]
   return [one_.rstrip("/") for one_ in those] if those and all(DROPS.match(one_) for one_ in those) else []
+def lacks_it(got, path): return got is not None and path not in [one_.rstrip("/") for one_ in got]
 def pastes(said):
   if paths := dropped(said):
     new = " ".join(puts_in("picture" if IMAGE.search(path) else "file", path) for path in paths)
-    for path in paths * bool(me.at): send("paths", None, lambda got, why, path=path: got is not None and path not in [one_.rstrip("/") for one_ in got] and notice(f"{path} is not on {me.at}, where this session works. scp '{path}' {me.at}:/tmp brings it there", "warn", 30), word=path, folders=False)
+    for path in paths * bool(me.at): send("paths", None, lambda got, why, path=path: lacks_it(got, path) and notice(f"{path} is not on {me.at}, where this session works. scp '{path}' {me.at}:/tmp brings it there", "warn", 30), word=path, folders=False)
   elif said.count("\n") + 1 >= WIDTH[0] or len(said) >= WIDTH[1]: new = puts_in("paste", said.strip("\n"))
   else: return puts_here(said)
   lo, hi = picked() or (draft.caret, draft.caret)
@@ -93,7 +94,7 @@ def failed_(said):
   """Whether a line of his raised when he gave it last, or names a file that is gone."""
   if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
   those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0]]
-  return any(got is not None and path not in [one_.rstrip("/") for one_ in got] for path in those for got in [given("paths", 60, word=path, folders=False)])
+  return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
 def waits_still():
   """The last message of his that no reply has read, when nothing came after it."""
   t = view.talk
@@ -293,7 +294,7 @@ def listed(below):
   if named_so.word != at_: named_so.word, named_so.seen, named_so.since = at_, [], me.now
   if not got and unsure(1e9) and word()[1]: return plate(column(text(*shine("looking for", "dim"), (f" {word()[1]}", ""), lead="  ", cut=True), *[""] * (named_so.rows - 1) * (me.now - named_so.at < 2)), "fill", soft=False, edge="level")
   if not got: return plate(text((nobody()[:1] == "/" and is_off(nobody()[1:]) or f"nothing is named {nobody()}", "warn"), lead="  ", cut=True), "fill", soft=False, edge="level") if nobody() else None
-  lit_, (sign, low, _), room_ = lit_name(), word(), me.width - 2 * edge() - 4
+  lit_, (sign, low, _), room_ = lit_name(), word(), within() - 4
   at = max(lit_, 0) % len(got)
   sign = sign if sign in ("/", "$") else ""
   kinds = {"file": "file", "folder": "folder", "session": "agent"}
@@ -428,9 +429,10 @@ def choices(below, q):
   final = no_way_back(q)
   return column(final, "" if final else None, *[way(n, o) for n, o in enumerate(those)], own_words(q, len(those), gives(q) == "words"))
 def weighed(q): return any(o.get("shows") or o.get("said") for o in picks(q))  # he looks at one before he gives it
+def asked_by(key_): return next((q for q in questions() if q.key == key_), None)
 @press("ownwords", tip="click to answer with what you write", acts=True)
 def by_words(key_):
-  if not (q := next((q for q in questions() if q.key == key_), None)) or hasty(q): return
+  if not (q := asked_by(key_)) or hasty(q): return
   takes_keys(key_); stands_at(q)
   came[key_][1], choice.at, choice.by = False, -2, None
 press("submits", tip="click to answer so", acts=True)(lambda _: sends())
@@ -438,7 +440,7 @@ press("submits", tip="click to answer so", acts=True)(lambda _: sends())
 def _(rest_):
   """A press on a choice answers. Where several count it marks, and where one has more to read he turns to it first."""
   *key_, k = rest_.split(" ")
-  if not (q := next((q for q in questions() if q.key == " ".join(key_)), None)): return
+  if not (q := asked_by(" ".join(key_))): return
   if hasty(q): return notice("this question has just come: press again", "dim")
   takes_keys(q.key)
   if q.form.get("kind") == "many": ticks(q, int(k) - 1)
@@ -517,10 +519,13 @@ def _(line_, why):
   """What the session did not take comes back into the input."""
   if isinstance(said := line_.get("text"), str) and not draft.text: fills(said)
 
-def at_work(): return any(shown(a) or a.kind in ("reply", "run") for a in running())
+def comes_now():
+  """What he sent and no reply has read yet, while none runs. A message is work from his enter on, so that esc stops it."""
+  return [*unsent(), *filter(None, [waits_still()])] if view.talk.state.get("does", "rests") in ("rests", "waits") and not any(a.kind == "reply" for a in running()) else []
+def at_work(): return any(shown(a) or a.kind in ("reply", "run") for a in running()) or me.linked and any(not s.plain for s in comes_now())
 def leaves_off():
   """Esc: the nearest thing that he can take back, and with nothing left the work, at the second press."""
-  held_ = next((k for k, s in reversed(sent.items()) if s.line["do"] == "say" and not s.got), None) if not me.linked else None
+  held_ = not me.linked and next((k for k, s in reversed(sent.items()) if s.line["do"] == "say" and not s.got), None)
   if found(): hand.shut = True
   elif goes_on(): pass
   elif (q := asked_here()) and q.talk.id != view.id: choice.up = draft.asked = ""
@@ -669,7 +674,7 @@ def goes_out(name):
   left_ = room_ - len(model) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if elsewhere_ else "dim", "others"), ("   ", "")] if elsewhere_ or left_ >= min(8, len(name)) else []
   return [(" " * (6 if me.width >= 90 else 3), ""), *who_, (short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_]
-def beside_ways(): return me.width - 2 * edge() - 29  # what the row under the input has beside the two ways to write and their key
+def beside_ways(): return within() - 29  # what the row under the input has beside the two ways to write and their key
 @press("others", tip="click to send this to somebody else")
 def _(_):
   if not callable_(): return notice("Nobody else is here yet. /new begins another session", "dim")
@@ -711,8 +716,7 @@ def standing(below):
   works = lambda word_, at: [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
   if view.id and is_gone(): again(1 - me.now % 1); return [("Gone", "warn"), ago(me.since)]
   if does == "opens": return [*shine("Waking up"), (f"  {why}", "dim")]  # the share that is done, so no time stands beside it
-  mine_ = [*unsent(), *filter(None, [waits_still()])]
-  if does in ("rests", "waits") and mine_ and not any(a.kind == "reply" for a in running()): return works("Preparing", mine_[0].at)
+  if mine_ := comes_now(): return works("Preparing", mine_[0].at)
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(does): return [icon(sign_), (sign_.capitalize(), "warn"), ago(s.get("since")), (f"  {why}", "dim")]
   if does == "ended": return [("Ended", "dim"), ago(s.get("since")), ("  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
@@ -742,7 +746,7 @@ def hints(those, stands_=(), all_=False):
   parted = [p for one_ in pieces(list(stands_)) for p in ([("  ", "")] * (len(one_) > 2) + [(one_[0].strip() if len(one_) > 2 else one_[0], *one_[1:])])]  # what is a button of its own has room before it
   time_ = next((p[0] for p in parted if p[1] == "faint" and TIME.fullmatch(p[0])), " " * 9)  # it has a place, so no key moves as its number grows
   left, ends = [("  ", ""), *[*parted, (" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in those[-1:] if k[0] == "esc"]
-  room_, those = me.width - 2 * edge() - 2 - sum(map(size, ends)), those[:len(those) - len(ends)]
+  room_, those = within() - 2 - sum(map(size, ends)), those[:len(those) - len(ends)]
   if me.width < 80 and sum(map(size, those[:1])) > room_ - measured(left): left = left[:1]  # what he can do goes first
   far = [*itertools.accumulate(map(size, those), initial=measured(left))]
   shown_ = [k for k, end in zip(those, far[1:]) if end < room_]
@@ -765,8 +769,8 @@ def offered(below):
 def foot(below):
   """What a press on the thing under the pointer does, or the keys that do something now."""
   if hand.quit > me.now: again(hand.quit - me.now); return text((f"Press {keyed('ctrl+c')} again to close." + (" You then say what becomes of the work." if asks_last() else " Work continues in the background." * bool(works_here())), "warn"), lead="  ", cut=True)
-  if hand.halt > me.now: again(hand.halt - me.now); return text((f"Press {keyed('esc')} again to stop the work", "warn"), lead="  ", cut=True)
-  if hand.twice > me.now and (offered := show("esc twice")): again(hand.twice - me.now); return text((f"Press {keyed('esc')} again to {offered[0]}", "warn"), lead="  ", cut=True)
+  for until, does in ((hand.halt, "stop the work"), (hand.twice, (show("esc twice") or [""])[0])):
+    if until > me.now and does: again(until - me.now); return text((f"Press {keyed('esc')} again to {does}", "warn"), lead="  ", cut=True)
   what, _, rest = me.rests.removeprefix("tell ").partition(" ")
   kit, tip_ = next(((kit, more_["tip"]) for kit, _, more_ in doors.get(("press", what), []) if more_.get("tip")), ("", ""))
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)

@@ -234,7 +234,7 @@ class Context(Page):
   def items(self):
     """What the page is made of, each as its key and what draws it."""
     those, alone_, made_ = self.those(), self.part is not None, []
-    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(me.width - 2 * edge()))))
+    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within()))))
     if self.kind == "Files" and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
     for p in those[-8:]: said_of(p)  # the end is here before he goes there
     for n, p in enumerate(those):

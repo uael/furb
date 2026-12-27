@@ -222,7 +222,7 @@ def told_of_session(name):
   who = "you" if s["by"] == me.who else called(stands[s["by"]]) if s["by"] in stands else s["by"]
   said = [called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{who} began it"]
   told_ = "   ".join(filter(None, said))
-  room_ = me.width - 2 * edge() - len(told_) - 7
+  room_ = within() - len(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
   if room_ > 12 and for_ and for_ != called(s): told_ += f"   {short(for_, room_)}"  # what it is for goes before what he knows
   return told_ + "   click to go there" * (s["id"] != view.id)
@@ -311,7 +311,7 @@ class Beside(Sheet):
   drawn = ()
   def draw(self):
     if breadth(): keys.on = ""; return None
-    inner = me.width - 2 * edge() - 2
+    inner = within() - 2
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
     head = text(way("Sessions"), "   ", way("Usage"), right=way_out(*(counted(alive()) if self.about == "Sessions" else ())), cut=True)
     if self.about == "Usage":
@@ -332,7 +332,7 @@ class Beside(Sheet):
   def wheel(self, rows): aside.first += 1 if rows > 0 else -1; self.at = ""
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), ("up", "", lambda: self.moves(-1)), ("down", "", lambda: self.moves(1))] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing()]
+    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning(up=-1, down=1)] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing()]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
   def ends(self): keys.on = ""

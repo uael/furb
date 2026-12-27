@@ -391,7 +391,7 @@ def ran(below, those):
   words_ = summed(calls_) or ([] if with_ else [(notes_[0] + f" and {len(notes_) - 1} more" * bool(notes_[1:]), "dim")] if notes_ else [(f"{'Failed' if all(map(fault_in, acts_)) else 'Computed'} {len(acts_)} times", "dim")])
   right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), (next((f"  {halted_by(b)}" for b in calls_ if stopped(b)), ""), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
   sign = "  " if open_ else icon("failed", "dim") if bad and not inside_ else icon("folded")
-  head = text(*purposed([*words_, *with_], acts_, me.width - 2 * edge() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
+  head = text(*purposed([*words_, *with_], acts_, within() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
   return column("", box(head, edge="none", pad=2), *[box(node if folds.get(f"{a.key}|") or folds.get(f"more {a.key}") else closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
 def closer(node): return column(*node[2][1:]) if node and node[0] == "c" and node[2] and node[2][0] == text("") else node  # rows of one list need no air between them
 def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
@@ -456,7 +456,7 @@ def program(below, a):
   else: long_ = ""
   right = [("  ", ""), *pieces(result), *([] if runs_ else leads_on(a)), (f"  {seconds(took)}" if took >= 1 and not runs_ else "", "dim"), *(controls(a.name, runs_) if runs_ else []), *[icon(" open")] * bool(open_)]
   sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", "dim" if not bad or passed(a) else None) if failed else icon("stopped") if those and stopped(those[-1]) else "  " if open_ else icon("folded")
-  if not runs_: what = purposed(what, [a], me.width - 2 * edge() - 6 - measured(right))
+  if not runs_: what = purposed(what, [a], within() - 6 - measured(right))
   if not open_ and bad and not culprit and passed(a): what, bad = [*what, ("  " + short(bad[1], 200), "faint")], None  # his answer stands close below what he asked
   head = text(*what, lead=sign, right=right, cut=True, on=f"open {a.key}|")
   if not open_: return column("", box(column(head, text((f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit else bad[1], "dim" if passed(a) else "bad"), lead="  ", most=6) if bad else text((long_, "dim" if passed(a) else "warn"), lead="  ", most=6) if long_ else None), edge="none", pad=2))
@@ -502,7 +502,7 @@ def lines_of(a, those, runs_, bad, whole):
     here_ = max(k for k, n in enumerate(shows_) if n <= max(b.line or len(rows) for b in runs_))
     lo = max(0, min(here_ - ROLLS + 2, len(shows_) - ROLLS))
     shows_ = shows_[lo:lo + ROLLS]
-  wide, before = me.width - 2 * edge() - 12, 0
+  wide, before = within() - 12, 0
   gap = lambda n, of="": made_.append(text((f"… {many(n, 'line')}{of and ' of ' + of}", "faint"), lead=("     ", "aside"), on=f"open {a.key}|{of}"))
   for n in shows_:
     if n > before + 1 and not whole and any(rows[before:n - 1]): gap(n - before - 1)
@@ -666,7 +666,7 @@ def commanded(below, a):
   said, more_ = beyond(plain(a.printed).strip(), a.key)
   if bad: out_ = text((bad[1], "bad"), lead=icon("failed"), left=2, inset=2)
   else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), edge="none", left=2, inset=2) if said else None
-  return column("", plate(column(head, *body), "fill", edge="bar", style="you" if mine else "dim"), *[row_of(a, b, me.width - 2 * edge() - 12) for b in busy], *[""] * bool(out_), out_)
+  return column("", plate(column(head, *body), "fill", edge="bar", style="you" if mine else "dim"), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
 
 # What the second button offers on a thing: its name first, then each act.
 

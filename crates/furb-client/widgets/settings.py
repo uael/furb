@@ -60,7 +60,7 @@ def named_value(said):
   try: return name, json.loads(value)
   except ValueError: return name, value
 def title_of(kit): return (me.kits.get(kit) or {}).get("title") or kit or "furb"
-def room_of(names): return min(max(map(len, names), default=0) + 3, (me.width - 2 * edge() - 4) * 5 // 8)  # how wide the names of a list stand, so that all values have one column
+def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 4) * 5 // 8)  # how wide the names of a list stand, so that all values have one column
 class Values(Sheet):
   """A list of names, each with its value in one column behind them. What he seeks stands under the heading of its group."""
   over, lines = True, 99
@@ -86,11 +86,11 @@ class Config(Values):
     if me.wrong: made += [item("", ("These lines count as not there", "bold warn")), *[item(f"{file}:{line}", [(f"{homed(file)}:{line}", ""), (f"  {why}", "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))]) for file, line, why in me.wrong]]
     for k, name in zip(those, names):
       if (kit := kit_of(k)) != of: of = kit; made.append(item("", [(f"{title_of(kit):<{wide + 2}}", "bold"), ("off" * bool(kit and not (me.kits.get(kit) or {}).get("on", True)), "faint")]))
-      made += [item(key, [(f"{'  ' * deep}{short(said, wide - 1 - 2 * deep):<{wide - 2 * deep}}", "dim" if deep else ""), (ended_(value, me.width - 2 * edge() - 5 - wide), look_), (more, "faint")], "", does, said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}") for key, deep, said, value, look_, more, does in self.values(k, name)]
+      made += [item(key, [(f"{'  ' * deep}{short(said, wide - 1 - 2 * deep):<{wide - 2 * deep}}", "dim" if deep else ""), (ended_(value, within() - 5 - wide), look_), (more, "faint")], "", does, said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}") for key, deep, said, value, look_, more, does in self.values(k, name)]
     return made
   def called(self, k): return k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize()
   def told(self, k):
-    file, wide = k.get("file"), me.width - 2 * edge() - 6
+    file, wide = k.get("file"), within() - 6
     return column(text((short(k["about"], 3 * wide - 8), "dim"), left=2), None if self.field else text((f"{k['key']}   {k['type']}, by itself {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def values(self, k, name):
     """The rows of a setting, each as its key, depth, name and value, how that looks, a word behind it and what the keys do: itself, and each value of a list or a table below it."""
@@ -150,7 +150,7 @@ class Form(Values):
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else type_of(value))
       does = [("enter", "open" if sort[:5] == "table" or sort[:4] == "list" else "change", lambda n=n, value=value, sort=sort: self.takes_up(n, value, sort)), ("delete", "remove", lambda n=n: self.changes(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n)))]
       if isinstance(part_, list) and n: does.append(("alt+up", "move up", lambda n=n: self.changes(lambda v: v.insert(n - 1, v.pop(n)))))
-      made.append(item(str(n), [(f"{name:<{wide}}", ""), (ended_(in_words({"type": sort}, value), me.width - 2 * edge() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
+      made.append(item(str(n), [(f"{name:<{wide}}", ""), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
     if sort[:5] == "table" or sort[:4] == "list":
@@ -192,7 +192,7 @@ class Kits(Values):
     stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: title_of(name).lower())}
     self.on_ = [*stands_.values()].count("on")
     long_ = sorted(map(len, map(title_of, stands_))) or [0]
-    wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (me.width - 2 * edge() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
+    wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (within() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
     made = [item("", ("From others", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", ""), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
     for group, head_ in (("failed", "Off, since they could not be loaded"), ("on", "On here"), ("off", "Off")):
       if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))

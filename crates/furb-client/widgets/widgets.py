@@ -39,7 +39,7 @@ def theme(below):
 folded = set()  # by when it goes: what the window says to him that he pressed to one row
 def told_of(said, look_, end):
   """What the window says to him. A press folds a long one to a row, its sign as red as before, and the next one opens it."""
-  long_ = "\n" in said or len(said) > me.width - 2 * edge() - 6
+  long_ = "\n" in said or len(said) > within() - 6
   return text((short(said) if end in folded else said, look_), lead=icon("notice", look_), cut=end in folded, most=6, on=f"notice {end}" if long_ else "")
 @press("notice", tip="click to fold or open it")
 def _(end): folded.symmetric_difference_update({float(end)})
@@ -116,7 +116,7 @@ def top(below):
     if not measured(counted(others_)): beside_ = [(f"   {len(others_) + 1} sessions", "dim", "view sessions")] * bool(others_)
     why = [*why, *beside_, *([] if first else show("filled") or [])]
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
-  room_ = me.width - 2 * edge() - 14 - measured(back) - len(me.at + name) - measured(pieces(why)) - min(len(off) + 6, 30) * bool(off)
+  room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces(why)) - min(len(off) + 6, 30) * bool(off)
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_).rpartition("/")
   return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), right=why, cut=True)
 press("orders", tip="click to do it", acts=True)(lambda line: order(line))
@@ -150,7 +150,7 @@ def controls_of(key_, s):
   acts_ = [re.fullmatch(r"(stop|pause|resume)\((?:'([^']*)')?\)", one_) for one_ in s.line.get("code", "").strip().split("; ")]
   if not all(acts_): return None
   names = [one_[2] for one_ in acts_ if one_[2]]
-  return Said(view.talk, key_, s.at, me.who, names[0] if len(names) == 1 else "", sort=acts_[0][1], by=key_, names=under_it(*names) if acts_[0][1] == "stop" else names, got=s.got)
+  return Said(view.talk, key_, s.at, me.who, names[0] if len(names) == 1 else "", sort=acts_[0][1], by=key_, names=under_it(*names) if acts_[0][1] == "stop" else names, plain=True, got=s.got)
 def unsent():
   """What he sent and no row holds yet, as it will stand there. A pause holds once its program is over."""
   return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and (s.row not in view.talk.here or controls_of(key_, s) and view.talk.acts[f"run{s.row}"].end is None)]

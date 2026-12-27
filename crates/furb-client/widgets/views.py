@@ -226,7 +226,7 @@ class Model(Finds):
       those.sort(key=lambda m: m["name"] != now[0])
       heads = [*dict.fromkeys(map(of_, those))]
       those.sort(key=lambda m: (bool(m.get("why")), heads.index(of_(m)), m["name"] != now[0], m["name"].count("/")))
-    room_, made, group = me.width - 2 * edge() - 4, [], None
+    room_, made, group = within() - 4, [], None
     at = self.at if self.at in [m["name"] for m in those] else those[0]["name"] if those else ""
     broad = min(max([n for m in those if (n := len(m["name"])) <= (24 if room_ < 86 else 44)] or [22]) + 2, room_ * 12 // 20)
     for m in those:
@@ -423,7 +423,7 @@ class Palette(Finds):
     return self.drawn_rows(got)
   def drawn_rows(self, those):
     """Each thing as a row, under the head of its group: what it does, its command and its key in columns."""
-    room_, made, group = me.width - 2 * edge() - 4, [], None
+    room_, made, group = within() - 4, [], None
     slashes = min(20 if room_ >= 86 else 15, max((len(one_.slash) for one_ in those), default=0) + 2)
     at = self.at if self.at in [one_.slash or one_.name for one_ in those] else those[0].slash or those[0].name if those else ""
     for one_ in those:
