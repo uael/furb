@@ -283,18 +283,17 @@ struct Writes {
 
 /// Bash with a command. A `cd` that fails ends it, unless the command itself says what then: what follows was meant for another folder, and can delete here.
 /// The first trap ends with a pipe of the same exits, since the bash of macOS else takes its own for `PIPESTATUS`, and a check that failed looks well. An `eval` for any number of them leaves its own.
+/// A search that finds nothing ends with `NOTHING` here, and so does its pipe when nothing else in it failed: in `pytest | grep FAILED` that is the other one.
 fn shell(command: &str) -> Vec<String> {
-  let begins = r#"set -E; trap '_s=${PIPESTATUS[*]} _w=$BASH_COMMAND; case $_w in cd|cd\ *|pushd\ *) exit 1;; esac; _p=($_s); case ${#_p[*]} in 1) (exit $_p);; 2) (exit $_p)|(exit ${_p[1]});; 3) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]});; *) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]})|(exit ${_p[3]});; esac' ERR
-trap '[ "$?$_w" = "1$BASH_COMMAND" ] && case $_w in grep\ *|egrep\ *|rg\ *|pgrep\ *|git\ *grep\ *) _n=230; for _c in $_s; do case $_c in 0|141);; 1) _n=$((_n+1));; *) exit 1;; esac; done; exit $_n;; esac' EXIT; "#;
+  let begins = r#"_f() { command "$@" || return $(($?==1?201:$?)); }; grep() { _f grep "$@" || return; }; egrep() { _f egrep "$@" || return; }; pgrep() { _f pgrep "$@" || return; }; rg() { _f rg "$@" || return; }
+git() { case ${1-}/${2-}/${3-} in grep/*|-*/grep/*|-*/grep) _f git "$@" || return;; *) command git "$@" || return;; esac; }
+set -E; trap '_s=${PIPESTATUS[*]}; case $BASH_COMMAND in cd|cd\ *|pushd\ *) exit 1;; esac; _p=($_s); case ${#_p[*]} in 1) (exit $_p);; 2) (exit $_p)|(exit ${_p[1]});; 3) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]});; *) (exit $_p)|(exit ${_p[1]})|(exit ${_p[2]})|(exit ${_p[3]});; esac' ERR
+trap 'if [ $? = 201 ]; then case $- in *e*) exit 1;; esac; for _c in ${_s-}; do case $_c in 0|141|201);; *) exit $_c;; esac; done; fi' EXIT; "#;
   ["bash", "-o", "pipefail", "-c", &format!("{begins}{command}")].map(str::to_owned).to_vec()
 }
 
-/// A search that finds nothing ends with 1, and that is no failure. Then the shell gives 230 and how many parts of its pipe ended with 1, and each has to be a
-/// search: in `pytest | grep FAILED` the other one is what failed.
-fn unfound(command: &str, code: i32) -> bool {
-  let searches = command.split(|sign: char| !sign.is_alphanumeric()).filter(|word| ["grep", "egrep", "rg", "pgrep"].contains(word)).count();
-  usize::try_from(code - 230).is_ok_and(|ones| ones > 0 && ones <= searches)
-}
+/// The code of a search that found nothing. A person and an agent read 1, as the search itself gave it.
+const NOTHING: i32 = 201;
 
 /// What a call says that somebody stopped. Who did stands behind it.
 pub(crate) const STOPPED: &str = "it was stopped";
@@ -310,7 +309,7 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
   let command = call.text(1);
   // Its own program set this limit, so it may go on, with the code by which the command `timeout` says the same.
   let is = if end.how == How::Late { 124 } else { end.code.get() };
-  let code = if (231..240).contains(&is) { 1 } else { is };
+  let code = if is == NOTHING { 1 } else { is };
   let place = folder.join("out");
   let Output { text: out, cut } = job::output(&place);
   let why = match end.how {
@@ -323,7 +322,7 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
   };
   let own = why.is_empty();
   let takes = || call.said.get(5).is_none_or(|ok| ok.as_array().is_none_or(|ok| ok.iter().any(|one| one.as_i64() == Some(i64::from(code)))));
-  let fails = !own || !takes() && code != 141 && !unfound(command, is);
+  let fails = !own || !takes() && ![141, NOTHING].contains(&is);
   let head: String = command.chars().take(80).collect();
   let exit = if own && code != 0 { format!(", exit {code}") } else { String::new() };
   let whole = if cut { format!(", its two ends: all of it stands in {}", place.display()) } else { String::new() };
@@ -350,11 +349,11 @@ mod tests {
       assert_eq!(says(goes_on), (Some(0), "on\n".to_owned()), "{goes_on}");
     }
     assert_eq!(says("(echo on; exit 3) | cat"), (Some(3), "on\n".to_owned()), "a pipe whose first part fails");
-    let empty = |command: &str| super::unfound(command, says(command).0.unwrap());
-    for none in ["grep x /dev/null", "echo on; grep x /dev/null", "true && grep 'x|y' /dev/null", "grep x /dev/null | grep -v y", "yes | head -1 | grep x", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null"] {
+    let empty = |command: &str| says(command).0 == Some(super::NOTHING);
+    for none in ["grep x /dev/null", "echo on; grep x /dev/null", "true && grep 'x|y' /dev/null | cut -c1-9 | head", "yes | head -1 | grep x | grep -v y", "git -C /etc grep --no-index 'x;y' hosts 2>&1 | cat;", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null", "set -u; v=$(grep x /dev/null)"] {
       assert!(empty(none), "{none}");
     }
-    for fails in ["false && grep x /dev/null", "false | grep x", "(exit 2) | grep x", "grep x /dev/null; exit 1", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
+    for fails in ["false && grep x /dev/null", "false | grep x", "false | grep n /etc/hosts", "set -e; false; grep x /dev/null", "set -e; grep x /dev/null", "if true; then false; else grep x /dev/null; fi", "git -C / commit -m 'a grep x'", "(exit 2) | grep x", "grep x /dev/null; exit 1", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {
       assert!(!empty(fails), "{fails}");
     }
   }
