@@ -129,7 +129,7 @@ def rule(w):
   for door in "Red", "Tall": w.put("more.md", f"{door} door. " + "It stays so. " * 60); got = w.go("@More")
   assert "\n-Red door. [..]\n+Tall door. [..]\n" in got
   (w.folder / "AGENTS.md").unlink()
-  assert "holds no more" in w.go("@Go on")
+  assert "hold no more" in w.go("@Go on")
   look, path = runpy.run_path(w.kits["memory"] / "look.py"), str(w.folder / "more.md")
   w.put(path, "")
   w.put(path + "s", "Red")

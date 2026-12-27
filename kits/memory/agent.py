@@ -82,7 +82,7 @@ async def _changed(at=""):
   finally: running.pop(own, None)
 
 async def _tells(at=""):
-  if "first" in running: return  # that one reads all rules
+  if "first" in running: return  # it reads all rules
   asked = loop.time()
   async with _one:  # of two looks at once the older one would have the last word
     if me.near.get(at) is not None or me.checked > asked: return  # a later look did it
@@ -95,7 +95,7 @@ async def _tells(at=""):
       known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])
       old, row, _ = me.read_rules.get(path, ("", 0 if known else loop.row, ()))
       me.read_rules[path] = text, row, parts
-      if not known: tell(_short(path), _rows(old, text) if old and text else text or "It is gone, and what it said holds no more")
+      if not known: tell(_short(path), _rows(old, text) if old and text else text or "Gone or like another now: its own words hold no more")
     rest, room = [], 4000 - sum(len(text) for _, text in transcript[me.sent:] if "It changed:\n" in text)  # letters for one turn
     for rows, path in sorted(((_rows(had[path][0], text), path) for path, text in changed.items() if me.files.get(path) is had[path]), key=lambda one: len(one[0])):
       room -= len(rows)
