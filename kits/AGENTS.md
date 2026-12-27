@@ -13,6 +13,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 
 - The name of a kit is no word that the core uses, in its singular either: `names` was refused at hundreds of lines, once all of it was built. `git grep` it first.
 - A verb that waits is an `async def` itself. One that gives back the coroutine of another is listed without `async`, so an agent never awaits it.
+- An argument with the name of a verb hides it in that def: `upgrade(kit)` called `kit(..)`, a text, once the kit was taken, and no law read what the person was told after his yes.
 - `me` is one for all kits, and each name at the top of `agent.py`, no verb alone, stands before that of the engine in every program and every later kit: a kit that binds `own` or `names` there hides it in silence. `git grep -nw NAME -- crates/furb-agent kits` first. What a hook reads from `me` behind an `await` can be gone by then.
 - A copy of a session begins with all of `me` of its source. A mark there that says what the agent read, or that a look ended, is judged anew at `begin`, by the turns that the copy has.
 - What a command gives stands in the past under its first 80 characters. Give it a name by the path in its `made`, as `guard_out` in the kit `guard`. A `made` is a verb, or it is lost over a compaction.
