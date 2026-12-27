@@ -930,14 +930,15 @@ impl Place {
     Ok(named.into_iter().find(|one| fs::canonicalize(one).is_ok_and(|one| one == real)).unwrap_or(own))
   }
 
-  /// Each of them from the environment, as `FURB_ROOT` and `FURB_INTERPRETER`, or by where the program stands. An agent has both from the furb in which it
-  /// works, so the one that it puts in its place does not take the texts of that. It makes the home when there is none.
+  /// Each of them from the environment, as `FURB_ROOT` and `FURB_INTERPRETER`, or by where the program stands. It makes the home when there is none.
   pub fn found() -> Result<Self> {
     let (home, program) = (Home::found()?, Self::program()?);
     let named = |name: &str| env::var_os(name).filter(|named| !named.is_empty()).map(PathBuf::from);
     let above = |program: &Path| fs::canonicalize(program).ok()?.ancestors().find(|one| one.join("crates/furb-agent/text/engine.py").exists()).map(Path::to_owned);
-    let theirs = named("FURB").and_then(|other| above(&other));
-    let root = named("FURB_ROOT").filter(|root| theirs.as_ref() != Some(root)).or_else(|| above(&program)).or(theirs).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
+    let theirs = named("FURB");
+    // A command of an agent has `FURB`, and in FURB_ROOT the furb that began it, with a program of its own, also once a newer one took its place or it is gone.
+    let wanted = |root: &PathBuf| theirs.is_none() || root.exists() && !root.join("furb").exists();
+    let root = named("FURB_ROOT").filter(wanted).or_else(|| above(&program)).or_else(|| above(theirs.as_ref()?)).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
     let interpreter = named("FURB_INTERPRETER").unwrap_or_else(|| root.join("interpreter"));
     let cache = env::home_dir().unwrap_or_else(|| home.0.clone()).join(".cache/furb/made");
     fs::create_dir_all(&home.0).at(&home.0)?;
@@ -1016,14 +1017,14 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       // A build that somebody tries in the home of a person never serves it in place of the one that is installed.
       let own = env::home_dir().unwrap_or_default();
       let installed = Some(own.join(".local/bin/furb")).filter(|one| home.0 == own.join(".furb/home") && one.exists());
-      let serves = if failed.is_some() { before.clone() } else { installed.map_or_else(|| home.goes_on(program), Ok)? };
+      let serves = if failed.is_some() { before.clone() } else { installed.clone().map_or_else(|| home.goes_on(program), Ok)? };
       let mut serve = process::Command::new(&serves);
       // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins again in place of the window, and
       // each shell looks at the folder in PWD first, which never answers on a disk that is away.
       for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
         serve.env_remove(own);
       }
-      if serves != program {
+      if installed.is_some() || serves != program {
         serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER");
       }
       if let Some(why) = &failed {
