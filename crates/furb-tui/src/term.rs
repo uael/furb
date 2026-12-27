@@ -6,8 +6,6 @@ use crate::back::Back;
 use bumpalo::Bump;
 use rustix::{event::{PollFd, PollFlags, Timespec, poll}, io::{self as calls, Errno}, termios::{self, InputModes, LocalModes, OptionalActions, OutputModes, Termios}};
 use signal_hook::{consts::{SIGHUP, SIGINT, SIGTERM, SIGWINCH}, iterator::{backend::SignalDelivery, exfiltrator::SignalOnly}, low_level::raise};
-use unicode_segmentation::UnicodeSegmentation as _;
-use unicode_width::UnicodeWidthStr as _;
 use std::{collections::BTreeSet, env, ffi::OsStr, fmt::{self, Display, Write as _}, io::{self, IsTerminal as _, Stdin, Stdout, Write as _}, iter::repeat_n, mem, os::{fd::{AsFd as _, BorrowedFd}, unix::net::UnixStream}, process::Command};
 
 /// Takes the second screen of the terminal, with nothing on it.
@@ -273,11 +271,6 @@ impl Face for Term {
     let part = |pixels: u16, cells: u16, usual| pixels.checked_div(cells).filter(|part| *part > 0).unwrap_or(usual);
     let cell = size.filter(|_| self.images.is_some()).map(|size| (part(size.ws_xpixel, size.ws_col, 8), part(size.ws_ypixel, size.ws_row, 16)));
     Room { wide, high, column: 1, row: 1, cell }
-  }
-
-  /// No mark makes a sign of a terminal wider, and none takes more than two columns.
-  fn measure(&mut self, text: &str, _: u16, tell: &mut dyn FnMut(&str, u16)) {
-    text.graphemes(true).for_each(|sign| tell(sign, sign.width().try_into().map_or(2, |wide: u16| wide.min(2))));
   }
 
   fn shows(&mut self, page: &Page<'_>) -> Result<()> {

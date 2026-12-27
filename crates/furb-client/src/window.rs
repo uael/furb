@@ -195,7 +195,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
       let program = program(place)?;
       face.does(Act::Over)?;
       drop(face);
-      Err(Fault::at(&program)(Command::new(&program).args(Some(session).filter(|name| !name.is_empty())).env(HANDED, "1").exec()))
+      Err(Fault::at(&program)(Command::new(&program).args(here.words).args(Some(session).filter(|name| !name.is_empty())).env(HANDED, "1").exec()))
     }
     Goes::Out(why) if !why.is_empty() => Err(Fault(why)),
     Goes::Out(_) | Goes::On => Ok(()),
@@ -356,7 +356,7 @@ impl Window<'_> {
     let Some(page) = page else { return Ok(()) };
     self.painter.time = now();
     self.picture = self.painter.time + self.pace;
-    let page = self.painter.frame(Tree::of(page.get(), arena)?, (self.room, &mut |text, marks, tell| self.face.measure(text, marks, tell)), arena)?;
+    let page = self.painter.frame(Tree::of(page.get(), arena)?, self.room, arena)?;
     self.face.shows(&page)?;
     if self.painter.moved != 0 {
       self.hand.slides();

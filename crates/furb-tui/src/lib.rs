@@ -15,5 +15,5 @@ mod term;
 pub fn open(place: &Place, session: &str) -> Result<()> {
   furb_machine::goes_first();
   // A window that begins in the place of another one can fail before it has the terminal, which that one left for it.
-  furb_client::open(&Here { place, session, face: &|| Ok(Box::new(term::Term::enter(place)?)) }).inspect_err(|_| term::gives_back())
+  furb_client::open(&Here { place, session, words: &[], face: &|| Ok(Box::new(term::Term::enter(place)?)) }).inspect_err(|_| term::gives_back())
 }

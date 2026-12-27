@@ -34,6 +34,8 @@ pub struct Here<'a> {
   pub place: &'a Place,
   /// The session that it shows, by its id or its name, or an empty text for the one that the widgets choose.
   pub session: &'a str,
+  /// What stands before that session in the words of the program that opened this, so that a newer one begins with them too.
+  pub words: &'a [&'a str],
   /// Makes what shows the window and hears the person.
   pub face: &'a dyn Fn() -> Result<Box<dyn face::Face>>,
 }

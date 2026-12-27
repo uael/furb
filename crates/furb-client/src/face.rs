@@ -8,7 +8,7 @@ pub(crate) use cells::{blank, clip, span};
 use crate::{List, Result};
 use bumpalo::Bump;
 use indexmap::IndexSet;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{ops::Range, os::fd::BorrowedFd, path::PathBuf};
 
 /// The marks of a [`Style`], which add up.
@@ -95,13 +95,13 @@ pub struct Page<'a> {
 }
 
 /// How much a face can show. Its unit is its own: a column of a terminal, or a part of a point.
-#[derive(Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
 pub struct Room {
   /// In its unit.
   pub wide: usize,
   /// So many rows.
   pub high: usize,
-  /// How wide a column is, in which the widgets count.
+  /// How wide a column is, in which the widgets count. A sign takes one or two of them, whatever its marks.
   pub column: usize,
   /// How high a row is.
   pub row: usize,
@@ -125,15 +125,15 @@ pub struct Input<'a> {
 /// What a window asks of its face beside a page.
 ///
 /// A widget names those that are read from JSON, as `{"title": "furb"}`. The others are for the window alone.
-#[derive(Deserialize)]
+#[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Act {
   /// Tell again what each new sandbox must hear, which comes as inputs: `releases` and `paper`.
-  #[serde(skip)] Asks,
+  #[serde(skip_deserializing)] Asks,
   /// Say this until the first page, where nothing else would say why none comes.
-  #[serde(skip)] Waits(String),
+  #[serde(skip_deserializing)] Waits(String),
   /// The shape of the pointer.
-  #[serde(skip)] Pointer(String),
+  #[serde(skip_deserializing)] Pointer(String),
   /// Put this into the clipboard. It comes in base64.
   Copy(String),
   /// The name of the window.
@@ -158,19 +158,17 @@ pub enum Act {
     bytes: String,
   },
   /// Give the face to this program with its words, as `ssh -t` to another machine, and return once it ended.
-  #[serde(skip)] Becomes(Vec<String>),
+  #[serde(skip_deserializing)] Becomes(Vec<String>),
   /// Let the person write this file in his own editor, and return once he closed it.
-  #[serde(skip)] Edit(PathBuf),
+  #[serde(skip_deserializing)] Edit(PathBuf),
   /// Another process goes on with this face: leave it as it stands.
-  #[serde(skip)] Over,
+  #[serde(skip_deserializing)] Over,
 }
 
 /// What shows a window and hears its person. It stays with one window at a time.
 pub trait Face: Send {
   /// Its size now.
   fn room(&self) -> Room;
-  /// Tell each sign of a text that has these marks, with its width: one by one, and also those that take none.
-  fn measure(&mut self, text: &str, marks: u16, tell: &mut dyn FnMut(&str, u16));
   /// Show this page. A face keeps the last one, and finds what changed.
   fn shows(&mut self, page: &Page<'_>) -> Result<()>;
   /// What the window waits for: its inputs, and what ends it.

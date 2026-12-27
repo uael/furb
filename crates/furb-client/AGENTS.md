@@ -18,8 +18,8 @@ Both sides of it change in one commit, since no type holds them together:
 
 ## What must stay true
 
-- **`face.rs` is the only way between a window and what draws it.** What draws, hides, scrolls or marks stands here once, and a backend measures, paints and hears. So when two backends would need the same lines, they belong here.
-- **A width is a number in the unit of the face**, and only its `measure` knows one. A widget counts in columns, so `Room::column` turns each number of a widget into that unit, on its way in and on its way back in what a press says. No code here takes 1 for the width of a sign, and no count of letters is a width.
+- **`face.rs` is the only way between a window and what draws it.** What draws, hides, scrolls or marks stands here once, and a backend paints and hears. So when two backends would need the same lines, they belong here.
+- **A width is a number in the unit of the face**, and `Room::column` alone says how much a column is: each number of a widget and each sign turns into that unit by it, on its way in and on its way back in what a press says. No code here takes 1 for the width of a sign, and no count of letters is a width.
 - A page is rows that can lie over each other, the later one on top, and `Painter::line` gives what is seen of one. A row knows its place in the unit, so a float can stand in the middle of a sign, which then shows as a gap.
 - **A step that holds a key or a press holds no line of the daemon**: `Window::live` gives the widgets what he did first, and what the daemon said in a step of its own. Only such a step may speak for the person: `receive` in `crates/furb-client/widgets/window.py` says by `me.acting` which one does.
 - **Nothing in the loop waits** but its one `poll`. What takes long runs as a program beside the window.

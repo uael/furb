@@ -4,6 +4,8 @@ use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, OPEN, Page, 
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
 use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
+use unicode_segmentation::UnicodeSegmentation as _;
+use unicode_width::UnicodeWidthStr as _;
 
 /// How long the text of the feed must rest before what it brought under a pointer that did not move lights up, and before the widgets hear alone
 /// how tall things are. While a hand goes on, its next input brings that along, so no step runs that changes nothing.
@@ -48,8 +50,6 @@ const SIGNS: RangeInclusive<u32> = 0x2500..=0x25a1;
 /// The least rows of the widget that takes the rest, unless it yields them too.
 const LEAST: usize = 3;
 
-/// As [`measure`](crate::face::Face::measure) of the face does it.
-type Measure<'m> = dyn FnMut(&str, u16, &mut dyn FnMut(&str, u16)) + 'm;
 type Line<'a> = List<'a, Cell>;
 type Rows<'a> = List<'a, Line<'a>>;
 
@@ -150,7 +150,6 @@ struct Drag {
 struct Frame<'p, 'a> {
   painter: &'p mut Painter,
   arena: &'a Bump,
-  measure: &'p mut Measure<'p>,
   /// How tall each item of the feed is, by its name.
   laid: List<'a, (&'a str, usize)>,
   skip: usize,
@@ -476,8 +475,8 @@ impl Painter {
     words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
-  /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is. Only `measure` knows how wide a sign is.
-  pub(crate) fn frame(&mut self, tree: Tree<'_>, (room, measure): (Room, &mut Measure<'_>), arena: &Bump) -> serde_json::Result<Page<'_>> {
+  /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is.
+  pub(crate) fn frame(&mut self, tree: Tree<'_>, room: Room, arena: &Bump) -> serde_json::Result<Page<'_>> {
     let other = Room { cell: room.cell, ..self.room } != room;
     (self.room, self.across) = (room, room.wide);
     self.top = 0;
@@ -494,7 +493,7 @@ impl Painter {
       // The widgets guess what a new size does to the last news, so they hear it again also when it is the same.
       self.news.clear();
     }
-    let mut frame = Frame { painter: self, arena, measure, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena) };
+    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena) };
     let lines = frame.block(tree, room.wide, Some(room.high));
     let Frame { laid, skip, hits, rows, bar, floats, .. } = frame;
     self.spare.clear();
@@ -598,9 +597,9 @@ impl Painter {
     Cell { glyph: GAP, style: Style::default(), on: 0, wide: u16::try_from(self.room.column).unwrap_or(u16::MAX) }
   }
 
-  /// The cell of a sign that is so wide, or none for one that shows nothing.
-  fn cell(&mut self, sign: &str, style: Style, wide: u16) -> Option<Cell> {
-    let mut signs = sign.chars();
+  /// The cell of a sign, or none for one that shows nothing.
+  fn cell(&mut self, sign: &str, style: Style) -> Option<Cell> {
+    let (mut signs, wide) = (sign.chars(), u16::try_from(sign.width().min(2) * self.room.column).unwrap_or(u16::MAX));
     let (glyph, wide) = match signs.next()? {
       _ if sign.ends_with('\n') => (NEWLINE, 0),
       '\t' => (GAP, self.gap().wide.saturating_mul(2)),
@@ -718,7 +717,7 @@ impl<'a> Frame<'_, 'a> {
 
   fn said(&mut self, text: &str, look: &str) -> Line<'a> {
     let (mut line, style) = (List::with_capacity_in(text.len(), self.arena), self.painter.look(look));
-    (self.measure)(text, style.marks, &mut |sign, wide| line.extend(self.painter.cell(sign, style, wide)));
+    line.extend(text.graphemes(true).filter_map(|sign| self.painter.cell(sign, style)));
     line
   }
 
@@ -1086,7 +1085,7 @@ impl<'a> Frame<'_, 'a> {
     let picked = if let from @ Tree::Number(_) = opts.get("from") { from.size().min(caret)..from.size().max(caret) } else { 0..0 };
     // code has its inks piece by piece, each with how many characters it has, and is a text to write in as any other
     let (mut code, mut until, mut style) = (opts.get("code").list().iter(), 0, Style::default());
-    (self.measure)(value, 0, &mut |sign, wide| {
+    for sign in value.graphemes(true) {
       let many = sign.chars().count();
       let here = (at..at + many).contains(&caret);
       while at >= until && let Some(piece) = code.next() {
@@ -1095,10 +1094,10 @@ impl<'a> Frame<'_, 'a> {
       let over = [ink(at).map(|one| one.at(2).text()), picked.contains(&at).then_some("mark"), here.then_some("caret")];
       let look = over.into_iter().flatten().fold(style, |all, one| all.with(self.painter.look(one)));
       cells.extend((here && sign.ends_with('\n')).then_some(Cell { style: look, ..gap }));
-      cells.extend(self.painter.cell(sign, look, wide));
+      cells.extend(self.painter.cell(sign, look));
       places.resize(cells.len(), at);
       at += many;
-    });
+    }
     if caret >= at {
       // the hint begins where the first letter will stand, so the caret stands on it, and one behind the end nowhere
       let hint = self.said(if value.is_empty() { opts.get("hint").text() } else { "" }, "faint");
@@ -1170,19 +1169,13 @@ impl<'a> Frame<'_, 'a> {
 mod tests {
   use super::*;
   use serde_json::{Value, json};
-  use unicode_segmentation::UnicodeSegmentation as _;
-  use unicode_width::UnicodeWidthStr as _;
 
-  /// A room whose unit is a column, and the widths of its signs, as a terminal has them.
+  /// A room whose unit is a column, as a terminal has it.
   fn columns(wide: usize, high: usize) -> Room { Room { wide, high, column: 1, row: 1, cell: None } }
-
-  fn measure(text: &str, _: u16, tell: &mut dyn FnMut(&str, u16)) {
-    text.graphemes(true).for_each(|sign| tell(sign, sign.width().try_into().map_or(2, |wide: u16| wide.min(2))));
-  }
 
   fn framed(painter: &mut Painter, tree: &Value, wide: usize, high: usize) {
     let bump = Bump::new();
-    painter.frame(Tree::of(&tree.to_string(), &bump).unwrap(), (columns(wide, high), &mut measure), &bump).unwrap();
+    painter.frame(Tree::of(&tree.to_string(), &bump).unwrap(), columns(wide, high), &bump).unwrap();
   }
 
   fn drawn(tree: &Value, wide: usize, high: usize) -> (Painter, Vec<String>) {
