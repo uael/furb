@@ -1,6 +1,6 @@
 //! Threads that share one line of work, in which what a person waits for comes before all else.
 
-use std::{collections::VecDeque, io, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError}, thread};
+use std::{collections::VecDeque, io, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError}, thread};
 
 /// What a lock keeps, also behind a thread that fell while it held it.
 pub(crate) fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> { lock.lock().unwrap_or_else(PoisonError::into_inner) }
@@ -33,7 +33,8 @@ impl Pool {
       let line = Arc::clone(&line);
       thread::Builder::new().name(name.to_owned()).spawn(move || -> ! {
         loop {
-          line.next(n >= many)();
+          // One piece that falls takes no thread along: a stop has one alone. Its words are in `faults`.
+          drop(catch_unwind(AssertUnwindSafe(line.next(n >= many))));
         }
       })?;
     }
@@ -68,7 +69,7 @@ impl Line {
 }
 
 #[cfg(test)]
-#[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
+#[expect(clippy::unwrap_used, clippy::panic, reason = "a test ends at the first thing that is not so")]
 mod tests {
   use super::Pool;
   use std::{sync::mpsc, time::Duration};
@@ -77,7 +78,8 @@ mod tests {
   fn what_a_person_waits_for_passes_all_that_waits() {
     let pool = Pool::new("test", 1, 1).unwrap();
     let ((says, hears), (opens, door)) = (mpsc::channel(), mpsc::channel::<()>());
-    // One that never ends holds the only thread for all, and others wait behind it.
+    pool.does("falls", false, || panic!("it falls"));
+    // One that falls takes no thread along. One that never ends holds the only thread for all, and others wait behind it.
     pool.does("heavy", false, move || door.recv().unwrap());
     for of in ["a", "a", "b", "c"] {
       let says = says.clone();
