@@ -21,12 +21,17 @@ def gh(*words):
 def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
 def reds(log, where):
-  """The rows `9 core comes-back.build: why` of check/wall.py. A run that is red with none of them broke before its plays, and that is for dx."""
-  mine = {}
-  for hour, who, name, why in re.findall(r"(?m)^(?:.*Z )?(\d) ([\w-]+|kits outside) ([\w-]+\.[^:\n]+): (.+)$", log):
-    if (row := f"{name}: {why}") not in mine.setdefault(who, []): mine[who].append(row)
-  last = [row.partition("Z ")[2] or row for row in log.splitlines() if re.search(FAULT, row.partition("Z ")[2] or row)][-5:]
-  return {who: [where, *rows] for who, rows in (mine or {"dx": last or ["it says no cause"]}).items()}
+  """The rows `9 core comes-back.build: why` of check/wall.py. A job that is red with none of them broke before its plays, and that is for dx."""
+  mine, jobs = {}, {} if log.strip() else {"": []}
+  for row in log.splitlines():  # `gh run view --log` puts the job and the step before each row
+    job, text = re.match(r"(?:([^\t]+)\t[^\t]+\t(?=\ufeff?\d))?(?:\ufeff?\d\S+Z )?(.*)", row).groups("")
+    jobs.setdefault(job, []).append(text)
+  for job, rows in jobs.items():
+    those = re.findall(r"(?m)^\d ([\w-]+|kits outside) ([\w-]+\.[^:\n]+: .+)$", "\n".join(rows))
+    if not those and (len(jobs) == 1 or any("##[error]" in row for row in rows)): those = [("dx", f"{job}: {row}".removeprefix(": ")) for row in [row for row in rows if re.search(FAULT, row)][-5:] or ["it says no cause"]]
+    for who, row in those:
+      if row not in mine.setdefault(who, [where]): mine[who].append(row)
+  return mine
 
 def ended(commit):
   """The first push that holds this commit and was not cancelled, once GitHub has played it. It is asked each 15 s, since all here share 5,000 questions an hour."""

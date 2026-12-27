@@ -114,8 +114,7 @@ jobs:
         timeout-minutes: 20
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          until [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=furb-$RUNNER_OS" -q .total_count)" -ge 1 ] 2> /dev/null; do sleep 4; done
-          gh run download "$GITHUB_RUN_ID" -n "furb-$RUNNER_OS" -D "$RUNNER_TEMP"
+          until [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=furb-$RUNNER_OS" -q .total_count)" -ge 1 ] 2> /dev/null && gh run download "$GITHUB_RUN_ID" -n "furb-$RUNNER_OS" -D "$RUNNER_TEMP"; do sleep 4; done  # it can be listed a moment before it is there
           tar xzf "$RUNNER_TEMP/furb.tar.gz" -C ~ .cache .cargo && tar xzf "$RUNNER_TEMP/furb.tar.gz" target
       - env: *played
         run: |

@@ -6050,6 +6050,9 @@ see 4 of 4 red
 once by the wall'''
 chance = '''dx real 9 | A play that holds only at its second try is told to its owner once it fell so in two runs, though each of them is green, and no more once that step was repaired
 file gh #!/bin/sh\n[ $2 = view ] || exec echo '[{"databaseId": 1, "conclusion": "success"}, {"databaseId": 2, "conclusion": "success"}, {"databaseId": 3, "conclusion": "cancelled"}]'\necho 'plays-mac work-day.thin was red: at `see it says from the shell`: no'\necho 'plays-mac work-day.three was red: at `see what stood there before`: no'\n[ $3 = 1 ] || echo 'plays-mac work-day.window was red: once'\n
+$ printf 'a\tb\t26Z 9 core x.y: it fell\nhand\tb\t26Z ##[error]gone\n' > l; /usr/bin/python3 -B $R/check/reds.py l
+see x.y: it fell
+see hand: ##[error]gone
 $ chmod +x gh; PATH=$PWD:$PATH /usr/bin/python3 -B $R/check/reds.py --chance
 see "work-day.thin fell first 2 times in 2 runs, on mac, last in run 1: at `see it says from the shell`
 gone work-day.window
