@@ -32,7 +32,7 @@
 
 [small-text]
 "A model reads the whole engine, 6,000 tokens at most, and 1,000 at most of each other kit" = "bounds: check/bounds.py"
-"All text files without the kits outside have 1,000,000 tokens at most" = "bounds: check/bounds.py"
+"All text files that somebody writes, without the kits outside, have 1,000,000 tokens at most" = "bounds: check/bounds.py"
 
 [cached]
 "What was read is not paid again" = "story: worth-it.long-reply"

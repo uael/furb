@@ -210,7 +210,7 @@ class Service:
     """When the service lets go of what each agent asked last."""
     return {one["agent"]: one["until"] for one in self.asked() if one["kind"] in ("reply", "kept")}
 
-  def asked(self): return [json.loads(row) for row in open(self.folder / "asked")] if (self.folder / "asked").exists() else []
+  def asked(self): return [json.loads(row) for row in open(self.folder / "asked") if row[-1:] == "\n"] if (self.folder / "asked").exists() else []
 
   def looks(self):
     """Each reply since the last look with why it was not read again, and what differs."""
