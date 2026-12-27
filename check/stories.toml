@@ -1787,7 +1787,7 @@ once w06'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 say Hello
 see heard: Hello
-file links.py import json, os, socket\nclass Link:\n  def __init__(self, key):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n    self.is_read(key)\n  def says(self, key, do, **words): self.link.sendall(json.dumps({"key": key, "in": "main", "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      try: (kind, what), = json.loads(self.lines.readline()).items()\n      except OSError: return "nothing"\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", folder=os.getcwd())\n    self.hears(key)\nold, new = Link("one"), Link("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nold.says("last", "say", text="the last door")\nprint("the new link hears", new.hears("word"))\n
+file links.py import json, os, socket\nclass Link:\n  def __init__(self, key):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n    self.is_read(key)\n  def says(self, key, do, **words): self.link.sendall(json.dumps({"key": key, "in": "main", "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      (kind, what), = json.loads(self.lines.readline()).items()\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", folder=os.getcwd())\n    self.hears(key)\nold, new = Link("one"), Link("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nold.says("last", "say", text="the last door")\nprint("the new link hears", new.hears("word"))\n
 $ python3 links.py
 see the new link hears kept
 say Go on
@@ -1954,7 +1954,7 @@ see first words'''
 closes = '''core real 9 | What a client says before he closes is heard to its end, also by a session that still opens
 say Hello
 see heard: Hello
-file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nsays = lambda **line: link.sendall(json.dumps(line).encode() + bytes([10]))\nsays(key="b", do="begin", name="two", folder=os.getcwd(), copy=["main", None])\nfor line in link.makefile():\n  if json.loads(line).get("given", {}).get("key") == "b": break\n[says(key=str(n), do="say", text=f"word {n}", **{"in": "two"}) for n in range(5)]\nlink.close()\n
+file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nsays = lambda **line: link.sendall(json.dumps(line).encode() + bytes([10]))\nsays(key="b", do="begin", name="two", folder=os.getcwd(), copy=["main", None])\nnext(line for line in link.makefile() if '{"given"' in line)\n[says(key=str(n), do="say", text=f"word {n}", **{"in": "two"}) for n in range(5)]\nlink.close()\n
 $ python3 five.py
 holds/30 test $(furb log two | grep -c "@owner: word [0-4]") = 5'''
 thought = '''core real 9 | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
@@ -3528,9 +3528,9 @@ see Begin in
 send far
 see far ▾
 see a draft'''
-shell = '''core real 9 | A command finds each program that his own shell finds, also when an app or ssh started furb
+shell = '''core real 9 | A command finds each program that his own shell finds, also when an app or ssh started furb, and whatever his profile prints, ends with or goes on in
 file ../u/bin/mine #!/bin/sh\necho my own tool\n
-file ../u/.profile export PATH="$P/../u/bin:$PATH"\n
+file ../u/.profile export PATH="$P/../u/bin:$PATH"\ntrap 'echo bye; exit 3' EXIT\ncase $- in *i*) exec true ;; esac\n
 $ chmod +x ../u/bin/mine
 model say("it says " + await bash("mine"))
 say Go

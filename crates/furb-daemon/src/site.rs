@@ -498,10 +498,20 @@ impl Site {
     self.path.get_or_init(|| {
       let shell = env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
       let own = env::var("PATH").unwrap_or_default();
-      let his = runs(Command::new(shell).args(["-lic", "printf '\\n%s' \"$PATH\""]), "", Duration::from_secs(5)).unwrap_or_default();
+      // It goes into a file, since a profile says words of its own, leaves something running or ends with a code. One that goes on in another shell does so for
+      // `-i` alone, and tcsh takes no `-l` beside another letter.
+      let at = self.home.0.join("path");
+      let says = |how: &str| {
+        let end = runs(Command::new(&shell).args([how, "printf %s \"$PATH\" > \"$FURB_PATH\""]).env("FURB_PATH", &at), "", Duration::from_secs(10));
+        fs::read_to_string(&at).and_then(|path| fs::remove_file(&at).map(|()| path)).map_err(|none| end.map_or_else(|why| why.0, |_| none.to_string()))
+      };
+      let his = says("-lic").or_else(|_| says("-lc")).or_else(|_| says("-ic")).unwrap_or_else(|why| {
+        self.tells(format!("{shell} does not say where your programs are, so commands find only what stands in {own}: {why}"));
+        String::new()
+      });
       let furb = self.program.parent().map_or_default(|one| one.display().to_string());
       let mut seen = BTreeSet::new();
-      let path = his.lines().last().unwrap_or_default().split(':').chain(own.split(':')).chain([furb.as_str()]).filter(|one| !one.is_empty() && seen.insert(*one)).collect::<Vec<_>>().join(":");
+      let path = his.split(':').chain(own.split(':')).chain([furb.as_str()]).filter(|one| !one.is_empty() && seen.insert(*one)).collect::<Vec<_>>().join(":");
       let python = |what: &str| runs(Command::new("sh").args(["-c", PYTHON, "sh", what]).arg(self.cache.with_file_name("python")).env("PATH", &path), "", Duration::from_mins(10));
       let found = python("has").or_else(|_| {
         let says = "No python3 is here, by which furb asks a model. So it fetches one of its own, some 25 MB, once".to_owned();
