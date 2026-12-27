@@ -36,7 +36,7 @@ A `consult` that is stopped while its agent begins leaves that agent here. In th
 
 - `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies. `/btw` is of people, and the skill `programs` tells `give()`.
 - What reads logs is asked while a machine is busy, so no query goes over all rows of one: a `min(at)` took a minute on a long session.
-- After a change of a verb here play the `check.py` of each kit that calls it, by `grep -l 'kits\["agents"\]'` over `kits/` and the kits in repositories of their own: `agents()` broke on the stand-in of another one.
+- After a change of a verb here play the `check.py` of each kit that calls it, by `grep -l 'kits\["agents"\]' kits/*/*.py ../furb-*/*.py`, never with `-r`, which reads the builds of each clone beside it: `agents()` broke on the stand-in of another one.
 - A look at all agents brings 1 kB for each that ever was, into the log too: one before each try to rest made 28 MB.
 
 ## A long wait

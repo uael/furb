@@ -4,7 +4,7 @@ A kit is a folder with a little Python that adds one power. It gives the agents 
 
 | File | What it is |
 |---|---|
-| `kit.toml` | `title`, `about` and its settings. Only this file must be there. `shown = true` is for the few kits whose verbs an agent needs unasked |
+| `kit.toml` | `title` of 10 letters at most, `about` and its settings. Only this file must be there. `shown = true` is for the few kits whose verbs an agent needs unasked |
 | `agent.py` | runs inside each agent, beside its programs |
 | `look.py` | functions that run on the machine, outside of any agent |
 | `window.py` | runs in each open window |
