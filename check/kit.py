@@ -14,7 +14,7 @@ class Kit(engine.World):
     self.folder, self.furb, self.asked, self.waits = pathlib.Path(self.held.name), furb() if isinstance(furb, type) else furb, [], set()
     self.kits = {pathlib.Path(one).name.removeprefix("furb-"): pathlib.Path(shutil.copytree(one, self.folder / "home/kits" / pathlib.Path(one).name.removeprefix("furb-"))).resolve() for one in folders}
     for path, text in files.items(): self.put(path, text)
-    self.env = os.environ | {"FURB_HOME": str(self.folder / "home"), "FURB_PROJECT": str(self.folder / "home/project")}
+    self.env = os.environ | {"FURB_HOME": str(self.folder / "home"), "FURB_PROJECT": str(self.folder / "home/project"), "FURB_SESSION": "1"}
     (self.folder / "home").mkdir(parents=True, exist_ok=True)  # and no folder of the project, since furb makes none before a kit runs
     if plant:
       there = [file for one in self.kits.values() for file in one.glob("*.py") if file.name != "check.py" and plant[0] in file.read_text()]
