@@ -995,7 +995,13 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
   let said = || fs::read_to_string(home.faults()).unwrap_or_default().lines().rfind(|line| !line.starts_with("note: ")).unwrap_or("it says nothing").trim_start_matches("furb: ").to_owned();
   loop {
     let why = match UnixStream::connect(home.socket()) {
-      Ok(link) => return as_other(Mouth(link.try_clone()?), Ears(BufReader::new(link))),
+      Ok(link) => {
+        // It can end long before this window does, and stays in the list of the machine until somebody asks for its end.
+        if let Some(mut daemon) = started {
+          thread::spawn(move || daemon.wait());
+        }
+        return as_other(Mouth(link.try_clone()?), Ears(BufReader::new(link)));
+      }
       Err(why) => why,
     };
     let Some(daemon) = &mut started else {
