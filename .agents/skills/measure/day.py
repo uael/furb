@@ -107,7 +107,7 @@ def count(now):
     try: return f()
     except (subprocess.CalledProcessError, OSError, sqlite3.Error, ValueError) as why: return missing.update(dict.fromkeys(what.split(), str(why))) or none
   wishes = [one for (row,) in opened(PROJECT + "/tasks").execute("select row from task") if (one := json.loads(row)).get("from") and one["at"] < now] if os.path.exists(PROJECT + "/tasks") else []  # what an agent lists for itself is no wish
-  over = [one for one in wishes if one["state"] != "open" and since <= (one["ended"] or one["changed"]) < now]
+  over = [one for one in wishes if one["state"] not in ("open", "look") and since <= (one.get("ended") or one["changed"]) < now]
   came, done, made = [one for one in wishes if one["at"] >= since], [one for one in over if one["state"] == "done"], commits(since, now)
   (first, works, waits, asked), (parts, near, grew, nobody) = used(since, now, missing), sizes()
   landed = sum(at >= first for _, at, *_ in made)  # what was committed before these sessions cost them nothing
