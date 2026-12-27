@@ -1010,18 +1010,24 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
         return Err(Fault(format!("somebody deleted {}, with all that furb kept there. A new start of furb makes it again, with nothing in it", home.0.display())));
       }
       let faults = File::options().create(true).append(true).open(home.faults()).at(home.faults())?;
-      let program = home.goes_on(program)?;
-      let mut serve = process::Command::new(if failed.is_some() { &before } else { &program });
+      // A build that somebody tries in the home of a person never serves it in place of the one that is installed.
+      let own = env::home_dir().unwrap_or_default();
+      let installed = Some(own.join(".local/bin/furb")).filter(|one| home.0 == own.join(".furb/home") && one.exists());
+      let serves = if failed.is_some() { before.clone() } else { installed.map_or_else(|| home.goes_on(program), Ok)? };
+      let mut serve = process::Command::new(&serves);
       // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins again in place of the window, and
       // each shell looks at the folder in PWD first, which never answers on a disk that is away.
       for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
         serve.env_remove(own);
       }
+      if serves != program {
+        serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER");
+      }
       if let Some(why) = &failed {
-        serve.env_remove("FURB_ROOT").env_remove("FURB_INTERPRETER").env("FURB_WHY", why);
+        serve.env("FURB_WHY", why);
       }
       serve.arg("serve").env("FURB_HOME", &home.0).current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
-      started = Some(serve.spawn().at(program)?);
+      started = Some(serve.spawn().at(&serves)?);
       continue;
     };
     let ended = daemon.try_wait()?;

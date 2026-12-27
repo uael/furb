@@ -108,6 +108,7 @@ Ask it at each wait: what goes on, and who hears of it?
 
 - An `mpsc::channel` has no bound, so count what waits in it, and name who meets the bound. For a face that does not read it stands in `crates/furb-machine/AGENTS.md`. `sync_channel` has one, and holds whoever sends.
 - A wait on a process, a peer or the network has a limit, or it is an open call that a person sees by its name and can stop. The error names what it waited for and how long.
+- One handle twice in one `poll`: macOS tells of it at its last place alone, so who looks at the first one waits for ever and turns without rest. Give each place a handle of its own.
 - Try again only after a failure that time can heal, and name it: `roomy` waits for `StorageFull` and gives each other error back at once.
 - Bound the tries within a span of time, never in a row. Where each new start succeeds before it meets the same fault, a success sets the count to zero, and it starts for ever and says nothing.
 - A timer stands still while the machine sleeps. A wait for a stored moment reads the clock again at least each minute. One function of the edge reads it, and all else takes `now` as a value.
