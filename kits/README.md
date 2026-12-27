@@ -79,7 +79,7 @@ _again()
 
 The docstring of the module, and the head and docstring of each def and class that has one. A def without one works unshown, and one that begins with `_` is yours alone. Say what it gives and what its name does not, in 100 tokens, 1,000 at most.
 
-An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. So the docstring of the module says in one line when an agent wants the kit. A kit with no verb for an agent stands nowhere.
+An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. So the docstring of the module says in one line when an agent wants the kit.
 
 ## What `agent.py` may bind
 

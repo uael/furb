@@ -12,11 +12,12 @@ def used(w, n, window=1000000):
   w.go("print('work', 'done')")
 
 def once(w):
-  """While a program waits for hours its past is cut each time that it grew too long. A question that somebody stopped comes again once it grew by a sixth, and what was asked before a cut counts for nothing"""
+  """While a program waits for hours its past is cut each time that it grew too long. A question that somebody stopped comes again once it grew by a sixth, and what was asked before a cut counts for nothing. What he bound is named"""
   w.do_bash = lambda *_: None
-  w.go("await bash('sleep 9000')")
+  w.go("apple = 7\nawait bash('sleep 9000')")
   used(w, 260000)
   chosen(w)
+  assert "You bound: apple\n" in w.past("past")
   w.go("@Go on")
   used(w, 260000)
   assert not w.state["asks"]
@@ -63,7 +64,6 @@ def keeps(w):
   """A part that it names stays word for word, what a person said must stay is in the question, and a kit that fails there is told"""
   w.step("set", "load('bad', 'def BEFORE(): return 1/0')")
   w.go("print('all', 'here')")
-  w.go("later = 1")
   part = [who for who, text in w.heap.furb.history if "all here" in text][-1]
   w.go("/compact('the color')")
   assert "This must stay: the color" in w.past("ask") and "ZeroDivisionError" in w.past("kit bad")
@@ -75,8 +75,7 @@ def lost(w):
   """A part that it names and that found no room is named in what stands for the past"""
   w.go("for n in range(9): print('ab' * 19000, n)")
   part = [who for who, text in w.heap.furb.history if "abab" in text][-1]
-  w.go("print('cd' * 15000)")
-  w.load("compact", engine.KITS["compact"], start=20000)
+  w.go("for n in range(2): print('cd' * 15000, n)")
   w.go("/compact()")
   chosen(w, part)
   assert f"These found no room, and past('words') finds them: {part}" in w.past("past") and "abab" not in w.past()
@@ -108,24 +107,25 @@ def long(w):
   assert w.log.count(None) == 2 and "a" * 300 not in w.past() and "l" * 300 in w.past()
 
 def rests(w):
-  """One at rest is asked shortly before its past leaves the cache, as its maker says when, and never where he says nothing or the past is small"""
+  """One at rest is asked shortly before its past leaves the cache, as its maker says when, also when this kit loads meanwhile, and never where he says nothing or the past is small"""
   for used, lasts, more in ((160000, None, "+4000"), (90000, 800, "+100"), (160000, 800, "+15")):
     w.step("set", f"me.used, me.window = {used}, 1000000")
     w.go("@Go on")
     w.step("wrote", w.last(), "say('so')\n")
     w.end(w.last(), {"lasts": lasts})
+    w.load("compact", engine.KITS["compact"])
     w.go("+760")
     assert not w.state["asks"]
     w.go(more)
     assert bool(w.state["asks"]) == (more == "+15"), (used, lasts)
 
-def late(w):
-  """A cut names what the agent bound while a program holds the new start back"""
-  w.do_bash = lambda *_: None
-  w.go("apple = 7\nawait bash('sleep 9000')")
-  used(w, 260000)
-  chosen(w)
-  assert "You bound: apple\n" in w.past("past")
+def looks(w):
+  """Two replies in a row that changed nothing read what each of them cost"""
+  w.step("set", "me.used = 150000")
+  for one in "print(1)", "say('so')", "print(2)": w.go(one)
+  assert "as 100 lines" not in w.past()
+  w.go("print(3)")
+  assert "as 100 lines" in w.read
 
 def newest(w):
   """The newest work stays word for word but for a key, whatever is named, a program beside what it printed, and the question about it never"""
@@ -146,18 +146,6 @@ def small(w):
   w.load("compact", engine.KITS["compact"], limits={"scripted": 300000, "scripted/echo": 40000})
   used(w, 41000)
   assert "newest 6,667 tokens" in w.past("ask")
-
-def loads(w):
-  """One at rest is asked also when this kit loads meanwhile"""
-  w.go("@Go on")
-  w.step("wrote", w.last(), "say('so')\n")
-  w.step("set", "me.used, me.window = 160000, 1000000")
-  w.end(w.last(), {"lasts": 800})
-  w.load("compact", engine.KITS["compact"])
-  w.go("+700")
-  assert not w.state["asks"]
-  w.go("+100")
-  assert w.state["asks"]
 
 def stays(w):
   """While a program holds the new start back, the rules and the skills that come with it stay as they stand, and one that the cut does not name is off and gone"""
@@ -198,19 +186,18 @@ def walks(w):
 
 prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
-  once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
+  once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n"), ("* any(a.id not in source(one)", "* any(a.id in ()")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: ("> 1000000", "> 10000000"),
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
-  rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0")],
-  late: ("* any(a.id not in source(one)", "* any(a.id in ()"),
+  rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n")],
+  looks: ("0 if _ACTS", "1 if _ACTS"),
   newest: [("work > 0 and", "0 and"), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
   small: [("me.tried < 0", "0"), ("me.tried = loop.row, 0, -1", "me.tried = loop.row, 0, 0"), ("key=len, ", "key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9")],
   lost: ("if name in sizes and", "if 0 and"),
-  loads: ("\nstart(_due)\n", "\n"),
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/memory", {
