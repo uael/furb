@@ -264,7 +264,7 @@ def refused(hand):
 
 @law((INPUT, 'own_words(q, len(those), gives(q) == "words")', "own_words(q, len(those))"), (INPUT, '"run": "run", "answer": "answer", ', '"run": "run", '), (INPUT, 'fill="mark" if n == at else "fill"', 'fill="mark" if n == at else ""'))
 def enter_gives(hand):
-  """What enter does while a question waits stands alike in the card, under the input and in the foot. What he began before it is a message. An answer that he lights then is given, and his draft stays. What he writes after it are his own words."""
+  """While a question waits the card, the input and the foot say alike what enter does: what he began before it is a message, an answer that he lights is given while his draft stays, and what he writes after it are his own words."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
   h.types("half"); one = h.asks("Which one?", *two, free=True); h.rests()
   h.sees("the question stays open", no=["Submit"]); assert "send" in h.foot and not h.lit(), h.page
@@ -347,7 +347,7 @@ def late(hand):
 
 @law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "found() or on_card()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"))
 def stays(hand):
-  """A window takes the newest furb only once that has drawn a page, else it stays with his draft and says why. By itself it does so once he let it be for half a minute with nothing open, and tries none twice."""
+  """A window takes the newest furb once that has drawn a page, else it stays with his draft and says why: by itself after half a minute in which he let it be with nothing open, and none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: h.asked("anew")
   h.step(["ended", "anew", "dyld: Library not loaded"]); assert goes() == [True] and "dyld" in h.page and h.draft == "a long plan", (goes(), h.page)
   h.key("f7"); h.step(["ended", "anew", ""]); assert goes() == [True, True, None], goes()
@@ -969,7 +969,7 @@ def late_look(hand):
 
 @law((RESTS, 'or rested.called: return []', ': return []'), (RESTS, 'if before(rested.at + 2):', 'if 0:'), (RESTS, 'if any(not still(s) for s in works_here()):', 'if works_here():'), (RESTS, 'if me.focused: rested.called = False', 'pass'))
 def calls_him(hand):
-  """When all work ended while he looks elsewhere the terminal calls him once, with what was said last, also when none of it can go on. Not between two replies, while he looks here, or again before he looked."""
+  """Once all work ended or none can go on while he looks elsewhere, the terminal calls him with what was said last: one time until he looks, and never between two replies."""
   h = hand(); called = lambda: [one["notify"] for one in h.asked("act") if "notify" in one]
   def works(said, away=True): h.step(["focused", "" if away else "1"]); one = h.begins("bash", "make"); h.rests(); h.says(said); h.state(said={"who": "main", "text": said, "at": h.now}); h.ends(one)
   works("The doors are **red**", away=False); h.rests(6); assert not called(), called()

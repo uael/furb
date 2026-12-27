@@ -5510,6 +5510,7 @@ file ../h/kits/tried/window.py class Bad(Sheet):\n  def rows(self): return plant
 wait 1
 send /bad
 see Bad of tried failed
+holds grep 'Bad of tried failed' "$FURB_HOME/faults"
 type Hello
 see enter send'''
 pi = '''client window 9 | A kit can do with the window what an extension of Pi can

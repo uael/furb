@@ -537,13 +537,16 @@ def takes_kits():
       else: del me.off[name]
     guarded(name, "window.py", takes_kit, name, code, each.get("settings") or {})
 runs = bytearray([1, 107, 105, 116, 2, *[0] * 59])  # whose code runs now, always at one place of the memory: window.rs reads it there once a step was cut
+raised = set()  # what stands in the faults of the home by now, since a drawing raises at each frame
 def guarded(kit, name, f, *x):
   """Run a function of furb or of a kit. What it raises shows as one line, and /kits keeps it until the kit changes."""
   was, runs[5:] = runs[5:], kit.encode()[:58].ljust(59, b"\0")
   try: return f(*x)
   except Exception as why:
     me.broken[kit] = said = fault(why)
-    notice(f"{name} of {kit} failed: {said}" + (". /reload takes the newer furb" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
+    line = f"{name} of {kit} failed: {said}"
+    if line not in raised and len(raised) < 99: raised.add(line); do("fault", line)
+    notice(line + (". /reload takes the newer furb" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
     return FAILED
   finally: runs[5:] = was
 

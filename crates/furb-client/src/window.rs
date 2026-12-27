@@ -392,11 +392,10 @@ impl Window<'_> {
       self.failed = now();
     }
     let place = kit.as_ref().map_or_default(|kit| format!(", in the kit {kit}"));
-    let faults = self.here.place.home.faults();
-    File::options().create(true).append(true).open(&faults).and_then(|mut file| writeln!(file, "{:.0} the window{place}: {why}", now())).map_err(Fault::at(&faults))?;
+    self.notes(&format!("{place}: {why}"))?;
     let last = why.lines().last().unwrap_or_default();
     if self.faults >= FAULTS {
-      return Err(Fault(format!("the window failed {FAULTS} times in a row: {last}\nAll of it stands in {}", faults.display())));
+      return Err(Fault(format!("the window failed {FAULTS} times in a row: {last}\nAll of it stands in {}", self.here.place.home.faults().display())));
     }
     self.next.0.clear();
     self.sandbox = fresh(&self.here.place.cache, &self.interpreter, &self.texts)?;
@@ -406,6 +405,12 @@ impl Window<'_> {
     self.begin()?;
     typed.iter().try_for_each(|one| self.next.add(one))?;
     if alone { Ok(()) } else { self.next.add(&("note", format!("the window failed and began again: {last}"))) }
+  }
+
+  /// Keeps a fault in the home, for who looks for its cause later. A furb that does not start seeks its own reason there, and passes over a `note: `.
+  fn notes(&self, why: &str) -> Result<()> {
+    let faults = self.here.place.home.faults();
+    File::options().create(true).append(true).open(&faults).and_then(|mut file| writeln!(file, "note: {:.0} the window of {}{why}", now(), self.here.place.root.display())).map_err(Fault::at(&faults))
   }
 
   /// Does what a widget asks for.
@@ -424,6 +429,7 @@ impl Window<'_> {
       "give" => self.link.says(text()?, more)?,
       "anew" if one == "true" => self.link.starts("anew", &["env".to_owned(), format!("{HANDED}={TRIES}"), program(self.here.place)?])?,
       "anew" => self.goes = Goes::Anew,
+      "fault" => drop(self.notes(&format!(": {}", text()?))),
       "quit" => self.goes = Goes::Out(text()?.to_owned()),
       _ => return Err(Fault("nothing here has that name".to_owned())),
     }
