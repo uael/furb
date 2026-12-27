@@ -11,29 +11,29 @@ Each reply of a model is a Python program, which runs while the model still writ
 
 So the log is what is true. Every process may die between two steps, and the same events give the same agent again. Whatever else holds the state of something is a copy, and a fault to come.
 
-| Folder | What it holds | Read first | Owner |
-|---|---|---|---|
-| `crates/furb-agent/text/` | `engine.py`: what a model reads at its start, and all the code that runs under it | itself, whole | engine |
-| `crates/furb-agent/interpreter/` | `kernel.py`, and the Python in WebAssembly that runs both | `crates/furb-agent/needs.md` | engine |
-| `crates/furb-agent/src/` | the closed box around that Python | `src/lib.rs` | core |
-| `crates/furb-log/`, `crates/furb-machine/` | the log of an agent, and files and commands that outlive a kill | `src/lib.rs` | core |
-| `crates/furb-protocol/` | each line between the daemon and a face, with its right | `src/lib.rs` | core |
-| `crates/furb-daemon/`, `crates/furb/` | the sessions of a person on this machine, and the program `furb` | `src/lib.rs` | core |
-| `crates/furb-client/`, `crates/furb-tui/` | the views in `widgets/`, in Python, what lays them out, and the terminal that draws them | `src/lib.rs` | client |
-| `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model | `choose/` client, `store/` and `images/` kits, all else engine |
-| `clients/` | one file for each of Python, TypeScript and Rust, which a person copies beside his program | `docs/drive.md` | kits |
-| `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` | dx, `check/engine.py` engine |
-| `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` | dx |
-| `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` | knowledge, `measure/` dx |
+| Folder | What it holds | Read first |
+|---|---|---|
+| `crates/furb-agent/text/` | `engine.py`: what a model reads at its start, and all the code that runs under it | itself, whole |
+| `crates/furb-agent/interpreter/` | `kernel.py`, and the Python in WebAssembly that runs both | `crates/furb-agent/needs.md` |
+| `crates/furb-agent/src/` | the closed box around that Python | `src/lib.rs` |
+| `crates/furb-log/`, `crates/furb-machine/` | the log of an agent, and files and commands that outlive a kill | `src/lib.rs` |
+| `crates/furb-protocol/` | each line between the daemon and a face, with its right | `src/lib.rs` |
+| `crates/furb-daemon/`, `crates/furb/` | the sessions of a person on this machine, and the program `furb` | `src/lib.rs` |
+| `crates/furb-client/`, `crates/furb-tui/` | the views in `widgets/`, in Python, what lays them out, and the terminal that draws them | `src/lib.rs` |
+| `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model |
+| `clients/` | one file for each of Python, TypeScript and Rust, which a person copies beside his program | `docs/drive.md` |
+| `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` |
+| `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` |
+| `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` |
 
-A folder has one owner, with all in it, its `AGENTS.md` and its `window.py` too, unless the table names another one. Only what lies directly in the root, in `crates/` and in `kits/` goes by its name: `Cargo.*`, `.cargo/` and `rust-toolchain.toml` core, `.gitignore` dx, `kits/README.md` and `kits/PROVIDER.md` engine, all else knowledge.
+Each part has one owner, for good. The pages of the owners alone say who has what, `print(await crew())` shows them, and the longest place counts.
 
-A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories: such a kit belongs to `kits`, unless the page of another owner names it. `knowledge` weighs what comes next over all owners, and gives each his next works with nobody asking. How the work goes is for `dx`.
+A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories. `knowledge` says what comes next and who has it, and `dx` whether it holds.
 
 ## Make a change
 
 1. Find its story in `check/stories.toml`, or write it there first with its play, as something that a person does and sees: that one file each owner changes for his part. It is red until its play ran on the real program, and a play that never does what the story says is green for nothing.
-2. Read the contract of the part, which is the column above, and `docs/design.md` when you decide something. A weight there is out of 100 and stands beside the strongest other way, so bring a new fact before you weigh again.
+2. Read the contract of the part, which is what the table says to read first, and `docs/design.md` when you decide something. A weight there is out of 100 and stands beside the strongest other way, so bring a new fact before you weigh again.
 3. Change the files of the one owner. In a file of another owner you ask him, `await ask(str, "..", "core")`, with your change as a patch that was played: his yes does not let `write()` in there, so he applies and commits it. A contract changes once both sides said yes, and in one commit with both sides. One that others wait for comes before all else.
 4. Play the story, then do his case yourself in the real window by `check/look.py`, narrow and wide: that alone would have caught four of ten repairs. What a person waits for goes in as soon as it is right there, and its other cases come after it. Read `git diff HEAD -- <paths>`, since others leave lines in your files too, commit these paths, and push: `git commit -m 'fix: What is so now' -- <paths>`. A new file needs `git add` first. While another commit holds `.git/index.lock`, or git says `cannot lock ref`, since one came first, try again after some seconds, and never take that file away. A file that is there and that `git status` calls deleted was committed by an index of its own: `git reset -q -- <it>`, or the next commit deletes it. All work stands in this folder on `main`: no branch, no worktree, no copy.
 
@@ -60,7 +60,7 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 
 - **A second special case for one idea means that the idea is wrong.** Replace it, and let the cases go with it.
 - **A repair and a text take out at least what they add**, and a new power takes out what it replaces. What nobody uses any more goes in the same commit: code, setting, test and text.
-- **A bound says how large a part is allowed to be, and no owner moves his own.** That holds for its number, for what is counted and for where the counted things stand. When a power does not fit, tell `main` which one and what it costs: `say("..", "main")` reaches the session of all projects from here, and its id of `furb sessions` does while a session here bears that name. Never drop it in silence, and never pack code tighter: a line that nobody can read is no cut.
+- **A bound says how large a part is allowed to be, and no owner moves his own.** That holds for its number, for what is counted and for where the counted things stand. When a power does not fit, tell who holds the sizes which one and what it costs. Never drop it in silence, and never pack code tighter: a line that nobody can read is no cut.
 - **When you cannot do all of what was asked, say so at once**, with what does not fit. Several orders that exclude each other go back to who gave them.
 - **It holds when the real program showed it**, and not a stand-in or a word of an agent. A check that never failed on a planted fault has proved nothing.
 - **A failure says what is wrong and what one can do.** Nothing waits, drops or repairs in silence.
