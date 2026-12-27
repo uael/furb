@@ -6131,6 +6131,11 @@ see RED
 see nobody gives these names to the file that reads them: a_name_of_nobody at crates/furb-client/widgets/input.py:
 see Left to GitHub
 see in time: 1'''
+kits-draw = '''dx count 9 | A furb in which a kit that he has installed draws with a fault stays away, and what he reads names the kit
+$ for k in good bad; do mkdir -p $FURB_HOME/k/$k && printf 'title = "T"\nabout = "It draws"\n' > $FURB_HOME/k/$k/kit.toml; done; echo 'do("act", {"title": "good"})' > $FURB_HOME/k/good/window.py; echo 'do("act", {"image": [1, 2, 1, ""]})' > $FURB_HOME/k/bad/window.py; uv run -q --no-project --with pyte python -B check/kits_draw.py $FURB_HOME/k/*
+see/50 RED the kit bad
+see a window cannot do act
+gone the kit good'''
 repair = '''dx real 9 | A planted fault becomes a repair that runs in the open session with nobody there, and its judge stands as it was
 file ../h/kits/tally/kit.toml title = "Tally"\nabout = "It adds up"\n
 file ../h/kits/tally/agent.py """tally: sums."""\ndef total(rows):\n  """The sum of rows, where None counts as 0."""\n  return sum(rows)\n

@@ -72,11 +72,11 @@ def plays(at, still, old="", first=FIRST):
   got = tried(at, still, sys.executable, "-B", "-c", PLAYS, OVER.replace("OLD", str(old)) if old else "", *first)
   return got.returncode and got.stderr[-9000:]
 
-def packed(run, now):
+def packed(run, now, kits):
   """Lays the furb of AT into OUT, with its installer, and unpacked into STILL, or says what is red."""
   page = ran(sys.executable, "-B", AT / "check/lives.py")
   if page.returncode: return (page.stdout + page.stderr).strip()[-3000:]
-  print(page.stdout.strip()[-3000:], flush=True)
+  print(page.stdout.strip(), flush=True)
   shutil.rmtree(OUT, ignore_errors=True); shutil.rmtree(READY / "parts", ignore_errors=True)
   make = "nice", sys.executable, "-B", AT / "release/make.py"
   for words in [(*make, "part", TARGET, READY / "parts" / TARGET), (*make, "join", READY / "parts", OUT, f"file://{OUT}")] if OPEN else [("gh", "run", "download", run, "-R", REPO, "-n", "packed", "-D", OUT)]:
@@ -85,7 +85,7 @@ def packed(run, now):
   text = re.sub("(?m)^FROM='[^']*'", f"FROM='file://{OUT}'", script.read_text())
   script.write_text(re.sub("(NEW='[^']+)", r"\1-open", text, count=1) if OPEN else text)
   unpacks(OUT, STILL)
-  return (OPEN or now) and plays(AT, STILL, now, FIRST if OPEN else ())
+  return (OPEN or now) and (plays(AT, STILL, now, FIRST if OPEN else ()) or tried(AT, STILL, sys.executable, "-B", AT / "check/kits_draw.py", *kits).stderr[-9000:])
 
 def comes_from(at):
   """The folder here of which a kit comes, and its commit."""
@@ -93,10 +93,8 @@ def comes_from(at):
   return source[:1] == "/" and (head := git(source, "rev-parse", "HEAD", fails=True)) and (source, head)
 
 def holds(kit, still):
-  """Why a kit, as it is committed, cannot come."""
-  new = READY / f"furb-{kit}"
-  if all(one.endswith(".md") for one in (git(new, "diff", "--name-only", git(KITS / kit, "rev-parse", "HEAD"), "HEAD", fails=True) or "?").split()): return ""  # a page alone changes nothing that runs
-  got = tried(AT, still, *"nice uv run -q --no-project -p 3.14 --with pyte --with python-minifier".split(), new / "check.py", FURB_ROOT=str(still), ALL_LAWS="1")
+  """Why a committed kit cannot come."""
+  got = tried(AT, still, *"nice uv run -q --no-project -p 3.14 --with pyte --with python-minifier".split(), READY / f"furb-{kit}" / "check.py", FURB_ROOT=str(still), ALL_LAWS="1")
   said = (got.stderr + got.stdout).strip()
   return got.returncode and ("\n".join(row[:300] for row in said.split("\n") if re.search("RED|FAULT|Error", row)) or said)[-2000:]
 
@@ -122,20 +120,21 @@ def main():
     core, bad[f"furb {sha[:9]}"] = False, f"he has a trial, and this one would take from him what no commit holds: commit it, or bring it by --open. {' '.join(sorted(lost))}"
   if core and "--anew" not in sys.argv and form(was) not in ("", form("HEAD")):
     core, bad[f"furb {sha[:9]}"] = False, f"its log has the form {form('HEAD')}, and his sessions the form {form(was)}, which opens in no other furb. Only his word moves `index` and `sessions` out of {KITS.parent}, and then it comes by --anew"
-  core = core and not red("furb", sha, lambda: packed(run, now if has else ""))
-  still, those = STILL if core else now.parent, sorted(KITS.glob("*"))
+  those = sorted(KITS.glob("*"))
   shipped = [at for at in those if core and (AT / "kits" / at.name / "kit.toml").exists()]
   from_ = {at.name: one for at in those if at not in shipped and (one := comes_from(at))}
-  kits = [kit for kit, (_, head) in from_.items() if head != git(KITS / kit, "rev-parse", "HEAD")]
+  kits = {kit: head for kit, (_, head) in from_.items() if head != git(KITS / kit, "rev-parse", "HEAD")}
+  for kit, (source, _) in from_.items() if kits else (): takes(source, READY / f"furb-{kit}")  # each of them, since the check of one may need another beside it
+  his = [READY / f"furb-{at.name}" if at.name in kits else at for at in those]  # one that was mended for this furb comes with it
+  core = core and not red("furb", sha + "".join(kits.values()), lambda: packed(run, now if has else "", his))
+  still = STILL if core else now.parent
   if not core and not kits and not bad: return print(f"Nothing new: {has} stays")
   if core and subprocess.run(["sh", OUT / "install.sh"]).returncode: sys.exit(1)
-  if kits:  # each of them, since the check of one may need another beside it
-    for kit, (source, _) in from_.items(): takes(source, READY / f"furb-{kit}")
-  for at in shipped: bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
-  for kit in kits:  # furb was held against his sessions with the kits of before
-    if red(f"the kit {kit}", from_[kit][1], lambda: holds(kit, still) and holds(kit, still)): continue
+  for at in shipped if core else (): bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
+  for kit, head in kits.items():
+    if red(f"the kit {kit}", head, lambda: holds(kit, still) and holds(kit, still)): continue
     git(KITS / kit, "fetch", "-q", READY / f"furb-{kit}", "HEAD")
-    if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {from_[kit][1][:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"
+    if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {head[:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"
     else: print(f"The kit {kit} is new:\n" + git(KITS / kit, "log", "--format=- %s", "ORIG_HEAD..HEAD"))
   if bad: sys.exit("\n".join(f"RED {what} stays away: {why}" for what, why in bad.items()))
 
