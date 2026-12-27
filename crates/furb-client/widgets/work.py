@@ -107,7 +107,7 @@ def drawn_change(old, new, ending):
   return [*made_, *[text((f"… {many(len(rows) - CHANGED, 'more row')}", "faint"), lead=" " * (high + 3))] * (len(rows) > CHANGED)]
 def changed_by(b):
   """What a write changed, as nodes: its row holds the text before and after."""
-  words_ = whole_of(b.row, b.cut, b.words, lambda r: r["words"])
+  words_ = whole_of(b, "words")
   now_, was = (str(w) if isinstance(w, str) else "" for w in ([*words_, "", "", ""][1], [*words_, "", "", "", ""][3]))
   if len(now_) + len(was) > 400_000: return [text(("too long to show here: a press on its name opens the file", "faint"))]
   return drawn_change(was, now_, str(b.words[0]).rpartition(".")[2]) or [text(("nothing in it changed", "faint"))]
@@ -162,8 +162,8 @@ def detail(b):
   why_ = text((plain(b.error), "bad"), most=TAIL) if wrong(b) and b.error else None
   if why_ and b.kind != "bash": return why_
   if b.kind == "write": return column(*changed_by(b))
-  if b.kind == "ask": return column(markdown(str(b.words[2])), *[text((told(b.value), "bold"), lead=icon("gave"))] * (b.end is not None and not b.error))
-  said = told((b.end and whole_of(b.last, b.left, b.value, lambda r: r["value"])) or "") or b.out  # what runs has no other
+  if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2])), *[text((told(whole_of(b, "value")), "bold"), lead=icon("gave"))] * (b.end is not None and not b.error))
+  said = told((b.end and whole_of(b, "value")) or "") or b.out  # what runs has no other
   rows = rows_of(said)
   if rows == [""]: return why_ or text(("it wrote nothing" if b.end and not stopped(b) else "nothing came of it yet" if b.end is None else "it was stopped", "faint"))
   if sight.seek and (hit := next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), None)) is not None: rows = rows[:max(hit + TAIL // 2, TAIL)]  # around what he seeks
@@ -666,7 +666,7 @@ def _(rest):
   n, _, key_ = rest.partition(" ")
   s = next((s for s in view.talk.log if s.key == key_ and isinstance(s, Said)), None)
   if not s: return []
-  said = parted_in(whole_of(s.row, s.left, s.text, lambda r: r["text"]))[1][int(n)][1]
+  said = parted_in(whole_of(s))[1][int(n)][1]
   return [(f"Pasted text, {many(said.count(chr(10)) + 1, 'line')}", None), ("fold it" if folds.get(f"pasted {rest}") else "open it", lambda: holds(key_, f"pasted {rest}")), copies(said), ("add it to my message", lambda: one("Input").type("paste", said))]
 @menu("caret")
 def _(at_):
@@ -690,11 +690,12 @@ def _(name):
   b = those[0] if len(those) == 1 else None
   fold_ = ("fold it" if folds.get(name) else "open it", lambda: opens_it(name))
   runs_ = [c for c in those if c.end is None]
-  if name[:4] == "run " or not b: return [(short(purpose([a], 40) or f"Program of {clock(a.at)}", 40), None), fold_, copies(lambda: whole_code(a), "its code"), *[copies(plain(a.printed).strip(), "what it printed")] * bool(a.printed.strip()), *of_running(a.name, runs_)]
-  title = (short(worded(b, 40), 40), None)
+  if name[:4] == "run " or not b: return [(short(purpose([a], 40) or f"Program of {clock(a.at)}", 40), None), fold_, copies(whole_code(a) and (lambda: whole_code(a)), "its code"), *[copies(plain(a.printed).strip(), "what it printed")] * bool(a.printed.strip()), *of_running(a.name, runs_)]
+  title, all_ = (short(worded(b, 40), 40), None), lambda: whole_of(b, "value")
+  all_()  # here by the time he copies it
   if b.kind in ("read", "write"): return [title, fold_, *[(f"{what} the file" if what == "open" else what, f) for what, f in [("open", of_file(inside(str(b.words[0])))[0][1]), *of_file(inside(str(b.words[0])))[1:]]], *of_running(b.name if in_ else a.name, runs_)]
-  if b.kind == "bash": return [title, fold_, copies(str(b.words[0]), "the command"), *[copies(lambda: plain(told(whole_of(b.last, b.left, b.value, lambda r: r["value"]) if b.end else "") or b.out), "what it wrote")] * bool(b.value or b.out), *of_running(b.name if in_ else a.name, runs_)]
-  return [title, fold_, *[(f"go to {helper(b)}", lambda: doors["press", "goes"][0][1](helper(b)))] * (b.kind == "ask" and any(helper(b) in (s["id"], s["name"]) for s in stands.values())), *[copies(told(b.value), "the answer")] * (b.kind == "ask" and b.end is not None), *of_running(b.name if in_ else a.name, runs_)]
+  if b.kind == "bash": return [title, fold_, copies(str(b.words[0]), "the command"), *[copies(lambda: plain(all_() or b.out), "what it wrote")] * bool(b.value or b.out), *of_running(b.name if in_ else a.name, runs_)]
+  return [title, fold_, *[(f"go to {helper(b)}", lambda: doors["press", "goes"][0][1](helper(b)))] * (b.kind == "ask" and any(helper(b) in (s["id"], s["name"]) for s in stands.values())), *[copies(lambda: told(all_()), "the answer")] * (b.kind == "ask" and b.end is not None), *of_running(b.name if in_ else a.name, runs_)]
 @menu("stop")
 def _(name):
   a = view.talk.acts.get(name)

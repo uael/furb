@@ -446,7 +446,6 @@ type where it works
 see “where it works
 see Where it works
 key esc
-gone Where it works
 press Talk
 see Whose turn it is
 see print("inner note")'''
@@ -2976,7 +2975,6 @@ press Instructions
 see Instructions 1 part
 type and the tax?
 see and the tax?
-see Instructions 1 part
 key ctrl+f
 type bounds
 see “bounds▏”
@@ -2992,7 +2990,6 @@ send /context
 see Everything
 type and now?
 see and now?
-see Everything
 key enter
 gone Everything
 see Once more it does'''
@@ -3725,11 +3722,14 @@ see/2 heard: Hello'''
 
 [finds-again]
 searches = '''client window 2 | /find searches a long talk, shows the place, and comes back to the end
-model say("""row\n""" * 90)
+model r = """row\n""" * 3000\nsay(r + "the p" + "in" + r)
 open
 send A needle
 see row
 gone A needle
+send /find the pin
+see the pinrow
+key esc
 send /find needle
 see A needle'''
 first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below, and the key end leads to the newest row

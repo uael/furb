@@ -975,6 +975,10 @@ class Said:
     self.talk, self.key, self.row, self.place, self.at, self.who, self.text = talk, str(row), row, row, at, who, text
     vars(self).update(more)
 
+def said_in(r):
+  """The words of a row, without what tells the model how to answer."""
+  if r["did"] == "said": return re.sub(r"\n\[[^\n]* asks[^\n]*\]\Z", "", r["text"]) if r.get("ask") else r["text"]
+  w = r["words"]; return w[2] if r["kind"] == "say" else f"It cannot be done: {w[2]}" if w[2:] else told(w[1])
 CONTROLS = {"stop": "Stopped", "pause": "Paused", "resume": "Goes on"}
 class Talk:
   """One session as this window follows it: how it stands, and the rows of its past that are here."""
@@ -997,9 +1001,9 @@ class Talk:
     if s := sent.get(r.get("key")):
       s.row = row
       if s.line["do"] == "say": del sent[r["key"]]
-    if did == "said": self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], re.sub(r"\n\[[^\n]* asks[^\n]*\]\Z", "", r["text"]) if r.get("ask") else r["text"], about=r.get("about", ""), to=self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))  # without what tells the model how to answer
+    if did == "said": self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
     elif did == "call": self.calls(r)
-    elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "The past was cut, and the agent goes on with what it kept", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"]))
+    elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "The past was cut, and the agent goes on with what it kept", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0)))
     elif did == "back": self.away.append((r["to"], row)); self.log.append(Said(self, row, at, "", "Went back, and what stood here since then is no part of the past any more", sort="note", sign="back")); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
@@ -1022,8 +1026,8 @@ class Talk:
     if kind == "say" and w[1] == "/":  # an agent gives a command to the window that is open on it. What only a person can do is refused there
       self.log.append(Said(self, row, at, "", f"{self.name} gave this window {short(w[2], 80)}", sort="note", sign="gave", on=f"orders {w[2]}"))
       return guarded("furb", w[2].split(" ")[0], order, w[2]) if self.come and row == self.last and self.id == view.id else None
-    if kind == "say": return self.says(Said(self, row, at, self.name, w[2], own=True, to=w[0], about=w[1], by=by, left=r.get("left", 0)))
-    if kind == "answer": return self.says(Said(self, row, at, self.name, f"It cannot be done: {w[2]}" if w[2:] else told(w[1]), own=True, to=self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], by=by))
+    if kind == "say": return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=w[0], about=w[1], by=by, left=r.get("left", 0)))
+    if kind == "answer": return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], by=by, left=r.get("left", 0)))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS and (had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == kind and s.cause == r["cause"]), None)):  # one act of his is one row, whatever it ends
       if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name

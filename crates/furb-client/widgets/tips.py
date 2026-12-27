@@ -37,7 +37,7 @@ def of_paste(rest):
   """The first line of a pasted text."""
   n, _, key_ = rest.partition(" ")
   s = next((s for s in view.talk.log if s.key == key_ and isinstance(s, Said)), None)
-  things = parted_in(whole_of(s.row, s.left, s.text, lambda r: r["text"]))[1] if s else []
+  things = parted_in(whole_of(s))[1] if s else []
   first = next((one_.strip() for one_ in things[int(n)][1].split("\n") if one_.strip()), "") if int(n) < len(things) else ""
   return in_one(short(first, max(20, me.width - 40)), folds_it(f"pasted {rest}"))
 def of_thing(at_):

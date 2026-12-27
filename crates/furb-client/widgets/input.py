@@ -770,17 +770,19 @@ for sign_ in "/@$": key(sign_)(functools.partial(puts_sign, sign_))
 
 def words_of(row_):
   """All that a row of the page can show, for who seeks in it."""
-  return "\n".join(f"{s.text}\n{s.more}" if isinstance(s, Said) else "\n".join([s.code, s.printed, *[str(w) for b in s.acts for w in (*b.words[:3], b.value) if isinstance(w, str)]]) for s in (row_ if isinstance(row_, list) else [row_]))
+  return "\n".join(f"{s.text}\n{whole_of(s, 'more' if s.more else 'text')}" if isinstance(s, Said) else "\n".join([s.code, s.printed, *[str(w) for b in s.acts for w in (*b.words[:3], b.value) if isinstance(w, str)]]) for s in (row_ if isinstance(row_, list) else [row_]))
 def find(step):
   """Go to the next place that holds what he seeks, back in time when step is 1."""
   rows, sought, (key_, n) = page(), sight.seek.lower(), sight.hit or ("", 0)
-  sight.none = ""
+  sight.none, sight.waits = "", 0
   if not sought: sight.hit = None; return
   if key_ and 0 <= n + step < me.hits: sight.hit, sight.to = (key_, n + step), True; return
   at = next((k for k, row_ in enumerate(rows) if key_of(row_) == key_), len(rows))
   while 0 <= (at := at - step) < len(rows):
-    if sought not in words_of(rows[at]).lower(): continue
-    for a in rows[at] if isinstance(rows[at], list) else [rows[at]]:  # what he seeks stands open
+    those, has = rows[at] if isinstance(rows[at], list) else [rows[at]], sought in words_of(rows[at]).lower()
+    if me.linked and any(isinstance(s, Said) and s.left for s in those): sight.none, sight.waits = "looking further back", step; return
+    if not has: continue
+    for a in those:  # what he seeks stands open
       if isinstance(rows[at], list) and rows[at][1:]: folds[f"run {key_of(rows[at])}"] = True
       if isinstance(a, Said): folds[f"more {a.key}"] = folds.get(f"more {a.key}") or isinstance(rows[at], list) and sought in words_of(a).lower(); continue
       if sought in words_of(a).lower(): folds[f"{a.key}|"] = True
@@ -795,6 +797,10 @@ def find(step):
       else: sight.none = "nothing older" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
     return send("find", then=comes, text=sight.seek, before=view.talk.first, most=1)
   sight.none = f"nothing {'older' if step > 0 else 'newer'}" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
+@on("given")
+def _(*_):
+  """The rest of a long message came, and what he seeks can stand in it."""
+  if sight.waits and sight.seek: find(sight.waits)
 class Search(View):
   def stands(self): return sight.seek is not None
   def draw(self): return plate(text((sight.seek or "Find in this session", "" if sight.seek else "faint"), ("▏", "accent"), right=(sight.none, "faint"), cut=True), "fill", edge="bar", style="warn")

@@ -133,7 +133,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began with how many rows it had, and where the screen began at that key and skip: another size has another last row
-sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
+sight = types.SimpleNamespace(place=None, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
   if did: return did
@@ -295,7 +295,7 @@ def holds(key_, name):
   folds[name] = not folds.get(name)
   opens(f"row {name}", (lambda: holds(key_, name)) if folds[name] else None)
   sight.hold = sight.opened = key_
-  sight.came, me.dirty = (), True
+  me.dirty = True
 
 # What people and agents said.
 BEHIND = re.compile(r'<pasted lines="(\d+)">\n|!\[([^\]\n]+)\]\(((?:[^()\n]|\([^()\n]*\))+)\)')
@@ -380,12 +380,13 @@ def beyond(said, key_, most=12):
   if rest < 18: return said, None
   return said if open_ else "\n".join(said.split("\n")[:most]), text(("show less" if open_ else f"… {rest:,} more lines", "dim"), on=f"more {key_}", cut=True)
 press("more", tip=lambda key_: of_words(key_))(lambda key_: holds(key_, f"more {key_}"))
-def whole_of(row, left, said, pick):
-  """A text of a row, whole. A row holds 8 kB of it, and the rest is asked for once he sees it."""
-  if not left: return said
-  got = given("whole", 1e9, row=row)
-  if got and sight.opened and row not in sight.came: sight.hold, sight.came = sight.opened, (*sight.came, row)  # what comes stands above what he saw of it, and the row that he pressed stays
-  return pick(got) if got else said
+def whole_of(s, what="text"):
+  """A text of a row, whole. A row holds 8 kB of it, and the rest comes into it once he sees or seeks it."""
+  left, row = "cut" if what == "words" else "left", s.last if what == "value" else s.row
+  if getattr(s, left) and (got := given("whole", 1e9, row=row)):
+    if sight.opened: sight.hold = sight.opened  # what comes stands above what he saw of it, and the row that he pressed stays
+    vars(s).update({left: 0, what: said_in(got) if what == "text" else got["text" if what == "more" else what]})
+  return getattr(s, what)
 
 def hour_beside(said, right):
   """A message in Markdown with its hour in its first row, which is one of its own only where a list, a fence or the like begins it."""
@@ -405,7 +406,7 @@ def talk(below, s):
   if s.writes: again(1 - me.now % 1)  # each letter of it is new, and no other row
   mine, own, right = s.who == me.who, s.own, show("marks", s)
   if own and s.to and s.to[:1] != "@" and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
-  said_ = whole_of(s.row, s.left, s.text, lambda r: r["text"] if r["did"] == "said" else told(r["words"][2 if r["kind"] == "say" else 1]))
+  said_ = whole_of(s)
   to = [(" to everyone" if s.to == "@people" else f" to {s.to}", "dim")] if s.to not in ("", me.who) else []
   about = [(f" about {short(s.about, 40)}", "dim")] if s.about else []
   if s.who[:1] == "@":
@@ -430,13 +431,13 @@ def shrunk(below, s):
   if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
   said_ = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ > 0 and s.sign != "anew" else s.text
   open_ = folds.get(f"more {s.key}")
-  return column("", text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"), box(markdown(whole_of(s.row, s.left, s.more, lambda r: r["text"])), edge="none", left=4, inset=2) if open_ else None)
+  return column("", text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"), box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if open_ else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), left=2, inset=2, on=s.on))
   open_ = folds.get(f"more {s.key}")
-  return column("", text((s.text, "dim"), lead=icon(s.sign), right=icon(" open" if open_ else " folded"), cut=True, left=2, inset=2, on=f"more {s.key}"), box(markdown(whole_of(s.row, s.left, s.more, lambda r: r["text"])), edge="none", left=4, inset=2) if open_ else None)
+  return column("", text((s.text, "dim"), lead=icon(s.sign), right=icon(" open" if open_ else " folded"), cut=True, left=2, inset=2, on=f"more {s.key}"), box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if open_ else None)
 
 @draws("stop", "pause", "resume")
 def controlled(below, s):
