@@ -25,7 +25,7 @@ impl Together {
     file.lock()?;
     let rows = rows(&mut file)?;
     let at = (rows.iter().position(|(of, _)| of.id == own.id || !of.signed()).unwrap_or(rows.len()) * ROW) as u64;
-    file.write_all_at(&[&own.id.as_raw_pid().to_le_bytes()[..], &own.born.to_le_bytes(), &[0; 8]].concat(), at)?;
+    file.write_all_at(&[&own.tells()[..], &[0; 8]].concat(), at)?;
     file.unlock()?;
     Ok(Self { file, at, said: 0 })
   }

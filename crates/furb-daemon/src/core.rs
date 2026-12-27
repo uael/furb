@@ -1199,9 +1199,9 @@ impl Core {
 
   /// The one question of rights: may this one do this here. What belongs to no session he may read once he has a right anywhere, and finds there what is his.
   fn may(&self, who: &str, project: &str, what: &What) -> Result<(), String> {
-    let anywhere = project.is_empty() && what.takes() == May::Read && self.people.iter().any(|(name, _, may)| name == who && may.is_some());
+    let anywhere = project.is_empty() && what.takes() == Some(May::Read) && self.people.iter().any(|(name, _, may)| name == who && may.is_some());
     match self.right(who, project).or(anywhere.then_some(May::Read)) {
-      Some(own) if own >= what.takes() && (who == self.hello.you || !what.owners()) => Ok(()),
+      Some(own) if who == self.hello.you || what.takes().is_some_and(|takes| own >= takes) => Ok(()),
       Some(_) => Err(format!("{who} may not do that here. {} can allow it", self.hello.you)),
       None => Err(format!("{who} has no right here. {} can give one", self.hello.you)),
     }

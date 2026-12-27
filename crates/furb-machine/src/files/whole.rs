@@ -8,7 +8,7 @@
 
 use rustix::{fs::{CWD, RenameFlags, renameat_with, statvfs}, io::Errno};
 use sha2::{Digest as _, Sha256};
-use std::{fmt, fs, io::{self, Write as _}, iter, os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _}, path::{Path, PathBuf}, process};
+use std::{fs, io::{self, Write as _}, iter, os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _}, path::{Path, PathBuf}, process};
 
 pub(crate) fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
   let path = followed(path);
@@ -29,9 +29,7 @@ pub(crate) fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
 pub(crate) enum Put {
   /// The new text stands in its place.
   Stands,
-  /// The text that it replaces still stands there.
-  Before,
-  /// Another text than the expected one stands there, and stays.
+  /// Another text than the new one stands there, and stays.
   Other,
   /// The same, but a text of someone else lost its place meanwhile, and stands here now.
   Aside(PathBuf),
@@ -118,15 +116,14 @@ impl<'a> Write<'a> {
     let (before, after) = said.as_deref().and_then(|said| said.split_once(' ')).unzip();
     let write = Write::new(path, before, after.unwrap_or_default(), mark, note);
     let stood = said.as_deref() == Some("");
-    let put = if stood { Put::Stands } else { Put::Before };
+    let put = if stood { Put::Stands } else { Put::Other };
     if [&write.part, &write.new].iter().all(|at| fs::symlink_metadata(at).is_err()) {
       return Ok(put);
     }
     let turn = turn(&write.path)?;
     cleared(&write.part)?;
     let put = match held(&write.new)?.as_deref() {
-      None => put,
-      Some(was) if stood || Some(was) == after => put,
+      was if stood || was.is_none() || was == after => put,
       was if was == before => write.stands(),
       _ if holds(&write.path, after) => return write.back(),
       _ => return aside(&write.new, &write.path).map(Put::Aside),
@@ -232,7 +229,4 @@ pub(crate) fn room(path: &Path) -> io::Result<u64> {
   Ok(disk.f_bavail.saturating_mul(disk.f_frsize))
 }
 
-pub(crate) fn digest(text: &[u8]) -> String {
-  let hash = Sha256::digest(text);
-  fmt::from_fn(|f| hash.iter().try_for_each(|byte| write!(f, "{byte:02x}"))).to_string()
-}
+pub(crate) fn digest(text: &[u8]) -> String { format!("{:x}", Sha256::digest(text)) }

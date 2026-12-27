@@ -9,14 +9,6 @@ fn head(kind: Kind, size: usize) -> String {
   format!("furb {} {} {size:012}\n", kind.name, kind.version)
 }
 
-pub(crate) fn front(kind: Kind, note: &str, size: usize) -> Vec<u8> {
-  let line = head(kind, FRONT + size - head(kind, 0).len());
-  let mut front = format!("{line}{note}\n").into_bytes();
-  assert!(front.len() <= FRONT && !note.contains('\n'), "a note is one line that fits before the text");
-  front.resize(FRONT, 0);
-  front
-}
-
 pub(crate) fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> {
   let Some(mut file) = there(fs::File::open(path))? else { return Ok(None) };
   let mut front = Vec::with_capacity(FRONT);
@@ -34,10 +26,12 @@ pub(crate) fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> {
 
 pub(crate) fn keep(path: &Path, kind: Kind, note: &str, text: &[u8]) -> io::Result<()> {
   kept(path, kind)?;
+  let front = format!("{}{note}\n", head(kind, FRONT + text.len() - head(kind, 0).len()));
+  assert!(front.len() <= FRONT && !note.contains('\n'), "a note is one line that fits before the text");
   // It is mapped, since macOS counts a large buffer that was freed as held for good.
   let mut all = MmapMut::map_anon(FRONT + text.len())?;
   let (first, rest) = all.split_at_mut(FRONT);
-  first.copy_from_slice(&front(kind, note, text.len()));
+  first.split_at_mut(front.len()).0.copy_from_slice(front.as_bytes());
   rest.copy_from_slice(text);
   replace(path, &all)
 }

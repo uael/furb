@@ -1,6 +1,6 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
+use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, settle}, processes::{Kin, Leader, MARK}, together::Together}};
 use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
 use std::{env, fs::{self, File}, io::{self, Write as _}, os::unix::{fs::{FileExt as _, MetadataExt as _}, process::{CommandExt as _, ExitStatusExt as _}}};
 use std::{path::Path, process::{self, Child, Command, Stdio}, sync::mpsc::{self, Receiver, RecvTimeoutError}, thread::{self, JoinHandle, sleep}, time::{Duration, Instant}};
@@ -28,8 +28,9 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   setsid()?;
   // On a full machine its look at the memory would come too late.
   goes_first();
+  let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
   if folder.join("end").exists() {
-    return stayed(folder);
+    return stayed(folder, &spec);
   }
   let began = folder.join("claim").exists();
   let claim = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(folder.join("claim"))?;
@@ -37,7 +38,6 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
   if !began {
     roomy(|| claim.write_all_at(&claim.metadata()?.ino().to_le_bytes(), OWN))?;
   }
-  let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
   let (how, code) = if began {
     adopted(folder, &claim, &spec)?
   } else if folder.join("stop").exists() {
@@ -68,9 +68,8 @@ pub(crate) fn keep(folder: &Path) -> io::Result<()> {
 }
 
 /// Hold what a command left behind to the same bounds of memory and output, until none of it runs or the folder is gone.
-fn stayed(folder: &Path) -> io::Result<()> {
+fn stayed(folder: &Path, spec: &Spec) -> io::Result<()> {
   let claim = File::open(folder.join("claim"))?;
-  let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
   let leader = Leader::read(&claim, GROUP);
   let (place, own) = (folder.to_owned(), claim.try_clone()?);
   let over = ends(move || {
@@ -81,7 +80,7 @@ fn stayed(folder: &Path) -> io::Result<()> {
   });
   let mut full = false;
   loop {
-    match due(folder, &claim, (&spec, None), leader, &over)?.0 {
+    match due(folder, &claim, (spec, None), leader, &over)?.0 {
       How::Stopped | How::Ended => return Ok(()),
       How::Full => {
         for _ in 0..SETTLES {
@@ -92,7 +91,7 @@ fn stayed(folder: &Path) -> io::Result<()> {
         }
         cut(folder)?;
         if !full {
-          told(folder, &spec, "[what it left running was ended, since it wrote more than 1 GB or left the disk with no room]")?;
+          told(folder, spec, "[what it left running was ended, since it wrote more than 1 GB or left the disk with no room]")?;
         }
         full = true;
       }
@@ -210,26 +209,6 @@ fn known(claim: &File) -> io::Result<Option<Leader>> {
   Ok(Some(leader))
 }
 
-/// The most memory that the claim names, and the thread that writes it there.
-struct Noted {
-  most: u64,
-  writes: Option<JoinHandle<()>>,
-}
-
-impl Noted {
-  /// Write what the command holds once it is a tenth more than what stands, so it is known after the machine went down. A machine that is
-  /// short of memory can take seconds for it, and the next look at the memory must not wait for that. What fails is lost with no harm.
-  fn note(&mut self, claim: &File, weight: &Weight) -> io::Result<()> {
-    if weight.sum <= self.most || self.writes.as_ref().is_some_and(|one| !one.is_finished()) {
-      return Ok(());
-    }
-    self.most = weight.sum.saturating_add(weight.sum / 10);
-    let (claim, words) = (claim.try_clone()?, [weight.sum.to_le_bytes(), weight.all.to_le_bytes()].concat());
-    self.writes = Some(thread::spawn(move || drop(claim.write_all_at(&words, PEAK).and_then(|()| claim.sync_data()))));
-    Ok(())
-  }
-}
-
 /// Hears from a thread of its own what this wait gives at its end.
 fn ends<T: Send + 'static>(wait: impl FnOnce() -> io::Result<T> + Send + 'static) -> Receiver<io::Result<T>> {
   let (says, hears) = mpsc::channel();
@@ -242,7 +221,7 @@ fn ends<T: Send + 'static>(wait: impl FnOnce() -> io::Result<T> + Send + 'static
 
 /// Waits for the end of a command, which gives what `over` said, or for a reason to end it. Its time stands still while it is paused.
 fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), leader: Option<Leader>, over: &Receiver<io::Result<T>>) -> io::Result<(How, Option<T>)> {
-  let (mut kin, mut noted) = (Kin::of(folder), Noted { most: NOTED, writes: None });
+  let (mut kin, mut most, mut writes) = (Kin::of(folder), NOTED, None::<JoinHandle<()>>);
   let (mut rest, mut last) = (Duration::from_secs_f64(limit.unwrap_or(1e9).clamp(0.0, 1e9)), Instant::now());
   // What it holds and what stands in its folder have a time each: the first can be due fifty times a second.
   let (mut all, mut next, mut watch) = (None, last, last);
@@ -266,12 +245,18 @@ fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), lead
         Err(why) => {
           // What it holds counts no more from here on: else one that was lighter a moment ago takes it for one that stays, and ends too.
           let _untold = all.map(|mut all| all.says(0));
-          let why = kin.end(leader, &weight, &why);
+          let why = kin.end(leader, weight.sum, &why);
           told(folder, spec, &why)?;
           return Ok((How::Memory, None));
         }
       }
-      noted.note(claim, &weight)?;
+      // The claim names what it holds once that is a tenth more than what stands there, so it is known after the machine went down. A machine that is
+      // short of memory can take seconds for it, and the next look must not wait for that. What fails is lost with no harm.
+      if weight.sum > most && writes.as_ref().is_none_or(JoinHandle::is_finished) {
+        most = weight.sum.saturating_add(weight.sum / 10);
+        let (claim, words) = (claim.try_clone()?, [weight.sum.to_le_bytes(), weight.all.to_le_bytes()].concat());
+        writes = Some(thread::spawn(move || drop(claim.write_all_at(&words, PEAK).and_then(|()| claim.sync_data()))));
+      }
     }
     if watch <= Instant::now() {
       if folder.join("stop").exists() || gone(folder, claim)? {

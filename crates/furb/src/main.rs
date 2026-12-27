@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 mod link;
 mod page;
 use link::{Link, tells};
-use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Read as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
+use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
 
 /// furb: an agent whose every reply is a program that runs at once.
 #[derive(Parser)]
@@ -149,23 +149,20 @@ enum Command {
 }
 
 impl Link {
-  /// The names that a command means.
-  fn those(&mut self, those: Those) -> Result<Vec<String>> {
-    let Those { mut names, project } = those;
+  /// Says the same to each session that a command means.
+  fn each(&mut self, Those { mut names, project }: Those, what: &What) -> Result<()> {
     if let Some(folder) = project {
       let all: Vec<Stands> = serde_json::from_value(self.asks("", What::Sessions { folder: Some(whole(&folder)?), ended: false })?)?;
       names.extend(all.into_iter().map(|one| one.id));
     }
-    if names.is_empty() { Err(Fault("name a session, or all of a project by --project FOLDER. `furb` opens the last session here, and `furb sessions` lists all".to_owned())) } else { Ok(names) }
-  }
-
-  fn runs(&mut self, those: Those, code: &str) -> Result<()> {
-    for name in self.those(those)? {
-      self.asks(&name, What::Run { code: code.to_owned(), did: String::new(), stays: false })?;
+    if names.is_empty() {
+      return Err(Fault("name a session, or all of a project by --project FOLDER. `furb` opens the last session here, and `furb sessions` lists all".to_owned()));
     }
-    Ok(())
+    names.iter().try_for_each(|name| self.asks(name, what.clone()).map(drop))
   }
 }
+
+fn run(code: &str) -> What { What::Run { code: code.to_owned(), did: String::new(), stays: false } }
 
 fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_owned()) } else { fs::canonicalize(folder).at(folder) } }
 
@@ -178,11 +175,8 @@ fn passes() -> Result<()> {
     while said.next().is_some_and(|line| line.is_ok_and(|line| mouth.text(&line).is_ok())) {}
     mouth.rests()
   });
-  let mut out = io::stdout();
   while let Some(line) = ears.line()? {
-    if out.write_all(line.as_bytes()).and_then(|()| out.flush()).is_err() {
-      break;
-    }
+    says(line.trim_end());
   }
   Ok(())
 }
@@ -191,8 +185,7 @@ fn passes() -> Result<()> {
 fn words(words: &[String]) -> Result<String> {
   let own = words.strip_suffix(&["-".to_owned()]);
   if own.is_some() || words.is_empty() && !io::stdin().is_terminal() {
-    let mut text = String::new();
-    io::stdin().read_to_string(&mut text)?;
+    let text = io::read_to_string(io::stdin())?;
     return Ok(own.filter(|own| !own.is_empty()).map_or_else(|| text.clone(), |own| format!("{}\n{text}", own.join(" "))));
   }
   if words.is_empty() { Err(Fault("the words are missing".to_owned())) } else { Ok(words.join(" ")) }
@@ -221,50 +214,37 @@ fn does(furb: Furb) -> Result<()> {
   }
   let Some(command) = furb.command else { return furb_tui::open(&Place::found()?, furb.name.as_deref().unwrap_or_default()) };
   match command {
-    Command::Link => return passes(),
-    Command::Serve => return furb_daemon::serve(Place::found()?),
-    Command::Page { name } => return page::open(&Place::found()?, name),
+    Command::Link => passes()?,
+    Command::Serve => furb_daemon::serve(Place::found()?)?,
+    Command::Page { name } => page::open(&Place::found()?, name)?,
     Command::Repair => {
       for line in furb_daemon::repair(Place::found()?)? {
         says(line);
       }
+      let all: Vec<Stands> = serde_json::from_value(Link::new()?.asks("", What::Sessions { folder: None, ended: false })?)?;
+      says(format!("furb serves {} sessions", all.len()));
     }
-    Command::Keep { folder } => return job::keep(&folder).at(&folder),
-    _ => {}
-  }
-  let mut link = Link::new()?;
-  match command {
+    Command::Keep { folder } => job::keep(&folder).at(&folder)?,
     Command::Begin { name, folder, no_folder, model, words: file, paused } => {
-      let first = match &file {
-        Some(file) if file.as_os_str() == "-" => Some(words(&["-".to_owned()])?),
-        Some(file) => Some(fs::read_to_string(file).at(file)?),
-        None => None,
-      };
+      let mut link = Link::new()?;
+      let first = file.map(|file| if file.as_os_str() == "-" { words(&["-".to_owned()]) } else { fs::read_to_string(&file).at(&file) }).transpose()?;
       let one: Stands = serde_json::from_value(link.asks("", What::Begin { folder: if no_folder { PathBuf::new() } else { whole(&folder)? }, name, model, copy: None })?)?;
       if paused {
-        link.asks(&one.id, What::Run { code: "pause()".to_owned(), did: String::new(), stays: false })?;
+        link.asks(&one.id, run("pause()"))?;
       }
       if let Some(text) = first {
         link.asks(&one.id, What::Say { text, about: String::new() })?;
       }
       says(format!("{} {}", one.name, one.id));
     }
-    Command::Say { name, words: said } => drop(link.asks(&name, What::Say { text: words(&said)?, about: String::new() })?),
-    Command::Ask { name, words: said, kind } => match link.asks(&name, What::Ask { text: words(&said)?, kind })? {
-      Value::String(text) => says(text),
-      value => says(value),
-    },
-    Command::Run { name, code } => print!("{}", link.asks(&name, What::Run { code: words(&code)?, did: String::new(), stays: false })?.as_str().unwrap_or_default()),
-    Command::Pause(those) => link.runs(those, "pause()")?,
-    Command::Resume(those) => link.runs(those, "if '' in held: resume()")?,
-    Command::End(those) => {
-      for name in link.those(those)? {
-        link.asks(&name, What::End)?;
-      }
-    }
+    Command::Say { name, words: said } => drop(Link::new()?.asks(&name, What::Say { text: words(&said)?, about: String::new() })?),
+    Command::Ask { name, words: said, kind } => says(plain(&Link::new()?.asks(&name, What::Ask { text: words(&said)?, kind })?)),
+    Command::Run { name, code } => print!("{}", Link::new()?.asks(&name, run(&words(&code)?))?.as_str().unwrap_or_default()),
+    Command::Pause(those) => Link::new()?.each(those, &run("pause()"))?,
+    Command::Resume(those) => Link::new()?.each(those, &run("if '' in held: resume()"))?,
+    Command::End(those) => Link::new()?.each(those, &What::End)?,
     Command::Sessions { folder, all, json } => {
-      let folder = folder.as_deref().map(whole).transpose()?;
-      let got = link.asks("", What::Sessions { folder, ended: all })?;
+      let got = Link::new()?.asks("", What::Sessions { folder: folder.as_deref().map(whole).transpose()?, ended: all })?;
       if json {
         says(got);
       } else {
@@ -272,7 +252,7 @@ fn does(furb: Furb) -> Result<()> {
       }
     }
     Command::Log { name, last, faults, json } => {
-      let (mut before, mut rows) = (i64::MAX, Vec::new());
+      let (mut link, mut before, mut rows) = (Link::new()?, i64::MAX, Vec::new());
       loop {
         let page: Page = serde_json::from_value(link.asks(&name, What::Past { before, most: last, until: None })?)?;
         // A page ends before 1 MB, so more than that comes page by page, back to the first row.
@@ -286,13 +266,8 @@ fn does(furb: Furb) -> Result<()> {
         says(if json { serde_json::to_string(&row)? } else { format!("{:>6} {}", row.row, told(&row.did)) });
       }
     }
-    Command::Login { service, name } => says(link.asks("", What::Login { service, name })?.as_str().unwrap_or_default()),
-    Command::Restart => drop(link.asks("", What::Restart)?),
-    Command::Repair => {
-      let all: Vec<Stands> = serde_json::from_value(link.asks("", What::Sessions { folder: None, ended: false })?)?;
-      says(format!("furb serves {} sessions", all.len()));
-    }
-    Command::Link | Command::Page { .. } | Command::Serve | Command::Keep { .. } => {}
+    Command::Login { service, name } => says(Link::new()?.asks("", What::Login { service, name })?.as_str().unwrap_or_default()),
+    Command::Restart => drop(Link::new()?.asks("", What::Restart)?),
   }
   Ok(())
 }
@@ -314,18 +289,23 @@ fn failed(did: &Did) -> bool {
   }
 }
 
+/// A value as text, and one that is a text already without its quotes.
+fn plain(value: &Value) -> String { value.as_str().map_or_else(|| value.to_string(), str::to_owned) }
+
+/// A part of a row behind the words that lead to it, or nothing where the row has none.
+fn part(leads: &str, text: &str) -> String { if text.is_empty() { String::new() } else { format!("{leads}{text}") } }
+
 /// One row as one paragraph.
 fn told(did: &Did) -> String {
   match did {
-    Did::Said { who, to, about, text, ask } => format!("{who}{}{}{}: {text}", if to.is_empty() { String::new() } else { format!(" to {to}") }, if about.is_empty() { String::new() } else { format!(" about {about}") }, if ask.is_empty() { String::new() } else { format!(" asks as {ask}") }),
-    Did::Call { name, by, line, words, .. } => format!("{by}{} began {name}: {}", line.map_or_default(|line| format!(":{line}")), words.iter().map(|word| word.as_str().map_or_else(|| word.to_string(), str::to_owned)).collect::<Vec<_>>().join(" | ")),
+    Did::Said { who, to, about, text, ask } => format!("{who}{}{}{}: {text}", part(" to ", to), part(" about ", about), part(" asks as ", ask)),
+    Did::Call { name, by, line, words, .. } => format!("{by}{} began {name}: {}", line.map_or_default(|line| format!(":{line}")), words.iter().map(plain).collect::<Vec<_>>().join(" | ")),
     Did::Wrote { name, text } => format!("{name} wrote\n{}", text.trim_end()),
     Did::Told { name, text, .. } => format!("{name} told\n{}", text.trim_end()),
     Did::Ended { name, error, stopped, value, code, .. } => {
-      let gave = value.as_str().map_or_else(|| if value.is_null() && !error.is_empty() { String::new() } else { value.to_string() }, str::to_owned);
-      let by = if stopped.is_empty() { String::new() } else { format!(", by {stopped}") };
+      let gave = if value.is_null() && !error.is_empty() { String::new() } else { plain(value) };
       let exit = code.filter(|code| *code != 0).map_or_default(|code| format!(", exit {code}"));
-      format!("{name} {}{exit}: {error}{by}{}{gave}", if failed(did) { "failed" } else { "ended" }, if error.is_empty() || gave.is_empty() { "" } else { "\n" })
+      format!("{name} {}{exit}: {error}{}{}{gave}", if failed(did) { "failed" } else { "ended" }, part(", by ", stopped), if error.is_empty() || gave.is_empty() { "" } else { "\n" })
     }
     Did::Cut { text, .. } => format!("it began anew: {text}"),
     Did::Back { to } => format!("it went back to before {to}"),
@@ -343,10 +323,8 @@ fn table(mut all: Vec<Stands>) {
     [one.name, does.trim_end_matches(": ").to_owned(), one.model, one.folder.display().to_string()]
   }).collect();
   let wide = |at: usize| rows.iter().filter_map(|row| row.get(at)).map(|text| text.chars().count()).max().unwrap_or(0);
-  let widths = [wide(0), wide(1), wide(2)];
-  for row in &rows {
-    let [name, does, model, folder] = row;
-    let [a, b, c] = widths;
+  let (a, b, c) = (wide(0), wide(1), wide(2));
+  for [name, does, model, folder] in &rows {
     says(format!("{name:a$}  {does:b$}  {model:c$}  {folder}"));
   }
 }

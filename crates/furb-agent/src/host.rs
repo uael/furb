@@ -63,7 +63,6 @@ fn compiled(engine: &Engine, bytes: &[u8], path: &Path) -> Result<()> {
   replace(path, &engine.precompile_module(bytes).map_err(interpreter)?).at(path)
 }
 
-/// Compile the interpreter of a folder for another machine, beside it, so a first start there compiles nothing.
 pub(crate) fn compile(folder: &Path, target: &str) -> Result<()> {
   let mut config = config();
   config.target(target).map_err(interpreter)?;
@@ -71,8 +70,8 @@ pub(crate) fn compile(folder: &Path, target: &str) -> Result<()> {
   compiled(&Engine::new(&config).map_err(interpreter)?, bytes, &folder.join(name).with_extension("cwasm"))
 }
 
-/// What tells a memory that the disk spoiled from the one that was kept. A digest of 32 MB took a window 40 ms of its start, and nobody has to be kept
-/// from making another memory of the same print: who can write there can change the program too.
+/// A digest of 32 MB took a window 40 ms of its start, and nobody has to be kept from making another memory of the same print: who can
+/// write there can change the program too.
 pub(crate) fn print(memory: &[u8]) -> String { FixedState::with_seed(0).hash_one(memory).to_string() }
 
 /// The same sandbox, once one of its exports took the texts.
@@ -84,8 +83,8 @@ async fn took(mut sandbox: Sandbox, export: &str, texts: &str) -> Result<Sandbox
 impl Interpreter {
   pub(crate) fn with_fuel(self, fuel: u64) -> Self { Self { fuel, ..self } }
 
-  /// Compile the interpreter, or take what an earlier start compiled. Of several at once one compiles and the others wait: each did it
-  /// for itself, and of 17 daemons on four cores none was heard for a minute. They take turns at the interpreter, since a write takes that of the cache.
+  /// Of several at once one compiles and the others wait: each did it for itself, and of 17 daemons on four cores none was heard for a
+  /// minute. They take turns at the interpreter, since a write takes that of the cache.
   pub(crate) fn new(folder: &Path, cache: &Path) -> Result<Self> {
     let engine = Engine::new(&config()).map_err(interpreter)?;
     let (bytes, name) = found(folder)?;
@@ -147,8 +146,6 @@ impl Interpreter {
     Ok(sandbox)
   }
 
-  /// A sandbox that goes on from the saved memory of the agent, or from the snapshot of a file, which is made when it does not stand there
-  /// whole.
   pub(crate) async fn open(&self, from: &Start<'_>) -> Result<Sandbox> {
     if let Some(memory) = from.memory {
       return self.mapped(memory, from.chance).await;

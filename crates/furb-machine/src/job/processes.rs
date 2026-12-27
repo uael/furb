@@ -23,7 +23,10 @@ pub(crate) struct Leader {
 
 impl Leader {
   /// The one that these bytes name: its number, and its birth behind it.
-  pub(crate) fn told(row: &[u8]) -> Option<Self> { Some(Self { id: Pid::from_raw(i32::from_le_bytes(*row.first_chunk()?))?, born: u64::from_le_bytes(*row.get(4..)?.first_chunk()?) }) }
+  pub(crate) fn told(row: &[u8]) -> Option<Self> { Some(Self { id: Pid::from_raw(i32::from_le_bytes(*row.first_chunk()?))?, born: row.get(4..)?.first_chunk().map_or(0, |born| u64::from_le_bytes(*born)) }) }
+
+  /// The bytes that name it so.
+  pub(crate) fn tells(self) -> Vec<u8> { [&self.id.as_raw_pid().to_le_bytes()[..], &self.born.to_le_bytes()].concat() }
 
   /// Whether the process that wrote its own number and birth somewhere still lives.
   pub(crate) fn signed(self) -> bool { self.born != 0 && process(self.id).is_some_and(|now| now.born == self.born) }
@@ -32,15 +35,14 @@ impl Leader {
 
   /// The one whose id stands in a file at `place`, with its birth behind it, or nothing as long as nobody wrote it.
   pub(crate) fn read(file: &File, place: u64) -> Option<Self> {
-    let (mut id, mut born, mut own) = ([0; 4], [0; 8], [0; 8]);
-    file.read_exact_at(&mut id, place).ok()?;
+    let (mut row, mut own) = ([0; 12], [0; 8]);
     // In a copy of a home a claim still names the command of the first one, which nobody may stop or judge from there.
     if file.read_exact_at(&mut own, OWN).is_ok() && file.metadata().ok()?.ino() != u64::from_le_bytes(own) {
       return None;
     }
-    // After a kill a claim can end before the birth.
-    let born = file.read_exact_at(&mut born, place + 4).map_or(0, |()| u64::from_le_bytes(born));
-    Some(Self { id: Pid::from_raw(i32::from_le_bytes(id))?, born })
+    // After a kill a claim can end before the birth, which is 0 then.
+    let size = file.read_at(&mut row, place).ok()?;
+    Self::told(row.get(..size)?)
   }
 
   /// Whether the process that has this number now is another one.
@@ -54,18 +56,8 @@ impl Leader {
 }
 
 pub(crate) fn sign(lock: &File) -> io::Result<()> {
-  let own = Leader::of(getpid());
-  let mut words = [0; 12];
-  words[..4].copy_from_slice(&own.id.as_raw_pid().to_le_bytes());
-  words[4..].copy_from_slice(&own.born.to_le_bytes());
   // In its place, since the lock is on this open file.
-  lock.write_all_at(&words, 0)
-}
-
-/// The process that signed this file last, when it lives and is another one than this.
-pub(crate) fn signer(file: &File) -> Option<Leader> {
-  // The number can be that of a stranger since, so its birth tells.
-  Leader::read(file, 0).filter(|one| one.id != getpid() && one.signed())
+  lock.write_all_at(&Leader::of(getpid()).tells(), 0)
 }
 
 pub(crate) fn takes(path: &Path, within: Duration) -> io::Result<Option<(File, bool)>> {
@@ -78,7 +70,7 @@ pub(crate) fn takes(path: &Path, within: Duration) -> io::Result<Option<(File, b
       return got.map(|()| Some((file, ended)));
     }
     // Only now does somebody hold it. A free one can name the daemon of another home, from which this one was copied.
-    ended |= signer(&file).is_some_and(|one| kill_process(one.id, Signal::KILL).is_ok());
+    ended |= Leader::read(&file, 0).is_some_and(|one| one.id != getpid() && one.signed() && kill_process(one.id, Signal::KILL).is_ok());
   }
   Ok(None)
 }
@@ -95,9 +87,8 @@ const LATEST: f64 = 1.0;
 /// What holds more than this part of a command that must end goes first.
 const HEAVY: u64 = 16;
 
-/// What a command holds at one look, each of its processes in the order of [`Kin`], and the memory of the machine.
+/// What a command holds at one look, and the memory of the machine.
 pub(crate) struct Weight {
-  holds: Vec<u64>,
   pub(crate) sum: u64,
   pub(crate) all: u64,
   short: bool,
@@ -144,7 +135,7 @@ pub(crate) struct Kin {
   mark: Vec<u8>,
   /// Those that bear another mark or none, by number and birth.
   strangers: HashSet<(Pid, u64)>,
-  /// How long each of it had run when `holds` was asked last, when that changed last, and when all of it was looked for.
+  /// How long each of `all` had run when `holds` was asked last, when that changed last, and when all of it was looked for.
   ran: Option<Vec<u64>>,
   busy: Instant,
   looked: Instant,
@@ -234,15 +225,14 @@ impl Kin {
       self.look(leader);
       self.holds = self.all.iter().map(|one| held(one.id)).collect();
     }
-    let holds = self.holds.clone();
     let (all, short) = machine()?;
-    Some(Weight { sum: holds.iter().sum(), holds, all, short })
+    Some(Weight { sum: self.holds.iter().sum(), all, short })
   }
 
   /// Ends all of it at once and says so, with `why` in words.
-  pub(crate) fn end(&mut self, leader: Leader, Weight { holds, sum, .. }: &Weight, why: &str) -> String {
-    let largest = holds.iter().zip(&self.all).max_by_key(|(holds, _)| **holds).map_or_default(|(holds, one)| format!(". The largest was {} with {:.1} GB", one.name, gb(*holds)));
-    let heavy: Vec<Pid> = holds.iter().zip(&self.all).filter(|(holds, _)| **holds > sum / HEAVY).map(|(_, one)| one.id).collect();
+  pub(crate) fn end(&mut self, leader: Leader, sum: u64, why: &str) -> String {
+    let largest = self.holds.iter().zip(&self.all).max_by_key(|(holds, _)| **holds).map_or_default(|(holds, one)| format!(". The largest was {} with {:.1} GB", one.name, gb(*holds)));
+    let heavy: Vec<Pid> = self.holds.iter().zip(&self.all).filter(|(holds, _)| **holds > sum / HEAVY).map(|(_, one)| one.id).collect();
     // Each is halted first, so none is gone that would tell whose child one is. That takes half a second, in which others can take 10 GB: so what holds much
     // goes before it.
     self.signal(Signal::STOP);
@@ -359,13 +349,10 @@ mod system {
 mod system {
   use super::Process;
   use rustix::process::Pid;
-  use std::{fs, io, sync::OnceLock};
+  use std::{fs, io, sync::LazyLock};
 
   /// What tells this start of the machine from each other one. Linux counts a birth from there, so after a restart a stranger can have the number and the birth of a command of before.
-  fn start() -> u64 {
-    static START: OnceLock<u64> = OnceLock::new();
-    *START.get_or_init(|| fs::read_to_string("/proc/sys/kernel/random/boot_id").ok().and_then(|id| u64::from_str_radix(id.get(..8)?, 16).ok()).unwrap_or(0) << 32)
-  }
+  static START: LazyLock<u64> = LazyLock::new(|| fs::read_to_string("/proc/sys/kernel/random/boot_id").ok().and_then(|id| u64::from_str_radix(id.get(..8)?, 16).ok()).unwrap_or(0) << 32);
 
   pub(super) fn process(id: Pid) -> Option<Process> {
     let bytes = fs::read(format!("/proc/{}/stat", id.as_raw_pid())).ok()?;
@@ -376,7 +363,7 @@ mod system {
     // One that ended and that nobody asked for its end still stands there.
     let lives = !matches!(rest.next()?, "Z" | "X");
     let (parent, group) = (rest.next()?.parse().ok()?, rest.next()?.parse().ok()?);
-    let born = start() ^ rest.nth(16)?.parse::<u64>().ok()?;
+    let born = *START ^ rest.nth(16)?.parse::<u64>().ok()?;
     lives.then(|| Process { id, parent, group, born, name: head.split_once('(').map_or("", |(_, name)| name).to_owned() })
   }
 

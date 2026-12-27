@@ -13,11 +13,9 @@ const PAST: usize = 40_000;
 
 /// A text cut to its begin, or to its end, with how much was left out.
 pub(crate) fn cut(text: &str, end: bool, left: &mut u64, most: usize) -> String {
-  if text.len() <= most {
-    return text.to_owned();
-  }
-  *left += (text.len() - most) as u64;
-  if end { text.get(text.ceil_char_boundary(text.len() - most)..) } else { text.get(..text.floor_char_boundary(most)) }.unwrap_or_default().to_owned()
+  let over = text.len().saturating_sub(most);
+  *left += over as u64;
+  if end { text.get(text.ceil_char_boundary(over)..) } else { text.get(..text.floor_char_boundary(most)) }.unwrap_or_default().to_owned()
 }
 
 /// A value with each long text in it cut.
@@ -95,8 +93,7 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
       Value::String(part(0).to_owned())
     }
     Some("write") => {
-      let (added, took) = call.map_or((0, 0), |call| differ(call.text(4), call.text(2)));
-      (lines, gone) = (added, took);
+      (lines, gone) = call.map_or((0, 0), |call| differ(call.text(4), call.text(2)));
       Value::String(part(0).to_owned())
     }
     Some("reply") => value.get("why").cloned().unwrap_or_default(),
@@ -111,11 +108,8 @@ fn differ(old: &str, new: &str) -> (u64, u64) {
   let mut count = HashMap::<&str, i64>::new();
   new.lines().for_each(|line| *count.entry(line).or_default() += 1);
   old.lines().for_each(|line| *count.entry(line).or_default() -= 1);
-  let (mut added, mut gone) = (0, 0);
-  for n in count.into_values() {
-    if n > 0 { added += n.unsigned_abs() } else { gone += n.unsigned_abs() }
-  }
-  (added, gone)
+  let sum = |sign: i64| count.values().map(|n| (n * sign).max(0).unsigned_abs()).sum();
+  (sum(1), sum(-1))
 }
 
 /// A page of a log for a face: at most `most` rows before one, down to `until` in any case.

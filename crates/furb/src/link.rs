@@ -1,9 +1,9 @@
 //! The link of a command to the daemon, and what a person and a command say to each other while it waits.
 
-use furb_machine::{Fault, Result, takes};
+use furb_machine::{Fault, Result, now, takes};
 use furb_protocol::{Asked, Does, Line, Mouth, Place, State, Stuck, Told, What, at, join, key};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fmt::Display, io::{self, IsTerminal as _}, mem, process::{self, Stdio}, sync::mpsc::{self, Receiver, Sender}, thread, time::{Duration, Instant, UNIX_EPOCH}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fmt::Display, io::{self, IsTerminal as _}, mem, process::{self, Stdio}, sync::mpsc::{self, Receiver, Sender}, thread, time::{Duration, Instant}};
 
 /// After so long with no word a command looks at what it waits for.
 const TICK: Duration = Duration::from_secs(5);
@@ -78,18 +78,16 @@ impl Link {
 
   /// Says a line, and waits for what it asks for. When the daemon ends meanwhile it says the same line to the next, which counts it once.
   pub(crate) fn asks(&mut self, session: &str, what: What) -> Result<Value> {
-    let (asks, runs, restarts, signs) = (matches!(what, What::Ask { .. }), matches!(what, What::Run { .. }), matches!(what, What::Restart), matches!(what, What::Login { .. }));
-    let (mut by, mut from) = (env::var("FURB_SESSION").unwrap_or_default(), env::current_dir().and_then(|here| here.canonicalize()).ok());
-    if at().is_some() {
-      // Another machine knows no session and no folder of this one, so an agent speaks there by its name and that of its machine.
-      from = None;
-      if !by.is_empty() {
-        let machine = process::Command::new("uname").arg("-n").output().map_or_default(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned());
-        by = format!("{}@{machine}", env::var("FURB_NAME").unwrap_or(by));
-      }
+    // Another machine knows no session and no folder of this one, so an agent speaks there by its name and that of its machine.
+    let from = env::current_dir().and_then(|here| here.canonicalize()).ok().filter(|_| at().is_none());
+    let mut by = env::var("FURB_SESSION").unwrap_or_default();
+    if at().is_some() && !by.is_empty() {
+      let machine = process::Command::new("uname").arg("-n").output().map_or_default(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned());
+      by = format!("{}@{machine}", env::var("FURB_NAME").unwrap_or(by));
     }
     let line = Line { key: key(), session: session.to_owned(), by, from, what };
-    let (person, mut waits) = (line.by.is_empty(), Waits { asks, ..Waits::default() });
+    let (person, mut waits) = (line.by.is_empty(), Waits { asks: matches!(line.what, What::Ask { .. }), ..Waits::default() });
+    let lasts = waits.asks || matches!(line.what, What::Run { .. });
     let to = |session: &str, what: What| Line { key: key(), session: session.to_owned(), what, ..line.clone() };
     let (began, mut last) = (Instant::now(), Instant::now());
     loop {
@@ -102,7 +100,7 @@ impl Link {
         let mut next = Vec::new();
         match come {
           Ok(Comes::Gone) => break,
-          Ok(Comes::Typed(text)) if signs => next.push(to(&line.session, What::Types { of: line.key.clone(), text })),
+          Ok(Comes::Typed(text)) if matches!(line.what, What::Login { .. }) => next.push(to(&line.session, What::Types { of: line.key.clone(), text })),
           Ok(Comes::Typed(text)) => next.extend(waits.typed(text.trim()).map(|(of, what)| to(&of, what))),
           Ok(Comes::Told(told)) => match told {
             Told::Given { key, value } if key == line.key => {
@@ -114,8 +112,8 @@ impl Link {
               print!("{printed}");
               return Err(Fault(why));
             }
-            Told::Kept { key, row } if key == line.key && !signs => {
-              if !(asks || runs) {
+            Told::Kept { key, row } if key == line.key => {
+              if !lasts {
                 return Ok(json!(row));
               }
               waits.row = row;
@@ -134,18 +132,16 @@ impl Link {
             }
             Told::People(all) => waits.here = all.iter().any(|one| one.here),
             Told::State(state) => {
-              let behind = waits.stands(*state);
+              next.extend(waits.stands(*state));
               if !waits.open.is_empty() && person && io::stdin().is_terminal() {
                 self.types();
               }
-              // Each name counts as it does for the session that asks there.
-              next.extend(behind.into_iter().map(|(by, key, session)| Line { key, session, by, what: What::Open { after: None, most: 0 }, from: None }));
             }
             Told::Refused { key, .. } if waits.seen.contains(&key) => {}
             Told::Refused { why: text, .. } | Told::Notice(text) => tells(text),
             _ => {}
           },
-          Err(_) if restarts && at().is_none() => {
+          Err(_) if matches!(line.what, What::Restart) && at().is_none() => {
             drop(takes(&self.place.home.lock(), TICK)?);
             self.mouth = joined(&self.place, &self.comes.0)?;
             return Ok(Value::Null);
@@ -161,7 +157,7 @@ impl Link {
         for line in next {
           drop(self.mouth.say(&line));
         }
-        if (asks || runs) && waits.open.is_empty() && last.elapsed() >= TICK {
+        if lasts && waits.open.is_empty() && last.elapsed() >= TICK {
           last = Instant::now();
           rewrites(&format!("furb: {} s: {}", began.elapsed().as_secs(), waits.work()));
         }
@@ -192,8 +188,8 @@ struct Waits {
 }
 
 impl Waits {
-  /// Takes how a session stands, tells what is new, and gives who asks whom by which key, for each other one to hear from now on.
-  fn stands(&mut self, state: State) -> Vec<(String, String, String)> {
+  /// Takes how a session stands, tells what is new, and gives the lines that follow whom it asks. A name counts there as for who asks.
+  fn stands(&mut self, state: State) -> Vec<Line> {
     let row = |name: &str| name.trim_start_matches(char::is_alphabetic).parse().unwrap_or(i64::MAX);
     let first = self.first.get_or_insert_with(|| state.stands.id.clone()).clone();
     self.all.insert(state.stands.id.clone(), state);
@@ -213,7 +209,7 @@ impl Waits {
       for run in state.runs.iter().filter(|run| run.name.starts_with("ask") && !run.to.is_empty() && !run.to.starts_with('@') && ours(&run.name, run.since)) {
         let key = format!("{id} {}", run.name);
         if self.seen.insert(key.clone()) {
-          next.push((id.clone(), key.clone(), run.to.clone()));
+          next.push(Line { key: key.clone(), session: run.to.clone(), by: id.clone(), from: None, what: What::Open { after: None, most: 0 } });
         }
         let new: Vec<_> = self.all.iter().filter(|(id, one)| one.owes.contains(&key) && behind.iter().all(|(known, _)| known != *id)).map(|(id, _)| (id.clone(), run.since)).collect();
         behind.extend(new);
@@ -228,12 +224,10 @@ impl Waits {
       }
     }
     let was = self.stuck.take();
-    if let Some(stuck) = stuck {
-      if was.as_ref().is_none_or(|(_, was)| was.why != stuck.why) {
-        tells(&stuck.why);
-      }
-      self.stuck = Some((was.map_or_else(Instant::now, |(since, _)| since), stuck));
+    if let Some(new) = &stuck && was.as_ref().is_none_or(|(_, was)| was.why != new.why) {
+      tells(&new.why);
     }
+    self.stuck = stuck.map(|stuck| (was.map_or_else(Instant::now, |(since, _)| since), stuck));
     next
   }
 
@@ -252,8 +246,7 @@ impl Waits {
   /// Fails once no model answers for long.
   fn over(&self) -> Result<()> {
     let Some((since, Stuck { why, until, turn: false })) = &self.stuck else { return Ok(()) };
-    let later = UNIX_EPOCH.elapsed().unwrap_or_default() + VAIN;
-    if since.elapsed() > VAIN || until.is_some_and(|until| until > later.as_secs_f64()) { Err(stays(&format!("no model answers: {why}"))) } else { Ok(()) }
+    if since.elapsed() > VAIN || until.is_some_and(|until| until > now() + VAIN.as_secs_f64()) { Err(stays(&format!("no model answers: {why}"))) } else { Ok(()) }
   }
 
   /// What the agent reads when no person can answer it. With nothing left that it could do by itself the ask fails.

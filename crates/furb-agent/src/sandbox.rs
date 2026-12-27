@@ -28,12 +28,10 @@ impl Sandbox {
 
   pub(crate) fn memory(&self) -> &[u8] { self.memory.data(&self.store) }
 
-  /// The answer to the last event, as the kernel gave it.
   pub(crate) fn text(&self) -> &str {
     self.memory().get(self.said.clone()).and_then(|text| str::from_utf8(text).ok()).unwrap_or_default()
   }
 
-  /// One event, given as JSON with the time and the row that the log gives it.
   pub(crate) async fn hear(&mut self, now: f64, row: i64, event: &[u8]) -> Result<(), Stopped> {
     let host = self.store.data_mut();
     (host.now, host.chance) = (now, row.unsigned_abs() ^ host.own ^ now.to_bits());

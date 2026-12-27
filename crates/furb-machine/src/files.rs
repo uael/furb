@@ -5,11 +5,6 @@
 //!
 //! # How an agent changes a file
 //!
-//! 1. [`read`] gives the agent a text.
-//! 2. [`write`] puts another one in its place. What somebody else changed there meanwhile at other lines stays beside it. At the same lines the write is
-//!    refused, so an agent never writes over what it does not know.
-//! 3. When furb was killed meanwhile, the same call finds whether the change was made, and clears what the kill left.
-//!
 //! While a change of `name` is made, `.name.<mark>.part` or `.name.<mark>.new` stands beside it. One that has such a name already is left,
 //! and the change is refused. No text of someone else is ever removed: one that finds no way back to its place gets the name
 //! `<name>.aside<n>`, and the refusal says so.
@@ -21,8 +16,6 @@
 //!
 //! What furb keeps for itself goes through [`keep`] and [`kept`]. Its first line says that furb made it, its [`Kind`] and its length, and
 //! its second one is a note of who keeps it.
-//! Any other file in that place, and one that is torn, is set aside under another name. So nothing of another program is written over or
-//! deleted, whatever stands where furb looks for its own.
 //!
 //! Each function here waits for the disk. A caller that must not wait runs it on another thread.
 

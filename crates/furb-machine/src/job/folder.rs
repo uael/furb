@@ -52,9 +52,7 @@ pub(crate) fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::R
     return Ok(());
   }
   let new = folder.with_added_extension("new");
-  if new.exists() {
-    fs::remove_dir_all(&new)?;
-  }
+  there(fs::remove_dir_all(&new))?;
   fs::create_dir(&new)?;
   let spec = serde_json::to_vec(spec)?;
   for (name, text) in files.iter().copied().chain([("job.json", spec.as_slice())]) {
@@ -113,23 +111,16 @@ fn cleared(folder: &Path) -> io::Result<()> {
 }
 
 pub(crate) fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> {
-  if !jobs.exists() {
-    return Ok(());
-  }
-  let at = |folder: &Path, why: &io::Error| io::Error::new(why.kind(), format!("{}: {why}", folder.display()));
-  let mut folders = fs::read_dir(jobs)?.map(|one| one.map(|one| one.path())).collect::<io::Result<Vec<_>>>()?;
+  let Some(all) = there(fs::read_dir(jobs))? else { return Ok(()) };
+  let mut folders = all.map(|one| one.map(|one| one.path())).collect::<io::Result<Vec<_>>>()?;
   // One that a kill left half made never ran, and one that it left half gone is over.
   folders.retain(|one| stands(one) && one.extension().is_none());
-  let (mut asked, mut got) = (Vec::with_capacity(folders.len()), Ok(()));
-  for folder in folders {
-    match stop(&folder) {
-      Ok(()) => asked.push(folder),
-      // It runs on, so nobody waits for it here.
-      Err(why) => got = got.and(Err(at(&folder, &why))),
-    }
-  }
-  for folder in asked {
-    got = got.and(ended(&folder, supervisor).map(drop).map_err(|why| at(&folder, &why)));
+  // All are asked before one is waited for. One that cannot be stopped runs on, so nobody waits for it here.
+  let asked: Vec<_> = folders.into_iter().map(|folder| (stop(&folder), folder)).collect();
+  let mut got = Ok(());
+  for (asked, folder) in asked {
+    let end = asked.and_then(|()| ended(&folder, supervisor));
+    got = got.and(end.map(drop).map_err(|why| io::Error::new(why.kind(), format!("{}: {why}", folder.display()))));
   }
   got
 }

@@ -3,7 +3,7 @@
 use crate::{pool::held, site::{Info, Site}, stand::Stand};
 use furb_log::row_of;
 use furb_machine::{At as _, Result, files::{replace, there}, job};
-use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, time::{Duration, SystemTime}};
+use std::{collections::BTreeMap, ffi::OsStr, fs, path::{Path, PathBuf}, time::{Duration, SystemTime}};
 
 /// So many ended calls of a session keep their whole output, the newest first.
 const CALLS: usize = 64;
@@ -33,8 +33,8 @@ fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink(
 /// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log alone stays, from which all else can come back.
 pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
   let own = site.folder(&info.id);
-  let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter_map(|path| Some((row_of(path.file_name()?.to_str()?)?, path))).collect();
-  jobs.retain(|(row, _)| *row <= stand.row && !stand.open.contains_key(row));
+  let past = |call: Option<&OsStr>| row_of(call?.to_str()?).filter(|row| *row <= stand.row && !stand.open.contains_key(row));
+  let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter_map(|path| Some((past(path.file_name())?, path))).collect();
   jobs.sort_by(|one, other| other.cmp(one));
   let mut bytes = 0;
   for (n, (_, job)) in jobs.iter().enumerate() {
@@ -46,8 +46,7 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
     }
   }
   // What a write noted is of no use once its agent heard of it.
-  let heard = |note: &PathBuf| note.file_stem().and_then(|name| row_of(name.to_str()?)).is_some_and(|row| row <= stand.row && !stand.open.contains_key(&row));
-  inside(&own.join("writes")).iter().filter(|note| heard(note)).try_for_each(|note| goes(note))?;
+  inside(&own.join("writes")).iter().filter(|note| past(note.file_stem()).is_some()).try_for_each(|note| goes(note))?;
   if over { ["tmp", "heap", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name))).map(|()| Vec::new()) } else { unused(&own, SystemTime::now()) }
 }
 
@@ -55,23 +54,17 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
 fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
   let list = own.join("going");
   let told: BTreeMap<String, SystemTime> = fs::read(&list).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
-  let (mut going, mut new) = (BTreeMap::new(), Vec::new());
+  let mut going = BTreeMap::new();
   let since = |at: SystemTime| now.duration_since(at).unwrap_or_default();
   for path in inside(&own.join("tmp")).into_iter().filter(|path| since(weighs(path).1) > UNUSED) {
     let name = path.file_name().map_or_default(|name| name.to_string_lossy().into_owned());
-    match told.get(&name) {
-      Some(at) if since(*at) >= DAY => goes(&path)?,
-      Some(at) => drop(going.insert(name, *at)),
-      None => {
-        new.push(name.clone());
-        going.insert(name, now);
-      }
-    }
+    let at = told.get(&name).copied().unwrap_or(now);
+    if since(at) >= DAY { goes(&path)?; } else { going.insert(name, at); }
   }
   if going != told {
     replace(&list, &serde_json::to_vec(&going)?).at(&list)?;
   }
-  Ok(new)
+  Ok(going.into_keys().filter(|name| !told.contains_key(name)).collect())
 }
 
 /// Takes away what can be made again and nobody used for two weeks, and of the memories of a start all but the newest.

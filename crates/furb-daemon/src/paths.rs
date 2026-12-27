@@ -2,7 +2,7 @@
 
 use crate::kits::runs;
 use furb_machine::files::Places;
-use std::{collections::{BTreeSet, VecDeque}, fs, path::Path, process::Command, time::Duration};
+use std::{collections::BTreeSet, fs, path::Path, process::Command, time::Duration};
 
 /// So many paths a face gets.
 const MOST: usize = 100;
@@ -25,15 +25,8 @@ fn rank(path: &str, word: &str) -> Option<usize> {
   let (path, word) = (path.to_lowercase(), word.to_lowercase());
   let name = path.trim_end_matches('/').rsplit('/').next().unwrap_or_default();
   let mut rest = path.chars();
-  if name.starts_with(&word) {
-    Some(usize::from(name != word))
-  } else if name.contains(&word) {
-    Some(2)
-  } else if path.contains(&word) {
-    Some(3)
-  } else {
-    word.chars().all(|sign| rest.any(|one| one == sign)).then_some(4)
-  }
+  let fits = [name == word, name.starts_with(&word), name.contains(&word), path.contains(&word), word.chars().all(|sign| rest.any(|one| one == sign))];
+  fits.iter().position(|fits| *fits)
 }
 
 /// The names in a folder, each folder with a slash at its end.
@@ -47,10 +40,7 @@ fn inside(folder: &Path) -> Vec<String> {
 /// Each file and folder below one: what git knows and what it does not ignore, or with no repository the first ones that a walk finds.
 fn below(folder: &Path) -> Vec<String> {
   let listed = runs(Command::new("git").args(["ls-files", "-z", "-co", "--exclude-standard"]).current_dir(folder), "", Duration::from_secs(5));
-  let files: Vec<String> = match listed {
-    Ok(all) => all.split('\0').filter(|one| !one.is_empty()).map(str::to_owned).collect(),
-    Err(_) => walked(folder),
-  };
+  let files = listed.map_or_else(|_| walked(folder), |all| all.split('\0').filter(|one| !one.is_empty()).map(str::to_owned).collect());
   let mut all = BTreeSet::new();
   for file in files {
     for (at, _) in file.match_indices('/') {
@@ -62,19 +52,14 @@ fn below(folder: &Path) -> Vec<String> {
 }
 
 fn walked(folder: &Path) -> Vec<String> {
-  let (mut all, mut left) = (Vec::new(), VecDeque::from([String::new()]));
+  let shown = |one: &String| !one.starts_with('.') && one != "node_modules/" && one != "target/";
+  let near = |at: &str| inside(&folder.join(at)).into_iter().filter(shown).map(|one| format!("{at}{one}")).collect::<Vec<_>>();
+  let (mut all, mut n) = (near(""), 0);
   // What stands near comes first, so one project with many files hides no other.
-  while let Some(at) = left.pop_front() {
-    for one in inside(&folder.join(&at)).into_iter().filter(|one| !one.starts_with('.') && one != "node_modules/" && one != "target/") {
-      let path = format!("{at}{one}");
-      if one.ends_with('/') {
-        left.push_back(path.clone());
-      }
-      all.push(path);
-    }
-    if all.len() > WALK {
-      break;
-    }
+  while let Some(at) = all.get(n).filter(|_| all.len() <= WALK) {
+    let more = if at.ends_with('/') { near(at) } else { Vec::new() };
+    all.extend(more);
+    n += 1;
   }
   all
 }

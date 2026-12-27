@@ -1,6 +1,6 @@
 //! The texts that go into an agent and come out of it.
 
-use crate::files::{Outcome, Places, digest, place::names, whole::{Put, Write, there}};
+use crate::files::{Outcome, Places, digest, whole::{Put, Write, there}};
 use similar::{Algorithm, DiffTag, capture_diff_slices};
 use std::{fs, io::{self, Read as _}, iter, ops::Range, path::Path};
 
@@ -33,8 +33,10 @@ fn of(path: &str) -> impl Fn(String) -> String {
 pub(crate) fn read(places: &Places, path: &str, cwd: &str) -> Outcome<String> {
   let real = places.real(cwd, path);
   if real.is_dir() {
-    let list: Vec<String> = names(&real).map_err(|why| of(path)(why.to_string()))?.into_iter().map(|name| if real.join(&name).is_dir() { name + "/" } else { name }).collect();
-    return Ok(list.join("\n"));
+    let mut all = fs::read_dir(&real).and_then(Iterator::collect::<io::Result<Vec<_>>>).map_err(|why| of(path)(why.to_string()))?;
+    all.sort_by_cached_key(fs::DirEntry::file_name);
+    let names = all.iter().filter_map(|one| Some(one.file_name().into_string().ok()? + if one.path().is_dir() { "/" } else { "" }));
+    return Ok(names.collect::<Vec<_>>().join("\n"));
   }
   let text = text(&real).map_err(of(path))?.ok_or_else(|| format!("{path}: no file stands there, in {}", real.parent().map_or_default(|at| places.short(at))))?;
   Ok(plain(text))
@@ -50,7 +52,7 @@ pub(crate) fn write(real: &Path, path: &str, before: &str, new: &str, mark: &str
   match Write::ended(real, mark, note).map_err(io)? {
     Put::Stands => return Ok(text(real)?.map(plain).filter(|now| now != new)),
     Put::Aside(at) => return Err(changed(&at)),
-    Put::Before | Put::Other => {}
+    Put::Other => {}
   }
   // Something else than furb can write here at any moment too, such as a command.
   for _ in 0..99 {
@@ -71,7 +73,7 @@ pub(crate) fn write(real: &Path, path: &str, before: &str, new: &str, mark: &str
     match Write::new(real, was.map(|was| digest(was.as_bytes())).as_deref(), &digest(lies.as_bytes()), mark, note).put(&lies).map_err(io)? {
       Put::Stands => return Ok((both != new).then_some(both)),
       Put::Aside(at) => return Err(changed(&at)),
-      Put::Before | Put::Other => {}
+      Put::Other => {}
     }
   }
   Err(format!("{path} is written again and again by somebody else, so nothing is written: read it again"))

@@ -3,7 +3,7 @@
 //! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then the log takes all of
 //! it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
-use crate::{looks, note, site::{Info, Site}, stand::Stand, tidy, view};
+use crate::{looks, note, site::{Info, Site}, stand::{Stand, read, tokens}, tidy, view};
 use furb_agent::{Sandbox, Said, Start};
 use furb_log::{Entry, Fault, Log, Result, Step};
 use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
@@ -23,7 +23,6 @@ const RENEWS: &str = "assert all(code != 'raise' for code, _ in pack()[1].values
 /// A past that plays for longer than this tells how far it is.
 const MOMENT: Duration = Duration::from_millis(300);
 
-/// What came for a session.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Came {
   /// What names it for who brought it. It counts once.
@@ -112,7 +111,6 @@ pub(crate) struct Stepped {
   pub(crate) unheard: Vec<Came>,
   /// The last `commands` of its engine, when they changed or the session was opened.
   pub(crate) commands: Option<Value>,
-  /// Why it cannot go on.
   pub(crate) halted: Option<String>,
 }
 
@@ -122,20 +120,13 @@ pub(crate) fn step(on: On<'_>, body: Option<Body>, stand: Stand, came: Vec<Came>
   let mut queue = VecDeque::from(came);
   match hears(on, body, &mut gives, &mut queue) {
     Ok(body) => (Some(body), gives),
-    Err(why) => {
-      gives.halted = Some(why.0);
-      gives.unheard = queue.into();
-      (None, gives)
-    }
+    Err(why) => (None, Stepped { halted: Some(why.0), unheard: queue.into(), ..gives }),
   }
 }
 
 fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<Body> {
   let (On { site, info, now, .. }, anew) = (on, body.is_none());
-  let mut body = match body {
-    Some(body) => body,
-    None => open(on, gives, queue)?,
-  };
+  let mut body = body.map_or_else(|| open(on, gives, queue), Ok)?;
   let (mut steps, mut stand, mut taken) = (Vec::<Step>::new(), gives.stand.clone(), Vec::new());
   let (mut told, mut before) = (String::new(), None);
   // One that is born now hears it at its next step, since nothing can come before `born`.
@@ -183,7 +174,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       body.sandbox = fresh(site, &body.log, &came.said)?;
       (body.born, body.spent, body.opened) = (row, 0, 0);
     }
-    let heard = if came.kind() == "born" { Ok(Said { me: Value::Null, ..Said::default() }) } else { body.sandbox.step(body.now, row, heard(&came.said)) };
+    let heard = if came.kind() == "born" { Ok(Said::default()) } else { body.sandbox.step(body.now, row, heard(&came.said)) };
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
@@ -266,9 +257,8 @@ fn goes_back(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, queue: &mu
 
 /// What tells an agent how much its reply read and how much it can read.
 fn used(used: &Value) -> Option<String> {
-  let number = |key: &str| used.get(key).and_then(Value::as_u64).unwrap_or(0);
-  let read = number("read") + number("written") + number("new");
-  (read > 0).then(|| format!("me.used, me.window = {read}, {}", number("reads")))
+  let read = read(Some(used));
+  (read > 0).then(|| format!("me.used, me.window = {read}, {}", tokens(Some(used), "reads")))
 }
 
 /// An event as the agent hears it. The row of the text of a cut stands in the log alone.
@@ -292,9 +282,7 @@ fn commit(info: &Info, body: &mut Body, gives: &mut Stepped, steps: &mut Vec<Ste
   taken.clear();
   gives.stand = stand.clone();
   for step in mem::take(steps) {
-    if let Some(key) = &step.event.key {
-      gives.kept.push((key.clone(), step.event.row, false));
-    }
+    gives.kept.extend(step.event.key.clone().map(|key| (key, step.event.row, false)));
     gives.rows.extend([&step.event].into_iter().chain(&step.calls).filter_map(|one| view::row(one, false, &body.log)));
     gives.commands = step.calls.iter().rfind(|call| call.kind() == "commands").and_then(|call| call.said.get(1).cloned()).or(gives.commands.take());
     gives.todo.extend(step.calls.into_iter().filter(|call| stand.outbox.contains(&call.row)));
@@ -359,11 +347,8 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Ve
   let (on, model) = (counts.kits.keys().filter(|name| counts.on(name)).filter_map(|name| site.load(&counts, name).ok()).collect::<Vec<_>>(), counts.model());
   let zone = zone(now);
   let mut all: Vec<Came> = (mem::replace(&mut stand.zone, zone) != zone).then(|| Came::set(format!("me.zone = {zone}"))).into_iter().collect();
-  stand.loaded.retain(|name, _| {
-    let stays = on.iter().any(|one| one.name == *name);
-    all.extend((!stays).then(|| Came::set(format!("load({})", json!(name)))));
-    stays
-  });
+  let gone = stand.loaded.extract_if(.., |name, _| !on.iter().any(|one| one.name == *name));
+  all.extend(gone.map(|(name, _)| Came::set(format!("load({})", json!(name)))));
   // One that nobody gave a model of its own follows the setting.
   if !model.is_empty() && model != stand.chosen {
     if stand.model == stand.chosen {
@@ -459,14 +444,9 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   if let Some(Lost { key, row, text }) = Lost::of(&folder) && body.log.holds(&key)?.is_none() {
     for (row, open) in &gives.stand.open {
       let name = format!("{}{row}", open.kind);
-      let kept = match open.kind.as_str() {
-        "bash" => folder.join("jobs").join(&name),
-        "write" => folder.join("writes").join(&name),
-        _ => PathBuf::new(),
-      };
       let why = match open.kind.as_str() {
         "reply" => "cut: the log was lost from here on",
-        "bash" | "write" if !kept.exists() => "nobody knows whether it ran, since what was kept of it went with the log. Look what of it was done before you do it again",
+        kind @ ("bash" | "write") if !folder.join(if kind == "bash" { "jobs" } else { "writes" }).join(&name).exists() => "nobody knows whether it ran, since what was kept of it went with the log. Look what of it was done before you do it again",
         _ => continue,
       };
       queue.push_front(Came::new(json!(["done", name, null, why])));
@@ -544,9 +524,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   let stands = log.stands()?;
   if let Some(stand) = stands.as_deref().and_then(|stands| Some(serde_json::from_str::<(Info, _)>(stands).ok()?.1)) {
     gives.stand = stand;
-    for row in &gives.stand.outbox {
-      gives.todo.extend(log.entry(*row)?);
-    }
+    gives.todo = gives.stand.outbox.iter().filter_map(|row| log.entry(*row).transpose()).collect::<Result<_>>()?;
     gives.commands = log.entry(gives.stand.commands)?.and_then(|one| one.said.get(1).cloned());
     return opened(on, log);
   }
@@ -558,10 +536,9 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
       gives.stand = stand;
       return Ok(body);
     }
-    let of = &info.by;
     // It hears what it is before what came sooner, and nothing of that asks for a reply: it has nothing to do yet. Its chance is its own.
     // A birth that it meets halfway comes once more, since the calls of that one end here.
-    let by = if of.starts_with('@') { of } else { &stand.name };
+    let by = if info.by.starts_with('@') { &info.by } else { &stand.name };
     queue.push_front(Came::tells(&format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)));
     for (row, open) in stand.open.iter().rev() {
       queue.push_front(Came::new(json!(["done", format!("{}{row}", open.kind), null, format!("it runs in {} alone, of which you are a copy", stand.name)])));
@@ -593,8 +570,7 @@ fn fresh(site: &Site, log: &Log, born: &[Value]) -> Result<Sandbox> {
 /// The Python of a log at its last row: its saved memory, then each event since, played again.
 fn opened(on: On<'_>, log: Log) -> Result<Body> {
   let On { site, info, .. } = on;
-  let last = log.last()?;
-  let (Some(born), events) = log.past(last)? else { return Err(Fault(format!("{} has no begin", log.path().display()))) };
+  let (Some(born), events) = log.past(log.last()?)? else { return Err(Fault(format!("{} has no begin", log.path().display()))) };
   let heap = site.folder(&info.id).join("heap");
   let by = site.interpreter.name();
   // A memory that the disk or somebody else spoiled, or of a moment that is no more in the past, counts for nothing.

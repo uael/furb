@@ -11,16 +11,14 @@ pub(crate) fn output(path: &Path) -> Output {
   let read = || -> io::Result<Output> {
     let mut file = fs::File::open(path)?;
     let size = file.metadata()?.len();
-    let mut bytes = Vec::new();
-    if size <= MOST {
-      file.read_to_end(&mut bytes)?;
-      return Ok(Output { text: String::from_utf8_lossy(&bytes).into_owned(), cut: false });
+    let (mut bytes, cut) = (Vec::new(), size > MOST);
+    if cut {
+      (&file).take(MOST / 2).read_to_end(&mut bytes)?;
+      write!(bytes, "\n[{} bytes left out: all of it stands in {}]\n", size - MOST, path.display())?;
+      file.seek(SeekFrom::Start(size - MOST / 2))?;
     }
-    (&file).take(MOST / 2).read_to_end(&mut bytes)?;
-    write!(bytes, "\n[{} bytes left out: all of it stands in {}]\n", size - MOST, path.display())?;
-    file.seek(SeekFrom::Start(size - MOST / 2))?;
-    file.take(MOST / 2).read_to_end(&mut bytes)?;
-    Ok(Output { text: String::from_utf8_lossy(&bytes).into_owned(), cut: true })
+    file.take(if cut { MOST / 2 } else { u64::MAX }).read_to_end(&mut bytes)?;
+    Ok(Output { text: String::from_utf8_lossy(&bytes).into_owned(), cut })
   };
   read().unwrap_or_else(|why| Output { text: format!("[{}: {why}]", path.display()), cut: false })
 }

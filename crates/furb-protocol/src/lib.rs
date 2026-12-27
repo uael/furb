@@ -38,7 +38,6 @@ pub struct Line {
   #[serde(default)]
   pub by: String,
   /// The folder from which a person says it, so that a name means a session of the project there.
-  #[serde(default)]
   pub from: Option<PathBuf>,
   /// What it wants.
   #[serde(flatten)]
@@ -49,7 +48,7 @@ pub struct Line {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum What {
-  /// Read. Follows a session from here on: the state, the rows after `after`, or the last `most` ones without it, and all that comes. A face can follow several.
+  /// Read. Follows a session: its state, the rows after `after` or else the last `most`, then all that comes. A face can follow several.
   Open {
     /// The last row that the face has.
     after: Option<i64>,
@@ -94,7 +93,7 @@ pub enum What {
     most: usize,
   },
   /// Read. Gives a list of [`Part`]: all that the model read at its last request, in this order. The first, `furb`, holds the instructions
-  /// and the engine, which stand before all else. Right after a cut it is what stayed, with what each past begins with, since the next request sends that.
+  /// and the engine. Right after a cut it is what stayed, with what each past begins with, since the next request sends that.
   Context {
     /// The number of the one part whose text is wanted. Without it each part comes with its size alone.
     part: Option<usize>,
@@ -167,7 +166,7 @@ pub enum What {
   End,
   /// Command. Ends the session and puts its files into the trash of the system.
   Remove,
-  /// Read. Gives the list of [`Stands`] of the sessions in the project of a folder, or of all without one. From here on each that changes comes by [`Told::Sessions`].
+  /// Read. Lists the [`Stands`] of a project, or of all without a folder. From here on each that changes comes by [`Told::Sessions`].
   Sessions {
     /// Any folder of that project.
     folder: Option<PathBuf>,
@@ -205,7 +204,7 @@ pub enum What {
   },
   /// Read. Gives the models that the providers have, as a list of [`Model`].
   Models,
-  /// Command, and of the owner alone. Signs in at a provider, and gives in words how that ended. What the person has to do meanwhile comes by [`Told::Signs`].
+  /// Of the owner alone. Signs in at a provider, and gives in words how that ended. What he has to do meanwhile comes by [`Told::Signs`].
   Login {
     /// The service, as `codex` or `openrouter`, or one that a kit brings.
     service: String,
@@ -213,7 +212,7 @@ pub enum What {
     #[serde(default)]
     name: String,
   },
-  /// Command, and of the owner alone. Answers what a sign-in asks. It can be a key, so nobody keeps it.
+  /// Of the owner alone. Answers what a sign-in asks. It can be a key, so nobody keeps it.
   Types {
     /// The key of the line that began the sign-in.
     of: String,
@@ -222,7 +221,7 @@ pub enum What {
   },
   /// Read. Gives the list of each [`Person`] who has a right here.
   People,
-  /// Command, and of the owner alone. Changes what somebody may do.
+  /// Of the owner alone. Changes what somebody may do.
   Allow {
     /// Whom, as `@bob`.
     who: String,
@@ -232,7 +231,7 @@ pub enum What {
     #[serde(default)]
     project: bool,
   },
-  /// Command. Calls a function of the program `look.py` of a kit, outside of any agent and with no row, and gives the JSON that it returns. It has 10 seconds.
+  /// Command. Calls a function of the `look.py` of a kit, with no agent and no row, and gives the JSON that it returns. It has 10 seconds.
   Look {
     /// The kit.
     kit: String,
@@ -242,14 +241,14 @@ pub enum What {
     #[serde(default)]
     words: Vec<Value>,
   },
-  /// Keeps something for this person in each of his faces, as a draft, what he pinned or a question that he put off. Each other face of his hears it by [`Told::Notes`].
+  /// Keeps something for this person, as a draft, what he pinned or a question that he put off. His other faces hear it by [`Told::Notes`].
   Note {
     /// Its name, as `draft.<session>`.
     name: String,
     /// Its value, or null to forget it.
     value: Value,
   },
-  /// Command, and of the owner alone. Ends the daemon. The next face begins the newest one. What runs goes on.
+  /// Of the owner alone. Ends the daemon. The next face begins the newest one. What runs goes on.
   Restart,
   /// The face is there, and a person looks at it. Without a line for 35 seconds he counts as gone.
   Here,
@@ -273,7 +272,6 @@ pub enum Told {
     /// The call, as `reply12` or `bash12`.
     name: String,
     /// Whether it is what the model thinks, and no part of its program.
-    #[serde(default)]
     thinks: bool,
     /// How many bytes of it came before this text. When that is less than a face has, what it has is replaced from there, and when it is more, a command wrote
     /// faster than a face can read, and what came between stands in its end alone.
@@ -393,7 +391,7 @@ pub struct Stands {
   pub project: String,
   /// The folder in which it began.
   pub folder: PathBuf,
-  /// The folder of its project, which bears the name of it. All worktrees of a repository are one project, and this is the folder of the repository.
+  /// The folder of its project, which bears its name. For each worktree of a repository it is the folder of the repository.
   pub top: PathBuf,
   /// Who began it: a person, or the id of a session.
   pub by: String,
@@ -591,7 +589,6 @@ pub struct Row {
   #[serde(flatten)]
   pub did: Did,
   /// How many bytes are left out. [`What::Whole`] gives them.
-  #[serde(default)]
   pub left: u64,
 }
 
@@ -659,18 +656,14 @@ pub enum Did {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     stopped: String,
     /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text, of an ask the answer, of a reply why this account answered and not the one before.
-    #[serde(default)]
     value: Value,
     /// The exit code of a command, unless somebody or furb ended it.
     code: Option<i32>,
     /// How many lines a command wrote, a file has, or a write added.
-    #[serde(default)]
     lines: u64,
     /// How many lines a write took away.
-    #[serde(default)]
     gone: u64,
     /// How many tokens a reply read.
-    #[serde(default)]
     read: u64,
     /// Who answered an ask, or the account that answered a reply.
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -865,18 +858,16 @@ pub struct Person {
 }
 
 impl What {
-  /// The right that it takes.
-  pub const fn takes(&self) -> May {
+  /// The right that it takes, or none where the owner alone may do it, whatever right somebody else has.
+  pub const fn takes(&self) -> Option<May> {
     match self {
       Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
-      | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => May::Read,
-      Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => May::Speak,
-      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Allow { .. } | Self::Look { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => May::Command,
+      | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
+      Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
+      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } => Some(May::Command),
+      Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
     }
   }
-
-  /// Whether the owner alone may do it, whatever right somebody else has.
-  pub const fn owners(&self) -> bool { matches!(self, Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. }) }
 }
 
 /// The folder in which furb keeps all of a person: his settings, his sessions, his kits and the socket.
@@ -922,7 +913,7 @@ pub struct Place {
   pub program: PathBuf,
   /// The folder of the interpreter: `interpreter.wasm` and `library.json`.
   pub interpreter: PathBuf,
-  /// What can be made again: the compiled interpreter and the snapshots. All homes on a machine share it, since the name of each file says what it was made from.
+  /// What can be made again: the compiled interpreter and the snapshots. All homes share it, since each file is named by what made it.
   pub cache: PathBuf,
 }
 
@@ -962,23 +953,19 @@ pub struct Ears(BufReader<UnixStream>);
 /// The machine of `FURB_AT`, when it is another one.
 pub fn at() -> Option<String> { env::var("FURB_AT").ok().filter(|at| !at.is_empty()) }
 
-/// What `ssh` runs on another machine to join the daemon there. The line that installs furb puts it into that folder, which a shell for one command may not know.
+/// What `ssh` runs to join the daemon there. The installer puts furb into that folder, which a shell for one command may not know.
 const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'"#;
 
 /// Links a face with the daemon of another machine, by all that `ssh` knows of it.
 fn far(at: &str) -> Result<(Mouth, Ears)> {
   let (own, theirs) = UnixStream::pair()?;
-  let mut ssh = process::Command::new("ssh").args(["-T", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
-  let faults = ssh.stderr.take();
-  let said = thread::spawn(move || {
-    let last = faults.and_then(|faults| BufReader::new(faults).lines().map_while(io::Result::ok).filter(|line| !line.trim().is_empty()).last());
-    drop(ssh.wait());
-    last
-  });
+  let ssh = process::Command::new("ssh").args(["-T", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
+  let said = thread::spawn(move || ssh.wait_with_output());
   let mut ears = Ears(BufReader::new(own.try_clone()?));
   // The daemon speaks first, so an end before that is one of `ssh`, or of a machine with no furb.
   if ears.0.fill_buf()?.is_empty() {
-    return Err(Fault(format!("no furb answers at {at}: {}", said.join().ok().flatten().unwrap_or_else(|| "ssh ended with no word".to_owned()))));
+    let said = said.join().ok().and_then(io::Result::ok).map_or_default(|out| String::from_utf8_lossy(&out.stderr).into_owned());
+    return Err(Fault(format!("no furb answers at {at}: {}", said.lines().rfind(|line| !line.trim().is_empty()).unwrap_or("ssh ended with no word"))));
   }
   Ok((Mouth(own), ears))
 }
@@ -987,10 +974,23 @@ fn far(at: &str) -> Result<(Mouth, Ears)> {
 ///
 /// When one fails at its start, that of before takes its place, which the daemon keeps in `before` of its home. With none the wait ends at once, with what it wrote last.
 pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
-  if let Some(at) = at() {
-    let (mouth, ears) = far(&at)?;
-    return as_other(mouth, ears);
+  let (mut mouth, mut ears) = if let Some(at) = at() { far(&at)? } else { near(home, program)? };
+  // The link of another person, for a door of somebody else and for who looks at furb as a guest does.
+  if let Some(who) = env::var("FURB_AS").ok().filter(|who| !who.is_empty()) {
+    mouth.say(&Line { key: key(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;
+    loop {
+      match ears.hear()? {
+        Some(Told::Kept { .. }) => break,
+        Some(Told::Refused { why, .. }) => return Err(Fault(why)),
+        Some(_) => {}
+        None => return Err(Fault("the daemon ended the link".to_owned())),
+      }
+    }
   }
+  Ok((mouth, ears))
+}
+
+fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
   let (begun, mut started, mut failed, mut kills) = (Instant::now(), None::<Child>, None::<String>, 0);
   let before = home.0.join("before/furb");
   let said = || fs::read_to_string(home.faults()).unwrap_or_default().lines().rfind(|line| !line.starts_with("note: ")).unwrap_or("it says nothing").trim_start_matches("furb: ").to_owned();
@@ -1001,7 +1001,7 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
         if let Some(mut daemon) = started {
           thread::spawn(move || daemon.wait());
         }
-        return as_other(Mouth(link.try_clone()?), Ears(BufReader::new(link)));
+        return Ok((Mouth(link.try_clone()?), Ears(BufReader::new(link))));
       }
       Err(why) => why,
     };
@@ -1048,23 +1048,6 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       started = None;
     }
   }
-}
-
-/// Makes a new link that of the person whom `FURB_AS` names, for a door of somebody else and for who looks at furb as a guest does.
-fn as_other(mut mouth: Mouth, mut ears: Ears) -> Result<(Mouth, Ears)> {
-  if let Some(who) = env::var("FURB_AS").ok().filter(|who| !who.is_empty()) {
-    let own = key();
-    mouth.say(&Line { key: own.clone(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;
-    loop {
-      match ears.hear()? {
-        Some(Told::Kept { key, .. }) if key == own => break,
-        Some(Told::Refused { key, why, .. }) if key == own => return Err(Fault(why)),
-        Some(_) => {}
-        None => return Err(Fault("the daemon ended the link".to_owned())),
-      }
-    }
-  }
-  Ok((mouth, ears))
 }
 
 impl Mouth {

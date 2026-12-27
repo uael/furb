@@ -67,7 +67,6 @@ pub(crate) struct Stand {
   pub(crate) took: Vec<(String, Vec<f64>)>,
 }
 
-/// A call that waits for its end.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Open {
   pub(crate) kind: String,
@@ -115,7 +114,6 @@ impl Open {
     }
   }
 
-  /// Whether people have to answer it.
   pub(crate) fn asks_people(&self) -> bool { self.kind == "ask" && self.to.starts_with('@') }
 }
 
@@ -163,7 +161,7 @@ impl Stand {
         if self.first.is_empty() {
           self.first = line(event.text(2), 200);
         }
-        self.speaks(who, event.text(2), event.at);
+        self.speaks(who.to_owned(), event.text(2), event.at);
       }
       "wrote" => {
         if let Some(open) = self.named(event.text(1)).and_then(|row| self.open.get_mut(&row)) {
@@ -194,10 +192,7 @@ impl Stand {
             self.said = None; // /clear leaves no question of before, and a compact keeps the words
           }
         }
-        "say" if call.text(1).is_empty() || call.text(1).starts_with('@') => {
-          let name = self.name.clone();
-          self.speaks(&name, call.text(3), call.at);
-        }
+        "say" if call.text(1).is_empty() || call.text(1).starts_with('@') => self.speaks(self.name.clone(), call.text(3), call.at),
         // These are over as they are said.
         kind @ ("say" | "answer" | "stop" | "pause" | "resume") => {
           if kind == "pause" && let Some(open) = row_of(call.text(1)).filter(|row| *row > event.row).and_then(|row| self.open.get_mut(&row)) {
@@ -243,10 +238,10 @@ impl Stand {
     }
   }
 
-  fn speaks(&mut self, who: &str, text: &str, at: f64) {
+  fn speaks(&mut self, who: String, text: &str, at: f64) {
     let (all, first) = (text.trim(), line(text, 200));
     let ends = if all == first { "" } else { all.char_indices().rev().nth(299).map_or(all, |(from, _)| all.split_at(from).1) };
-    self.said = Some(Spoken { who: who.to_owned(), ends: ends.to_owned(), text: first, at, session: String::new() });
+    self.said = Some(Spoken { who, ends: ends.to_owned(), text: first, at, session: String::new() });
   }
 
   /// Keeps who stopped a call, which its end says.
@@ -291,7 +286,6 @@ impl Stand {
   /// The first call on which it waits. What a kit or the program `first` began by itself is no work of anybody.
   pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().find(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")) }
 
-  /// What the session does.
   pub(crate) fn does(&self) -> Does {
     let open = || self.open.values();
     if self.held.iter().any(String::is_empty) {
@@ -330,7 +324,7 @@ impl Stand {
 fn number(used: Option<&Value>, key: &str) -> f64 { used.and_then(|used| used.get(key)).and_then(Value::as_f64).unwrap_or(0.0).max(0.0) }
 
 #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a count of tokens is small and never below zero")]
-fn tokens(used: Option<&Value>, key: &str) -> u64 { number(used, key) as u64 }
+pub(crate) fn tokens(used: Option<&Value>, key: &str) -> u64 { number(used, key) as u64 }
 
 /// How many tokens a reply read, by what it says that it used.
 pub(crate) fn read(used: Option<&Value>) -> u64 { ["read", "written", "new"].into_iter().map(|key| tokens(used, key)).sum() }
