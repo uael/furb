@@ -842,7 +842,7 @@ file .agents/skills/bad/SKILL.md ---\nname: [\n
 say $bad Hello
 read bad/SKILL.md'''
 held-up = '''engine window 9 | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
-try home "a=$(yes limit 100000 | head -9)" "b=$(yes limit 200000 | head -9)"
+try home "a=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 open 140x42
 send Go
 see/40 furb asks again by itself at
