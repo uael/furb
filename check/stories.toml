@@ -4820,7 +4820,7 @@ $ uv run -q --no-project -p 3.14 python -B check/test_bounds.py
 see exit 0'''
 account = '''engine wire 9 | An account that is full in the middle of his work is followed by the next one. That writes the past once, and all after it is read
 service first second
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -4840,7 +4840,7 @@ see/20 There are 90 shelves
 grows'''
 rest = '''engine wire 9 | After a short break nothing is paid twice, and after a long one the past is written once
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -4857,7 +4857,7 @@ anew 1 because rest'''
 night = '''engine wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little
 service first
 set kits.compact.rest 10000
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -4868,7 +4868,7 @@ see/20 The stock has 2000 rows
 grows'''
 shorter = '''engine wire 9 | A past that he makes short is read once more to choose what stays, and only what stays is written
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -4893,7 +4893,7 @@ grows'''
 images = '''engine wire 9 | Many images in one turn leave the past before them in the cache
 service first
 $ mkdir -p ../h/images && for n in $(seq 12); do python3 -c 'import struct, sys; sys.stdout.buffer.write(b"\x89PNG" + bytes(12) + struct.pack(">2I", 600, 400) + bytes(99))' > ../h/images/$n.png; done
-answers run seq -f 'row %g of the stock' 1000
+answers run seq -f %020g 1000
 answers says It counts 1000 rows.
 say How many rows are there?
 see/20 It counts 1000 rows
@@ -4904,7 +4904,7 @@ see/20 They are gray
 grows'''
 restart = '''engine wire 9 | A daemon that dies between two words and in the middle of a reply costs nothing twice
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -4920,7 +4920,7 @@ see/30 There are 900 labels
 grows'''
 cut = '''engine wire 9 | A reply that breaks off in the middle of its program is gone on with, and the past before it is read
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers cut run seq -f 'label %g' 900 then run seq -f 'door %g' 9
 answers says There are 900 labels.
 say How many labels are there?
@@ -4932,7 +4932,7 @@ see/20 There are 8 windows
 grows'''
 busy = '''engine wire 9 | A service that is busy is asked again, and what it holds is read
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers busy
 answers says It counts 2000 rows.
 say How many rows are there?
@@ -4940,7 +4940,7 @@ see/40 It counts 2000 rows
 grows'''
 copies = '''engine wire 9 | Two copies of an agent begin with its past, which the service holds already
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -4965,7 +4965,7 @@ grows
 spends read 60 of 100'''
 leaves = '''engine wire 9 | After a cut an agent begins with some 45,000 tokens at most, whatever it would keep, since it reads them again with each reply
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers run seq -f 'row %g of the hall' 2000
 answers run seq -f 'row %g of the cellar' 2000
 answers run seq -f 'row %g of the street' 2000
@@ -4984,7 +4984,7 @@ see/20 There are 9 doors
 spends at most 45000'''
 long-reply = '''engine wire 9 | A reply that is written for longer than the service keeps a past pays for none of it again
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -5027,7 +5027,7 @@ spends 3 requests
 grows'''
 newer-furb = '''core wire 9 | A newer furb changes no byte of a past: what the service holds is read by it, what is new in a kit stands behind that, and a newer engine comes with the next short past
 service first
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
@@ -5060,7 +5060,7 @@ see The engine is new'''
 for-nobody = '''engine wire 9 | Once a past was cut at rest nobody keeps the one of before: no request goes out that no reply reads again
 service first
 set kits.compact.rest 10000
-answers run seq -f 'row %g of the stock' 2000
+answers run seq -f %020g 2000
 answers says It counts 2000 rows.
 say How many rows are there?
 see/20 It counts 2000 rows
