@@ -750,7 +750,7 @@ def offered(below):
 @draws("foot")
 def foot(below):
   """What a press on the thing under the pointer does, or the keys that do something now."""
-  if hand.quit > me.now: again(hand.quit - me.now); return text((f"Press {keyed('ctrl+c')} again to close. Work continues in the background.", "warn"), lead="  ", cut=True)
+  if hand.quit > me.now: again(hand.quit - me.now); return text((f"Press {keyed('ctrl+c')} again to close." + (" You then say what becomes of the work." if asks_last() else " Work continues in the background." * bool(works_here())), "warn"), lead="  ", cut=True)
   if hand.halt > me.now: again(hand.halt - me.now); return text((f"Press {keyed('esc')} again to stop the work", "warn"), lead="  ", cut=True)
   if hand.twice > me.now and (offered := show("esc twice")): again(hand.twice - me.now); return text((f"Press {keyed('esc')} again to {offered[0]}", "warn"), lead="  ", cut=True)
   what, _, rest = me.rests.removeprefix("tell ").partition(" ")
@@ -868,9 +868,10 @@ def _(name, why):
 @command
 def quit():
   """Close this window. When it is the last one and something runs, you say what becomes of it."""
-  if keys.on == "Closing" or not works_here() or next((p.get("faces", 1) for p in me.people if p["name"] == me.who), 1) > 1: return closes()
+  if keys.on == "Closing" or not asks_last(): return closes()
   keys.on, one("Closing").pick = "Closing", 0
 def works_here(): return [s for s, _ in near() if s["does"] in ("works", "waits", "opens")]
+def asks_last(): return works_here() and next((p.get("faces", 1) for p in me.people if p["name"] == me.who), 1) < 2
 class Closing(View):
   """What becomes of the work that runs once no window is open."""
   pick, ways = 0, [("It goes on", ""), ("It pauses until you resume it", "pause()"), ("It ends", "stop()")]
