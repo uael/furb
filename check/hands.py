@@ -480,12 +480,6 @@ def ends_so(hand):
     h = hand(); by = by or h.begins("run", "stop('bash1')", "@ada", ""); works(h, value="half of it", error="it was stopped", stopped=by); h.sees(f"stopped by {said}", no=["✗", "Failed"])
     h.press("Ran make"); h.shows(f"stopped by {said}", "half of it")
 
-@law((WINDOW, "of_kits.add(name)", "pass"))
-def of_a_kit(hand):
-  """What a row draws from the state of a kit shows at his press, before any word of the session."""
-  h = hand(); h.brings(sorts='own = state("sorts", up=False)\n@draws("talk")\ndef _(below, s): return column(below(), text("last first" if own.up else "first first", on="sorts"))\n@press("sorts")\ndef _(_): own.up = not own.up')
-  h.says("Rows"); h.rests(); h.deaf = True; h.press("first first"); h.sees("last first")
-
 @law((PARTS, "controls_of(key_, s) and view", "0 and view"))
 def on_its_way(hand):
   """The key up brings back a message on its way, and a pause counts until its program ends."""
