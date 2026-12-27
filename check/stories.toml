@@ -6671,6 +6671,11 @@ lists = '''dx window 3 | The lists of the keys, the models, the settings, the ki
 open 120x50
 send Hello
 see/9 heard: Hello
+# Behind a bare / the wheel reaches each command
+type /
+wheel down 3 /help
+see /history
+key ctrl+u
 # Help names each key
 key f1
 see Help esc × Write enter Send, or answer the question above
