@@ -24,7 +24,7 @@ def nearest(stories, diff, files):
   def like(one):
     bag = bags[one.name]
     size = sum(bag.values())
-    return sum(math.log(len(bags) / known[word]) ** 2 * min(1 + math.log(n), 3) * bag[word] / (bag[word] + 0.5 + size / 120) for word, n in changed.items() if word in bag) * (3 if one.who in own else 1) * (9 if any(file in step for file in files for step in one.steps) else 1)  # what plays the changed file itself comes first
+    return sum(math.log(len(bags) / known[word]) ** 2 * min(1 + math.log(n), 3) * bag[word] / (bag[word] + 0.5 + size / 120) for word, n in changed.items() if word in bag) * (3 if one.who in own else 1) + 1000 * any(file in step for file in files for step in one.steps)  # what plays the changed file itself comes first
   return sorted(stories, key=like, reverse=True)
 
 def planned(files, to):
