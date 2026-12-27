@@ -359,8 +359,15 @@ impl Rest {
   /// Each input that is whole with these bytes behind the others. Of those whose end is overdue a lone escape is the key, a paste is what came of
   /// it, since each of its lines would else press enter, and of all else the first byte goes.
   fn read<'a>(&mut self, new: &[u8], now: f64, arena: &'a Bump) -> List<'a, Input<'a>> {
-    let (mut got, had, paste) = (List::new_in(arena), self.bytes.len(), self.bytes.starts_with(PASTE));
-    let late = new.is_empty() && self.due().is_some_and(|due| due <= now);
+    let late = self.due().is_some_and(|due| due <= now);
+    if late && *self.bytes == [0x1b] {
+      self.bytes.clear();
+      // A window that drew meanwhile reads the next key late, and no hand meant alt with it.
+      let mut got = self.read(new, now, arena);
+      got.insert(0, input("key", "esc"));
+      return got;
+    }
+    let (mut got, had, paste, late) = (List::new_in(arena), self.bytes.len(), self.bytes.starts_with(PASTE), late && new.is_empty());
     if new.is_empty() && !late {
       return got;
     }
@@ -373,7 +380,7 @@ impl Rest {
     }
     let all = &*arena.alloc_slice_copy(&self.bytes);
     let mut rest = all;
-    while let Some((input, size)) = next(rest, arena).or_else(|| (late && rest.len() == all.len()).then(|| (if rest == [0x1b] { input("key", "esc") } else { Input::default() }, 1))) {
+    while let Some((input, size)) = next(rest, arena).or_else(|| (late && rest.len() == all.len()).then(|| (Input::default(), 1))) {
       rest = rest.get(size..).unwrap_or_default();
       // Of many moves that come at once only the last one counts.
       if matches!(input.what, "move" | "drag") && got.last().is_some_and(|before: &Input| before.what == input.what) {
@@ -628,6 +635,7 @@ mod tests {
     let mut at = |now: f64, bytes: &[u8]| rest.read(bytes, now, &arena).into_iter().map(|one| (one.what, one.text)).collect::<Vec<_>>();
     assert_eq!((at(1.0, b"\x1b"), at(1.01, b""), at(1.02, b"[A")), (vec![], vec![], vec![("key", "up")]), "something else woke the window in the middle of a key");
     assert_eq!((at(2.0, b"\x1b"), at(2.1, b"")), (vec![], vec![("key", "esc")]));
+    assert_eq!((at(2.5, b"\x1b"), at(2.7, b"h")), (vec![], vec![("key", "esc"), ("type", "h")]));
     assert_eq!((at(3.0, b"\x1b]"), at(3.9, b"hello\r"), at(4.1, b"")), (vec![], vec![], vec![("type", "]hello"), ("key", "enter")]));
     assert_eq!((at(5.0, b"\xc3\r"), at(6.1, b"")), (vec![], vec![("key", "enter")]));
     assert_eq!((at(7.0, b"\x1b[200~one\r"), at(30.0, b"two\x1b[20"), at(40.0, b"")), (vec![], vec![], vec![]));
