@@ -469,9 +469,10 @@ def sends(took=False):
   to, rest = addressed(said)
   if to and not rest: fills(""); return goes_to(to["id"])
   if to and to["id"] != view.id: keeps(said); empties(); send("say", to["id"], text=said); return notice(f"sent to {to['name']}, and not to {view.talk.name or 'this session'}")
-  if draft.asked and draft.asked not in [each.key for each in questions()[:1]] and said[0] != "/":  # somebody answered first, so his words mean something else now
-    draft.asked = ""
-    return notice(f"The question for which you wrote this is over. {keyed('enter')} again {'answers the one that waits now' if q else f'sends it to {view.talk.name}'}", "warn")
+  if is_removed() and draft.asked == "removed" and said[0] != "/": empties(); return begins(then=lambda: send("say", text=said))
+  if said[0] != "/" and (is_removed() or draft.asked and draft.asked not in [each.key for each in questions()[:1]]):  # somebody removed or answered first, so his words mean something else now
+    draft.asked, why, then_ = ("removed", f"{view.talk.name} was removed", "sends this to a new session") if is_removed() else ("", "The question for which you wrote this is over", "answers the one that waits now" if q else f"sends it to {view.talk.name}")
+    return notice(f"{why}. {keyed('enter')} again {then_}", "warn")
   if emit("says", said): keeps(said); to_end(); return empties()  # a kit had a use for it, as one message for several questions
   slash = an_order(said)
   if slash and (why := why_not(said)):  # and his words stay
@@ -723,7 +724,7 @@ def standing(below):
   if does == "opens": return [*shine("Waking up"), (f"  {why}", "dim")]  # the share that is done, so no time stands beside it
   if mine_ := comes_now(): return works("Preparing", mine_[0].at)
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(does): return [icon(sign_), (sign_.capitalize(), "warn"), ago(s.get("since")), (f"  {why}", "dim")]
-  if does == "ended": return [("Ended", "dim"), ago(s.get("since")), ("  your words open it again", "faint")]
+  if does == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(s.get("since")), ("  it takes no words any more" if is_removed() else "  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
   if begun is None: return []
   left_ = {q["name"] for q in view.talk.state.get("asks", ())} - {w.get("name") for w in on_way("answer") if w.get("in") == view.id}  # an answer on its way is none that he put off

@@ -23,7 +23,7 @@ def comes_twice():
 
 def is_used():
   """Whether he would see that the window begins anew: he did something in the last half a minute, or something stands open that would go with it."""
-  return bool(before(max(me.near, me.began) + 30) or keys.on or me.marks or draft.back or found() or questions() or any(not each.ends for each in beside_it.values()))
+  return bool(before(max(me.near, me.began) + 30) or is_removed() or keys.on or me.marks or draft.back or found() or questions() or any(not each.ends for each in beside_it.values()))
 def takes_newer():
   """The window takes a newer furb by itself while nobody uses it, and none twice that drew no page. Where he may only read, the daemon is not his to begin anew."""
   if me.newer and me.newer != me.tries and me.linked and (me.newer == me.root or me.may == "command") and not is_used(): me.tries = me.newer; do("anew", True)

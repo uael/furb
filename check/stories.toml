@@ -3164,6 +3164,28 @@ see Remove
 see Rename
 press Archive
 see Archived'''
+taken = '''client window 9 | A session that somebody removes elsewhere stays in his window and says so, and what he was writing to it goes to no other agent
+open 90x30
+send Hello
+see heard: Hello
+begin judge
+in judge: say Go
+wait 1
+key ctrl+b
+press judge
+see heard: Go
+key esc
+type please remove it
+wait 0.5
+$ (echo '{"key": "k", "do": "remove", "in": "judge"}'; sleep 1) | furb link > ../said
+window 1
+see it takes no words any more
+send  all
+see judge was removed
+see please remove it all
+key enter
+see heard: please remove it all
+holds ! furb log main | grep 'please remove''''
 trash = '''core real 5 | A session that he removes goes with all its files to the trash of his system, and no empty row stays
 say Hello
 see heard: Hello

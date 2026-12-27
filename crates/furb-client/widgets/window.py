@@ -596,7 +596,7 @@ def keeps_state():
   """Say what the view keeps to the daemon. While the link is cut the newest word on it waits alone."""
   me.dirty, me.saved = False, me.now
   if not me.linked: [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]
-  if view.id: me.notes[f"window.{view.id}"] = now_ = json.loads(json.dumps(kept_now())); send("note", name=f"window.{view.id}", value=now_, then=is_kept)
+  if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = json.loads(json.dumps(kept_now())); send("note", name=f"window.{view.id}", value=now_, then=is_kept)
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def waits():
   """What he said and has no answer stands on this machine too, and what he writes while the link is cut: the window after a kill says it by the same keys, and each counts once."""
@@ -1203,7 +1203,7 @@ def given(do_, every=10, **words_):
   return had["got"]
 def look(kit, name, *words_, every=10):
   """What a function in look.py of a kit gives, as given() does it."""
-  return given("look", every, kit=kit, name=name, words=[*words_]) if view.id else None
+  return given("look", every, kit=kit, name=name, words=[*words_]) if view.id and not is_removed() else None
 
 def follows(id, most=200):
   """Hear all that comes of a session from here on."""
@@ -1220,19 +1220,26 @@ def stood(**more):
   v = one(keys.on)
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
 def in_view(): return stands.get(view.id, {})
+def is_removed(): return in_view().get("gone")  # somebody removed the session in view
+def drops(id):
+  """Let go of a session that is no more, and of each way that leads to it."""
+  stands.pop(id, None); talks.pop(id, None)
+  view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
 def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
 def goes_to(id, back=False):
   """Show another session. back says that he goes one of the ways of ways.py."""
   if id == view.id or not id: return
-  first = not view.id
+  first, words_ = not view.id, show("left") if is_removed() else ""
   if not first: keeps_state()
-  if not back and not first: view.was.append(stood())
+  if is_removed(): drops(view.id)
+  elif not back and not first: view.was.append(stood())
   if not back: view.ahead[:] = [each for each in view.ahead if each.id != id]
   view.id, view.talk, view.older = id, talks.get(id) or follows(id), 0
   do("session", id)
   if not view.talk.come: follows(id)
   send("settings", then=lambda got, why: got and me.__dict__.update(settings=got["keys"], wrong=got["wrong"]))
   takes_state(first)
+  if words_: state("past").said = [*state("past").said, words_]  # up brings back what he wrote to one that is gone
   shuts_rows()
   me.seq, choice.up = me.seq + 1, ""
   emit("view", id)
@@ -1388,8 +1395,9 @@ def hears(said):
       me.kits.update({each["name"]: each for each in x}); takes_kits()
     case "newer": me.newer = x
     case "removed":
-      stands.pop(x, None); talks.pop(x, None); view.was[:], view.ahead[:] = ([each for each in those if each.id != x] for those in (view.was, view.ahead))
-      if x == view.id: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
+      drops(x)
+      if x == view.id and x in [w.get("in") for w in on_way("remove")]: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
+      elif x == view.id: stands[x] = {**view.talk.state, "does": "ended", "gone": True, "since": me.now, "runs": [], "asks": [], "held": []}; view.talk.stand(stands[x])  # somebody else did it, so what he reads and writes here stays until he goes
     case "notice": notice(x, "warn", 30)
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # his program begins in the row behind the one that asks for it, which no window gets

@@ -277,7 +277,7 @@ def pasted(hand):
   h.key("ctrl+c", "up"); h.step(["paste", "/tmp/a b.png".replace(" ", "\\ ")]); h.key("enter")
   assert "line 7" in h.said[-1]["text"] and "](/tmp/a b.png)" in h.said[-1]["text"], h.said
 
-@law((INPUT, "def joins(early_):", "def joins(early_):\n  return"), (WINDOW, 'if view.id: me.notes', 'if 0: me.notes'))
+@law((INPUT, "def joins(early_):", "def joins(early_):\n  return"), (WINDOW, 'if view.id and not is_removed(): me.notes', 'if 0: me.notes'))
 def anew(hand):
   """The draft of a window that closed stands in the next one, and what he types there before the session stands goes on in it."""
   h = hand(); h.types("a long plan"); h.rests(); h.step(["goes"])
@@ -443,7 +443,7 @@ def elsewhere(hand):
   n.key("up"); assert n.draft == "another", n.draft
   n = hand(notes=same(h.notes)); n.types("??"); n.rests(); h.deaf = True; h.types("!"); h.rests(); tells(n.notes, h); assert h.draft == "another!"
 
-@law((INPUT, "if draft.asked and draft.asked not in", "if 0 and draft.asked not in"), (INPUT, "if why and whole() == said: draft.asked", "if 0: draft.asked"))
+@law((INPUT, "or draft.asked and draft.asked not in", "or 0 and draft.asked not in"), (INPUT, "if why and whole() == said: draft.asked", "if 0: draft.asked"))
 def late(hand):
   """What he wrote to a question that somebody else answered first goes nowhere until he says so once more."""
   h = hand(); one = h.asks("Ship it?", kind="yes"); h.rests(); h.types("yes"); h.ends(one, False)
@@ -964,11 +964,15 @@ def goes_on_itself(hand):
   h.knows(6); h.sees("3 waiting"); assert f"kid2, kid1, main go on at {hour}" in h.page.replace("kid1, kid2", "kid2, kid1").replace("main, kid2, kid1", "kid2, kid1, main") and h.finds("another model for all").startswith("mends"), h.page
   h.step(["focused", ""]); h.rests(6); h.rests(6); assert f"goes on at {hour}: a: at its 5-hour limit" in str([one for kind, one, _ in h.did if kind == "act" and "notify" in one]), h.did
 
-@law((WINDOW, "view.was and goes_to(view.was.pop().id, back=True) or", "0 or"))
+@law((WINDOW, 'if x == view.id and x in [w.get("in") for w in on_way("remove")]:', "if x == view.id:"), (WINDOW, "      drops(x)\n", "      stands.pop(x, None); talks.pop(x, None)\n"), (WINDOW, "  if is_removed(): drops(view.id)\n", "  if 0: pass\n"), (WINDOW, "  if words_: state", "  if 0: state"), (WINDOW, "view.was and goes_to(view.was.pop().id, back=True) or", "0 or"), (INPUT, '(is_removed() or draft.asked', "(draft.asked"))
 def removed(hand):
-  """The session in view that somebody removes gives way to the one from which he came."""
-  h = hand(); h.goes("kid"); h.step(["told", {"removed": "kid"}]); h.rests()
-  assert h.own["view"].id == "main", h.own["view"].id
+  """The session in view that he removes gives way to the one from which he came. When somebody else did it the page and his draft stay, his words go to no other agent, and no way leads there once he left."""
+  h = hand(); own = h.own; lost = lambda name: (h.step(["told", {"removed": name}]), h.rests())
+  h.goes("kid"); own["me"].acting = True; own["send"]("remove"); lost("kid"); assert h.furb.view.id == "main", h.furb.view.id
+  h.goes("one"); h.goes("two"); lost("one"); assert [w.id for w in h.furb.view.was] == ["main"], h.furb.view.was
+  h.types("half a word"); lost("two"); h.key("enter"); h.sees("half a word", "two was removed", "Removed"); assert h.furb.view.id == "two" and not h.of("say"), h.did
+  own["goes_back"](); h.shows(no=["half a word"]); assert h.furb.view.id == "main" and not h.furb.view.ahead, h.furb.view.ahead
+  h.key("up"); h.sees("half a word")
 
 CLEARS = "__builtins__['clear']()"
 @law((WINDOW, "not (c := hides()): return", "(c := hides()) or 1: return"), (WINDOW, "(not o.end or o.last > c.row)", "0"), (WINDOW, ' and getattr(o, "sign", "") != "anew"', ""), (WINDOW, 'getattr(o, "sign", "") == "anew")', "0)"), (WINDOW, "(asks_(o) or ", "("), (WAYS, "  elif to_older(): goes_older()\n", ""), (INPUT, "  shows_older(0)\n", ""), (INPUT, "isinstance(a, Act) and stays(a)]", "isinstance(a, Act)]"), (CONTEXT, "  if anew_at(row_):", "  if 0:"), (CONTEXT, "if past_of() == int(row_): return shows_older(0)", "pass"))
