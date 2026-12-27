@@ -20,9 +20,7 @@ jobs:
         with: { fetch-depth: 0 }
       - run: curl -LsSf https://astral.sh/uv/install.sh | sh
 """
-BUILDS = """      - uses: actions/cache@v6
-        with: { path: "~/.cargo/registry\\ntarget", key: "linux-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}" }
-      - run: gh run download RUN -n interpreter -D ~/.cache/furb/interpreter && cargo build -p furb
+BUILDS = """      - run: gh run download RUN -n interpreter -D ~/.cache/furb/interpreter && cargo build -p furb
 """
 TAKES = """      - run: |
           gh run download RUN -n furb-Linux -D "$RUNNER_TEMP"

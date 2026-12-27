@@ -88,7 +88,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: prove-${{ runner.os }}-${{ github.job == 'crates' && 'crates' || runner.os == 'macOS' && 'mac' || 'linux' }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+          key: prove-${{ runner.os }}-${{ github.job == 'plays-mac' && 'mac' || github.job == 'plays-linux' && 'linux' || github.job }}-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - if: steps.kept.outcome == 'success'  # a play costs less than it, and many play. The first start compiles the interpreter for all
         run: cargo build -p furb && uv run -q --with pyte python check/play.py work-day.thin
         env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup" }
@@ -181,11 +181,14 @@ jobs:
       - id: parts
         uses: actions/cache/restore@v6
         with: &parts { path: parts, key: *built }
-      - if: steps.parts.outputs.cache-hit != 'true'
+      - id: interpreter
+        if: steps.parts.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with: *out
+      - *kept
       - if: steps.parts.outputs.cache-hit != 'true'
         run: mkdir -p ~/.cache/furb && cp -R out ~/.cache/furb/interpreter && python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
+      - *keeps
       - if: steps.parts.outputs.cache-hit != 'true'  # before a play, so a red one builds nothing again
         uses: actions/cache/save@v6
         with: *parts
