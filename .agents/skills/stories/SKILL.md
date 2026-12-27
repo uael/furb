@@ -62,8 +62,8 @@ How it looks and feels stands in the first rank of each plan beside what works, 
 ## Who has it
 
 - Each owner has an item of now and one of next. You give it by its name alone, and he reads it on the list, since each second telling drifts away from what was said. While the person still speaks you derive and give nothing yet: his next words often move it to another. An item says what and why, and never how: he is the expert of his part. Where two meet in one, it says who begins, and what he gives the other.
-- Look unasked for what holds up most others, and give that first, whatever its own weight. Look for the owner with too much and the one with nothing: join what one of them opens at once, and bring the person each move of an area.
-- Each round holds one work of the long run that somebody builds now. Small faults push it out otherwise: one night had 130 open works and nobody at the one that the person asked for twice.
+- Look unasked for what holds up most others, and give that first, whatever its own weight. Look for the owner with too much and the one with nothing, and bring the person each move of an area.
+- Each round holds one work of the long run that somebody builds now. Small faults push it out otherwise: one night had 130 open works and nobody at the one that the person asked for twice. So hold what an agent found against the stories first, where most of it stands already, then make it a step of the work that ends its cause. It is a work of its own only when it has neither.
 - A work has the owner who can build it, from its first hour. One that waits in your own list has nobody.
 - What earns less than it costs leaves the list, with its reason.
 - Repair no red, make no release and take over no work of an owner: in that time nobody weighs.
