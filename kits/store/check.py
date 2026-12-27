@@ -4,7 +4,7 @@ if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # for 
 here = pathlib.Path(__file__).parent
 theirs = pathlib.Path(sys.argv[2] if stands_in else tempfile.mkdtemp()).resolve()  # where the repositories of others stand
 theirs.mkdir(exist_ok=True)
-owner = {"id": 7}
+owner = {}
 
 class GitHub(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
@@ -14,11 +14,10 @@ class GitHub(http.server.BaseHTTPRequestHandler):
     elif way[0] == "repos": said = json.dumps({"id": 1, "owner": owner})
     else: said = file.read_text() if (file := theirs / "/".join([*way[:2], *way[3:]])).exists() else ""
     self.send_response(200 if said else 404)
-    self.send_header("Content-Length", str(len(said.encode())))
     self.end_headers()
     self.wfile.write(said.encode())
 
-def git(*words): subprocess.run(["git", "-C", str(theirs / "them/furb-hail"), "-c", "user.name=them", "-c", "user.email=them@example.com", *words], check=True, stdout=subprocess.DEVNULL)
+def git(*words): subprocess.run(["git", "-C", str(theirs / "them/furb-hail"), "-c", "user.name=them", "-c", "user.email=them@example.com", *words], check=True)
 def commits(what, **files):
   for name, text in files.items(): (theirs / "them/furb-hail" / name.replace("_", ".")).write_text(text)
   git("add", "-A")
@@ -36,14 +35,15 @@ def installs(w):
   """A kit stands there once he read what it can do and said yes, and not before"""
   fresh()
   mine = w.folder / "home/kits/hail/agent.py"
-  w.furb = lambda line: sets.append(line) or {"keys": []}
-  sets = []
+  w.furb, w.sets = lambda line: w.sets.append(line) or {"keys": [{"key": "kits.hail.on", "file": ["furb.toml", 1]}]}, []
+  w.go("await install('them/furb-hail')")
+  assert "Refused" in w.go('="Not now"')
   for said in "Not now", "Install it":
     w.go("/# @ada\ninstall('them/furb-hail')")
     assert "**Hail** of them/furb-hail" in w.asked[-1][2] and "Says hello" in w.asked[-1][2] and not mine.parent.exists(), w.asked
     got = w.go(f'="{said}"')
     assert "Refused" not in got, got
-  assert mine.exists() and sets[-1]["name"] == "kits.hail.on" and "is on" in got, (sets, got)
+  assert mine.exists() and w.sets[-1]["name"] == "kits.hail.on" and "is on" in got, (w.sets, got)
   return mine
 
 def upgrades(w):
@@ -51,6 +51,8 @@ def upgrades(w):
   mine = installs(w)
   mine.write_text(mine.read_text().replace('say("bye")', 'say("see you")'))
   commits("Hail by a command", agent_py=mine.read_text().replace('say("hello")', 'bash("echo hello")').replace("see you", "bye"))
+  w.go("/upgrade()")
+  assert "stays as it is" in w.go('="Not now"')
   w.go("/upgrade()")
   said = w.asked[-1][2]
   assert "- Hail by a command" in said and "+  bash(" in said and "What it did not before: it runs commands." in said and "bash" not in mine.read_text(), said
@@ -76,10 +78,12 @@ def sold(w):
   assert "another owner" in got and len(w.asked) == before, got
 
 def leaves(w):
-  """A kit that he takes away leaves what he changed in it"""
-  (mine := installs(w)).write_text("mine = 1\n")
+  """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
+  (mine := installs(w)).write_text("1")
+  w.sets.clear()
+  assert "no kit own" in w.go("/uninstall('own')") and not w.sets, w.sets
   got = w.go("/uninstall('hail')")
-  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got, got
+  assert not mine.parent.exists() and [*(w.folder / "home/store").glob("hail-*/agent.py")] and "stands in" in got and w.sets[-1].get("name") == "kits.hail.on", (got, w.sets)
 
 def gives(w):
   """A kit of his goes out as one commit with what he read, once nothing private stands in it"""
@@ -108,7 +112,7 @@ def slow(w):
   assert len(rows) == 10 and any(one.get("late") for one in rows), rows
   rows, first = looks(40), asked()
   assert not any(one.get("late") or one["changed"] or one["newer"] for one in rows), rows
-  (kits / "hail3/agent.py").write_text("mine = 1\n")
+  (kits / "hail3/agent.py").write_text("1")
   rows = looks(40)
   assert [one["name"] for one in rows if one["changed"]] == ["hail3"] and asked() - first == 2, (rows, asked() - first)
 
@@ -128,19 +132,19 @@ served = Door(("127.0.0.1", 0), GitHub)
 threading.Thread(target=served.serve_forever, daemon=True).start()
 at = f"http://127.0.0.1:{served.server_address[1]}"
 (theirs / "gitconfig").write_text(f'[url "{theirs}/"]\n  insteadOf = https://github.com/\n')
-os.environ.update(FURB_GITHUB_API=at, FURB_GITHUB_RAW=at, GIT_CONFIG_GLOBAL=str(theirs / "gitconfig"))
+os.environ.update(FURB_GITHUB=at, GIT_CONFIG_GLOBAL=str(theirs / "gitconfig"))
 if stands_in:
   fresh()
-  (its := theirs.parent / "python3.new").write_text(f'#!/bin/sh\nexport FURB_GITHUB_API={at} FURB_GITHUB_RAW={at} GIT_CONFIG_GLOBAL={theirs}/gitconfig\nexec {sys.executable} "$@"\n')
+  (its := theirs.parent / "python3.new").write_text(f'#!/bin/sh\nexport FURB_GITHUB={at} GIT_CONFIG_GLOBAL={theirs}/gitconfig\nexec {sys.executable} "$@"\n')
   its.chmod(0o755)
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
 prove(str(here), {
-  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None")],
-  upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):")],
+  installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said")],
+  upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("else: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(at)", '== "no"'),
-  leaves: ("if not changed(at)", "if True"),
+  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('await _default(one["key"])', "pass")],
   gives: ("if wrong: raise", "if False: raise"),
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })

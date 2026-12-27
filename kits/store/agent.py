@@ -23,6 +23,7 @@ async def upgrade(kit: "kit" = ""):
 
 async def uninstall(kit: "kit"):
   """Take an installed kit away, with its settings."""
+  await _store("has", kit)  # or no, while all still stands
   for one in (await call("furb", {"do": "settings"}))["keys"]:
     if one["key"].startswith(f"kits.{kit}.") and one.get("file"): await _default(one["key"])
   left = await _store("remove", kit)

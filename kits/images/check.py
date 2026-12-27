@@ -17,9 +17,11 @@ def looks(w, step, *size):
   return got, next(w.folder.rglob("images/" + name[1]))
 
 def drops(w):
-  """The model is asked once it sees the image that a person sent"""
+  """The model is asked once it sees the image that a person sent, which stays through a compact"""
   looks(w, "@Compare ![a.png](shot (1).png) with mine", 40, 30)
   assert "[image " in str(w.sent), w.sent
+  w.go("forget()")
+  assert "[image " in w.past(), w.past()
 
 def named(w):
   """An image that he names behind @ is seen as one that he pasted"""
@@ -48,18 +50,11 @@ def beside(w):
   (kept / "other.png.1").symlink_to("gone")  # the folder names it, and who asks for its age finds nothing
   looks(w, "await view_image('shot (1).png')", 40, 30)
 
-def stays(w):
-  """An image that a person sent stays through a compact"""
-  drops(w)
-  w.go("forget()")
-  assert "[image " in w.past(), w.past()
-
 makes = {small: ("os.path.getsize(out) <= HEAVY", "True"), part: ("right or (not down) * 0.001", "right") if shutil.which("sips") else ('"%dx%d+%d+%d" % tuple(crop)', '"%dx%d+600+500" % tuple(crop[:2])')}
 if not any(map(shutil.which, ("sips", "magick", "convert"))): makes = print("left out, since nothing here makes an image: small, part") or {}
 prove(str(pathlib.Path(__file__).parent), {
-  drops: ("running[name] =", "_ ="),
+  drops: [("running[name] =", "_ ="), ("tell(who.split()[0]", "tell('images'")],
   named: ('@(?:"', '@(?:""'),
   lost: ("except Refused", "except KeyError"),
   beside: ("suppress(FileNotFoundError)", "suppress(KeyError)"),
-  stays: ("tell(who.split()[0]", "tell('images'"),
 } | makes)

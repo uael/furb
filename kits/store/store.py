@@ -1,11 +1,11 @@
-"""store.py asks REPOSITORY | install NAME | news [NAME] | take NAME COMMIT | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
+"""store.py asks REPOSITORY | install NAME | news [NAME] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
 A kit is the clone of its repository in $FURB_HOME/kits. What git holds there is all that is known of it: whose it is, which commit runs, and what a person changed in it."""
 import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
 HOME = pathlib.Path(os.environ.get("FURB_HOME", ""))
 KITS, COMING = HOME / "kits", HOME / "store"  # COMING holds what a person did not say yes to yet, where furb looks for no kit
-API, RAW = os.environ.get("FURB_GITHUB_API", "https://api.github.com"), os.environ.get("FURB_GITHUB_RAW", "https://raw.githubusercontent.com")
+API, RAW = [os.environ.get("FURB_GITHUB", "https://" + host) for host in ("api.github.com", "raw.githubusercontent.com")]
 CODE = "agent.py", "look.py", "window.py"
 PUBLIC, SECRET, IMAGES = "furb: public", r"(^|/)(\.env(\..*)?|\.netrc|\.npmrc|\.pypirc|id_(rsa|ed25519|ecdsa)|.*\.(pem|p12|pfx|key|keystore)|credentials(\.json)?)$", (".png", ".jpg", ".jpeg", ".gif", ".webp")
 NEVER = [(what, re.compile(form)) for what, form in (  # each begins at fixed signs or where a word begins, since a file can be one line of 400 kB
@@ -48,7 +48,7 @@ def may(files):
 
 def files_of(at, commit="HEAD"):
   """The files that decide what a kit does, as they stand in a commit."""
-  names = (git(at, "ls-tree", "-r", "--name-only", commit) or "").split("\n")
+  names = git(at, "ls-tree", "-r", "--name-only", commit).split("\n")
   more = [name for name in names if re.search(r"\.(py|sh|js|rb)$", name) and name not in (*CODE, "check.py")]
   return dict({name: git(at, "show", commit + ":" + name) for name in ("kit.toml", *CODE) if name in names}, more=more)
 
@@ -67,37 +67,31 @@ def owned(at):
 def asks(repository):
   """Bring a repository where nothing of it runs, and say what a person has to know of it."""
   name = re.sub(r"^furb-|\.git$", "", re.split(r"[/:]", repository.rstrip("/"))[-1])
+  at = COMING / name
   if not re.fullmatch(r"[\w-]+", name): raise Fault("%s names no kit. Say owner/furb-name, or an address of git" % repository)
   if (KITS / name).exists(): raise Fault("a kit %s stands here already. /upgrade %s takes what is newer, and /uninstall %s takes it away" % ((name,) * 3))
-  shutil.rmtree(COMING / name, ignore_errors=True)
-  COMING.mkdir(exist_ok=True)
+  shutil.rmtree(at, ignore_errors=True)
   git(COMING, "clone", "-q", address(repository), name)
-  files = files_of(COMING / name)
+  files = files_of(at)
   if "kit.toml" not in files: raise Fault("%s holds no kit of this furb: no kit.toml stands in it" % repository)
-  git(COMING / name, "config", "furb.owner", owned(COMING / name))
-  what = git(COMING / name, "log", "-1", "--format=%h of %cs by %an")
-  return {"name": name, "verbs": "agent.py" in files, "said": "**%s** of %s, at %s\n\n%s\n\nIt %s. It runs as you, on this machine." % (says(files["kit.toml"], "title") or name, repository, what, says(files["kit.toml"], "about"), ", ".join(may(files)) or "names nothing outside of the agent")}
+  git(at, "config", "furb.owner", owned(at))
+  return {"name": name, "verbs": "agent.py" in files, "said": "**%s** of %s, at %s\n\n%s\n\nIt %s. It runs as you, on this machine." % (says(files["kit.toml"], "title") or name, repository, git(at, "log", "-1", "--format=%h of %cs by %an"), says(files["kit.toml"], "about"), ", ".join(may(files)) or "names nothing outside of the agent")}
 
 def install(name):
-  KITS.mkdir(exist_ok=True)
   os.rename(COMING / name, KITS / name)
 
 def clones(name=""):
   """The kits that came by git, but for a link, which is the work of somebody here."""
   all_ = [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
-  if name and name not in [at.name for at in all_]: raise Fault("no kit %s came from a repository. %s" % (name, "These did: " + ", ".join(at.name for at in all_) if all_ else "None did yet"))
+  if name and name not in [at.name for at in all_]: raise Fault("no kit %s came from a repository. These did: %s" % (name, ", ".join(at.name for at in all_) or "none"))
   return [at for at in all_ if name in ("", at.name)]
-
-def newer(at):
-  """The commit that its repository has and this clone has not."""
-  git(at, "fetch", "-q", "origin", "HEAD")
-  return git(at, "rev-parse", "FETCH_HEAD") if git(at, "rev-list", "--count", "HEAD..FETCH_HEAD") != "0" else ""
 
 def news(name=""):
   """What changes in each clone with something newer, to read before any of it runs."""
   found = []
   for at in clones(name):
-    if not (new := newer(at)): continue
+    git(at, "fetch", "-q", "origin", "HEAD")
+    if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): continue
     if git(at, "config", "furb.owner", fails=True) != owned(at): raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
     base = git(at, "merge-base", "HEAD", new)
     had, files = may(files_of(at, base)), files_of(at, new)
@@ -108,7 +102,7 @@ def news(name=""):
     found.append({"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said)})
   return found
 
-def changed(at): return bool(git(at, "status", "--porcelain")) or git(at, "rev-list", "--count", "@{upstream}..HEAD", fails=True) not in ("0", None)
+def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "@{upstream}..HEAD", fails=True))
 
 def take(name, commit):
   """Run the commit that he read, with what he changed on top, or nothing of it."""
@@ -124,10 +118,7 @@ def remove(name):
   """Take a kit away. What was changed in it stays beside the kits."""
   [at] = clones(name)
   if not changed(at): return shutil.rmtree(at)
-  left = COMING / ("%s-%d" % (name, time.time()))
-  COMING.mkdir(exist_ok=True)
-  os.rename(at, left)
-  return str(left)
+  return str(at.rename(COMING / ("%s-%d" % (name, time.time()))))
 
 def gh(*words):
   try: out = ran("gh", *words)
@@ -157,7 +148,6 @@ def goes(name, seen=""):
   as_him = "-c", "user.name=" + me["login"], "-c", "user.email=%s+%s@users.noreply.github.com" % (me["id"], me["login"]), "-c", "credential.https://github.com.helper=!gh auth git-credential"
   def its(*words): return git(at, *as_him, "--git-dir", own, "--work-tree", ".", *words)
   shutil.rmtree(own, ignore_errors=True)
-  COMING.mkdir(exist_ok=True)
   git(COMING, "init", "-q", "--bare", own)
   (own / "info").mkdir(exist_ok=True)
   (own / "info/exclude").write_text("__pycache__/\n.DS_Store\nnode_modules/\n.venv/\n*.local.md\n")
@@ -170,9 +160,9 @@ def goes(name, seen=""):
   branch, tip = [(re.search(form, stands or "") or ["", other])[1] for form, other in ((r"refs/heads/(\S+)", "main"), (r"(?m)^(\w{40})\tHEAD", ""))]
   if tip: its("fetch", "-q", url, tip)
   if not seen:
-    images = ["Look at %s yourself: nobody reads what an image shows." % ", ".join("`%s`" % one for one in paths if one.lower().endswith(IMAGES))] * any(one.lower().endswith(IMAGES) for one in paths)
+    images = ["`%s`" % one for one in paths if one.lower().endswith(IMAGES)]
     what = "It goes on top of what stands there:\n\n```\n%s\n```" % its("diff", "--stat", tip, tree) if tip else "Its files: %s." % ", ".join("`%s`" % one for one in paths)
-    return {"tree": tree, "said": "\n\n".join(["Publish **%s** for everyone, as [%s](%s)? Nobody takes back what was public once." % (says(toml, "title") or name, repository, url), what, "No key, private path or name of yours stands in them, by the usual forms alone.", *images])}
+    return {"tree": tree, "said": "\n\n".join(["Publish **%s** for everyone, as [%s](%s)? Nobody takes back what was public once." % (says(toml, "title") or name, repository, url), what, "No key, private path or name of yours stands in them, by the usual forms alone."] + ["Look at %s yourself: nobody reads what an image shows." % ", ".join(images)] * bool(images))}
   if seen != tree: raise Fault("%s is not what he read any more, so nothing went out." % name)
   commit = its("commit-tree", tree, *["-p", tip] * bool(tip), "-m", ("Change " if tip else "Publish ") + name)
   if stands is None: gh("repo", "create", repository, "--public", "--description", says(toml, "about")[:350])
@@ -232,5 +222,6 @@ def about(repository):
   with concurrent.futures.ThreadPoolExecutor(3) as pool: return may(dict(zip(CODE, pool.map(lambda name: web("%s/%s/HEAD/%s" % (RAW, repository, name)), CODE))))
 
 if __name__ == "__main__":
-  try: print(json.dumps({"asks": asks, "install": install, "news": news, "take": take, "remove": remove, "goes": goes}[sys.argv[1]](*sys.argv[2:])))
+  for at in KITS, COMING: at.mkdir(exist_ok=True)
+  try: print(json.dumps({"asks": asks, "install": install, "news": news, "take": take, "has": lambda name: len(clones(name)), "remove": remove, "goes": goes}[sys.argv[1]](*sys.argv[2:])))
   except Fault as why: sys.exit(str(why))
