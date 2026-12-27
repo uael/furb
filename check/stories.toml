@@ -7217,3 +7217,137 @@ see/9 Still here
 model say(str(await bash("echo works | tr a-z A-Z")))
 say Again
 see/9 WORKS'''
+kills = '''dx window 9 | furb and the whole machine die in the middle of his work, of a thought, of a question and of a pause: each goes on, nothing runs twice, and his draft stands there
+open 120x50
+# The daemon dies under a command, under a thought and under a question: each goes on, and nothing runs twice
+model await bash("echo one >> done; sleep 3.1; echo two >> done")\nsay("Both are done")
+send Build it
+holds/9 grep one done
+kill daemon
+see/20 ▸ Ran echo one >> done
+see Both are done
+holds/1 test "$(tr '\n' ' ' < done)" = "one two "
+model pause 2\nsay("It was thought once more")
+send Think
+wait 0.7
+kill daemon
+see/20 It was thought once more
+once It was thought once more
+model v = await ask(str, "What is its name?", "@people")\nsay(f"It is called {v}")
+send Name it
+see/9 What is its name?
+kill daemon
+wait 1.5
+see What is its name?
+see main asks
+type Rex
+key enter
+see/9 It is called Rex
+# What he paused stays so
+model await bash("sleep 1.3")\nawait bash("touch past")\nsay("Past it")
+send Work
+see/9 sleep 1.3
+send /pause
+see ‖ Paused
+kill daemon
+wait 3
+holds/1 test ! -e past
+see ‖ Paused
+send /resume
+see/9 You resumed the agent
+holds/9 test -e past
+# The whole machine goes down: his draft stands there, the agent knows what it knew, and it reads what was cut
+model kept = 7\nawait bash("sleep 9.2; echo three >> done")\nsay("Never said")
+model say("The machine went down, I look what is there")
+send Once more
+holds/9 pgrep -f 'sleep 9[.]2'
+type half a draft
+wait 1
+kill all
+open 120x50
+see/20 half a draft
+see/30 ✗ Ran sleep 9.2, failed
+see the process that kept it was killed from outside
+see The machine went down
+key ctrl+u
+model say(f"It kept {kept}")
+send What did you keep
+see/9 It kept 7
+holds/1 test "$(tr '\n' ' ' < done)" = "one two "'''
+cleared = '''dx window 4 | After a cut and after /clear the page and the context show what stands now, each end by one key, and one step back leads to what was before
+open 150x60
+send Hello
+see/9 heard: Hello
+see Done
+# What he says while the work rests stands there as the Python that the model gets with its next reply
+send /pause
+see Paused
+send It is """so""" still
+send a back\slash
+key f4
+press ■ Talk
+see Comes with the next reply
+see history.append(['@owner', 'It is """so""" still'])
+see history.append(['@owner', r"""a back\slash"""])
+key esc esc
+send /resume
+gone Paused
+see/9 heard: a back\slash
+# A cut says from how much to how much the past came, and the bar where the next one comes
+model for n in range(5): print(chr(97 + n) * 30000 + f" row {n}")
+model forget(text="It keeps the plan")\nsay("Shorter")
+send Print much
+see/20 Shorter
+name went from (\d\d)k to \d\.\dk tokens
+key f4
+name ━{18,26}(┿)
+# Everything that the model reads: one key goes to its end, one to its start, and a second press on a kind leads back
+press ■ Everything
+see You reach the world by calls alone
+key end
+see ■ More kits
+see history.append(['past', 'It keeps the plan'])
+see say("Shorter")
+gone You reach the world by calls alone
+key home
+see You reach the world by calls alone
+gone say("Shorter")
+press ■ Engine
+see Engine of main
+press ■ Engine
+see Everything of main
+press ■ Everything
+gone Everything of main
+see ▕ Print much
+# After a second cut it shows what the model reads now, and nothing of what went
+$ furb run main "forget(text='It keeps the door')"
+window 1
+wait 2
+send And now
+see/9 heard: And now
+press ■ Everything
+see You reach the world by calls alone
+key end
+see history.append(['past', 'It keeps the door'])
+gone It keeps the plan
+key esc esc
+# He begins anew while something runs: at once nothing of before stands there, but what that says
+model pause 2\nawait bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("It ran on")
+send Run on
+see/9 for
+send /clear
+gone Print much
+$ touch go
+window 1
+see/9 It ran on
+see Done in
+gone Print much
+send /clear
+see What shall we do
+gone Done in
+# One step back leads to what stood there, and what he sends from there brings the talk of now
+key back
+see ▕ Print much
+send From there
+see/9 heard: From there
+gone Print much'''

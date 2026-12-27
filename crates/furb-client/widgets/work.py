@@ -621,7 +621,7 @@ def reasons(why):
   return [(part_, "accent", f"orders {part_}") if n % 2 else (part_, "dim") for n, part_ in enumerate(re.split(r"(?<![^\s])(/[a-z_]+(?: [\w.-]*[\w-])*)(?=[.,;:]?(?:\s|$))", why)) if part_]
 def at_or_in(until): return f"at {clock(until)}" if until - me.now >= 60 else f"in {seconds(max(1, int(until - me.now)))}"
 def held_up(stuck, all_=True):
-  """Why no reply comes: first whether it goes on by itself and when, or that he has to act, then what he can press for that, and at last the reason, which is long."""
+  """Why no reply comes: whether it goes on by itself and when, or what he can press, and at last the reason, which is long."""
   until, why = stuck.get("until"), short(stuck["why"], 600)
   parts_ = reasons(why)
   first = f"furb asks again by itself {at_or_in(until)}, and nothing is lost" if until else "It waits for you" if len(parts_) > 1 or parts_[0][2:] else ""

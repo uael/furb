@@ -1,4 +1,4 @@
-"""views: what stands beside the talk and in its place: the sessions, the model, what fills the context, the settings, the kits, the help, and the list of all that he can do."""
+"""views: what stands over the talk: the sessions, the projects, what he sent, the model, the help, and the list of all that he can do."""
 
 def reads_on(name): return (i := next((i for i in holder().seen or () if i.name == name), None)) and holder().reads and i.below
 @press("sheet", tip=lambda name: "click to read it" if reads_on(name) else "click for what enter does there")
@@ -136,7 +136,7 @@ class Projects(Sheet):
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 @draws("place")
 def _(below):
-  """Where a session with no word yet works and with what, in the row of the input. Each is a press away from another one. In a narrow window its name stands in the first row alone."""
+  """Where a session with no word yet works and with what, in the row of the input. Each is a press away from another one."""
   if not fresh(): return []
   on_ = sum(bool(k["on"]) for k in me.kits.values())
   those = [("this machine", "sessions")] * bool(show("elsewhere")) + [(project_name(view.talk.state), "projects"), *[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
@@ -190,11 +190,11 @@ def model_now(named=None):
   return name, whole_[len(name) + 1:]
 def models(): return given("models", 60) or []
 def known_now():
-  """All that is known of the model of the session. Each key asks for it, and with the key of a service there are hundreds of models, so no other place seeks in the list."""
+  """All that is known of the model of the session, and no other place seeks it: the list can hold hundreds."""
   name, _ = model_now()
   return next((m for m in models() if m["name"] == name), {})
 def takes_model(name, level="", those=(), new=False, says=""):
-  """The next reply takes it, and after one that failed the agent goes on with it at once. those: other sessions that take it in place of this one. New sessions take it too when he says so by new, or while he has set none for them: else each of them begins with one that he never chose."""
+  """The next reply takes it, and after one that failed the agent goes on at once. those: other sessions in place of this one. New sessions take it too by new, or while he has set none for them."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
   if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)

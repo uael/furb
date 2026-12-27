@@ -49,6 +49,7 @@ def type_of(value): return "yes or no" if type(value) is bool else "number" if t
 def one_of(k):
   """The type of each value of a list."""
   return k["type"].removeprefix("list of ").removesuffix("s") if k["type"] != "list" else "text"
+def drafted(k): return form.drafts.get(k["key"], k["value"])
 def copied(value, f):
   """What f makes of a copy of a value."""
   now_ = json.loads(json.dumps(value))
@@ -99,7 +100,7 @@ class Config(Values):
     return column(text((short(k["about"], 3 * wide - 8), "dim"), left=2), None if self.field else text((f"{k['key']}   {k['type']}, by itself {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def values(self, k, name):
     """The rows of a setting, each as its key, depth, name and value, how that looks, a word behind it and what the keys do: itself, and each value of a list or a table below it."""
-    value, look_, back = form.drafts.get(k["key"], k["value"]), "accent" if k.get("file") else "", [("delete", "as it was", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts)
+    value, look_, back = drafted(k), "accent" if k.get("file") else "", [("delete", "as it was", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts)
     if k["type"][:4] != "list" and k["type"] != "table":
       turns = lambda by: sets(k, (those := k["type"].split(" or "))[(those.index(k["value"]) + by) % len(those)])
       return [(k["key"], 0, name, in_words(k, value), look_, "", [("enter", "change", lambda: self.changes(k, name)), *back, *[("left", "", lambda: turns(-1)), ("right", "", lambda: turns(1))] * (" or " in k["type"] and k["type"] != "yes or no" and value in k["type"].split(" or "))])]
@@ -109,7 +110,7 @@ class Config(Values):
     return made
   def puts(self, k, f, at=None):
     """Change one value of a list or a table, and stand on the row at then, or on the setting itself."""
-    sets(k, copied(form.drafts.get(k["key"], k["value"]), f), holds_=lambda: setattr(self, "at", k["key"] if at is None else f"{k['key']} {at}"))
+    sets(k, copied(drafted(k), f), holds_=lambda: setattr(self, "at", k["key"] if at is None else f"{k['key']} {at}"))
   def changes(self, k, name):
     if k["type"] == "yes or no": sets(k, not k["value"])
     else: self.asks_for(name, k, k["type"], k["value"], lambda value: sets(k, value))

@@ -8,7 +8,7 @@ A look, a word, a key, a color and an order are Python in `crates/furb-client/wi
 
 ## The border to Python
 
-Both sides of it change in one commit, since no type holds them together:
+Both sides of it change in one commit, since no type holds them together. So play widgets by `FURB_PLAYED` on the program built with them: an older or a newer one is red at a story that has nothing to do with the change:
 
 | From | To | Where it is read |
 |---|---|---|
@@ -27,7 +27,7 @@ Both sides of it change in one commit, since no type holds them together:
 - **Hover and selection are drawn here with no step of the widgets**, by the names that the last frame gave to its cells. So they stay fast in any session, and a widget can only choose the colors `over` and `mark`.
 - **What must outlive a window stands with the daemon before it goes**, by `keeps_state` in `crates/furb-client/widgets/window.py` alone: the state of the widgets is one note for each session and person, sent 0.3 s after it changed, before each line that speaks for him and once more at the end. So a kill loses what he typed in these 0.3 s, and no draft comes back that was sent. While the link is cut it waits as below. It tells once why a disk refuses it and tries again. An error of the disk that leaves by `?` ends the window, with the draft that stood in its memory. A newer build takes the place of this process by `exec`, and a fault begins a new sandbox: both ask the daemon. A change of the form of that note takes another name, and reads the one of before without a change of it: one form under two builds stopped each new window of a session for 14 minutes, and a session can go back to the furb of before. A snapshot of the widgets, one for all sessions, makes a start fast. It holds nothing of a session, and each way in must hold without it.
 - A file that holds words of a person, such as the draft from his own editor, goes only once the next holder saved them: each step of an opening, such as a link of ssh or a terminal, can end the process, and what stood in memory alone is lost with it.
-- Before you look in the code of now for why a window of a person computes or stands still, ask which build it runs: `lsof -p PID | grep -o 'share/furb/[^/]*' | sort -u`. One that took a core for hours had stood six hours on an older build, and the windows of now took a twentieth of it.
+- Before you look in the code of now for why a window of a person computes or stands still, ask which build it runs: `lsof -p PID | grep -o 'share/furb/[^/]*' | sort -u`.
 - **What waits to go out stands once**, in `sent` of `crates/furb-client/widgets/window.py`, until the daemon answered. Each new link says it again under the same key, which the daemon counts once. A copy lies in `waits/` of the home, a file for each window, written whole or not at all, from the moment in which he speaks until the answer (88; in memory alone 30: a killed window lost his message with no sign). A new window takes all of these files into its own and says the lines again, also those of a window that still lives, since the key counts once: so nobody asks who is dead. Those for another machine or person lie apart.
 - One read of the terminal can hold a press, a drag and the way out, and `moved` runs once after all of them. So what must be told at an end hangs on what the widgets heard last, as `rests` of the pointer, and never on a timer that the next input replaces.
 - Two layout functions alone hide rows, `fit` and `feed` of `draw.rs`, and `fit` says how many.

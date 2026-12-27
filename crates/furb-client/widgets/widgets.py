@@ -166,7 +166,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget, with so many empty rows for what stands far from the screen, since each key lays out the whole page. low and high: its rows, counted from its end, between which all stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
+  """A tall widget with empty rows for what is far from the screen, since each key lays out the whole page. Between low and high, counted from its end, it stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -192,8 +192,8 @@ def room(below):
   keys[last:last] = map(key_of, new)
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
-  if not rows: return middle("" if halts() else show("welcome") if fresh() else text(*shine("Loading the session", "dim")) if me.now - me.began >= 1 else again(1) or "")
-  if news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - me.near >= 1 else again(1) or "")
+  if not rows and (halts() or fresh()): return middle("" if halts() else show("welcome"))
+  if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   if folds != sight.folds: sight.folds = {**folds}; sight.drawn.clear()  # what he opens shows at once, and also while the link is cut
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
@@ -258,7 +258,7 @@ def begins_at():
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # after how many seconds it looks again, how many things of a session stand here, and how many sessions where he was
 @on("rows", "sessions")
 def lets_go_of(*_):
-  """Let go of what is long out of sight before the memory of this window is full, since it stands open for weeks beside a hundred agents. It comes again from the daemon."""
+  """Let go of what is long out of sight, since a window stands open for weeks beside a hundred agents. It comes again from the daemon."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}
@@ -286,8 +286,8 @@ def scroll(rows):
   while skip < 0 and at < len(keys) - 1: at += 1; skip += tall(at)
   if at == len(keys) - 1 and skip <= 0: to_end()
   else: place.key, place.skip = keys[at], max(skip, 0)
-key("wheelup")(lambda: scroll(3))
-key("wheeldown")(lambda: scroll(-3))
+key("wheelup")(lambda: scroll(me.turned))
+key("wheeldown")(lambda: scroll(-me.turned))
 key("pageup")(lambda: scroll(me.room // 2))  # half of what he read stays in sight
 key("pagedown")(lambda: scroll(-(me.room // 2)))
 key("ctrl+home")(lambda: scroll(1 << 20))

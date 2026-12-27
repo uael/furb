@@ -13,18 +13,18 @@ def puts_in(kind, what, name=""):
   if kind == "picture" and not name: name = f"image-{1 + sum(t[0] == 'picture' and chr(SIGN + n) in draft.text for n, t in enumerate(draft.things))}.{IMAGE.search(what)[1].lower().replace('jpeg', 'jpg')}"
   draft.things = [*draft.things, [kind, what, name]]
   return chr(SIGN + len(draft.things) - 1)
-def whole():
+def whole(part=slice(None)):
   """The draft as it is sent, with what is behind each thing."""
   def said(sign):
     if not (t := thing_at(sign)): return sign
     if t[0] == "session": return "@{0} (session {2} of {1})".format(*t[1].rsplit(" of ", 1), t[2])
     return f'<pasted lines="{t[1].count(chr(10)) + 1}">\n{t[1]}\n</pasted>' if t[0] == "paste" else f"![{t[2]}]({t[1]})" if t[0] == "picture" else f"${t[1]}" if t[0] == "skill" else f'@"{t[1]}"' if " " in t[1] or not NAMED.fullmatch(f"@{t[1]}") else f"@{t[1]}"
-  return "".join(said(sign) if ord(sign) >= SIGN else sign for sign in draft.text)
+  return "".join(said(sign) if ord(sign) >= SIGN else sign for sign in draft.text[part])
 def fills(said):
   """Put a text into the input. The things that it holds are things again."""
   text_, things = parted_in(said)
-  draft.things = [list(t) for t in things]
-  draft.text, draft.caret, draft.start, draft.asked = text_, len(text_), None, ""
+  edits_to(text_, len(text_))
+  draft.things, draft.asked = [list(t) for t in things], ""
 def laid_out():
   """The draft as it is drawn: its words, where each thing stands in them, and the place of each letter of the draft."""
   shown_, inks_, at = "", [], []
@@ -58,7 +58,20 @@ def change(lo, hi, new=""):
   if not draft.text:  # for whom he begins to write. What he begins just as a question comes was no answer to it
     if (q := asked_here()) and hasty(q): came[q.key][1], q = True, None
     draft.asked = q.key if q else "removed" * bool(is_removed())
-  draft.text, draft.caret, draft.start, hand.pick, hand.shut = draft.text[:lo] + new + draft.text[hi:], lo + len(new), None, -1, ""
+  edits_to(draft.text[:lo] + new + draft.text[hi:], lo + len(new))
+  hand.pick, hand.shut = -1, ""
+edited = {}  # of each session the drafts before this one, those that he took back, and by how many letters the last edit went
+def edits_to(text_, caret):
+  """Give the draft another text. Letters that come or go one by one are one edit for super+z."""
+  was, by = edited.setdefault(view.id, [[], [], 0]), len(text_) - len(draft.text)
+  if text_ != draft.text:
+    if by * by != 1 or by != was[2]: was[0] = [*was[0][-99:], (draft.text, draft.caret, draft.things)]
+    was[1:] = [], by
+  draft.text, draft.caret, draft.start = text_, caret, None
+def takes_back(n=0):
+  """Take back the last edit of the draft, or with 1 bring it again."""
+  was = edited.get(view.id, [[], []])
+  if was[n]: was[1 - n].append((draft.text, draft.caret, draft.things)); was[2:], draft.start, (draft.text, draft.caret, draft.things) = [0], None, was[n].pop()
 
 def dropped(said):
   """The paths of files that were dropped on the window or pasted, as a terminal writes them, else none."""
@@ -121,6 +134,7 @@ def empties():
   """What he wrote went out. A draft that he put aside for it has its place again."""
   draft.back = 0
   fills("")
+  edited.pop(view.id, None)
   if draft.aside is not None: lays_by()
 def lays_by():
   """Put the draft aside, or take the one that waits."""
@@ -261,7 +275,7 @@ press("take", tip="click to take this one")(takes)
 @wheel("take")
 def rolls(rows): hand.pick = max(0, min(max(lit_name(), 0) + rows, len(found()) - 1))
 def is_guess(name, about, *_):
-  """Whether his letters behind a slash begin no word of this name. He takes such a one by an arrow or a press, and never by enter alone, which cleared his talk."""
+  """Whether his letters behind a slash begin no word of this name. He takes such a one by an arrow or a press, and never by enter alone."""
   sign, low, _ = word()
   return sign == "/" and about[:1] != "/" and not re.search(rf"(?:^|[\W_]){re.escape(low.lower())}", name.lower())
 def takes_it():
@@ -533,7 +547,7 @@ def _(line_, why):
   if isinstance(said := line_.get("text"), str) and not draft.text: fills(said)
 
 def comes_now():
-  """What he sent and no reply has read yet, while none runs. A message is work from his enter on, so that esc stops it."""
+  """What he sent and no reply has read yet, while none runs. A message is work from his enter on, so esc stops it."""
   does = view.talk.state.get("does", "rests")
   return [*unsent(), *filter(None, [waits_still(does == "works")])] if does in ("rests", "waits", "works") and not any(a.kind == "reply" for a in running()) else []
 def at_work(): return any(shown(a) or a.kind in ("reply", "run") for a in running()) or me.linked and any(not s.plain for s in comes_now())
@@ -559,7 +573,7 @@ def leaves_off():
   else: comes_twice()
 def lets_go():
   """ctrl+c: what is marked is copied, a draft goes, an open question is refused, and with none of them the window closes at the second press."""
-  if p := picked(): return copy(draft.text[p[0]:p[1]])
+  if p := picked(): return copy(whole(slice(*p)))
   if draft.text: keeps("/run " * bool(draft.python) + whole()); draft.back = 0; return fills("")
   if (q := asked_here()) and not hasty(q): return refuses(q)
   if hand.quit > me.now: return quit()
@@ -644,6 +658,7 @@ class Input(View):
       *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
       ("ctrl+c", "refuse" * bool(q and not draft.text), lets_go), ("ctrl+d", "", (lambda: change(draft.caret, beside(draft.text, draft.caret, 1))) if draft.text else quit),
+      *[("super+c", "", lets_go), ("super+x", "", lambda: (lets_go(), puts_here("")))] * bool(picked()), ("super+a", "", lambda: draft.__setitem__("start", 0) or marks_to(len(draft.text))), ("super+z", "", takes_back), ("super+shift+z", "", lambda: takes_back(1)),
       ("ctrl+y", "", switch), ("ctrl+g", "", lambda: do("editor", whole())), ("ctrl+s", "save the draft" * bool(draft.text), lays_by if draft.text or draft.aside else None)]
   def type(self, name, said):
     hand.whom = False

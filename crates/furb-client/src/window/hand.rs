@@ -75,14 +75,14 @@ impl Hand {
     }
     match what {
       "key" | "type" | "paste" | "release" | "releases" | "focused" | "paper" => events.add(&(what, text)),
-      _ => self.moused(what, (at.0, at.1 / room.row), room, painter, events),
+      _ => self.moused(what, text, (at.0, at.1 / room.row), room, painter, events),
     }
   }
 
   /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end
   /// gives that text. The text that a person types is the exception: there a press sets the caret as the button goes down, and its widgets mark
   /// what a drag went over. A thing in it is one place, whose press ends where it began.
-  fn moused(&mut self, what: &str, (x, y): (usize, usize), room: Room, painter: &mut Painter, events: &mut Events) -> Result<()> {
+  fn moused(&mut self, what: &str, text: &str, (x, y): (usize, usize), room: Room, painter: &mut Painter, events: &mut Events) -> Result<()> {
     if what != "wheelup" && what != "wheeldown" {
       self.still = None;
     }
@@ -132,7 +132,7 @@ impl Hand {
       }
       ("up", Some(from)) if from == name && self.presses.0 == 1 => events.add(&("caret", caret, "press"))?,
       ("menu", _) => events.add(&("menu", name, x / room.column, y))?,
-      ("wheelup" | "wheeldown", _) => events.add(&("wheel", what, name))?,
+      ("wheelup" | "wheeldown", _) => events.add(&("wheel", what, name, text.parse::<u16>().unwrap_or(3)))?,
       _ => {}
     }
     Ok(())

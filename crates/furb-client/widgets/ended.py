@@ -1,4 +1,4 @@
-"""ended.py: what he asked for tells its end in the talk, in his words and with what he can try now. The core knows no list of such things: a kit that has one says emit("finished", ..)."""
+"""ended.py: what he asked for tells its end in the talk, in his words and with what he can try now. The core knows no such list: a kit that has one says emit("finished", ..)."""
 
 ends = state("ended", back={})  # by its key the place of each end that he missed and that stands together with others
 returned = types.SimpleNamespace(back=False)

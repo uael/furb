@@ -117,6 +117,7 @@ pub struct Input<'a> {
   pub what: &'static str,
   /// What was typed or pasted, the color, or the name of the key: a letter, `space`, `enter`, `tab`, `esc`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`,
   /// `pageup`, `pagedown` or `f1` to `f12`, behind what is held with it in this order: `ctrl+`, `alt+`, `super+`, `shift+`.
+  /// Of a wheel how many rows it turns, or nothing for three.
   pub text: &'a str,
   /// The place of the mouse, in the unit of the face.
   pub at: (usize, usize),

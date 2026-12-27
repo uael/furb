@@ -1,4 +1,4 @@
-"""side: what stands beside the talk: his sessions under their projects, what changed here, what each account has left and how full the context is. In a narrow window ctrl+b lays the same column over the page."""
+"""side: what stands beside the talk: his sessions under their projects, what changed here, what each account has left and how full the context is."""
 
 aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, said={})  # the first row of the list, for which session it was turned last, how many rows stand below, whether each file has a row, the first of these, the session under the pointer, when it left, and when he wrote last to which
 TINTS = "you", "keyword", "call", "rose", "number", "good"
@@ -89,7 +89,7 @@ def waits_on(s):
   return name_of(on_)
 def busy(s): return does(s) in ("works", "opens", "waits")
 def sign(s):
-  """How a session stands, as one sign. That of the one in view turns, and any other holds still: ten that turn are nothing to read beside."""
+  """How a session stands, as one sign. Only that of the one in view turns: ten that turn are nothing to read beside."""
   match "asks" if asks_now(s) else does(s):
     case "asks" | "paused" as how_: return icon(how_)
     case "halted": return icon("stuck")
@@ -298,10 +298,10 @@ def _(below):
   if not (wide := breadth()): return None
   inner = wide - 4
   context, accounts_, work_ = show("filling", inner), show("accounts", inner), show("work", inner)
-  high = lambda x: tall(x, inner) if x else 0
-  if me.height - high(context) - high(accounts_) - high(work_) < 9: work_ = None  # an open context needs the height
-  if me.height - high(context) - high(accounts_) < 9: accounts_ = None
-  return column(show("sessions", inner, me.height - high(context) - high(accounts_) - high(work_) - 3), work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
+  left_ = lambda *those: me.height - sum(tall(x, inner) for x in those if x)
+  if left_(context, accounts_, work_) < 9: work_ = None  # an open context needs the height
+  if left_(context, accounts_) < 9: accounts_ = None
+  return column(show("sessions", inner, left_(context, accounts_, work_) - 3), work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
 class Beside(Sheet):
   """The same column over the page, for a window with no room beside it: the sessions, and one key apart what is used up. A letter that he types finds a session."""
   over, about = True, "Sessions"
