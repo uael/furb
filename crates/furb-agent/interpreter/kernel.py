@@ -162,6 +162,7 @@ async def came(value): return await value if inspect.iscoroutine(value) else val
 def statements(text, id):
   """Its statements, each bare coroutine awaited."""
   for node in ast.parse(text, id).body:
+    names["__builtins__"] = verbs  # an agent that clears its names took it too
     if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("came ", ast.Load()), [node.value], []))
     yield ast.fix_missing_locations(node)
 
@@ -208,7 +209,6 @@ def sleeps(kits=False):
 def step(data):
   """One event in, its effects out."""
   loop.now, loop.row, event = json.loads(data)
-  names["__builtins__"] = verbs  # an agent that clears its names took it too
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
   text = f'{{"calls": [{", ".join(out)}], ' + json.dumps({"clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})[1:]
