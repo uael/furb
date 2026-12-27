@@ -124,10 +124,10 @@ def filling():
     return {kind: n for kind, n in all_.items() if n}
   return those, once("counts", counts_)
 def fresh_cut():
-  """The cut of the past after which no reply was asked yet: what the last one read is gone by then."""
+  """The cut from which the agent began anew, with no reply asked since: what the last one read is gone by then."""
   for x in reversed(view.talk.log):
     if x.row <= view.talk.state.get("read", 0): return None
-    if isinstance(x, Said) and x.sort == "cut": return x
+    if isinstance(x, Said) and x.sort == "cut" and any(r[0] >= x.row for r in view.talk.state.get("cuts") or []): return x
 def most_():
   """How many tokens the past can hold with the model of the next reply, by the list of models, or else as the last reply said."""
   s = view.talk.state

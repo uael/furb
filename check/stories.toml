@@ -1620,15 +1620,17 @@ holds/9 python3 cut.py | grep "(1, 1, 1, 0, 1)"
 say Again
 see heard: Again
 holds python3 cut.py | grep "(1, 1, 1, 0, 1)"'''
-kept = '''client window 3 | Each compact shows what it kept, and the past that it closed can still be read
+kept = '''client window 3 | Each cut shows at once what it kept, also while its program goes on, and the past that it closed can still be read
 open
 send Hello
 see heard: Hello
-send /compact
-wait 2
+model forget((), "It keeps the plan")\nx = await bash("while [ ! -e go ]; do sleep 0.1; done")
+send Shorten it
+press past was cut
+see It keeps the plan
+$ touch go
 send After
 see heard: After
-gone keep: ,
 see heard: Hello'''
 says = '''engine real 3 | By /compact he says what must stay
 say Remember 77

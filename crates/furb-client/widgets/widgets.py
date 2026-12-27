@@ -424,15 +424,15 @@ def talk(below, s):
     return column("", box(column(text(*names, right=[*right, icon(" open")], cut=True, on=f"more {s.key}"), markdown(said_)), edge="none", left=2, inset=2))
   return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", left=2, inset=2))
 
-cuts = state("cuts", sizes={})  # by the row of each cut, from how many tokens the past came to how many
 @draws("cut")
 def shrunk(below, s):
   """A line across the page where a past was cut: from how much to how much it came, and a press opens what the agent kept."""
-  if fresh_cut() is s and (all_ := filling()[1]).get("Engine") and (new := [s.talk.state.get("used", 0), round(sum(all_.values()))]) != cuts.sizes.get(s.key): cuts.sizes = {**cuts.sizes, s.key: new}
-  was, now_ = cuts.sizes.get(s.key) or (0, 0)
-  s.text = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ and s.sign != "anew" else s.text
+  read_ = [a for a in s.talk.log if isinstance(a, Act) and a.took]  # one that was asked before the cut read the past before it
+  was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
+  if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
+  said_ = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ > 0 and s.sign != "anew" else s.text
   open_ = folds.get(f"more {s.key}")
-  return column("", text((f"{s.text} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"), box(markdown(whole_of(s.row, s.left, s.more, lambda r: r["text"])), edge="none", left=4, inset=2) if open_ else None)
+  return column("", text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"), box(markdown(whole_of(s.row, s.left, s.more, lambda r: r["text"])), edge="none", left=4, inset=2) if open_ else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
