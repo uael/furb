@@ -45,8 +45,7 @@ model pause 20\nsay("the long thought")
 say Paint the roof
 read Paint the roof
 wait 11
-say Quick
-see heard: Quick
+said Quick
 see the long thought'''
 not-that = '''engine real 1 | A word that comes while the agent thinks is read before that thought does anything, so a not yet comes in time
 model pause 18\nbash("touch pushed")
@@ -265,8 +264,7 @@ send Go
 see sleep 61.7
 send /stop
 holds ! pgrep -f "sleep 6[1].7"
-send Do this
-see heard: Do this'''
+sent Do this'''
 last = '''client window 1 | What runs and what waits for him stands last with the message that it is for, where he looks, with no scroll, and all that ended above it by its end
 model say("""row\n""" * 90)
 model await bash("sleep 61.6")
@@ -275,8 +273,7 @@ send Go
 see row
 send Paint it
 see sleep 61.6
-send Two
-see heard: Two
+sent Two
 open
 name (?s)heard: Two.*(Paint it).*sleep 61'''
 acts = '''client window 1 | A program shows each act in one line with what came of it, the one that runs is lit, and each opens to all of it
@@ -748,8 +745,7 @@ say Go
 state sleep 2
 $ furb restart
 see exit 0
-say Hi
-see heard: Hi
+said Hi
 see/9 crossed
 holds test $(wc -l < ran) = 1'''
 hangs = '''core real 9 | A furb that hangs is told after five seconds, and furb restart ends it, with nothing lost and nothing done twice
@@ -781,26 +777,22 @@ state sleep 64.9
 holds pgrep -f 'sleep 6[4].9'
 kill all
 $ pkill -9 -f "sleep 64[.]9"
-say Hi
-see heard: Hi
+said Hi
 gone sleep 64.9'''
 others = '''client window 5 | A window shows which sessions work with no window, and one press opens any of them
 open
-send First here
-see heard: First here
+sent First here
 begin blue moon
 in blue moon: say Hi
 window 1
 see blue moon
 press blue moon
 see heard: Hi
-send Over here
-see heard: Over here
+sent Over here
 gone First here'''
 kit-gone = '''core real 7 | A project opens also when a kit of it is broken or gone, and one line names it and how it comes back, until it is back
 file .furb/furb.toml [kits.gone]\non = true\nfrom = "./nowhere"\n
-say Hi
-see heard: Hi'''
+said Hi'''
 kit-torn = '''core real 7 | A kit whose code is gone or whose kit.toml is torn is named in one line with how it comes back, and the session goes on
 file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It is torn"\n
 file ../h/kits/bad/agent.py def bad():\n  return "whole"\n
@@ -808,8 +800,7 @@ file ../h/kits/dusk/kit.toml title = "Dusk"\nabout = "A theme"\n[settings.theme]
 file ../h/kits/crafts/kit.toml title = "Crafts"\nabout = "Skills"\n
 file ../h/kits/crafts/skills/knots/SKILL.md ---\nname: knots\ndescription: How to tie one\n---\nOver and under.\n
 open 200x42
-send Hi
-see heard: Hi
+sent Hi
 $ mv ../h/kits/bad/agent.py ../kept
 window 1
 see the kit bad is off, since its agent.py is gone. It is on again once that is back
@@ -827,8 +818,7 @@ see whole'''
 kit-fails = '''core real 5 | A kit whose code fails is never told as on: the call for it ends with the fault
 file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
 file ../h/kits/bad/agent.py 1/0\n
-say Hi
-see heard: Hi
+said Hi
 $ furb run main 'print(await kit("bad"))'; true
 see the kit bad is off: File "bad", line 1, in <module>: ZeroDivisionError: division by zero
 gone bad is on'''
@@ -836,8 +826,7 @@ kit-row = '''core real 5 | The row of a kit that is off says first which kit, th
 file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
 file ../h/kits/bad/agent.py x = 1\ndef broken(:\n
 open 140x42
-send Hi
-see heard: Hi
+sent Hi
 see the kit bad is off: File "bad", line 2: SyntaxError'''
 skill-broken = '''engine real 9 | A skill that is broken says so when it is turned on, with its file and what is wrong
 file .agents/skills/bad/SKILL.md ---\nname: [\n
@@ -1091,8 +1080,7 @@ key enter blur
 raw furb is done: The doors are red'''
 back = '''client window 7 | When he comes back what ended and he did not see stands together, the large first, and what asks him waits at the input
 open 120x40
-send Hello
-see heard: Hello
+sent Hello
 key blur
 begin two
 $ mkdir shop; cd shop; git init -q .; furb begin far
@@ -1111,8 +1099,7 @@ gone While you were away'''
 other = '''client window 5 | A question or an end in another session shows its name within a second, and one press leads there
 begin blue moon
 open
-send Hello
-see heard: Hello
+sent Hello
 model await ask(str, "Which color?", "@people")
 in blue moon: say Go
 window 1
@@ -1564,8 +1551,7 @@ say Hi
 read Say it loudly.
 run await skill("tone", False)
 run forget((), "short")
-say Ho
-see heard: Ho
+said Ho
 unread Say it loudly.'''
 rules = '''engine real 3 | The agent files of a person, a project and each folder reach an agent before its first work there, and again when they change
 file AGENTS.md Always whisper.\n
@@ -1581,10 +1567,8 @@ say Go
 read Only down here.
 holds/9 ls sub/c/b.py
 file AGENTS.md Always shout.\n
-say More
-see heard: More
-say Last
-see heard: Last
+said More
+said Last
 model print(f"told {sum(t.count('+Always shout') for w, t in history if w.endswith('AGENTS.md'))} times, waited {sum(' waits for the rules ' in t for w, t in history)} times")
 say Count
 read told 1 times, waited 1 times'''
@@ -1607,14 +1591,12 @@ see mark 7'''
 cut-once = '''engine real 8 | A past that was cut while a program runs is sent anew once. The new start stands behind what was read, and what it replaced goes with the next cut
 file AGENTS.md Red is warm
 run forget()\nawait bash("while [ ! -e go ]; do sleep 0.1; done")
-say Hello
-see heard: Hello
+said Hello
 file AGENTS.md Blue is cold
 $ touch go
 holds/9 furb run main 'print([t for t in transcript if t[0] == "gone"])' | grep 'Red is warm'
 run forget()\nawait bash("sleep 9")
-say More
-see heard: More
+said More
 read Blue is cold
 unread Red is warm'''
 offers = '''engine count 9 | The skills of a person, a project and his plugins are one list of 3,000 tokens at most
@@ -1622,12 +1604,10 @@ $ PYTHONPATH=check $UV kits/skills/check.py bound
 see holds The list has 3,000 tokens at most'''
 earlier = '''client window 3 | From /context he goes to the talk before a /clear and to what the model read then
 open
-send Hello
-see heard: Hello
+sent Hello
 send /clear
 wait 1
-send Again
-see heard: Again
+sent Again
 send /context
 see Earlier contexts
 press until
@@ -1653,13 +1633,11 @@ say Go
 read/30 deep0
 unread deep8'''
 takes-any-form = '''engine real 3 | Whatever form a model gives to what stays of its past, the past is cut at the first answer, and he reads no fault of it
-say Hello
-see heard: Hello
+said Hello
 model answer("keep: reply9 (the clock haiku)" + chr(10) + "The number is 42", [*asks][-1])
 run compact()
 see/20 The number is 42
-say Again
-see heard: Again
+said Again
 read The number is 42
 unread is no answer
 holds test -z "$(furb log main --faults)"'''
@@ -1683,34 +1661,29 @@ gone more line
 press Compacted the context
 see You can still read all of it
 see What was so far
-send After
-see heard: After
+sent After
 name from (\S+) to
 send /context
 see $1'''
 opens-the-cut = '''core real 6 | After a cut the context lists what stayed, which is what the next request sends. What the model read before can still be opened, each cut has its own time, and a session says what its last request wrote into the cache
 file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told, sessions\nparts = lambda **line: _told("given", _line("context", "main", **line))\nnow, blue = parts(), "a blue door"\nprint((sum(part["name"] == "furb" for part in now), *[sum(text in part["head"] for part in now) for text in ("skills: texts", "'Remember it'", blue, "'What stays'")]), any(blue in part["head"] for row in range(1, 90) for part in parts(upto=row)), sessions()[0]["written"] > 0)\n
 run print("a blue", "door")
-say Remember it
-see heard: Remember it
+said Remember it
 holds python3 cut.py | grep "(1, 1, 1, 1, 0)"
 run forget((), "short")\nawait bash("sleep 1")\nforget((), "What stays")\nawait bash("sleep 1")
 holds/9 python3 cut.py | grep "(1, 1, 1, 0, 1) True"
 holds sqlite3 ../h/sessions/*/log "select count(*) from log, stands s, json_each(s.said, '$[1].cuts') c where row = c.value ->> 0 and abs(at - (c.value ->> 1)) < .1" | grep 2
-say Again
-see heard: Again
+said Again
 holds python3 cut.py | grep "(1, 1, 1, 0, 1) True True"'''
 kept = '''client window 3 | Each cut shows at once what it kept, also while its program goes on, and the past that it closed can still be read
 open
-send Hello
-see heard: Hello
+sent Hello
 model forget((), "It keeps the plan")\nx = await bash("while [ ! -e go ]; do sleep 0.1; done")
 send Shorten it
 press Compacted the context
 see It keeps the plan
 $ touch go
-send After
-see heard: After
+sent After
 see heard: Hello'''
 stuck = '''core real 9 | A cut of the past that computes too long says so. He is heard on, and the next one goes through
 model Slow = type("Slow", (), {"__reduce__": lambda one: sum(iter(int, 1))}); slow = Slow()\nforget((), "short")\nx = await bash("true")
@@ -1730,16 +1703,14 @@ key enter
 see A past shrinks above 300k tokens
 holds grep 'limit = 300000' $FURB_HOME/furb.toml'''
 says = '''engine real 3 | By /compact he says what must stay
-say Remember 77
-see heard: Remember 77
+said Remember 77
 run compact("Keep the number")
 read Keep the number'''
 dashed = '''client window 3 | /context names a kit by its whole name, also with a dash in it
 file ../h/kits/two-words/kit.toml title = "Two"\nshown = true\n
 file ../h/kits/two-words/agent.py """two-words: it is there."""\ndef rests():\n  """It rests."""\n
 open 120x40
-send Hello
-see heard: Hello
+sent Hello
 send /context
 press Everything
 key ctrl+f
@@ -1747,15 +1718,13 @@ type two-words
 see The kit two-words'''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open 120x40
-send Hello
-see heard: Hello
+sent Hello
 key ctrl+y
 type print(6 * 7)
 key enter
 see 42
 key ctrl+y
-send More
-see heard: More
+sent More
 send /context
 press Talk
 see := 'Hello'])
@@ -1763,8 +1732,7 @@ see @owner ran
 see print(6 * 7)'''
 full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once, and how much came from the cache. The largest parts stand by their names on his phone too
 open 70x55
-send Hello
-see heard: Hello
+sent Hello
 send /context
 see Everything
 see Largest
@@ -1832,13 +1800,11 @@ begin two
 $ python3 gone.py
 see still open []'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
-say Hello
-see heard: Hello
+said Hello
 file links.py import itertools, subprocess as s\ndef says(link, *those):\n  print(*those, '{"key": "read", "do": "sessions"}', sep=chr(10), file=link.stdin, flush=True)\n  return next(one for one in link.stdout if '"key":"read"' in one or '"key":"word"' in one)\nold, new = [link for _ in "12" if says(link := s.Popen(["furb", "link"], stdin=s.PIPE, stdout=s.PIPE, text=True))]\nword = '{"key": "word", "in": "main", "do": "say", "text": "a red door"}'\nsays(old, '{"key": "busy", "in": "main", "do": "run", "code": "sum(i * i for i in range(4_000_000))"}')\nfirst = says(new, word)\nsays(old, word, word.replace("word", "last").replace("a red", "the last"))\nprint(next(one for one in itertools.chain([first], new.stdout) if '"key":"word"' in one))\n
 $ python3 links.py
 see {"kept":{"key":"word"
-say Go on
-see heard: Go on
+said Go on
 once a red door
 once the last door'''
 newest = '''core real 7 | A newer furb takes over while work runs, in two seconds at most, and no program, command or reply is cut
@@ -1850,8 +1816,7 @@ do {"do": "restart"}
 see/12 crossed
 holds test $(wc -l < ran) = 1'''
 whose = '''core real 9 | A session never goes on with the furb of whoever opens a window there
-say Hello
-see heard: Hello
+said Hello
 $ lsof -t "$FURB_HOME/socket" | head -1 > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
 see the same daemon
 $ mkdir -p ~/.local/bin ~/.furb/home; for n in 1 2; do at=~/.local/share/furb/$n; mkdir -p $at; cp "$(command -v furb)" $at; ln -s $R/crates $R/kits ${FURB_INTERPRETER:-$R/interpreter} $at; done; ln -s ~/.local/share/furb/2/furb ~/.local/bin/furb
@@ -1862,8 +1827,7 @@ see furb/2"
 $ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb FURB_ROOT=~/.local/share/furb/1; pid=$(lsof -t $FURB_HOME/socket); kill $pid; for n in $(seq 99); do kill -0 $pid 2> /dev/null || break; sleep 0.1; done; $FURB serve > /dev/null 2>&1 & for n in $(seq 99); do sleep 0.1; lsof -t $FURB_HOME/socket > /dev/null && break; done; $FURB link < /dev/null | grep -o 'furb/[12]"'
 see furb/2"'''
 named = '''core real 7 | Each session opens again by its name, also after its folder was renamed or moved
-say Hello
-see heard: Hello
+said Hello
 kill daemon
 $ mv "$P" "$P.moved" && mkdir "$P"
 do {"do": "sessions"}
@@ -2009,8 +1973,7 @@ see second
 key up
 see first words'''
 closes = '''core real 9 | What a client says before he closes is heard to its end, also by a session that still opens
-say Hello
-see heard: Hello
+said Hello
 file says cp ../h/lock ../was; furb link < in | (echo '{"key": "b", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["main", null]}' >&3; grep -m1 '{"given"' && seq -f '{"key": "%g", "in": "two", "do": "say", "text": "a word"}' 5 >&3) 3> in || rm ../was
 $ mkfifo in; sh says
 holds/30 test $(furb log two | grep -c "@owner: a word") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
@@ -2038,15 +2001,13 @@ kill daemon
 see/20 it thought to its end
 holds test "$(cat ../own/asked)" = "once "'''
 stopped = '''core real 9 | A write that is stopped while it waits for its turn changes no file, also when a kill comes between
-say Hello
-see heard: Hello
+said Hello
 $ mkdir sub two; echo "a red door" > sub/a.txt; echo "a brown door" > two/b.txt; echo "import fcntl, os, sys, time; fcntl.flock(os.open(sys.argv[1], os.O_RDONLY), fcntl.LOCK_EX); time.sleep(10)" > ../holds.py
 $ (python3 ../holds.py sub > /dev/null 2>&1 &); sleep 1; furb run main 't = await read("sub/a.txt"); w = write(t.replace("red", "blue"))'; sleep 1; furb run main 'stop(w.id)'
 holds/40 furb log main | grep "it was stopped before its text came to its place"
 $ (python3 ../holds.py two > /dev/null 2>&1 &); sleep 1; furb run main 't = await read("two/b.txt"); w = write(t.replace("brown", "blue"))'; sleep 1; furb run main 'stop(w.id)'; sleep 1
 kill daemon
-say Again
-see heard: Again
+said Again
 holds/40 test $(furb log main | grep -c "it was stopped") = 2
 $ sleep 10; cat sub/a.txt two/b.txt; ls -A sub two; grep -l blue sub/a.txt two/b.txt || echo none is blue; furb run main 't = await read("sub/a.txt"); await write(t.replace("red", "green"))'; sleep 2; cat sub/a.txt
 see a red door
@@ -2098,8 +2059,7 @@ holds test ! -e ran'''
 waits = '''client window 7 | What he sent while no furb took it goes once and in his order, also when his window and furb were killed before
 open
 see kits ▾
-send Hello
-see heard: Hello
+sent Hello
 $ kill -STOP $DAEMON
 window 1
 send keep the first
@@ -2114,8 +2074,7 @@ holds test -z "$(ls ../h/waits)"'''
 named = '''client window 4 | Words that begin with the name of another agent go to that one by the window and by the shell, and he reads where they went
 begin judge
 begin loop
-say Hello
-see heard: Hello
+said Hello
 open
 see Message main
 send @judge @loop stop that
@@ -2233,21 +2192,18 @@ gone heard: Hello'''
 aside = '''core real 7 | One session that ends the daemon at each start is set aside by name, and all others work
 begin two
 in two: say Hello
-say Hello
-see heard: Hello
+said Hello
 wait 1
 $ sqlite3 "$FURB_HOME/index" "update session set busy = 9 where name = 'two'"
 kill daemon
-say Again
-see heard: Again
+said Again
 $ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; $WITHIN 60 furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
 see two stands aside
 see it ended with 0
 see may open again
 see heard: What is it?'''
 replay = '''core window 9 | The largest session opens with no saved memory too, and the window shows from the first second how far it is
-say Hello
-see heard: Hello
+said Hello
 $ for n in 1 2 3 4 5 6; do furb run main "x = sum(n * n for n in range(4000000))"; done; echo over
 see over
 open
@@ -2356,16 +2312,14 @@ see heard: What is it?
 see heard: Hello
 see You go on from its second copy'''
 copied-home = '''core real 3 | A copy of his home opens at once while furb runs in the first one, and neither a repair nor a stop there ends anything of that one
-say Hello
-see heard: Hello
+said Hello
 run b = bash("sleep 71.3")
 holds/9 pgrep -f 'sleep 7[1].3'
 $ cp ../h/lock ../one; cp -R ../h ../h2 2>/dev/null; rm -f ../h2/socket; export FURB_HOME=$(cd ../h2; pwd); furb begin two && furb repair && furb run main 'stop(b.id); await asyncio.sleep(1)' && echo both
 see/20 both
 holds cmp ../one ../h/lock && kill -0 $(od -An -tu4 -N4 ../one) && pgrep -f 'sleep 7[1].3''''
 heap = '''core real 9 | A saved memory that the disk changed is thrown away, and the agent plays its past
-say Hello
-see heard: Hello
+said Hello
 $ for n in 1 2 3 4 5 6; do furb run main "x$n = sum(n * n for n in range(4000000))"; done
 holds/90 ls ../h/sessions/*/heap
 kill link
@@ -2426,8 +2380,7 @@ press take it
 wait 1
 see/3 keep this
 key ctrl+u
-send Hello
-see heard: Hello'''
+sent Hello'''
 itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, and stands as he left it, with his draft and its caret, the place where he reads and what is open at the side
 file ../h/kits/tried/kit.toml title = "Tried"\n
 file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))
@@ -2583,8 +2536,7 @@ holds test -s pid && ! kill -0 $(cat pid)'''
 
 [light]
 hung = '''core real 9 | A project on a disk that answers no more holds up nobody else, as furb runs or begins
-say Hello
-see heard: Hello
+said Hello
 $ mkdir ../h2 && cd ../h2 && furb begin away; (furb run away "await bash('sleep 60.7')" > /dev/null 2>&1 &); sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; sleep 60' > ../hang 2>&1 &
 holds/9 test $(uname) = Darwin || grep h2 /proc/mounts
 $ for n in $(seq 9); do PWD=$P/../h2 $WITHIN 60 furb run away "print($n)" > /dev/null 2>&1 & done; sleep 3; $WITHIN 9 furb say main One
@@ -2602,8 +2554,7 @@ see deleted
 holds/40 ! kill -0 $(cat ../pid) && ! pgrep -f "sleep $(cat ../n)"'''
 gone-window = '''core window 3 | A window whose home was deleted says so, and makes no new one
 open
-send Hello
-see heard: Hello
+sent Hello
 $ rm -rf "$FURB_HOME" && test ! -e "$FURB_HOME" && echo deleted
 window 1
 see/40 somebody deleted
@@ -2611,15 +2562,13 @@ send Are you there
 wait 6
 holds/1 test ! -e "$FURB_HOME"'''
 to-the-last = '''core real 4 | `furb --resume`, `-c` and `--continue`, the words of other programs, open the last session here, as `furb` alone does
-say Paint the door blue
-see heard: Paint the door blue
+said Paint the door blue
 holds furb -c --version && furb --continue --version && furb resume 2>&1 | grep 'opens the last session here, and .furb sessions. lists all'
 $ printf '#!/bin/sh\nexec %s --resume\n' "$(command -v furb)" > ../furb; chmod +x ../furb
 open
 see Paint the door blue'''
 rest = '''core real 9 | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log of theirs open
-say Hello
-see heard: Hello
+said Hello
 wait 12
 holds/20 p=$DAEMON; s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000'''
 wakes = '''core real 9 | What nobody needs of a session leaves the memory by itself, and his next word finds all as it was
@@ -2801,8 +2750,7 @@ see tokens
 size 70x28
 see tokens
 key esc
-send Hello
-see heard: Hello
+sent Hello
 press to main
 see Nobody else is here yet
 type /kits
@@ -2821,8 +2769,7 @@ see so blue
 type /pa
 see /pause
 key ctrl+u
-send Hello
-see heard: Hello'''
+sent Hello'''
 
 [words-kept]
 refused = '''client window 7 | An answer that is refused stays in the input with its caret and the reason beside it
@@ -2838,8 +2785,7 @@ send 7
 see so 7'''
 dialog = '''client window 7 | What he wrote in a dialog stands there again after esc and after a kill
 open 100x40
-send Hello
-see heard: Hello
+sent Hello
 send /sessions
 see Search sessions
 key ctrl+r
@@ -2936,8 +2882,7 @@ press →
 see heard: Hello
 press ←
 see →
-send stay
-see heard: stay
+sent stay
 gone →'''
 back = '''client window 2 | One key, a side button of the mouse or a press in the top row goes back and forward over all that he opened, and esc closes each dialog
 open
@@ -2954,16 +2899,14 @@ begin kid
 window 1
 press kid
 see to kid
-send Say it here
-see heard: Say it here
+sent Say it here
 key back
 gone heard: Say it here
 key alt+right
 see heard: Say it here'''
 beside = '''client window 3 | A press beside an open menu closes it and does nothing else
 open 100x40
-send Look at it
-see heard: Look at it
+sent Look at it
 menu heard: Look
 see Copy
 press context
@@ -3059,8 +3002,7 @@ key esc
 gone Begin a new line'''
 bar = '''client window 2 | The context stands beside the input as a colored bar, a press opens it, a press on a part shows all of that part, and one key leads back
 open
-send Hello
-see heard: Hello
+sent Hello
 key f4
 see Everything
 press Talk
@@ -3106,8 +3048,7 @@ model await read("prices.py", span())\nawait read("prices.py", span())\nsay("It 
 open 150x50
 send What does it take?
 see It takes a fifth
-send And of two?
-see heard: And of two?
+sent And of two?
 press Context
 see Free
 press Files  1
@@ -3189,18 +3130,15 @@ press ×
 gone trhwo'''
 new = '''client window 3 | /new begins another session in the same folder and opens it, and the one that he leaves keeps all that it had
 open
-send Remember blue
-see heard: Remember blue
+sent Remember blue
 send /new
 gone heard: Remember blue
-send Say red
-see heard: Say red
+sent Say red
 key back
 see heard: Remember blue'''
 finds = '''client window 5 | /sessions finds each past session by its words or its name, with size and age, and opens it
 open
-send First here
-see heard: First here
+sent First here
 begin blue moon
 in blue moon: say The red door
 window 1
@@ -3211,10 +3149,8 @@ see Sessions 1 found
 see “heard: The red door”
 key enter
 see heard: The red door
-send Over here
-see heard: Over here
-send Ask main too
-see heard: Ask main too
+sent Over here
+sent Ask main too
 send /sessions
 see Search sessions
 type main
@@ -3224,8 +3160,7 @@ gone heard: Over here
 see heard: First here'''
 switch = '''client window 5 | One that he chooses opens in the same window with its page, its side and its draft, and one step back leads to the one before
 open
-send First here
-see heard: First here
+sent First here
 begin blue moon
 window 1
 send /sessions
@@ -3239,8 +3174,7 @@ key back
 see First here'''
 row = '''client window 5 | A right click on a session renames, pauses, ends or archives it or, after one question, removes it
 open
-send First here
-see heard: First here
+sent First here
 begin blue moon
 model await bash("sleep 99")
 in blue moon: say Work
@@ -3258,8 +3192,7 @@ key enter
 see Archived'''
 taken = '''client window 9 | A session that somebody removes elsewhere stays in his window and says so, and what he was writing to it goes to no other agent
 open 90x30
-send Hello
-see heard: Hello
+sent Hello
 begin judge
 in judge: say Go
 wait 1
@@ -3280,8 +3213,7 @@ key enter
 see heard: please remove it all
 holds ! furb log main | grep 'please remove''''
 trash = '''core real 5 | A session that he removes goes with all its files to the trash of his system, and no empty row stays
-say Hello
-see heard: Hello
+said Hello
 $ (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/sessions)\", \"value\": \"Hello\"}"; sleep 1) | furb link > /dev/null
 kill daemon
 do {"do": "remove"}
@@ -3297,14 +3229,12 @@ holds/9 for one in $(ls ../h/sessions ../h/spares | grep -E '^[0-9a-f]{16}$'); d
 holds test $(sqlite3 ../h/index "select count(*) from session") = 1
 gone/0 second copy'''
 two = '''core real 5 | Two sessions in one folder stand beside each other, and a window on one touches no other
-say In one
-see heard: In one
+said In one
 begin two
 do {"do": "sessions", "folder": "$P"}
 see two
 kill daemon
-say Still one
-see heard: Still one'''
+said Still one'''
 rename = '''engine window 5 | /rename gives a session a name that stands through each restart, and none made by itself takes its place
 open
 send /rename blue moon
@@ -3344,8 +3274,7 @@ see heard: Hello
 groups = '''client window 5 | They stand by project, those that work first, with pins, groups, worktrees under one name, and many chosen for one act
 $ git init -q && git -c user.name=a -c user.email=a@b.c commit -q --allow-empty -m a && git worktree add -q ../side
 open 120x40
-send First here
-see heard: First here
+sent First here
 do {"do": "begin", "folder": "$P/../side", "name": "blue moon"}
 in blue moon: say The red door
 window 1
@@ -3366,8 +3295,7 @@ see Archived
 gone My doors'''
 away = '''client window 9 | He puts a session away from its row, and finds and opens it again with all that it knew
 open 120x40
-send First here
-see heard: First here
+sent First here
 begin blue moon
 in blue moon: say The red door
 $ until furb log "blue moon" | grep "heard: The red door"; do sleep 0.2; done
@@ -3380,16 +3308,13 @@ send /sessions
 see Archived
 send moon
 see heard: The red door
-send And now
-see heard: And now'''
+sent And now'''
 second = '''client window 9 | One key begins a second talk beside the first, and a press on a project a new one there
 open 120x40
-send First here
-see heard: First here
+sent First here
 key ctrl+n
 see What shall we do
-send Over here
-see heard: Over here
+sent Over here
 key back
 see heard: First here
 $ mkdir ../far
@@ -3482,8 +3407,7 @@ cache = '''engine model 9 | A long reply or a long test does not make him pay fo
 [any-client]
 page = '''core real 5 | An app shows his session by the parts of its own system, with no terminal: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
 file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Help"))\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Help"))["view Help"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "orders /reload")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
-say Hello
-see heard: Hello
+said Hello
 $ python3 app.py
 see the draft went ['']
 see a key brings draft
@@ -3504,8 +3428,7 @@ $ python3 -c "print('a' * 200000, 'the', 'end')" > long; furb begin one && furb 
 see the end
 holds furb log one | grep "heard: Hello"'''
 log-rest = '''core real 9 | Who prints the last rows of a session reads that others stand before them, also where a search takes the rows
-say Hello
-see heard: Hello
+said Hello
 $ furb log main --last 2 | grep nothing
 see the rows before
 $ furb log main --last 999 | grep Hello
@@ -3714,8 +3637,7 @@ model say("it says " + await bash("mine"))
 say Go
 see it says my own tool'''
 clean = '''core real 9 | A question in the repository of somebody else leaves no file there
-say Hi
-see heard: Hi
+said Hi
 $ git status --short --ignored; ls -A
 gone ??
 gone .furb'''
@@ -3791,8 +3713,7 @@ holds test $(cat ../m/ask*.json | grep -oE 'image-[12][.]png|images/[0-9]+[.]png
 [never-lags]
 awake = '''core window 9 | While he looks at a session it stays awake, so the work on his next message begins at once, and one that nobody looks at goes to rest
 open
-send Hello
-see heard: Hello
+sent Hello
 begin two
 in two: say Hello
 wait 20
@@ -3840,8 +3761,7 @@ twenty = '''core window 9 | While twenty agents work and compact, what he types 
 file ../m/model.py import random\ndef reply(ask):\n  words = [text for name, text in ask["history"] if name[:1] == "@"]\n  if not any("work" in one for one in words):\n    yield "say(%r)" % ("heard: " + words[-1]) + chr(10)\n    return\n  yield random.uniform(.5, 2)\n  for name, text in ask["history"]:\n    if name[:3] == "ask" and "is cut now" in text:\n      yield 'answer("The work goes on", %r)' % name + chr(10) + "print(1)" + chr(10)\n      return\n  if "goes on from" in ask["history"][-1][1]:\n    yield "pass" + chr(10)\n    return\n  n, w = random.randrange(10**6), ' '.join(''.join(random.choices('abcdefghij', k=6)) for _ in range(8))\n  for line in (f"a = bash('seq {n} {n + 2000}; sleep 0.{n % 9}', show=span(1, 900))", "await a", f"n{n} = [str(x) * 9 for x in range(20000)]", f"say('Round {w} is over')", f"print('more', '{w}')"):\n    yield line + chr(10)\n    yield random.uniform(.05, .3)\n
 set kits.compact.limit 30000
 open 120x40
-send Hello
-see heard: Hello
+sent Hello
 $ for n in $(seq 20); do (furb begin a$n; furb say a$n work) & done; wait
 holds/200 test $(for n in $(seq 20); do sqlite3 $(ls -d ../h/sessions/*/log | sed -n ${n}p) "select 1 from log where kind = 'begin' and row > 100 limit 1"; done | wc -l) -ge 12
 window 1
@@ -3861,8 +3781,7 @@ key enter
 see/3 heard: third
 holds/2 test $(furb sessions | grep -c works) -ge 15'''
 at-once = '''core real 9 | His words reach his agent at once while long pasts of others play again
-say Hello
-see heard: Hello
+said Hello
 $ seq $(($(getconf _NPROCESSORS_ONLN) / 2 + 4)) > all; for n in $(cat all); do (furb begin b$n; for i in 1 2 3 4; do furb run b$n "sum(n * n for n in range(4000000))"; done) & done; wait
 kill daemon
 $ rm -f ../h/sessions/*/heap; for n in $(cat all); do (furb run b$n 'print("back")' > back$n 2>&1 &); done
@@ -3875,8 +3794,7 @@ beside-looks = '''core real 6 | What the kits look up for a person who has a ses
 file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\n
 file ../h/kits/slow/look.py import time\ndef waits():\n  time.sleep(2)\n
 open
-send Hello
-see heard: Hello
+sent Hello
 $ furb begin other; furb run other "for _ in range(200): call('look', 'slow', 'waits', [])"; echo begun
 window 1
 send Again
@@ -3885,16 +3803,13 @@ late-look = '''engine real 9 | What a kit looks up by itself and gets too late i
 file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\n
 file ../h/kits/slow/look.py import time\ndef waits():\n  time.sleep(60)\n
 file ../h/kits/slow/agent.py "slow: takes its time."\n@on("say")\nasync def _asks(*_): await call("look", "slow", "waits", [])\n
-say Hello
-see heard: Hello
+said Hello
 holds/30 furb log main | grep 'no end after'
-say Again
-see heard: Again
+said Again
 unread no end after
 holds/30 [ $(furb log main | grep -c 'no end after') = 2 ]'''
 opens = '''core real 9 | A session of usual size answers within a second after he opens it
-say Hello
-see heard: Hello
+said Hello
 open
 see/2 heard: Hello'''
 
@@ -4052,8 +3967,7 @@ gone more lines'''
 new-far = '''client window 2 | When hundreds of rows came while he was away, the page begins where they begin, and says how many of them stand below. The first answer that he waits for is no such row
 open 120x60
 wait 1
-send Go
-see heard: Go
+sent Go
 wait 1
 gone new ──
 kill window
@@ -4069,14 +3983,12 @@ wait 1
 gone more lines'''
 mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter
 open
-send Hello
-see heard: Hello
+sent Hello
 drag heard: Hello
 clip heard: Hello'''
 copies = '''client window 2 | /copy takes an answer or the whole talk as Markdown, with who said what
 open
-send Hello
-see heard: Hello
+sent Hello
 send /copy
 clip heard: Hello'''
 
@@ -4124,8 +4036,7 @@ send names = dict(first="which name should it take", second="and which place has
 see 3 names are here
 see second="and which place has it"
 key ctrl+y
-send Hello
-see heard: Hello'''
+sent Hello'''
 stash = '''client window 2 | ctrl+s puts the draft away with its files and brings it back whole, and one that he let go comes back by the key up
 open
 type put this away
@@ -4399,10 +4310,8 @@ see p/my room'''
 gone-file = '''client window 2 | The grey rest leaves out a line that names a file that is gone, and a command that failed, when an earlier one fits as well
 $ touch here.md gone.md
 open
-send look at @here.md now
-see heard: look at @here.md now
-send look at @gone.md now
-see heard: look at @gone.md now
+sent look at @here.md now
+sent look at @gone.md now
 $ rm gone.md
 window 1
 type look at 
@@ -4437,17 +4346,14 @@ type print(6
 see print(6 * 7) ▕ ▕ Prompt'''
 up = '''client window 2 | The key up goes through what he wrote, with words in the input only through what holds them, and down leads back to the draft
 open
-send One
-see heard: One
+sent One
 key up
 send  again
 see heard: One again'''
 history = '''client window 9 | /history has all that he sent in the project, a few words find one, and enter puts it into the input
 open
-send The red door
-see heard: The red door
-send A blue one
-see heard: A blue one
+sent The red door
+sent A blue one
 type my draft
 key ctrl+r
 see Search what you sent
@@ -4490,8 +4396,7 @@ press Read what stood here before
 see the slow one is ready
 key esc
 gone the slow one is ready
-send Fresh
-see heard: Fresh
+sent Fresh
 unread Blue it is
 read past('words') finds it
 holds/20 furb run main "print(await past('BLUE'))" | grep "Blue it is"'''
@@ -4539,8 +4444,7 @@ holds ! furb sessions --json | grep -q '"name": *"judge"''''
 alike = '''engine real 9 | Agents of one folder read the same up to their name, and those of two folders all that is alike, so each beginning is billed once
 $ mkdir -p ~/.agents ../far && printf "Red is\\nwarm" > ~/.agents/AGENTS.md && echo Blue > ../far/AGENTS.md
 begin two
-say Hello
-see heard: Hello
+said Hello
 in two: say Hello
 holds/20 furb log two | grep "heard: Hello"
 $ cd ../far && furb begin far && furb say far Hello
@@ -4565,14 +4469,12 @@ opens = '''client window 5 | He presses an agent, sees its work alone, talks wit
 begin two
 in two: say The red door
 holds furb log two | grep "heard: The red door"
-say Hi
-see heard: Hi
+said Hi
 open 160x40
 see heard: Hi
 press two
 see heard: The red door
-send And now
-see heard: And now
+sent And now
 key back
 see heard: Hi'''
 uses = '''engine model 9 | A real model uses other agents well with the text of furb alone'''
@@ -4631,18 +4533,15 @@ in three: say Hi
 holds furb log three | grep "heard: Hi"'''
 aside = '''engine window 9 | /btw asks something aside, and the answer neither turns the work nor stays in what the agent reads
 open
-send Hello
-see heard: Hello
+sent Hello
 send /btw Which color?
 see heard: Which color?
-send And now
-see heard: And now
+sent And now
 read And now
 unread heard: Which color?'''
 aside-order = '''client window 9 | The answer to /btw stands below the words with which he asked aside
 open 70x34
-send Hello
-see heard: Hello
+sent Hello
 send /btw Which color?
 see heard: Which color?
 see heard: Hello ▕ ▕ /btw Which color?'''
@@ -4658,14 +4557,12 @@ type judge
 see main began it
 see Is it red?'''
 copy = '''client window 9 | The view of a copy shows the talk of its source and then its own work, each message once, with a mark where it begins
-say The red door
-see heard: The red door
+said The red door
 do {"do": "begin", "folder": "$P", "name": "twin", "copy": ["main", null]}
 open 100x40
 once heard: The red door
 see a copy of main
-send And now
-see heard: And now'''
+sent And now'''
 copy-born = '''core real 8 | A copy made while its source still begins has the rules too, and answers
 file AGENTS.md Always whisper.\n
 file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
@@ -4837,20 +4734,17 @@ read ZeroDivisionError
 run print(x + 1)
 see 42'''
 name = '''core real 9 | A name with a sign in it that no file can bear ends nothing, and the daemon goes on
-say Hello
-see heard: Hello
+said Hello
 $ lsof -t "$FURB_HOME/socket" > ../pid; furb run main 'a = bash("sleep 60"); pause("bash" + chr(0) + a.id[4:]); stop("bash/../" + a.id[4:])'; sleep 1; furb ask main Again
 see heard: Again
 holds/9 test "$DAEMON" = "$(cat ../pid)"'''
 locked = '''core real 9 | A disk that takes no draft for a while ends one write, and the daemon goes on
-say Hello
-see heard: Hello
+said Hello
 $ lsof -t "$FURB_HOME/socket" > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; do sleep 0.1; done; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
 see heard: Again
 holds/9 test "$DAEMON" = "$(cat ../pid)"'''
 packs = '''core real 9 | No command of an agent lets git pack a folder in which others commit
-say Hello
-see heard: Hello
+said Hello
 $ furb run main 'say("packs " + " ".join((await bash("git config gc.auto; git config maintenance.auto")).split()))'; sleep 1; furb log main
 see packs 0 false'''
 comes-back = '''client window 9 | Once his terminal itself began anew, as after a restart of the machine, it opens each window of furb again with the session that stood there. What he closed himself stays closed
@@ -4876,8 +4770,7 @@ begin four
 in two: say wait
 in three: say think
 in four: say leave
-say Hello
-see heard: Hello
+said Hello
 holds pgrep -f "sleep 45[.]1" && pgrep -f "sleep 45[.]2" && test -e ../thought
 kill link
 kill all
@@ -4916,15 +4809,13 @@ see got 1048
 see soon
 gone furb: '''
 held = '''core real 9 | A command whose supervisor went down with the machine says how much memory it had held
-say Hello
-see heard: Hello
+said Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' > /dev/null 2>&1 &
 holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 360000000
 $ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -j4 -N4 $f) $(od -An -tu4 -N4 $f)
 holds/30 furb log main | grep "It had held 0.4"'''
 chance = '''core real 9 | Two copies of one agent draw other numbers, and so do two new ones
-say Hello
-see heard: Hello
+said Hello
 $ furb run main 'import random; await fork("a"); await fork("b")'; furb begin c; furb begin d
 holds/30 for one in a b c d; do furb run $one 'import random; say(f"draws {random.random()}")'; done; sleep 1; test $(for one in a b c d; do furb log $one | grep -o 'draws 0[.][0-9]*' | tail -1; done | sort -u | wc -l) = 4'''
 copy = '''core real 9 | A copy of an agent reads nothing a second time, owes nothing of its source, and says nothing before somebody speaks to it
@@ -5098,8 +4989,7 @@ key esc
 try login
 see exit 0'''
 kinds = '''core real 9 | He names a cheap model for small work, the next of his list when it is not there, and one for a project from the next reply on. One that nobody answers for is refused
-say Hello
-see heard: Hello
+said Hello
 $ printf '\n[names]\ncheap = ["nobody", "scripted/echo"]\n' >> ../h/furb.toml; furb begin small --model cheap && furb say small "Small words"
 holds/20 furb log small | grep ": Small words"
 $ furb log small; furb begin odd --model nobody/x 2>&1
@@ -5111,8 +5001,7 @@ say Bare words
 see Bare words
 gone heard: Bare words'''
 reads = '''engine real 9 | The bound on what a model reads starts at what its maker gives and follows a change of the model at once
-say Hello
-see heard: Hello
+said Hello
 state 200000
 model say(f"it reads {me.window}")
 say And now
@@ -5130,8 +5019,7 @@ start = '''dx real 8 | All that an agent holds before the first word, the kits t
 file ../count.py import glob, json, os, re, tiktoken, tomllib\nask = json.load(open(max(glob.glob("../m/ask*.json"), key=os.path.getmtime)))\nrows = [who for who, _ in ask["history"]]\nheld = re.sub("(/private)?/tmp/fd[0-9a-z_-]+/[0-9a-z_]+", "/tmp/play", ask["system"] + "\\n".join(text for _, text in ask["history"][:next(n for n, who in enumerate(rows) if who[0] == "@")]))  # the folder of a run has a new name each time\nmost, held = tomllib.load(open("$T/check/given.toml", "rb"))["sizes"]["start"], len(tiktoken.get_encoding("o200k_base").encode(held, disallowed_special=()))\nprint(held, "of", most, "tokens", "ABOVE" if held > most else "within")\n
 file ../h/kits/more/kit.toml title = "More"\nabout = "One more power"\ndefault = true\nshown = true\n
 $ python3 -c 'print(chr(34) * 3 + "more: " + "a power that nobody asked for " * 60 + chr(34) * 3 + chr(10) + "def adds(): " + chr(34) + "It adds." + chr(34))' > ../h/kits/more/agent.py
-say Hello
-see heard: Hello
+said Hello
 $ $UV ../count.py
 see tokens ABOVE
 $ rm -r ../h/kits/more; furb restart; furb begin two && furb ask two Hello && $UV ../count.py
@@ -5387,8 +5275,7 @@ kit-hears = '''client window 9 | A command of a kit of his says how each program
 file ../h/kits/tried/window.py @command\ndef tries():\n  "Try it"\n  run("raise Refused('the door is shut')", then=lambda value, why: notice(f"one said: {why}"))\n  run("print('blue')", then=lambda value, why: notice(f"two said: {value.strip()} {why or 'and no fault'}"))\n  run("await bash('sleep 60')", then=lambda value, why: notice(f"three said: {why}"))\n
 file ../h/kits/tried/kit.toml title = "Tried"\n
 open 120x40
-send Go
-see heard: Go
+sent Go
 send /tries
 see one said: the door is shut
 see two said: blue and no fault
@@ -5513,8 +5400,7 @@ see greeted from the menu
 file ../h/kits/hi/window.py raise ValueError("no")
 see/20 failed: ValueError: no at line 1 of hi/window.py. /kits turns it off
 gone hi over the input
-send Still here
-see heard: Still here'''
+sent Still here'''
 asks = '''client model 9 | He asks for a part in his own words, and a real model makes it in the open window within a minute'''
 where = '''engine real 9 | A kit can be for one session, a project or the person, from any folder, and a change of its file acts at once
 file ../h/kits/hi/kit.toml title = "Hi"\nabout = "Greets"\n
@@ -5586,13 +5472,11 @@ $ rm ../h/furb.toml; sh ../is > ../gone; : > ../h/furb.toml; sh ../is
 see is 1200'''
 torn-line = '''core real 9 | One wrong quote in his settings leaves his model as it was, so his next word is answered, and the row that he reads names the file and the line
 open 140x42
-send Hi
-see heard: Hi
+sent Hi
 $ printf '\n[kits.choose]\nlead = "20\n' >> ../h/furb.toml
 window 1
 see h/furb.toml:6 counts as not there
-send Still there?
-see heard: Still there?
+sent Still there?
 gone log in'''
 no-key = '''core real 9 | A refusal of a wrong value shows no key that stands in it, and a value that cannot work is refused where it is written
 run key = "sk-" + "hidden"\nfor name, value in (("kits.providers.accounts", key), ("kits.providers.accounts", [{"name": "a", "of": "openrouter", "key": key}]), ("memory", -5), ("memory", key * 3)):\n  try: print("TAKEN", await call("furb", {"do": "set", "name": name, "value": value, "place": "person"}))\n  except Exception as x: print(x)
@@ -5731,8 +5615,7 @@ file ../h/kits/bad/window.py 1/0\n
 file ../h/kits/worse/kit.toml title = "Worse"\nabout = "It fails"\n
 file ../h/kits/worse/agent.py 2/0\n
 open 90x40
-send Hi
-see heard: Hi
+sent Hi
 open 90x40
 see heard: Hi
 send /kits
@@ -5831,8 +5714,7 @@ see entry rests a while. 0 41
 run await kit("low"); print("asked", told())
 see asked 1
 run forget([], "A cut")
-say Still there?
-see heard: Still there?
+said Still there?
 run print("kept", told(), "low" in more_kits)
 see kept 1 False
 kill daemon
@@ -5945,8 +5827,7 @@ $ FURB_AS=@bob furb say main "Still here"; FURB_AS=@bob furb log main
 see @bob has no right here
 gone Hello'''
 right = '''core real 9 | A right gives what it names and nothing more, also to what an agent does for somebody, and an unknown kind of act is refused
-say Hello
-see heard: Hello
+said Hello
 do {"do": "allow", "who": "@bob", "may": "read"}
 $ export FURB_AS=@bob; furb log main; furb say main Hi
 see heard: Hello
@@ -5968,8 +5849,7 @@ $ kill -9 $DAEMON; sleep 1; USER=elsewhere furb sessions
 wait 3
 holds/1 pgrep -f "[s]leep 4329"'''
 copied = '''core real 9 | A copy is told in the list by what is said to it, and never by the words to its source
-say Hello dear source
-see heard: Hello dear source
+said Hello dear source
 do {"do": "begin", "folder": "$P", "name": "twin", "copy": ["main", null]}
 wait 2
 $ furb sessions --json | python3 -c "import json, sys; [print(one['name'], 'is told by', one.get('first') or 'nothing') for one in json.load(sys.stdin)]"
@@ -6071,8 +5951,7 @@ gone @owner: From an agent'''
 far-window = '''core window 9 | With furb --at he works in his window on a session of another machine, reads why when the link is lost, and goes on once it is back
 $ $BOX; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
 open
-send Hello
-see heard: Hello
+sent Hello
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links)
 window 1
 see/9 no machine is named box
@@ -6102,8 +5981,7 @@ wait 1
 press 2  blue
 holds/9 grep 'far says blue' ../got'''
 names = '''core real 9 | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @
-say Hello
-see heard: Hello
+said Hello
 $ mkdir ../other; cd ../other; furb say main "Meant for here"
 see no session of this project is named
 see main@
@@ -6451,8 +6329,7 @@ holds furb log judge | grep "heard:.*stop that"
 type @judge
 see enter go to judge
 key ctrl+u
-send @judges are here
-see heard: @judges are here
+sent @judges are here
 type and you
 wait 1
 press ⌃Y   to main
@@ -6477,8 +6354,7 @@ holds cd ../far; furb log judge | grep "heard:.*look here"'''
 names = '''dx window 3 | A few letters find a file, a command, what he sent and what he can do, and what is named wrongly says what is near
 $ mkdir docs; echo one > docs/plan.md; echo two > 'docs/old plan.md'
 open
-send Hello
-see heard: Hello
+sent Hello
 type look at @pl
 see docs/plan.md
 key enter
@@ -7286,8 +7162,7 @@ wait 3
 $ printf 'def doors():\n  return 1 +* 2\n' > ../h/kits/doors/agent.py
 window 1
 see the kit doors is off
-send Again
-see heard: Again
+sent Again
 send /kits doors
 see These failed
 see SyntaxError
@@ -8148,10 +8023,8 @@ see ▕ half a word
 gone esc close
 key ctrl+u
 # The grey rest of what he begins is what he sent last so, but for what failed
-send play the wall
-see heard: play the wall
-send paint
-see heard: paint
+sent play the wall
+sent paint
 type pl
 see ▕ play the wall ▕ ▕ Prompt
 see → accept

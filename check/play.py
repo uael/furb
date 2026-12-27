@@ -7,6 +7,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   open [120x40]         a window of furb in the folder of the project, beside those that are open, and a second to look at it: with open/0 he types at once. `window 1` takes the first one again. `open 120x40 kitty(0.41.1)` is a terminal that draws images, as raw \\x1b_G sees, `open 120x40 light` one with light paper, and `open 120x40 @bob` that of a guest
   type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, and `paste TEXT` and `size 70x28` are there too
   say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `in NAME: say Hi` or `run` speaks in it, and `set NAME VALUE` is a setting of the person
+  said, sent TEXT       say or send, and then `see heard: TEXT`, the answer of a model with no step left
   $ COMMAND             in a shell of that folder. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
   see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
   still/3 TEXT, reads   in each frame of three seconds the text stands there and goes one way alone, or each letter has a contrast of 3 to its paper, and by `reads 4.5 TEXT` of 4.5 in the rows with TEXT
@@ -26,6 +27,7 @@ $P is the folder of the project, $R that of furb, and $T the tree of these stori
 """
 import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
+from steps import steps_of
 
 root = pathlib.Path(__file__).resolve().parents[1]
 FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "furb").exists() else "target/debug/furb")).absolute()  # beside its texts, where it was installed. Not FURB, which each command of an agent has: that is the furb in which he works
@@ -429,9 +431,9 @@ class World:
 class Story:
   """One line of check/stories.toml: `owner way hour | what he has`, and its play below it."""
   def __init__(self, name, text):
-    head, *steps = text.strip().split("\n")
+    head, self.steps = steps_of(text)
     (self.who, self.way, hour), self.says = head.split(" | ")[0].split(), head.split(" | ", 1)[1]
-    self.name, self.hour, self.steps = name, int(hour), [one.strip() for one in steps if one.strip() and one.strip()[0] != "#"]
+    self.name, self.hour = name, int(hour)
     verbs = [re.split(r"[ /]", one)[0] for one in self.steps]
     if "gone" in verbs and not {"see", "state", "read"} & {*verbs[:verbs.index("gone")]}: self.steps = ["blind, since a fault shows nothing either: let it `see` something before it says `gone`"]
     code = "\n".join(one for one in self.steps if one[:6] == "model ")

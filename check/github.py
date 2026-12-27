@@ -10,11 +10,12 @@ It pushes one commit to a branch that goes once its run began, and touches neith
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
 import reds
 from reds import REPO, ROOT
+from steps import steps_of
 sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
-ALSO = {"hand": r"check/(play|motion)\.py$", "crates": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
+ALSO = {"hand": r"check/(play|steps|motion)\.py$", "crates": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
 ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turned stories of other owners red, and no word of it led to them
 # A changed text asks for a new image of the interpreter: the first play makes it for all
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
@@ -36,7 +37,7 @@ def plays(text):
   marks = {}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", text):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
-      if steps := [row.strip() for row in play.strip("\n'\"").split("\n")[1:] if row.strip() and row.strip()[0] != "#"]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest()
+      if steps := steps_of(play.strip("\n'\""))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest()
   return marks
 
 def keeps(**held):
