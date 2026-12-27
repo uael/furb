@@ -31,7 +31,7 @@
 - Before you tell a person a number of another owner, play it on the session that he uses: a page that came after 2 to 8 s took over 60 s an hour later, on a newer build. With a share say what the whole is: 198 of 225 were of points picked as weak before.
 - Of many rows that a reader found, seek the one cause and send that, with the rows as examples.
 - A wish that became a rule of a skill is half done: ask in the same go which of them the product does not follow yet, with the place that has to change, and give these to builders at once. Of 243 rules of one night 91 were so.
-- A large reading: the best model reads whole, code counts that no row is missing, and a second reader of another maker judges with wrong places planted. When more than one of twenty is weak he reads all: 7 of 20 were.
+- A large reading: one fresh agent of the best model reads whole, on a clone, and writes each find as a record: the exact words, the line of code or text that refutes them, who acts wrongly, the new words, a weight. Code checks that each quote stands once, and applies what you take. Hold twenty against the code yourself: when more than one is weak, a second reader of another maker judges all.
 - After you put a question to a person, look at its card in his own window by `rex capture`: one with a table hid all its answers, and he met it before you did.
 - Before a candidate fresh readers go over what was committed since the last review, one for each part, with leave to change nothing. One soon had a session that stood for ever while every check held.
 
