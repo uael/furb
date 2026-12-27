@@ -23,7 +23,7 @@ AREAS = {  # tokens of all files with their tests, lines that ship, and whose fi
   "macos": (0, 1_400, r"crates/furb-macos/"),
   "daemon": (160_000, 9_000, r"crates/|Cargo\.|\.cargo/|rust"),
 }
-OWN = 10_000  # tokens of a kit in a repository of its own. One whose whole power needs more says so in its kit.toml, as size = { tokens = 12000, why = ".." }
+OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
 REST = "reserve"  # what no area has: main gives of it in check/given.toml, as [daemon] tokens = 5000, lines = 300, why = "..", and the wholes stay. A size: [sizes] kernel = 2400, why = ".."
 ALONE = r"check/(bounds\.py$|hooks/|given\.toml$)"
 CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$", 140
@@ -123,7 +123,7 @@ def kits(folders):
     most = own.get("tokens", OWN)
     print(f"{tokens:>9,} of {most:>7,}  {name}, tokens. An agent reads {read:,}" + f". {own.get('why')}" * bool(own))
     if own and not own.get("why"): yield f"{name}: size in its kit.toml says no why"
-    if tokens > most: yield f"{name}: {tokens:,} of {most:,} tokens. Find a simpler idea, or say in its kit.toml which power needs more: size = {{ tokens = {-(-tokens // 500) * 500}, why = \"..\" }}"
+    if tokens > most: yield f"{name}: {tokens:,} of {most:,} tokens. Find a simpler idea or take something out. Only a person gives more, in its kit.toml: size = {{ tokens = .., why = \"..\" }}"
     if read > KIT: yield f"{name}: an agent reads {read:,} of {KIT:,} tokens"
 
 def judges(now, before): return sorted(path for path in {*now, *before} if re.match(ALONE, path) and now.get(path) != before.get(path))
