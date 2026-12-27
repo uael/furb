@@ -56,12 +56,11 @@ pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path
   if fs::read_to_string(before.join("mark")).is_ok_and(|was| was == mark) || other() {
     return Ok(());
   }
-  there(fs::remove_dir_all(&new)).at(&new)?;
+  // It makes no home that somebody deleted.
+  there(fs::remove_dir_all(&new)).and_then(|_| fs::create_dir(&new)).at(&new)?;
   for (from, to) in all {
     let to = new.join(to);
-    if let Some(folder) = to.parent() {
-      fs::create_dir_all(folder).at(folder)?;
-    }
+    to.parent().map_or(Ok(()), fs::create_dir_all).at(&to)?;
     fs::copy(&from, &to).at(&from)?;
   }
   // It can land while this copies.
@@ -82,25 +81,28 @@ mod tests {
 
   #[test]
   fn only_a_furb_that_served_is_kept() -> Result<()> {
-    let own = env::temp_dir().join(format!("furb-before-{}", process::id()));
-    let (home, root) = (own.join("home"), own.join("root"));
+    let home = env::temp_dir().join(format!("furb-before-{}", process::id()));
+    let root = home.join("root");
     let (program, interpreter) = (root.join("furb"), root.join("interpreter"));
     for path in TEXTS.into_iter().chain(["furb", "interpreter/interpreter.wasm", "interpreter/library.json"]) {
       let path = root.join(path);
       fs::create_dir_all(path.parent().unwrap_or(&root))?;
       fs::write(&path, "one")?;
     }
-    let first = Furb::stands(&root, &program, &interpreter)?;
-    fs::write(&program, "a newer one")?;
-    keeps(&home, &root, &program, &interpreter, first)?;
+    let stands = || Furb::stands(&root, &program, &interpreter);
+    let keep = |serves| keeps(&home, &root, &program, &interpreter, serves);
+    let first = stands()?;
+    fs::write(&program, "newer")?;
+    keep(first)?;
     assert!(!home.join("before").exists(), "one that nobody saw serve is kept");
-    let second = Furb::stands(&root, &program, &interpreter)?;
-    keeps(&home, &root, &program, &interpreter, second)?;
-    let third = Furb::stands(&root, &program, &interpreter)?;
-    fs::write(root.join(TEXTS[0]), "a text of the next one")?;
-    keeps(&home, &root, &program, &interpreter, third)?;
+    keep(stands()?)?;
+    let third = stands()?;
+    fs::write(root.join(TEXTS[0]), "next")?;
+    keep(third)?;
     let kept = |name: &str| fs::read_to_string(home.join("before").join(name));
-    assert_eq!((kept("furb")?, kept(TEXTS[0])?), ("a newer one".to_owned(), "one".to_owned()));
-    fs::remove_dir_all(&own).at(&own)
+    assert!(kept("furb")? == "newer" && kept(TEXTS[0])? == "one", "it is not the one that served");
+    fs::remove_dir_all(&home)?;
+    assert!(keep(stands()?).is_err() && !home.exists(), "a home that somebody deleted is there again");
+    Ok(())
   }
 }
