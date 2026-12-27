@@ -14,7 +14,7 @@ def choose(question, options: dict, many=False, his="", within=0, to="@people"):
   words = "ask", to, "list[str]" if many else "str", str(question), {"kind": "many" if many else "one", "options": rows, "free": True, "final": his, "led": led, "until": within and loop.time() + within}
   best = [row["value"] for row in rows if row["weight"] >= min(top, 70)] if many else rows[0]["value"]
   if not led:
-    a = _his(question, False, lambda: call(*words, made=lambda *got: _read(options, many, got)))
+    a = _his((question, to), False, lambda: call(*words, made=lambda *got: _read(options, many, got)))
     a.late = within and loop.call_later(within, _late, a, best)
     return a
   send("stop", send(*words))  # the log keeps it with its weights, and nobody is asked
@@ -43,7 +43,7 @@ async def _beside(id, got=None, error=None, *_):
   if not hasattr(a := calls.get(id), "his"): return
   if getattr(a, "late", 0): a.late.cancel()
   if error: return
-  tell("choose", f"His answer to “{str(a.his).strip().splitlines()[0]}”: {got}")
+  tell("choose", f"His answer to “{str(a.his[0]).strip().splitlines()[0]}”: {got}")
   await asyncio.sleep(3)
   slow = [b for b in calls.values() if b.program == a.program and not b.done()]
   if a.program in running and slow and (a.exception() or a.free or not any(hasattr(b, "his") for b in slow)): tell(id, f"{a.program} still waits for {', '.join(b.id for b in slow)}, so do now what he asks for", "reply")
@@ -57,7 +57,7 @@ def _read(ways, many, got):
 def ask(answer_type, message, to=""):
   if me.away and to[:1] == "@" and program.get(): raise Refused(f"{me.away} is asked nothing now. Take it by choose(), which keeps it for him, or leave it out and say so at the end")
   begin = lambda: furb.ask(answer_type, message, to)
-  return _his(message, answer_type is str, begin) if to[:1] == "@" else begin()
+  return _his((message, to), answer_type is str, begin) if to[:1] == "@" else begin()
 
 def away(task=""):
   """For a person who goes away or wants to be asked nothing: choose() takes the best answer until he writes again."""
