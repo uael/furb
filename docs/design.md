@@ -45,7 +45,7 @@ What holds, its weight out of 100, and the strongest other way with what spoke a
 | What is it made of? | Widgets in Python in a sandbox of their own, laid out and drawn by Rust (88) | All in Rust (48): no kit and no agent could change it |
 | How is a view written? | One class for each view, in a stack. The top one has the keys, and the painter holds the place where a person reads (86) | Functions that wrap others (35): 41 of 248 faults that were read |
 | Who says how an agent stands? | The session. The window shows it (88) | The window works it out from the log once more (30): 19 faults |
-| Where do other faces begin? | Below the layout: each face draws the same page, today the terminal alone (88) | Views for each face (20) |
+| Where do other faces begin? | A terminal gets cells. An app gets each thing by its name, and draws it with the parts of its system (88) | One page of cells for all (40): the app then looks and feels like a terminal |
 | What may a change of it cost? | No user story. A detail may go when it costs much code (92) | Equal pictures of each view (45): they bring the old code back |
 
 ## Kits and models

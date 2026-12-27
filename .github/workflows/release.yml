@@ -19,7 +19,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - { target: aarch64-apple-darwin, on: macos-15 }
+          - { target: aarch64-apple-darwin, on: macos-26 }  # the app takes the parts of that system
           - { target: x86_64-unknown-linux-musl, on: ubuntu-24.04 }
           - { target: aarch64-unknown-linux-musl, on: ubuntu-24.04-arm }
     runs-on: ${{ matrix.on }}
@@ -46,7 +46,7 @@ jobs:
         with: { name: release, path: out, if-no-files-found: error }
   try:
     needs: join
-    strategy: { fail-fast: false, matrix: { on: [macos-15, ubuntu-24.04, ubuntu-24.04-arm] } }
+    strategy: { fail-fast: false, matrix: { on: [macos-15, macos-26, ubuntu-24.04, ubuntu-24.04-arm] } }
     runs-on: ${{ matrix.on }}
     timeout-minutes: 15
     steps:

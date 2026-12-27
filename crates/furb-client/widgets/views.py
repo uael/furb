@@ -356,27 +356,28 @@ def begins_command(c, was=""):
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
   else: order(f"/{c['name']}")
 key("f3")(lambda: begins_command(command_of("effort")))
-def command_rows(those): return [item(f"/{c['name']}", [(f"/{c['name']:<14}", "fills"), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]
+def command_rows(those): return [item(f"/{c['name']}", [(f"/{c['name']:<14}", ""), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]
 SIGNS = (("asks", "Asks you"), ("paused", "Paused until you resume it"), ("failed", "Failed"), ("stuck", "Cannot go on by itself"), ("stop", "Press it to stop the work"), ("done", "Done"), ("unread", "Wrote something that you did not read yet"), ("folded", "Press it to open a row, and again to fold it"), ("close", "Press it to close a view"))
 class Help(Sheet):
-  title, over, hint = "Help", True, "Search keys and commands"
+  title, over, hint = "Help", True, property(lambda _: "Search commands" if me.parts else "Search keys and commands")
   def rows(self):
     made, known = [], set()
     presses_ = lambda name: [("enter", "press it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(each) for each in name.split()]))]
     for line in HELP.split("\n"):
       name, _, what = line.partition("|")
       known.add(name)
-      made.append(item(name, [(f"{keyed(name):<15}", "fills"), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
+      if me.parts and name not in ("Write", *"/@$"): continue  # the menus of an app say its keys
+      made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
-    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
-    made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
+    if own and not me.parts: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
+    if not me.parts: made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
     for kit_, those in kits_of.items(): made += [item("", (f"Commands of {title_of(kit_)}" if kit_ else "Commands", "bold")), *command_rows(those)]
     return made
 @command
 def help_(words_=""):
-  """See what you can do: each key and each command."""
+  """See what you can do."""
   show_view("Help", sought=words_)
 key("f1")(help_)
 @draws("deeds")
@@ -388,19 +389,19 @@ def deeds(below):
   for c in every:
     if show("usable", c["name"]) is False: continue
     made.append(deed(phrase(c["about"]), lambda c=c: begins_command(c, "Palette"), f"/{c['name']}", c["about"], key_for(c["name"]), "Here" if c["name"] in own_ else "More", stands_.get(c["name"], ""), edits=c["words"] and (lambda c=c: show_view("Words", of=c, was="Palette"))))  # tab asks for the words that it can do without
-    if c["name"] == "cd": made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
-  made.append(deed("Write in your own editor", lambda: do("editor", whole()), about="Opens your message in $EDITOR, and takes it back once you save and close", key="⌃G"))
+    if c["name"] == "cd" and not me.parts: made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
+  if not me.parts: made.append(deed("Write in your own editor", lambda: do("editor", whole()), about="Opens your message in $EDITOR, and takes it back once you save and close", key="⌃G"))
   if place.key: made.insert(len(questions()), deed("Go to the latest message", lambda: doors["key", "ctrl+end"][-1][1](), about="The newest message and work", key=keyed("ctrl+end")))
   others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if s["id"] != view.id and s["does"] != "ended"]
   at = next((n for n, each in enumerate(made) if each.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
 @draws("usable")
 def usable(below, name):
-  """Whether a command would do something now. A kit says it of its own."""
+  """Whether a command would do something now, and None for one that is nothing for this window, which no list then names. A kit says it of its own."""
   return at_work() if name == "stop" else bool(held_now()) if name == "resume" else name != "pause" or not is_held("")
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
   """One thing that he can do, as a row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
-  return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key=key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
+  return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key="" if me.parts else key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
 def fits_word(word_, each):
   """How well a word that he typed fits a thing, 0 for best, with the places in its name that fit. None when it does not."""
   low, own_ = each.name.lower(), re.escape(word_)

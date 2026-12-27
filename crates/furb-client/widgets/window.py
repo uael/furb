@@ -14,7 +14,7 @@ nothing itself. A kit sees its names alone."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", far=False, may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, letters={}, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rests_at=(0, 0), rows=[0], skip=0, hits=0, laid={}, theme=None,
+  near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
   status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
 own_kits = {}  # the window.py of each kit that came with this window
@@ -107,6 +107,7 @@ INSET = {"left": 2, "inset": 2}
 BARE = {**INSET, "edge": "none"}
 def box(x, title=None, foot=None, edge="round", style="", pad=0, **o):
   """A frame around a widget: edge is round, bar, level or none, and pad is the air inside of all but the first. The rows of a level one with pad=1 go from edge to edge."""
+  if me.parts: return ["b", {**o, "edge": edge, "ink": style, "title": pieces(title or []), "foot": pieces(foot or [])}, *nodes([x])]
   side = lambda sign, on="": [[sign, style + on + " aside"]]  # ▕ touches the plate, where ┃ lets the page show between
   if edge == "bar": return ["b", dict(o, before=side("▕", " on:none" * ("fill" in o)) + side(" "), after=side(" " * pad)), *nodes([x])]
   if edge != "round": return ["b", {**o, "before": [[" ", "on:none aside"], *side(" " * (pad - 1))] if edge == "level" else side(" " * pad), "after": side(" " * pad * (edge != "level" or pad > 1))}, *nodes([x])]
@@ -114,13 +115,15 @@ def box(x, title=None, foot=None, edge="round", style="", pad=0, **o):
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", foot, "╯"), **o)
 def aired(x, fill, **o):
   """A box on a paper of its own, with half a row of it above and below, and a whole one beside a bar: no line is half a row high."""
+  if me.parts: return box(x, fill=fill, **o)
   ink = (fill[3:] if fill[:3] == "on:" else fill + "-air") + " aside"
   air = lambda sign: row(*[text((" ", "on:none"), w=1)] * (o.get("edge") == "level"), text(rest=(sign, ink)))
   if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
   return column(air("▄"), box(x, fill=fill, **o), air("▀"), **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
 def edge():
-  """How far the page stands from each side: two columns, and more where the window is wider than any page, which is narrower in letters for words."""
-  return max(2 if me.width >= 50 else 0, (me.width - (96 if me.letters else 160)) // 2)
+  """How far the page stands from each side: two columns, and more where the window is wider than any page."""
+  if me.parts: return 0
+  return max(2 if me.width >= 50 else 0, (me.width - 160) // 2)
 def within(): return me.width - 2 * edge()  # what a row has between them
 def paged(x, **o):
   """A widget between the two sides of the page. The room brings its own sides, and any other place of the screen has them."""
@@ -128,14 +131,10 @@ def paged(x, **o):
 def parted(**o): return text(rest=("─", "line"), **o)  # a thin line across
 def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip()}, *x[2:]] if x else x  # a part of the screen as it stands behind a list
 def plate(x, fill="quiet", soft=True, **o):
-  """A widget on a paper of its own, as a message or a program stands on one. In letters for words it is round, with no bar."""
-  if me.letters: soft, o["edge"] = soft or o.get("edge") == "bar", "none"
+  """A widget on a paper of its own, as a message or a program stands on one."""
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: its paper begins where that of a box with a bar does
 WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")  # the signs that take two columns
 def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
-def broad(cell):
-  """How many columns these pieces take in the letters of this window."""
-  return math.ceil(sum(len(p[0]) if "code" in p[1] else sum(me.letters.get(c, 1) for c in p[0]) for p in cell) + sum(len(WIDE.findall(p[0])) for p in cell)) if me.letters else measured(cell)
 def tall(x, wide):
   """About how many rows a widget takes at that width."""
   match x:
@@ -146,9 +145,9 @@ def tall(x, wide):
   return 1
 def table(rows, ends=()):
   """Rows of cells, each a list of pieces, the first row as the head. What a column cannot hold goes on below. ends: "right" or "middle"."""
-  wide = [max(1, *map(broad, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
+  if me.parts: return ["table", {"ends": [*ends]}, rows]
+  wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2, end=end) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
-  if me.letters: return column(*[box(row_, edge="none", pad=1, w=sum(wide), fill="quiet" * (n % 2 == 0)) for n, row_ in enumerate([head, *rest])])
   return column(head, *([y for x in rest for y in (rule, x)] if sum(wide) > 66 else [rule, *rest]))  # long cells wrap
 def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")  # the key of a choice
 def hasty(q):
@@ -368,11 +367,13 @@ def picture(path, name="", wide=0, deep=0):
   """A PNG of the machine of the session as the terminal draws it, over its name, which opens it. Until it came the name stands alone."""
   if made := show("picture", path, name, wide): return made  # what a kit draws there, such as a film
   shot = shots.setdefault(path, types.SimpleNamespace(asked=0, sha="", bytes="", size=None, why=""))
-  if me.cell and me.linked and me.now - shot.asked > 10:
+  sees_ = me.linked and (me.cell or me.parts)
+  if sees_ and me.now - shot.asked > 10:
     if shot.asked and not (shot.size or shot.why): shot.why = "has not come yet"
     shot.asked = me.now; send("bytes", then=lambda got, why: arrives(shot, (got or {}).get("data") or "", (got or {}).get("sha", ""), why), path=path, known=shot.sha)
-  if me.cell and me.linked and not shot.size: again(10.1 - me.now + shot.asked)  # nothing else may draw until then, and one that comes later takes its place by itself
-  said = text((name or untemp(path), "link", f"file {path}"), (f"  {shot.why or 'loading the image' * bool(me.cell and me.linked and not shot.size)}", "faint"))
+  if sees_ and not shot.size: again(10.1 - me.now + shot.asked)  # nothing else may draw until then, and one that comes later takes its place by itself
+  said = text((name or untemp(path), "link", f"file {path}"), (f"  {shot.why or 'loading the image' * bool(sees_ and not shot.size)}", "faint"))
+  if me.parts and shot.size: return ["i", {"on": f"file {path}", "size": shot.size}, name or untemp(path), shot.sha]
   if not me.cell or not shot.size: return said
   (across, down), (x, y) = shot.size, me.cell
   wide, high = min(wide or READS, within() - 6, len(MARKS)), min(alike.high or max(4, me.height // 3 - 2), len(MARKS))
@@ -395,7 +396,7 @@ held_for = types.SimpleNamespace(images=60)  # seconds without being seen, from 
 def forgets():
   """Let go of what nobody saw for a minute, in the terminal and here."""
   for n in [n for n, at in painted.items() if me.now - at > held_for.images]: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
-  if not painted: shots.clear()
+  if not painted and not me.parts: shots.clear()
 def by_line(said):  # of a text that was colored as one, since a line inside of a long string says nothing of that by itself
   made = [[]]
   for part_, *look_ in said:
@@ -437,6 +438,7 @@ def part(at, shown, head, body, wide=0, deep=0):
   return column(row_, box(markdown(body, wide, "", deep), **BARE)) if open_ else row_
 def quoted(head, hue, body, wide=0, deep=0):  # a note has a head and its hue. Each level has a bar of its own
   inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head else "dim", deep))
+  if me.parts: return box(inside, edge="quote", style=hue)
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
 REFERS = re.compile(r"^ {0,3}\[([^\]^\n]+)\]:[ \t]+<?(\S+?)>?(?:[ \t]+[\"'(].*)?(?:\n|\Z)", re.M)
 LINKS = re.compile(r"(^[ >]*(```+|~~~+)[\s\S]*?(?:^[ >]*\2|\Z)|`[^`\n]+`)|(?:^ {0,3}\[[^\]^\n]+\]:[ \t]+\S+(?:[ \t]+[\"'(].*)?(?:\n|\Z))+\n*|\[([^\[\]\n]+)\](?:\[([^\[\]\n]*)\])?(?![\[(:])", re.M)  # code stays as it is
@@ -463,7 +465,7 @@ def marked(said, base=""):
       head = re.match(r"\s*<summary[^>]*>([\s\S]*?)(</summary>|$)", body)
       made.append(["part", len(made), bool(m[1]), short(re.sub(r"</?\w[^>]*>", "", head[1]) if head else "Details"), body[head.end() if head else 0:].strip("\n")])
     elif m := re.fullmatch(r"\s*!\[([^\]]*)\]\(([^)]+)\)\s*", line): made.append(["picture", m[2], m[1]])
-    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' dim' * (not me.letters)}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))  # three levels, told apart in grey too
+    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' dim'}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))  # three levels, told apart in grey too
     elif m := re.match(r"\s*\[\^(\w+)\]:\s+(.*)", line): made.append(text(*inline(m[2], "dim"), lead=(m[1].translate(RAISED) + " ", "faint"), measure=READS))
     elif re.match(r"\s*>", line):
       body = [line]
@@ -793,7 +795,9 @@ def to_shut(works, beside):
 
 class View:
   """What can have the keys. It is never opened or closed: stands() says from the facts whether it is there. Its rows stand over the input."""
-  name, kit, room, floats, was, writes = "", "furb", False, False, "", False  # room: it takes the place of the talk. writes: his input stays below it, and has what this view does not take. floats: it stands over all where it says, and was is the view under it
+  name, kit, room, floats, was, writes = "", "furb", False, False, "", False
+  beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: at the right of the talk, which stays. tools: the keys that are for all of it, as buttons. led: to which section he comes, by the time. field: what he writes in it now
+  # room: it takes the place of the talk. writes: his input stays below it, and has what this view does not take. floats: it stands over all where it says, and was is the view under it
   def __init_subclass__(cls):
     cls.name, cls.kit = cls.__name__, loading
     if odd := [name for name, made in vars(cls).items() if isinstance(made, types.FunctionType) and not callable(getattr(super(cls, cls), name, made)) and getattr(super(cls, cls), name) is not None]: raise TypeError(f"{cls.name}.{odd[0]} is a method, and for furb it is a value: give it another name")
@@ -806,6 +810,14 @@ class View:
   def type(self, name, said):
     """A letter, a paste or a key that edits. False lets it fall to the input."""
     return False
+  def sections(self):
+    """What stands in it, for an app: of each part its name, its head and its rows."""
+    return []
+  def fills(self, said):
+    """What he wrote in its field, in an app."""
+    if self.field: self.field.text = said
+  def spans(self, first, last):
+    """He pressed the number of a line in an app, or drew over some."""
   def writes_in(self, said, here=True, **o):
     """A field of this view with what he wrote in it, where the arrows and a press move the caret. Its type() takes the keys by typed_in()."""
     return edit(said, max(0, len(said) - keys.back) if here and keys.on == self.name else 1 << 30, of=f" {self.name} {len(said)}", **o)
@@ -825,6 +837,7 @@ class Page(View):
   room, title, skip, last = True, "", 0, 1 << 30
   def stands(self): return keys.on == self.name
   def body(self): return []
+  def sections(self): return [["", None, rows]] if (rows := self.body()) else []
   def head(self): return text((self.title or self.name, "bold"), right=way_out(), left=2, cut=True)
   def draw(self):
     tall = me.laid.get(f"page {self.name}")
@@ -915,7 +928,8 @@ class Sheet(Page):
       if i is each and under: drawn.append(box(under_, edge="none", left=4))
     more = text((f"{lo + 1} to {hi} of {len(those)}", "faint"), left=2) if hi - lo < len(those) else None
     return column(paged(self.head()), "", paged(column(*drawn or [self.none_(left=2)], more)), grow=True)
-  def none_(self, **how): return text((f"nothing holds “{self.sought}”" if self.sought else self.empty, "dim"), **how)
+  def nothing(self): return f"nothing holds “{self.sought}”" if self.sought else self.empty
+  def none_(self, **how): return text((self.nothing(), "dim"), **how)
   def under(self, each): return each and (each.below() if callable(each.below) else each.below) or []
   def lies(self, those, each):
     """A list over the talk, on one plate that grows up from the input: its title, its rows, the field in which he types, and what is said of the lit row."""
@@ -1523,16 +1537,15 @@ def begins(name="", model="", folder="", then=None):
 def receive(kind, *x):
   """An event of the terminal or of the link."""
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
-  if me.acting or kind in ("wheel", "focused", "size", "rest"): me.near = me.now
+  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "focused", "size", "rest"): me.near = me.now
   if me.acting: me.focused, me.marks, me.held, notices[:] = True, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
-      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), built=about.get("root"), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", far=about.get("far"), began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
+      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), built=about.get("root"), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", far=about.get("far"), parts=about.get("parts"), began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
       for line in me.waits or (): waits_for_it(line)
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why
     case ["told", said]: me.heard = me.now; me.seq += "grows" not in said; guarded("furb", "a line of the session", hears, said)
-    case ["letters", those]: me.letters = those; me.laid.clear()
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
     case ["laid", those, skip, rows, hits, *room]:
@@ -1546,7 +1559,7 @@ def receive(kind, *x):
     case ["type", said]: strikes("type", said)
     case ["paste", said]: strikes("paste", plain(said.replace("\r\n", "\n").replace("\r", "\n")))
     case ["click", name, *how]: me.late = None; presses(name, *how)
-    case ["rest", name, *at]: me.rests, me.rests_at = name, at
+    case ["rest", name, *_]: me.rests = name
     case ["wheel", name, on_, *many]:
       me.turned = (many or [3])[0]
       rows, v = -me.turned if name == "wheelup" else me.turned, holder()
@@ -1573,9 +1586,10 @@ def draw():
   if (theme := show("theme")) != me.theme:
     me.theme = theme
     do("theme", {**theme, **{f"{name}-air": look_[3:] for name, look_ in theme.items() if look_[:3] == "on:"}})  # each paper is an ink too
-  side = show("side")
+  if me.parts: show("parts")
+  side = None if me.parts else show("side")
   if (wide := me.wide - (side[1].get("w", 0) if side else 0)) != me.width: me.width = wide; me.laid.clear()
-  tree = show("screen") or text("no widget draws the screen")
+  tree = None if me.parts else show("screen") or text("no widget draws the screen")
   if side: tree[1]["grow"] = True; tree = row(tree, behind(side) if keys.on and getattr(one(keys.on), "over", False) else side)
   if painted: forgets()
   if (status := show("status")) and status[:2] != me.status:

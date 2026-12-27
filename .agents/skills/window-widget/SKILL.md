@@ -49,7 +49,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 - What `markdown`, `python`, `inline` and `table` give is kept for the next frame, so make a changed copy of such a node. Text from a command goes through `plain()`, which takes out the signs that steer a terminal.
 - A `Page` counts nothing: `me.room` is the rows that its place had in the last frame. A list that fills the screen by itself counts to `me.height - 7`, less its own head, as `draw()` of `Sheet` does. `text("")` holds an empty piece, and `text()` holds none.
 - Give `code()` the whole statement and cut the pieces after it, by `by_line()`: a text that was cut first colors all that follows it wrong.
-- A sign can take two columns, and a digit more than one in the app, so `len()` is no width: `broad()` is. Let `w`, `cut` and `right` do it.
+- A sign can take two columns, so `len()` is no width: `measured()` is. Let `w`, `cut` and `right` do it.
 - `column` gives what is left of the height to its one part with `grow=True`. With too little room it cuts its tallest part.
 
 ## A view that takes the keys

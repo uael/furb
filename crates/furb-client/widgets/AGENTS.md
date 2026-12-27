@@ -15,9 +15,11 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 | `side.py` | what stands beside the talk, and over it in a narrow window: the sessions, what changed and the accounts |
 | `tips.py`, `stops.py`, `rests.py`, `ways.py` | tips of the foot, what stops several sessions, offers at rest, the way back |
 | `views.py` | `/sessions`, `/model`, `/help`, what ctrl+p finds, and the menu of the right button |
+| `parts.py` | the same window for an app: each thing by its name, only what changed, and what a hand did there. `me.parts` says that one draws |
 
 - All files here but `kernel.py` run in one space, so a new name takes the place of an old one for all who call it: `check/hands.py` refuses a name that two files define, a def or a constant that stands twice in one, and a press of one name in two files, of kits too: a kit that takes `on="part 3"` hides the `part` of all others.
 - Widgets see a copy of the names of `window.py`, without those that begin with `_`: change its lists in place, `notices[:] = ...`. A kit sees the names of `window.py` alone.
+- `@draws("usable")` of a command gives False where it does nothing now, and None where it is nothing for this window, as the colors of a terminal in an app: then no list names it.
 - No kit has a name here: give a door. `show("gave search", b)` of a widget that nothing defines gives `None`, and `@draws("gave search")` in a kit fills it.
 - What enter does with his draft, and for whom, says `aims()` alone: enter, the card, the row under the input and the foot ask it (88; each by itself 0: the row said `answers main`, and his words went to another session).
 - `hints()` puts `show("standing")` at the left of the foot and always keeps `esc`, the way out. At rest what the input takes stands before what a kit offers.

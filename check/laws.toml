@@ -81,3 +81,5 @@
 
 [app]
 "A person opens furb as an app on his Mac, and his sessions stand there as in the terminal, for his ears too" = "rust: he types, and the answer stands there, for his ears too"
+"In the app on his Mac a line of an answer is as wide as lines are read best at any width of the window, his message and the input end at one edge, and the answer stands close under his message" = "rust: his lines are as wide as they are read best"
+"A new size of the app keeps the line that he reads" = "rust: a new size keeps the line that he reads"

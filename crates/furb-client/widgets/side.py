@@ -5,7 +5,7 @@ TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
   """How wide the side is, or 0 when the window has no room for it or he hid it."""
-  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and me.notes.get("side") is not False else 0
+  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and me.notes.get("side") is not False else 0
 def bar(parts, wide, of=1.0):
   """Shares of one whole as a line, each as (share, look), and what is left. A cell looks as the share at its middle, so many small ones make it no longer."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
@@ -130,8 +130,8 @@ def counted(those, wide=999):
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   all_ = [each for each in (told_(asks_, f"ask{'s' * (asks_ == 1)} you", "warn"), told_(stuck_, "stuck", "warn"), told_(new, "unread", "accent"), [("  ", ""), *shine(f"{work_} working")] if work_ else [], told_(late_, "waiting", "dim"), told_(held_, "paused", "warn")) if each]
   less_ = [[(word.replace(" you", ""), *look_) for word, *look_ in each] for each in all_]
-  if broad(sum(less_, [])) <= wide < broad(sum(all_, [])): all_ = less_
-  while all_[1:] and broad(sum(all_, [])) > wide: all_.pop()  # a count is whole or away
+  if measured(sum(less_, [])) <= wide < measured(sum(all_, [])): all_ = less_
+  while all_[1:] and measured(sum(all_, [])) > wide: all_.pop()  # a count is whole or away
   return sum(all_, [])
 draws("session", "elsewhere", "model")(lambda below, *x: [])  # kits put theirs into these lists
 
@@ -150,6 +150,9 @@ def pointed():
     if me.now - aside.left >= 0.3: aside.id = ""
     else: again(0.3 - me.now + aside.left)
   return aside.id
+def says_of(s):
+  """What a session does, or what it brought, for who decides where to look first."""
+  return doing(s) or (short(unmarked(s["said"]["text"]), 60) if unread(s) and not busy(s) else "")
 def session_row(s, wide, names, deep=0, title="", many=0):
   """A session: how it stands, its name, what it does and for how long. title: the project, for one that is alone there."""
   here, id, ago_ = s["id"] == view.id, s["id"], aged(s)
@@ -158,8 +161,8 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   name, room_ = title or called(s), wide - 2 - 2 * deep - max(3, len(ago_)) - 2
   pin = [(" ", ""), icon("rises", "faint")] if id in pinned() else []
   name, look_ = short(name, max(8, room_ - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
-  first, says = max(names, 2 * deep + broad([(name, look_), *pin]) + 2) + 2, doing(s) or (short(unmarked(s["said"]["text"]), 60) if unread(s) and not busy(s) else "")  # what it brought, for who decides where to look first
-  if first + broad([(says, "")]) > wide - max(3, len(ago_)) - 2: says = says.removeprefix("until ")  # the hour stands whole in a narrow list
+  first, says = max(names, 2 * deep + measured([(name, look_), *pin]) + 2) + 2, says_of(s)
+  if first + measured([(says, "")]) > wide - max(3, len(ago_)) - 2: says = says.removeprefix("until ")  # the hour stands whole in a narrow list
   more_ = [(f"{called(s)}  ", "dim")] * bool(title and called(s) != title) + [(f"{many} agents  ", "faint")] * (many > 1) + [("1 agent  ", "faint")] * (many == 1) + [(says, "faint")] * bool(says) + pieces(show("session", s))
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
   return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=[("  " * deep, ""), lead], w=first), text(*more_, right=tools if pointed() == id else [("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "")
@@ -184,7 +187,7 @@ def list_rows(wide):
   """The rows of the list as (row, its session), those of each project together."""
   shut, opened, all_, made = me.notes.get("shut") or [], me.notes.get("opened") or [], places(), []
   own = begun(stands[view.id]) if view.id in stands else {}
-  names = min(max((broad([(called(s), "")]) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
+  names = min(max((measured([(called(s), "")]) + 2 for heads in all_.values() for s in heads), default=0) + 2, 14 if wide < 44 else 18)
   for key_, heads in all_.items():
     rows, closed = [], key_ in shut
     for s in heads:
@@ -207,7 +210,7 @@ def _(below, wide, high=0):
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
   counts_, key_ = [("Sessions", "bold"), *counted(alive(), wide - 8)], keyed("ctrl+b")
-  head = text(*counts_, right=(key_, "faint", "key ctrl+b") if broad(counts_) + broad([(key_, "")]) < wide else None, cut=True, on="view sessions")
+  head = text(*counts_, right=(key_, "faint", "key ctrl+b") if measured(counts_) + measured([(key_, "")]) < wide else None, cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
   rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]
@@ -309,7 +312,7 @@ def _(below, wide):
   if not those: return None
   first = min(max(len(name) for name, *_ in those), wide // 3)
   ends_ = lambda most, hour: [(f"  {clock(most[2])}" if hour and most[2] else "", "faint"), (f"{min(most[1], 1):>6.0%}", "warn" if most[1] > 0.8 else "dim")]  # when it opens again, and its share
-  line_ = lambda hours: wide - first - 2 - max((broad(ends_(most, hours)) for _, most, _ in those if most), default=0)
+  line_ = lambda hours: wide - first - 2 - max((measured(ends_(most, hours)) for _, most, _ in those if most), default=0)
   both = line_(True) >= 5
   opens_ = lambda most: most and most[2] and (both or most[1] > 0.8)
   def left_(most, says):

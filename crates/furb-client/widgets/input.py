@@ -165,7 +165,7 @@ def all_commands():
     if sort != "command": continue
     f = those[-1][1]
     own[name] = {"name": name, "kit": those[-1][0], "about": (f.__doc__ or "").strip().split("\n")[0].rstrip("."), "words": [{"name": p.name.strip("_"), "type": p.annotation if isinstance(p.annotation, str) else "", "must": p.default is p.empty} for p in inspect.signature(f).parameters.values()]}
-  return [*own.values(), *(c for c in commands() if c["name"] not in own)]
+  return [c for c in [*own.values(), *(c for c in commands() if c["name"] not in own)] if show("usable", c["name"]) is not None]
 def command_of(name): return next((c for c in all_commands() if c["name"] == name), None)
 def values(w, low):
   """What a word of a command can be, each as [what he writes, what it is]."""
@@ -442,7 +442,7 @@ def question(below, q, n):
   head = text(*who, right=[("  click to go there   " * far_, "faint"), waited(q)], cut=True, on=f"goes {q.talk.id}" if far_ else "")
   if here_ and ready(q): is_past("chooses")
   send_ = text(*[("  Submit  ", "bold mark", "submits"), (f"  {keyed('enter')}", "faint")] if ready(q) or gives(q) == "words" and draft.text.strip() else [("  Submit  ", "faint tab"), (f"  {'write your' if his_own(q) else 'choose an'} answer first", "faint")], lead="  ") if here_ and gives(q) != "message" and (is_many(q) or weighed(q)) else None
-  whole_ = column("" if here_ and not me.letters else None, head, show("tabs", q, n), show("asked", q), *["", show("choices", q)] * bool(those), *["", send_] * bool(send_))
+  whole_ = column("" if here_ else None, head, show("tabs", q, n), show("asked", q), *["", show("choices", q)] * bool(those), *["", send_] * bool(send_))
   return plate(whole_, "fill", soft=False, edge="bar", style="warn") if here_ else column(plate(whole_, "fill", edge="bar", style="warn", on="" if those else f"tocard {q.key}"), "")  # the plate of the input goes on from it with an empty row of its own
 @draws("asked")
 def asked(below, q):
@@ -684,15 +684,18 @@ for name_ in REACHES: key(f"shift+{name_}")(functools.partial(lambda n: one("Inp
 on("edited")(lambda said: fills(said))
 
 draws("model")(lambda below: [])  # what a kit says behind the name of the model
+def hinted(q, to):
+  """What stands in the empty input."""
+  name = view.talk.state.get("name")
+  asks_for = {"text": "Type your answer", "number": "Type a number", "many": "Space marks an answer, or write your own words", "yes": "Press enter to answer, or write why not"}
+  hint = "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and his_own(q) else asks_for.get(q.form.get("kind", "text"), ("Press enter to answer" if stands_at(q) >= 0 else "Choose above") + ", or write your own words" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}" if not fresh() and not to else "Describe a task, or ask anything"
+  return hint.partition(", or")[0] if q and not takes_words(q) and not his_own(q) else hint
 @draws("input")
 def typed(below):
   """What this person types, on the plate that his message will have, and under it where it goes."""
   shown_, inks_, at = laid_out()
   s = view.talk.state
   q, name, (does_, to) = asked_here(), s.get("name") or "furb", aims()
-  asks_for = {"text": "Type your answer", "number": "Type a number", "many": "Space marks an answer, or write your own words", "yes": "Press enter to answer, or write why not"}
-  hint = "You can only read here" if me.may == "read" else f"Python that runs in {s.get('name') or 'this session'}" if draft.python else "Type your own answer" if q and his_own(q) else asks_for.get(q.form.get("kind", "text"), ("Press enter to answer" if stands_at(q) >= 0 else "Choose above") + ", or write your own words" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name}" if not fresh() and not to else "Describe a task, or ask anything"
-  if q and not takes_words(q) and not his_own(q): hint = hint.partition(", or")[0]
   first, _, more_ = rest().partition("\n")
   if draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(draft.held.strip()), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
@@ -704,7 +707,7 @@ def typed(below):
     which = ", ".join(str(those[n].get("label") or told(those[n]["value"])) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if n >= 0) if draft.text and does_ == "answer" else ""
     under = text(("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
   else: goes_ = [] if draft.python else goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
-  return column(plate(column(edit(shown_, at[min(draft.caret, len(at) - 1)] if keys.on != "Search" else 1 << 30, hint=hint, rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under][bool(me.letters):] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if asked_here() else "accent"))
+  return column(plate(column(edit(shown_, at[min(draft.caret, len(at) - 1)] if keys.on != "Search" else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if asked_here() else "accent"))
 def goes_out(name, to):
   """Who reads what he types and how, each a press away from another. Where they do not all fit, the account goes first and then the name is cut."""
   (model, level), gap_ = model_now(), 6 if me.width >= 90 else 3

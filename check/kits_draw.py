@@ -21,7 +21,7 @@ gone/0 cannot do
 gone/0 failed:"""
 
 def fault(*kits):
-  story = play.Story("his-kits", DRAWS.replace("LOGO", str(play.root / "crates/furb-macos/furb.png")).replace("KITS", " ".join(str(pathlib.Path(kit).resolve()) for kit in kits)))
+  story = play.Story("his-kits", DRAWS.replace("LOGO", str(play.root / "apps/mac/furb.png")).replace("KITS", " ".join(str(pathlib.Path(kit).resolve()) for kit in kits)))
   return play.play(story) and play.play(story)  # a full machine reddens one by chance
 
 if __name__ == "__main__":

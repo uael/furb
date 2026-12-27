@@ -1,0 +1,68 @@
+"""What a person does in the real app, behind all windows: python3 -B apps/mac/tests/play.py [--built APP] [FURB [NAME ..]]
+
+With no FURB it is target/debug/furb. Each play says steps of Try.swift, and holds the app to what a reader of the screen then finds in it.
+check/door.py shuts the windows of a Mac, so only its furb stands behind it."""
+import os, pathlib, re, subprocess, sys, tempfile, time
+
+ROOT, words = pathlib.Path(__file__).resolve().parents[3], sys.argv[1:]
+KEPT = tempfile.TemporaryDirectory()
+AT = pathlib.Path(words.pop(0) if words[:1] == ["--built"] and words.pop(0) else KEPT.name)
+FURB, NAMES = ROOT / (words[0] if words else "target/debug/furb"), words[1:]
+if AT == pathlib.Path(KEPT.name): subprocess.run([sys.executable, "-B", ROOT / "release/make.py", "app", AT, "-Onone", "-D", "TRY"], check=True)
+APP = AT / "furb.app/Contents/MacOS/furb-macos"
+HOME = f"""mkdir $HOME/h $HOME/shop; cd $HOME/shop
+printf 'model = "scripted/echo"\nkits.scripted.from = "{ROOT}/check/scripted"\n' > $HOME/h/furb.toml
+printf '#!/bin/sh\nexport FURB_ROOT={ROOT} FURB_HOME=%s/h FURB_INTERPRETER=%s/.cache/furb/interpreter; exec {FURB} "$@"\n' $HOME $HOME > $HOME/furb; chmod +x $HOME/furb
+(for one in one two long; do $HOME/furb begin $one; done; for n in $(seq 90); do $HOME/furb run long "say('row $n ' + 'of a long talk ' * 20)"; done) > /dev/null && echo $HOME && cat"""
+
+red = []
+def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kills=False, bars="WhenScrolling"):
+  if NAMES and not any(name in what for name in NAMES): return
+  does = pathlib.Path(KEPT.name, "does"); does.write_text("\n".join(["size 1100 800", *steps, "tells", "quit", ""]))
+  app = subprocess.Popen([APP, "-ApplePersistenceIgnoreState", "YES", "-AppleShowScrollBars", bars, "-beside", "YES", "-last", session], env={**os.environ, "FURB": furb or f"{home}/furb", "TRY_DOES": str(does)}, stdout=subprocess.PIPE, text=True)
+  told = ""
+  if kills:
+    while "does tells" not in (line := app.stdout.readline()) and line: told += line
+    subprocess.run(["pkill", "-9", "-P", str(app.pid)])
+  try: told += app.communicate(timeout=90)[0]
+  except subprocess.TimeoutExpired: app.kill(); told += "it never ended"
+  end = told.rpartition("does tells")[2]
+  wrong = [f"no {one}" for one in wants if one not in end] + [f"still {one}" for one in lacks if one in end] + [f"its end was {app.returncode}"] * (app.returncode != 0)
+  if holds and not wrong and (why := holds(told)): wrong.append(f"wrong is {why}")
+  red.extend(wrong)
+  print("RED:" if wrong else "holds:", what, *[f"\n{wrong}, and there stood\n{told}"] * bool(wrong), flush=True)
+
+door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
+plays("he types, and the answer stands there, for his ears too", "one", "until What shall we do", "type Paint the café", "key enter", "until Done", wants=['AXTextArea "Paint the café"', "Message one"])
+plays("what an input method composes is his once it is whole", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", wants=['"日本"'], lacks=["にほ"])
+plays("cmd+q keeps what he wrote", "one", "until 日本", "type  and more", "until and more", "menu Quit furb")
+plays("the next start shows it, and cmd+z brings it back once he wrote over it", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", wants=["日本 and more"])
+plays("cmd+z in another session leaves the draft of this one here", "one", "until and more", "type , too", "click 60 118", "until What shall we do", "key cmd+z", "wait 0.5", lacks=["and more"])
+plays("a file that he drops stands in his message", "two", "until What shall we do", f"board files {ROOT}/README.md", "drop 700 300", "until README.md", wants=["README.md"])
+plays("a newer furb keeps what he reads and what he writes", "long", "until row 90", "type half a word", "wheel 2500", "wait 1", "press orders /reload", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("watched.*", told))
+plays("a window whose furb was killed says so, and enter begins it again", "one", "until and more", "tells", "until furb ended", "key enter", "until and more", kills=True)
+def stands(told, words, nth=0):
+  """Where these words stand in the window at each look, as x, y, width and height."""
+  return [[*map(int, at)] for look in told.split("does tells")[1:] for at in re.findall(rf'"{words}.*" @(\S+) (\S+) (\S+) (\S+)', look)[nth:nth + 1]]
+def read_best(told):
+  row, said, sends, answer = (stands(told, words, nth) for words, nth in (("row 90", 0), ("Paint the café", 0), ("Send", 0), ("Paint the café", 1)))
+  if not all(one[2] < 620 if n == 0 else 620 < one[2] < 640 for n, one in enumerate(row)): return f"how wide lines are: {row}"
+  if any(abs(his[0] + his[2] + 14 - at[0] - at[2] - 16) > 3 for his, at in zip(said, sends)): return f"the edge of what he said beside that of the input: {said} {sends}"
+  if any(not (0 < at[1] - his[1] - his[3] < 50 and 0 < at[1] < 800) for his, at in zip(said, answer)): return f"how far the answer stands from his words: {said} {answer}"
+def keeps(told):
+  looks = [{n: at for n in range(1, 91) for at in stands("does tells" + look, f"row {n} ")} for look in told.split("does tells")[1:]]
+  first = min((n for n, at in looks[0].items() if at[1] + at[3] > 56), default=0)
+  if not first: return "that no row stands in sight"
+  tops = [max(look[first][1], 50) for look in looks]
+  if max(tops) - min(tops) > 25 or tops[0] > 300: return f"where row {first} went: {[look[first] for look in looks]}"
+sizes = [step for wide in (640, 1400, 2200) for step in (f"size {wide} 800", "wait 1", "tells")]
+for bars in "WhenScrolling", "Always":
+  plays(f"a new size keeps the line that he reads, with bars {bars}", "long", "until row 90", "wait 1", "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
+plays("he comes back to where he read, and it stands still", "long", "until row 90", "wait 2", "tells", "wait 0.4", holds=keeps)
+plays("his lines are as wide as they are read best", "long", "until row 90", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
+plays("a session that is gone gives the one in which he spoke last", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
+plays("with no furb it says which one is not there", "one", "until /nowhere/furb", furb="/nowhere/furb")
+door.stdin.close()
+door.wait()
+sys.exit(bool(red))

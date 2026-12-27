@@ -1,6 +1,6 @@
 //! draw: a tree of widgets becomes a page of cells, which a face shows.
 //! Only this knows how wide a text is, and `fit` and `feed` alone hide rows. `fit` says how many.
-use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, LARGE, Letters, MONO, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
+use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
 use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
@@ -38,9 +38,9 @@ const QUIET: f64 = 0.3;
 /// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs from one picture to the next.
 const SHADES: f64 = 16.0;
 /// Each word of a style with its mark.
-const MARKS: [(&str, u16); 12] = [
+const MARKS: [(&str, u16); 10] = [
   ("bold", BOLD), ("dimmed", DIMMED), ("italic", ITALIC), ("under", UNDER), ("strike", STRIKE), ("reverse", REVERSE), ("aside", ASIDE), ("caret", CARET),
-  ("glow", GLOW), ("turns", TURNS), ("mono", MONO), ("large", LARGE),
+  ("glow", GLOW), ("turns", TURNS),
 ];
 const NEWLINE: u32 = 10;
 /// The bar beside the feed. It stands beside empty rows of a text too, so it says nothing of what a row is.
@@ -59,7 +59,6 @@ pub(crate) struct Painter {
   theme: HashMap<String, Style>,
   /// Each ink as it is on the row where he stands, which the theme calls `mark NAME`.
   stood: HashMap<u32, u32>,
-  pub(crate) letters: Letters,
   clusters: Signs,
   /// The names that a press can have. The number of each is its place here, which it keeps in the next frame, and no name is the first, by 0.
   names: Signs,
@@ -164,8 +163,6 @@ struct Frame<'p, 'a> {
   bar: &'a [Tree<'a>],
   /// What stands over the frame: a column, a row and its lines.
   floats: List<'a, (usize, usize, Rows<'a>)>,
-  /// The rows of `Room::beyond`.
-  beyond: List<'a, (usize, List<'a, Cell>)>,
 }
 
 impl Style {
@@ -224,11 +221,9 @@ fn widest(lines: &[Line<'_>]) -> usize {
   lines.iter().map(|line| span(line)).max().unwrap_or(0)
 }
 
-/// So much of one sign, which begins anew in each column: a gap, or a line that fills a row.
-fn fills(cell: Cell, wide: usize) -> impl Iterator<Item = Cell> {
-  let one = usize::from(cell.wide).max(1);
-  repeat_n(cell, wide / one).chain(u16::try_from(wide % one).ok().filter(|rest| *rest > 0).map(|wide| Cell { wide, ..cell }))
-}
+/// One column with nothing in it.
+fn empty() -> Cell { Cell { glyph: GAP, style: Style::default(), on: 0, wide: 1 } }
+fn pad(line: &mut Line<'_>, wide: usize) { line.extend(repeat_n(empty(), wide.saturating_sub(span(line)))); }
 
 /// Where a text breaks: after a cell at which a row `ends`, which hears whether the last third of the row has begun, or anywhere in a row with none. With `keep`, a space that no longer fits begins the next row.
 fn breaks<'a>(arena: &'a Bump, cells: &[Cell], (first, rest): (usize, usize), (keep, ends): (bool, impl Fn(usize, bool) -> bool)) -> List<'a, Range<usize>> {
@@ -317,20 +312,18 @@ impl Painter {
 
   /// Since when the name at this place stands there.
   pub(crate) fn since(&self, x: usize, y: usize) -> f64 {
-    let column = self.room.column.max(1);
-    self.stands.get(y * (self.room.wide / column) + x / column).map_or(0.0, |(_, since)| *since)
+    self.stands.get(y * self.room.wide + x).map_or(0.0, |(_, since)| *since)
   }
 
   /// Keep since when each name stands where it does, now that the rows of a frame are in their places.
   fn stand(&mut self) {
-    let column = self.room.column.max(1);
-    let wide = self.room.wide / column;
+    let wide = self.room.wide;
     let mut names = vec![0; wide * self.room.high];
     for row in &self.rows {
       let (mut x, line) = (row.x, row.y * wide);
       for cell in self.base.get(row.from..row.to).unwrap_or_default() {
         let to = x + usize::from(cell.wide);
-        names.get_mut(line + x / column..line + (to / column).min(wide)).unwrap_or_default().fill(cell.on);
+        names.get_mut(line + x..line + to.min(wide)).unwrap_or_default().fill(cell.on);
         x = to;
       }
     }
@@ -461,13 +454,13 @@ impl Painter {
       for cell in line.iter().filter(|cell| meets(&mut at, cell, &marks)) {
         let beside = cell.style.marks & ASIDE != 0;
         aside |= beside && !(blank(cell) || matches!(cell.glyph, BAR | 48..58)); // a number alone stands beside an empty line of code
-        let many = if cell.glyph == GAP { usize::from(cell.wide) / self.room.column.max(1) } else { 1 };
+        let many = if cell.glyph == GAP { usize::from(cell.wide) } else { 1 };
         (0..many).for_each(|_| put(&self.clusters, &mut text, if beside { SPACE } else { cell.glyph }));
         on |= cell.style.marks;
       }
       let lead = line.iter().take_while(|cell| blank(cell) || cell.style.marks & ASIDE != 0).map(|cell| usize::from(cell.wide)).sum::<usize>();
       let joined = if on & SPACED != 0 { Some(" ") } else { (on & ON != 0).then_some("") };
-      (!(marks.is_empty() || aside && text.trim().is_empty())).then(|| (text.trim_end().to_owned(), joined, lead / self.room.column.max(1), marks.start / self.room.column.max(1)))
+      (!(marks.is_empty() || aside && text.trim().is_empty())).then(|| (text.trim_end().to_owned(), joined, lead, marks.start))
     }).collect()
   }
 
@@ -478,11 +471,7 @@ impl Painter {
   }
 
   fn look(&self, words: &str) -> Style {
-    let mut look = words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))));
-    if self.letters.is_empty() {
-      look.marks &= !(MONO | LARGE);
-    }
-    look
+    words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
   }
 
   /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is.
@@ -503,9 +492,9 @@ impl Painter {
       // The widgets guess what a new size does to the last news, so they hear it again also when it is the same.
       self.news.clear();
     }
-    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena), beyond: List::new_in(arena) };
+    let mut frame = Frame { painter: self, arena, laid: List::new_in(arena), skip: 0, seek: List::new_in(arena), hits: 0, rows: &[], bar: &[], floats: List::new_in(arena) };
     let lines = frame.block(tree, room.wide, Some(room.high));
-    let Frame { laid, skip, hits, rows, bar, floats, beyond, .. } = frame;
+    let Frame { laid, skip, hits, rows, bar, floats, .. } = frame;
     self.spare.clear();
     // The empty rows under an end that got shorter hold none of the list, and `skip` counts them, so the way up to its first row is longer by them.
     serde_json::to_writer(&mut self.spare, &("laid", laid.as_slice(), skip, rows, hits, self.ids.len().saturating_sub(self.rest.free.unsigned_abs())))?;
@@ -515,9 +504,6 @@ impl Painter {
       self.over = 0;
     }
     self.place(&lines, bar, &floats);
-    for (y, line) in &beyond {
-      self.lay((0, room.high + y), clip(line, self.across).iter().copied());
-    }
     self.stand();
     self.meet();
     let rolls = (self.top..self.top + self.ids.len(), self.across, self.moved);
@@ -526,12 +512,12 @@ impl Painter {
 
   /// Put the lines of a frame into its rows, then the bar beside the feed, then what stands over them.
   fn place(&mut self, lines: &[Line<'_>], bar: &[Tree<'_>], floats: &[(usize, usize, Rows<'_>)]) {
-    let (Room { wide, high, column, .. }, gap) = (self.room, self.gap());
+    let (Room { wide, high, .. }, gap) = (self.room, empty());
     self.base.clear();
     self.rows.clear();
     for y in 0..high {
       let line = lines.get(y).map_or(&[][..], |line| clip(line, wide));
-      self.lay((0, y), line.iter().copied().chain(fills(gap, wide - span(line))));
+      self.lay((0, y), line.iter().copied().chain(repeat_n(gap, wide - span(line))));
     }
     if let [from, size, of] = bar && of.size() > 0 {
       let (style, on, tall, of) = (self.look("line aside"), place(&mut self.names, "bar"), self.ids.len(), of.size());
@@ -539,7 +525,7 @@ impl Painter {
       let from = (from.size().saturating_mul(tall) / of).min(tall.saturating_sub(long));
       for at in 0..tall {
         let glyph = if (from..from + long).contains(&at) { BAR } else { GAP };
-        self.lay((self.across.saturating_sub(column), self.top + at), [Cell { glyph, style, on, ..gap }]);
+        self.lay((self.across.saturating_sub(1), self.top + at), [Cell { glyph, style, on, ..gap }]);
       }
     }
     for (x, y, lines) in floats {
@@ -575,17 +561,17 @@ impl Painter {
   /// It stays in the word where it was, wherever that stands now. Once that is gone it begins anew from above the first one.
   #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
   fn joins(&mut self, was: &[Run]) {
-    let (column, Light { at, way, .. }) = (self.room.column as f64, self.light);
+    let Light { at, way, .. } = self.light;
     let held = was.iter().rfind(|old| old.glows() && old.left.min(old.left + old.way * old.x.len() as f64) <= at);
     if held.is_some() {
-      self.light.at = -REACH * column;
+      self.light.at = -REACH;
     }
     let (mut end, mut last) = (0.0, None::<(Range<usize>, f64)>);
     for run in self.alive.iter_mut().filter(|run| run.glows()) {
       if let Some((x, way)) = last {
         let apart = run.x.start.saturating_sub(x.end).max(x.start.saturating_sub(run.x.end)) as f64;
         run.way = if apart > 0.0 { way } else { -way };
-        end += (5.0 + (apart / column).sqrt()) * column;
+        end += 5.0 + apart.sqrt();
       }
       let wide = run.x.len() as f64;
       run.left = if run.way > 0.0 { end } else { end + wide };
@@ -605,25 +591,14 @@ impl Painter {
     self.rows.push(Row { x, y, from, to: self.base.len() });
   }
 
-  /// One column with nothing in it.
-  fn gap(&self) -> Cell {
-    Cell { glyph: GAP, style: Style::default(), on: 0, wide: u16::try_from(self.room.column).unwrap_or(u16::MAX) }
-  }
-
-  /// How wide this is as a letter among words.
-  fn letter(&self, glyph: u32, style: Style) -> Option<u16> {
-    let [plain, bold, large] = self.letters.get(&char::from_u32(glyph)?).filter(|_| style.marks & MONO == 0)?;
-    Some(*if style.marks & LARGE != 0 { large } else if style.marks & BOLD != 0 { bold } else { plain })
-  }
-
   /// The cell of a sign, or none for one that shows nothing.
   fn cell(&mut self, sign: &str, style: Style) -> Option<Cell> {
-    let (mut signs, wide) = (sign.chars(), u16::try_from(sign.width().min(2) * self.room.column).unwrap_or(u16::MAX));
+    let (mut signs, wide) = (sign.chars(), u16::try_from(sign.width().min(2)).unwrap_or(2));
     let (glyph, wide) = match signs.next()? {
       _ if sign.ends_with('\n') => (NEWLINE, 0),
-      '\t' => (GAP, self.gap().wide.saturating_mul(2)),
+      '\t' => (GAP, 2),
       first if first.is_control() || wide == 0 => return None,
-      first if signs.next().is_none() => (u32::from(first), self.letter(u32::from(first), style).unwrap_or(wide)),
+      first if signs.next().is_none() => (u32::from(first), wide),
       _ => (CLUSTERS + place(&mut self.clusters, sign), wide),
     };
     Some(Cell { glyph, style, on: 0, wide })
@@ -638,11 +613,11 @@ impl Painter {
   /// The light wanders into the accent and back, so the same form never looks the same.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
-    let (time, column, Light { at, path, way, drawn }) = (self.time, self.room.column as f64, self.light);
+    let (time, Light { at, path, way, drawn }) = (self.time, self.light);
     let way = if at <= 0.0 { 1.0 } else if at >= path { -1.0 } else { way };
-    let speed = way * (1.0 - 0.84 * soft(at.min(path - at).abs() / column / 5.0));
+    let speed = way * (1.0 - 0.84 * soft(at.min(path - at).abs() / 5.0));
     let past = (time - drawn).clamp(0.0, 0.1);
-    let at = at + speed * SPEED * column * past;
+    let at = at + speed * SPEED * past;
     self.light = Light { at, path, way, drawn: time };
     let [light, dim, accent] = ["lit", "dim", "accent"].map(|name| self.look(name).ink);
     let light = mix(light, if accent == 0 { light } else { accent }, 0.28 - 0.28 * (self.time / 11.0 * TAU).cos());
@@ -657,7 +632,7 @@ impl Painter {
         }
         if glows {
           let ink = if cell.style.ink == 0 { dim } else { cell.style.ink };
-          let (far, place) = ((run.left + run.way * (middle - run.x.start as f64) - at) / column, middle / column);
+          let (far, place) = (run.left + run.way * (middle - run.x.start as f64) - at, middle);
           let faint = QUIET * (0.5 + 0.5 * ((time / ROUND / 2.0 - place / 24.0 - run.y as f64 / 12.0) * TAU).sin());
           *bright += (faint + (1.0 - faint) * lit(far, speed, (place, time)) - *bright).clamp(-CHANGE * past, CHANGE * past);
           cell.style.ink = mix(ink, light, *bright);
@@ -710,24 +685,15 @@ impl<'a> Frame<'_, 'a> {
     List::from_iter_in(items, self.arena)
   }
 
-  /// So many columns, in the unit of the face.
-  fn columns(&self, many: Tree<'_>) -> usize {
-    many.size().saturating_mul(self.painter.room.column)
-  }
-
   fn blanks(&self, wide: usize) -> Line<'a> {
-    self.all(fills(self.painter.gap(), wide))
-  }
-
-  fn pad(&self, line: &mut Line<'a>, wide: usize) {
-    line.extend(fills(self.painter.gap(), wide.saturating_sub(span(line))));
+    self.all(repeat_n(empty(), wide))
   }
 
   /// Put cells before each row, and after it once it is as wide as the others may be.
-  fn beside(&self, lines: &mut Rows<'a>, (before, after): (&Line<'a>, &[Cell]), inner: usize) {
+  fn beside(lines: &mut Rows<'a>, (before, after): (&Line<'a>, &[Cell]), inner: usize) {
     for line in lines.iter_mut().filter(|_| !(before.is_empty() && after.is_empty())) {
       if !after.is_empty() {
-        self.pad(line, inner);
+        pad(line, inner);
       }
       let own = mem::replace(line, before.clone());
       line.extend(own.into_iter().chain(after.iter().copied()));
@@ -745,41 +711,12 @@ impl<'a> Frame<'_, 'a> {
     line
   }
 
-  fn cells(&mut self, pieces: Tree<'a>) -> Line<'a> { self.signs(pieces, 0) }
-
-  /// The cells of these pieces, each with these marks too.
-  fn signs(&mut self, pieces: Tree<'a>, marks: u16) -> Line<'a> {
-    let (mut line, mut filled, mut grid) = (self.list(), self.list(), 0);
+  fn cells(&mut self, pieces: Tree<'a>) -> Line<'a> {
+    let mut line = self.list();
     for piece in pieces.list() {
-      let (text, look) = (piece.at(0).text(), piece.at(1).text());
-      let style = self.painter.look(look);
-      let (mut part, on) = (self.spelled(text, Style { marks: style.marks | marks, ..style }), place(&mut self.painter.names, piece.at(2).text()));
-      if !self.painter.letters.is_empty() && look.contains("icon-") && let Some((last, signs)) = part.split_last_mut().filter(|(last, _)| blank(last)) {
-        // some signs are letters, and what stands behind each begins at one column
-        (last.glyph, last.wide) = (GAP, u16::try_from((text.width() * self.painter.room.column).saturating_sub(span(signs))).unwrap_or(last.wide));
-      }
+      let style = self.painter.look(piece.at(1).text());
+      let (part, on) = (self.spelled(piece.at(0).text(), style), place(&mut self.painter.names, piece.at(2).text()));
       line.extend(part.into_iter().map(|cell| Cell { on, ..cell }));
-      grid += text.width() * self.painter.room.column;
-      if look.split(' ').any(|word| word == "fills") {
-        filled.push((line.len(), grid));
-      }
-    }
-    if self.painter.letters.is_empty() {
-      return line;
-    }
-    // A blank behind a letter and before a sign is one of theirs. Each other one is a column, so that what stands under each other stays so.
-    let wide = self.painter.gap().wide;
-    for at in 0..line.len() {
-      let sign = |at: usize| line.get(at).filter(|cell| !blank(cell));
-      let alone = at.checked_sub(1).and_then(sign).is_some_and(|cell| self.painter.letter(cell.glyph, Style::default()).is_some()) && sign(at + 1).is_some();
-      if let Some(cell) = line.get_mut(at).filter(|cell| blank(cell) && !alone) {
-        (cell.glyph, cell.wide) = (GAP, cell.wide.max(wide));
-      }
-    }
-    for (end, grid) in filled {
-      let from = end - line.iter().take(end).rev().take_while(|cell| blank(cell)).count();
-      let room = u16::try_from(grid.saturating_sub(span(line.get(..from).unwrap_or_default()))).unwrap_or(0).max(wide);
-      line.iter_mut().take(end).skip(from).zip(once(room).chain(repeat(0))).for_each(|(cell, wide)| (cell.glyph, cell.wide) = (GAP, wide));
     }
     line
   }
@@ -787,10 +724,10 @@ impl<'a> Frame<'_, 'a> {
   /// The rows of a widget. A widget that takes the rest gives exactly `high` rows when that is known.
   fn block(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
     let (tag, opts) = (node.at(0).text(), node.at(1));
-    let (column, mut before) = (self.painter.room.column, self.blanks(self.columns(opts.get("left")).min(wide / 2)));
+    let mut before = self.blanks(opts.get("left").size().min(wide / 2));
     before.extend(self.cells(opts.get("before")));
     let after = self.cells(opts.get("after"));
-    let inner = wide.saturating_sub(span(&before) + span(&after) + self.columns(opts.get("inset"))).max(column);
+    let inner = wide.saturating_sub(span(&before) + span(&after) + opts.get("inset").size()).max(1);
     if tag == "f" && high.is_some() {
       self.painter.across = wide;
     }
@@ -802,8 +739,8 @@ impl<'a> Frame<'_, 'a> {
       "f" => self.feed(node, inner, high),
       "e" => self.edit(node, opts, inner),
       "o" => {
-        let lines = self.block(node.at(2), self.columns(opts.get("w")).clamp(column, inner), None);
-        self.floats.push((self.columns(opts.get("x")), opts.get("y").size(), lines));
+        let lines = self.block(node.at(2), opts.get("w").size().clamp(1, inner), None);
+        self.floats.push((opts.get("x").size(), opts.get("y").size(), lines));
         self.list()
       }
       other => {
@@ -819,11 +756,11 @@ impl<'a> Frame<'_, 'a> {
     if most > 0 && tag != "e" {
       lines = self.fit(lines, most, opts.get("tail").yes());
     }
-    self.beside(&mut lines, (&before, &after), inner);
+    Self::beside(&mut lines, (&before, &after), inner);
     let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
     for line in lines.iter_mut().filter(|_| fill != Style::default() || on > 0) {
       if fill != Style::default() {
-        self.pad(line, wide);
+        pad(line, wide);
       }
       for cell in line {
         (cell.style, cell.on) = (fill.with(cell.style), if cell.on == 0 { on } else { cell.on });
@@ -861,8 +798,7 @@ impl<'a> Frame<'_, 'a> {
   }
 
   fn text(&mut self, node: Tree<'a>, opts: Tree<'a>, wide: usize) -> Rows<'a> {
-    let mono = if opts.get("role").text() == "code" || opts.get("mono").yes() { self.painter.look("mono").marks } else { 0 };
-    let (mut lead, mut right, mut body) = (self.signs(opts.get("lead"), mono), self.cells(opts.get("right")), self.signs(node.at(2), mono));
+    let (mut lead, mut right, mut body) = (self.cells(opts.get("lead")), self.cells(opts.get("right")), self.cells(node.at(2)));
     let small = |cell: &Cell| char::from_u32(cell.glyph).filter(|_| !blank(cell)).and_then(|sign| sign.to_lowercase().next()).unwrap_or(' ');
     for cells in [&mut lead, &mut body, &mut right].into_iter().filter(|_| !self.seek.is_empty()) {
       let mark = self.painter.look("mark");
@@ -874,12 +810,11 @@ impl<'a> Frame<'_, 'a> {
     }
     let rest = self.cells(opts.get("rest")).first().copied();
     let indent = span(&lead);
-    let column = self.painter.room.column;
-    let measure = Some(self.columns(opts.get("measure"))).filter(|most| *most > 0).map_or(wide, |most| most.min(wide));
-    let inner = measure.saturating_sub(indent).max(2 * column);
+    let measure = Some(opts.get("measure").size()).filter(|most| *most > 0).map_or(wide, |most| most.min(wide));
+    let inner = measure.saturating_sub(indent).max(2);
     let right = clip(&right, wide * 2 / 3);
-    let apart = if right.first().is_some_and(blank) { 0 } else { column };
-    let first = if right.is_empty() { inner } else { inner.min(wide.saturating_sub(indent + span(right) + apart)).max(2 * column) };
+    let apart = usize::from(!right.first().is_some_and(blank));
+    let first = if right.is_empty() { inner } else { inner.min(wide.saturating_sub(indent + span(right) + apart)).max(2) };
     let mut more = self.list();
     let found = if opts.get("cut").yes() {
       let mut line = body.split(|cell| cell.glyph == NEWLINE).next().unwrap_or_default();
@@ -889,7 +824,7 @@ impl<'a> Frame<'_, 'a> {
       }
       if span(line) > first {
         // of code and output the hidden signs are counted, since 3 and 3,000 look alike
-        let (whole, counts) = (line.len(), opts.get("role").text() == "code" && first > 24 * column);
+        let (whole, counts) = (line.len(), opts.get("role").text() == "code" && first > 24);
         more = self.said(if counts { text!(self.arena, "…+{whole}") } else { "…" }, "faint aside");
         line = clip(line, first.saturating_sub(span(&more)));
         if counts {
@@ -922,7 +857,7 @@ impl<'a> Frame<'_, 'a> {
       }
       if at == 0 && (rest.is_some() || !right.is_empty()) {
         let gap = wide.saturating_sub(span(&row) + span(right));
-        row.extend(fills(rest.unwrap_or(self.painter.gap()), gap));
+        row.extend(repeat_n(rest.unwrap_or(empty()), gap));
         row.extend_from_slice(right);
       }
       rows.push(row);
@@ -972,11 +907,10 @@ impl<'a> Frame<'_, 'a> {
   /// Widgets side by side. When those with a width of their own do not fit, the widest gives first, so the rows of a table stay in line.
   fn row(&mut self, nodes: &'a [Tree<'a>], wide: usize, high: Option<usize>) -> Rows<'a> {
     let grows = |node: &Tree<'a>| node.at(1).get("grow").yes();
-    let column = self.painter.room.column;
-    let mut widths = self.all(nodes.iter().map(|node| if node.at(0).text() == "o" { 0 } else { self.columns(node.at(1).get("w")) }));
-    while widths.iter().sum::<usize>() > wide.max(4 * column * nodes.len()) {
+    let mut widths = self.all(nodes.iter().map(|node| if node.at(0).text() == "o" { 0 } else { node.at(1).get("w").size() }));
+    while widths.iter().sum::<usize>() > wide.max(4 * nodes.len()) {
       let Some(widest) = widths.iter_mut().max() else { break };
-      *widest -= column;
+      *widest -= 1;
     }
     let (mut rest, mut made) = (wide, self.list());
     for (node, fixed) in nodes.iter().zip(widths) {
@@ -984,7 +918,7 @@ impl<'a> Frame<'_, 'a> {
         made.push((0, self.list()));
         continue;
       }
-      let mut lines = self.block(*node, if fixed > 0 { fixed.min(rest) } else { rest }.max(column), high);
+      let mut lines = self.block(*node, if fixed > 0 { fixed.min(rest) } else { rest }.max(1), high);
       if fixed > 0 {
         // the next row of a cell is no next row of its line
         lines.iter_mut().flatten().for_each(|cell| cell.style.marks &= !(ON | SPACED));
@@ -995,7 +929,7 @@ impl<'a> Frame<'_, 'a> {
     }
     let many = nodes.iter().filter(|node| grows(node)).count().max(1);
     for (node, part) in nodes.iter().zip(&mut made).filter(|(node, _)| grows(node)) {
-      *part = (rest / many, self.block(*node, (rest / many).max(column), high));
+      *part = (rest / many, self.block(*node, (rest / many).max(1), high));
     }
     let high = made.iter().map(|(_, lines)| lines.len()).max().unwrap_or(0);
     self.all((0..high).map(|at| {
@@ -1003,7 +937,7 @@ impl<'a> Frame<'_, 'a> {
       for (used, lines) in &made {
         line.extend_from_slice(lines.get(at).map_or(&[], |part| clip(part, *used)));
         end += used;
-        self.pad(&mut line, end);
+        pad(&mut line, end);
       }
       line
     }))
@@ -1030,7 +964,6 @@ impl<'a> Frame<'_, 'a> {
       let lines = self.block(one.at(1), wide, None);
       self.laid.push((one.at(0).text(), lines.len()));
     }
-    let more = self.painter.room.beyond;
     let clear = self.block(opts.get("clear"), wide, None).len().saturating_sub(1).cast_signed();
     let (first, into) = (Some(opts.get("first").text()).filter(|key| !key.is_empty()), opts.get("into"));
     let (mut parts, mut tall, mut met) = (self.list(), 0, false);
@@ -1040,7 +973,7 @@ impl<'a> Frame<'_, 'a> {
     for (n, one) in node.at(2).list().iter().enumerate().rev() {
       let (key, lines) = (one.at(0).text(), self.block(one.at(1), wide, None));
       self.laid.push((key, lines.len()));
-      let shown = top.is_some() || tall < high + skip + more || reads.is_some_and(|at| n >= at) || (to || first.is_some()) && !met;
+      let shown = top.is_some() || tall < high + skip || reads.is_some_and(|at| n >= at) || (to || first.is_some()) && !met;
       met |= key == first.unwrap_or(hit.at(0).text());
       tall += lines.len();
       if shown {
@@ -1111,10 +1044,9 @@ impl<'a> Frame<'_, 'a> {
     rest.free = if most < 0 { 0 } else { under.cast_signed() };
     rest.own = if held.is_some() { rest.free } else { rest.own.min(rest.free) };
     self.bar = if most > 0 || skip > 0 { opts.get("bar").list() } else { &[] };
-    let below = lines.split_off(lines.len() - over);
+    lines.truncate(lines.len() - over);
     let above = lines.len().saturating_sub(high - under.min(high));
-    let near = lines.drain(..above).enumerate().filter_map(|(at, line)| Some(((at + more).checked_sub(above)?, line)));
-    self.beyond = List::from_iter_in(near.chain((more + high..).zip(below.into_iter().take(more))), self.arena);
+    lines.drain(..above);
     ids.drain(..above);
     words.drain(..above);
     lines.resize(high, List::new_in(self.arena));
@@ -1143,9 +1075,9 @@ impl<'a> Frame<'_, 'a> {
   fn edit(&mut self, node: Tree<'a>, opts: Tree<'a>, wide: usize) -> Rows<'a> {
     let (value, caret, lead) = (node.at(2).text(), node.at(3).size(), self.cells(opts.get("lead")));
     let edge = span(&lead);
-    let inner = wide.saturating_sub(edge).max(2 * self.painter.room.column);
+    let inner = wide.saturating_sub(edge).max(2);
     let (mut cells, mut places, mut at) = (self.list(), self.list(), 0);
-    let gap = self.painter.gap();
+    let gap = empty();
     let inks = opts.get("inks").list();
     let ink = |at: usize| inks.iter().find(|one| (one.at(0).size()..one.at(1).size()).contains(&at));
     let picked = if let from @ Tree::Number(_) = opts.get("from") { from.size().min(caret)..from.size().max(caret) } else { 0..0 };
@@ -1155,7 +1087,7 @@ impl<'a> Frame<'_, 'a> {
       let many = sign.chars().count();
       let here = (at..at + many).contains(&caret);
       while at >= until && let Some(piece) = code.next() {
-        (until, style) = (until + piece.at(0).size(), self.painter.look(text!(self.arena, "{} mono", piece.at(1).text())));
+        (until, style) = (until + piece.at(0).size(), self.painter.look(piece.at(1).text()));
       }
       let over = [ink(at).map(|one| one.at(2).text()), picked.contains(&at).then_some("mark"), here.then_some("caret")];
       let look = over.into_iter().flatten().fold(style, |all, one| all.with(self.painter.look(one)));
@@ -1184,7 +1116,7 @@ impl<'a> Frame<'_, 'a> {
       let before = line.len();
       line.extend(cells.get(row.clone()).unwrap_or_default().iter().filter(|cell| cell.glyph != NEWLINE).copied());
       self.rest(&mut line, if at_row + 1 == rows.len() && !value.is_empty() { opts.get("rest").text() } else { "" }, wide);
-      self.pad(&mut line, wide);
+      pad(&mut line, wide);
       // a press sets the caret where it falls, and past the end of a row at that end
       for (x, cell) in line.iter_mut().enumerate() {
         let to = places.get((row.start + x.saturating_sub(before)).min(row.end)).copied().unwrap_or(at);
@@ -1199,9 +1131,8 @@ impl<'a> Frame<'_, 'a> {
   /// Put what could follow a text behind it, from the cell of the caret on. It takes free room alone, so it moves nothing.
   fn rest(&mut self, line: &mut Line<'a>, rest: &str, wide: usize) {
     let mut told = self.said(rest.split('\n').next().unwrap_or_default(), "faint aside");
-    let column = self.painter.room.column;
-    let room = (wide + column).saturating_sub(span(line));
-    if room < 2 * column || told.is_empty() {
+    let room = (wide + 1).saturating_sub(span(line));
+    if room < 2 || told.is_empty() {
       return;
     }
     if span(&told) > room {
@@ -1223,7 +1154,7 @@ impl<'a> Frame<'_, 'a> {
         let told = self.said(text!(self.arena, " {sign} {hidden}"), "dim");
         let room = wide.saturating_sub(span(&told));
         line.truncate(clip(line, room).len());
-        self.pad(line, room);
+        pad(line, room);
         line.extend_from_slice(&told);
       }
     }
@@ -1236,8 +1167,7 @@ mod tests {
   use super::*;
   use serde_json::{Value, json};
 
-  /// A room whose unit is a column, as a terminal has it.
-  fn columns(wide: usize, high: usize) -> Room { Room { wide, high, column: 1, row: 1, cell: None, beyond: 0 } }
+  fn columns(wide: usize, high: usize) -> Room { Room { wide, high, cell: None } }
 
   fn framed(painter: &mut Painter, tree: &Value, wide: usize, high: usize) {
     let bump = Bump::new();
@@ -1257,20 +1187,6 @@ mod tests {
       painter.line(y).iter().for_each(|cell| put(&painter.clusters, &mut signs, cell.glyph));
       signs.trim_end().to_owned()
     }).collect()
-  }
-
-  /// Names in a font whose letters differ in width left what stood behind them at no common column.
-  #[test]
-  fn a_padded_text_ends_at_its_column_whatever_its_letters_take() {
-    let bump = Bump::new();
-    let mut painter = Painter { letters: [(' ', 4), ('i', 3), ('m', 12)].map(|(sign, wide)| (sign, [wide; 3])).into(), ..Painter::default() };
-    let mut before = |pieces: Value| -> usize {
-      painter.frame(Tree::of(&json!(["t", {}, pieces]).to_string(), &bump).unwrap(), Room { wide: 300, column: 10, ..columns(0, 1) }, &bump).unwrap();
-      painter.line(0).iter().take_while(|cell| cell.glyph != u32::from('|')).map(|cell| usize::from(cell.wide)).sum()
-    };
-    assert_eq!([before(json!([["ii    ", "fills"], ["|", ""]])), before(json!([["mm    ", "fills"], ["|", ""]]))], [60, 60]);
-    // A blank between two words is one of the font, two are columns, and so is each sign of code.
-    assert_eq!([before(json!([["i i|", ""]])), before(json!([["i  i|", ""]])), before(json!([["i i|", "mono"]]))], [10, 26, 30]);
   }
 
   /// Words on a ground that broke over two rows painted the blank at the end of the first one too.

@@ -284,7 +284,7 @@ impl Face for Term {
     let (wide, high) = size.map_or((80, 24), |size| (usize::from(size.ws_col), usize::from(size.ws_row)));
     let part = |pixels: u16, cells: u16, usual| pixels.checked_div(cells).filter(|part| *part > 0).unwrap_or(usual);
     let cell = size.filter(|_| self.images.is_some()).map(|size| (part(size.ws_xpixel, size.ws_col, 8), part(size.ws_ypixel, size.ws_row, 16)));
-    Room { wide, high, column: 1, row: 1, cell, beyond: 0 }
+    Room { wide, high, cell }
   }
 
   fn shows(&mut self, page: &Page<'_>) -> Result<()> {
@@ -349,6 +349,7 @@ impl Face for Term {
       Act::Image { number, wide, high, bytes, .. } => self.image([number, wide, high], &bytes),
       // The last frame stays on the screen until the first one of the next window, and what he types meanwhile stays too.
       Act::Over => { hands(&mut self.was, true); Ok(()) }
+      Act::Parts(_) => Ok(()),
       Act::Edit(path) => self.lends(EDITS, &[path.as_os_str()]),
       Act::Becomes(words) => self.lends(RUNS, &words.iter().map(OsStr::new).collect::<Vec<_>>()),
     }

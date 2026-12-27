@@ -1,6 +1,6 @@
 # furb-tui: the terminal as a face
 
-Load `rust` before you change a line here, and `rust-io`: a terminal is a file that others write too. The trait is `crates/furb-client/src/face.rs`, and its unit here is a column.
+Load `rust` before you change a line here, and `rust-io`: a terminal is a file that others write too. The trait is `crates/furb-client/src/face.rs`.
 
 Only what a terminal alone has stands here: bytes, signals, its modes and its size. A rule of layout, a word for a person or the name of a widget belongs to `crates/furb-client`. No check refuses one here, so look for it in your own diff.
 

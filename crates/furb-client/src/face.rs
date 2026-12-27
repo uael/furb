@@ -1,7 +1,7 @@
 //! face: the one border between what each window shares and what draws it.
 //!
 //! A window gives its face whole pages and acts, and hears inputs. It knows
-//! no byte of a terminal, no pixel and no font. All that crosses is numbers and texts, so a page can also go to another process or machine.
+//! no byte of a terminal and no pixel.
 mod cells;
 
 pub(crate) use cells::{blank, clip, span};
@@ -9,7 +9,8 @@ use crate::{List, Result};
 use bumpalo::Bump;
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
-use std::{collections::HashMap, ops::Range, os::fd::BorrowedFd, path::PathBuf};
+use serde_json::value::RawValue;
+use std::{ops::Range, os::fd::BorrowedFd, path::PathBuf};
 
 /// The marks of a [`Style`], which add up.
 pub const BOLD: u16 = 1;
@@ -25,10 +26,6 @@ pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
-/// Its letters have one width, as those of code. A face with one font has no other ones, and gets no such mark.
-pub const MONO: u16 = 1 << 11;
-/// Its letters are large, as those of a heading.
-pub const LARGE: u16 = 1 << 15;
 /// Set in a process that takes a face over from the window before it, which left it as it stands.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again after its own end gives the secret by which it knows their word. Who has it says what begins there, so nothing that a window begins gets it.
@@ -62,14 +59,14 @@ pub struct Cell {
   pub style: Style,
   /// Where the name stands that a press here has, or 0.
   pub on: u32,
-  /// In the unit of the face.
+  /// In columns.
   pub wide: u16,
 }
 
-/// Cells beside each other, from this place on. What stands over others is a row of its own: a face that scrolls by less than a row shows what comes from below it.
+/// Cells beside each other, from this place on. What stands over others is a row of its own.
 #[derive(Clone, Copy, Debug)]
 pub struct Row {
-  /// Its left end, in the unit of the face.
+  /// Its left end, in columns.
   pub x: usize,
   /// The number of the row of the screen.
   pub y: usize,
@@ -78,9 +75,6 @@ pub struct Row {
   /// Behind the last one.
   pub to: usize,
 }
-
-/// How wide each letter is in the font for words of a face, plain, bold and large, in its unit. Any other sign takes columns.
-pub type Letters = HashMap<char, [u16; 3]>;
 
 /// The signs of several characters.
 pub type Signs = IndexSet<Box<str>>;
@@ -91,7 +85,7 @@ pub struct Page<'a> {
   pub cells: &'a [Cell],
   /// A later one lies over those before it.
   pub rows: &'a [Row],
-  /// Its width, in the unit of the face.
+  /// Its width, in columns.
   pub wide: usize,
   /// So many rows.
   pub high: usize,
@@ -101,23 +95,15 @@ pub struct Page<'a> {
   pub signs: &'a Signs,
 }
 
-/// How much a face can show. Its unit is its own: a column of a terminal, or a part of a point.
-#[derive(Clone, Copy, Default, Deserialize, PartialEq, Eq)]
+/// How much a face can show, in the columns in which the widgets count.
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct Room {
-  /// In its unit.
+  /// So many columns.
   pub wide: usize,
   /// So many rows.
   pub high: usize,
-  /// How wide a column is, in which the widgets count. A sign takes one or two of them, whatever its marks.
-  pub column: usize,
-  /// How high a row is.
-  pub row: usize,
   /// The width and the height of a cell in pixels, for a face that draws images.
   pub cell: Option<(u16, u16)>,
-  /// So many rows of the feed above the screen, and as many below, come last on a page, for a face that scrolls by less than a row.
-  /// Among them the first one that is seen would have the number `high + beyond`.
-  #[serde(default)]
-  pub beyond: usize,
 }
 
 /// What came from the person or from the face itself.
@@ -128,9 +114,9 @@ pub struct Input<'a> {
   pub what: &'static str,
   /// What was typed or pasted, the color, or the name of the key: a letter, `space`, `enter`, `tab`, `esc`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`,
   /// `pageup`, `pagedown` or `f1` to `f12`, behind what is held with it in this order: `ctrl+`, `alt+`, `super+`, `shift+`.
-  /// Of a wheel how many rows it turns, or nothing for three.
+  /// Of a wheel how many rows it turns, or nothing for three. Of an `event` its JSON, which the widgets hear as it stands: a face with [`Face::parts`] says each act of the person so.
   pub text: &'a str,
-  /// The place of the mouse, in the unit of the face.
+  /// The place of the mouse: its column and its row.
   pub at: (usize, usize),
 }
 
@@ -148,6 +134,8 @@ pub enum Act {
   #[serde(skip_deserializing)] Pointer(String),
   /// Put this into the clipboard. It comes in base64.
   Copy(String),
+  /// The parts of the window that changed, each under its key, for a face that asks for them.
+  Parts(Box<RawValue>),
   /// The name of the window.
   Title(String),
   /// The session that stands in the window, by its id: what comes back where a face can open the window again.
@@ -183,8 +171,8 @@ pub enum Act {
 pub trait Face: Send {
   /// Its size now.
   fn room(&self) -> Room;
-  /// How wide its letters are, where they do not all take a column.
-  fn letters(&self) -> Option<&Letters> { None }
+  /// Whether it draws the parts of a window by itself, each with its meaning. It then gets them by [`Act::Parts`], and no page.
+  fn parts(&self) -> bool { false }
   /// Show this page. A face keeps the last one, and finds what changed.
   fn shows(&mut self, page: &Page<'_>) -> Result<()>;
   /// What the window waits for: its inputs, and what ends it.

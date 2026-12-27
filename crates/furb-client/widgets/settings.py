@@ -197,14 +197,14 @@ class Kits(Values):
     self.on_ = [*stands_.values()].count("on")
     long_ = sorted(map(len, map(title_of, stands_))) or [0]
     wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (within() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
-    made = [item("", ("From others", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", "fills"), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
+    made = [item("", ("From others", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", ""), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
     for group, head_ in (("failed", "These failed"), ("on", "On here"), ("off", "Off")):
       if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue
         k = those.get(name) or {"key": f"kits.{name}.on", "type": "yes or no", "value": now_ != "off"}
         about = failed[name] if now_ == "failed" else (me.kits.get(name) or {}).get("about") or k.get("about", "")
-        made.append(item(name, [(f"{short(title_of(name), wide - 1):<{wide}}", "fills"), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
+        made.append(item(name, [(f"{short(title_of(name), wide - 1):<{wide}}", ""), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
           [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}."))], said=about))
     return made
 @command

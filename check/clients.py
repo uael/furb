@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 python -B check/clients.py [python ts rust]    and how each planted fault shows
 
-A person copies one file beside his program. So this takes the example out of the page, puts that file beside it, and plays it on a session whose model is a script. A second program says each other word of the client. All languages print the same, and each planted fault is a client that lacks one part."""
+This takes the example out of the page, puts the client beside it as a person does, and plays it on a session whose model is a script. A second program says each other word of the client. All languages print the same, and each planted fault is a client that lacks one part."""
 import os, pathlib, re, shutil, subprocess, sys, threading, time
 import play
 
@@ -118,7 +118,7 @@ fn main() -> std::io::Result<()> {
 }
 """),
 }
-PLANTS = {  # what each client says in place of what, and which program shows it. A fault that changes a printed word needs none, since all of it is compared
+PLANTS = {  # which program shows it, and in each client what stands in place of what. One that changes a printed word needs none
   "a stop stops nothing": ("example", {"python": ('self.run("stop()")', "pass"), "ts": ('await this.run("stop()");', ""), "rust": ('self.run("stop()").map(drop)', "Ok(())")}),
   "a watch that is closed goes on": ("other", {"python": ("finally: furb.kill()", "finally: globals()[id(furb)] = furb.stdin, furb.stdout; furb.stdin = furb.stdout = None; furb.wait = int"), "ts": ("furb.kill();", "furb.unref(); (furb.stdout as any).unref(); (furb.stdin as any).unref();"), "rust": ("drop(self.furb.kill().and_then(|()| self.furb.wait()));", "std::mem::forget(self.furb.stdin.take());")}),
   "a watch begins again from now": ("other", {"python": ('line["after"] = row["row"]', "pass"), "ts": ("open.after = row.row;", ""), "rust": ('self.link.line["after"] = row["row"].clone();', "")}),
@@ -143,7 +143,7 @@ class Program:
       (self.code / "Cargo.toml").write_text(CARGO)
       shutil.copy(root / "Cargo.lock", self.code)
   def runs(self, name, client, want, furb=play.FURB):
-    """What is wrong with a program beside this text of the client: it stops at the first line that is not as it should be."""
+    """What is wrong with a program beside this text of the client: it ends at the first wrong line."""
     (self.code / f"furb.{self.end}").write_text(client)
     if self.language == "rust":
       built = subprocess.run(["cargo", "build", "-q", "--offline", "--target-dir", root / "target/clients/built", "--bin", name], cwd=self.code, capture_output=True, text=True)

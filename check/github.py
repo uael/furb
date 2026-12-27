@@ -14,7 +14,7 @@ sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
-ALSO = {"hand": r"check/(play|motion)\.py$", "crates": r"crates/furb-macos/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
+ALSO = {"hand": r"check/(play|motion)\.py$", "crates": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
 ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turned stories of other owners red, and no word of it led to them
 # A changed text asks for a new image of the interpreter: the first play makes it for all
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
@@ -74,7 +74,7 @@ def main(words):
   if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run, its claims and its cache are found by it
-  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-15, ubuntu-latest]", "[macos-15]"))
+  yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]"))
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if not whole:
     often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" else (f"check/times.py {times} python -B " * bool(times), "1" if times else "4")
@@ -86,8 +86,8 @@ def main(words):
     for one in [one for one in paths if not pathlib.Path(ROOT, one).exists()]: ran("git", "update-index", "--force-remove", one, **env); paths.remove(one)
     for path in {*paths, prove}:
       spans = [commit.lines_of(path, name) for one, name in parts if one == path]
-      text = yml if path == prove else commit.mine(path, spans, {**os.environ, **env}).decode() if spans else pathlib.Path(ROOT, path).read_text()
-      ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', '--stdin', stdin=text)},{path}", **env)
+      text = yml if path == prove else commit.mine(path, spans, {**os.environ, **env}).decode() if spans else None  # as it stands, since an image is no text
+      ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
     own = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")

@@ -22,7 +22,9 @@ wants "cp -R ~/.local/share/furb/0.0.1-$old ~/.local/share/furb/0.0.0-kept; expo
 wants "sh $at/new/install.sh" "New since the one before:" "a newer one says what changed"
 wants "export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 5)'; ~/.local/share/furb/0.0.0-kept/furb restart" 45 "the older one stays while something runs from it"
 wants "readlink ~/.local/bin/furb; . ~/.profile; furb run one 'print(kept + 2)'" 43 "the session goes on in the newer one with all that it held"
-[ $# = 0 ] || [ $target != aarch64-apple-darwin ] || wants "codesign --verify --strict ~/Applications/furb.app && echo it is whole" "it is whole" "the app stands among his apps"
+if [ $# = 0 ] || [ $target != aarch64-apple-darwin ]; then :
+elif [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then wants "sh $at/new/install.sh" "The app needs macOS 26" "an older Mac says what the app needs"
+else wants "codesign --verify --strict ~/Applications/furb.app && echo it is whole" "it is whole" "the app stands among his apps"; fi
 wants "sh $at/new/install.sh" "stands here already" "the same one again changes nothing"
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
 wants "sh $at/new/install.sh --remove; ls ~/.local/bin ~/.local/share/furb; cat ~/.profile; ls ~/.furb/home/sessions" "furb is gone" "it goes again"

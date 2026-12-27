@@ -250,8 +250,8 @@ class Context(Page):
   def items(self):
     """What the page is made of, each as its key and what draws it."""
     those, alone_, made_ = self.those(), self.part is not None, []
-    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within())[:-1], costs(within()), "", *self.largest(within()) * (self.kind != "Files"))))  # its price too, where no side has it
-    if self.kind == "Files" and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
+    if not breadth() and not me.parts and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within())[:-1], costs(within()), "", *self.largest(within()) * (self.kind != "Files"))))  # its price too, where no side has it
+    if (self.kind == "Files" or me.parts) and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
     for p in those[-8:]: said_of(p)  # the end is here before he goes there
     for n, p in enumerate(those):
       said = said_of(p) if alone_ else p.said
@@ -281,12 +281,13 @@ class Context(Page):
     lo = k * ROWS
     hi = lo + ROWS if alone_ else MOST if len(rows) > MOST + 3 else len(rows)  # no row says that one more follows
     more_ = [text((f"{many(len(rows) - hi, 'more line')}", "accent"), lead="  ", on=f"reading {p.at}")] if not alone_ and len(rows) > hi else []
-    return column(*head, *[text(*inks_, lead=(f"{n:>5}  ", "faint aside"), fill="quiet", inset=2) for n, inks_ in enumerate(rows[lo:hi], lo + 1)], *more_, *[""] * (hi >= len(rows) or not alone_))
+    return column(*head, *[text(*inks_, lead=(f"{n:>5}  ", "faint aside"), fill="quiet", role="code", inset=2) for n, inks_ in enumerate(rows[lo:hi], lo + 1)], *more_, *[""] * (hi >= len(rows) or not alone_))
   def head(self):
     those = self.those()
     name = those[0].title if self.part is not None and those else self.kind or "Everything"
     left = [(name, "bold"), (f" of {view.talk.name}" * bool(view.talk.name) * (me.width >= 100), "dim"), (f"  {hours_of(self.past)}" if self.past else "", "warn"), (f"  {many(len(those), 'part')}  {size(sum(p.tokens for p in those))} tokens", "dim")]
     return headed(left, self.writes_in(self.sought, hint="type to find", grow=True)) if self.finds else text(*left, right=way_out(), left=2, cut=True)
+  def body(self): return [draws_() for _, draws_ in self.items()]  # for an app, which scrolls by itself
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):
     self.shown = those = self.items()

@@ -1,6 +1,7 @@
 """A release of furb: for each system an archive that stands anywhere, and the script that brings it.
 
 release/make.py part TARGET OUT      what a machine of that system alone can make: the program, with the interpreter beside it
+release/make.py app OUT [FLAG ..]    the app for the Mac, OUT/furb.app. With flags for swiftc, as -D TRY, it is one for a try, which keeps nothing where that of a person does
 release/make.py join PARTS OUT [AT]  the release from the parts, PARTS/<target>/. AT is where its files will lie. With none they lie at GitHub, and the notices of all that furb is made from go into each archive"""
 import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile
 
@@ -17,29 +18,30 @@ OTHERS = {  # what no crate names
 
 def ran(*command, **env): return subprocess.run(command, cwd=ROOT, check=True, env={**os.environ, **env}, stdout=subprocess.PIPE, text=True).stdout
 
+def app(out, *flags):
+  at, icon = out / "furb.app/Contents", (ROOT / "apps/mac/furb.png").read_bytes()
+  for name in ("MacOS", "Resources"): (at / name).mkdir(parents=True, exist_ok=True)
+  ran("swiftc", *flags or ("-O", "-wmo"), "-parse-as-library", "-swift-version", "6", "-default-isolation", "MainActor", "-target", "arm64-apple-macos26.0", *map(str, (ROOT / "apps").glob("[ms]*/" + "**/" * bool(flags) + "*.swift")), "-o", str(out / APP))
+  (at / "Resources/furb.icns").write_bytes(b"icns" + (len(icon) + 16).to_bytes(4, "big") + b"ic10" + (len(icon) + 8).to_bytes(4, "big") + icon)
+  (at / "Info.plist").write_text((ROOT / "apps/mac/Info.plist").read_text().replace("@VERSION@", version()).replace("com.github.uael.furb", "dev.furb.try" if flags else "com.github.uael.furb"))
+  ran("codesign", "--force", "--sign", "-", str(out / "furb.app"))  # else a Mac starts it not
+
 def part(target, out):
-  mac, built = target.endswith("-darwin"), ROOT / "target" / target / "release"
-  ran("cargo", "build", "--locked", "--release", "-p", "furb", *["-p", "furb-macos"] * mac, "--target", target, CARGO_PROFILE_RELEASE_STRIP="true")
+  ran("cargo", "build", "--locked", "--release", "-p", "furb", "--target", target, CARGO_PROFILE_RELEASE_STRIP="true")
   (out / "interpreter").mkdir(parents=True)
-  shutil.copy2(built / "furb", out)
+  shutil.copy2(ROOT / "target" / target / "release/furb", out)
   for name in ("interpreter.wasm", "library.json"): shutil.copy2(pathlib.Path.home() / ".cache/furb/interpreter" / name, out / "interpreter")
   with tempfile.TemporaryDirectory() as at:  # and its compiled form, or each first start makes it, for seconds and on a full machine for a minute
     ran(out / "furb", "repair", HOME=at, FURB_HOME=f"{at}/h", FURB_ROOT=str(ROOT), FURB_INTERPRETER=str(out / "interpreter"))
     shutil.copy2(*pathlib.Path(at).rglob("*.cwasm"), out / "interpreter")
-  if mac:
-    at, icon = out / "furb.app/Contents", (ROOT / "crates/furb-macos/furb.png").read_bytes()
-    for name in ("MacOS", "Resources"): (at / name).mkdir(parents=True)
-    shutil.copy2(built / "furb-macos", out / APP)
-    (at / "Resources/furb.icns").write_bytes(b"icns" + (len(icon) + 16).to_bytes(4, "big") + b"ic10" + (len(icon) + 8).to_bytes(4, "big") + icon)
-    (at / "Info.plist").write_text((ROOT / "crates/furb-macos/Info.plist").read_text().replace("@VERSION@", version()))
-    ran("codesign", "--force", "--sign", "-", str(out / "furb.app"))  # else a Mac starts it not
+  if target.endswith("-darwin"): app(out)
 
 def version(): return re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1]
 
 def notices():
   """Each thing that furb is made from with its license, and each text of a license once."""
   at, texts = {(one["name"], one["version"]): pathlib.Path(one["manifest_path"]).parent for one in json.loads(ran("cargo", "metadata", "--format-version", "1", "--locked"))["packages"]}, {}
-  for row in sorted(set(ran("cargo", "tree", "-p", "furb", "-p", "furb-macos", "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{l}", "--no-dedupe").splitlines()) - {""}):
+  for row in sorted(set(ran("cargo", "tree", "-p", "furb", "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{l}", "--no-dedupe").splitlines()) - {""}):
     crate, _, license = row.partition("|")
     name, version, *local = crate.split()
     if any("/crates/" in one for one in local): continue
@@ -71,6 +73,7 @@ def join(parts, out, at=""):
   (out / "install.sh").write_text(script)
 
 what, *words = sys.argv[1:] or [""]  # no match statement here, since the python3 of a Mac is 3.9
-if what == "part" and len(words) == 2: part(words[0], pathlib.Path(words[1]).resolve())
+if what == "app" and words: app(pathlib.Path(words[0]).resolve(), *words[1:])
+elif what == "part" and len(words) == 2: part(words[0], pathlib.Path(words[1]).resolve())
 elif what == "join" and len(words) in (2, 3): join(pathlib.Path(words[0]).resolve(), pathlib.Path(words[1]).resolve(), *words[2:])
 else: sys.exit(__doc__)

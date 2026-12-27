@@ -58,7 +58,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/registry/index
             target/debug/furb
-          key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'crates/furb-macos/*.p*', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
+          key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'apps/**', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
       - &interpreter
         id: interpreter
         if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'
@@ -131,7 +131,7 @@ jobs:
         run: jq -r 'to_entries[] | "### \(.key)\n\(.value[0])\n````\n\(.value[1])\n````"' target/wall.json | tee -a "$GITHUB_STEP_SUMMARY"
   packs:  # furb as it is installed. It begins with the first, since a run waits for its five Macs: the plays share what is left. release/ready.py takes it from the newest run that is green as a whole
     if: github.event_name == 'push' && github.ref_name == 'main'
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     env: { GH_TOKEN: "${{ github.token }}" }
     steps:
@@ -180,7 +180,7 @@ jobs:
           uv run -q --with pyte python check/play.py work-day.thin  # the first one compiles the interpreter
           uv run -q --with pyte python check/${{ matrix.judge }}
   crates:
-    strategy: { fail-fast: false, matrix: { machine: [macos-15, ubuntu-latest] } }
+    strategy: { fail-fast: false, matrix: { machine: [macos-26, ubuntu-latest] } }
     runs-on: ${{ matrix.machine }}
     timeout-minutes: 45
     env: { CARGO_PROFILE_DEV_OPT_LEVEL: "1" }  # for the days of year.py on the disk, which count the time of the processor, so the rest goes beside them
@@ -196,6 +196,6 @@ jobs:
           uv run -q --with python-minifier==3.4.0 python check/year.py --disk 100 & year=$!
           cargo clippy --workspace --all-targets || red=1
           python3 -B check/door.py cargo test --workspace || red=1
-          [ "$RUNNER_OS" != macOS ] || python3 -B crates/furb-macos/tests/hands/play.py || red=1
+          [ "$RUNNER_OS" != macOS ] || python3 -B apps/mac/tests/play.py || red=1
           wait $year && exit ${red:-0}
       - *keeps

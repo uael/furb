@@ -3480,31 +3480,25 @@ tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with
 cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache'''
 
 [any-client]
-page = '''core real 5 | An app shows furb with no terminal, as on his phone: it draws each page that it gets, in letters made for reading where it has them, lets the talk follow his fingers, and says what he types and presses. A cut line, another size and a newer furb cost him nothing
-file app.py import json, subprocess\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nrows, pages, forms, size, letters = [], [], [], [800], {}\ndef say(**line): print(json.dumps(line), file=app.stdin, flush=True)\ndef room(**more): say(letters=letters, room=dict(wide=size[0], high=30, column=10, row=20) | more)\ndef until(word):\n  while line := json.loads(app.stdout.readline()):\n    if "form" in line: forms.append(1); room()\n    if "page" in line:\n      page = line["page"]; pages[:] = [page]\n      rows[:] = [(rows[row["was"]] if "was" in row else row["runs"]) for row in page["rows"]]\n      say(shown=True)\n      if word in chr(10).join("".join(run.get("text", " ") for run in row) for row in rows): return page["wide"], sum("was" in row for row in page["rows"])\ndef types(text): say(what="type", text=text); say(what="key", text="enter")\nuntil("heard: Hello"); types("Paint the cafe" + chr(769))\nwide, kept = until("heard: Paint the caf"); print("some rows stay", wide == 800 and kept > 9)\nruns, places = [run for row in rows for run in row], {}\nfor n, row in enumerate(rows):\n  for run in row: places[n, run.get("on")] = places.get((n, run.get("on")), "") + run.get("text", " ")\nprint("signs", {run["text"] for run in runs if run.get("one")} == {"e" + chr(769)}, "presses", sorted({text.strip() for (n, on), text in places.items() if on}))\nsize[0] = 400; letters.update({chr(n): [5, 6, 9] for n in range(32, 127)}); room(); print("a room brings all", until("heard: Paint the caf"))\nprint("columns", {"wide" in run for row in rows for run in row if "Paint the caf" in run.get("text", "")})\ndef outside(high, **more):\n  room(high=high, **more)\n  while pages[0]["high"] != high: until("heard: Paint the caf")\n  top, tall = pages[0]["feed"][:2]\n  at = [row["y"] - top for row in pages[0]["rows"] if row.get("feed")]\n  return [y for y in at if not 0 <= y < tall or at.count(y) > 1]\nprint("beyond the talk", outside(13), outside(12, beyond=3))\nprint("no JSON", file=app.stdin, flush=True); types("/reload")\nwhile len(forms) < 2: until("")\nuntil("heard: Paint the caf"); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
+page = '''core real 5 | An app shows his session by the parts of its own system, with no terminal: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
+file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Help"))\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Help"))["view Help"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "orders /reload")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
 say Hello
 see heard: Hello
 $ python3 app.py
-see some rows stay True
-see signs True presses
-see '/ commands'
-see '@ files'
-see a room brings all (400, 0)
-see columns {False}
-see beyond the talk [] [-3, -2, -1]
-see it ends 0 furb: a line of the program that shows this window is lost'''
+see the draft went ['']
+see a key brings draft
+see what he closed is None
+see a cut line lacks
+gone a cut line lacks [a-z]
+see a newer furb says [2, 2]
+see it ends 0 furb: a line of the program that shows this window is lost
+$ echo {} | furb page
+see this window is older than furb'''
 draft = '''core window 9 | What he began to write in one client stands in the next one within a second, and nobody else reads it
 open
 type begun in one
 open
 see/2 begun in one'''
-letters = '''client real 5 | In letters made for reading a page is as wide as lines are read best, his message and the input end at the same places, and the answer stands close under his message
-file app.py import json, subprocess\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nletters, rows = {chr(n): [5, 6, 9] for n in range(32, 127)}, []\ndef say(**line): print(json.dumps(line), file=app.stdin, flush=True)\ndef words(runs): return "".join(run.get("text", " ") for run in runs)\ndef until(word):\n  while line := json.loads(app.stdout.readline()):\n    if "form" in line: say(letters=letters, room=dict(wide=1500, high=40, column=10, row=20))\n    if "page" in line:\n      had = rows[:]\n      rows[:] = [(row.get("y", 0), had[row["was"]][1] if "was" in row else row["runs"]) for row in line["page"]["rows"]]\n      say(shown=True)\n      if any(word in words(runs) for _, runs in rows): return\ndef found(word): return next((y, runs) for y, runs in rows if word in words(runs))\ndef ends(runs):\n  x, on = 0, []\n  for run in runs:\n    text = run.get("text", "")\n    wide = run["wide"] * max(len(text), 1) if "wide" in run else sum(letters[sign][run.get("marks", 0) & 1] for sign in text)\n    if run.get("paper"): on += [x, x + wide]\n    x += wide\n  return on[0], on[-1]\nuntil("heard: Hello")\n(at, his), (under, _), (_, own) = found("Hello"), found("heard: Hello"), found("Message main")\nprint("one width", ends(his) == ends(own), (ends(his)[1] - ends(his)[0]) // 10)\nprint("close under his message", under == at + 2)\napp.stdin.close(); app.wait(9)
-say Hello
-see heard: Hello
-$ python3 app.py
-see one width True 96
-see close under his message True'''
 words = '''core real 7 | The command line has the same acts as words: it begins a session and the daemon, speaks with it, also in a long text by a pipe, and brings the answer however often the daemon begins anew
 $ python3 -c "print('a' * 200000, 'the', 'end')" > long; furb begin one && furb say one Hello && furb ask one - < long
 see the end

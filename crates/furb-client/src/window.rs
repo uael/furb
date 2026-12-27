@@ -48,6 +48,9 @@ impl Events {
     Ok(serde_json::to_writer(&mut self.0, event)?)
   }
 
+  /// One that is JSON already.
+  fn takes(&mut self, event: &str) { self.0.push(b','); self.0.extend_from_slice(event.as_bytes()); }
+
   /// Puts one before all others.
   fn first(&mut self, event: &str) { self.0.splice(..0, iter::once(b',').chain(event.bytes())); }
 
@@ -215,7 +218,7 @@ impl Window<'_> {
     waits.extend(serde_json::from_str::<Value>(&mem::take(&mut self.kept)));
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 { CALM } else { 0.0 };
-    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide / room.column, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare})))?;
+    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts()})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
@@ -304,35 +307,26 @@ impl Window<'_> {
       match input.what {
         "draws" | "resized" => self.sized()?,
         "turned" => self.face.does(Act::Asks)?,
+        "event" => events.takes(input.text),
         "few" => self.hand.redraw = true,
         _ => {
           // A terminal that does not tell when it turns light or dark is asked each time that a person comes back to it.
           if input.what == "focused" && !input.text.is_empty() {
             self.face.does(Act::Asks)?;
           }
-          self.hand.said(input, self.room, &mut self.painter, events)?;
+          self.hand.said(input, &mut self.painter, events)?;
         }
       }
     }
-    self.hand.moved(self.room, &mut self.painter, &mut *self.face, events)
-  }
-
-  /// Takes the widths of its letters.
-  fn spells(&mut self) -> Result<()> {
-    let Some(letters) = self.face.letters().filter(|letters| **letters != self.painter.letters) else { return Ok(()) };
-    self.painter.letters.clone_from(letters);
-    let column = f64::from(u32::try_from(self.room.column).unwrap_or(1).max(1));
-    let all: serde_json::Map<_, _> = letters.iter().map(|(sign, [_, bold, _])| (sign.to_string(), json!((f64::from(*bold) / column * 100.0).round() / 100.0))).collect();
-    self.next.add(&("letters", all))
+    self.hand.moved(&mut self.painter, &mut *self.face, events)
   }
 
   /// Takes the size of the face. What it tells of its cells once it draws images moves nothing.
   fn sized(&mut self) -> Result<()> {
     let room = self.face.room();
     let had = mem::replace(&mut self.room, room);
-    self.spells()?;
     if (Room { cell: room.cell, ..had }) != room {
-      self.next.add(&("size", room.wide / room.column, room.high))?;
+      self.next.add(&("size", room.wide, room.high))?;
     }
     if had.cell != room.cell {
       self.next.add(&("cell", room.cell))?;

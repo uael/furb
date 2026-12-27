@@ -67,7 +67,10 @@ install() {
   ln -s "$DATA/$NEW/furb" "$BIN/.furb.$$"; mv -f "$BIN/.furb.$$" "$LINK"  # in one step, so each moment has a furb
   app=""
   if [ -d "$DATA/$NEW/furb.app" ]; then
-    if [ -e "$APP" ] && ! ours; then echo "$APP is not of furb and stays, so the app is in $DATA/$NEW"
+    if [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then
+      ! ours || rm -rf "$APP"  # one of before does not understand this furb
+      echo "The app needs macOS 26, so it is not here. In a terminal furb does the same"
+    elif [ -e "$APP" ] && ! ours; then echo "$APP is not of furb and stays, so the app is in $DATA/$NEW"
     else  # a copy, since a Mac finds no app behind a link
       mkdir -p "${APP%/*}"; rm -rf "$APP.new"; cp -R "$DATA/$NEW/furb.app" "$APP.new"; rm -rf "$APP"; mv "$APP.new" "$APP"; app=", or open $APP"
     fi

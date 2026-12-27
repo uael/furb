@@ -27,7 +27,7 @@ class Skills(Sheet):
     for name, (path, about, _) in sorted(known().items(), key=lambda one: (one[0] not in reads, one[0])):
       now_ = name in reads
       if now_ != group: group = now_; made.append(item("", ("On" if now_ else "Off", "dim")))
-      made.append(item(name, [(f"{name:<20}", "fills" if now_ else "dim fills"), (f"  {about}", "dim")], (f"{size(reads[name])} tokens", "accent") if now_ else ("off" * bool(self.sought), "faint"),
+      made.append(item(name, [(f"{name:<20}", "" if now_ else "dim"), (f"  {about}", "dim")], (f"{size(reads[name])} tokens", "accent") if now_ else ("off" * bool(self.sought), "faint"),
         [("enter", "turn off" if now_ else "turn on", lambda name=name, now_=now_: run("await skill({name}, {on})", name=name, on=not now_)), ("ctrl+s", "open it", lambda path=path: do("open", path))]))
     return made
 @command

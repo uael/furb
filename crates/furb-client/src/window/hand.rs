@@ -1,7 +1,7 @@
 //! hand: what the mouse and the keys mean on the page that stands. It gives the widgets a press by the name of the thing, and moves the light and the mark by
 //! itself, with no step of the widgets.
 use super::{Events, draw::{Painter, STILL, still}};
-use crate::{Result, face::{Act, Face, Input, Room}};
+use crate::{Result, face::{Act, Face, Input}};
 use furb_machine::now;
 use serde_json::{Value, json};
 use std::mem;
@@ -47,7 +47,7 @@ impl Hand {
   pub(super) fn slides(&mut self) { self.still = Some(now() + STILL); }
 
   /// What the widgets hear of an input.
-  pub(super) fn said(&mut self, Input { what, text, at }: Input<'_>, room: Room, painter: &mut Painter, events: &mut Events) -> Result<()> {
+  pub(super) fn said(&mut self, Input { what, text, at }: Input<'_>, painter: &mut Painter, events: &mut Events) -> Result<()> {
     if matches!(what, "key" | "type" | "paste") {
       painter.mark(None);
       let (by, at) = (mem::take(&mut self.by_key), self.at);
@@ -64,7 +64,7 @@ impl Hand {
         }
         ("key", "enter" | "tab") if by && let Some((x, y)) = at => {
           let name = painter.named(painter.at(x, y));
-          return if text == "enter" { events.add(&("click", name, x / room.column, y, now() - painter.since(x, y))) } else { events.add(&("menu", name, x / room.column, y)) };
+          return if text == "enter" { events.add(&("click", name, x, y, now() - painter.since(x, y))) } else { events.add(&("menu", name, x, y)) };
         }
         // The hand is at the keys, so nothing stays lit under a pointer that rests where it was left.
         _ => self.at = None,
@@ -75,14 +75,14 @@ impl Hand {
     }
     match what {
       "key" | "type" | "paste" | "release" | "releases" | "focused" | "paper" => events.add(&(what, text)),
-      _ => self.moused(what, text, (at.0, at.1 / room.row), room, painter, events),
+      _ => self.moused(what, text, at, painter, events),
     }
   }
 
   /// A press that goes nowhere is a click on what it met, also when a hand slips by one cell. One that moves marks a text, and its end
   /// gives that text. The text that a person types is the exception: there a press sets the caret as the button goes down, and its widgets mark
   /// what a drag went over. A thing in it is one place, whose press ends where it began.
-  fn moused(&mut self, what: &str, text: &str, (x, y): (usize, usize), room: Room, painter: &mut Painter, events: &mut Events) -> Result<()> {
+  fn moused(&mut self, what: &str, text: &str, (x, y): (usize, usize), painter: &mut Painter, events: &mut Events) -> Result<()> {
     if what != "wheelup" && what != "wheeldown" {
       self.still = None;
     }
@@ -90,11 +90,11 @@ impl Hand {
     let name = painter.named(painter.at(x, y)).to_owned();
     let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
-    let slips = self.presses.1.0 == y && self.presses.1.1.abs_diff(x) < 2 * room.column;
+    let slips = self.presses.1.0 == y && self.presses.1.1.abs_diff(x) < 2;
     match (what, held.as_ref().map(|(name, _)| name.as_str())) {
       ("down", _) => {
         let (many, place, at) = self.presses;
-        let many = if place.0 == y && place.1.abs_diff(x) < room.column && now() - at < TWICE { many % 3 + 1 } else { 1 };
+        let many = if place == (y, x) && now() - at < TWICE { many % 3 + 1 } else { 1 };
         self.presses = (many, (y, x), now());
         painter.mark(None);
         if many > 1 && still(&name) {
@@ -127,11 +127,11 @@ impl Hand {
         }
         painter.mark(None);
         if slips {
-          events.add(&("click", from, x / room.column, y, held.as_ref().map_or(0.0, |(_, stood)| *stood)))?;
+          events.add(&("click", from, x, y, held.as_ref().map_or(0.0, |(_, stood)| *stood)))?;
         }
       }
       ("up", Some(from)) if from == name && self.presses.0 == 1 => events.add(&("caret", caret, "press"))?,
-      ("menu", _) => events.add(&("menu", name, x / room.column, y))?,
+      ("menu", _) => events.add(&("menu", name, x, y))?,
       ("wheelup" | "wheeldown", _) => events.add(&("wheel", what, name, text.parse::<u16>().unwrap_or(3)))?,
       _ => {}
     }
@@ -139,7 +139,7 @@ impl Hand {
   }
 
   /// What follows from where the pointer is now: how it looks, what it stands on, and what the widgets hear of it.
-  pub(super) fn moved(&mut self, room: Room, painter: &mut Painter, face: &mut dyn Face, events: &mut Events) -> Result<()> {
+  pub(super) fn moved(&mut self, painter: &mut Painter, face: &mut dyn Face, events: &mut Events) -> Result<()> {
     self.still.take_if(|until| *until <= now());
     let over = self.at.filter(|_| self.held.is_none() && self.still.is_none()).map_or(0, |(x, y)| painter.at(x, y));
     let new = mem::replace(&mut painter.over, over) != over;
@@ -153,8 +153,8 @@ impl Hand {
     if new {
       (self.redraw, self.later) = (true, None);
     }
-    if now() < self.moves && self.later.is_none() && self.rests != over && !name.is_empty() && let Some((x, y)) = self.at {
-      self.later = Some((json!(["rest", name, x / room.column, y]), now() + REST));
+    if now() < self.moves && self.later.is_none() && self.rests != over && !name.is_empty() && self.at.is_some() {
+      self.later = Some((json!(["rest", name]), now() + REST));
     }
     if self.rests != 0 && self.rests != over {
       self.rests = 0;

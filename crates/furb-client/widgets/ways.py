@@ -13,6 +13,7 @@ def goes_older():
   place.key, place.skip = cleared().key, 0
 def goes_back():
   """What lies over the talk closes first, and waits on the way forward as he left it. Then it goes to where he was before."""
+  if me.parts and holder().beside: keys.on = ""  # what an app shows at the side stays there
   v = holder()
   if v.name == "Menu" or v.name == "Input" and sight.seek is None and not view.was and not hides(): return v.name == "Menu" and v.ends()
   if isinstance(v, Page) or v.name in ("Input", "Search"): view.ahead.append(stood(seek=sight.seek, at=(place.key, place.skip)))
