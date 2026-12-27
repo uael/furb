@@ -53,6 +53,7 @@ def every_session():
   those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or []}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
+def top_words(top, look_): return [(top.rpartition("/")[2] or "/", look_), (f"  {homed(top)}", "faint")]
 class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
@@ -64,7 +65,7 @@ class Sessions(Sheet):
     for s in all_: places.setdefault((2, "Archived") if s["does"] == "ended" else (0, groups[s["id"]]) if s["id"] in groups else (1, s["project"]), []).append(s)
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0] == 2, p[0] != (1, own), p[0][0], -max(s["last"] for s in p[1]))):
       top = top_of(some[0])
-      made.append(item("", [(title, "bold")] if sort != 1 else [(top.rpartition("/")[2] or "/", "bold"), (f"  {homed(top)}", "faint")], ("new session", "accent", f"begins {top}") if sort == 1 else ""))
+      made.append(item("", [(title, "bold")] if sort != 1 else top_words(top, "bold"), ("new session", "accent", f"begins {top}") if sort == 1 else ""))
       made += [self.row(s, sort != 1, chosen) for s in sorted(some, key=ranked)]
     return made + self.elsewhere()
   def elsewhere(self):
@@ -77,7 +78,7 @@ class Sessions(Sheet):
   def row(self, s, away_, chosen):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
-    place_ = [top.rpartition("/")[2]] * away_ + [s["folder"].rstrip("/").rpartition("/")[2]] * (s["folder"] != top)
+    place_ = [project_name(s)] * away_ + [s["folder"].rstrip("/").rpartition("/")[2]] * (s["folder"] != top)
     return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if s["id"] == view.id else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), (f"  of {called(stands[s['by']])}" if s["by"] in stands else "", "faint"), ("  " + "/".join(place_) if place_ else "", "faint"), *show("session", s), (f"  {unmarked(words_)}", "dim")],
       [(f"{size(s['used'])}  " if s.get("used") else "", "faint"), (since(s), "warn" if since(s)[:5] == "quiet" else "dim")],
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
@@ -129,15 +130,17 @@ class Projects(Sheet):
   def rows(self):
     tops = {}
     for s in every_session(): tops.setdefault(top_of(s), []).append(s["last"])
-    made = [item(top, [(top.rpartition("/")[2] or "/", "bold" if top == me.folder else ""), (f"  {homed(top)}", "faint")], (f"{many(len(those), 'session')}  {clock(max(those))}", "faint"), [("enter", "begin there", lambda top=top: begins_in(top))]) for top, those in sorted(tops.items(), key=lambda t: -max(t[1]))]
-    typed_ = given("paths", word=self.sought, folders=True) or [] if self.sought[:1] in ("/", "~", ".") and self.sought else []
-    return made + [item(path, path, ("folder", "faint"), [("enter", "begin there", lambda path=path: begins_in(path.replace("~", me.home, 1)))], find=self.sought) for path in typed_]
+    row_ = lambda top, says, **o: item(top, top_words(top, "bold" if top == me.folder else ""), (says, "faint"), [("enter", "begin there", lambda: begins_in(top))], **o)
+    made = [row_(top, f"{many(len(those), 'session')}  {clock(max(those))}") for top, those in sorted(tops.items(), key=lambda t: -max(t[1]))]
+    near_ = "" if self.sought[:1] in "/~." else rooted().rpartition("/")[0] + "/"  # a name means a folder beside this one
+    typed_ = [path[:-1].replace("~", me.home, 1) for path in given("paths", word=near_ + self.sought, folders=True) or []] if self.sought else []
+    return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 @draws("place")
 def _(below):
   """Where a session with no word yet works and with what, in the row of the input. Each is a press away from another one. In a narrow window its name stands in the first row alone."""
   if not fresh(): return []
   on_ = sum(bool(k["on"]) for k in me.kits.values())
-  those = [("this machine", "sessions")] * bool(show("elsewhere")) + [(top_of(view.talk.state).rpartition("/")[2] or "/", "projects"), *[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
+  those = [("this machine", "sessions")] * bool(show("elsewhere")) + [(project_name(view.talk.state), "projects"), *[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
   return [one_ for word_, name in those for one_ in (("  ", ""), (word_, "", f"view {name}"), (" ▾", "faint", f"view {name}"))]
 
 # What he sent before.
