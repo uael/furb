@@ -106,7 +106,7 @@ enum Command {
   Log {
     /// Its name or id.
     name: String,
-    /// How many rows, the last ones.
+    /// How many rows, the last ones. A line on stderr says when others stand before them.
     #[arg(long, default_value_t = 200)]
     last: usize,
     /// Only the rows that failed: a call, or a program. `--last` counts those.
@@ -256,16 +256,20 @@ fn does(furb: Furb) -> Result<()> {
     }
     Command::Log { name, last, faults, json } => {
       let (mut link, mut before, mut rows) = (Link::new()?, i64::MAX, Vec::new());
-      loop {
+      let whole = loop {
         let page: Page = serde_json::from_value(link.asks(&name, What::Past { before, most: last, until: None })?)?;
         // A page ends before 1 MB, so more than that comes page by page, back to the first row.
         before = page.rows.first().map_or(0, |row| row.row);
         rows.splice(0..0, page.rows.into_iter().filter(|row| !faults || failed(&row.did)));
         if page.first || rows.len() >= last {
-          break;
+          break page.first;
         }
+      };
+      let shown = rows.split_off(rows.len().saturating_sub(last));
+      if let (Some(first), Some(end)) = (shown.first(), shown.last()) && !(whole && rows.is_empty()) {
+        tells(format!("the rows before {} are not here. `--last {}` shows them too", first.row, end.row));
       }
-      for row in rows.split_off(rows.len().saturating_sub(last)) {
+      for row in shown {
         says(if json { serde_json::to_string(&row)? } else { format!("{:>6} {}", row.row, told(&row.did)) });
       }
     }

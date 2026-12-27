@@ -3510,6 +3510,14 @@ say Hello
 see heard: Hello
 $ furb log main
 see heard: Hello'''
+log-rest = '''core real 9 | Who prints the last rows of a session reads that others stand before them, also where a search takes the rows
+say Hello
+see heard: Hello
+$ furb log main --last 2 | grep nothing
+see the rows before
+$ furb log main --last 999 | grep Hello
+see heard: Hello
+gone the rows before'''
 faults = '''core real 9 | After something went wrong he prints only the rows that failed, a call and a program, however far back, and not what was stopped
 run stop(bash("sleep 31"))
 run await bash("cat not-there")
