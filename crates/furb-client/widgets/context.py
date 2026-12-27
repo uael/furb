@@ -197,10 +197,14 @@ def hours_of(row_):
   cuts_ = view.talk.state.get("cuts") or []
   n = next((n for n, one_ in enumerate(cuts_) if one_[0] == row_), 0)
   return f"until {clock(cuts_[n][1])}" if not n else f"from {clock(cuts_[n - 1][1])} to {clock(cuts_[n][1])}"
+put_away = {}  # each session as it stood when this window began, those that ended too: what they cost stays in the sum
+@on("view")
+def knows_costs(id):
+  if not put_away: send("sessions", then=lambda got, why: put_away.update({one_["id"]: one_ for one_ in got or []}), folder=None, ended=True)
 def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, view.talk.state.get("project")
-  mine, all_ = s.get("cost") or 0, sum(one_.get("cost") or 0 for one_ in stands.values() if one_.get("project") == own)
+  mine, all_ = s.get("cost") or 0, sum(one_.get("cost") or 0 for one_ in (put_away | stands).values() if one_.get("project") == own)
   said = [(f"${mine:,.2f}", "dim", "orders /usage"), (" at list price", "faint", "orders /usage")] if mine else [("no price known", "faint")]
   return text(*said, right=(f"  all sessions ${all_:,.2f}" if wide > 34 else f"  all ${all_:,.2f}", "faint", "orders /usage") if all_ > mine else "", cut=True)
 @draws("filling")
