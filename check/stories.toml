@@ -933,6 +933,18 @@ see It holds
 see 12 passed
 press retried
 see # Write the test first'''
+folds-mended = '''client window 3 | What an agent got wrong and mended by itself before its answer is part of the one row of that work, and a press shows each fault with its reason
+model rows = ["a"]\nrows[3]\nsay("x")
+model assert 0, "eleven words in row 2"\nsay("x")
+model text = []\nfor n in range(1, 4): text.append(f"{n}. A tall screen")\nsay(chr(10).join(text))
+open 70x28
+send Write it
+see 3. A tall screen
+see Computed 3 times
+gone Failed
+press Computed 3 times
+see IndexError: list index
+see AssertionError: eleven'''
 code-above = '''client window 4 | A press on the row over a program that is being written shows its lines from the first one on
 model first_one = 1\nx2 = 2\nx3 = 3\nx4 = 4\nx5 = 5\nx6 = 6\nx7 = 7\nx8 = 8\nx9 = 9\nx10 = 10\nx11 = 11\nx12 = 12\nx13 = 13\npause 6\nsay('Written')
 open

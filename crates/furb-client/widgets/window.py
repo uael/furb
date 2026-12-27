@@ -1266,7 +1266,7 @@ def settled():
   """The rows of the page in their order, with the key of each, and those from the first reply on that is written or runs. What the agent did with no words to a person between its steps is one row, a list."""
   rows, bad = [], lambda one_: isinstance(one_, Act) and bool(unwritten(one_))
   for one_ in sorted(filter(stays, view.talk.log), key=lambda o: o.place):
-    if isinstance(one_, Act) and (one_.place < 1 << 60 or for_itself(one_)) and show("empty", one_) or isinstance(one_, Said) and (one_.sort in ("told", "pause", "resume") or one_.to == "itself") and show(one_.sort, one_) is None: continue
+    if isinstance(one_, Act) and (one_.place < 1 << 60 or for_itself(one_)) and show("empty", one_) or isinstance(one_, Said) and (one_.sort in ("told", "stop", "pause", "resume") or one_.to == "itself") and show(one_.sort, one_) is None: continue
     if is_step(one_):
       if rows and isinstance(rows[-1], list) and bad(one_) == bad(rows[-1][-1]): rows[-1].append(one_); continue
       one_ = [one_]

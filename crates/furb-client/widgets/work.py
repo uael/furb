@@ -328,7 +328,8 @@ def mended(a):
   broke = tried_(a, True)
   later = [p for p in a.talk.log if isinstance(p, Act) and p.kind == "reply" and p.row > a.row and p.end is not None and p.code and not fault_in(p)][:30]
   same = next((p for p in later if tried_(p) & broke), None)
-  next_ = same or next((p for p in later if (tried_(p) if broke else any(map(shown, p.acts)))), None)
+  asks_ = min((s.row for s in a.talk.log if isinstance(s, Said) and s.row > a.row and s.who[:1] == "@"), default=1 << 60)  # from there on it did what he asked next
+  next_ = same or next((p for p in later if p.row < asks_ and (tried_(p) if broke else any(map(shown, p.acts)) or not any(map(wrong, a.acts)) and not show("empty", p))), None)  # what its own code got wrong is mended by code alone
   return (next_.key, "retried" if same else "went on") if next_ else None
 def leads_on(a): return [(f"  {word_}", "dim", f"leads {key_}") for key_, word_ in [mended(a) or ()] if key_] if mended(a) else []
 @press("leads", tip="click to go to the program that did it")
@@ -368,6 +369,7 @@ def ran(below, those):
   acts_ = [a for a in those if isinstance(a, Act)]
   if len(those) == 1 and not acts_: return show(those[0].sort, those[0])
   if len(those) == 1 or acts_ and unwritten(acts_[-1]): acts_[-1].times = len(acts_); return show("program", acts_[-1])
+  if those[-1] is acts_[-1] and fault_in(those[-1]) and not passed(those[-1]): return column(show("programs", those[:-1]), show("program", those[-1]))  # nobody went on from there, so he reads why
   key_ = f"run {key_of(those)}"
   calls_ = [b for a in acts_ for b in a.acts if shown(b)]
   open_ = folds.get(key_)
@@ -379,7 +381,7 @@ def ran(below, those):
   with_ = [("Talked with " if not calls_ else ", talked with ", "dim"), *whom(s.to if s.own else s.who for s in talked)] if talked else []
   notes_ = [s.text for s in said_ if s.sort == "note"]
   if notes_ and (calls_ or with_): with_ += [(f", {one_[:1].lower()}{one_[1:]}", "dim") for one_ in notes_[:2]] + [(f" and {len(notes_) - 2} more", "dim")] * (len(notes_) > 2)
-  words_ = summed(calls_) or ([] if with_ else [(notes_[0] + f" and {len(notes_) - 1} more" * bool(notes_[1:]), "dim")] if notes_ else [(f"Computed {len(acts_)} times", "dim")])
+  words_ = summed(calls_) or ([] if with_ else [(notes_[0] + f" and {len(notes_) - 1} more" * bool(notes_[1:]), "dim")] if notes_ else [(f"{'Failed' if all(map(fault_in, acts_)) else 'Computed'} {len(acts_)} times", "dim")])
   right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), (next((f"  {halted_by(b)}" for b in calls_ if stopped(b)), ""), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
   sign = "  " if open_ else icon("failed", "dim") if bad and not inside_ else icon("folded")
   head = text(*purposed([*words_, *with_], acts_, me.width - 2 * edge() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
@@ -446,6 +448,7 @@ def program(below, a):
   right = [("  ", ""), *pieces(result), *([] if runs_ else leads_on(a)), (f"  {seconds(took)}" if took >= 1 and not runs_ else "", "dim"), *(controls(a.name, runs_) if runs_ else []), *[icon(" open")] * bool(open_)]
   sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", "dim" if not bad or passed(a) else None) if failed else icon("stopped") if those and stopped(those[-1]) else "  " if open_ else icon("folded")
   if not runs_: what = purposed(what, [a], me.width - 2 * edge() - 6 - measured(right))
+  if not open_ and bad and not culprit and passed(a): what, bad = [*what, ("  " + short(bad[1], 200), "faint")], None  # his answer stands close below what he asked
   head = text(*what, lead=sign, right=right, cut=True, on=f"open {a.key}|")
   if not open_: return column("", box(column(head, text((f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit else bad[1], "dim" if passed(a) else "bad"), lead="  ", most=6) if bad else text((long_, "dim" if passed(a) else "warn"), lead="  ", most=6) if long_ else None), edge="none", pad=2))
   return column("", plate(column(head, because(a) if folds.get(f"{a.key}|") else None, *lines_of(a, those, runs_, bad, folds.get(f"{a.key}|") or not runs_))))
