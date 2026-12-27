@@ -6896,15 +6896,15 @@ send Ask three
 see/9 1 Is A right? 2 Is B right? 3 Is C right?
 wait 1
 press 1  yes
-key enter
-see 2 Is B right? 3 Is C right?
 gone 1 Is A right?
+see 2 Is B right? 3 Is C right?
 press 3  Is C right?
 see main asks
 wait 1
 press 2  no
-key enter
 gone 3 Is C right?
+wait 1
+key enter
 see/9 So True True False
 # While a list has the page a question is one row over it
 model v = await ask(bool, "Is it dry?", "@people")\nsay(f"Dry: {v}")
