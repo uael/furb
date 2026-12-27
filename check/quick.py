@@ -43,6 +43,7 @@ def planned(files, to):
   ours = [one for one in stories if now[one.name] != begun.get(one.name)]
   rust = [one for one in files if re.search(r"\.rs$|Cargo", one)]
   those.append(("who holds each law", python + ["-c", "import sys; sys.path.insert(0, 'check'); import wall; sys.exit('RED' in (said := wall.laws()) and said)"]))  # a play that went or got another name held one
+  if any(re.match(r"check/(hooks/|\w*bounds|public|kept)", one) for one in files): those.append(("the test of the bounds, which goes through the hooks", ["uv", "run", "-q", "check/test_bounds.py"]))
   if any(one.endswith(".md") for one in files): those.append(("the pages", python + [str(ROOT / "docs/check.py")]))
   before = old("check/hands.py")
   wrote = [f.__name__ for f, *_ in hands.LAWS if inspect.getsource(f) not in before] if "check/hands.py" in files else []
