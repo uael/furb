@@ -369,7 +369,7 @@ def ran(below, those):
   acts_ = [a for a in those if isinstance(a, Act)]
   if len(those) == 1 and not acts_: return show(those[0].sort, those[0])
   if len(those) == 1 or acts_ and unwritten(acts_[-1]): acts_[-1].times = len(acts_); return show("program", acts_[-1])
-  if those[-1] is acts_[-1] and fault_in(those[-1]) and not passed(those[-1]): return column(show("programs", those[:-1]), show("program", those[-1]))  # nobody went on from there, so he reads why
+  if those[-1] in acts_[-1:] and fault_in(those[-1]) and not passed(those[-1]): return column(show("programs", those[:-1]), show("program", those[-1]))  # nobody went on from there, so he reads why
   key_ = f"run {key_of(those)}"
   calls_ = [b for a in acts_ for b in a.acts if shown(b)]
   open_ = folds.get(key_)
