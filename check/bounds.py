@@ -12,7 +12,7 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # ///
 import ast, collections, functools, hashlib, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
 
-TOKENS, LINES = 1_000_000, 25_000  # every file of the repository, and all code that ships, its kits too
+TOKENS, LINES = 1_000_000, 26_400  # every file of the repository, and all code that ships, its kits too: 25,000, and 1,400 for the app on the Mac alone
 ENGINE, KERNEL, KIT, OUTER = 4_000, 2_300, 1_000, 6_000  # tokens: crates/furb-agent/text whole and each other Python of furb-agent, both minified, what an agent reads of one kit, and the most that main may give the engine
 AREAS = {  # tokens of all files with their tests, lines that ship, and whose files these are: the first pattern that fits takes a file
   "texts": (300_000, 0, r"(.*/)?(AGENTS|CLAUDE)\.md$|README\.md$|docs/|\.agents/|kits/[^/]+/skills/"),
@@ -20,6 +20,7 @@ AREAS = {  # tokens of all files with their tests, lines that ship, and whose fi
   "models": (30_000, 0, r"kits/(providers|claude|codex|openai)/|kits/PROVIDER\.md$"),
   "tui": (130_000, 7_500, r"crates/furb-(client|tui)/|kits/[^/]+/window\.py$"),
   "engine": (25_000, 450, r"crates/furb-agent/(text/|interpreter/|needs\.md$|check\.py$)|kits/(agents|compact|memory|skills)/|kits/README\.md$"),
+  "macos": (0, 1_400, r"crates/furb-macos/"),
   "daemon": (160_000, 9_000, r"crates/|Cargo\.|\.cargo/|rust"),
 }
 OWN = 10_000  # tokens of a kit in a repository of its own. One whose whole power needs more says so in its kit.toml, as size = { tokens = 12000, why = ".." }
