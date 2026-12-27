@@ -11,6 +11,8 @@ loose = (here / "bounds.py").read_text().replace("4_000, 2_300", "6_000, 9_000")
 def gives(area, why="why = 'a'", **sizes): return {"check/given.toml": f"[{area}]\n" + "".join(f"{name} = {n}\n" for name, n in sizes.items()) + why + "\n"}
 MAIN = {"main": ""}  # main reads the refusal, sets its word and commits again
 BOUNDS = (here / "bounds.py").read_text()
+MOST = re.search(r"TOKENS, LINES = ([\d_]+), ([\d_]+)", BOUNDS)  # as main sets them
+WIDER = BOUNDS.replace(MOST[0], "TOKENS, LINES = 3_000_000, 90_000")
 def kit(says, body="pass"): return {"kits/web/agent.py": f"'web'\ndef page():\n  '{says}'\n  {body}\n"}
 CASES = [  # what it is, the commits as files, and a word of the refusal of the last one: "" is for one that passes
   ("an engine at its bound, with comments, notes and what is made of it", [{ENGINE: doc(4000) + "\n" + words(900), MIN: doc(4000), "crates/furb-agent/text/AGENTS.md": words(900)}], ""),
@@ -20,7 +22,7 @@ CASES = [  # what it is, the commits as files, and a word of the refusal of the 
   ("a kernel that moves beside its folder", [{"crates/furb-agent/src/more.py": doc(2400)}], "kernel whole"),
   ("another number beside other files", [{"check/bounds.py": loose, ENGINE: doc(5000)}], "only by itself"),
   ("another number by the word of main", [{"check/bounds.py": loose} | MAIN], ""),
-  ("larger wholes", [{"check/bounds.py": BOUNDS.replace("1_000_000, 25_000", "3_000_000, 90_000")}], "all, tokens: 1,000,000 to 3,000,000; all, lines: 25,000 to 90,000"),
+  ("larger wholes", [{"check/bounds.py": WIDER}], f"all, tokens: {int(MOST[1]):,} to 3,000,000; all, lines: {int(MOST[2]):,} to 90,000"),
   ("an owner who gives himself of the reserve", [gives("daemon", tokens=10000)], "daemon, tokens: 160,000 to 170,000"),
   ("an area that counts less", [{"docs/a.md": words(5000)}, {"check/bounds.py": BOUNDS.replace("docs/|", "")}], "texts, tokens: 5,000 less are counted"),
   ("a word of main for another change", [gives("daemon", tokens=100) | MAIN, gives("daemon", tokens=200)], "only main changes"),
@@ -106,7 +108,7 @@ def main():
       got = git("-C", folder, "commit", "-qm", name, "--allow-empty")
       missed += blind(name, want, got.stderr, bool(got.returncode) == bool(want))
     git("reset", "-q", "--hard", "base")
-    for path, text in {"check/bounds.py": BOUNDS.replace("1_000_000, 25_000", "3_000_000, 90_000"), **gives("daemon", tokens=10000), "check/hooks/pre-commit": "#!/bin/sh\n"}.items():
+    for path, text in {"check/bounds.py": WIDER, **gives("daemon", tokens=10000), "check/hooks/pre-commit": "#!/bin/sh\n"}.items():
       (at / path).write_text(text)
       git("add", path)
       git("commit", "-qm", f"A change of {path}", "--no-verify")
