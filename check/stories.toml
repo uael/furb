@@ -1617,7 +1617,7 @@ see Again'''
 ends-then = '''core real 9 | What ends in the very moment in which a past is cut reaches the agent that goes on
 model forget()\nmade = [answer("red", one) for one in [*asks]]
 run q = ask(str, "Which color?", "main")
-holds/9 sqlite3 ../h/sessions/*/log "select 'cut' from log where kind = 'told' and said like '%\"names\"%' and row > (select min(row) from log where kind = 'answer')" | grep cut
+holds/9 sqlite3 ../h/sessions/*/log "select 'cut' from log where kind = 'told' and said like '%me.name, me.model%' and row > (select min(row) from log where kind = 'answer')" | grep cut
 run print("it says", await q)
 see/9 it says red'''
 one-bound = '''engine real 3 | What one reply shows has one bound, however much it looks at, so his past does not fill at once
@@ -7275,7 +7275,7 @@ name ━{18,26}(┿)
 press ■ Everything
 see You reach the world by calls alone
 key end
-see ■ More kits
+see ■ Its own names
 see history.append(['past', 'It keeps the plan'])
 see say("Shorter")
 gone You reach the world by calls alone
