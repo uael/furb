@@ -2,28 +2,27 @@
 
 run="uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py"
 $run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it
-$run --open                a trial of what lies open in the tree, built, packed and played here. Once git holds it, the next green commit takes its place
+$run --open                a trial of what lies open in the tree, built, packed and played here, until a green commit holds it
 $run --plays NEW [OLD]     what that job plays: FIRST and OVER on a release of release/make.py, and on the one before
 With --anew one comes whose log has another VERSION, once this person let `index` and `sessions` be moved out of $FURB_HOME.
 
 check/lives.py holds it against his last sessions, and OVER against his furb. Each kit in $FURB_HOME/kits whose origin is a folder of this machine comes from its HEAD once its check.py holds.
-What is red says why, and is tried again after an hour or once something newer stands there."""
+What is red says why, and is tried again after an hour or once it or furb is newer."""
 import fcntl, json, os, pathlib, platform, re, shutil, subprocess, sys, tarfile, time
 
-OPEN, REPO = "--open" in sys.argv, "uael/furb2"  # by its name, since a clone can have no remote
+OPEN, REPO = "--open" in sys.argv, "uael/furb2"  # a clone can have no remote
 TREE = pathlib.Path(__file__).resolve().parents[1]
 READY, AT, OUT, STILL = (TREE / "target/ready" / name for name in ("", "tree", "out", "still"))
 KITS = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser() / "kits"
 SHIPS = "crates", "kits", "Cargo.*", ".cargo", "rust-toolchain.toml", "LICENSE*", "README.md"
 TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-darwin", "Linux": "-unknown-linux-musl"}[platform.system()]
-# Without these he stands before a closed door.
-FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"
+FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"  # else he stands before a closed door
 OVER = """daemon real 1 | Who works in the furb of before goes on in this one, and a home of another form stays as it is and says what to do
-$ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo it ended")'; while ! $old log one | grep -q 'names told'; do sleep 0.2; done; furb restart; echo Shout >> AGENTS.md; said=$(furb run one 'print("it kept", kept + 1)' 2>&1; furb ask one "What is it?" 2>&1; furb run one 'print(await b)' 2>&1; furb log one 2>&1); case "$said" in *Traceback*) echo "neither: $(echo "$said" | grep -A 9 Traceback)";; *"it kept 42"*"heard: What is it?"*"it ended"*) echo "it went on";; *"Nothing was changed. To begin anew with your settings, move"*) $old run one 'print("it kept", kept + 1)' | grep -q "it kept 42" && echo "it is as it was";; *) echo "neither: $said";; esac
+$ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo it ended")'; for n in $(seq 99); do $old log one | grep -q 'me.name, me.model' && break; sleep 0.2; done; furb restart; echo Shout >> AGENTS.md; said=$(furb run one 'print("it kept", kept + 1)' 2>&1; furb ask one "What is it?" 2>&1; furb run one 'print(await b)' 2>&1; furb log one 2>&1); case "$said" in *Traceback*) echo "neither: $(echo "$said" | grep -A 9 Traceback)";; *"it kept 42"*"heard: What is it?"*"it ended"*) echo "it went on";; *"Nothing was changed. To begin anew with your settings, move"*) $old run one 'print("it kept", kept + 1)' | grep -q "it kept 42" && echo "it is as it was";; *) echo "neither: $said";; esac
 see it
 gone neither"""
 
-# In a program of its own, since what plays goes behind check/door.py. Twice: a full machine is slow
+# Its own program, since what plays goes behind check/door.py
 PLAYS = """import concurrent.futures, play, sys
 those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1:2] if one]
 twice = lambda one: play.play(one) and play.play(one)
@@ -38,7 +37,7 @@ def git(at, *words, fails=False, **env):
 def ran(*words, **more): return subprocess.run([*map(str, words)], capture_output=True, text=True, **more)
 
 def green():
-  """The newest commit of main that was green at GitHub, and its run."""
+  """The newest green commit of main, and its run."""
   got = ran("gh", "api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&branch=main&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
   if got.returncode: sys.exit(f"GitHub gives no answer: {got.stderr.strip()}")
   return got.stdout.split()
@@ -50,7 +49,7 @@ def takes(source, at, what="HEAD"):
   git(at, "reset", "-q", "--hard", "FETCH_HEAD")
 
 def lies():
-  """What lies in the tree, as a commit that no branch names. The index of the others stays as it is."""
+  """What lies in the tree, as a commit that no branch names."""
   own = {"GIT_INDEX_FILE": str(READY / "index")}
   git(TREE, "add", "-A", **own)
   return git(TREE, "commit-tree", git(TREE, "write-tree", **own), "-p", "HEAD", "-m", "What lay open in the tree")
@@ -89,16 +88,17 @@ def packed(run, now):
   return (OPEN or now) and plays(AT, STILL, now, FIRST if OPEN else ())
 
 def comes_from(at):
-  """From which folder here a kit comes, and what is committed there."""
+  """The folder here of which a kit comes, and its commit."""
   source = not at.is_symlink() and (at / ".git").exists() and git(at, "config", "remote.origin.url", fails=True) or ""
   return source[:1] == "/" and (head := git(source, "rev-parse", "HEAD", fails=True)) and (source, head)
 
 def holds(kit, still):
-  """A kit as it is committed, where no session reads it, and why it cannot come."""
+  """Why a kit, as it is committed, cannot come."""
   new = READY / f"furb-{kit}"
   if all(one.endswith(".md") for one in (git(new, "diff", "--name-only", git(KITS / kit, "rev-parse", "HEAD"), "HEAD", fails=True) or "?").split()): return ""  # a page alone changes nothing that runs
   got = tried(AT, still, *"nice uv run -q --no-project -p 3.14 --with pyte --with python-minifier".split(), new / "check.py", FURB_ROOT=str(still), ALL_LAWS="1")
-  return got.returncode and (got.stderr + got.stdout).strip()[-2000:]
+  said = (got.stderr + got.stdout).strip()
+  return got.returncode and ("\n".join(row[:300] for row in said.split("\n") if re.search("RED|FAULT|Error", row)) or said)[-2000:]
 
 def main():
   READY.mkdir(parents=True, exist_ok=True)
@@ -109,7 +109,7 @@ def main():
   def red(name, head, why):
     """Why this commit cannot come, as said within the last hour or by a new trial."""
     was_ = reds.get(name, ["", 0, ""])
-    if was_[0] != head or time.time() - was_[1] > 3600 or OPEN: was_ = [head, time.time(), why()]
+    if was_[0] != head + sha or time.time() - was_[1] > 3600 or OPEN: was_ = [head + sha, time.time(), why()]
     if was_[2]: reds[name], bad[f"{name} {head[:9]}"] = was_, was_[2]; page.write_text(json.dumps(reds))
     return was_[2]
   sha, run = (lies(), "") if OPEN else green()
