@@ -19,7 +19,6 @@ const NOBODY: &str = "Nobody looks at furb now, and a script waits for you. Deci
 enum Comes {
   Told(Told),
   Typed(String),
-  /// The daemon ended.
   Gone,
 }
 

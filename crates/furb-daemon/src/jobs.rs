@@ -7,7 +7,6 @@ use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
 use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, time::Duration};
 
-/// One call at work.
 pub(crate) struct Job {
   pub(crate) site: Arc<Site>,
   pub(crate) info: Info,

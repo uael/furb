@@ -94,7 +94,6 @@ pub(crate) struct On<'a> {
   pub(crate) again: &'a dyn Fn(usize),
 }
 
-/// What a step gives.
 #[derive(Default)]
 pub(crate) struct Stepped {
   pub(crate) stand: Stand,
@@ -468,7 +467,6 @@ const JUMP: i64 = 1_000_000;
 /// Ends each program of an agent. A birth that this meets halfway comes once more, since the calls of that one end too.
 const ENDS: &str = "[t.cancel() for t in running.values()]; me.anew |= running.pop('first', 0) != 0";
 
-/// What is wrong with a log that nobody finds.
 const GONE: &str = "it is gone";
 
 /// What an agent has to hear of its log that was lost. It stands in a file until the new log has it.

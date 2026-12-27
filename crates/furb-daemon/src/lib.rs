@@ -108,7 +108,10 @@ pub fn serve(place: Place) -> Result<()> {
       let (face, told) = match act {
         Act::Tell { face, told } => (face, told),
         Act::Notes { face, who } => (face, Told::Notes(shell.site.index().notes(&who)?)),
-        Act::End => return Ok(()),
+        Act::End { face } => {
+          mouths.remove(&face).into_iter().for_each(Mouth::ends);
+          return Ok(());
+        }
         act => {
           // One that finds no room on the disk, or no thread, fails alone.
           if let Err(why) = shell.does(act) {
@@ -189,7 +192,6 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   Ok(told)
 }
 
-/// What does the acts.
 struct Shell {
   site: Arc<Site>,
   says: Sender<Happened>,
@@ -321,7 +323,7 @@ impl Shell {
       Act::Put(info) => site.index().put(&info)?,
       Act::Note { who, name, value } => site.index().note(&who, &name, &value)?,
       Act::Allow { who, project, may } => site.index().allow(&who, &project, may)?,
-      Act::Tell { .. } | Act::Notes { .. } | Act::End => {}
+      Act::Tell { .. } | Act::Notes { .. } | Act::End { .. } => {}
     }
     Ok(())
   }

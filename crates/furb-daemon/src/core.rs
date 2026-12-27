@@ -31,7 +31,6 @@ const NEAR: usize = 40;
 /// After so many seconds with no word from his face a person counts as gone.
 const HERE: f64 = 35.0;
 
-/// Who wants an answer.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum Whom {
   Face(u64),
@@ -55,7 +54,6 @@ pub(crate) enum Happened {
   Follows { id: String, told: Told },
   /// How far the work on an open call is by now.
   Goes { id: String, name: String, goes: Goes },
-  /// One line for people.
   Notice(String),
   /// Another program of furb stands on the disk than the one that serves.
   Newer(String),
@@ -120,7 +118,8 @@ pub(crate) enum Act {
   /// Tells a face all that is kept for its person. What came for him before stands in it, and what comes later is told behind it.
   Notes { face: u64, who: String },
   Allow { who: String, project: String, may: Option<May> },
-  End,
+  /// Ends the daemon once this face has its answer. Without it he would say it to the next one too.
+  End { face: u64 },
 }
 
 #[derive(Default)]
@@ -1259,7 +1258,7 @@ impl Core {
     let taken = !near.is_empty() && !matches!(whom, Whom::Call(..)) && ["", "ask", "furb"].contains(&key.trim_end_matches(|sign: char| sign.is_ascii_digit()));
     let full = format!("{} {}{key}", if near.is_empty() { &person } else { &near }, if taken { " " } else { "" });
     let own = || session.clone().ok_or_else(|| "say which session, by `in`".to_owned());
-    let signs = || if let Whom::Face(face) = whom { Ok(*face) } else { Err("a person signs in, by /login or `furb login`".to_owned()) };
+    let signs = || if let Whom::Face(face) = whom { Ok(*face) } else { Err("only a face says that: run `furb login` or `furb restart`".to_owned()) };
     match line.what {
       What::Sessions { folder, ended } => {
         let folder = folder.map(|folder| self.folder(&near, folder));
@@ -1397,8 +1396,9 @@ impl Core {
       What::Types { of, text } => self.acts.push(Act::Types { face: signs()?, key, of, text }),
       What::As { .. } => self.took(whom, key),
       What::Restart => {
+        let face = signs()?;
         self.took(whom, key);
-        self.acts.push(Act::End);
+        self.acts.push(Act::End { face });
       }
       What::Here => {
         if let Whom::Face(id) = whom && let Some(face) = self.faces.get_mut(id) {

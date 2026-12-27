@@ -921,10 +921,8 @@ impl Index {
     Ok((id, top.to_owned()))
   }
 
-  /// Changes the index.
   fn does(&self, change: &str, by: impl Params) -> Result<()> { Ok(self.0.prepare_cached(change)?.execute(by).map(drop)?) }
 
-  /// Each row that a question gives.
   fn asks<T, A: FromIterator<T>>(&self, question: &str, by: impl Params, each: impl FnMut(&Row<'_>) -> Result<T>) -> Result<A> {
     self.0.prepare(question)?.query_and_then(by, each)?.collect()
   }

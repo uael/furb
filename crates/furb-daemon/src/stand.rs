@@ -148,7 +148,6 @@ impl Stand {
   /// The row of an open call by its name. Another text with that number in it is none: it would become a path.
   pub(crate) fn named(&self, name: &str) -> Option<i64> { row_of(name).filter(|row| self.open.get(row).is_some_and(|open| name == open.name(row))) }
 
-  /// Takes in one step.
   pub(crate) fn hears(&mut self, step: &Step, said: &Said) {
     let was = self.does();
     let event = &step.event;
@@ -295,7 +294,6 @@ impl Stand {
     all.get(all.len() / 2).copied()
   }
 
-  /// What a reply says that it used.
   fn costs(&mut self, used: Option<&Value>, at: f64) {
     let (number, count) = (|key: &str| number(used, key), |key: &str| tokens(used, key));
     let read = read(used);

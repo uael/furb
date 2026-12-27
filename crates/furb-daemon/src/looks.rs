@@ -32,7 +32,6 @@ pub(crate) struct Of {
   pub(crate) info: Info,
   /// The folder in which its next command runs.
   pub(crate) cwd: PathBuf,
-  /// Its last row.
   pub(crate) row: i64,
   /// Whether a person has it open, or asks himself, so it goes before those of all others.
   pub(crate) first: bool,
@@ -40,7 +39,6 @@ pub(crate) struct Of {
   pub(crate) agent: bool,
   /// The digest of the kit that it asks, as it loaded that.
   pub(crate) mark: Option<String>,
-  /// Who asks.
   pub(crate) who: String,
   /// Whether that is somebody else than the owner of this machine: he finds the files of the project alone, and no key.
   pub(crate) guest: bool,

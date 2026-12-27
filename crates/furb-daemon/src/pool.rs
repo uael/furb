@@ -7,7 +7,6 @@ pub(crate) fn held<T>(lock: &Mutex<T>) -> MutexGuard<'_, T> { lock.lock().unwrap
 
 type Work = Box<dyn FnOnce() + Send>;
 
-/// What waits for a thread.
 struct Waits {
   /// For which session it is.
   of: String,
@@ -22,7 +21,6 @@ struct Line {
   came: Condvar,
 }
 
-/// Does it on a thread of its own.
 pub(crate) fn apart<T: Send + 'static>(name: &str, does: impl FnOnce() -> T + Send + 'static) -> io::Result<()> { thread::Builder::new().name(name.to_owned()).spawn(does).map(drop) }
 
 #[derive(Clone)]

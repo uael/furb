@@ -10,7 +10,6 @@ use std::{collections::BTreeMap, fs, io::{Read, Write as _}, os::unix::process::
 /// Calls a function of the `look.py` in a folder. What this prints itself goes before the last line, so it does no harm.
 const LOOK: &str = "import json, sys; folder, name, words = json.load(sys.stdin); sys.path.insert(0, folder); import look; print('\\n' + json.dumps(getattr(look, name)(*words)))";
 
-/// All that the providers offer.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Offers {
   /// The model of a person who chose none.

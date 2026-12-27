@@ -28,7 +28,6 @@ fn short(value: &Value, left: &mut u64, most: usize) -> Value {
   }
 }
 
-/// Where a program failed, from its traceback.
 fn failed(text: &str) -> Failed {
   let line = text.lines().filter_map(|line| line.trim_start().strip_prefix("File \"")?.split_once(", line ")?.1.split(',').next()?.parse().ok()).next_back();
   Failed { line, why: text.lines().rfind(|line| !line.trim().is_empty() && !line.starts_with(' ')).unwrap_or_default().to_owned() }

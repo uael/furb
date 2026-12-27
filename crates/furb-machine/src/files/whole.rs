@@ -25,9 +25,7 @@ pub(crate) fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
   turn.sync_all()
 }
 
-/// What came of a write.
 pub(crate) enum Put {
-  /// The new text stands in its place.
   Stands,
   /// Another text than the new one stands there, and stays.
   Other,
@@ -161,7 +159,6 @@ pub(crate) fn there<T>(got: io::Result<T>) -> io::Result<Option<T>> {
   got.map(Some).or_else(|why| if why.kind() == io::ErrorKind::NotFound { Ok(None) } else { Err(why) })
 }
 
-/// Removes a file, when it stands there.
 fn cleared(path: &Path) -> io::Result<()> { there(fs::remove_file(path)).map(drop) }
 
 /// Whether a disk knows no such rename or no lock.

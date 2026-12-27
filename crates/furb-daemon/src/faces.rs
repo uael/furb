@@ -2,7 +2,7 @@
 
 use crate::{core::{Happened, Whom}, pool::apart, site::shared};
 use furb_protocol::{Line, Told, What};
-use std::{env, fs, io::{BufRead as _, BufReader, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}};
+use std::{env, fs, io::{BufRead as _, BufReader, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
 
 /// A face that leaves so many bytes unread is cut off. It comes back after the last row that it has.
 const UNREAD: usize = 16 << 20;
@@ -10,7 +10,6 @@ const UNREAD: usize = 16 << 20;
 /// What a line counts of them. All that came while a face was away is one line, for which a slow network needs its time.
 fn counts(line: &[u8]) -> usize { line.len().min(1 << 20) }
 
-/// The way to one face.
 pub(crate) struct Mouth {
   lines: Sender<Vec<u8>>,
   unread: Arc<AtomicUsize>,
@@ -26,9 +25,14 @@ impl Mouth {
     }
     drop(self.lines.send(line));
   }
+
+  /// Waits until all is written, for a face that reads. The thread that writes holds `unread` as long.
+  pub(crate) fn ends(self) {
+    drop(self.lines);
+    (0..5000).take_while(|_| Arc::strong_count(&self.unread) > 1).for_each(|_| thread::sleep(Duration::from_millis(1)));
+  }
 }
 
-/// Takes each face that comes.
 pub(crate) fn listen(socket: &UnixListener, owner: &str, says: &Sender<Happened>, joins: &Sender<(u64, Mouth)>) {
   for (face, link) in (1..).zip(socket.incoming()) {
     let Ok(link) = link else { continue };
