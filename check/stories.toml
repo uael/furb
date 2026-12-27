@@ -6755,6 +6755,7 @@ send /resume
 see → You resumed the agent
 see/9 It is built
 gone Paused
+see Done
 wait 3
 # He looks elsewhere, and his terminal calls him once with what was said last
 key blur
@@ -7204,6 +7205,7 @@ $ furb say main "$(printf 'a\047\047\047b\042\042\042c \134n {x} \134')"
 holds/9 furb log main | grep -F "$(printf 'heard: a\047\047\047b\042\042\042c \134n {x} \134')"
 $ furb say main "$(seq 1 20000)" > /dev/null
 run pass
+see/9 heard: 1 2 3 4 5 6
 name (\d+) \S+ said @owner 1 2 3 4 5 6
 model say(f"It ends with {said$1[-5:]}")
 say How long

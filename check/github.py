@@ -39,7 +39,7 @@ FIRST          plays() { uv run -q --with pyte python -B TIMEScheck/play.py $1 >
           export -f plays; printf '%s\\n' NAMES | xargs -P SIDE -n 1 bash -c 'plays "$0"'
           for one in NAMES; do echo "### $one"; cat "$RUNNER_TEMP/$one"; done
 """
-FIRST = "          uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true\n"  # what was built has no interpreter yet, and the first one compiles it
+FIRST = "          uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true\n"  # what was built has no interpreter yet, and a changed text asks for a new image of it: the first one makes it for all
 
 def ran(*words, stdin=None, fails=False, **env):
   got = subprocess.run([*map(str, words)], input=stdin, capture_output=True, text=True, env={**os.environ, **env}, cwd=ROOT)
@@ -63,7 +63,7 @@ def main(words):
   (made, since), branch = newest(f"furb-{system}"), f"try-linux-{os.getpid()}"
   rust = is_rust(paths) or older(since)
   kept = re.search(r"\n +key: prove-.*\n +restore-keys: .*", pathlib.Path(ROOT, ".github/workflows/prove.yml").read_text())[0]  # the job has the name of the one that keeps it
-  yml = HEAD.replace("BRANCH", branch).replace("JOB", {"macOS": "plays-mac"}.get(system, "plays-linux")) + (BUILDS.replace("KEPT", kept) if rust else TAKES.replace("RUN", made).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "").replace("FIRST", FIRST if rust else "").replace("SIDE", "1" if times else "4")
+  yml = HEAD.replace("BRANCH", branch).replace("JOB", {"macOS": "plays-mac"}.get(system, "plays-linux")) + (BUILDS.replace("KEPT", kept) if rust else TAKES.replace("RUN", made).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "").replace("FIRST", FIRST).replace("SIDE", "1" if times else "4")
   if system == "macOS": yml = yml.replace("ubuntu-latest", "macos-15")
   head = ran("git", "rev-parse", "HEAD")
   with tempfile.TemporaryDirectory() as at:
