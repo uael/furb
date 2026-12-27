@@ -276,7 +276,7 @@ impl View {
     let whole = CALayer::layer();
     whole.setGeometryFlipped(true);
     let hand = Hand { typed: Vec::new(), turned: (0.0, 0), cursor: NSCursor::arrowCursor() };
-    let face = Face::new(fonts(size(), 2.0), DARK, 2.0, whole.clone());
+    let face = Face::new(fonts(size(), 2.0), DARK, whole.clone());
     let ivars = Ivars { number, program, child: RefCell::new(None), face: RefCell::new(face), hand: RefCell::new(hand), session: RefCell::new(session), tries: Cell::new(0), ends: Cell::new(false) };
     // SAFETY: this is how a view begins.
     let own: Retained<Self> = unsafe { msg_send![super(Self::alloc(main).set_ivars(ivars)), initWithFrame: frame] };
@@ -356,12 +356,11 @@ impl View {
   }
 
   fn room(&self) {
-    let (size, face) = (self.bounds().size, self.face());
-    let Fonts { column, row, .. } = face.fonts;
+    let size = self.bounds().size;
+    let Fonts { column, row, .. } = self.face().fonts;
     let units = |points: f64| (points * UNIT) as usize;
-    let pixels = |points: f64| (points * 2.0) as u16;
-    // Half a row stays free below the last one.
-    self.say(&json!({"room": {"wide": units(size.width), "high": (size.height / row - 0.5) as usize, "column": units(column), "row": units(row), "cell": [pixels(column), pixels(row)], "beyond": 16}}));
+    // Half a row stays free below the last one, and a part of a column at the right, which would cut the last sign of a plate.
+    self.say(&json!({"room": {"wide": (size.width / column) as usize * units(column), "high": (size.height / row - 0.5) as usize, "column": units(column), "row": units(row), "cell": ([column, row].map(|points| (points * 2.0) as u16)), "beyond": 16}}));
   }
 
   pub(crate) fn dressed(&self) {
@@ -369,7 +368,7 @@ impl View {
     let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };
     let dark = self.effectiveAppearance().bestMatchFromAppearancesWithNames(&NSArray::from_slice(&names)).is_some_and(|name| &*name == names[1]);
     let (look, scale) = (if dark { DARK } else { LIGHT }, self.window().map_or(2.0, |window| window.backingScaleFactor()));
-    self.face().dressed(fonts(size(), scale), look, scale);
+    self.face().dressed(fonts(size(), scale), look);
     if let Some(window) = self.window() {
       window.setBackgroundColor(NSColor::colorWithCGColor(&color(look.paper)).as_deref());
     }
@@ -381,7 +380,7 @@ impl View {
   /// Says how wide its letters are.
   fn spells(&self) { self.say(&json!({"letters": self.face().fonts.letters})) }
 
-  fn paper(&self) { let paper = self.face().look.paper; self.says("paper", &format!("#{paper:06x}")) }
+  fn paper(&self) { self.says("paper", &format!("#{:06x}", self.face().look.paper)) }
 
   fn hears(&self, said: Says) {
     match said {
@@ -389,8 +388,7 @@ impl View {
       Says::Shows(page) => { self.ivars().tries.set(0); self.face().shows(page); self.say(&json!({"shown": true})) }
       Says::Does(Value::String(name)) => if name == "asks" { for one in ["releases", "draws"] { self.says(one, "") } self.paper() },
       Says::Does(act) => for (kind, what) in act.as_object().into_iter().flatten() { self.does(kind, what) },
-      Says::Ended(_) if self.ivars().ends.get() => self.shuts(),
-      Says::Ended(why) if why.is_empty() => { self.ivars().ends.set(true); self.shuts() }
+      Says::Ended(why) if why.is_empty() || self.ivars().ends.get() => { self.ivars().ends.set(true); self.shuts() }
       // Its session can be gone since the last start. Then he gets the one in which he spoke last.
       Says::Ended(_) if self.ivars().tries.get() == 1 && !self.session().is_empty() => self.begins(),
       Says::Ended(why) => self.over(&why),

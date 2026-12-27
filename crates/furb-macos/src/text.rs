@@ -3,7 +3,7 @@ use crate::child::{BOLD, CARET, DIMMED, ITALIC, LARGE, REVERSE, Run, STRIKE, UND
 use objc2_core_foundation::{CFAttributedString, CFData, CFDictionary, CFRetained, CFString, CFType, CGAffineTransform, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGBitmapContextCreate, CGBitmapContextCreateImage, CGColor, CGColorRenderingIntent, CGColorSpace, CGContext, CGDataProvider, CGImage, CGPath, kCGColorSpaceSRGB};
 use objc2_core_text::{CTFont, CTFontOrientation, CTFontSymbolicTraits, CTLine, kCTFontAttributeName, kCTForegroundColorAttributeName};
-use std::{collections::{BTreeMap, HashMap}, ops::RangeInclusive, ptr::{self, NonNull}};
+use std::{collections::HashMap, ops::RangeInclusive, ptr::{self, NonNull}};
 
 /// The units of a point, in which the window counts.
 pub(crate) const UNIT: f64 = 64.0;
@@ -32,7 +32,7 @@ pub(crate) struct Fonts {
   pub(crate) column: f64,
   pub(crate) row: f64,
   base: f64,
-  scale: f64,
+  pub(crate) scale: f64,
 }
 
 /// A row as it stands on a screen.
@@ -49,7 +49,7 @@ pub(crate) struct Drawn {
 /// The sign that stands for a part of a picture. Behind it stand the marks of its row and of its column there, and its ink is the number of the picture.
 const SEAT: char = '\u{10eeee}';
 
-pub(crate) type Pictures = BTreeMap<u32, Picture>;
+pub(crate) type Pictures = HashMap<u32, Picture>;
 
 /// A picture over so many columns and rows. `marks` has each mark at the place for which it stands.
 pub(crate) struct Picture { image: CFRetained<CGImage>, wide: usize, high: usize, marks: String }
@@ -126,7 +126,7 @@ impl Fonts {
     drawn
   }
 
-  /// What lies under these runs. Under code in a sentence it is round and a little wider.
+  /// What lies under these runs. Under code in a sentence and a few words it is round and a little wider.
   fn grounds(&self, to: &CGContext, runs: &[Run], look: Look) {
     let paper = |run: &Run| inks(run, look).1;
     let (mut x, mut below, mut round) = (0.0, look.paper, Vec::new());
@@ -134,7 +134,8 @@ impl Fonts {
       let (left, ink) = (self.whole(x), part.first().map_or(below, paper));
       x += part.iter().map(|run| self.span(run)).sum::<f64>();
       let wide = self.whole(x) - left;
-      if ink != below && ink != look.paper && part.len() < runs.len() && part.iter().any(|run| !run.text.is_empty()) && part.iter().all(|run| !run.text.is_empty() || points(run.wide) < 3.0 * self.column) { round.push((ink, [left - 1.5, 2.5, wide + 3.0, self.row - 5.0])) } else { below = ink }
+      let row = |run: &Run| if run.text.is_empty() { points(run.wide) >= 3.0 * self.column } else { run.reads() && wide > 30.0 * self.column };
+      if ink != below && ink != look.paper && part.len() < runs.len() && part.iter().any(|run| !run.text.is_empty()) && !part.iter().any(row) { round.push((ink, [left - 1.5, 2.5, wide + 3.0, self.row - 5.0])) } else { below = ink }
       fills(to, below, [left, 0.0, wide, self.row]);
     }
     for (ink, place) in round { rounds(to, ink, place, 4.0) }
@@ -169,7 +170,7 @@ impl Fonts {
     // The air above a plate or below it is one half of a round ground.
     let half = self.whole(self.row / 2.0);
     for (sign, low) in [('▄', half - self.row), ('▀', half)] {
-      if !run.text.is_empty() && run.text.chars().all(|one| one == sign) { return rounds(to, ink, [left, low, wide, self.row], 8.0) }
+      if run.text.len() > 8 && run.text.chars().all(|one| one == sign) { return rounds(to, ink, [left, low, wide, self.row], 8.0) }
     }
     CGContext::set_fill_color_with_color(Some(to), Some(&color(ink)));
     let font = self.font(run);

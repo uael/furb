@@ -13,7 +13,6 @@ struct Shown { layer: Retained<CALayer>, x: f64, y: f64, drawn: Rc<Drawn>, feed:
 pub(crate) struct Face {
   pub(crate) fonts: Fonts,
   pub(crate) look: Look,
-  scale: f64,
   whole: Retained<CALayer>,
   rows: Vec<Shown>,
   caret: Retained<CALayer>,
@@ -42,7 +41,7 @@ pub(crate) struct Told {
 pub(crate) enum Kind { Text, Press, Input }
 
 impl Face {
-  pub(crate) fn new(fonts: Fonts, look: Look, scale: f64, whole: Retained<CALayer>) -> Self {
+  pub(crate) fn new(fonts: Fonts, look: Look, whole: Retained<CALayer>) -> Self {
     let caret = CALayer::layer();
     caret.setZPosition(1e6);
     caret.setHidden(true);
@@ -50,14 +49,14 @@ impl Face {
     talk.setAnchorPoint(CGPoint::ZERO);
     talk.setMasksToBounds(true);
     for one in [&caret, &talk] { whole.addSublayer(one) }
-    Self { fonts, look, scale, whole, rows: Vec::new(), caret, ground: look.paper, composed: None, pictures: Pictures::new(), talk, feed: [0.0; 4], glide: Glide::default() }
+    Self { fonts, look, whole, rows: Vec::new(), caret, ground: look.paper, composed: None, pictures: Pictures::new(), talk, feed: [0.0; 4], glide: Glide::default() }
   }
 
   /// Takes other letters or colors. The window then says its page anew.
-  pub(crate) fn dressed(&mut self, fonts: Fonts, look: Look, scale: f64) {
-    (self.fonts, self.look, self.scale) = (fonts, look, scale);
-    self.caret.setBackgroundColor(Some(&color(self.look.ink)));
-    self.whole.setBackgroundColor(Some(&color(self.look.paper)));
+  pub(crate) fn dressed(&mut self, fonts: Fonts, look: Look) {
+    (self.fonts, self.look) = (fonts, look);
+    self.caret.setBackgroundColor(Some(&color(look.ink)));
+    self.whole.setBackgroundColor(Some(&color(look.paper)));
   }
 
   /// Puts a page on the screen: a row that stands somewhere already only moves, and a new one is painted.
@@ -156,7 +155,7 @@ impl Face {
     let layer = CALayer::layer();
     layer.setAnchorPoint(CGPoint::ZERO);
     layer.setBounds(rect([0.0, 0.0, drawn.wide, self.fonts.row]));
-    layer.setContentsScale(self.scale);
+    layer.setContentsScale(self.fonts.scale);
     layer.setOpaque(true);
     if let Some(image) = &drawn.image {
       // SAFETY: an image is one of the things that a layer shows.
