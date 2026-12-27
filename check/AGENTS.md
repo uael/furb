@@ -41,7 +41,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 - A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. A short state lasts until it was looked at, and never for a count of seconds.
 - A planted fault names the state in which it acts, lasts as long as the check looks, and has folders of its own: a good one beside it else mends what it leaves. One that needs a race makes what the race leaves, and a slow one waits by the clock. In the `window.py` of a kit a name of the widgets raises: look for `failed` on its page.
 - A play that holds alone and fails beside others is a fault of the window, or of what plays share: a terminal, a port, a `pgrep -f` whose words fit another play. So it looks at its own home alone: `holds ls a` behind `touch a; sleep 65` says that a command began, and `holds/20 ! pgrep -f "keep $FURB_HOME/"` that all is over.
-- The systems differ: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, and `sqlite3 -readonly` opens no log on macOS, so its count is 0.
+- The systems differ: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, and `sqlite3 -readonly` opens no log on macOS, so its count is 0. `yes` of macOS repeats its first word alone: give it one, in quotes.
 
 ## The window in a play
 
