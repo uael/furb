@@ -2070,13 +2070,13 @@ $ furb say main "@judge and this"
 holds/9 furb log judge | grep "heard: @judge and this"
 holds ! furb log main | grep -E "stop that|and this"'''
 bound = '''client window 3 | A command does what its kit says, also when the agent has bound its name to something else
-model agents = [1]\nsay("bound")
+model recap = [1]\nsay("bound")
 open
 see kits ▾
 send Go
 see bound
-send /agents
-see main waits
+send /recap
+see The last wish
 gone TypeError'''
 script = '''core real 7 | A script that asks again after a cut gets the answer of its first try, and the work is done once
 model await bash("sleep 3")\nanswer("it is " + "done", [*asks][0])
