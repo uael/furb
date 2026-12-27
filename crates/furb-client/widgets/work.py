@@ -21,7 +21,7 @@ NAMES_IT = re.compile(r"^\W{0,8}(?:(?:line )?\S*:\s+)*(?:(?i:(?:\w+ )?[\w.]*(?:e
 ENDS_AS = {124: "ran out of time", 126: "may not be run", 127: "no such command", 130: "interrupted", 137: "killed", 139: "crashed", 143: "ended from outside"}
 def unlit(said): return re.sub(r"\[\d[\d;:]*m(?!\])", "", plain(said))  # without the colors that a command gave it: in an error only the number of each is left
 def reason_in(said, command):
-  """The last line with the form of a fault, or said by a program of the command in its name, or the only one. A word of a fault within a line is no reason."""
+  """The last line with the form of a fault, or that a program of the command said in its name, or the only one. A word of a fault within a line is none."""
   rows = [r.strip() for r in unlit(said[-8000:]).split("\n") if re.search(r"\w", r)]
   return next((r for r in reversed(rows) if NAMES_IT.search(r) or re.search(rf"(?:^|[|;&(/\n])\s*{re.escape(r.partition(': ')[0])}\s", command)), rows[0] if len(rows) == 1 else "")
 def because_of(b):
@@ -186,11 +186,10 @@ def bared(command):
 SHELL = set("cd for in do done then else fi if until while case esac exit set export true : [ ) } break continue wait return read local shift trap".split())
 PREPARES = set("mkdir echo cat ls touch sleep pwd printf rm cp mv test which head tail sed wc date source kill".split())  # what only leads to the command that matters
 PARTS = re.compile(r"""(?:\$\((?:[^()]|\([^()]*\))*\)|[^;&|\n"']|"(?:\\.|[^"\\])*"|'[^']*'|(?<!&)&(?!&)|(?<!\|)\|(?!\|))+""")
-AROUND = re.compile(r"""\s*(?:(?:do|then|else|if|elif|while|until|!|env|exec|command|nohup|bash -o pipefail|[^\s()'"$]+\)|(?:/usr/bin/)?time(?:\s+-\w+)*|nice(?:\s+-n)?(?:\s+-?\d+)?|timeout(?:\s+-\S+(?:\s+[A-Z]+)?)*\s+[\d.]+[smh]?|\w+=(?:"[^"]*"|'[^']*'|\$\((?:[^()]|\([^()]*\))*\)|\$|[^\s;|&"'$()])*)\s+|(?:\w+\(\))?\s*[({]\s*)*""")
+AROUND = re.compile(r"""\s*(?:(?:do|then|else|if|elif|while|until|!|env(?:\s+-u\s+\w+)*|exec|command|nohup|bash -o pipefail|[^\s()'"$]+\)|(?:/usr/bin/)?time(?:\s+-\w+)*|nice(?:\s+-n)?(?:\s+-?\d+)?|timeout(?:\s+-\S+(?:\s+[A-Z]+)?)*\s+[\d.]+[smh]?|\w+=(?:"[^"]*"|'[^']*'|\$\((?:[^()]|\([^()]*\))*\)|\$|[^\s;|&"'$()])*)\s+|(?:\w+\(\))?\s*[({]\s*)*""")
 GIVEN = re.compile(r"(?s)<<-?\s*(['\"]?)(\w+)\1.*?(?:\n\s*\2[ \t]*(?=\n|$)|\Z)")
-OPTIONS = re.compile(r"\s(?:-p|--python|--with|--with-requirements|--from|--group|--extra|--env-file|--directory)[ =]\S+")
-SCRIPTED = re.compile(r"\s*(?:(?:uv|run|exec|nice|env|time|-\S+|\d+)\s+)*(?:\S*/)?(?:python[\d.]*|node|ruby|perl|sh|bash|zsh)(?:\s+-\w+)*?\s+(?:-|-\w*[ce])(?=\s|$)")
-TWO_WORDS = re.compile(r"(?:git|gh|cargo|npm|pnpm|yarn|bun|make|docker|kubectl|brew|go|furb)$")  # whose second word says what it does
+STARTS = re.compile(r"(?:(?:\S*/)?(?:uv run|uvx|npx|python[\d.]*|node|ruby|perl|sh|bash|zsh)(?=\s|\Z)(?:\s+(?:-[pW]|--(?:python|with|with-requirements|from|group|extra|env-file|directory))[ =]\S+|\s+-(?!(?:\w*[ces])?(?:\s|\Z))\S+)*\s*)+")  # what only starts a program, with its options
+TWO_WORDS = re.compile(r"""(git|gh|cargo|npm|pnpm|yarn|bun|uv|make|docker|kubectl|brew|go|furb)(?:\s+(?:-[cCR]|--(?:repo|prefix|git-dir|work-tree|context|namespace|cwd))[ =](?:"[^"]*"|'[^']*'|[^\s"'])+|\s+-\S+)*\s+([a-z][\w:-]*)(?=[\s)]|\Z)""")  # whose second word says what it does
 @functools.lru_cache(1000)
 def parts_of(command):
   """The parts of a command that run a program, each with its pipe. Words of the shell are none, and those that only prepare or look count when nothing else is there."""
@@ -198,29 +197,28 @@ def parts_of(command):
   for m in PARTS.finditer(left):
     said = left[AROUND.match(left, m.start(), m.end()).end():m.end()].strip()
     name = re.match(r"[^\s;]*", said)[0].rpartition("/")[2]
-    if name and "=" not in name and name not in SHELL: made_.append((OPTIONS.sub("", said), name in PREPARES))
+    if name and "=" not in name and name not in SHELL: made_.append((said, name in PREPARES))
   loud = any(not quiet for _, quiet in made_)
   return [said for said, quiet in made_ if not (loud and quiet)]
-TELLS = re.compile(r"(?:wc|cat|ls|head|tail|grep|sed|awk|sort|echo|printf|date|uptime|rm)\b")  # what only looks at what came
-BEFORE = re.compile(r"""\A(\S+)(?:\s+(?:-[cCR]|--(?:repo|prefix|git-dir|work-tree|context|namespace|cwd))[ =](?:"[^"]*"|'[^']*'|[^\s"'])+|\s+-\S+)+(?=\s)""")  # options that stand before the word that says what it does
-def for_loop(command):
-  """Whether a command is a loop around what only prints or waits. What it does each time says nothing of the whole."""
-  return bool(re.match(r"\s*(?:cd [^;&\n]+(?:&&|;|\n)\s*)?for\b", command)) and all(re.match(r"\w+", said)[0] in PREPARES for said in parts_of(command) if re.match(r"\w", said))
+TELLS = re.compile(r"(?:wc|cat|ls|head|tail|grep|sed|awk|sort|echo|printf|date|uptime|pwd|rm)\b")  # what only looks at what came
+LOOP = re.compile(r"\s*(?:cd [^;&\n]+(?:&&|;|\n)\s*)?(for|while|until)\b([^;\n]*)")
+def loop_of(command):
+  """A loop around what only prints or waits: what it does each time says nothing of the whole."""
+  those = parts_of(command)
+  if not (m := LOOP.match(command)) or any(program_of(said) not in PREPARES for said in those): return ""
+  return "a loop" + (f" {m[1]}{m[2].rstrip()}" if m[1] != "for" else f" with {program_of(those[0])}" if those else "")
+def started(said):
+  """A part of a command from its program on, with no interpreter and no folder before it. One that is written out there is a script."""
+  said = re.sub(r"""\A(['"]?)\S*/([^\s'"]*)\1""", r"\2", said[m.end() if (m := STARTS.match(said)) else 0:])
+  return "a script" if said.strip("'\"")[:1] in "-$" else re.sub(r"(?s)\A(curl|wget)\s.*?(https?://[^\s'\"]+).*", r"\1 \2", said)
 def program_of(said):
   """A part of a command in one or two words: its program, and what that does."""
-  if SCRIPTED.match(said): return "a script"
-  if TWO_WORDS.match(re.match(r"\S*", said)[0].rpartition("/")[2]): said = BEFORE.sub(r"\1", said)
-  words_ = [w for w in re.split(r"\d?[<>]+&?\s*[^\s;|&]+|\s+|[;|&]+", said[:300]) if w and not re.match(r"-|\w+=|[(){}]*$", w)]
-  while len(words_) > 1 and re.fullmatch(r"python[\d.]*|uv|uvx|npx|run|sh|bash|zsh|node", words_[0].rpartition("/")[2]): words_.pop(0)
-  first = (words_ or [""])[0].strip("\"'(),:").rpartition("/")[2]
-  if not first or first[:1] == "$" or re.fullmatch(r"python[\d.]*|uv|sh|bash|zsh|node", first): return "a script"
-  return f"{first} {words_[1]}" if TWO_WORDS.match(first) and words_[1:] and re.fullmatch(r"[a-z][\w:-]*", words_[1]) else first
+  m = TWO_WORDS.match(said := started(said))
+  return f"{m[1]} {m[2]}" if m else said if said == "a script" else re.match(r"[^\s;|&<>]*", said)[0].strip("\"'(),:")
 @functools.lru_cache(4000)
 def programs_of(command):
   """The programs that a command runs, each once, as git init, cargo test."""
-  those = [*dict.fromkeys(map(program_of, parts_of(plain(command))))]
-  if for_loop(command): return [f"a loop with {those[0]}"] if those else ["a loop"]
-  return those
+  return [loop] if (loop := loop_of(command)) else [*dict.fromkeys(map(program_of, parts_of(plain(command))))]
 @functools.lru_cache(4000)
 def called_in(code, line): return re.findall(r"\b([a-z_]\w*)\(", (code.split("\n")[line - 1:] or [""])[0])
 def by_command(b):
@@ -230,10 +228,8 @@ def by_command(b):
 def done_by(command, failed=False):
   """What a command does, and not how it got there."""
   those = parts_of(command)
-  if failed: those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])] if those else []  # what failed is the last one that is no look at what came
-  elif those and program_of(those[0]) in PREPARES: those = those[:1]
-  each = re.sub(r"^\S*python3?(?: -\w+)* ['\"]?\S*/kits/([\w-]+)/\w+\.py['\"]?", r"\1", those[0]) if len(those) == 1 and not for_loop(command) else ""
-  return "a script" if each and SCRIPTED.match(each) else each or ", ".join(programs_of(command)) or bared(command)
+  if those and (failed or program_of(those[0]) in PREPARES): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])]  # what failed is the last one that is no look at what came
+  return loop_of(command) or (started(those[0]) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
 def worded(b, most=90):
   """A call in the words of a row."""
   verb, thing = sort_of(b)
@@ -269,7 +265,7 @@ def whom(names_):
   return [piece for n, name in enumerate(dict.fromkeys(names_)) for piece in [(", ", "dim")] * bool(n) + [(name_of(name), "keyword", f"goes {name}") if name[:1] != "@" else ("you", "dim")]]
 def helper(b): return str((b.words[0].get("name") or "itself") if b.kind == "furb" else b.words[0])
 def summed(those, most=90):
-  """What some calls did, in one line, as pieces: commands by their programs, files that changed and agents by their names, all else with its number, and one alone by its words."""
+  """What some calls did, in one line, as pieces: commands by their programs, changed files and agents by their names, all else by number, and one alone by its words."""
   if len(those) == 1: return lit_words(those[0], most)
   sorts, made_ = {}, []
   for b in those: sorts.setdefault(("Decided for you", "answer") if for_him(b) else sort_of(b), []).append(b)
@@ -368,7 +364,7 @@ def said_lines(code):
   return frozenset(n for node in says for n in range(node.lineno, node.end_lineno + 1)), quiet
 @draws("empty")
 def empty(below, a):
-  """Whether what ended did nothing that a person can see: a program that only said words or waited, a control of his whose own row tells it, or what a kit asks him or tells the agent."""
+  """Whether what ended did nothing that a person can see: it only said words or waited, its own row tells it, as a stop, or a kit asks him or tells the agent."""
   if a.lost: return not any(map(shown, a.acts))
   if a.kind == "run": return (for_itself(a) or bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip()))) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (not a.code or said_lines(a.code)[1] or stopped(a)) and not wrong(a)
@@ -453,7 +449,7 @@ def program(below, a):
     what = [*lit_words(odd[-1], 60), *lowers(rest_, ", ")]
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = ("", "dim") if open_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), "warn") if odd else ("", "")
-  if not runs_ and not open_ and those[1:] and not odd and not bad: result = outcome(those)
+  if not runs_ and not open_ and those[1:] and not odd and not bad and not stopped(those[-1]): result = outcome(those)
   long_ = because_of(those[0]) if len(those) == 1 and not bad and not open_ and those[0].end is not None and (wrong(those[0]) or failing(those[0])) else ""
   if len(long_) > me.width // 3: result = ("", "")
   else: long_ = ""
@@ -468,9 +464,15 @@ def is_held(name): return name in held_now()
 def going_of(those): return ("?", "warn") if all(b.kind == "ask" for b in those) else ("‖", "warn") if all(is_held(b.name) for b in those) else (spin(), "accent turns")
 def steered(name, runs_):
   return "resume" if is_held(name) else "pause", " ".join([name, *[b.name for b in runs_ if b.kind == "bash"]])
+ENDS = [("  stopping", "dim")]
+def is_ending(name):
+  """Whether a stop of it is on its way: a command has some two seconds to end by itself."""
+  a = view.talk.acts[name]
+  return any({"", name} & {*s.names} and s.by != name and (hasattr(s, "got") or a.row < s.row) for s in [*unsent(), *view.talk.log[-50:]] if is_a("stop", s))
 def controls(name, runs_=()):
   """The two presses at the row of what runs. A pause holds the program, and each command of it that runs stands still."""
   if me.may != "command": return []
+  if is_ending(name): return ENDS
   way, those = steered(name, runs_)
   return [("  ", ""), (way, "faint", f"{way} {those}"), *stopping(f"stop {name}", ends_with(name))]
 def thing_of(b, most=24):
@@ -539,7 +541,7 @@ def going(those): return [b for b in those if b.end is None]
 def lasting(a, those):
   """How long these calls of a program took or take, and the press that ends the one that runs, while others of it run too."""
   going_, time_ = going(those), max(b.lasted for b in those)
-  ends_ = stopping(f"stop {going_[0].name}", thing_of(going_[0]), "") if len(going_) == 1 and me.may == "command" and len(going(a.acts)) > 1 else []
+  ends_ = [] if len(going_) != 1 or me.may != "command" or len(going(a.acts)) < 2 or is_ending(a.name) else ENDS if is_ending(going_[0].name) else stopping(f"stop {going_[0].name}", thing_of(going_[0]), "")
   return [*ends_, (f"  {seconds(int(time_) if going_ else time_)}" if time_ >= 1 else "", "accent" if going_ else "dim")]
 def row_of(a, b, wide):
   """One of several calls that one line made."""
@@ -562,7 +564,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """The texts in a program that a person can read while it comes, each with its begin and its end there: "said" of a say(), "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
+  """The texts in a program that a person can read while it comes, each with its begin and its end: "said" of a say(), "named" what one says by its name, "quiet" a long text before that, and "waits" one with too little there."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, open_, each, listed = m.end(), "", True, None, "[" in m[0] or m["join"]

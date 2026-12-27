@@ -1,6 +1,6 @@
 """side: what stands beside the talk: his sessions under their projects, what changed here, what each account has left and how full the context is."""
 
-aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0)  # the first row of the list, for which session it was turned last, how many rows stand below, whether each file has a row, the first of these, the session under the pointer, and when it left
+aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0)  # first: the first row of the list. seen: the session for which it was turned last. under: the rows below. files: each file has a row, from file on. id: the session under the pointer, and when it left
 TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
@@ -54,7 +54,7 @@ def _(*_):
   at = (in_view().get("said") or {}).get("at", 0)
   if me.focused and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
 def now_of(s):
-  """How a session stands and since when. The foot, its row and each count ask this alone. furb says it, but what he sent has no answer yet: his words are work from that key on, and so is his answer, and his pause holds. What this window knows of its calls says how long they ran, without a pause."""
+  """How a session stands and since when. The foot, its row and each count ask this alone. furb says it, but for what he sent and has no answer yet: his words and his answer are work from that key on, and his pause holds. How long its calls ran, without a pause, this window knows."""
   how, at, began, t = s.get("does", "rests"), s.get("since") or me.now, s.get("began") or s.get("since") or me.now, talks.get(s.get("id"))
   if s.get("id") == view.id and how not in ("ended", "opens"):
     held_ = held_of(s)

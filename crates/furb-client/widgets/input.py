@@ -727,7 +727,7 @@ def standing(below):
   if how == "opens": return shine(why.capitalize())  # with the share that is done, so no time stands beside it
   if how == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(at), ("  it takes no words any more" if is_removed() else "  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
-  if how == "rests":  # who comes back later asks since when nothing moves
+  if how == "rests":
     if not (last := next((a for a in reversed(view.talk.log) if isinstance(a, Act) and stays(a)), None)): return []
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
@@ -737,9 +737,9 @@ def standing(below):
   if how == "asks": return [("Waiting", "dim"), ago(at), ("  for an answer that you put off", "dim")]
   if how in ("halted", "waits") and (dry := dry_in(view.talk)): return [("Waiting" if how == "waits" else "Stuck", "warn"), ago(at), "  ", *held_up(dry.runs["stuck"], False)]
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]  # why stands in the talk
-  if how == "waits": return [("Waiting", "dim"), ago(at), (f"  {'for ' * (why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why else "", "dim")]
+  if how == "waits": return [("Waiting", "dim"), ago(at), (f"  {'for ' * (why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
   word_ = "Preparing" if not goes_ else "Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working"
-  return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
+  return [*shine(word_), ago(at), (" " * (9 - len(word_)), "")]  # so no key moves
 
 TIME = re.compile(r" (\d[\w ]*)?")
 def hints(those, stands_=(), all_=False):
@@ -756,7 +756,7 @@ def hints(those, stands_=(), all_=False):
   return row(text(*left, w=measured(left), cut=True), *[text((keyed(name), ""), (f" {what}   ", "dim"), on=on_[0] if on_ else f"key {name}") for name, what, *on_ in [*shown_, *ends]], text(""))
 @draws("hints")
 def offered(below):
-  """What stands in the foot while the input has the keys, as (key, what it does), or with a press of its own behind them. What a kit adds comes last, and goes first."""
+  """What stands in the foot while the input has the keys, as (key, what it does), and a press of its own. What a kit adds comes last, and goes first."""
   if got := found(): return [*[("enter", "select" if takes_it() else "run" if draft.python else "send")] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
@@ -769,7 +769,7 @@ def offered(below):
   return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
 @draws("foot")
 def foot(below):
-  """What a press on the thing under the pointer does, or the keys that do something now."""
+  """What a press under the pointer does, or the keys that do something now."""
   if before(hand.quit): return text((f"Press {keyed('ctrl+c')} again to close." + (" You then say what becomes of the work." if asks_last() else " Work continues in the background." * bool(works_here())), "warn"), lead="  ", cut=True)
   for until, does in ((hand.halt, "stop the work"), (hand.twice, (show("esc twice") or [""])[0])):
     if does and before(until): return text((f"Press {keyed('esc')} again to {does}", "warn"), lead="  ", cut=True)

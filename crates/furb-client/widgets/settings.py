@@ -99,7 +99,7 @@ class Config(Values):
     file, wide = k.get("file"), within() - 6
     return column(text((short(k["about"], 3 * wide - 8), "dim"), left=2), None if self.field else text((f"{k['key']}   {k['type']}, by itself {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def values(self, k, name):
-    """The rows of a setting, each as its key, depth, name and value, how that looks, a word behind it and what the keys do: itself, and each value of a list or a table below it."""
+    """The rows of a setting, itself and each value of a list or a table below it: key, depth, name, value, how that looks, a word behind it and what the keys do."""
     value, look_, back = drafted(k), "accent" if k.get("file") else "", [("delete", "as it was", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts)
     if k["type"][:4] != "list" and k["type"] != "table":
       turns = lambda by: sets(k, (those := k["type"].split(" or "))[(those.index(k["value"]) + by) % len(those)])

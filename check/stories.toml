@@ -632,14 +632,14 @@ name (reply\d+)
 run stop("$1")
 gone Sure of it?'''
 row = '''client window 3 | After a stop one row says what ended with it, and whether the agent goes on or waits for him
-model a, b = bash("seq 1 400; exit 3"), bash("sleep 62.3")\nawait asyncio.gather(a, b)
+model a, b = bash("seq 1 400; exit 3"), bash("sleep 62.3")\nawait asyncio.gather(a, b, return_exceptions=True)
 open
 send Go
 see exit 3
 key esc esc
-see You stopped sleep 62.3
-see It waits for you
+see stopped by you
 see Stopped
+gone You stopped
 gone failed:
 holds ! pgrep -f "sleep 6[2].3"'''
 asks = '''client window 3 | A press on stop asks first, in its place, and names what would end. After some seconds it stands there as before, and a second press in time ends it. Beside one of several commands it ends that one alone
@@ -6501,10 +6501,10 @@ send Look around
 see/9 Three went wrong
 see ✗ Ran test.sh
 press ✗ Ran test.sh
-see ✗ Ran sh test.sh, failed went on exit 1: cat: nowhere: No such file or directory
+see ✗ Ran test.sh, failed went on exit 1: cat: nowhere: No such file or directory
 see ✗ Failed at line 2 NameError: name 'zed' is not defined
 unlike ✗ Failed at line 2 | ▸ Ran cat nowhere .
-press Ran sh test.sh, failed
+press Ran test.sh, failed
 see └ 2 passed cat: nowhere: No such file or directory
 press Failed at line 2
 see 1 x = 1 ✗ y = zed └ NameError: name 'zed' is not defined
@@ -6522,7 +6522,7 @@ key esc
 press ■ stop
 press ■ stop a loop with echo?
 see ■ Ran a loop with echo stopped by you
-see ■ You stopped a loop with echo It waits for you
+gone You stopped
 # What he had asked goes on, and an answer comes as the words that it is
 model pause 0.5\nn = await bash("ls; wc -c a.py test.sh")\nessay = "A picture helps **a person** see that this is the right thing."\nsay(essay)
 send Write it
@@ -7789,12 +7789,12 @@ see/9 ▸ Ran grep -n zebra a.py nothing found
 gone/0 ✗
 model await bash("sh check.sh", ok=None)\nsay("It is red")
 send Six
-see/9 ✗ Ran sh check.sh exit 1: FAILED (failures=1)
+see/9 ✗ Ran check.sh exit 1: FAILED (failures=1)
 $ echo 3 >> a.py
 model await bash("sh check.sh", ok=None)\nawait bash("ls nowhere", ok=None)\nsay("It holds")
 send Seven
 see/9 ▸ Ran check.sh
-see ▸ Ran sh check.sh exit 1: FAILED (failures=1) retried
+see ▸ Ran check.sh exit 1: FAILED (failures=1) retried
 gone/0 ✗
 model await write("a.py", "z = 1")
 model say("It stands there")

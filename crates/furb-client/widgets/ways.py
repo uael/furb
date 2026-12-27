@@ -1,4 +1,4 @@
-"""ways: back and forward through what he saw, as in a browser, by the side buttons of a mouse, alt with an arrow while he writes nothing, and the two arrows at the top."""
+"""ways: back and forward through what he saw, as in a browser, by the side buttons of a mouse, alt with an arrow in an empty draft, and the two arrows at the top."""
 
 def shows_older(row):
   """Show what stood here before a /clear too, or with 0 only what came since. esc goes back to that."""

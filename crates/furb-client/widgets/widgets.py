@@ -131,7 +131,7 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
 
 # The place where he reads.
-place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began with how many rows it had, and where the screen began at that key and skip: another size has another last row
+place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and how many of its own are below. seen: the row up to which he saw all. met, high: where what is new began, with how many rows. top: where the screen began then, since another size has another last row
 sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
@@ -166,7 +166,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with empty rows for what is far from the screen, since each key lays out the whole page. Between low and high, counted from its end, it stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
+  """A tall widget with empty rows for what is far from the screen, since each key lays out the whole page. Between low and high, counted from its end, it stands as it is. What was never laid out is named in all its levels, to learn their heights at once."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -458,10 +458,11 @@ def controlled(below, s):
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
   who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
-  of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or way_ or stopped(b))]
+  of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or b.end is None or stopped(b))]
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or "all that ran" if s.sort == "stop" else "the agent")
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")  # it keeps its past
   if agent: then = f"  Open {name_of(agent)} to go on from there"
+  elif s.sort == "stop" and of_ and all(b.end is None or b.by in s.talk.acts and stopped(s.talk.acts[b.by].shown[-1]) for b in of_): return None  # the row of the work says so
   return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))

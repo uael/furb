@@ -105,7 +105,7 @@ def row(*x, **o):
 INSET = {"left": 2, "inset": 2}
 BARE = {**INSET, "edge": "none"}
 def box(x, title=None, foot=None, edge="round", style="", pad=0, **o):
-  """A frame around a widget: edge is round, bar, level or none, and pad is the air inside of all but the first. The rows of a level one with pad=1 go from edge to edge."""
+  """A frame around a widget: edge is round, bar, level or none, and pad the air inside of all but the first. A level one with pad=1 has rows from edge to edge."""
   side = lambda sign, on="": [[sign, style + on + " aside"]]  # ▕ touches the plate, where ┃ lets the page show between
   if edge == "bar": return ["b", dict(o, before=side("▕", " on:none" * ("fill" in o)) + side(" "), after=side(" " * pad)), *nodes([x])]
   if edge != "round": return ["b", {**o, "before": [[" ", "on:none aside"], *side(" " * (pad - 1))] if edge == "level" else side(" " * pad), "after": side(" " * pad * (edge != "level" or pad > 1))}, *nodes([x])]
@@ -546,7 +546,7 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # the programs that run beside the window, by name
 class Program:
-  """A program of a kit where this person sits, kits/<kit>/<file>, for what only his own machine has, such as a microphone. Each side writes one JSON to a line. heard(line) gets them, and heard(None) the end, with the reason in .why."""
+  """A program of a kit where this person sits, kits/<kit>/<file>, for what only his own machine has, such as a microphone. Each side writes one JSON to a line. heard(line) gets them, and None at the end, with the reason in .why."""
   why, ends = "", False
   def __init__(self, file, heard, *words):
     kit = heard.__globals__["__name__"]
@@ -758,8 +758,8 @@ def when(at): return time.strftime("%H:%M:%S" if clock(at)[2:3] == ":" else "%a 
 keys = state("keys", on="")  # the view that has the keys, by its name. With none, or one that stands no more, it is his input
 dialogs = state("dialogs")  # what he wrote into a field of a list and did not send
 folds = state("folds")  # each thing of the page that he opened or closed, by its key
-choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. The answer on which he stands in it, -2 for his own words, those that he marked, and what stood in his draft as he chose it
-shuts = []  # what he opened and esc closes, the last one first: (its name, how). `side ..` stands beside the talk, and `row ..` goes once he sends something or goes to another session
+choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. at: his answer in it, -2 for his own words. marks: those that he marked. by: his draft as he chose it
+shuts = []  # what he opened and esc closes, the last one first: (its name, how). `side ..` stands beside the talk, and `row ..` goes with his next words or session
 def shuts_rows(): shuts[:] = [each for each in shuts if each[0][:4] != "row "]
 def opens(name, shut=None):
   """He opened this, or with no way to shut it he closed it."""
@@ -813,11 +813,11 @@ def item(name, left, right="", does=(), below=None, find="", said=""):
   return types.SimpleNamespace(said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {''.join(p[0] for p in pieces(left))}".lower())
 class Sheet(Page):
   """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first thing of a row."""
-  over, first, hint, lines, tells, reads = False, 0, "Type to find", 28, 2, False  # reads: a press only opens what stands below a row. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: the rows below its field for what the lit row says
-  at, sought, empty, field, heads, opens, seen, places = "", "", "Nothing here", None, 1, 0, None, None  # places: under which heading each row stands, and since when, if it came there while he looked. heads: the rows of its head(). opens: the row where he stands first, -1 for the last. seen: its rows until a key that can change them
+  over, first, hint, lines, tells, reads = False, 0, "Type to find", 28, 2, False  # reads: a press only opens what stands below a row. over: it lies over the talk, from the row first. lines: its rows at most. tells: the rows for what the lit row says
+  at, sought, empty, field, heads, opens, seen, places = "", "", "Nothing here", None, 1, 0, None, None  # places: the heading of each row, and since when, if it came there while he looked. heads: the rows of its head(). opens: the row where he begins. seen: its rows until a key that can change them
   def rows(self): return []
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
-    """Ask something under the row where he stands: a text, one of those, each as (value, words), or with neither a yes by enter. then(value) takes it, and its ValueError says what is wrong. What he did not send stands there again, but for a hidden one, as a key."""
+    """Ask something under the row where he stands: a text, one of those, each as (value, words), or with neither a yes. then(value) takes it, and its ValueError says what is wrong. What he did not send comes again, unless hidden, as a key."""
     name = f"{self.name} {self.at} {said}" if text is not None and not hidden else ""
     self.field = types.SimpleNamespace(said=said, then=then, text=dialogs.get(name, text), those=[*those], all=[*those], sought="", pick=pick, name=name, hidden=hidden)
   def takes(self, n=None):
@@ -981,7 +981,7 @@ class Act:
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times = 1  # so many replies that failed before a word, as one row
-  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: so many tokens a reply read. known: so many letters of its code stand in rows. upto: so many bytes of its output are here, the first since heard. last: the row of its end. cut: what is left out of its words, as left is of its value
+  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: the tokens that a reply read. known: the letters of its code in rows. upto: the bytes of its output here, the first since heard. last: the row of its end. cut: what is left out of its words, as left is of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
     self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each of its ends: a way back ends what ran at that moment once more
@@ -1127,7 +1127,7 @@ class Talk:
       if (up := self.acts.get(a.by)) and up.end: up.end = max(up.end, a.end)  # one that was stopped ends before its calls do
     if a.kind in ("bash", "write", "look"): me.did = me.now
   def lets_go(self, most, top):
-    """Once more than so many are here, let go of the older half, for their keys, but of nothing from the row at which the screen begins. They come again as he goes up. What runs or ended since stays whole."""
+    """Once more than so many are here, let go of the older half above the screen, for their keys. They come again as he goes up. What runs or ended since stays whole."""
     if len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []
     half, gone = int(sorted([each.row for each in self.log] + [a.row for a in self.acts.values() if a.by])[-most // 2]), []
     at = first = max(self.first, min(top, half))
@@ -1193,7 +1193,7 @@ def told(value):
   return ", ".join(map(told, value)) if isinstance(value, list) else {True: "yes", False: "no", None: "done"}[value] if value is None or isinstance(value, bool) else str(value)
 def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=then, acted=acted)
 def send(do_, to=None, then=None, **words_):
-  """Say a line of furb-protocol, which stands here until its answer, so no lost link loses it. then(value, why) hears that. What speaks for this person needs a key or a press of his."""
+  """Say a line of furb-protocol, which stands here until its answer, so no lost link loses it. then(value, why) hears that. What speaks for him needs his key or press."""
   if do_ in SPEAKS and not me.acting: raise PermissionError(f"only a key or a press of a person can {do_}")
   if do_ in SPEAKS and me.may == "read": emit("not taken", words_, ""); return notice(f"You can only read here, so nothing was sent. {' or '.join(p['name'] for p in me.people if p['may'] == 'command')} can allow more", "warn")
   if do_ in SPEAKS: view.ahead.clear()
@@ -1313,7 +1313,7 @@ def questions():
   return show("questions", sorted((q for q in those if (q.talk.id, q.name) not in gone), key=lambda q: (q.key != choice.up, q.talk.id != view.id, q.at))) or []
 
 def still(f):
-  """Work something out once for as long as no word came and nothing else asked for the frame. What calls given() or look() takes none of it: only a drawn one asks the daemon again."""
+  """Work something out once until the next word comes. What calls given() or look() takes none of it: only a drawn one asks the daemon again."""
   got = types.SimpleNamespace(at=None, of=None)
   @functools.wraps(f)
   def gives():
@@ -1337,7 +1337,7 @@ def stays(o):
   return o is not c and (o.row > c.row or isinstance(o, Act) and (not o.end or o.end > c.at)) and getattr(o, "sign", "") != "anew"
 @still
 def settled():
-  """The rows of the page in their order, the key of each, and those from the first reply on that is written or runs. What the agent did between two words to a person is one row, a list."""
+  """The rows of the page, the key of each, and those from the first reply on that is written or runs. What the agent did between two words to a person is one row, a list."""
   rows, bad = [], lambda each: isinstance(each, Act) and bool(unwritten(each))
   for each in sorted(filter(stays, view.talk.log), key=lambda o: o.place):
     if isinstance(each, Act) and (each.place < 1 << 60 or for_itself(each)) and show("empty", each) or isinstance(each, Said) and (each.sort in ("told", "stop", "pause", "resume") or each.to == "itself") and show(each.sort, each) is None: continue

@@ -194,7 +194,7 @@ def known_now():
   name, _ = model_now()
   return next((m for m in models() if m["name"] == name), {})
 def takes_model(name, level="", those=(), new=False, says=""):
-  """The next reply takes it, and after one that failed the agent goes on at once. those: other sessions in place of this one. New sessions take it too by new, or while he has set none for them."""
+  """The next reply takes it, and after one that failed the agent goes on at once. those: other sessions in place of this one. New ones take it too by new, or while he set none for them."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
   if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
