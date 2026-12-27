@@ -260,15 +260,17 @@ def _(rows):
 
 # What changed, what the accounts have left, and the whole column.
 
-KEPT = re.compile(r"/projects/[0-9a-f]{12}/")  # what furb keeps for a project in its own home, as the page of an owner, is no work of his
+def is_work(path):
+  """Whether a file is work of his: all in the project, and outside of it what is neither in a temporary folder nor in the home of furb, as the page of an owner."""
+  return path.startswith(rooted().rstrip("/") + "/") or not (TEMPS.match(path) or re.search(r"/projects/[0-9a-f]{12}/", path))
+def written_(): return [a for a in view.talk.acts.values() if a.kind == "write" and a.end and not a.error and a.words and is_work(file_of(a))]
 @draws("altered")
-def _(below): return wrote_here()
+def _(below): return {path: lines_ for n, (path, lines_) in enumerate(wrote_here().items()) if n > 40 or not lacks_it(given("paths", 60, word=path, folders=False), path)}  # what a command took away again is no change
 @still
 def wrote_here():
   """The files that this session wrote, the last first, as {whole path: (lines that came, that went)}. A kit that knows git gives all that no commit has yet."""
   files_ = {}
-  for a in view.talk.acts.values():
-    if a.kind != "write" or not a.end or a.error or not a.words or KEPT.search(file_of(a)): continue
+  for a in written_():
     more, less, _ = files_.get(file_of(a), (0, 0, 0))
     files_[file_of(a)] = more + (a.lines or 0), less + (a.gone or 0), a.row
   return {path: files_[path][:2] for path in sorted(files_, key=lambda path: -files_[path][2])}
@@ -285,21 +287,33 @@ def _(below, wide):
   head = text(("Changed", "bold"), (f"  {many(len(paths), 'file')}", "dim"), *[icon(" open" if aside.files else " folded")] * long_, right=counts(*map(sum, zip(*files_.values()))), cut=True, on="changed" if long_ else "")
   rows = [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*files_[path]))), lit=True), right=counts(*files_[path]), cut=True, on=f"changed {path}") for path in paths[aside.file:aside.file + fit]]
   return column("", head, *rows, text(icon("more") if under else ("↑ ", "faint aside"), (f"{under or aside.file} more", "faint"), on="changed") if under or aside.file else None)
+def opens_changed(path):
+  """Open a file at the first line that its newest write changed. A long text comes whole for that."""
+  b = next((a for a in reversed(written_()) if file_of(a) == path), None)
+  def goes(got, why=""):
+    _, now_, _, was, *_ = [*got["words"], "", "", ""]
+    line = next((n for n, (x, y) in enumerate(itertools.zip_longest(now_.split("\n"), was.split("\n")), 1) if x != y), 1) if was else 1
+    presses(f"file {path}" + f":{line}" * (line > 1))
+  if b and b.cut: send("whole", None, lambda got, why: goes(got or vars(b)), row=b.row)
+  else: goes(vars(b) if b else {"words": [path]})
 @press("changed", tip=lambda path: f"{homed(opened(path))}   click to open it" if path else "click to fold them" if aside.files else "click to show each file")
 def _(path):
-  if path: presses(f"file {path}")
+  if path: opens_changed(path)
   else: aside.files, aside.file = not aside.files, 0; opens("side changed", (lambda: presses("changed")) if aside.files else None)
 @menu("changed")
-def _(path): return [("open it", lambda: presses(f"file {path}")), ("name it in the message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
+def _(path): return [("open it", lambda: opens_changed(path)), ("name it in the message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
 @draws("accounts")
 def _(below, wide):
   """What each account has left, by the limit that comes first."""
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
+  own = known_now().get("by")  # it stands first and in ink, also with no limit to show
   those = [(a, max(a.get("limits") or [], key=lambda each: each[1], default=None), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
+    if a["name"] == own and not most and not says: says = text(("answers here", "dim"))
     if says: silent.setdefault(str(says), (says, []))[1].append(a["name"])
   those = [(a["name"], most, says) for a, most, says in those if most and not says] + [(names_[0] if len(names_) == 1 else many(len(names_), "account"), None, says) for says, names_ in silent.values()]
+  those.sort(key=lambda each: each[0] != own)
   if not those: return None
   first = min(max(len(name) for name, *_ in those), wide // 3)
   over = 2 + max((len(clock(most[2])) for _, most, _ in those if most and most[2]), default=-2)  # when it opens again
@@ -311,7 +325,7 @@ def _(below, wide):
     share, hour = most[1], opens_(most)  # without room for both the hour stands in place of the bar
     line_ = [*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line), (hour.rjust(over), "faint")] if over or not hour else [(hour.rjust(line), "faint")]
     return text(*line_, right=(f"{min(share, 1):>6.0%}", "warn" if share > 0.8 else "dim"), cut=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text(short(name, first), w=first + 2), left_(most, says)) for name, most, says in those], "")
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), left_(most, says)) for name, most, says in those], "")
 @draws("side")
 def _(below):
   """What stands at the right of a wide window: the list has the rows that the others leave."""

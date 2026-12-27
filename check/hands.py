@@ -906,12 +906,12 @@ def grouped(hand):
 
 # What he opened, and how the work came out.
 
-@law((WINDOW, 'if (not works if name[:4] == "row " else beside)', "if 1"), (SIDE, 'opens("side changed", (lambda: presses("changed")) if aside.files else None)', "None"), (SIDE, 'opens("row side", shows_side if shown else None)', "None"), (SIDE, " or KEPT.search(file_of(a))", ""))
+@law((WINDOW, 'if (not works if name[:4] == "row " else beside)', "if 1"), (SIDE, 'opens("side changed", (lambda: presses("changed")) if aside.files else None)', "None"), (SIDE, 'opens("row side", shows_side if shown else None)', "None"), (SIDE, """ or re.search(r"/projects/[0-9a-f]{12}/", path)""", ""))
 def esc_closes(hand):
   """esc closes what he opened last by a key, a command or a press, and that alone: the session, his draft and the page stay. While work runs it closes only what stands beside the talk."""
   h = hand(wide=150, high=60); h.stands("kid"); h.knows(); h.own["goes_to"]("kid"); h.own["goes_to"]("main"); h.says("Change them", "@ada")
   one = h.replies("await asyncio.gather(..)")
-  for path in (*(f"{n}.py" for n in range(6)), "/h/projects/0123456789ab/a.md"): h.ends(h.begins("write", path, "x", "/home/ada/room", "", by=one, line=1), lines=1)
+  for path in (*(f"{n}.py" for n in range(6)), "/h/projects/0123456789ab/a.md"): h.gives.setdefault("paths", []).append(str(pathlib.Path("/home/ada/room", path))); h.ends(h.begins("write", path, "x", "/home/ada/room", "", by=one, line=1), lines=1)
   h.ends(one); h.says("They are changed"); h.rests(20); stood = lambda: (re.sub(r" *(\d+[smh]|\bnow\b)( ago)?", "", h.page.rpartition("\n")[0]), h.furb.view.id, h.draft)
   h.types("half"); h.rests(); start = stood()
   for name in ("f1", "f2", "f3", "f4", "f6", "ctrl+f", "ctrl+p", "ctrl+r", "ctrl+y"):
@@ -954,6 +954,16 @@ def one_clock(hand):
   h = hand(wide=150); h.ends(h.replies("await bash('make')")); h.rests(9); h.hears = lambda line, hears=h.hears: [] if line["do"] == "say" else hears(line)
   h.sends("Go on"); h.rests(0.1); assert "Preparing" in h.foot and "esc esc" in h.foot and not re.search(r"\d+s", h.foot), h.foot
   h.rests(4); assert "Preparing 4s" in h.foot and re.search(r"main .*4s", h.page) and "1 working" in h.page, h.page
+
+@law((SIDE, "TEMPS.match(path) or", "0 or"), (SIDE, "if n > 40 or not lacks_it", "if 1 or not lacks_it"), (SIDE, 'f":{line}" * (line > 1)', '""'), (SIDE, "if b and b.cut:", "if 0:"))
+def what_changed(hand):
+  """The side names the files of the project that a write changed and that are still there, no scratch of an agent, and a press opens one at the line that changed."""
+  h = hand(); h.brings(reader='@press("file")\ndef _(where): notice(f"at {where}")')
+  def writes(path, new="1", old=""): one = h.replies("x"); two = h.begins("write", path, new, "", old, by=one, line=1); h.ends(two, lines=1); h.done(one); return h.furb.view.talk.acts[two]
+  h.gives["paths"] = ["/home/ada/room/a.py", "/home/ada/far.py", "/tmp/scratch.txt"]; old = "1\n" * 90 + "2"
+  h.gives["whole"] = {"words": ["a.py", old + "\n3", "", old]}
+  writes("gone.py"); writes("/tmp/scratch.txt"); writes("/home/ada/far.py"); writes("a.py", old[:9], old[:9]).cut = 1; h.rests(5)
+  h.sees("Changed  2 files", "far.py", no=["gone.py  ", "scratch"]); h.press("≡ a.py"); h.shows("at ~/room/a.py:92")
 
 @law((WINDOW, "then=is_kept); waits()", "then=is_kept)"))
 def draft_on_disk(hand):

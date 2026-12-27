@@ -42,7 +42,7 @@ def at_home(home): return re.compile(rf"(?<![\w./~-]){re.escape(home)}(?=$|[/\s'
 def homed(said):
   """A text with ~ for the home of the machine of the session. A list [text, style] is drawn as it was written, as code is."""
   return at_home(me.home).sub("~", said) if me.home and me.home in said else said
-TEMPS = re.compile(r"(?<![\w.~}/-])(?:(?:/private)?(?:/tmp/|/var/folders/\w+/[\w+]+/T/)(?:tmp[\w.]+/)?|[~\w./-]*/\.furb/sessions/\w+/[\w.-]+/tmp/)(?=\w)")
+TEMPS = re.compile(r"(?<![\w.~}/-])(?:(?:/private)?(?:/tmp/|/var/folders/\w+/[\w+]+/T/)(?:tmp[\w.]+/)?|[~\w./-]*/sessions/\w+/tmp/(?:[\w.-]+/)?)(?=\w)")
 def rooted(): return posixpath.normpath(str(view.talk.state.get("folder") or me.folder))  # the folder of the session
 def stands_off():
   """Where the agent stands while that is another place than the folder of its session: whole and with no `..`. Else nothing."""
@@ -727,8 +727,8 @@ def beside(text, at, step):
   return min(max(at, 0), len(text))
 def jump(text, at, step):
   """The place one word before or after another."""
-  while 0 <= at - (step < 0) < len(text) and not text[at - (step < 0)].isalnum(): at += step
-  while 0 <= at - (step < 0) < len(text) and text[at - (step < 0)].isalnum(): at += step
+  for in_word in (False, True):
+    while 0 <= at - (step < 0) < len(text) and text[at - (step < 0)].isalnum() == in_word: at += step
   return at
 REACHES = {"left": lambda said, at: beside(said, at, -1), "right": lambda said, at: beside(said, at, 1),
   "alt+left": lambda said, at: jump(said, at, -1), "alt+right": lambda said, at: jump(said, at, 1),
@@ -1301,13 +1301,14 @@ def whole_code(a):
 def unwritten(a):
   """Why the model wrote nothing for a program, or nothing where it wrote or was stopped."""
   return "" if a.code or a.halted else a.error
+def to_him(t): return [q for q in t.state.get("asks", ()) if q["to"] in ("@people", me.who)]
 def asks_him(s):
   """Whether a question to people is open in a session. A pause does not end it, and his answer does before furb has it."""
   gone = {w.get("name") for w in on_way("answer") if w.get("in") == s["id"]}
-  return bool(s.get("question")) and s["does"] != "ended" and not (gone and gone >= {q["name"] for q in talks[s["id"]].state.get("asks", ()) if q["to"] in ("@people", me.who)} if s["id"] in talks else gone)
+  return bool(s.get("question")) and s["does"] != "ended" and not (gone and gone >= {q["name"] for q in to_him(talks[s["id"]])} if s["id"] in talks else gone)
 def questions():
   """Each question to this person in the sessions that he follows, the one to which he turned first, then those of the session in view."""
-  those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", **q) for t in talks.values() for q in t.state.get("asks", ()) if q["to"] in ("@people", me.who)]
+  those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", **q) for t in talks.values() for q in to_him(t)]
   gone = {(w.get("in"), w.get("name")) for w in on_way("answer")}
   return show("questions", sorted((q for q in those if (q.talk.id, q.name) not in gone), key=lambda q: (q.key != choice.up, q.talk.id != view.id, q.at))) or []
 

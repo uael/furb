@@ -199,7 +199,7 @@ def callable_():
   return [[s["name"], f"session of {top_of(s).rpartition('/')[2]}" if names_[s["name"]] > 1 else "session", s["id"]] for s in those if s["id"] != view.id]
 def changed_():
   """The three files that the agent of this session changed last."""
-  return [inside(a.what) for a in sorted((a for a in view.talk.acts.values() if a.kind == "write" and a.end is not None and not a.error), key=lambda a: -a.row)][:3]
+  return [inside(path) for path in wrote_here()][:3]
 def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight, so that the talk stays in sight
 def word():
   """What he writes now that can be completed: a sign or a word of a command, its letters so far, and where they begin."""
@@ -933,6 +933,5 @@ def closes(code_=""):
   if view.id: keeps_state()
   if view.id and view.talk.whole and not view.talk.log and view.talk.state.get("by") == me.who and not draft.text: send("remove")  # nobody said a word in it
   do("quit", "")
-press("file", tip=lambda path: f"{homed(opened(path))}   click to open it")(lambda path: do("open", path))
-press("link", tip=lambda url: f"{homed(opened(url))}   click to open it")(lambda url: do("open", url))
-press("clip", tip="click to copy it")(lambda said: copy(said))
+for each in ("file", "link"): press(each, tip=lambda it: f"{homed(opened(it))}   click to open it")(lambda it: do("open", it))
+press("clip", tip="click to copy it")(copy)

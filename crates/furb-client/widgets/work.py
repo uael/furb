@@ -79,7 +79,7 @@ def differs(old, new):
   a, b, made_ = old.splitlines(), new.splitlines(), []
   for group in aligned(a, b).get_grouped_opcodes(2):
     if made_: made_.append(["┆", 0, ""])
-    for op, i, j, k, l in group: made_ += [[" ", n + 1, b[n]] for n in range(k, l)] if op == "equal" else [["-", n + 1, a[n]] for n in range(i, j)] + [["+", n + 1, b[n]] for n in range(k, l)]
+    for op, i, j, k, l in group: made_ += [["-", n + 1, a[n]] for n in range(i, j) if op != "equal"] + [[" " if op == "equal" else "+", n + 1, b[n]] for n in range(k, l)]
   return made_
 def over_words(those, marks_):
   """The pieces of a line with a second look over some of its words."""
@@ -173,7 +173,7 @@ def detail(b):
   if sight.seek and (hit := next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), None)) is not None: rows = rows[:max(hit + TAIL // 2, TAIL)]  # around what he seeks
   most = WHOLE if folds.get(f"{b.by}|{b.name}") or folds.get(f"{b.by}|{b.line}") else TAIL
   return column(*[text((f"… {len(rows) - most} lines above", "faint"))] * (len(rows) > most), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
-def sort_of(b): return VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
+def sort_of(b): return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
 VALUE = r"""(?:\$\((?:[^()]|\((?:[^()]|\([^()]*+\))*+\))*+(?:\)|\Z)|"(?:[^"\\]|\\.)*+"|'[^']*+'|[^\s;&|()"'])*+"""
 LEADS = re.compile(rf"\s*(?:#[^\n]*(?:\n|\Z)|(?:cd|export|set) {VALUE}(?: *(?:&&|;|\n)|\s*\Z)|(?P<name>\w+)=(?P<value>{VALUE})(?:\s*(?:&&|;|\n)|\s+|\Z)|(?P<loop>while|until|for)\b[^\n;]*[;\n]\s*do\b)\s*")  # one that somebody cut short can end in the middle of a value
 def bared(command):
@@ -251,7 +251,7 @@ def lit_words(b, most=90):
   if b.kind == "ask" or b.kind == "furb" and sort_of(b)[1] == "agent": return [(f"{sort_of(b)[0]} ", "dim"), *whom([helper(b)]), (f"  {b.question(most)}" if b.kind == "ask" else "", "dim")]
   if b.kind not in ("read", "write"): return [(worded(b, most), "dim")]
   path = tailed(untemp(inside(file_of(b))), most)
-  return [("Could not change " if b.kind == "write" and b.error else "Is changing " if b.kind == "write" and b.end is None else f"{sort_of(b)[0]} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
+  return [("Is changing " if b.kind == "write" and b.end is None else f"{sort_of(b)[0]} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
 def lines_changed(those):
   """How many lines came and went by these writes."""
   more, less = (sum(getattr(b, what) or 0 for b in those if not b.error) for what in ("lines", "gone"))
@@ -272,7 +272,7 @@ def summed(those, most=90):
   """What some calls did, in one line, as pieces: commands by their programs, files that changed and agents by their names, all else with its number, and one alone by its words."""
   if len(those) == 1: return lit_words(those[0], most)
   sorts, made_ = {}, []
-  for b in those: sorts.setdefault(("Decided for you", "answer") if for_him(b) else ("Could not change", "file") if b.kind == "write" and b.error else sort_of(b), []).append(b)  # one that was refused changed nothing
+  for b in those: sorts.setdefault(("Decided for you", "answer") if for_him(b) else sort_of(b), []).append(b)
   for (verb, thing), some in sorted(sorts.items(), key=lambda s: s[0][0] not in ("Decided for you", "Changed", "Could not change")):  # what he has to look at stands before what was only read
     of_ = {file_of(b): b for b in some} if thing == "file" else dict(enumerate(some))
     if some[0].kind == "write" and len(of_) < 4: words_ = [(f"{verb} ", "dim"), *[piece for n, path in enumerate(of_) for piece in [(", ", "dim")] * bool(n) + named(path.rpartition("/")[2], lit=True, sign=False) + lines_changed([b for b in some if file_of(b) == path])]]
