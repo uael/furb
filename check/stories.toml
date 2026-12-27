@@ -3326,11 +3326,11 @@ wait 3.5
 holds test ! -e ran'''
 
 [first-page]
-why = '''knowledge eye 9 | The README says in its first lines why furb and not another, by one real run, in words of its own, with images, a film and its mark'''
-exists = '''knowledge count 9 | Each setting, command, link and number that a page names exists in the furb of now
+why = '''product eye 9 | The README says in its first lines why furb and not another, by one real run, in words of its own, with images, a film and its mark'''
+exists = '''product count 9 | Each setting, command, link and number that a page names exists in the furb of now
 $ python3 -B docs/check.py
 see , 0 faults'''
-safe = '''knowledge count 9 | It says that furb asks for no approval, and that a container is the way to be safe
+safe = '''product count 9 | It says that furb asks for no approval, and that a container is the way to be safe
 $ grep -cE 'asks for no approval|a container' README.md
 see exit 0'''
 python = '''core real 9 | On a machine with no python3 his first message is answered
@@ -3502,11 +3502,11 @@ key enter
 see/20 taken
 key down d
 gone/20 taken'''
-install = '''knowledge real 9 | One command installs it from a release on a Mac or on Linux, and says what changed
+install = '''product real 9 | One command installs it from a release on a Mac or on Linux, and says what changed
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
 see his sessions stay, and nothing else'''
-follows = '''knowledge real 9 | A commit that is green at GitHub comes into his furb by itself, a red one does not, and one that cannot come says why
+follows = '''product real 9 | A commit that is green at GitHub comes into his furb by itself, a red one does not, and one that cannot come says why
 $/240 FURB_PLAYED=$(command -v furb) sh $R/release/follows.sh
 see a green commit comes, and says what is new
 see a red commit does not come

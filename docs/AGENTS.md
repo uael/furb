@@ -1,14 +1,14 @@
 # docs: what a person can do with furb, and where it goes
 
-`knowledge` owns these pages, and weighs what comes next over all owners: each has his next works from it, in one message and unasked. Load the skill `stories` before you change what is wanted: `check/stories.toml` is the one list of it, its head and `check/wall.py` say the rest.
+`product` owns these pages, and weighs what comes next over all owners: each has his next items from it, by their names and unasked. Load the skill `stories` before you change what is wanted: `check/stories.toml` is the one list of it, its head and `check/wall.py` say the rest.
 
 | You | Do |
 |---|---|
-| hear a person say what he wants or what is wrong | begin when it is yours. Then `await ask(str, "<what it means, in one or two sentences>", "knowledge")`, unless a story says it already |
-| look for work | what is red in your part, by `check/wall.py OWNER --red`, then what `knowledge` gave you, in its order. When nothing is left, tell it so. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
+| hear a person say what he wants or what is wrong | begin when it is yours. Then `await ask(str, "<what it means, in one or two sentences>", "product")`, unless a story says it already |
+| look for work | what is red in your part, by `check/wall.py OWNER --red`, then what `product` gave you, in its order. When nothing is left, tell it so. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
 | have shown a line | give it its play, and play that name once. Fill one with no play first |
-| cannot make a line hold | say why, and what can hold in its place, to `knowledge` |
-| want to take a line, or a power that one names, away | ask `knowledge` first, also when nobody uses it yet: each line stands for words of a person |
+| cannot make a line hold | say why, and what can hold in its place, to `product` |
+| want to take a line, or a power that one names, away | ask `product` first, also when nobody uses it yet: each line stands for words of a person |
 | play furb as a person does | the head of `check/look.py` |
 
 ## The pages

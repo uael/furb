@@ -28,7 +28,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 
 Each part has one owner, for good. The pages of the owners alone say who has what, `print(await crew())` shows them, and the longest place counts.
 
-A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories. `knowledge` says what comes next and who has it, and `dx` whether it holds.
+A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories. `product` says what comes next and who has it, and `dx` whether it holds.
 
 ## Make a change
 
