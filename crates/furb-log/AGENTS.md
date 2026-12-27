@@ -44,7 +44,7 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 
 ## When the log itself is lost
 
-- An agent goes on from its second copy, in `spares/` of the home or in the folder that the setting `spare` names. `Log::follow` brings it up to the log as the session rests, and each minute while it works (`spares` in `crates/furb-daemon/src/core.rs`). Two whole clones, the last at most ten minutes old, had 92, a second log written along 45, `vacuum into` 60. It counts once it was read whole (92; untested 20).
+- An agent goes on from its second copy, in `spares/` of the home or in the folder that the setting `spare` names. `Log::follow` brings it up to the log as the session rests, each minute while it works, and at the first look of a new daemon (`spares` in `crates/furb-daemon/src/core.rs`), so a play that needs one ends the daemon first. Two whole clones, the last at most ten minutes old, had 92, `vacuum into` 60. It counts once it was read whole (92; untested 20).
 - One function reads the log whole when something went wrong, at a start or as the loop ends, and gives a damaged one another name. From there it is a log that is gone (90; to repair where each reads 40). That is `lost` in `crates/furb-daemon/src/work.rs`.
 - The agent hears it by an event with a key, so once. Its words stand in the file `lost` of its folder until the new log has it (90; a row in the spare 35: it plays again as no step).
 - That event stands a million rows on (`JUMP`), so no name comes twice (92; to search the jobs 50). What is left of the damaged log lies in `damaged<time>` beside it.

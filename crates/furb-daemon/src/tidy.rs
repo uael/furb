@@ -38,6 +38,10 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
   jobs.sort_by(|one, other| other.cmp(one));
   let mut bytes = 0;
   for (n, (_, job)) in jobs.iter().enumerate() {
+    // What the log holds as ended runs no longer, also where a kill cut its stop. The program of a reply lives on, to keep the past of its model warm.
+    if job.file_name().is_some_and(|name| name.to_string_lossy().starts_with("bash")) {
+      job::stop(job).at(job)?;
+    }
     bytes += weighs(job).0;
     if over || n >= CALLS || n >= LAST && bytes > BYTES {
       // A stop waits for this lock, so it is held for one folder and not for all.

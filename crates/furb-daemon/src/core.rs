@@ -778,9 +778,8 @@ impl Core {
     let name = one.info.name.clone();
     for came in refused {
       // A stop holds also while the agent cannot hear it: what it began ends, and it reads so once it goes on.
-      if came.kind() == "run" && came.text(1).lines().last() == Some("stop()") && let Some(one) = self.sessions.get(id) {
-        let runs = one.stand.open.iter().filter(|(row, open)| open.kind != "ask" && one.works(**row)).map(|(row, open)| format!("{}{row}", open.kind));
-        self.acts.extend(runs.map(|name| Act::Stop { id: id.to_owned(), name, anew: None }));
+      if came.kind() == "run" && came.text(1).lines().last() == Some("stop()") {
+        self.quiets(id);
       }
       self.unheard(&name, &came, halted.as_deref().unwrap_or_default());
     }
@@ -1060,6 +1059,12 @@ impl Core {
     self.acts.push(Act::Remove { info, whom, key });
   }
 
+  /// Stops all that runs in a session, also what its kits began.
+  fn quiets(&mut self, id: &str) {
+    let open = self.sessions.get(id).into_iter().flat_map(|one| &one.stand.open).filter(|(_, open)| open.kind != "ask");
+    self.acts.extend(open.map(|(row, open)| Act::Stop { id: id.to_owned(), name: format!("{}{row}", open.kind), anew: None }));
+  }
+
   /// Stops, pauses or resumes something by its name.
   fn holds(&mut self, id: &str, kind: &str, name: &str) {
     let Some(one) = self.sessions.get_mut(id) else { return };
@@ -1098,9 +1103,12 @@ impl Core {
           self.comes(&to, Came::new(json!(["run", format!("{kind}({}){all}", json!(ask)), who, ""])));
         }
       }
-    } else if begun && open.kind != "ask" {
+    } else if open.kind != "ask" {
+      // One that has not begun here can run all the same, since the daemon before this one began it.
       self.acts.push(if kind == "stop" { Act::Stop { id: id.to_owned(), name: name.to_owned(), anew: None } } else { Act::Hold { id: id.to_owned(), name: name.to_owned(), on: kind == "pause" } });
-      return;
+      if begun {
+        return;
+      }
     }
     if kind == "stop" {
       self.comes(id, Came::new(json!(["done", name, null, STOPPED, true])));
@@ -1354,11 +1362,14 @@ impl Core {
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         one.info.ended = true;
         self.acts.push(Act::Put(one.info.clone()));
-        let (name, asked) = (one.info.name.clone(), one.stand.asked.clone());
+        let (why, asked) = (format!("{who} ended {} before it answered", one.info.name), one.stand.asked.clone());
+        // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed, also what came to it a moment ago.
+        one.inbox.push(Came::set(format!("[answer(Refused({}), id) for id in [*asks]]", json!(why))));
         for (ask, asked) in asked {
-          self.answers(&format!("{id} stop {ask}"), &asked, Value::Null, &format!("{who} ended {name} before it answered"));
+          self.answers(&format!("{id} stop {ask}"), &asked, Value::Null, &why);
         }
-        self.speaks(&id, whom, key, full, json!(["run", "asks.clear()\nstop()", "furb", format!("{who} put this session away")]), false, false);
+        // What its kits began has no program, so stop() alone leaves it.
+        self.speaks(&id, whom, key, full, json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
       }
       What::Note { name, value } => {
         for (face, _) in self.faces.iter().filter(|(face, one)| one.who == person && Whom::Face(**face) != *whom) {
