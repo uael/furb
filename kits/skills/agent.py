@@ -1,27 +1,21 @@
 """skills: texts for the tasks that need them. Turn one on before the work that it fits."""
 COMMANDS = {"skills": "What each skill is for, and which are on"}
-FIRST, HERE = {"known_skills": lambda: _known(), "skills_on": lambda: _on_again()}, "skills_on"
+FIRST, HERE = {"known_skills": lambda: skills(), "skills_on": lambda: _on_again()}, "skills_on"
 vars(me).update({"skills": [], "trusts": {}} | vars(me))
 _one = asyncio.Lock()
 
 def _found(): return call("look", "skills", "skills", [me.cwd])
 
-async def _known():
-  room, known = 9000, {}
-  for name, (_, about, _) in (await _found()).items():
-    room -= len(name + about)
-    known[name] = " ".join(about.split()) if room > 0 else ""
-  return known
-
 async def skills(find=""):
   """What each skill is for, also where known_skills says nothing. With words, those that hold one."""
-  rows, room, found = [], 9000, await _found()
+  rows, room, more, found = [], 9000, collections.Counter(), await _found()
   fits = {name: n for name in found if (n := sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split())) or not find}
   for name in sorted(fits, key=fits.get, reverse=True):
-    row = f"{name}{' (on)' * (name in me.skills)}: {found[name][1]}"
-    room -= len(row)
-    rows.append(row if room > 0 else name)
-  return "\n".join(rows + ["skills('a word') says more of the last ones"] * (room < 0)) or f"No skill is about {find!r}"
+    row = f"{name}{' (on)' * (name in me.skills and program.get() != 'first')}: {found[name][1]}"
+    if (room := room - len(row)) > 0: rows.append(row)
+    else: more[not find and name[:name.find(":") + 1] or name] += 1
+  if more: rows.append("More, by skills('a word'): " + ", ".join(one + f"* ({n})" * (one[-1] == ":") for one, n in more.items()))
+  return "\n".join(rows) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
   """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it there."""

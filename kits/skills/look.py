@@ -30,7 +30,7 @@ def plugins():
     if shop not in ("openai-bundled", "openai-primary-runtime"):
       for one in sorted(glob.glob(os.path.expanduser("~/.codex/plugins/cache/%s/%s/*" % (shop, name))), key=os.path.getmtime)[-1:]: yield name, one
 
-def skills(cwd, *_):  # an agent that was open before 27 December gives its folder too
+def skills(cwd):
   """{name: [path, what it is for, whether it came with the project]}, the nearest first."""
   up, found, kinds = [os.path.abspath(os.path.expanduser(cwd))], {}, (".agents", ".claude", ".codex")
   while not os.path.exists(up[-1] + "/.git") and up[-1] != os.path.dirname(up[-1]): up.append(os.path.dirname(up[-1]))

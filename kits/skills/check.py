@@ -13,8 +13,8 @@ FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to 
 def lists(w):
   """The list has the skills of the project, of the person and of his plugins, once each, and marks a broken one"""
   past = w.past("first")
-  assert "'tone': 'How to speak and more" in past and "Another" not in past and "'red': 'About red" in past and "'ship': 'Ship it well'" in past and "'hail': 'How to greet" in past
-  assert "'torn': '" in past and "broken: its head has no end" in past
+  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "hail: How to greet", "torn: --- (broken: its head has no end)": assert one in past, one
+  assert "Another" not in past
 
 def turns(w):
   """A skill that is on is read, its code runs after a yes, and both are there after a compact, as the file is by then"""
@@ -87,16 +87,17 @@ def finds(w):
   assert got.index("red: ") < got.index("tone: ") and "ship" not in got and "No skill is about 'zebra'" in w.go("await skills('zebra')")
 
 def bound(w):
-  """The list has 3,000 tokens at most and names each skill, and one without words there says them when it is asked for"""
+  """The list has 3,000 tokens at most: far skills are names, those of a plugin a number, till asked for"""
   for n in range(150): w.put(f"home/.claude/skills/far{n}/SKILL.md", skill(f"far{n}", "Far " * 60, "x"))
+  for name in "ab": w.put(f"home/plug/skills/{name}/SKILL.md", skill(name, "Far", "x"))
   w.go("forget()")
   past = w.past("first")
-  assert "'far149': ''," in past and "'tone': 'How" in past and len(past) < 14000 and "far149: Far Far" in w.go("print(await skills('far149'))")
+  assert ", far149," in past and "plug:* (2)" in past and len(past) < 12500 and "far149: Far Far" in w.go("print(await skills('far149'))")
 
 prove("kits/skills", {
   finds: ("reverse=True", "reverse=False"),
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
-  bound: ('if room > 0 else ""', ""),
+  bound: [("if (room := room - len(row)) > 0", "if 1"), ("not find and name[", "find and name[")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}"), ('tell(program.get() or f"skill {name}", said) or ', "")],
   lists: ("found.setdefault(", "found.__setitem__("),
   stands: ("if any(text in said", "if 0 and any(text in said"),
