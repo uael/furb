@@ -857,10 +857,10 @@ see furb asks again by itself at
 see b: at its'''
 asks-now = '''engine window 9 | A model that is silent, or out of reach, has a press beside the reason that asks it again at once
 try home 'a=pause 60\ntext say("now it answers")\n'
-set kits.providers.quiet 2
+set kits.providers.quiet 6
 open 120x40
 send Go
-see/30 word from a for 2 seconds
+see/30 from a for 6 seconds
 press /ask_again
 see/9 now it answers'''
 asks-now-half = '''client window 9 | A model that falls silent in the middle of its program says so where the program stands, with the same press
@@ -2175,7 +2175,7 @@ $ furb begin one; furb ask one "What is it?" < /dev/null
 see/20 no model answers: 
 see exit 1'''
 quiet = '''core real 9 | A script waits as long as its model thinks without a word, and says so
-try home 'a=pause 9 | text answer("so it is", [*asks][0])'
+try home 'a=stray | pause 9 | text answer("so it is", [*asks][0])'
 set kits.providers.quiet 2
 $ furb begin one; furb ask one "What is it?" < /dev/null; echo "it ended with $?"
 see/20 No word from a
