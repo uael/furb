@@ -5613,20 +5613,18 @@ see there heard: From there?
 $ furb log judge
 see main@other'''
 far = '''core real 9 | An agent that speaks to a session on another machine stands there by its own name and that of its machine, and has no right of a person alone
-file ../u/bin/ssh #!/bin/sh\nwhile test "$1" != --; do shift; done\ntest "$2" = box || { echo "no machine is named $2" >&2; exit 255; }\nunset FURB_AT\nexport FURB_HOME="$(cd "$(dirname "$0")/../../h2" && pwd)"\nexec sh -c "$3"\n
-$ chmod +x ../u/bin/ssh; mkdir ../h2; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
+$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
 see only a person can say that
 see main@
 gone @owner: From an agent'''
 far-window = '''core window 9 | With furb --at he works in his window on a session of another machine, reads why when the link is lost, and goes on once it is back
-file ../u/bin/ssh #!/bin/sh\ncd "$(dirname "$0")"\nwhile test "$1" != --; do shift; done\ntest ! -e cut && test "$2" = box || { echo "ssh: connect to host $2: No route to host" >&2; exit 255; }\necho $$ >> links\nunset FURB_AT\nexport FURB_HOME="$(cd ../../h2 && pwd)"\nexec sh -c "$3"\n
-$ chmod +x ../u/bin/ssh; mkdir ../h2; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
+$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
 open
 send Hello
 see heard: Hello
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links)
 window 1
-see/9 No route to host
+see/9 no machine is named box
 send Again
 $ rm ../u/bin/cut
 window 1
@@ -5669,8 +5667,8 @@ see/20 heard: Hello
 read @bob has no right here any more'''
 login = '''core real 9 | A person is his login alone, however many windows he has, and an agent acts under the name of its person
 do {"do": "allow", "who": "@bob", "may": "command"}
-file two.py import json, os, socket\ndef link(*lines):\n  one = socket.socket(socket.AF_UNIX)\n  one.connect(os.environ["FURB_HOME"] + "/socket")\n  one.sendall(b"".join(json.dumps({"key": str(n), **line}).encode() + bytes([10]) for n, line in enumerate(lines)))\n  return one.makefile()\ndef people(heard): return next([(one["name"], one["faces"]) for one in told["given"]["value"]] for told in map(json.loads, heard) if told.get("given", {}).get("key") == "2")\nbob = [{"do": "as", "who": "@bob"}, {"do": "here"}, {"do": "people"}]\nfirst = link(*bob)\npeople(first)  # each window has a thread of its own, so the second waits until furb knows the first\nsecond = link(*bob, {"do": "note", "name": "draft.x", "value": "half"})\nprint(people(second))\nfor line in first:\n  if "half" in line: print("the other window has it too"); break\n
-$ python3 two.py; FURB_AS=@bob furb begin his; FURB_AS=@bob furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"; furb sessions --json
+file two.py import sys\nsys.path.append("$T/clients")\nfrom furb import _hears, _line, _told\nboth = [_hears(_line("here")) for _ in "12"]\nfor one in both: next(one)\nprint(next(said for kind, what in both[0] if kind == "people" and "('@bob', 2)" in (said := str([(one["name"], one["faces"]) for one in what]))))\n_told("kept", _line("note", name="draft.x", value="half"))\nnext(what for _, what in both[0] if "half" in str(what))\nprint("the other window has it too")\n
+$ FURB_AS=@bob python3 two.py; FURB_AS=@bob furb begin his; FURB_AS=@bob furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"; furb sessions --json
 see ('@bob', 2)
 see the other window has it too
 see True
@@ -5696,8 +5694,7 @@ see sleep 60
 gone Hi there
 gone pause()'''
 machine = '''core real 9 | He begins and reaches a session on another machine
-file ../u/bin/ssh #!/bin/sh\nwhile test "$1" != --; do shift; done\ntest "$2" = box || { echo "no machine is named $2" >&2; exit 255; }\nunset FURB_AT\nexport FURB_HOME="$(cd "$(dirname "$0")/../../h2" && pwd)"\nexec sh -c "$3"\n
-$ chmod +x ../u/bin/ssh; mkdir ../h2; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"
+$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"
 see heard: What is it?
 see no furb answers at nowhere: no machine is named nowhere
 see no session is named "far"'''
