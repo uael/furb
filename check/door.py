@@ -10,7 +10,7 @@ import contextlib, ctypes, os, pathlib, random, re, shutil, subprocess, sys, tem
 ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home(), sys.platform == "darwin"
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED|FURB_ACCOUNTS"
 KIND = "fd"  # how the name of each folder of a run begins
-WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
+WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/kits-1", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
 LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", ".Trash", *WRITES
 CLEARS = """for one in "$0"/*/h2; do [ ! -d "$one" ] || hdiutil detach -force "$one" || sudo -n umount "$one"; done
 find "$0/.cache/furb/made/" -type f -mtime +2 -delete; chmod -R u+w "$0"; rm -rf "$0" """  # a play had shut a folder or made a disk, and each text of a day leaves 18 MB
@@ -18,7 +18,7 @@ find "$0/.cache/furb/made/" -type f -mtime +2 -delete; chmod -R u+w "$0"; rm -rf
 def behind(at, *command, lends=()):
   """These words, as they run in this folder and can harm nothing outside of it."""
   if not MAC: return command
-  # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew. No sandbox may begin another one, and the kit guard holds a command in one
+  # `(remote unix-socket)` in the rule on sockets refuses each hard link too, and each play would compile the interpreter anew. The kit guard holds a command in one
   own = " ".join(f'(subpath "{os.path.realpath(one)}")' for one in (at, *(HOME / one for one in WRITES), *lends))
   images = " ".join(rf'(regex #"^{re.escape(os.path.realpath(one))}/.*\.(png|gif|mp4|svg)$")' for one in ("/tmp", tempfile.gettempdir()))
   return "/usr/bin/sandbox-exec", "-p", f"""(version 1)(allow default)
@@ -73,7 +73,7 @@ def enters(*command):
   """Goes behind the door with this command, which keeps the number of this process."""
   if inside(): os.execvp(command[0], command)
   at = folder(f"/tmp/{KIND}{os.getpid()}-")
-  (HOME / ".cache/furb/made").mkdir(parents=True, exist_ok=True)
+  for one in "made", "kits-1": (HOME / ".cache/furb" / one).mkdir(parents=True, exist_ok=True)
   for one in LENT:
     if (HOME / one).exists() and not (to := pathlib.Path(at, one)).exists(): to.parent.mkdir(parents=True, exist_ok=True); to.symlink_to(HOME / one)
   subprocess.Popen([sys.executable, "-B", __file__, "--closes", at, str(os.getpid())], cwd="/", stdin=-3, stdout=-3, stderr=-3, start_new_session=True)

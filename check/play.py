@@ -197,7 +197,7 @@ class World:
     for one in (self.home, self.folder, self.model, self.at / "u"): one.mkdir()
     self.cache = self.at / "u/.cache/furb"
     self.cache.mkdir(parents=True)
-    (self.cache / "interpreter").symlink_to(CACHE / "interpreter")
+    for one in "interpreter", "kits-1": (self.cache / one).symlink_to(CACHE / one)
     shares(CACHE / "made", self.cache / "made")
     for name, code in {"pbcopy": f"cat > {self.at}/clip", "editor": """printf ' and more' >> "$1" """, **dict.fromkeys(("open", "xdg-open"), f'echo "$1" >> {self.at}/opened')}.items():
       (self.at / name).write_text(f"#!/bin/sh\n{code}\n")
