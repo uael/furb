@@ -93,7 +93,7 @@ def told(kit):
 def laws():
   """Which laws of check/laws.toml, uses of check/uses.toml and criteria of check/criteria.toml nothing holds, and which name a holder that is gone. What a kit outside holds is looked up where its repository lies beside this one."""
   plays, says = {one.name for one in play.stories() if one.steps}, []
-  tests = "".join(one.read_text() for where in ("check/engine.py", "kits/*/check.py", "crates/*/src/**/*.rs", "crates/*/tests/**/*.rs") for one in play.root.glob(where))
+  tests = "".join(one.read_text() for where in ("check/engine.py", "kits/*/check.py", "crates/*/src/**/*.rs", "crates/*/tests/**/*.*") for one in play.root.glob(where))
   outside = {f"furb-{play.named(kit)}": (kit / "check.py").read_text() for kit in play.beside() if (kit / "check.py").exists()}
   for file in ("laws", "uses", "criteria"):
     held = [by for part in tomllib.loads((play.root / f"check/{file}.toml").read_text()).values() for by in part.values()]

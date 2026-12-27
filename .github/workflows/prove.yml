@@ -58,18 +58,18 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/registry/index
             target/debug/furb
-          key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
+          key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'crates/furb-macos/*.p*', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
       - &interpreter
         id: interpreter
         if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with: &out { path: out, key: "interpreter-${{ hashFiles('crates/furb-agent/interpreter/interpreter.lock') }}", enableCrossOsArchive: true }
-      - if: steps.interpreter.outcome == 'success' && steps.interpreter.outputs.cache-hit != 'true' && runner.os == 'macOS'  # interpreter.lock names a compiler for it alone
+      - if: &builds steps.interpreter.outcome == 'success' && steps.interpreter.outputs.cache-hit != 'true' && runner.os == 'macOS'  # interpreter.lock names a compiler for it alone
         run: uv python install 3.15 && crates/furb-agent/interpreter/build.sh "$PWD/out"
-      - if: steps.interpreter.outcome == 'success' && steps.interpreter.outputs.cache-hit != 'true' && runner.os == 'macOS'
+      - if: *builds
         uses: actions/cache/save@v6
         with: *out
-      - if: steps.interpreter.outcome == 'success' && steps.interpreter.outputs.cache-hit != 'true' && runner.os == 'macOS'
+      - if: *builds
         uses: actions/upload-artifact@v7
         with: { name: interpreter, path: "out/*.wasm\nout/*.json", if-no-files-found: error }
       - &comes
@@ -87,8 +87,8 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: prove-${{ runner.os }}-${{ github.job == 'plays-mac' && 'mac' || github.job == 'plays-linux' && 'linux' || github.job }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: prove-${{ runner.os }}-${{ github.job == 'plays-mac' && 'mac' || github.job == 'plays-linux' && 'linux' || github.job }}-${{ hashFiles('rust-toolchain.toml') }}-  # of an older Cargo.lock: what did not change is not compiled again
+          key: prove-${{ runner.os }}-${{ github.job }}-${{ hashFiles('rust-toolchain.toml') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: prove-${{ runner.os }}-${{ github.job }}-${{ hashFiles('rust-toolchain.toml') }}-  # of an older Cargo.lock: what did not change is not compiled again
       - if: steps.kept.outcome == 'success'  # a play costs less than it, and many play. The first start compiles the interpreter for all
         run: cargo build -p furb && uv run -q --with pyte python check/play.py work-day.thin
         env: &played { CARGO_PROFILE_DEV_OPT_LEVEL: "1", FURB_PLAYED: "${{ github.workspace }}/target/debug/furb", WALL: "6", LENDS: "~/.rustup" }
@@ -160,11 +160,12 @@ jobs:
       - *comes
       - *kept
       - run: uv run -q python check/test_door.py
-      - run: cargo test --workspace --no-run
+      - run: cargo build --workspace --all-targets
       - run: |
           uv run -q --with python-minifier==3.4.0 python check/year.py --disk 100 & year=$!
           cargo clippy --workspace --all-targets || red=1
           python3 -B check/door.py cargo test --workspace || red=1
+          [ "$RUNNER_OS" != macOS ] || python3 -B crates/furb-macos/tests/hands/play.py || red=1
           wait $year && exit ${red:-0}
       - *keeps
   packs:  # furb as it is installed, by the first Mac that is free once Linux is green. release/ready.py takes it from the newest run that is green as a whole

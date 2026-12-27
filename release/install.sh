@@ -34,6 +34,8 @@ shell_file() {
   esac
 }
 
+ours() { grep -qsF com.github.uael.furb "$APP/Contents/Info.plist"; }
+
 # What this furb has that the one before had not, by the titles of its commits.
 news() {
   awk -v old="$1" '
@@ -63,6 +65,13 @@ install() {
     mv "$new/furb" "$DATA/$NEW"
   fi
   ln -s "$DATA/$NEW/furb" "$BIN/.furb.$$"; mv -f "$BIN/.furb.$$" "$LINK"  # in one step, so each moment has a furb
+  app=""
+  if [ -d "$DATA/$NEW/furb.app" ]; then
+    if [ -e "$APP" ] && ! ours; then echo "$APP is not of furb and stays, so the app is in $DATA/$NEW"
+    else  # a copy, since a Mac finds no app behind a link
+      mkdir -p "${APP%/*}"; rm -rf "$APP.new"; cp -R "$DATA/$NEW/furb.app" "$APP.new"; rm -rf "$APP"; mv "$APP.new" "$APP"; app=", or open $APP"
+    fi
+  fi
   if [ "$before" = "$DATA/$NEW" ]; then echo "furb ${NEW%-*} stands here already, and it is the one of this release"
   elif [ -n "$before" ]; then
     "$LINK" restart > /dev/null 2>&1 || :  # what runs goes on in the newer one
@@ -74,7 +83,7 @@ install() {
     *":$BIN:"*)
       other=$(command -v furb || :)
       [ "$other" = "$LINK" ] || echo "Another furb comes first in your PATH: $other. This one is $LINK"
-      echo "Next: go to a folder of yours and type  furb" ;;
+      echo "Next: go to a folder of yours and type  furb$app" ;;
     *)
       file=$(shell_file)
       if ! grep -qsF "$MARK" "$file"; then
@@ -84,7 +93,7 @@ install() {
         printf '%s  %s\n' "$line" "$MARK" >> "$file"
         echo "$file puts it into the PATH of each new terminal"
       fi
-      echo "Next: open a new terminal, go to a folder of yours and type  furb"
+      echo "Next: open a new terminal, go to a folder of yours and type  furb$app"
       echo "In this terminal its name is  $LINK" ;;
   esac
 }
@@ -95,7 +104,7 @@ remove() {
   [ -z "$works" ] || fail "these sessions still work, and nothing was taken away. End each one by  furb end NAME  and run the same line again:
 $works"
   "$LINK" restart > /dev/null 2>&1 || :  # that ends the daemon, and nothing begins one after it
-  rm -f "$LINK"; rm -rf "$DATA" "$HOME/.cache/furb/made"
+  rm -f "$LINK"; rm -rf "$DATA" "$HOME/.cache/furb/made"; ! ours || rm -rf "$APP"
   file=$(shell_file)
   if grep -qsF "$MARK" "$file"; then rest=$(grep -vF "$MARK" "$file" || :); printf '%s\n' "$rest" > "$file"; fi  # into the file that stands, which can be a link
   echo "furb is gone from this machine. Your sessions and settings stay in ${FURB_HOME:-$HOME/.furb}"
@@ -103,7 +112,7 @@ $works"
 
 main() {
   [ "$(id -u)" != 0 ] || [ -z "${SUDO_USER:-}" ] || fail "run it without sudo: it goes into your own folders and needs no right of root"
-  DATA=${XDG_DATA_HOME:-$HOME/.local/share}/furb BIN=$HOME/.local/bin; LINK=$BIN/furb
+  DATA=${XDG_DATA_HOME:-$HOME/.local/share}/furb BIN=$HOME/.local/bin; LINK=$BIN/furb APP=$HOME/Applications/furb.app
   case "$*" in "") install ;; --remove) remove ;; *) fail "it takes no word but --remove" ;; esac
 }
 

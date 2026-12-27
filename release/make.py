@@ -7,6 +7,7 @@ import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ["kit", "engine", "play", "look"]  # what proves a kit where furb is installed, and each file beside them that one of them imports
 for name in TOOLS: TOOLS += [one for line in re.findall(r"(?m)^ *import (.+)", (ROOT / f"check/{name}.py").read_text()) for one in re.findall(r"\w+", line) if one not in TOOLS and (ROOT / f"check/{one}.py").exists()]
+APP = "furb.app/Contents/MacOS/furb-macos"
 TEXTS = "crates/furb-agent/text", "crates/furb-agent/interpreter/kernel.py", "crates/furb-client/widgets", "kits", "check/scripted", "check/maker", "check/stories.toml", "check/clock.c", "LICENSE", "LICENSE-KITS", "README.md", *(f"check/{name}.py" for name in TOOLS)
 OTHERS = {  # what no crate names
   "Python, in the interpreter": "https://raw.githubusercontent.com/python/cpython/v%s/LICENSE",
@@ -17,15 +18,25 @@ OTHERS = {  # what no crate names
 def ran(*command, **env): return subprocess.run(command, cwd=ROOT, check=True, env={**os.environ, **env}, stdout=subprocess.PIPE, text=True).stdout
 
 def part(target, out):
-  ran("cargo", "build", "--locked", "--release", "-p", "furb", "--target", target, CARGO_PROFILE_RELEASE_STRIP="true")
+  mac, built = target.endswith("-darwin"), ROOT / "target" / target / "release"
+  ran("cargo", "build", "--locked", "--release", "-p", "furb", *["-p", "furb-macos"] * mac, "--target", target, CARGO_PROFILE_RELEASE_STRIP="true")
   (out / "interpreter").mkdir(parents=True)
-  shutil.copy2(ROOT / "target" / target / "release/furb", out)
+  shutil.copy2(built / "furb", out)
   for name in ("interpreter.wasm", "library.json"): shutil.copy2(pathlib.Path.home() / ".cache/furb/interpreter" / name, out / "interpreter")
+  if mac:
+    at, icon = out / "furb.app/Contents", (ROOT / "crates/furb-macos/furb.png").read_bytes()
+    for name in ("MacOS", "Resources"): (at / name).mkdir(parents=True)
+    shutil.copy2(built / "furb-macos", out / APP)
+    (at / "Resources/furb.icns").write_bytes(b"icns" + (len(icon) + 16).to_bytes(4, "big") + b"ic10" + (len(icon) + 8).to_bytes(4, "big") + icon)
+    (at / "Info.plist").write_text((ROOT / "crates/furb-macos/Info.plist").read_text().replace("@VERSION@", version()))
+    ran("codesign", "--force", "--sign", "-", str(out / "furb.app"))  # else a Mac starts it not
+
+def version(): return re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1]
 
 def notices():
   """Each thing that furb is made from with its license, and each text of a license once."""
   at, texts = {(one["name"], one["version"]): pathlib.Path(one["manifest_path"]).parent for one in json.loads(ran("cargo", "metadata", "--format-version", "1", "--locked"))["packages"]}, {}
-  for row in sorted(set(ran("cargo", "tree", "-p", "furb", "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{l}", "--no-dedupe").splitlines())):
+  for row in sorted(set(ran("cargo", "tree", "-p", "furb", "-p", "furb-macos", "-e", "normal", "--target", "all", "--prefix", "none", "-f", "{p}|{l}", "--no-dedupe").splitlines()) - {""}):
     crate, _, license = row.partition("|")
     name, version, *local = crate.split()
     if any("/crates/" in one for one in local): continue
@@ -38,13 +49,12 @@ def notices():
 
 def join(parts, out, at=""):
   short, when = ran("git", "log", "-1", "--format=%h %ct", "--abbrev=9").split()
-  version = re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1]
   out.mkdir(parents=True)
   (out / "changes").write_text(ran("git", "log", "--first-parent", "--format=%h %s", "--abbrev=9"))
   (out / "NOTICES").write_text("" if at else notices())
   files, sums = {name: ROOT / name for name in ran("git", "ls-files", "-co", "--exclude-standard", "--deduplicate", *TEXTS).splitlines()} | {name: out / name for name in ("changes", "NOTICES")}, []
   def plain(one):  # the program is run by all, and a session knows a build by its size and time
-    one.uid, one.gid, one.uname, one.gname, one.mtime, one.mode = 0, 0, "", "", int(when), 0o755 if one.name == "furb" else 0o644
+    one.uid, one.gid, one.uname, one.gname, one.mtime, one.mode = 0, 0, "", "", int(when), 0o755 if one.name in ("furb", APP) else 0o644
     return one
   for target in sorted(one for one in parts.iterdir() if one.is_dir()):
     archive = out / f"furb-{target.name}.tar.gz"
@@ -54,7 +64,7 @@ def join(parts, out, at=""):
     print(f"{archive.name}: {archive.stat().st_size / 1e6:.1f} MB")
   for name in ("changes", "NOTICES"): (out / name).unlink()
   script = (ROOT / "release/install.sh").read_text()
-  for mark, value in {"@FROM@": at or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{version}", "@NAME@": f"{version}-{short}", "@SUMS@": "\n".join(sums)}.items(): script = script.replace(mark, value)
+  for mark, value in {"@FROM@": at or f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{version()}", "@NAME@": f"{version()}-{short}", "@SUMS@": "\n".join(sums)}.items(): script = script.replace(mark, value)
   (out / "install.sh").write_text(script)
 
 what, *words = sys.argv[1:] or [""]  # no match statement here, since the python3 of a Mac is 3.9
