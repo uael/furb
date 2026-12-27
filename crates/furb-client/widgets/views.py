@@ -18,6 +18,11 @@ def renames(s):
 def named_all(those): return called(those[0]) if len(those) == 1 else f"these {len(those)}"
 def removes(those):
   asks_at(those[0]["id"], f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
+def archives(those):
+  """Put sessions away. One at work asks once, since its work ends with it."""
+  def goes(_=None): [send("end", s["id"]) for s in those]
+  if any(map(busy, those)): asks_at(those[0]["id"], f"Archive {named_all(those)}? What still works there stops", goes)
+  else: goes()
 def pins_(those):
   """Keep sessions at the top of their list, or let them go from there."""
   ids, pins = [s["id"] for s in those], pinned()
@@ -33,7 +38,7 @@ def acts_on(s, chosen=()):
   open_, some = [each for each in those if each["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
   held_ = does(s) == "paused"
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
-    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [goes_on_with(each) if held_ else run("pause()", each["id"]) for each in open_]), ("ctrl+e", "archive" + some, lambda: [send("end", each["id"]) for each in open_])] * bool(open_),
+    *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: [goes_on_with(each) if held_ else run("pause()", each["id"]) for each in open_]), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near")
 def _(name):

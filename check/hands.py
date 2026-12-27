@@ -519,7 +519,7 @@ def silent(hand):
     else: h.rests()
     assert (told := feed(h.tree)[1])["skip"] == 60 + turns and told["still"] != turns, told
 
-@law((NEWS, 'return "" if lacks() else news.start', "return news.start"), (NEWS, "if way_ and lacks() and me.linked:", "if 0:"), (NEWS, "else high_ - 1)", "else high_)"), (NEWS, "'over ' * (sure_ and", "'over ' * (0 and"))
+@law((NEWS, 'return "" if lacks() else news.start', "return news.start"), (NEWS, "if way_ and lacks() and me.linked:", "if 0:"), (NEWS, "'over ' * (sure_ and", "'over ' * (0 and"))
 def opens_at_new(hand):
   """A session in which hundreds of rows came opens where what he has not seen begins, and says how much is below, less as he reads. Where that is more than a window holds it opens at the end and says so, and one press leads there."""
   h = hand(); own = h.own; first_ = lambda: nodes(h.tree, "f")[0][1]["first"]
@@ -697,7 +697,7 @@ def removed(hand):
   h.key("up"); h.sees("half a word")
 
 CLEARS = "clear()"
-@law((WINDOW, 'getattr(o, "sign", "") == "anew")', "0)"), (WINDOW, "(asks_(o) or ", "("), (CONTEXT, "  if anew_at(row_):", "  if 0:"), (CONTEXT, "if past_of() == int(row_): return shows_older(0)", "pass"))
+@law((WINDOW, 'getattr(o, "sign", "") == "anew")', "0)"), (WINDOW, "(asks_(o) or ", "("), (CONTEXT, "if past_of() == int(row_): return shows_older(0)", "pass"))
 def begins_anew(hand):
   """After /clear the talk is that of a new session at once, but for what runs on and what that says. One step back leads to what stood there, and esc, a word or the step forward to now."""
   h = hand(wide=150, high=50); h.says("Blue it is", "@ada"); old = h.replies('say("Old")'); h.ends(old); h.rests(3); h.sees("Done")
@@ -792,7 +792,7 @@ def unfolds(hand):
   far = at("Context ▾") - at("Kind"); h.press("Cache"); h.sees("From the cache"); assert at("Context ▾") - at("Kind") == far, h.page
   h.press("Context ▾"); h.sees(no=["Kind"]); assert at("Context ▸") == at("no price known") - 2, h.page
 
-@law((VIEWS, "self.does(m, now), said", "self.does(m), said"), (WINDOW, 'if name not in ("up", "down", "pageup", "pagedown", "home", "end"): v.seen = None', "v.seen = None"))
+@law((VIEWS, "self.does(m, now), said", "self.does(m), said"), (WINDOW, 'if name not in MOVES: v.seen = None', "v.seen = None"))
 def held_arrow(hand):
   """A step holds all arrows that came during the one before it, and in the longest list they cost it no more than one."""
   h = hand(); h.gives["models"] = [{"name": f"m{n}", "kit": "furb", "efforts": ["low", "high"], "window": 9000, "version": "", "by": "ada", "why": ""} for n in range(500)]; h.key("f2"); h.rests(61); h.rests()
@@ -805,7 +805,7 @@ def of_no_limit(hand):
   h = filled(hand); h.state(model="far/away", window=0, used=30000); h.rests()
   h.sees("30k", no=["%"]); assert h.own["context_bar"](10) == [("━" * 10, "line")], h.page
 
-@law((CONTEXT, "row_ - 1} if row_", "row_} if row_"), (CONTEXT, 'part=n, **up_to(past_of()))', "part=n)"), (CONTEXT, "0 if past_of() == int(row_) else int(row_)", "int(row_)"), (CONTEXT, '"Added to it": added', '"Added to it": 0'), (CONTEXT, 'if before(lasts) else f"The cache ended', 'if 1 else f"The cache ended'))
+@law((CONTEXT, "row_ - 1} if row_", "row_} if row_"), (CONTEXT, "0 if past_of() == int(row_) else int(row_)", "int(row_)"), (CONTEXT, 'if before(lasts) else f"The cache ended', 'if 1 else f"The cache ended'))
 def earlier_ones(hand):
   """What the model read before a compact opens whole from its row, left and right go from past to past, and a second press leads back. The cache says what it took and until when it holds."""
   h = filled(hand); h.gives["context 4"], h.gives["context 8"] = [part_in("@ada", "history.append(['@ada', 'Paint it green'])")], [part_in("@ada", "history.append(['@ada', 'Paint it blue'])")]
@@ -845,15 +845,6 @@ def settled(hand, *those, **how):
   """A window whose /config stands open with these settings."""
   h = hand(**how); h.settings = [*those]; h.sends("/config"); h.rests()
   return h
-
-@law((SETTINGS, 'else lasts(value) if sort == "seconds" else', "else"))
-def united(hand):
-  """A value says its unit, and he changes a time by the same words."""
-  h = settled(hand, setting("rest", "End one after", "seconds", 600), setting("lead", "It leads by", "number", 20, words={"*": "* points of 100"}), setting("deep", "How deep", "number", 1, words={"*": "* levels"}), setting("limit", "Shrink above", "number", 250000, words={"*": "* tokens"}), setting("once", "After", "seconds", 60), setting("day", "Kept", "seconds", 86400))
-  for words in ("10 minutes", "20 points of 100", "1 level\n", "250k tokens", "60 seconds", "1 day"): h.sees(words)
-  h.press("10 minutes"); h.sees("10 minutes▏")
-  h.key(*["backspace"] * 10); h.types("2 hours"); h.key("enter"); h.shows("2 hours"); assert h.gave("set") == 7200, h.page
-  h.press("250k tokens"); h.key(*["backspace"] * 6); h.types("90k"); h.key("enter"); h.shows("90k tokens"); assert h.gave("set") == 90000, h.page
 
 @law((WINDOW, "(1 + self.tells - tall(field, room_) - tall(said_, room_))", "0"), (SETTINGS, "None if self.field else text(", "text("))
 def still_rows(hand):

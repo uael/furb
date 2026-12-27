@@ -745,7 +745,11 @@ def edits(said, at, name, new="", *_):
   if name in ("type", "paste"): return at, at, new
   if name in TAKES: return *sorted((at, REACHES[TAKES[name]](said, at))), ""
   if name in REACHES: return REACHES[name](said, at), REACHES[name](said, at), ""
-def typed_in(said, *key): return edit_by(said, len(said), *key)[0]
+def typed_in(said, *key):
+  """What the field that has the keys holds after a key."""
+  said, at = edit_by(said, max(0, len(said) - keys.back), *key)
+  keys.back = len(said) - at
+  return said
 def edit_by(said, at, *key):
   """A text and its caret after a key, and both as they were when it edits nothing."""
   lo, hi, new = edits(said, at, *key) or (at, at, "")
@@ -758,7 +762,7 @@ def when(at): return time.strftime("%H:%M:%S" if clock(at)[2:3] == ":" else "%a 
 
 # Who has the keys.
 
-keys = state("keys", on="")  # the view that has the keys, by its name. With none, or one that stands no more, it is his input
+keys = state("keys", on="", back=0)  # the view that has the keys, by its name. With none, or one that stands no more, it is his input. back: so many signs before the end of its field his caret stands
 dialogs = state("dialogs")  # what he wrote into a field of a list and did not send
 folds = state("folds")  # each thing of the page that he opened or closed, by its key
 choice = state("choice", of="", at=0, marks=[], by=None, up="")  # up: the question to which he turned. The answer on which he stands in it, -2 for his own words, those that he marked, and what stood in his draft as he chose it
@@ -766,10 +770,10 @@ shuts = []  # what he opened and esc closes, the last one first: (its name, how)
 def shuts_rows(): shuts[:] = [each for each in shuts if each[0][:4] != "row "]
 def opens(name, shut=None):
   """He opened this, or with no way to shut it he closed it."""
-  shuts[:] = [(name, shut)] * bool(shut) + [each for each in shuts if each[0] != name]
+  shuts[:] = [(name, shut, view.id)] * bool(shut) + [each for each in shuts if each[::2] != (name, view.id)]
 def to_shut(works, beside):
   """How esc closes what he opened last and what is in sight, or None. While work runs it leaves the page as it is, since esc stops the work there."""
-  return next((shut for name, shut in shuts if (not works if name[:4] == "row " else beside)), None)
+  return next((shut for name, shut, id in shuts if (not works if name[:4] == "row " else beside) and id == view.id), None)
 
 class View:
   """What can have the keys. It is never opened or closed: stands() says from the facts whether it is there. Its rows stand over the input."""
@@ -786,6 +790,9 @@ class View:
   def type(self, name, said):
     """A letter, a paste or a key that edits. False lets it fall to the input."""
     return False
+  def writes_in(self, said, here=True, **o):
+    """A field of this view with what he wrote in it, where the arrows and a press move the caret. Its type() takes the keys by typed_in()."""
+    return edit(said, max(0, len(said) - keys.back) if here and keys.on == self.name else 1 << 30, of=f" {self.name} {len(said)}", **o)
   def closing(self, word="close"): return [("esc", word, self.ends), ("ctrl+c", "", self.ends)]
   def wheel(self, rows): return False
   def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in (by or {"up": -1, "down": 1}).items()]
@@ -793,6 +800,10 @@ def way_out(*more):
   """The right end of the head of a page: what it tells there, and the press that closes it as esc does."""
   return [*more, ("      esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
+def headed(left, field, *more):
+  """The head of a page in which he seeks: its name, the field, and the way out."""
+  left, right = pieces(left), pieces(way_out(*more))
+  return row(text(*left, left=2, w=min(5 + measured(left), me.width - 30), cut=True), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in the place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it, and esc goes back."""
   room, title, skip, last = True, "", 0, 1 << 30
@@ -832,10 +843,10 @@ class Sheet(Page):
   def leaves(self): self.field = None
   def drawn_field(self):
     f = self.field
-    head = [text((f.said, "warn" if f.text is None and not f.those else "dim"), (f"  {f.sought}", ""))] * bool(f.said or f.sought)
+    head = [text((f.said, "warn" if f.text is None and not f.those else "dim"))] * bool(f.said) + [self.writes_in(f.sought, lead=pieces("  "))] * bool(f.sought)
     lo = max(0, min(f.pick - 4, len(f.those) - 9))
     if f.those: return column(*head, *[text((str(words_), "bold" if n == f.pick else ""), lead="  ", fill="mark" if n == f.pick else "", on=f"field {n}", cut=True) for n, (_, words_) in enumerate(f.those[lo:lo + 9], lo)])
-    return column(*head, plate(text("•" * len(f.text) if f.hidden else f.text, ("▏", "accent")), "fill", soft=False)) if f.text is not None else column(*head)
+    return column(*head, self.writes_in("•" * len(f.text) if f.hidden else f.text, most=max(3, me.height // 3), lead=pieces(("› ", "accent"))) if f.text is not None else None)
   def found(self):
     """The rows that hold each word of the search: first the one that is named so, then those whose name begins so."""
     those, so = self.rows(), " ".join(self.sought.lower().split())
@@ -864,7 +875,7 @@ class Sheet(Page):
   def head(self):
     n = sum(bool(i.name) for i in self.seen or [])
     if self.over: return text((self.title or self.name, "bold"), (f"  {n} found" * bool(self.sought and n), "faint"), right=way_out(*self.counts()), cut=True)
-    return text((self.title or self.name, "bold"), ("   " + (self.sought or "type to find"), "" if self.sought else "faint"), *[("▏", "accent")] * bool(self.sought), right=way_out(*self.counts()), left=2, cut=True)
+    return headed([(self.title or self.name, "bold")], self.writes_in(self.sought, not self.field, hint="type to find", grow=True), *self.counts())
   def counts(self): """What its head tells of all rows."""; return []
   def draw(self):
     self.arrives(those := self.found())
@@ -897,7 +908,7 @@ class Sheet(Page):
     room_ = within() - 6
     seen_whole = each and measured(each.left) + measured(each.right) + 4 <= room_ and each.left and each.left[-1][0] == each.said
     said_ = each.said if each and isinstance(each.said, list) else text((short(each.said, self.tells * room_ - 8) if each and not seen_whole else "", "dim"), left=2)
-    field = self.drawn_field() if self.field else edit(self.sought, len(self.sought), hint=self.hint, lead=pieces(("› ", "accent")))
+    field = self.drawn_field() if self.field else self.writes_in(self.sought, hint=self.hint, lead=pieces(("› ", "accent")))
     under = self.under(each)
     foot = [*[box(column(*under, most=max(4, me.height // 3)), edge="none", left=2)] * bool(under), parted(), field, said_, *[""] * (1 + self.tells - tall(field, room_) - tall(said_, room_))]  # it keeps its height, so no row moves
     at, high = next((n for n, i in enumerate(lines) if i is each), 0), max(3, min(self.lines, me.height - 12 - tall(column(*foot), room_)))
@@ -943,6 +954,7 @@ def holder():
   v = one(keys.on) if keys.on else None
   return v if v and v.stands() else one("Input")
 
+MOVES = "up", "down", "pageup", "pagedown", "home", "end"
 early = []  # the keys from the first on that writes nothing, while no session is there: they may mean the draft that it keeps
 def strikes(name, said=""):
   """A key: the view that has the keys takes it, else the input what is typed, else the page."""
@@ -951,13 +963,15 @@ def strikes(name, said=""):
   if emit("strikes", name, said): return  # a kit takes it before any view
   v = holder()
   did = guarded(v.kit, said or name, struck, v, name, said)
-  if name not in ("up", "down", "pageup", "pagedown", "home", "end"): v.seen = None  # these change no row, and a step holds a dozen of a held one
+  if name not in MOVES: v.seen = None  # these change no row, and a step holds a dozen of a held one
   if did is not FAILED or not keys.on: return
   keys.on = ""  # a view that fails closes, so the window stays, and what he types is not lost
   if name in ("type", "paste"): one("Input").type(name, said)
 def struck(v, name, said):
   letter = said if name == "type" else name
-  if does := next((does for key_, _, does in v.keys() if key_ == letter and does), None): return guarded(v.kit, letter, does)
+  if does := next((does for key_, _, does in v.keys() if key_ == letter and does), None):
+    if name not in MOVES: keys.back = 0  # what he does can open another field
+    return guarded(v.kit, letter, does)
   if name == "type" or name == "paste" and said or name != "paste" and edits("", 0, name):
     if v.type(name, said) is not False or v.name == "Input": return
     if not v.writes: keys.on = ""
@@ -971,6 +985,7 @@ def presses(name, *how):
   """A press on a thing: the first word of its name says who takes it, and the third of how for how long it stood there."""
   what, _, rest = name.removeprefix("tell ").partition(" ")
   if keys.on == "Menu" and what != "picks": return one("Menu").ends()  # one beside an open menu closes it and does nothing else
+  keys.back = 0
   acts = rest in ("enter", "esc esc", "ctrl+z", "ctrl+d") if what == "key" else any(more.get("acts") for *_, more in doors.get(("press", what), []))
   if acts and how[2:] and how[2] < STOOD: return notice("it has just moved there: press again", "warn", 5)
   if what == "key": return strikes(rest.partition(" ")[0])  # the first one of esc esc
@@ -1382,7 +1397,7 @@ def order(line):
   if not commands(): view.talk.orders.append(line); return notice(f"/{name} waits until the session has begun", "dim")
   if not (c := next((c for c in commands() if c["name"] == name), None)): return notice(f"no command is named /{name}", "warn")
   code_, needs = as_call(c, rest)
-  if needs: return notice(lacks_(c, needs), "warn")
+  if needs: return notice(lacks_(c, needs), "warn", of="order")
   run(code_)
 
 # What comes in, and what goes out.

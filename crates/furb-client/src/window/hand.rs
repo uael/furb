@@ -88,7 +88,7 @@ impl Hand {
     }
     (self.at, self.moves) = (Some((x, y)), if what == "move" { now() + MOVED } else { 0.0 });
     let name = painter.named(painter.at(x, y)).to_owned();
-    let caret = name.strip_prefix("caret ").and_then(|at| at.parse::<usize>().ok());
+    let caret = name.strip_prefix("caret ").map(str::to_owned);
     let held = if what == "up" { self.held.take() } else { self.held.clone() };
     let slips = self.presses.1.0 == y && self.presses.1.1.abs_diff(x) < 2 * room.column;
     match (what, held.as_ref().map(|(name, _)| name.as_str())) {

@@ -425,7 +425,7 @@ press Engine
 see The engine
 key ctrl+f
 type more kits
-see “more kits
+see tokens   more kits
 see More kits
 key esc
 press Talk
@@ -2107,16 +2107,25 @@ holds/9 furb log main | grep -v heard | grep -oE "keep the first|then the second
 holds test -z "$(ls ../h/waits)"'''
 named = '''client window 4 | Words that begin with the name of another agent go to that one by the window and by the shell, and he reads where they went
 begin judge
+begin loop
 say Hello
 see heard: Hello
 open
 see Message main
-send @judge stop that
-see sent to judge, and not to main
-holds/9 furb log judge | grep "heard: @judge stop that"
+send @judge @loop stop that
+see sent to judge and loop, and not to main
+holds/9 furb log judge | grep "heard: @judge @loop stop that"
+holds/9 furb log loop | grep "heard: @loop @judge stop that"
 $ furb say main "@judge and this"
 holds/9 furb log judge | grep "heard: @judge and this"
-holds ! furb log main | grep -E "stop that|and this"'''
+holds ! furb log main | grep -E "stop that|and this"
+key f4
+see Kind
+press ◆ judge
+see to judge
+key esc
+wait 1
+gone Kind'''
 bound = '''client window 3 | A command does what its kit says, also when the agent has bound its name to something else
 model recap = [1]\nsay("bound")
 open
@@ -3059,9 +3068,9 @@ type and the tax?
 see and the tax?
 key ctrl+f
 type bounds
-see “bounds▏”
+see tokens   bounds
 key esc
-gone “bounds▏”
+gone tokens   bounds
 see and the tax?
 see Instructions 1 part
 key enter
@@ -3148,14 +3157,18 @@ see you began it
 see ¶
 press ¶
 see A new name for two
-key esc
-gone A new name
+key left left
+type h
+press › thwo
+type r
+key enter
+see/9 trhwo
 key esc
 gone new session
-point two
+point trhwo
 wait 1
 press ×
-gone two'''
+gone trhwo'''
 new = '''client window 3 | /new begins another session in the same folder and opens it, and the one that he leaves keeps all that it had
 open
 send Remember blue
@@ -3211,14 +3224,19 @@ open
 send First here
 see heard: First here
 begin blue moon
+model await bash("sleep 99")
+in blue moon: say Work
 window 1
 send /sessions
 see Search sessions
+see sleep 99
 menu blue moon
 see Archive
 see Remove
 see Rename
 press Archive
+see Archive blue moon? What still works there stops
+key enter
 see Archived'''
 taken = '''client window 9 | A session that somebody removes elsewhere stays in his window and says so, and what he was writing to it goes to no other agent
 open 90x30
@@ -5627,6 +5645,12 @@ send /config
 see 20 minutes
 see 3 levels
 see 20 points of 100
+press 20 minutes
+see › 20 minutes
+key ctrl+u
+type 2 hours
+key enter
+see 2 hours
 type shrink a past above
 see 250k tokens
 key enter ctrl+u
@@ -7154,15 +7178,25 @@ see Message main
 type /rename
 key enter
 see /rename needs name: Give this session another name
-key ctrl+u
+type The shed
+gone needs name
+key enter
+see Message The shed
 type /naem
 see nothing is named /naem. ↓ takes what is near
 see /rename Give this session another name
 key esc
 key ctrl+u
-see Message main
-type /rename The shed
-key enter
+see Message The shed
+send /resume nobody
+see nothing is paused here
+key ctrl+u
+send /stop
+see nothing runs here
+key ctrl+u
+type @
+see ≡ a.py
+key esc
 see Message The shed
 send /config motion maybe
 see nothing holds “motion maybe”

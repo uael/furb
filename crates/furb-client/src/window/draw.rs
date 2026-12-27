@@ -1188,7 +1188,7 @@ impl<'a> Frame<'_, 'a> {
       // a press sets the caret where it falls, and past the end of a row at that end
       for (x, cell) in line.iter_mut().enumerate() {
         let to = places.get((row.start + x.saturating_sub(before)).min(row.end)).copied().unwrap_or(at);
-        cell.on = place(&mut self.painter.names, text!(self.arena, "caret {}", ink(to).map_or(to, |one| one.at(0).size())));
+        cell.on = place(&mut self.painter.names, text!(self.arena, "caret {}{}", ink(to).map_or(to, |one| one.at(0).size()), opts.get("of").text()));
       }
       lines.push(line);
     }

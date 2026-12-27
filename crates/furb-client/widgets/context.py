@@ -280,7 +280,8 @@ class Context(Page):
   def head(self):
     those = self.those()
     name = those[0].title if self.part is not None and those else self.kind or "Everything"
-    return text((name, "bold"), (f" of {view.talk.name}" * bool(view.talk.name) * (me.width >= 100), "dim"), (f"  {hours_of(self.past)}" if self.past else "", "warn"), (f"  {many(len(those), 'part')}  {size(sum(p.tokens for p in those))} tokens", "dim"), (f"  “{self.sought}▏”" * self.finds, "accent"), right=way_out(), left=2, cut=True)
+    left = [(name, "bold"), (f" of {view.talk.name}" * bool(view.talk.name) * (me.width >= 100), "dim"), (f"  {hours_of(self.past)}" if self.past else "", "warn"), (f"  {many(len(those), 'part')}  {size(sum(p.tokens for p in those))} tokens", "dim")]
+    return headed(left, self.writes_in(self.sought, hint="type to find", grow=True)) if self.finds else text(*left, right=way_out(), left=2, cut=True)
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):
     self.shown = those = self.items()
