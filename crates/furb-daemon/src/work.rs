@@ -219,6 +219,7 @@ fn goes_back(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, queue: &mu
     }
     Ok((mut body, mut stand, ends)) => {
       (stand.row, stand.at) = (row, on.now);
+      stand.open.values_mut().for_each(|open| came.text(2).clone_into(&mut open.stopped));
       let event = Entry { row, at: on.now, cause: row, key: came.key, by: None, line: None, said: vec!["back".into(), to.into()] };
       gives.back = true;
       commit(on.info, &mut body, gives, &mut vec![Step { event, calls: Vec::new() }], &stand, &mut Vec::new())?;
@@ -633,7 +634,7 @@ fn as_it_was(on: On<'_>, log: Log, top: i64) -> Result<(Body, Stand, Vec<Came>)>
     if let Some(end) = body.log.end(&name)?.filter(|_| open.kind != "reply") {
       ends.push(Came { key: None, said: end.said });
     } else if open.kind == "reply" {
-      ends.push(Came::new(json!(["done", name, null, "cut: the agent went back to this moment"])));
+      ends.push(Came::new(json!(["done", name, null, "cut: the agent went back to this moment", true])));
     }
   }
   Ok((body, stand, ends))

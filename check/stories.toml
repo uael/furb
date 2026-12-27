@@ -5647,13 +5647,17 @@ $ sh answers.sh $(cat ../two); sh answers.sh $(cat ../two)
 run print("so", await two)
 see/9 so red
 holds/9 furb log main | grep "@bob answers ask"'''
-rewound = '''core real 9 | Who waits for an answer reads that the session went back to before his question
+rewound = '''core real 9 | Who waits for an answer reads that the session went back to before his question, and a reply that this cut says by whom
 begin two
+model pause 15
 model await bash("sleep 4326")
+say Go on
+holds/20 furb log main | grep "began reply"
 $ (furb ask main "What is it?" > ../asked 2>&1 &)
-holds/20 pgrep -f "[s]leep 4326"
+holds/30 pgrep -f "[s]leep 4326"
 in two: run row = int(await bash("sqlite3 ../h/sessions/$(sqlite3 ../h/index \"select id from session where name = 'main'\")/log \"select max(row) from log where kind = 'say' and said like '%What is it%'\"")); await call("furb", {"do": "back", "in": "main", "row": row})
-holds/20 grep "went back to before this question" ../asked'''
+holds/20 grep "went back to before this question" ../asked
+holds/20 furb log main | grep "went back to this moment, by two"'''
 renamed = '''core real 9 | A question that is taken back ends there with all that it began, also when who asked bears another name by then
 begin two
 model await bash("sleep 4325")
