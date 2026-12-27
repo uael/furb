@@ -1363,7 +1363,12 @@ def stays(o):
 def settled():
   """The rows of the page in their order, the key of each, and those from the first reply on that is written or runs. What the agent did between two words to a person is one row, a list."""
   rows, bad = [], lambda each: isinstance(each, Act) and bool(unwritten(each))
-  for each in sorted(filter(stays, view.talk.log), key=lambda o: o.place):
+  log, said, puts, first = [*filter(stays, view.talk.log)], {}, {}, 2 << 60
+  for o in reversed(log):  # first: where the first thing stands that came of the next reply
+    if is_a("reply", o): first = min(o.place, said.get(o.key, o.place)) if o.code or o.error or o.end is None else first
+    elif o.who[:1] == "@" and isinstance(o, Said): puts[o.key] = first, 0
+    elif isinstance(o, Said): said[o.by] = o.place
+  for each in sorted(log, key=lambda o: puts.get(o.key, (o.place, 1))):  # so what runs stands last, below the words that asked for it
     if isinstance(each, Act) and (each.place < 1 << 60 or for_itself(each)) and show("empty", each) or isinstance(each, Said) and (each.sort in ("told", "stop", "pause", "resume") or each.to == "itself") and show(each.sort, each) is None: continue
     if is_step(each):
       if rows and isinstance(rows[-1], list) and bad(each) == bad(rows[-1][-1]): rows[-1].append(each); continue

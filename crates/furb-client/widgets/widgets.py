@@ -193,9 +193,8 @@ def row_at(rows, n):
 def room(below):
   """The rows from where he reads upwards, one and a half screens of them. The painter keeps the row that he reads in its place."""
   rows, keys, t = [*page()], [*page_keys()], view.talk
-  last = next((n for n in range(len(rows), 0, -1) if isinstance(rows[n - 1], list) or rows[n - 1].place < 1 << 60), 0)
-  rows[last:last] = new = unsent()  # above what runs, as it will stand once the log has it
-  keys[last:last] = map(key_of, new)
+  rows += (new := unsent())  # as it will stand once the log has it
+  keys += map(key_of, new)
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
   if not rows and (halts() or fresh()): return middle("" if halts() else show("welcome"))
