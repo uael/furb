@@ -881,6 +881,12 @@ def rests_under(hand):
   h = hand(wide=70); h.says("It stands"); h.types("/context"); h.key("enter"); h.rests()
   was = high(h.tree); h.step(["menu", "", 5, 5]); assert "Copy the last answer" in h.page and high(h.tree) == was > 2, (high(h.tree), was, h.page)
 
+@law((WINDOW, "me.seq -= all(stands", "0 and all(stands"), (WINDOW, "me.seq -= got in (None", "0 and (None"), (WINDOW, "me.seq -= not s or", "not s or"))
+def others_words(hand):
+  """What another session said last, and an answer that is the same, draw no row anew."""
+  h = hand(); h.stands("far"); h.knows(); h.rests(70); was = h.own["me"].seq
+  h.sessions["far"]["last"] += 9; h.knows(); h.rests(70); assert h.own["me"].seq < was + 2
+
 @law((INPUT, "hand.down == at_ and presses_on", "presses_on"), (INPUT, 'hand.down = None; return one("Menu")', 'return one("Menu")'), (INPUT, 'what if kind == "paste" else "$"', "what"), (INPUT, 'lambda at_: of_thing(at_)', '""'), (WORK, "hi + draft.text[hi:hi + 1].isspace()", "hi"), (INPUT, 'if m[0][0] == "$" or m[0][1:] in names', 'if m[0][0] == "$"'))
 def chips(hand):
   """A thing in his draft is one like on the page: the foot says what it is, a press opens it or turns a paste back into its text, and the second button names it, copies it and takes it out. A press beside an open menu does none of that."""
