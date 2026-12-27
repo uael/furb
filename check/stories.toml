@@ -5186,6 +5186,8 @@ file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): return column(below(), text("the first word"))
 open
 see the first word
+run print(await kit("tried"))
+see tried is on. It has no verbs
 type my dra
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): return column(below(), text("another word"))
 see/2 another word
