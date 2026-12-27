@@ -1102,6 +1102,15 @@ def how_ended(hand):
   h.rests(5); one = works("await bash('make')"); h.makes("told", name=one, text="ValueError: no", left=0, fault={"why": "ValueError: no", "line": 1}); h.tells(); h.done(one); assert "Failed after" in h.foot, h.foot
   h.rests(5); one = works("say('It is"); h.state(does="paused", held=[one]); h.rests(); assert "Paused" in h.foot and "Working" not in h.foot, h.foot
 
+@law((WINDOW, "then=is_kept); waits()", "then=is_kept)"))
+def draft_on_disk(hand):
+  """A draft stands on this disk before furb has it, while a message has no answer: else the window after a kill says the older one over it."""
+  h, those, two = hand(), [], lambda x: '"text": "two"' in json.dumps(x)
+  def hears(line, heard=h.hears):
+    if line["do"] == "note" and two(line): those.append(two(h.asked("waits")))
+    return [] if line["do"] == "say" else heard(line)
+  h.hears = hears; h.sends("One"); h.types("two"); h.rests(); assert those and those[0], (those, h.asked("waits"))
+
 @law((INPUT, 'str(o["said"])', '""'), (INPUT, "final = no_way_back(q)", "final = None"), (INPUT, "if kit_ else", "if 0 else"))
 def says_what_it_means(hand):
   """An answer with no weight says beside its name what it means, what nobody can undo stands above them, and the head names the kit that asks and leads to its settings. Once he gave it the foot says that the work goes on."""
