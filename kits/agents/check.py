@@ -3,14 +3,17 @@ import os
 from kit import Kit, prove
 
 class Furb:
-  def __init__(self): self.lines = []
+  def __init__(self): self.lines, self.held = [], {"3"}
   def __call__(self, line):
     self.lines.append(line)
-    row = {"name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "first": "Paint the door", "said": None}
+    row = {"id": "1", "top": "/near", "name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "first": "Paint the door", "said": None}
     if line["do"] == "begin": return row | {"name": line["name"] or "new"}
     if line["do"] == "run" and "1/0" in line["code"]: raise Exception("ZeroDivisionError")
+    if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])
     if line["do"] == "models": return [{"name": "gone", "why": "no account"}, *({"name": f"router/maker/long-name-{n}", "by": "router"} for n in range(400)), {"name": "opus", "by": "own"}]
-    if line["do"] == "sessions": return [row, row | {"name": "blue", "does": "asks", "question": "Which blue?", "last": 9000, "first": "Paint the wall"}]
+    if line["do"] == "sessions":
+      rows = row, row | {"id": "2", "top": "/far", "name": "blue", "does": "asks", "question": "Which blue?", "last": 9000, "first": "Paint the wall"}, row | {"id": "3", "name": "green"}
+      return [one | {"does": "paused"} if one["id"] in self.held else one for one in rows]
   def did(self, do): return [line for line in self.lines if line["do"] == do]
 
 def consults(w):
@@ -22,10 +25,10 @@ def consults(w):
   assert "True" in w.go("=true") and w.furb.did("end")[0]["in"] == begun["name"] and not w.heap.furb.me.began
 
 def fails(w):
-  """An agent whose first program fails is asked nothing and ends, and who began it reads why"""
+  """An agent whose first program fails is asked nothing and ends, and who began it reads why. One that begins reads its own name"""
   got = w.go("print(await consult(bool, 'Is it red?', start_agent('judge', first='1/0')))")
   assert "ZeroDivisionError" in got and not w.asked and w.furb.did("end")[0]["in"] == "judge" and not w.heap.furb.me.began, got
-  assert "judge" in w.go("print(await start_agent('judge', first='x = 1'))")
+  assert "judge" in w.go("print(await start_agent('judge', first='x = 1'))") and "me.name, " in w.furb.did("run")[-1]["code"]
 
 def bounds(w):
   """No agent begins more than twelve, also when it asks for all at once"""
@@ -38,6 +41,13 @@ def pauses(w):
   w.go("/pause()")
   w.go("/resume()")
   assert [line["code"] for line in w.furb.did("run")][1:] == ["pause()\n", "resume()\n"], w.furb.lines
+
+def others(w):
+  """One act pauses each other agent of each project, one more wakes those alone that it held, and one that reaches nobody says so"""
+  w.env["FURB_SESSION"] = "1"
+  assert "blue@far: paused" in w.go("print(await pause_others())") and w.furb.held == {"2", "3"}, w.past()
+  assert "No other agent is left" in w.go("await pause_others()"), w.past()
+  assert "blue@far: goes on" in w.go("print(await pause_others(False))") and w.furb.held == {"3"}, w.past()
 
 def steps(w):
   """A paused agent makes one reply by step()"""
@@ -115,19 +125,14 @@ def copied(w):
   w.settle()
   assert not w.furb.did("end"), w.furb.lines
 
-def named(w):
-  """A copy reads its own name, in the line that gives it"""
-  w.go("await fork('twin')")
-  assert any("me.name, " in line["code"] and "'twin'" in line["code"] for line in w.furb.did("run")), w.furb.lines
-
 prove("kits/agents", {
-  named: ("me.name, me.by, me.deep, me.began = {got['name']!r}, ", "me.by, me.deep, me.began = "),
   waits: [('kind in ("pause", "stop")', 'kind == "pause"'), ('if "" in held else', 'if "" not in held else')],
+  others: [(' if on or one["id"] in me.paused', ""), ('one["id"] != own', "1")],
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("itertools.islice(those, 3)", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
   bounds: ("me.began.append(name)", "pass"),
-  fails: ("      retire(got['name'])\n".replace("'", '"'), ""),
+  fails: [("      retire(got['name'])\n".replace("'", '"'), ""), ("me.name, me.by, me.deep, me.began = {got['name']!r}, ", "me.by, me.deep, me.began = ")],
   pauses: ("and not name:", "and name:"),
   steps: ("loop.call_later(1, pause)", "pass"),
   seeks: ("find.lower().split()", "()"),

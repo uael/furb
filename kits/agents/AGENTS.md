@@ -20,6 +20,7 @@ A `consult` that is stopped while its agent begins leaves that agent here. In th
 | Decision | Weight, and the strongest other |
 |---|---|
 | It holds all that this agent began, and `/resume` goes the same way | 84. Only what came with it goes on (70): one act must wake all that he paused |
+| `pause_others()` takes each other agent of each project, and `pause_others(False)` wakes only those that it held itself | 86. `pause("others")` (55): a word beside the names of calls, which can say of none that it was not reached. To wake all (0): what a person paused by hand went on |
 | A command goes on through a pause of its agent, and no statement and no reply begins | 86. To stop it and begin it again at the end (30): a command that sends or deletes would do so twice, and only its agent knows which may. `stop()` ends one |
 | Who asks a paused one reads so at once. Its end is told to nobody | 86. Each at once (50): the key of a person cost a reply of each one that waited. Silence (0) |
 | `step()` lets one reply go, and the pause stands again a second later | 85. After its end (60): no window says meanwhile that it is paused |

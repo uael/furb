@@ -544,7 +544,7 @@ send While
 see While
 send /resume
 see heard: While'''
-all = '''engine real 3 | He pauses all agents of a project or all but one, lets one take a single step, and wakes all by one act
+others = '''engine real 3 | One act pauses all agents of a project, or all in each project but the one that he tells it, and one more wakes those alone that it held
 begin two
 $ furb pause --project . && furb sessions
 see two
@@ -553,7 +553,19 @@ say Hi
 wait 1
 unread Hi
 $ furb resume --project .
-read Hi'''
+read Hi
+$ furb pause two; mkdir ../far && cd ../far && furb begin far
+model say(await pause_others())
+say Pause all
+see far@far: paused
+$ furb sessions | tr -s ' '
+see far paused
+model say(await pause_others(False))
+say Go on
+see far@far: goes on
+$ furb sessions | tr -s ' '
+see far rests
+see two paused'''
 told = '''engine real 3 | Who asks a paused agent is told so at once, and it costs no reply
 begin two
 in two: run pause()

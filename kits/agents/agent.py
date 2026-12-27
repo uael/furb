@@ -1,7 +1,7 @@
 """agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions])."""
 COMMANDS = {"agents": "Who works here, on what and since when", "rename": "Give this session another name", "recap": "What happened since 2h, or who has a work, by words of it", "btw": "Ask something aside, while the work goes on"}
 FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
-vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown"} | vars(me))
+vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "paused": []} | vars(me))
 
 def _furb(do, who="", **words):
   a = call("furb", {"do": do, "in": who, **words})
@@ -79,6 +79,17 @@ async def recap(since=""):
   left = (await bash("{ git status --short | cut -c4-; git log --oneline @{u}..; } 2>&- | head -20", ok=None)).lines
   parts = {"Paused": [one["name"] for one in rows if one["does"] == "paused"], "Still runs": runs, "Not committed or pushed": left}
   return "\n".join([f"The last wish: {me.wish}", _told(sorted((one for one in rows if one["does"] != "paused"), key=lambda one: (one["name"] != me.name, one["does"] not in "asks halted"))), *(f"{what}: {', '.join(those)}" for what, those in parts.items() if those)] + ["This session can be closed"] * (not runs and not left))
+
+async def pause_others(on=True):
+  """Pause all other agents, in each project, until pause_others(False) wakes those that it held. It says what became of each."""
+  own = (await bash("echo $FURB_SESSION")).strip()
+  rows = [one for one in await _furb("sessions") if one["id"] != own and (one["does"] == "paused") != on]
+  those = {one["id"]: f"{one['name']}@{one['top'].rpartition('/')[2]}" for one in rows if on or one["id"] in me.paused}
+  if not those: raise Refused("No other agent is left for that. `furb sessions` shows each, and `furb resume NAME` wakes one")
+  if on: me.paused += those
+  got = await asyncio.gather(*[_furb("run", one, code="pause()\n" if on else "resume()\n") for one in those], return_exceptions=True)
+  if not on: me.paused = [one for one, x in zip(those, got) if isinstance(x, Exception)]
+  return "\n".join(f"{name}: {x if isinstance(x, Exception) else 'paused' if on else 'goes on'}" for name, x in zip(those.values(), got))
 
 async def btw(question: str):
   """Answer a person aside, by a copy of you."""
