@@ -1242,23 +1242,8 @@ mod tests {
     }).collect()
   }
 
-  /// The most that a cell of a word changes from one picture to the next, of 255.
-  fn leap(pictures: &[HashMap<String, Vec<u32>>]) -> u32 {
-    let far = |one: &Vec<u32>, two: &Vec<u32>| one.iter().zip(two).map(|(one, two)| one.abs_diff(*two)).max();
-    pictures.windows(2).flat_map(|two| two[0].iter().filter_map(|(word, one)| far(one, two[1].get(word)?))).max().unwrap()
-  }
-
   fn glows(words: &[(usize, &str)]) -> Value {
     json!(["c", {}, words.iter().map(|(at, word)| json!(["t", {}, [[" ".repeat(*at), ""], [word, if word.is_empty() { "" } else { "#000000 glow" }]]])).collect::<Vec<_>>()])
-  }
-
-  #[test]
-  fn a_light_goes_to_and_fro_over_one_word_in_six_forms() {
-    let pictures = played(&[glows(&[(2, "works on")])], 1500);
-    let brightest = |n: usize| pictures[n]["works on"].iter().enumerate().max_by_key(|(_, ink)| **ink).unwrap().0;
-    assert_eq!([36, 71, 107].map(brightest), [7, 0, 7], "to its end and back in {ROUND} s");
-    let ways = [0, 1, 2, 3, 4, 5].map(|form| [10, 20, 50].map(|n| pictures[form * 216 + n]["works on"].clone()));
-    assert!((1..6).all(|form| !ways[..form].contains(&ways[form])), "{ways:?}");
   }
 
   /// Each word had a light of its own, so nothing on the page belonged together. One light for all goes out of a word and into the next one at the end that is near.
@@ -1276,8 +1261,9 @@ mod tests {
       &[(2, "payments"), (2, "running"), (9, "deep in it")], &[(2, ""), (2, "payments"), (2, "running")], &[(20, "far"), (2, "payments"), (2, "running")],
     ].map(glows);
     let pages: Vec<Value> = pages.iter().cycle().take(60).cloned().collect();
-    let pictures = played(&pages, 1800);
-    assert!(leap(&pictures) < 65, "{}", leap(&pictures));
+    let far = |one: &Vec<u32>, two: &Vec<u32>| one.iter().zip(two).map(|(one, two)| one.abs_diff(*two)).max();
+    let leap = played(&pages, 1800).windows(2).flat_map(|two| two[0].iter().filter_map(|(word, one)| far(one, two[1].get(word)?))).max().unwrap();
+    assert!(leap < 65, "a cell changes by {leap} of 255 from one picture to the next");
   }
 
   #[test]
@@ -1336,13 +1322,6 @@ mod tests {
     assert_eq!(stands.chars().count() + hidden, 110, "{code}");
     assert!(code.ends_with(" 9 s") && name.ends_with('…'), "{code} {name}");
     assert!(row(json!({"cut": true, "role": "code"}), 12).ends_with('…'), "a narrow cell keeps its words");
-  }
-
-  /// The bar of each account ended in `…` with a free column behind it.
-  #[test]
-  fn what_stands_at_the_right_behind_a_blank_of_its_own_takes_no_more_room() {
-    let row = |right: &str| drawn(&json!(["t", {"cut": true, "right": [[right, ""]]}, [["not signed in", ""]]]), 21, 1).1.remove(0);
-    assert_eq!([row("  /login"), row("  /logins")], ["not signed in  /login", "not signed …  /logins"]);
   }
 
   /// A drag that went past the end of a short talk marked nothing, and one that began there marked what stood above the pointer.

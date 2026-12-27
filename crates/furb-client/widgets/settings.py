@@ -27,8 +27,9 @@ def sets(k, value, place="", holds_=lambda: None):
   def comes(got, why):
     if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])
     is_past(k["key"])
-    undrafts(k["key"])
-    k.update(got or {"value": value}); me.did = me.now
+    undrafts(k["key"]); me.did = me.now
+    for one_ in (k, *settings_()):  # the settings can have come anew since he pressed
+      if one_["key"] == k["key"]: one_.update(got or {"value": value})
     holds_()
   path = (k.get("file") or [""])[0]
   send("set", then=comes, name=k["key"], value=value, place=place or ("session" if view.id in path else "project" if "/.furb/furb.toml" in path and path.startswith(me.folder) else "person"))
@@ -134,7 +135,10 @@ class Form(Values):
   hint = "Search its parts"
   def k(self): return next((k for k in settings_() if k["key"] == form.of), None)
   def whole(self): return form.drafts.get(form.of, (self.k() or {}).get("value"))
-  def part(self, of=None): return functools.reduce(lambda v, step: v[step], form.path, self.whole() if of is None else of)
+  def part(self, of=None):
+    of = self.whole() if of is None else of
+    try: return functools.reduce(lambda v, step: v[step], form.path, of)
+    except (LookupError, TypeError): form.path = []; return of  # another window took it away
   def fields(self): return (self.k().get("fields") or {}) if len(form.path) == 1 and "tables" in self.k()["type"] else {}
   def head(self):
     self.title = "".join([(self.k() or {}).get("title", "Setting"), *(f" ▸ {int(step) + 1 if type(step) is int else step}" for step in form.path)])

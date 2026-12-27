@@ -62,7 +62,7 @@ def lit_row(key_, node):
 def lit_first(node, on=""):
   if not isinstance(node, list): return node, False
   kind, how, inside, *more = node
-  if kind == "t": return ([kind, {**how, "fill": "mark"}, inside, *more], True) if (how.get("on") == on if on else "".join(p[0] for p in inside).strip()) else (node, False)
+  if kind == "t": return ([kind, {**how, "fill": "mark"}, inside, *more], True) if (how.get("on") == on if on else letters(inside).strip()) else (node, False)
   if kind == "b": made_, done = lit_first(inside, on); return [kind, how, made_, *more], done
   if kind not in ("c", "r"): return node, False
   made_, done = [], False

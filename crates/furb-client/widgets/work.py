@@ -293,14 +293,14 @@ def purpose(those, most=60):
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
   """What the work was for, and behind it in grey the words of its row, of which the first name stays whole. A part behind a comma with no room for eight of its signs goes, and so does a count that has none."""
-  name_ = re.split(", | and ", "".join(p[0] for p in words_[:2]))[0]
+  name_ = re.split(", | and ", letters(words_[:2]))[0]
   if for_ := purpose(those, min(100, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_))))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
     if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and " " not in said:
       words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += len(words_[k][0]) - len(said)
   for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(len(said), 20) + 2) > room: return [*made_, (" …" * (not "".join(p[0] for p in made_).endswith("…")), "faint")]
+    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(len(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z)(?=[a-z0-9])(?![\w.~-]*/)(?=[^{}<>=]*$).*(?:\b\d[\d,.]* [a-z]{3,}|\b(?:ok|done|pass(?:ed|es)?|holds?|failed|clean|up to date|nothing|none|success\w*|finished|landed|no [a-z]{3,})\b)")
@@ -407,8 +407,7 @@ def because(a):
   if ends_: came.append(f"{many(len(ends_), 'call')} ended" if ends_[1:] else f"“{ends_[0].question(40)}” was answered" if ends_[0].kind == "ask" else lowers([(worded(ends_[0], 40), "")])[0][0] + ", which failed" * wrong(ends_[0]))
   came = came or ["the one before it printed"] * any(b.printed and b.kind in ("reply", "run") and since_ <= b.row for b in acts_) or [f"{'the kit ' * (s.who in me.kits)}{s.who} told it something" for s in heard("told")]
   still_ = [worded(b, 40) for b in acts_ if shown(b) and (b.end is None or b.last > a.row)]
-  some = lambda those_: ", ".join(those_[:3]) + f" and {len(those_) - 3} more" * (len(those_) > 3)
-  return text(*[("began after ", "faint"), (some(came), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some(still_), "dim"), lead="  ") if came or still_ else None
+  return text(*[("began after ", "faint"), (some_of(came, 3), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some_of(still_, 3), "dim"), lead="  ") if came or still_ else None
 @draws("program")
 def program(below, a):
   """A program: one row once it ended, and while it runs its lines with what came of each. So many tries of a model with no word are one row."""
@@ -652,7 +651,7 @@ def writes(below, a):
   if not code_.strip():
     if (a.acts or texts_) and not waits_ and a.lasted < 1: return None
     return column("", box(column(head), **BARE))
-  rows = [(n, r) for n, r in enumerate(by_line(python.__wrapped__(code_)) if len(code_) < 20000 else [], 1) if r and "".join(p[0] for p in r).strip()]
+  rows = [(n, r) for n, r in enumerate(by_line(code.__wrapped__(code_, "py")) if len(code_) < 20000 else [], 1) if r and letters(r).strip()]
   at = {b.line: b for b in a.shown}
   shown_ = []
   for n, r in rows if open_ else rows[-ROLLS:]:

@@ -28,7 +28,7 @@ def of_work(name):
   first, why = those[0], because(those[0])
   took = max([x.end or me.now for x in those] + [b.end or me.now for x in those for b in x.acts]) - first.at
   model_ = (a.words or [""])[0] if a.kind == "reply" else "you" if a.who == me.who else a.who
-  return in_one(model_ if len(model_) < 40 else model_.rpartition("/")[2], when(first.at), seconds(took) if took >= 1 else "", many(len(those), "program") if those[1:] else "", "".join(p[0] for p in why[2]).strip() if why else "", folds_it(name))
+  return in_one(model_ if len(model_) < 40 else model_.rpartition("/")[2], when(first.at), seconds(took) if took >= 1 else "", many(len(those), "program") if those[1:] else "", letters(why[2]).strip() if why else "", folds_it(name))
 def of_words(key_, name=""):
   """What somebody said, or a row that tells what happened: its whole date."""
   s = said_by(key_)

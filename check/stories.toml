@@ -3278,6 +3278,8 @@ sent First here
 do {"do": "begin", "folder": "$P/../side", "name": "blue moon"}
 in blue moon: say The red door
 window 1
+see moon heard: Th
+gone working
 send /sessions
 see blue moon side
 once new session
@@ -3356,17 +3358,16 @@ holds pgrep -f "[s]leep 66.4"
 $ furb end two; sleep 3
 holds/1 test $(sqlite3 $TWO/log "select count(*) from log where kind = 'reply'") = 1'''
 closes = '''client window 5 | When he closes the last window on work that runs, he says whether it goes on, pauses or ends
-model await bash("sleep 3; echo x > ran")
+model await bash("echo $$ > pid; exec sleep 99")
 open
 send Go
-see sleep 3
+holds/9 test -s pid
 key ctrl+d
 see It goes on
 see It pauses
 press It ends
 raw \x1b\[\?1049l
-wait 3.5
-holds test ! -e ran'''
+holds/9 ! kill -0 $(cat pid)'''
 
 [first-page]
 why = '''product eye 9 | The README says in its first lines why furb and not another, by one real run, in words of its own, with images, a film and its mark'''
@@ -4396,6 +4397,7 @@ gone the slow one is ready
 window 1
 press Read what stood here before
 see the slow one is ready
+see esc close
 key esc
 gone the slow one is ready
 sent Fresh

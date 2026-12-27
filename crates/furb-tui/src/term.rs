@@ -652,15 +652,18 @@ mod tests {
   #[test]
   fn what_never_gets_its_end_holds_no_key_for_long() {
     let (arena, mut rest) = (Bump::new(), Rest::default());
-    let mut at = |now: f64, bytes: &[u8]| rest.read(bytes, now, &arena).into_iter().map(|one| (one.what, one.text)).collect::<Vec<_>>();
-    assert_eq!((at(1.0, b"\x1b"), at(1.01, b""), at(1.02, b"[A")), (vec![], vec![], vec![("key", "up")]), "something else woke the window in the middle of a key");
-    assert_eq!((at(2.0, b"\x1b"), at(2.1, b"")), (vec![], vec![("key", "esc")]));
-    assert_eq!((at(2.5, b"\x1b"), at(2.7, b"h")), (vec![], vec![("key", "esc"), ("type", "h")]));
-    assert_eq!((at(3.0, b"\x1b]"), at(3.9, b"hello\r"), at(4.1, b"")), (vec![], vec![], vec![("type", "]hello"), ("key", "enter")]));
-    assert_eq!((at(5.0, b"\xc3\r"), at(6.1, b"")), (vec![], vec![("key", "enter")]));
-    assert_eq!((at(7.0, b"\x1b[200~one\r\x1b[A\x03"), at(30.0, b"two\x1b[20"), at(40.0, b"")), (vec![], vec![], vec![]));
-    assert_eq!(at(41.0, b"1~x"), [("paste", "one\r\x1b[A\x03two"), ("type", "x")]);
-    assert_eq!((at(50.0, b"\x1b[200~one\rtwo"), at(80.5, b""), at(81.0, b"x")), (vec![], vec![("paste", "one\rtwo")], vec![("type", "x")]));
+    for (now, bytes, want) in [
+      // something else woke the window in the middle of a key
+      (1.0, &b"\x1b"[..], ""), (1.01, b"", ""), (1.02, b"[A", "key up;"),
+      (2.0, b"\x1b", ""), (2.1, b"", "key esc;"), (2.5, b"\x1b", ""), (2.7, b"h", "key esc;type h;"),
+      (3.0, b"\x1b]", ""), (3.9, b"hello\r", ""), (4.1, b"", "type ]hello;key enter;"),
+      (5.0, b"\xc3\r", ""), (6.1, b"", "key enter;"),
+      (7.0, b"\x1b[200~one\r\x1b[A\x03", ""), (30.0, b"two\x1b[20", ""), (40.0, b"", ""), (41.0, b"1~x", "paste one\r\x1b[A\x03two;type x;"),
+      (50.0, b"\x1b[200~one\rtwo", ""), (80.5, b"", "paste one\rtwo;"), (81.0, b"x", "type x;"),
+    ] {
+      let got: String = rest.read(bytes, now, &arena).into_iter().flat_map(|one| [one.what, " ", one.text, ";"]).collect();
+      assert_eq!(got, want, "at {now}");
+    }
   }
 
   #[test]

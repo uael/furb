@@ -7,7 +7,7 @@ import ast, collections, functools, pathlib, re, subprocess, sys
 
 root = pathlib.Path(__file__).resolve().parents[1]
 WINDOW = root / "crates/furb-client/widgets/window.py"
-NAMES = {"PYTHON", "SLASHED", "QUOTED", "GRAMMARS", "LANGUAGES", "python", "changed", "grammar", "code", "keeping"}
+NAMES = {"TRIPLED", "SLASHED", "QUOTED", "GRAMMARS", "LANGUAGES", "changed", "grammar", "code", "keeping"}
 SAMPLES = [  # a text, its language, and each piece that has a color of its own
   ("fn a<'a>(x: &'a str) -> char { 'b' } // it's", "rs", "fn keyword|'b' string|// it's faint"),
   ('r#"a " // b"# /* a /* b */ c */ let', "rust", 'r#"a " // b"# string|/* a /* b */ c */ faint|let keyword'),
@@ -28,7 +28,7 @@ SAMPLES = [  # a text, its language, and each piece that has a color of its own
   ("fn // a", "nobody", ""),
 ]
 FAULTS = [
-  ("a name of a life opens a string", r"""|'(?:\\(?:u\{\w+\}|x\w\w|.)|[^\\'\n])'", r"'\w+|r#\w+",""", r"""|'[^'\n]*'?", "","""),
+  ("a name of a life opens a string", r"""|(?:\bb)?'(?:\\(?:u\{\w+\}|x\w\w|.)|[^\\'\n])'", r"'\w+|r#\w+",""", r"""|'[^'\n]*'?", "","""),
   ("a comment within a comment ends the outer one", "deep += 1 if", "deep += 0 if"),
   ("a sign of a comment in a string begins one", '(?P<faint>{comment})|(?P<string>{string})', '(?P<faint>{comment}|(?://|#).*)|(?P<string>{string})'),
   ("the text before a color is lost", '[[said[at:m.start()], ""], [said', '[[said'),

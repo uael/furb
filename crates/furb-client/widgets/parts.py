@@ -17,8 +17,8 @@ def side_part():
   yield "side", all_
 def words_seen(node):
   """The words of a row, one text for each line."""
-  if isinstance(node, list) and node[:1] == ["t"]: yield "".join(p[0] for p in node[2])
-  elif isinstance(node, list) and node[:1] == ["table"]: yield from ("".join(p[0] for p in cell) for row_ in node[2] for cell in row_)
+  if isinstance(node, list) and node[:1] == ["t"]: yield letters(node[2])
+  elif isinstance(node, list) and node[:1] == ["table"]: yield from (letters(cell) for row_ in node[2] for cell in row_)
   elif isinstance(node, list):
     for each in node[2] if isinstance(node[2:3], list) and node[0] in ("c", "r") else node[2:3]: yield from words_seen(each)
 def led_to(those):

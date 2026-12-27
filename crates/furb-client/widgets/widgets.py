@@ -63,6 +63,7 @@ def screen(below):
     under_ = [paged(show("list"), lift=True), paged(show("input")), *air] if whole_.writes else []
     return column(paged(show("top")), paged(show("asks in a row", questions()[0])) if questions() else "", middle_, paged(column(*(told_ or [""]), *floats)), *under_, paged(show("foot")))
   over_ = drawn_(*(v for v in those if not v.room and not v.floats))
+  if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening(over_, told_, floats)
   far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
   sight.over = None if middle_ else told_
@@ -73,19 +74,20 @@ def screen(below):
 # The first screen.
 
 def is_first():
-  """Whether nobody said a word here yet, so that the input stands in the middle with what one asks first."""
-  return fresh() and not unsent() and not questions() and not halts()
+  """Whether nobody said a word here yet, so that the input stands in the middle with what one asks first. While he writes what he began at the foot it stays there, under his hand."""
+  return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not unsent() and not questions() and not halts()
 def opening(over_, told_, floats):
-  """What to do here, the place to say it and its keys, as one thing. It goes to the foot with the first message."""
+  """What to do here, the place to say it and its keys, as one thing. The input keeps its row, whatever comes above it later. It goes to the foot with the first message."""
   wide, me.width = me.width, min(me.width, 84)
   try:
     list_ = show("list")
     airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
-    page_ = column(text(("furb", "bold accent"), lead="  "), "", show("welcome"), "", *over_, show("input"), list_, *airy, show("foot"), *told_, show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), lead="  "))
+    page_ = column(text(("furb", "bold accent"), lead="  "), "", asks_ := show("welcome"), "", *over_, show("input"), list_, *airy, show("foot"), *told_, show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), lead="  "))
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
-  low = 15 if airy else 9
-  return column(paged(show("top")), *[""] * max(1, min((me.height - low) * 2 // 5, me.height - low - 14 * bool(list_))), box(page_, edge="none", left=side, inset=side), middle(""), *floats)
+  high = (me.height - (15 if airy else 9)) * 2 // 5 + 5
+  if list_: high = min(high, me.height - (24 if airy else 20))
+  return column(paged(show("top")), *[""] * max(1, high - tall(asks_, me.width)), box(page_, edge="none", left=side, inset=side), middle(""), *floats)
 def before_clear():
   """After a /clear the page is that of a new session, and one quiet row leads to what stood there."""
   if hides(): return text(("Read what stood here before", "dim", "back"), *[("   go back there by ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
@@ -133,7 +135,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and how many of its own are below. seen: the row up to which he saw all. met, high: where what is new began, with how many rows. top: where the screen began then, since another size has another last row
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: the draft that he began at the foot, before the session stood. over: what lies over the end of the page
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
   if did: return did
