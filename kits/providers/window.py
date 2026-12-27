@@ -1,6 +1,7 @@
 """/usage and /login: what each account has left, and the sign-in in the same place."""
 KNOWN = [["codex", "ChatGPT, by your subscription"], ["chatgpt", "ChatGPT by its way for open tools. Shows no usage"], ["openrouter", "the models of all makers, by its page"]]
 WIDE = 24
+wide = lambda name: (f"{name:<11}", "fills")
 outside = lambda: {name: (title, kit) for name, title, kit in look("providers", "outside", every=60) or [] if kit.partition("/furb-")[2] not in me.kits}  # each program here that only a kit asks which he lacks
 services = lambda: KNOWN + [[name, f"{title} is on this machine, and the kit {kit} asks it"] for name, (title, kit) in outside().items()] + [[of, "another account beside yours"] for of in dict.fromkeys(a["of"] for a in me.accounts) if of not in dict(KNOWN)]  # of kits and his own
 
@@ -17,9 +18,9 @@ class Accounts(Sheet):
       if a.get("why") or not a["limits"]: made.append(item(name, (a.get("why") or ("chatgpt.com/settings/usage tells its limits" if a["of"] == "chatgpt" else "no limit is known"), "warn" if a.get("why") else "faint"), (back, "bold"), does))
       for limit, share, until in a["limits"]:
         full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
-        if limit == "free reset": made.append(item(f"{name} {limit}", [(f"{limit:<11}", ""), (f"until {clock(until)}", "good")], does=does)); continue
-        made.append(item(f"{name} {limit}", [(f"{limit:<11}", ""), ("━" * full, look_), ("━" * (WIDE - full), "line"), (f" {share:>4.0%}", look_)], (f"new at {clock(until)}" if until else "", "faint"), does))
-    return [*made, item("", ("Sign in", "bold")), *[item("at " + name, [(f"{name:<11}", ""), (about, "faint")], does=[("enter", "sign in", lambda name=name: self.adds(name))]) for name, about in services()],
+        if limit == "free reset": made.append(item(f"{name} {limit}", [wide(limit), (f"until {clock(until)}", "good")], does=does)); continue
+        made.append(item(f"{name} {limit}", [wide(limit), ("━" * full, look_), ("━" * (WIDE - full), "line"), (f" {share:>4.0%}", look_)], (f"new at {clock(until)}" if until else "", "faint"), does))
+    return [*made, item("", ("Sign in", "bold")), *[item("at " + name, [wide(name), (about, "faint")], does=[("enter", "sign in", lambda name=name: self.adds(name))]) for name, about in services()],
       item("at", ("any other service: /login and its name", "faint"))]
   def adds(self, service):
     if any(a["of"] == service and not a.get("why") for a in me.accounts): self.asks("A name for the account beside the one that is there", lambda name: self.begins(service, name.strip()), text="")
