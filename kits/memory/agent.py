@@ -1,4 +1,4 @@
-"""memory: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read."""
+"""memory: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read. When a person says what holds for later work too, write it at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself, so that he says it once."""
 import hashlib, posixpath
 FIRST = {"known_rules": lambda: _first()}
 vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0, "last": 1e12} | vars(me))

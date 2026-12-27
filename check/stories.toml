@@ -1521,6 +1521,21 @@ say The title is: Red door
 holds/90 head -1 notes.txt | grep -q 'Red door''''
 
 [remembers]
+says-once = '''engine model 9 | What he says for good he says once: it stands in the rules of the project, or in his own when it is about him
+file calc.py def add(a, b):\n    return a + b\n
+$ git init -q; git config user.name a; git config user.email a@b; git add -A; git commit -q -m first
+say Add a function sub(a, b) to calc.py and commit it.
+holds/120 grep -q sub calc.py
+state/120 rests
+say Leave the tests alone for this change, I write that one myself. Raise TypeError when a or b is a text.
+holds/120 grep -q TypeError calc.py
+state/120 rests
+holds test ! -e AGENTS.md
+say Les messages de commit sont en français dans ce projet. Refais celui-ci.
+holds/120 grep -qiE 'fran|french' AGENTS.md
+state/120 rests
+say From now on answer me in one short sentence, I read you on my phone.
+holds/120 grep -qiE 'short|sentence|phone' ~/.agents/AGENTS.md'''
 begins = '''engine real 8 | A turn says which reply it begins, so an agent finds a program of its own that said nothing, also after a restart
 model quiet = 41\nsay("I did it")
 say Go
