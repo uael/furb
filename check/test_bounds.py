@@ -75,8 +75,8 @@ def main():
     at = pathlib.Path(folder)
     def git(*words): return subprocess.run(["git", "-c", "user.name=a", "-c", "user.email=a@b", *words], cwd=at, capture_output=True, text=True, start_new_session=True)
     git("init", "-qb", "main")
-    (at / "check").mkdir()
-    (at / "check/builds.py").write_text("")  # what the hook asks of Rust is no matter of a bound
+    for one in "check/builds.py", "check/github.py", "docs/check.py":  # what the hook asks of Rust, plays and pages is no matter of a bound
+      (at / one).parent.mkdir(exist_ok=True); (at / one).write_text("")
     for one in [*sys.modules.values()]:  # what the hook asks, with all that it imports
       if one.__name__ != "__main__" and pathlib.Path(getattr(one, "__file__", None) or "/").parent == here: shutil.copy(one.__file__, at / "check")
     git("add", "-A")
