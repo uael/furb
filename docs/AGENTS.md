@@ -37,7 +37,7 @@
 
 ## Where furb goes
 
-A room in which people and models work on the same thing, and which a person opens where he is: in his terminal, as an app on his Mac and his phone, and in a browser, with the same sessions and the same widgets. Each of these faces draws them with the parts of its own system, so that it feels made for its place and shows nothing of a terminal. Each reply is a program that runs at once and whose names live on. It is for somebody who builds software all day in his terminal, then for his team, then for those who make something of their own from it.
+A room in which people and models work on the same thing, and which a person opens where he is: in his terminal, as an app on his Mac and his phone, and in a browser, with the same sessions and the same widgets. Each of these faces draws them with the parts of its own system, so that an app feels made for its place and shows nothing of a terminal. Each reply is a program that runs at once and whose names live on. It is for somebody who builds software all day in his terminal, then for his team, then for those who make something of their own from it.
 
 One day this is true: he never looks for another harness. A session lives for months. He says what he wants, goes away, and checks finished work in a minute. What he misses, furb makes while he watches. Its agents find its faults before he does. It costs less than any other for the same work, with any model.
 
