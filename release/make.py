@@ -2,7 +2,7 @@
 
 release/make.py part TARGET OUT      what a machine of that system alone can make: the program, with the interpreter beside it
 release/make.py join PARTS OUT [AT]  the release from the parts, PARTS/<target>/. AT is where its files will lie. With none they lie at GitHub, and the notices of all that furb is made from go into each archive"""
-import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, urllib.request
+import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ["kit", "engine", "play", "look"]  # what proves a kit where furb is installed, and each file beside them that one of them imports
@@ -33,7 +33,7 @@ def notices():
     for text in found or [f"Its license is {license}, and it brings no text of it."]: texts.setdefault(text, []).append(f"{name} {version[1:]}, {license}")
   python = re.search(r"Python-([\d.]+)\.tar", (ROOT / "crates/furb-agent/interpreter/interpreter.lock").read_text())[1]
   for name, url in OTHERS.items():
-    with urllib.request.urlopen(url.replace("%s", python), timeout=60) as said: texts.setdefault(said.read().decode().strip(), []).append(name)
+    texts.setdefault(ran("curl", "-fsSL", "--retry", "6", "--retry-all-errors", url.replace("%s", python)).strip(), []).append(name)
   return "\n\n".join("\n".join(names) + "\n\n" + text for text, names in texts.items()) + "\n"
 
 def join(parts, out, at=""):
