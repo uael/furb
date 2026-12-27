@@ -31,7 +31,7 @@ async def start_agent(name, model="", first="", copy=False):
   finally: me.began.remove(name)
 
 async def fork(name="", model="", first=""):
-  """Begin a copy of you as you stand, for its name."""
+  """Begin a copy of you, for its name."""
   return await start_agent(name or f"{me.name}-{len(me.began) + 2}", model, first, True)
 
 async def consult(answer_type, message, who=""):
@@ -42,7 +42,7 @@ async def consult(answer_type, message, who=""):
   finally: vars(me).get("of") == of and retire(who)  # a copy stops this program of its source, who still waits
 
 def retire(name):
-  """End an agent that you began. A word opens it again, with all that it knew."""
+  """End an agent that you began. A word opens it again as it was."""
   if name in me.began: me.began.remove(name)
   return _furb("end", name)
 
@@ -123,7 +123,7 @@ async def _late():
     quiet, sent = quiet + step if me.sent == sent else 0, me.sent
     if quiet >= 900 and (new := [a.id for a in runs if a.id not in told and a.at <= loop.time() - 900]):
       told += new
-      tell("agents", f"{', '.join(new)} runs for 15 minutes or more. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
+      tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
     if over := me.by and quiet >= settings["rest"] and not runs and not asks: _furb("end")
     if over or not me.by and not runs: _more.clear()
 

@@ -4,7 +4,7 @@ from posixpath import join,normpath
 from kernel import Future,Sure,bound,came,define,face,fits,literal,loop,names,out,pack,python,send,share,sleeps,source,statements,typed,unpack,verbs,written
 class Me(types.SimpleNamespace):
 	def __setattr__(self,name,value):vars(self)[name]=normpath(join(getattr(self,name,''),value))if name=='cwd'and value[:1]not in'~$'else value
-me=Me(zone=0,sent=0,idle=0,anew=0,about='this',reply='')
+me=Me(zone=0,sent=0,anew=0,about='this',reply='')
 transcript,history,seen=[],[],set()
 calls,asks,running,kits,more_kits,texts={},{},{},{},{},{}
 news,held,hooks=set(),set(),collections.defaultdict(list)
@@ -39,7 +39,7 @@ class Out(Text):
 	'What a command wrote, stderr too, with its exit code.';code=property(lambda self:self.disk)
 	def __repr__(self):return super().__repr__()if self.shown else f"{self.path}\n{shorten(self,4000)or"It wrote nothing"}"
 class Call(Future):
-	'What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote so far.';heard,rest,line=False,'',0
+	'What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote.';heard,rest,line=False,'',0
 	def __init__(self,id,made=None,show=None):super().__init__();self.id,self.made,self.show,self.program,self.parts,self.at=id,made,show,program.get(),asyncio.Queue(),loop.time()
 	def __repr__(self):return self.id
 	def __await__(self):self.heard=True;return(yield from super().__await__())
@@ -71,7 +71,7 @@ def stop(name=''):
 			held.discard(k)
 			if k in running and running[k].cancelling():running.pop(k).cancel();held.add(k)
 			running.get(k,a).cancel(f"by {own}")
-	send('stop',name)
+	name in calls.keys()-running or send('stop',name)
 def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
@@ -106,7 +106,7 @@ def tell(who,what,by='',it='',*end):
 	bare=re.sub('  File .*\\n(    .*\\n)*|\\d','',text)
 	if bare not in seen:me.idle=0
 	seen.add(bare);send('told',who,text,*end)
-def print(*x,sep=' ',end=''):tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x)+end)
+def print(*x,sep=' ',**_):tell(program.get()or me.name,sep.join((repr if getattr(one,'shown',0)else str)(one)for one in x))
 def on(kind):return lambda f:hooks[kind].append(f)or f
 def start(f,*words):
 	async def apart():program.set('');await came(f(*words))

@@ -18,7 +18,7 @@ class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
     vars(self)[name] = normpath(join(getattr(self, name, ""), value)) if name == "cwd" and value[:1] not in "~$" else value
 
-me = Me(zone=0, sent=0, idle=0, anew=0, about="this", reply="")  # about: what was asked last. zone: seconds ahead of UTC
+me = Me(zone=0, sent=0, anew=0, about="this", reply="")  # about: what was asked last. zone: seconds ahead of UTC
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
 calls, asks, running, kits, more_kits, texts = {}, {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
@@ -75,7 +75,7 @@ class Out(Text):
   def __repr__(self): return super().__repr__() if self.shown else f"{self.path}\n{shorten(self, 4000) or 'It wrote nothing'}"
 
 class Call(Future):
-  """What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote so far."""
+  """What runs outside: no restart cuts it. `await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote."""
   heard, rest, line = False, "", 0
   def __init__(self, id, made=None, show=None):
     super().__init__()
@@ -141,7 +141,7 @@ def stop(name=""):
         running.pop(k).cancel()
         held.add(k)
       running.get(k, a).cancel(f"by {own}")
-  send("stop", name)
+  name in calls.keys() - running or send("stop", name)  # an open call says it itself
 
 def pause(name=""):
   """Hold a program, call, ask or yourself until resume(name)."""
@@ -216,7 +216,7 @@ def tell(who, what, by="", it="", *end):
   seen.add(bare)
   send("told", who, text, *end)
 
-def print(*x, sep=" ", end=""): tell(program.get() or me.name, sep.join((repr if getattr(one, "shown", 0) else str)(one) for one in x) + end)
+def print(*x, sep=" ", **_): tell(program.get() or me.name, sep.join((repr if getattr(one, "shown", 0) else str)(one) for one in x))
 
 def on(kind):
   return lambda f: hooks[kind].append(f) or f

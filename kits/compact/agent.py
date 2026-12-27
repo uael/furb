@@ -107,7 +107,7 @@ async def _full(id, value, error, *_):
   if _must: _why.update(me.why)
   if me.tried < 0 and not error: me.tried = me.used  # it can begin over the limit, and no cut mends that
   me.forgets = loop.time() + lasts - 30 if (lasts := (value or {}).get("lasts")) else 0
-  if str(error)[:8] == "too long": forget(_parts(_sizes()), "Your past was too long for your model, so its older part is gone: past('words') finds it.")
+  if str(error)[:8] == "too long": forget(_parts(_sizes()), "Your past was too long for your model. past('words') finds its older part.")
   else: await _due()
 
 async def _due():

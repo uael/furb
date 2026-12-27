@@ -746,6 +746,8 @@ def _():
   w.wrote(w.last(), "await bash('slow')\n")
   w.step("run", f"stop('{w.last('bash')}')")
   assert w.replies()  # one command alone: the agent goes on
+  assert [kind for kind, *_ in w.state["calls"]].count("stop") == 1
+law("A stop of a command stands in the log once", "name in calls.keys() - running or ", "")(LAWS[-1][1])
 
 @law("A wait for nothing is told, and a sleep is none", "{*asks, *running} - held", "asks")
 def _():
