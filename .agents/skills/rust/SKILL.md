@@ -107,7 +107,7 @@ Ask who reads the error and what he does then. That gives its type.
 
 | Who reads it | Type | Example |
 |---|---|---|
-| A person, and the thing ends or cannot begin | `Fault`, a sentence. `?` takes any error into it | `fs::read(&path).map_err(Fault::at(&path))?` |
+| A person, and the thing ends or cannot begin | `Fault`, a sentence. `?` takes any error into it | `fs::read(&path).at(&path)?`, by the trait `At` of `furb-machine` |
 | The model that asked, and it goes on | `Outcome<T>`, words that say what to do instead | "it changed since you read it: read it again" |
 | Code that reacts | An enum with one case for each reaction, holding what the reaction needs | `Stopped::Cut { program, why }` against `Stopped::Raised(why)` |
 | Code that reacts to one kind | The error of the crate, asked for that kind | `Err(why) if why.kind() == ErrorKind::NotFound => Ok(None)` |
@@ -115,7 +115,7 @@ Ask who reads the error and what he does then. That gives its type.
 ```rust
 let text = fs::read_to_string(path)?;                             // Bad: "No such file or directory (os error 2)". Which one?
 let text = fs::read_to_string(path).unwrap_or_default();          // Worse: a disk that fails looks like an empty file, and the next save makes it true
-let text = fs::read_to_string(path).map_err(Fault::at(path))?;    // Good
+let text = fs::read_to_string(path).at(path)?;                    // Good
 ```
 
 - What input, a file, a process or a peer can cause is an error value. A broken rule of this code is a bug: `assert!` it before the wrong state is stored or sent, and never put a default in its place. `debug_assert!` is gone in the program that ships, so it guards nothing.
