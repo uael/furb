@@ -130,7 +130,7 @@ git diff | furb ask review "Review this change. Reply with only the worst proble
 
 `furb --at my-server` opens your sessions on another machine over `ssh`, where furb has to be installed too.
 
-**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, `.claude/skills` and `.claude/commands` are read from where they stand. What is not read: `.claude/CLAUDE.md`, `.claude/rules`, hooks and permission rules. So your deny rules do not hold here.
+**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, `.claude/rules`, `.claude/skills` and `.claude/commands` are read from where they stand. What is not read: hooks and permission rules. So your deny rules do not hold here.
 
 ## Read on
 
