@@ -67,7 +67,7 @@ def chances(most=12):
   for row in open(os.path.join(ROOT, "check/stories.toml")):
     if one := re.match(r"\[([\w-]+)\]$|([\w-]+) = \W+([\w-]+) ", row): way = one[1] or way; name = f"{way}.{one[2]}"; who[name] = one[3]
     its.setdefault(name, []).append(row.strip("'\n"))
-  runs = [run for run in pushes(["--status", "completed"], 2 * most) if run["conclusion"] in ("success", "failure")][:most]
+  runs = [run for run in pushes(["--status", "completed"], 8 * most) if run["conclusion"] in ("success", "failure")][:most]
   with concurrent.futures.ThreadPoolExecutor(4) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
   for run, log in zip(runs, logs):
     for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.+)", log): met.setdefault(name, []).append((system, run["databaseId"], why))
