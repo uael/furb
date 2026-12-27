@@ -3148,9 +3148,12 @@ see Archived'''
 trash = '''core real 5 | A session that he removes goes with all its files to the trash of his system, and no empty row stays
 say Hello
 see heard: Hello
+$ (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/sessions)\", \"value\": \"Hello\"}"; sleep 1) | furb link > /dev/null
+kill daemon
 do {"do": "remove"}
 do {"do": "sessions", "in": "", "ended": true}
-holds ! grep -rqs "Hello" ../h'''
+holds ! grep -rqs "Hello" ../h
+holds grep -rqs Hello ~/.Trash ~/.local/share/Trash'''
 short = '''core real 9 | Agents that are removed while they begin leave no folder and no second copy, and no line of a fault comes
 model async def one(n):\n  kid = await call("furb", {"do": "begin", "folder": me.cwd, "name": f"kid{n}"})\n  await asyncio.sleep(n / 40)\n  await call("furb", {"do": "remove", "in": kid["name"]})\nawait asyncio.gather(*map(one, range(40)))\nsay("all are gone")
 say Go
@@ -4571,9 +4574,7 @@ holds/9 test "$DAEMON" = "$(cat ../pid)"'''
 locked = '''core real 9 | A disk that takes no draft for a while ends one write, and the daemon goes on
 say Hello
 see heard: Hello
-file lock.py import sqlite3, time\nlink = sqlite3.connect("../h/index")\nlink.execute("begin immediate")\nprint("locked", flush=True)\ntime.sleep(9)\n
-file note.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nlink.sendall(b'{"key": "1", "do": "note", "name": "draft.x", "value": "half"}' + bytes([10]))\nprint(next(line for line in link.makefile() if "kept" in line))\n
-$ lsof -t "$FURB_HOME/socket" > ../pid; python3 lock.py > ../said 2>&1 & while ! grep -q locked ../said; do sleep 0.1; done; python3 note.py; sleep 7; furb ask main Again
+$ lsof -t "$FURB_HOME/socket" > ../pid; (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 9) | sqlite3 ../h/index & until test -f ../locked; do sleep 0.1; done; (echo '{"key": "1", "do": "note", "name": "draft.x", "value": "half"}'; sleep 8) | furb link > /dev/null; furb ask main Again
 see heard: Again
 holds/9 test "$DAEMON" = "$(cat ../pid)"'''
 packs = '''core real 9 | No command of an agent lets git pack a folder in which others commit
@@ -5794,7 +5795,7 @@ see/20 heard: Hello
 read @bob has no right here any more'''
 login = '''core real 9 | A person is his login alone, however many windows he has, and an agent acts under the name of its person
 do {"do": "allow", "who": "@bob", "may": "command"}
-file two.py import sys\nsys.path.append("$T/clients")\nfrom furb import _hears, _line, _told\nboth = [_hears(_line("here")) for _ in "12"]\nfor one in both: next(one)\nprint(next(said for kind, what in both[0] if kind == "people" and "('@bob', 2)" in (said := str([(one["name"], one["faces"]) for one in what]))))\n_told("kept", _line("note", name="draft.x", value="half"))\nnext(what for _, what in both[0] if "half" in str(what))\n_told("kept", _line("here"))\nprint("both have it")\n
+file two.py import queue, sys, threading\nsys.path.append("$T/clients")\nfrom furb import _hears, _line, _told\nnews = queue.Queue()\nfor _ in "12": threading.Thread(target=lambda: [news.put(one) for one in _hears(_line("here"))], daemon=True).start()\nprint(next(said for kind, what in iter(news.get, 0) if kind == "people" and "('@bob', 2)" in (said := str([(one["name"], one["faces"]) for one in what]))))\n_told("kept", _line("note", name="draft.x", value="half"))\nnext(what for _, what in iter(news.get, 0) if "half" in str(what))\n_told("kept", _line("here"))\nprint("both have it")\n
 $ export FURB_AS=@bob; python3 two.py; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"; unset FURB_AS; furb sessions --json
 see ('@bob', 2)
 see both have it
