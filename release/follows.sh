@@ -21,12 +21,12 @@ ready="uv run -q --no-project -p 3.14 --with pyte python -B $tree/release/ready.
 
 packs 1 > "$at/green"
 wants "sh run1/install.sh; $furb begin one && $furb run one 'kept = 41'; $ready" "Nothing new" "what he has stays while nothing newer is green"
-commits "$tree" "A door that opens"; packs 2 > "$at/green"; echo 'exit("it breaks")' > "$k/check.py"; commits "$k" "A kit that breaks"
+commits "$tree" "A door that opens"; packs 2 > "$at/green"; echo "import os; exit(os.readlink('$furb'))" > "$k/check.py"; commits "$k" "A kit that breaks"
 wants "$ready 2>&1 | tee said" "- A door that opens" "a green commit comes, and says what is new"
 wants "readlink $furb; $furb run one 'print(kept + 1)'" "$(cut -c 1-9 "$at/green")/furb
 42" "it is the furb of that very commit, and his session goes on in it"
-wants "cat said; git -C ~/.furb/home/kits/k log -1 --format='here is: %s'" "it breaks
-here is: A kit" "a kit whose check is red stays as it was, and holds nothing back"
+wants "cat said; git -C ~/.furb/home/kits/k log -1 --format='here is: %s'" "$(cut -c 1-9 "$at/green")/furb
+here is: A kit" "a kit is tried in that furb, and one whose check is red stays as it was"
 : > "$k/check.py"; commits "$k" "A kit that holds"; commits "$tree" "A door that breaks"; packs 3 > "$at/newest"
 wants "$ready" "- A kit that holds" "its next commit that holds comes"
 wants "readlink $furb" "$(cut -c 1-9 "$at/green")" "a red commit does not come"

@@ -8,7 +8,7 @@ With --anew one comes whose log has another VERSION, once this person let `index
 
 check/lives.py holds it against his last sessions, and OVER against his furb. Each kit in $FURB_HOME/kits whose origin is a folder of this machine comes from its HEAD once its check.py holds.
 What is red says why, and is tried again after an hour or once something newer stands there."""
-import concurrent.futures, fcntl, json, os, pathlib, platform, re, shutil, subprocess, sys, tarfile, time
+import fcntl, json, os, pathlib, platform, re, shutil, subprocess, sys, tarfile, time
 
 OPEN, REPO = "--open" in sys.argv, "uael/furb2"  # by its name, since the tree can have no remote
 TREE = pathlib.Path(__file__).resolve().parents[1]
@@ -31,7 +31,7 @@ with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [twice(those[0]), 
 sys.exit("\\n".join("\\n".join([f"RED {one.name}", *why]) for one, why in zip(those, whys) if why) or 0)"""
 
 def git(at, *words, fails=False, **env):
-  got = subprocess.run(["git", "-C", at, *words], capture_output=True, text=True, env=os.environ | env)
+  got = ran("git", "-C", at, *words, env=os.environ | env)
   if got.returncode and not fails: sys.exit(f"git {' '.join(map(str, words))} in {at}: {got.stderr.strip()}")
   return None if got.returncode else got.stdout.strip()
 
@@ -104,7 +104,7 @@ def main():
   reds = json.loads(page.read_text()) if page.exists() else {}
   def red(name, head, why):
     """Why this commit cannot come, as said within the last hour or by a new trial."""
-    was_ = reds.get(name) or ["", 0, ""]
+    was_ = reds.get(name, ["", 0, ""])
     if was_[0] != head or time.time() - was_[1] > 3600 or OPEN: was_ = [head, time.time(), why()]
     if was_[2]: reds[name], bad[f"{name} {head[:9]}"] = was_, was_[2]; page.write_text(json.dumps(reds))
     return was_[2]
@@ -124,12 +124,12 @@ def main():
   from_ = {at.name: one for at in those if at not in shipped and (one := comes_from(at))}
   kits = [kit for kit, (_, head) in from_.items() if head != git(KITS / kit, "rev-parse", "HEAD")]
   if not core and not kits and not bad: return print(f"Nothing new: {has} stays")
-  if kits:  # each of them, since the check of one may need another beside it
-    with concurrent.futures.ThreadPoolExecutor(8) as pool: [*pool.map(lambda kit: takes(from_[kit][0], READY / f"furb-{kit}"), from_)]
-  kits = [kit for kit in kits if not red(f"the kit {kit}", from_[kit][1], lambda: holds(kit, still) and holds(kit, still))]
   if core and subprocess.run(["sh", OUT / "install.sh"]).returncode: sys.exit(1)
+  if kits:  # each of them, since the check of one may need another beside it
+    for kit, (source, _) in from_.items(): takes(source, READY / f"furb-{kit}")
   for at in shipped: bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
-  for kit in kits:
+  for kit in kits:  # furb was held against his sessions with the kits of before
+    if red(f"the kit {kit}", from_[kit][1], lambda: holds(kit, still) and holds(kit, still)): continue
     git(KITS / kit, "fetch", "-q", READY / f"furb-{kit}", "HEAD")
     if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {from_[kit][1][:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"
     else: print(f"The kit {kit} is new:\n" + git(KITS / kit, "log", "--format=- %s", "ORIG_HEAD..HEAD"))
