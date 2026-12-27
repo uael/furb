@@ -1,16 +1,16 @@
 //! text: fonts and the drawing of a row, by CoreText and CoreGraphics alone.
-use crate::child::{BOLD, CARET, DIMMED, ITALIC, REVERSE, Run, STRIKE, UNDER};
+use crate::child::{BOLD, CARET, DIMMED, ITALIC, LARGE, REVERSE, Run, STRIKE, UNDER};
 use objc2_core_foundation::{CFAttributedString, CFData, CFDictionary, CFRetained, CFString, CFType, CGAffineTransform, CGPoint, CGRect, CGSize};
 use objc2_core_graphics::{CGBitmapContextCreate, CGBitmapContextCreateImage, CGColor, CGColorRenderingIntent, CGColorSpace, CGContext, CGDataProvider, CGImage, kCGColorSpaceSRGB};
 use objc2_core_text::{CTFont, CTFontOrientation, CTFontSymbolicTraits, CTLine, kCTFontAttributeName, kCTForegroundColorAttributeName};
-use std::{collections::BTreeMap, ptr::{self, NonNull}};
+use std::{collections::{BTreeMap, HashMap}, ops::RangeInclusive, ptr::{self, NonNull}};
 
 /// The units of a point, in which the window counts.
 pub(crate) const UNIT: f64 = 64.0;
 /// No ground at all: what the face has there shows.
 const OPEN: u32 = 1 << 25;
 /// How high a row is beside its letters.
-const AIR: f64 = 1.22;
+const AIR: f64 = 1.28;
 /// The kind of memory that a screen has: blue, green, red, and a last byte that nothing reads.
 const SCREEN: u32 = 8194;
 
@@ -22,8 +22,12 @@ pub(crate) struct Look {
 }
 
 pub(crate) struct Fonts {
-  /// Plain, bold, leaning and both.
-  own: [CFRetained<CTFont>; 4],
+  /// Plain, bold, leaning and both: with letters of one width, and for words.
+  code: [CFRetained<CTFont>; 4],
+  words: [CFRetained<CTFont>; 4],
+  large: CFRetained<CTFont>,
+  /// How wide each letter of words is, plain, bold and large, in the unit of the window.
+  pub(crate) letters: HashMap<char, [u16; 3]>,
   /// The width of a sign, the height of a row and where its letters stand over its lower end, in points that are whole pixels.
   pub(crate) column: f64,
   pub(crate) row: f64,
@@ -60,51 +64,62 @@ impl Picture {
 }
 
 impl Fonts {
-  /// From a font with letters of one width and its bold one, for a screen with so many pixels in a point.
-  pub(crate) fn new([plain, bold]: [CFRetained<CTFont>; 2], scale: f64) -> Self {
+  /// From a font with letters of one width and its bold one, those for words and the one for headings, for a screen with so many pixels in a point.
+  pub(crate) fn new([plain, bold, words, strong, large]: [CFRetained<CTFont>; 5], scale: f64) -> Self {
     let whole = |points: f64| (points * scale).round() / scale;
     let leans = |font: &CFRetained<CTFont>| {
       let lean = CTFontSymbolicTraits::TraitItalic;
       // SAFETY: no matrix is given, so the font keeps its own.
       unsafe { font.copy_with_symbolic_traits(0.0, ptr::null(), lean, lean) }.unwrap_or_else(|| font.clone())
     };
-    let column = glyph(&plain, '0').map_or(8.0, |zero| {
-      // SAFETY: one glyph is given and counted, and no place for its width.
-      unsafe { plain.advances_for_glyphs(CTFontOrientation::Horizontal, NonNull::from(&zero), ptr::null_mut(), 1) }
-    });
+    let column = advance(&plain, '0').unwrap_or(8.0);
+    // Digits below each other stand so in every row.
+    let units = |font, sign: char| advance(font, if sign.is_ascii_digit() { '0' } else { sign }).map(|points| (points * UNIT).round() as u16);
+    let letters = LETTERS.into_iter().flatten().filter_map(|sign| Some((sign, [units(&words, sign)?, units(&strong, sign)?, units(&large, sign)?]))).collect();
     // SAFETY: the font is one.
-    let up = unsafe { plain.ascent() };
+    let up = unsafe { words.ascent() };
     // SAFETY: as above.
-    let down = unsafe { plain.descent() };
+    let down = unsafe { words.descent() };
     let row = ((up + down) * AIR).round();
-    Self { own: [plain.clone(), bold.clone(), leans(&plain), leans(&bold)], column: whole(column), row, base: whole((row - up - down) / 2.0 + down), scale }
+    Self { code: [plain.clone(), bold.clone(), leans(&plain), leans(&bold)], words: [words.clone(), strong.clone(), leans(&words), leans(&strong)], large, letters, column: whole(column), row, base: whole((row - up - down) / 2.0 + down), scale }
   }
 
-  fn font(&self, marks: u16) -> &CTFont {
-    let [plain, bold, leans, both] = &self.own;
+  /// How wide a sign of a run is.
+  fn wide(&self, run: &Run, sign: &str) -> f64 {
+    let own = || self.letters.get(&sign.chars().next()?).map(|[plain, bold, large]| points(usize::from(*if run.marks & LARGE != 0 { large } else if run.marks & BOLD != 0 { bold } else { plain })));
+    if run.reads() { own().unwrap_or(self.column) } else { points(run.wide) }
+  }
+
+  /// How wide a run is in all. A gap is so wide as it says.
+  pub(crate) fn span(&self, run: &Run) -> f64 { if run.text.is_empty() { points(run.wide) } else { run.cut().map(|sign| self.wide(run, sign)).sum() } }
+
+  fn font(&self, run: &Run) -> &CTFont {
+    let marks = run.marks;
+    if run.reads() && marks & LARGE != 0 { return &self.large }
+    let [plain, bold, leans, both] = if run.reads() { &self.words } else { &self.code };
     match (marks & BOLD != 0, marks & ITALIC != 0) { (false, false) => plain, (true, false) => bold, (false, true) => leans, (true, true) => both }
   }
 
   /// Draws a row on a ground of its own, so that one that lies over others hides them.
   pub(crate) fn draw(&self, runs: Vec<Run>, look: Look, pictures: &Pictures) -> Drawn {
-    let wide = runs.iter().map(|run| run.signs() as f64 * points(run.wide)).sum();
+    let wide = self.whole(runs.iter().map(|run| self.span(run)).sum());
     let mut drawn = Drawn { image: None, runs, wide, caret: None, misses: false };
     let Some(to) = canvas(wide * self.scale, self.row * self.scale) else { return drawn };
     CGContext::scale_ctm(Some(&to), self.scale, self.scale);
     let (mut x, mut rest) = (0.0, &*drawn.runs);
     while let [run, ..] = rest {
-      let (each, many) = (points(run.wide), run.signs());
       if run.marks & CARET != 0 { drawn.caret = Some((x, own(run.paper, look.paper))) }
       let took = if run.text.starts_with(SEAT) {
         let part = self.picture(&to, rest, x, pictures);
         drawn.misses |= part.is_none();
         part.unwrap_or(1)
       } else {
-        self.run(&to, run, x, each, many, look);
+        self.run(&to, run, x, look);
         1
       };
-      x += each * (many * took) as f64;
-      rest = rest.get(took..).unwrap_or_default();
+      let (done, after) = rest.split_at(took.min(rest.len()));
+      x += done.iter().map(|run| self.span(run)).sum::<f64>();
+      rest = after;
     }
     drawn.image = CGBitmapContextCreateImage(Some(&to));
     drawn
@@ -130,22 +145,29 @@ impl Fonts {
     Some(many)
   }
 
-  fn run(&self, to: &CGContext, run: &Run, x: f64, each: f64, many: usize, look: Look) {
+  fn run(&self, to: &CGContext, run: &Run, x: f64, look: Look) {
     let (mut ink, mut paper) = (own(run.ink, look.ink), own(run.paper, look.paper));
     if run.marks & REVERSE != 0 { (ink, paper) = (paper, ink) }
     if run.marks & DIMMED != 0 { ink = between(ink, paper) }
-    let wide = each * many as f64;
-    fills(to, paper, [x, 0.0, wide, self.row]);
+    // A piece ends on a whole pixel, where the next one begins, or what is behind them shines through there.
+    let left = self.whole(x);
+    let wide = self.whole(x + self.span(run)) - left;
+    fills(to, paper, [left, 0.0, wide, self.row]);
     CGContext::set_fill_color_with_color(Some(to), Some(&color(ink)));
-    let font = self.font(run.marks);
-    let (mut glyphs, mut places) = (Vec::new(), Vec::new());
-    for (at, sign) in run.cut().enumerate() {
-      let x = x + at as f64 * each;
+    let font = self.font(run);
+    let (mut glyphs, mut places, mut end) = (Vec::new(), Vec::new(), x);
+    for sign in run.cut() {
+      let (x, each) = (end, self.wide(run, sign));
+      end += each;
       let mut all = sign.chars();
       let one = all.next().filter(|_| all.next().is_none());
       if sign == " " || one.is_some_and(|one| self.shape(to, one, ink, [x, each])) { continue }
       match one.and_then(|one| glyph(font, one)) {
-        Some(one) => { glyphs.push(one); places.push(CGPoint { x, y: self.base }) }
+        Some(glyph) => {
+          let short = one.filter(|one| run.reads() && one.is_ascii_digit()).and_then(|one| advance(font, one)).map_or(0.0, |own| (each - own) / 2.0);
+          glyphs.push(glyph);
+          places.push(CGPoint { x: x + short, y: self.base });
+        }
         None => self.other(to, font, sign, ink, [x, each]),
       }
     }
@@ -155,8 +177,8 @@ impl Fonts {
       // SAFETY: both lists have as many entries as are counted here, since each step adds one to both.
       unsafe { font.draw_glyphs(first, place, glyphs.len(), to) };
     }
-    if run.marks & UNDER != 0 { fills(to, ink, [x, (self.base - 3.0).max(0.0), wide, 1.0]) }
-    if run.marks & STRIKE != 0 { fills(to, ink, [x, self.base + 4.0, wide, 1.0]) }
+    if run.marks & UNDER != 0 { fills(to, ink, [left, (self.base - 3.0).max(0.0), wide, 1.0]) }
+    if run.marks & STRIKE != 0 { fills(to, ink, [left, self.base + 4.0, wide, 1.0]) }
   }
 
   /// A sign that the font has not: that of another font, no wider than its place, and in its middle.
@@ -171,7 +193,7 @@ impl Fonts {
     unsafe { line.draw(to) };
   }
 
-  fn whole(&self, at: f64) -> f64 { (at * self.scale).round() / self.scale }
+  pub(crate) fn whole(&self, at: f64) -> f64 { (at * self.scale).round() / self.scale }
 
   /// Blocks and lines are drawn, so that they meet whatever the font and the height of a row are.
   fn shape(&self, to: &CGContext, sign: char, ink: u32, [x, each]: [f64; 2]) -> bool {
@@ -227,6 +249,15 @@ fn own(color: u32, or: u32) -> u32 { if matches!(color, 0 | OPEN) { or } else { 
 pub(crate) fn rect([x, y, width, height]: [f64; 4]) -> CGRect { CGRect { origin: CGPoint { x, y }, size: CGSize { width, height } } }
 
 pub(crate) fn points(units: usize) -> f64 { units as f64 / UNIT }
+
+/// The letters that words are written with, and what stands between them. All else takes columns.
+const LETTERS: [RangeInclusive<char>; 5] = [' '..='~', '\u{a1}'..='\u{17f}', '\u{370}'..='\u{4ff}', '\u{1e00}'..='\u{1fff}', '\u{2013}'..='\u{2021}'];
+
+fn advance(font: &CTFont, sign: char) -> Option<f64> {
+  let one = glyph(font, sign)?;
+  // SAFETY: one glyph is given and counted, and no place for its width.
+  Some(unsafe { font.advances_for_glyphs(CTFontOrientation::Horizontal, NonNull::from(&one), ptr::null_mut(), 1) })
+}
 
 /// The glyph of a sign in this font, where it has one.
 fn glyph(font: &CTFont, sign: char) -> Option<u16> {

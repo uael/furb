@@ -10,6 +10,7 @@ pub(crate) const UNDER: u16 = 8;
 pub(crate) const STRIKE: u16 = 16;
 pub(crate) const REVERSE: u16 = 32;
 pub(crate) const CARET: u16 = 64;
+pub(crate) const LARGE: u16 = 1 << 15;
 
 #[derive(Default, Deserialize)]
 pub(crate) struct Page {
@@ -27,7 +28,7 @@ pub(crate) struct Row {
   pub(crate) runs: Vec<Run>,
 }
 
-/// Signs beside each other with one look, each `wide`. A gap has no text.
+/// Signs beside each other with one look, each `wide`, or with none of it as wide as the letters of words are. A gap has no text.
 #[derive(Clone, Default, Deserialize)]
 #[serde(default)]
 pub(crate) struct Run {
@@ -44,8 +45,8 @@ pub(crate) struct Run {
 
 impl Run {
   pub(crate) fn cut(&self) -> impl Iterator<Item = &str> { self.text.split_inclusive(|_| !self.one) }
-  /// How many they are: a gap is one.
-  pub(crate) fn signs(&self) -> usize { self.cut().count().max(1) }
+  /// Whether these are letters of words, and no code or signs.
+  pub(crate) fn reads(&self) -> bool { self.wide == 0 }
 }
 
 #[derive(Default, Deserialize)]

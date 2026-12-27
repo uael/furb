@@ -256,9 +256,9 @@ fn letters(size: f64) {
 
 fn fonts(size: f64, scale: f64) -> Fonts {
   // SAFETY: both numbers stand for as long as the program does.
-  let weights = unsafe { [NSFontWeightRegular, NSFontWeightSemibold] };
-  Fonts::new(weights.map(|weight| {
-    let font = NSFont::monospacedSystemFontOfSize_weight(size, weight);
+  let (plain, bold) = unsafe { (NSFontWeightRegular, NSFontWeightSemibold) };
+  let words = |more, weight| NSFont::monospacedDigitSystemFontOfSize_weight(size + more, weight);
+  Fonts::new([NSFont::monospacedSystemFontOfSize_weight(size, plain), NSFont::monospacedSystemFontOfSize_weight(size, bold), words(1.0, plain), words(1.0, bold), words(5.0, bold)].map(|font| {
     // SAFETY: an NSFont is a CTFont too: Apple calls the two toll-free bridged, and this one lives until it was counted again.
     unsafe { CFRetained::retain(NonNull::from(&*font).cast::<CTFont>()) }
   }), scale)
@@ -357,14 +357,18 @@ impl View {
       window.setBackgroundColor(NSColor::colorWithCGColor(&color(look.paper)).as_deref());
     }
     self.paper();
+    self.spells();
     self.room();
   }
+
+  /// Says how wide its letters are.
+  fn spells(&self) { self.say(&json!({"letters": self.ivars().face.borrow().fonts.letters})) }
 
   fn paper(&self) { let paper = self.ivars().face.borrow().look.paper; self.says("paper", &format!("#{paper:06x}")) }
 
   fn hears(&self, said: Says) {
     match said {
-      Says::Begins => self.room(),
+      Says::Begins => { self.spells(); self.room() }
       Says::Shows(page) => { self.ivars().tries.set(0); self.ivars().face.borrow_mut().shows(page); self.say(&json!({"shown": true})) }
       Says::Does(Value::String(name)) => if name == "asks" { for one in ["releases", "draws"] { self.says(one, "") } self.paper() },
       Says::Does(act) => for (kind, what) in act.as_object().into_iter().flatten() { self.does(kind, what) },

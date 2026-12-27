@@ -67,7 +67,7 @@ impl Face {
         *taken = true;
         Shown { layer: one.layer.clone(), x: one.x, y, drawn: Rc::clone(&one.drawn) }
       } else {
-        let paints = || (points(row.x), Rc::new(self.fonts.draw(row.runs, self.look, &self.pictures)));
+        let paints = || (self.fonts.whole(points(row.x)), Rc::new(self.fonts.draw(row.runs, self.look, &self.pictures)));
         let (x, drawn) = was.map_or_else(paints, |(one, _)| (one.x, Rc::clone(&one.drawn)));
         Shown { layer: self.layer(&drawn), x, y, drawn }
       };
@@ -80,7 +80,7 @@ impl Face {
     self.caret.setHidden(caret.is_none());
     if let Some((x, y, ground)) = caret {
       self.ground = ground;
-      self.caret.setFrame(rect([x, y + 1.0, 2.0, self.fonts.row - 2.0]));
+      self.caret.setFrame(rect([x - 1.0, y + 1.0, 2.0, self.fonts.row - 2.0]));
     }
     CATransaction::commit();
   }
@@ -95,7 +95,7 @@ impl Face {
         if let Some(last) = lines.last_mut().filter(|last| last.chars().count() + word.chars().count() + 5 < most) { *last += word; last.push(' ') } else { lines.push(format!("{word} ")) }
       }
     }
-    let row = |(at, text)| Row { y: at + 2, x: 2 * column, runs: vec![Run { text, wide: column, ..Run::default() }], ..Row::default() };
+    let row = |(at, text)| Row { y: at + 2, x: 2 * column, runs: vec![Run { text, ..Run::default() }], ..Row::default() };
     self.shows(Page { rows: lines.into_iter().enumerate().map(row).collect() });
   }
 
@@ -112,11 +112,11 @@ impl Face {
   pub(crate) fn composes(&mut self, text: Option<String>) {
     if let Some((_, old)) = self.composed.take() { old.removeFromSuperlayer() }
     let Some(text) = text else { return };
-    let each = if text.chars().any(|sign| u32::from(sign) > 0x1100) { 2.0 } else { 1.0 };
-    let run = Run { text: text.clone(), wide: (each * self.fonts.column * UNIT) as usize, paper: self.ground, marks: UNDER, ..Run::default() };
+    let wide = if text.chars().any(|sign| u32::from(sign) > 0x1100) { (2.0 * self.fonts.column * UNIT) as usize } else { 0 };
+    let run = Run { text: text.clone(), wide, paper: self.ground, marks: UNDER, ..Run::default() };
     let layer = self.layer(&self.fonts.draw(vec![run], self.look, &self.pictures));
     let at = self.caret().origin;
-    layer.setPosition(CGPoint { x: at.x, y: at.y - 1.0 });
+    layer.setPosition(CGPoint { x: at.x + 1.0, y: at.y - 1.0 });
     layer.setZPosition(1e6);
     self.composed = Some((text, layer));
   }
@@ -148,7 +148,7 @@ impl Face {
       // In what he writes each letter has a place of its own.
       let writes = |one: &Run, next: &Run| one.on > 0 && one.text.chars().count() == 1 && (next.marks & CARET != 0 || next.on > 0 && next.text.chars().count() == 1);
       for part in row.drawn.runs.chunk_by(|one, next| one.on == next.on || writes(one, next)) {
-        let wide = part.iter().map(|run| points(run.wide) * run.signs() as f64).sum();
+        let wide = part.iter().map(|run| self.fonts.span(run)).sum();
         let text: String = part.iter().flat_map(|run| if run.text.is_empty() { " ".chars() } else { run.text.chars() }).filter(|sign| !matches!(sign, '\u{2500}'..='\u{25ff}' | '\u{10eeee}')).collect();
         let on = |run: Option<&Run>| run.map_or(0, |run| run.on);
         let kind = if part.iter().any(|run| run.marks & CARET != 0) || on(part.first()) != on(part.last()) { Kind::Input } else if on(part.first()) > 0 { Kind::Press } else { Kind::Text };
