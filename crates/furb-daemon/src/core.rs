@@ -281,7 +281,7 @@ impl Session {
     } else if does == Does::Waits {
       // An hour as it stands on the wall of its person, or the program that waits for another one.
       let day = stand.sleeps.and_then(|at| Duration::try_from_secs_f64(at + f64::from(stand.zone)).ok()).map(|at| at.as_secs() / 60 % 1440);
-      why = day.map_or_else(|| stand.running.keys().find(|name| *name != "first").cloned().unwrap_or_default(), |at| format!("{:02}:{:02}", at / 60, at % 60));
+      why = day.map_or_else(|| stand.running.keys().find(|name| !name.starts_with("first")).cloned().unwrap_or_default(), |at| format!("{:02}:{:02}", at / 60, at % 60));
       until = stand.sleeps;
     } else if does == Does::Works && let Some(one) = self.calls.values().find_map(Goes::stuck) {
       (why, until) = (one.why.clone(), one.until);

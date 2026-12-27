@@ -289,7 +289,7 @@ impl Stand {
   }
 
   /// The first call on which it waits. What a kit or the program `first` began by itself is no work of anybody.
-  pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().find(|(_, one)| !matches!(one.by.as_str(), "" | "first")) }
+  pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().find(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")) }
 
   /// What the session does.
   pub(crate) fn does(&self) -> Does {
@@ -300,8 +300,10 @@ impl Stand {
       Does::Works
     } else if open().any(Open::asks_people) {
       Does::Asks
-    } else if self.waits().is_some() || self.running.keys().any(|name| name != "first") {
+    } else if self.waits().is_some() || self.running.keys().any(|name| !name.starts_with("first")) {
       Does::Waits
+    } else if self.running.keys().any(|name| name != "first") {
+      Does::Works // a kit reads what the next reply needs, as `first memory1`
     } else {
       Does::Rests
     }
