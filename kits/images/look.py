@@ -14,7 +14,7 @@ def ran(*words, seconds=9):
   got = subprocess.run([str(word) for word in words], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=seconds)
   return b"" if got.returncode else got.stdout
 
-def whole(path, cwd="."): return os.path.abspath(os.path.join(os.path.expanduser(cwd), os.path.expanduser(path.replace("$FURB_HOME", HOME, 1))))
+def whole(path, cwd="."): return os.path.abspath(os.path.join(os.path.expanduser(cwd), os.path.expanduser(os.path.expandvars(path))))
 
 def size(path):
   """How wide and how high an image of any kind is, or nothing when no program here opens it."""
