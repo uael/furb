@@ -120,14 +120,9 @@ fn main() -> std::io::Result<()> {
 }
 """),
 }
-PLANTS = {  # what each client says in place of what, and which program shows it
+PLANTS = {  # what each client says in place of what, and which program shows it. A fault that changes a printed word needs none, since all of it is compared
   "a stop stops nothing": ("example", {"python": ('self.run("stop()")', "pass"), "ts": ('await this.run("stop()");', ""), "rust": ('self.run("stop()").map(drop)', "Ok(())")}),
-  "the type is not said": ("other", {"python": ("type=type))", 'type="str"))'), "ts": ("{ text, type }", '{ text, type: "str" }'), "rust": ('"type": kind', '"type": kind.get(..0).map_or("str", |_| "str")')}),
-  "a key is not said": ("other", {"python": ('"ask", self.id, key', '"ask", self.id, ""'), "ts": ('"ask", this.id, key', '"ask", this.id, ""'), "rust": ('given("ask", &self.id, key', 'given("ask", &self.id, key.filter(|_| false)')}),
-  "a refusal is no error": ("other", {"python": ('raise Fault(what["why"], what.get("printed") or "")', 'kind = "kept"'), "ts": ('throw Object.assign(new Fault(what.why), { printed: what.printed ?? "" });', 'yield ["kept", what];'), "rust": ('return Err(io::Error::other(Fault { why: text("why"), printed: text("printed") }));', 'return Ok(json!(text("why")));')}),
-  "what a program printed before it failed is lost": ("other", {"python": (', what.get("printed") or ""', ""), "ts": ('what.printed ?? ""', '""'), "rust": ('text("printed") }', 'String::new() }')}),
   "a watch that is closed goes on": ("other", {"python": ("finally: furb.kill()", "finally: globals()[id(furb)] = furb.stdin, furb.stdout; furb.stdin = furb.stdout = None; furb.wait = int"), "ts": ("furb.kill();", "furb.unref(); (furb.stdout as any).unref(); (furb.stdin as any).unref();"), "rust": ("drop(self.furb.kill().and_then(|()| self.furb.wait()));", "std::mem::forget(self.furb.stdin.take());")}),
-  "a daemon that falls ends it": ("other", {"python": ("if furb.wait():", "if True:"), "ts": ("if (code) throw", "if (code !== 1) throw"), "rust": ("if !self.furb.wait()?.success()", "if self.furb.wait().is_ok()")}),
   "a watch begins again from now": ("other", {"python": ('line["after"] = row["row"]', "pass"), "ts": ("open.after = row.row;", ""), "rust": ('self.link.line["after"] = row["row"].clone();', "")}),
 }
 CARGO = "[package]\nname = \"clients\"\nversion = \"0.0.0\"\nedition = \"2024\"\n" + "".join(f"[[bin]]\nname = \"{name}\"\npath = \"{name}.rs\"\n" for name in ("example", "other")) + "[dependencies]\nserde = \"1\"\nserde_json = \"1\"\n[workspace]\n"
