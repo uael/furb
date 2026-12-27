@@ -207,17 +207,11 @@ def _():
 @law("What a reply used is told to nobody and wakes nobody", "; value = None", "")
 def _():
   w, id = start()
-  w.step("wrote", id, "x = 1\n")
-  w.end(id, {"read": 4644})
-  assert "4644" not in w.past() and not w.replies()
-
-@law("A call that somebody awaits is not told", "a.heard |= bool(a._callbacks)", "pass")
-def _():
-  w, id = start()
   w.part(id, "got = await asyncio.gather(bash('one'), bash('two'))\n")
   for _ in "ab": w.done()
-  w.wrote(id)
-  assert "ran" not in w.past(id) and not w.replies()
+  w.end(id, {"read": 4644})
+  assert "4644" not in w.past() and "ran" not in w.past(id) and not w.replies()
+law("A call that somebody awaits is not told", "a.heard |= bool(a._callbacks)", "pass")(LAWS[-1][1])
 
 @law("A write shows what the program does not spell, and changes no other text", " and row not in code", "")
 def _():
@@ -336,7 +330,7 @@ def _():
   w.say("And this?", "main@github.com")
   assert w.last() == old
   w.wrote(old, "x = 1\n")
-  assert "You owe: nothing" in w.read, w.read
+  assert "You owe: nothing" in w.sent[-1][1], w.read
 law("Nobody owes a word to an agent of another project", """owes = "'@" in""", 'owes = "@" in')(LAWS[-1][1])
 
 @law("Kits stand around one verb, and each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")
@@ -392,17 +386,6 @@ def _():
   w.reply("page\n")
   assert "NameError" in w.past() and w.past("kit web") == "kits.pop('web', 0)\n"
 
-@law("A kit that shows a model nothing leaves no empty row in its past, from a start or a load", " if one and [", " if [")
-def _():
-  KITS["quiet"] = "'quiet: it hears.'\n_kept = 1\n"
-  try: w, _ = start()
-  finally: del KITS["quiet"]
-  assert w.log.count(None) == 1 and all(line for _, line in w.heap.furb.transcript), w.heap.furb.transcript
-  assert "quiet" not in w.past("first"), w.past("first")
-  w.load("quiet", "'quiet: it hears more.'\n_kept = 2\n")
-  w.load("quiet")
-  assert all(line for _, line in w.heap.furb.transcript) and not w.past("kit quiet"), w.past()
-
 @law("A kit that is not shown is one entry of more_kits, its verbs work, and kit() shows them from then on", 'if kits[name]["settings"]["shown"]: return', "return")
 def _():
   World.less = {"web"}
@@ -421,11 +404,15 @@ def _():
 
 @law("A list and a dict of short values are each one row of a start, and a dict of whole files has a row for each", '"\\n" in "".join(map(str, v.values()))', "v")
 def _():
-  KITS["data"] = "FIRST = {'known': lambda: {'a': 'One, two', 'b': '', 'c': {'d': 'e'}}, 'few': lambda: ['x', 'y']}\n"
+  KITS.update(data="FIRST = {'known': lambda: {'a': 'One, two', 'b': '', 'c': {'d': 'e'}}, 'few': lambda: ['x', 'y']}\n", quiet="'quiet: it hears.'\n")
   try: w, _ = start()
-  finally: del KITS["data"]
+  finally: del KITS["data"], KITS["quiet"]
   first = w.past("first")
   assert "known = {\n'a': 'One, two',\n'b': '',\n'c': {'d': 'e'},\n}" in first and "few = ['x', 'y']" in first and "known_rules['a.md'] = " in first and w.twin["known"] == {"a": "One, two", "b": "", "c": {"d": "e"}}, first
+  w.load("quiet", "'quiet: it hears more.'\n")
+  w.load("quiet")
+  assert all(line for _, line in w.heap.furb.transcript) and "quiet" not in w.past(), w.past()
+law("A kit that shows a model nothing leaves no empty row in its past, from a start or a load", " if one and [", " if [")(LAWS[-1][1])
 
 @law("What somebody says has a name that holds all of it, unchanged by what comes next, by a cut and by its length", 'verbs[it := f"said{loop.row}"] = text', 'verbs[it := "said"] = text')
 def _():
@@ -524,15 +511,12 @@ def _():
   w.wrote(id, "bash('make', show=span())\n")
   thinks = w.last()
   w.done()
-  assert w.last() == thinks and "a person a word" in w.sent[-1][1]
-  w.reply("1\n")
-  assert "make ran" in w.read and "a person a word" in w.sent[-1][1]
-
-@law("A reply that thought as a person spoke is gone, and nobody reads that it runs", " if k not in thinks", "")
-def _():
-  w, thinks = start()
+  assert w.last() == thinks
   w.say("More", "@ada")
   assert w.last() != thinks and thinks not in w.sent[-1][1] and w.replies() == 1
+  w.reply("1\n")
+  assert "make ran" in w.read and "a person a word" in w.sent[-1][1]
+law("A reply that thought as a person spoke is gone, and nobody reads that it runs", " if k not in thinks", "")(LAWS[-1][1])
 
 @law("What stands in the past already is named, and not given again", "if there else", "if 0 else")
 def _():
@@ -611,7 +595,7 @@ def _():
   w.step("run", "# @ada\nforget()")
   w.done()
   told = w.past("first")
-  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS), w.past()
+  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and w.past("names").count("me.name, ") == 1, w.past()
   w.say("Go on")
   w.reply("page('there')\nprint('now', kept, names, loaded)\n")
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]
@@ -721,6 +705,10 @@ def _():
   for why in ["cut: the maker left", "refused: by a safety check"]:
     w.end(w.last(), None, why)
     assert w.replies() and not w.all("ask"), "what the model did it hears itself"
+  w.reply("say('Well')\nforget()\n41\n")
+  w.done()
+  assert w.replies() and not w.all("ask"), w.past()
+law("A program that shows something behind its own cut had a model", "me.anew = me.reply = 0", "me.anew = 0")(LAWS[-1][1])
 
 @law("Prose in place of a program is one fault, whatever it says", r"  File .*\n(    .*\n)*|", "")
 def _():

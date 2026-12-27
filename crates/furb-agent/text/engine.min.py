@@ -76,7 +76,7 @@ def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';h
 def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open or unread, the parts that keep names, your calls, defs, plain values and Texts stay.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
-	program.set('first');running['first'],me.anew=asyncio.current_task(),0;alike=sum(await asyncio.gather(*map(starts,kits)),[]);del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*alike,*bound('more_kits',more_kits))if one and['first',one]not in transcript]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
+	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;alike=sum(await asyncio.gather(*map(starts,kits)),[]);del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*alike,*bound('more_kits',more_kits))if one and['first',one]not in transcript]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
 	for row in rows:send('told',*row)
 	transcript[me.sent and 10**9:0]=rows;history.clear()
 	for(_,one)in transcript:one[:15]=='history.append('and ran(one)
@@ -151,7 +151,7 @@ def ask_model():
 	for id in thinks:running[id].cancel()
 	mine={'@'+id for id in running.keys()-thinks};owes="'@"in str(news-asks.keys()-mine);news.intersection_update(mine);me.why=new
 	for a in outside.values():a.program=='reply'and a.cancel()
-	who,last=history[-1];mute=who[:5]=='reply'and not source(who)and last[:3]not in'cut too refused';me.idle+=last[:3]!='cut'or .2
+	who,last=history[-1];mute=who==me.reply and not source(who)and last[:3]not in'cut too refused';me.idle+=last[:3]!='cut'or .2
 	if mute or me.idle>=4:me.idle=0;program.set('reply');ask(str,f"No model answers: {last}. Try again?"if mute else f'My last replies brought nothing new for "{me.about}". How do I go on?','@people');return program.set('')
 	loop.create_task(run((a:=call('reply',f"{time.strftime("%c %z",time.localtime(loop.time()))}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a word"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks: stop it if a new word changes its work)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}"))))
 	if owes:news.add('@'+a.id)

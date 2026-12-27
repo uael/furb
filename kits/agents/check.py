@@ -96,14 +96,6 @@ def knows(w):
   assert "known_models = ['opus', 'router/maker/long-name-399', 'router" in past and "main" not in past and w.past("names") == "me.name, me.model = 'main', 'scripted/echo'\n" and "gone" not in past and os.uname().sysname in past, past
   assert past.count("name-39") < 4 and "name-377" in w.go("await models('377')"), past
 
-def told(w):
-  """Who asks a paused agent reads so, and no reply is paid for it"""
-  w.go("/pause()")
-  w.step("say", "main.ask7", "Which color?", "str")
-  w.settle()
-  [line] = w.furb.did("run")
-  assert line["in"] == "main" and "paused" in line["code"], line
-
 def waits(w):
   """Who asked an agent reads that a person stopped it or that it is paused, also when he asked before"""
   w.say("Which?", "judge.ask7", "str")
@@ -130,10 +122,9 @@ def named(w):
 
 prove("kits/agents", {
   named: ("me.name, me.by, me.deep, me.began = {got['name']!r}, ", "me.by, me.deep, me.began = "),
-  waits: ('kind in ("pause", "stop")', 'kind == "pause"'),
+  waits: [('kind in ("pause", "stop")', 'kind == "pause"'), ('if "" in held else', 'if "" not in held else')],
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("itertools.islice(those, 3)", "those"),
-  told: ('if "" in held else', 'if "" not in held else'),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
   bounds: ("me.began.append(name)", "pass"),
   fails: ("      retire(got['name'])\n".replace("'", '"'), ""),

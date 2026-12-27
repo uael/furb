@@ -18,7 +18,7 @@ class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
     vars(self)[name] = normpath(join(getattr(self, name, ""), value)) if name == "cwd" and value[:1] not in "~$" else value
 
-me = Me(zone=0, sent=0, idle=0, anew=0, about="this", reply="")  # about: what was asked last. name, model and cwd come as it begins. zone: seconds ahead of UTC
+me = Me(zone=0, sent=0, idle=0, anew=0, about="this", reply="")  # about: what was asked last. zone: seconds ahead of UTC
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
 calls, asks, running, kits, more_kits = {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
@@ -162,7 +162,8 @@ def forget(keep=(), text=""):
 
 async def begin(own):  # what all agents of a folder read alike, then your own names
   program.set("first")
-  running["first"], me.anew = asyncio.current_task(), 0
+  running["first"] = asyncio.current_task()
+  me.anew = me.reply = 0
   alike = sum(await asyncio.gather(*map(starts, kits)), [])
   del running["first"]
   rows = [["first", one] for one in (ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"), *alike, *bound("more_kits", more_kits)) if one and ["first", one] not in transcript] + [["names", "\n".join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"), *own])]]
@@ -290,7 +291,7 @@ def ask_model():
   me.why = new
   for a in outside.values(): a.program == "reply" and a.cancel()  # the question of before
   who, last = history[-1]
-  mute = who[:5] == "reply" and not source(who) and last[:3] not in "cut too refused"  # nothing reached a model
+  mute = who == me.reply and not source(who) and last[:3] not in "cut too refused"  # nothing reached a model
   me.idle += last[:3] != "cut" or 0.2
   if mute or me.idle >= 4:
     me.idle = 0
