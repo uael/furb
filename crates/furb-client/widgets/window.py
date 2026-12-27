@@ -60,7 +60,7 @@ def inside(path):
   return homed(str(path)).removeprefix(homed(rooted()).rstrip("/") + "/").removeprefix("./")
 def file_of(b):
   """The whole path of what a call read or changed: its agent can stand in a folder below, so one file has several short names."""
-  path, at = str(b.words[0]), (b.words[2:3] if b.kind == "write" else b.words[1:2]) or [""]
+  path, at = b.what, (b.words[2:3] if b.kind == "write" else b.words[1:2]) or [""]
   if "://" in path: return path
   return whole_path(path, rooted(), str(at[0] or "")) + "/" * (path[-1:] == "/")
 def untemp(said): return TEMPS.sub("", said) if "/tmp/" in said or "/T/" in said else said  # a file is named by what it is
@@ -79,7 +79,7 @@ def pieces(x):
 SPIN = "⣇⡏⠟⠻⢹⣸⣴⣦"
 def spin():
   """The sign in the place of a line number while that line runs. The window turns it by itself wherever its look says `turns`."""
-  again(1 - me.now % 1)
+  each_second()
   return SPIN[0]
 def mix(one, two, share):
   """A color between two others, so each shade follows the paper of the terminal."""
@@ -87,7 +87,7 @@ def mix(one, two, share):
   return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 def shine(word, look_="ember"):
   """A word that says what goes on, with the light of the page over it. The window draws it by itself, thirty times a second, and leads it from one such word to the next."""
-  again(1 - me.now % 1)
+  each_second()
   return [(word, f"{look_} glow")]
 def text(*x, lead=None, right=None, rest=None, **o):
   """A paragraph. lead stands before its first row and indents the others, right stands at the right end of the first,
@@ -101,6 +101,7 @@ def column(*x, **o): return ["c", o, nodes(x)]
 def row(*x, **o):
   """Widgets side by side: one with w=20 is that wide, one with grow=True takes the rest, as also in a column."""
   return ["r", o, nodes(x)]
+INSET = {"left": 2, "inset": 2}
 def box(x, title=None, foot=None, edge="round", style="", pad=0, **o):
   """A frame around a widget: edge is round, bar, level or none, and pad is the air inside of all but the first. The rows of a level one with pad=1 go from edge to edge."""
   side = lambda sign, on="": [[sign, style + on + " aside"]]  # ▕ touches the plate, where ┃ lets the page show between
@@ -157,7 +158,7 @@ def an_order(said): return re.match(r"/([\w:-]+)(\s|$)", said)  # and no path, w
 def his_own(q): return choice.of == q.key and choice.at == -2  # he turned to his own words, until he lights an answer
 def he_lit(q):
   """Whether an answer is lit by an act of his, so what he writes goes with it. Where nobody can undo it his words are an answer of their own, since a program acts on the other one first."""
-  return choice.of == q.key and choice.by is not None and not q.form.get("final") and not came.get(q.key, [0, False])[1] and bool(choice.marks if q.form.get("kind") == "many" else choice.at >= 0)
+  return choice.of == q.key and choice.by is not None and not q.form.get("final") and not came.get(q.key, [0, False])[1] and bool(choice.marks if is_many(q) else choice.at >= 0)
 def goes_along(q): return state("draft").text if he_lit(q) and not ways_named(q, state("draft").text) else ""
 def gives(q):
   """What enter does while this question waits, as the card, the row under the input and the foot all say it: "answer" gives the lit one, "words" what he wrote, and "message" sends what he had begun before it came, so it stays open."""
@@ -169,12 +170,13 @@ def gives(q):
 def takes_words(q):
   """Whether what he writes answers it with no press on its line for that. Under a card of another session his words are for the one in view."""
   return not picks(q) or q.talk.id == view.id
+def is_many(q): return q.form.get("kind") == "many"
 def picks(q): return [{"value": True, "label": "yes"}, {"value": False, "label": "no"}] if q.form.get("kind") == "yes" else q.form.get("options") or []
 NTH = "first", "second", "third", "fourth", "fifth", "sixth"
 def ways_named(q, said):
   """The answers that some words name, each by its number or its own words, with commas between them where several count. When one of them names none, no one is."""
   of = lambda one_: next((n for n, o in enumerate(picks(q)) if one_.strip().lower() in (str(n + 1), str(o["value"]).lower(), str(o.get("label", "")).lower(), *[f"{the}{nth}{one}" for nth in NTH[n:n + 1] for the in ("", "the ") for one in ("", " one")])), -1)
-  got = [*map(of, said.split(","))] if q.form.get("kind") == "many" else [of(said) if of(said) >= 0 else of({"y": "yes", "n": "no", "ok": "yes"}.get(said.strip().lower(), said))]
+  got = [*map(of, said.split(","))] if is_many(q) else [of(said) if of(said) >= 0 else of({"y": "yes", "n": "no", "ok": "yes"}.get(said.strip().lower(), said))]
   return [] if -1 in got else got
 def named_by(q):
   """Those that his draft names, but not once he lit one himself after its last letter."""
@@ -422,7 +424,7 @@ def part(at, shown, head, body, wide=0, deep=0):
   key = f"part {me.drawing} {at} {head}"
   open_ = shown != state("folds").get(key, False)
   row_ = text(*inline(head), lead=icon("open" if open_ else "folded"), cut=True, on=key)
-  return column(row_, box(markdown(body, wide, "", deep), edge="none", left=2, inset=2)) if open_ else row_
+  return column(row_, box(markdown(body, wide, "", deep), edge="none", **INSET)) if open_ else row_
 def quoted(head, hue, body, wide=0, deep=0):  # a note has a head and its hue. Each level has a bar of its own
   inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head else "dim", deep))
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
@@ -635,6 +637,7 @@ def do(kind, *x): out.append([kind, *(map(opened, x) if kind == "open" else x), 
 def again(wait):
   """Draw again after so many seconds."""
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
+def each_second(): again(1 - me.now % 1)
 def as_typed(p, said):
   """A word of a command as the type of its parameter, or of what stands there without it, as an agent gets it."""
   kind = type(p.default) if p.annotation is p.empty else p.annotation
@@ -971,6 +974,10 @@ class Act:
       if held_: since = since or at
       elif since: all_, since = all_ + at - since, None
     return all_ + (max(0, end - since) if since else 0)
+  @property
+  def shown(self): return [b for b in self.acts if shown(b)]
+  @property
+  def what(self): return str(self.words[0])
   @property
   def lasted(self): return (self.end or me.now) - self.at - self.stood
   @property

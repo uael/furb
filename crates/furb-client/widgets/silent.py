@@ -5,7 +5,7 @@ def mute():
   """Since when nobody answers, while something here goes by the clock or nothing came yet."""
   if me.heard >= asks_it.at: asks_it.at = 0.0
   if not me.linked or view.talk.come and not (running() or sent): return 0.0
-  again(1 - me.now % 1)
+  each_second()
   if not asks_it.at and me.now - me.heard >= 4: asks_it.at = me.now; send("people", "", then=lambda *_: None)
   return me.heard if asks_it.at and me.now - asks_it.at >= 3 else 0.0
 

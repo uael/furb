@@ -413,7 +413,7 @@ def cut_of(s):
 def talk(below, s):
   """A message: of a person on a plate, of the agent as it is, and between agents as one row."""
   if cut_of(s): return None
-  if s.writes: again(1 - me.now % 1)  # each letter of it is new, and no other row
+  if s.writes: each_second()  # each letter of it is new, and no other row
   mine, own, right = s.who == me.who, s.own, show("marks", s)
   if own and s.to and s.to[:1] != "@" and s.to != "itself": right = [("not read yet  " if s.row in s.talk.state.get("unread", ()) else "read  ", "dim"), *right]
   said_ = whole_of(s)
@@ -429,9 +429,9 @@ def talk(below, s):
   if not own or s.to and s.to[:1] != "@":  # what agents say to each other is one row, and a press opens it
     open_ = folds.get(f"more {s.key}")
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]
-    if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=[("  ", ""), *right], left=2, inset=2, **unfolds(s)))
-    return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), edge="none", left=2, inset=2))
-  return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", left=2, inset=2))
+    if not open_: return column("", text(*names, (f"  {short(unmarked(said_), 200)}", "dim"), lead=icon("folded"), right=[("  ", ""), *right], **INSET, **unfolds(s)))
+    return column("", box(column(text(*names, right=[*right, icon(" open")], **unfolds(s)), markdown(said_)), edge="none", **INSET))
+  return column(text(("Not said yet", "faint"), left=2) if s.quiet == "waits" else "", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key)), edge="none", **INSET))
 
 @draws("cut")
 def shrunk(below, s):
@@ -440,13 +440,13 @@ def shrunk(below, s):
   was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
   if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
   said_ = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ > 0 and s.sign != "anew" else s.text
-  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, **unfolds(s)))
+  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)))
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_): return column("", row_, box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
-  row_ = lambda **how: text((s.text, "dim"), lead=icon(s.sign), left=2, inset=2, **how)
+  row_ = lambda **how: text((s.text, "dim"), lead=icon(s.sign), **INSET, **how)
   if not s.more: return column("", row_(on=s.on))
   return more_of(s, row_(right=icon(" open" if folds.get(f"more {s.key}") else " folded"), **unfolds(s)))
 
@@ -466,4 +466,4 @@ def controlled(below, s):
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")  # it keeps its past
   if agent: then = f"  Open {name_of(agent)} to go on from there"
-  return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=show("marks", s) if way_ else [(clock(s.at), "faint")], left=2, inset=2))
+  return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))

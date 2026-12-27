@@ -574,7 +574,7 @@ def in_color(hand):
   rows = [("".join(p[0] for p in r), r) for r in drawn(h.own["column"](*h.own["drawn_change"]("a = 1\ntotal = price\n", "a = 1\ntotal = price * tax\n", "py")))]
   assert any("2 − total = price" in said for said, _ in rows) and any("2 + total = price * tax" in said for said, _ in rows) and any("plusword" in piece[2] for _, r in rows for piece in r), rows
 
-@law((VIEWS, 'in ENDING else ""', 'in () else ""'), (WORK, '"its path"), ("add it to my message", lambda: adds(f', '"its path"), ("add it to my message", lambda: str(f'), (WORK, 'copies(str(b.words[0]), "the command")', 'copies("", "the command")'))
+@law((VIEWS, 'in ENDING else ""', 'in () else ""'), (WORK, '"its path"), ("add it to my message", lambda: adds(f', '"its path"), ("add it to my message", lambda: str(f'), (WORK, 'copies(b.what, "the command")', 'copies("", "the command")'))
 def offers(hand):
   """The second button names the thing that it is about, offers what fits it, and what ends something is red."""
   h = hand(); one = h.replies("r = await bash('make')"); two = h.bash("make", one); h.rests()

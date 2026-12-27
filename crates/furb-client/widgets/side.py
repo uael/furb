@@ -35,14 +35,15 @@ def near():
 def below_of(s, deep=1):
   """Those that a session began, each with those of its own below it."""
   return [x for one_ in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((one_, deep), *(below_of(one_, deep + 1) if deep < 9 else ()))]
+def pinned(): return me.notes.get("pins") or []
 def places():
   """The sessions that people began, by the name of his group or by project. Each keeps its place while it works, asks or is read: what is new comes first, below what he pinned."""
-  groups, pins, got = me.notes.get("groups") or {}, me.notes.get("pins") or [], {}
+  groups, pins, got = me.notes.get("groups") or {}, pinned(), {}
   for s in sorted((s for s in stands.values() if awake(s) and begun(s) is s), key=lambda s: (s["id"] not in pins, -s.get("born", 0))): got.setdefault(groups.get(s["id"]) or s["project"], []).append(s)
   return dict(sorted(got.items(), key=lambda one_: (one_[0] == one_[1][0]["project"], -max(s.get("born", 0) for s in one_[1]))))
 def ranked(s):
   """Where it stands in a list: what he pinned first, then what asks him, then what works, then the newest."""
-  return s["id"] not in (me.notes.get("pins") or []), 0 if needs(s) else {"works": 1, "opens": 1, "waits": 1}.get(s["does"], 2), -s.get("last", 0)
+  return s["id"] not in pinned(), 0 if needs(s) else {"works": 1, "opens": 1, "waits": 1}.get(s["does"], 2), -s.get("last", 0)
 def unread(s):
   """Whether it said something that he has not seen, in a session that he began or where he looked before."""
   said = s.get("said") or {}
@@ -143,7 +144,7 @@ def session_row(s, wide, names, deep=0, title="", many=0):
   lead = sign(s)
   if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
   name, room_ = title or called(s), wide - 2 - 2 * deep - max(3, len(ago_)) - 2
-  pin = [(" ", ""), icon("rises", "faint")] if id in (me.notes.get("pins") or []) else []
+  pin = [(" ", ""), icon("rises", "faint")] if id in pinned() else []
   name = short(name, max(8, room_ - 2 * bool(pin)))
   gap, says = max(2, names - 2 * deep - len(name) - 2 * bool(pin)), doing(s)
   if len(name) + 2 * bool(pin) + gap + len(says) > room_: says = says.removeprefix("until ")  # the hour stands whole in a narrow list
@@ -301,7 +302,7 @@ def _(below):
   high = lambda x: tall(x, inner) if x else 0
   if me.height - high(context) - high(accounts_) - high(work_) < 9: work_ = None  # an open context needs the height
   if me.height - high(context) - high(accounts_) < 9: accounts_ = None
-  return column(show("sessions", inner, me.height - high(context) - high(accounts_) - high(work_) - 3), work_, column(grow=True), accounts_, context, w=wide, left=2, inset=2, on="tell side")
+  return column(show("sessions", inner, me.height - high(context) - high(accounts_) - high(work_) - 3), work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
 class Beside(Sheet):
   """The same column over the page, for a window with no room beside it: the sessions, and one key apart what is used up. A letter that he types finds a session."""
   over, about = True, "Sessions"

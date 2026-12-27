@@ -3763,7 +3763,7 @@ see the pinrow
 key esc
 gone esc close
 send /find needle
-see A needle'''
+see 1 of 1'''
 first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below, and the key end leads to the newest row
 model say("""The top\n""" + """row\n""" * 90 + "The bottom")
 open

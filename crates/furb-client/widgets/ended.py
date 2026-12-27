@@ -35,7 +35,7 @@ def end_rows(s):
     if (left := s.since + 2 - me.now) > 0: again(left)
     else: s.since = None
   sign_ = icon(s.sign) if s.since is None else icon("new")
-  return [text((s.text, "dim"), lead=sign_, right=(clock(s.at), "faint"), cut=True, left=2, inset=2, on=s.on), *[text(short(unmarked(s.more), 600), lead="  ", most=2, left=2, inset=2, on=s.on)] * bool(s.more)]
+  return [text((s.text, "dim"), lead=sign_, right=(clock(s.at), "faint"), cut=True, **INSET, on=s.on), *[text(short(unmarked(s.more), 600), lead="  ", most=2, **INSET, on=s.on)] * bool(s.more)]
 @draws("ended")
 def ended(below, s):
   """Where several stand together the first one draws them all: what asks for him, then the large ones, the newest first."""
@@ -45,5 +45,5 @@ def ended(below, s):
   those.sort(key=lambda x: (x.sign not in ("asks", "todo"), len(x.more) <= 100, -x.row))
   open_ = folds.get(f"more {s.key}")
   fit = those if len(those) < 6 or open_ else those[:4]
-  rest = [text(("show less" if open_ else f"{len(those) - 4} more", "dim"), (f"  {', '.join(x.text for x in those[len(fit):])}", "faint"), lead="  ", left=2, inset=2, **unfolds(s))] * (len(those) > 5)
-  return column("", text(("Ended while you were away", "bold"), (f"  {len(those)}", "dim"), left=2, inset=2), *[node for x in fit for node in end_rows(x)], *rest)
+  rest = [text(("show less" if open_ else f"{len(those) - 4} more", "dim"), (f"  {', '.join(x.text for x in those[len(fit):])}", "faint"), lead="  ", **INSET, **unfolds(s))] * (len(those) > 5)
+  return column("", text(("Ended while you were away", "bold"), (f"  {len(those)}", "dim"), **INSET), *[node for x in fit for node in end_rows(x)], *rest)

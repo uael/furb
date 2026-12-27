@@ -17,7 +17,7 @@ def of_work(name):
   own, a, in_ = in_work(name)
   if not a: return folds_it(name)
   if in_.isdigit() or a.kind not in ("reply", "run"):
-    those = [b for b in a.acts if b.line == int(in_) and shown(b)] if in_.isdigit() else [a]
+    those = [b for b in a.shown if b.line == int(in_)] if in_.isdigit() else [a]
     if not those: return folds_it(name)
     b, long_ = those[-1], max(b.lasted for b in those)
     came = because_of(b) if wrong(b) or failing(b) else b.value if b.kind == "bash" else ""

@@ -1097,10 +1097,10 @@ impl<'a> Frame<'_, 'a> {
       at += many;
     });
     if caret >= at {
-      // the hint begins where the first letter will stand, so the caret stands on it
+      // the hint begins where the first letter will stand, so the caret stands on it, and one behind the end nowhere
       let hint = self.said(if value.is_empty() { opts.get("hint").text() } else { "" }, "faint");
       cells.extend(if hint.is_empty() { bumpalo::vec![in self.arena; gap] } else { hint });
-      if let Some(cell) = cells.get_mut(places.len()) {
+      if caret == at && let Some(cell) = cells.get_mut(places.len()) {
         cell.style.marks |= CARET;
       }
       places.push(at);
@@ -1108,7 +1108,7 @@ impl<'a> Frame<'_, 'a> {
     let rows = breaks(self.arena, &cells, (inner, inner), (true, |at, _| cells.get(at).is_some_and(blank) && places.get(at).is_none_or(|at| ink(*at).is_none())));
     self.rows = self.all(rows.iter().map(|row| places.get(row.start).copied().unwrap_or(at))).into_bump_slice();
     let most = opts.get("most").size().max(1);
-    let stands = cells.iter().position(|cell| cell.style.marks & CARET != 0).and_then(|at| rows.iter().position(|row| row.contains(&at))).unwrap_or(0);
+    let stands = cells.iter().position(|cell| cell.style.marks & CARET != 0).and_then(|at| rows.iter().position(|row| row.contains(&at))).unwrap_or(rows.len().saturating_sub(1));
     let top = (stands + 1).saturating_sub(most);
     let mut lines = self.list();
     for (at_row, row) in rows.iter().enumerate().skip(top).take(most) {
@@ -1353,6 +1353,7 @@ mod tests {
     assert_eq!(rows("", 0, "sit"), ["", "", ""]);
     assert_eq!(rows("one\ntwo", 7, " more"), ["one", "two more", ""]);
     assert_eq!(rows("1234567", 7, "89"), ["1234567", "", ""], "no cell is free behind the caret");
+    assert!(drawn(&json!(["e", {}, "", 9]), 8, 1).0.line(0).iter().all(|cell| cell.style.marks & CARET == 0), "one behind the end is none");
   }
 
   /// The bar of a box was painted with the color that the terminal had told, and stood in a black cell on a page with a picture behind it.

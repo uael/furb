@@ -97,7 +97,7 @@ def parts_read():
     last = made_[-1] if made_ and made_[-1].name == name else None
     if last and (kind == "Results" == last.kind or kind == "Files" == last.kind and last.title == title and not FILE.match(says_in(head))[2]): last.nums.append((n, size_)); last.size += size_; continue
     if kind == "Files" and name in view.talk.acts:
-      acts_ = [b.kind for b in view.talk.acts[name].acts if b.kind in ("read", "write") and str(b.words[0]).endswith(title)]
+      acts_ = [b.kind for b in view.talk.acts[name].acts if b.kind in ("read", "write") and b.what.endswith(title)]
       how = ("  changed" if "write" in acts_[met[name, title]:met[name, title] + 1] else "  read") + how; met[name, title] += 1
     made_.append(part_of(kind, title, how, lang, None, size_, [*empty_, (n, size_)], name, first=says_in(head).partition("\n")[0])); empty_ = []
   used, whole_ = 0 if cut_ else s.get("used", 0), sum(p.size for p in made_)
