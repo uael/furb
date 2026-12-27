@@ -8,7 +8,7 @@ class Import(Sheet):
     talks_ = look("import", "sessions", here(), every=60)
     if got is None or talks_ is None: return [item("", shine("Looking at what other programs hold here"))]
     made, ask_ = [], f"This project holds for other programs: {got['judge']}. Propose what furb should do in their place, as $import-project says."
-    for p in got["those"]: made.append(item(p["id"], p["title"], ("taken", "accent") if p["taken"] else "", [("enter", "take it back" if p["taken"] else "take it", lambda p=p: self.changes(p))], [text((p["why"], "dim")), *[text((line, "good" if line[:1] == "+" else "bad" if line[:1] == "-" else "faint")) for line in p["shows"]]]))
+    for p in got["those"]: made.append(item(p["id"], p["title"], ("taken", "accent") if p["taken"] else "", [("enter", "take it back" if p["taken"] else "take it", lambda p=p: self.changes(p))], [text((p["why"], "dim")), text(*code("\n".join(p["shows"]), "diff"))]))
     if got["servers"]: made.append(item("servers", "Servers of MCP in " + got["servers"], ("the kit mcp takes them", "dim"), [("enter", "write its install", lambda: (self.ends(), emit("edited", "/install uael/furb-mcp")))]))
     if got["judge"]: made.append(item("judge", got["judge"].capitalize(), ("an agent judges them", "dim"), [("enter", "write to it", lambda: (self.ends(), emit("edited", ask_)))]))
     if talks_: made.append(item("", ("Sessions of Claude Code", "bold")))

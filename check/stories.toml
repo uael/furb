@@ -1684,6 +1684,12 @@ run del slow
 model answer("Kept " + "two", [*asks][0])
 run compact()
 holds/30 furb run main 'print("Kept " + "two" in str(history))' | grep True'''
+typed = '''engine window 9 | /autocompact 300k says from where on a past shrinks
+open
+type /autocompact 300k
+key enter
+see A past shrinks above 300k tokens
+holds grep 'limit = 300000' $FURB_HOME/furb.toml'''
 says = '''engine real 3 | By /compact he says what must stay
 say Remember 77
 see heard: Remember 77
@@ -3970,10 +3976,10 @@ key enter
 see It is noted
 see Read the skill learn
 see The red door is open
-type /autocompact 300k
+type /snapshot 300k
 key enter
 key enter
-see no command is named /autocompact
+see no command is named /snapshot
 key ctrl+u
 type /clera
 wait 1

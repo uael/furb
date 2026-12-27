@@ -8,8 +8,9 @@ def on_():
     if m := re.search(r"""(?:^|: |["'])The skill ([\w:.-]+), """, said): reads[m[1]] = tokens
     elif m := re.match(r"([\w:.-]+) is off$", said.strip()): reads.pop(m[1], None)
   return reads
-draws("skills")(lambda below: [[name, about] for name, (_, about, _) in known().items()])
-completes("skill")(lambda word: [[name, about] for name, (_, about, _) in known().items()])
+@draws("skills")
+@completes("skill")
+def _(word): return [[name, about] for name, (_, about, _) in known().items()]
 @draws("input")
 def _(below):
   if state("draft").text[:1] == "/": known()  # so they are here when he sends it
