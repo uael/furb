@@ -23,7 +23,6 @@ async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
   new, changed, near, *me.places = await call("look", "memory", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files])
   me.near.update(near)
-  me.checked = loop.time()
   return new, changed
 
 def _full(path): return posixpath.normpath(posixpath.join(me.places[1], me.cwd, re.sub("^~(?=/)", me.places[0], path)))
@@ -64,9 +63,7 @@ async def _ended(id, value, error, *_):
     me.files.pop(path := _full(value[0]), None)
     me.files = dict([*me.files.items(), (path, (value[-1], a.program or id))][-50:])
     if value[2:]: start(_changed)  # somebody else wrote there too
-  if loop.time() - me.checked > 60:
-    me.checked = loop.time()
-    start(_tells)
+  if loop.time() - me.checked > 60: start(_tells)
   if id[:5] == "reply" and not error:
     if id in running and me.waits: await asyncio.wait([running[id]], timeout=5)
     me.ran = max(me.ran, int(id[5:]))
@@ -88,8 +85,10 @@ async def _changed(at=""):
 
 async def _tells(at=""):
   if "first" in running: return  # that one reads all rules
+  asked = loop.time()
   async with _one:  # of two looks at once the older one would have the last word
-    if me.near.get(at) is not None: return  # the look for another write took it along
+    if me.near.get(at) is not None or me.checked > asked: return  # a later look did it
+    me.checked = loop.time()
     there = {who.split()[-1] for who, _ in transcript}
     me.files = {path: one for path, one in me.files.items() if one[1] in there}  # what a cut took away is no news
     had = {**me.files}
