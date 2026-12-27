@@ -329,7 +329,7 @@ pub enum Told {
     /// Why, for a person.
     why: String,
     /// What a program had printed when it raised or was stopped.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     printed: String,
   },
 }
@@ -398,10 +398,10 @@ pub struct Stands {
   /// What it does.
   pub does: Does,
   /// Why it is halted, or on what it waits.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub why: String,
   /// The session on whose answer it waits, as it named that one.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub on: String,
   /// When it goes on by itself, as a reply that waits for the limit of an account, or a program that sleeps.
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -416,12 +416,12 @@ pub struct Stands {
   /// When its last row came.
   pub last: f64,
   /// The first words that somebody said to it, for one with no name of its own: one line of 200 characters at most, as in [`Self::said`].
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub first: String,
   /// What it said last to people, or they to it.
   pub said: Option<Spoken>,
   /// The oldest question on which it waits for a person.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub question: String,
   /// Its model with its effort, as `opus/high`.
   pub model: String,
@@ -477,12 +477,12 @@ pub struct Spoken {
   /// The words, or their first line in what a session said last.
   pub text: String,
   /// The last 300 characters of these, where that is more: a question often stands at the end.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub ends: String,
   /// When.
   pub at: f64,
   /// The id of the session in which he said it, where that is not told beside it.
-  #[serde(rename = "in", default, skip_serializing_if = "String::is_empty")]
+  #[serde(rename = "in", default)]
   pub session: String,
 }
 
@@ -543,7 +543,7 @@ pub struct Runs {
   /// Its command, its path, its question or its model, at most 200 characters.
   pub text: String,
   /// Whom an ask asks: `@people`, the name of a session, or an empty text.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub to: String,
   /// The seconds after which it is ended.
   pub limit: Option<f64>,
@@ -586,7 +586,7 @@ pub struct Row {
   /// The row of the event from which it follows, or its own.
   pub cause: i64,
   /// The key of the [`Line`] that brought it.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub key: String,
   /// What happened. A text in it over 8 kB is cut, that of an output at its begin and any other at its end.
   #[serde(flatten)]
@@ -604,15 +604,15 @@ pub enum Did {
     /// A person as `@ada`, or the name of a session.
     who: String,
     /// The person for whom it is, as `@bob`, when no agent has to answer. So are words that begin with his name.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     to: String,
     /// What it is about, as `src/log.rs:12`.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     about: String,
     /// The words.
     text: String,
     /// The name by which the agent answers it, when it is an ask.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     ask: String,
   },
   /// A program, or a kit, began a call. Some are over at once: `say`, `answer`, `stop`, `pause`, `resume`.
@@ -651,12 +651,12 @@ pub enum Did {
     /// Its name.
     name: String,
     /// Why it failed, where no exit code says it.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     error: String,
     /// Whether its program hears it as a failure: it has an error, or a code that its program does not take.
     fails: bool,
     /// Who stopped it: a person, a session, or the program that did, as `reply12`.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     stopped: String,
     /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text, of an ask the answer, of a reply why this account answered and not the one before.
     value: Value,
@@ -669,7 +669,7 @@ pub enum Did {
     /// How many tokens a reply read.
     read: u64,
     /// Who answered an ask, or the account that answered a reply.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[serde(default)]
     who: String,
   },
   /// The past was cut: what is asked from here on reads this text in place of what stood before.
@@ -714,7 +714,7 @@ pub struct Part {
   /// Its first line, at most 120 characters of it.
   pub head: String,
   /// Its text, for the one that was asked for.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub text: String,
 }
 
@@ -736,7 +736,7 @@ pub enum Scope {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
   /// The session for which they count, or an empty text.
-  #[serde(default, rename = "in", skip_serializing_if = "String::is_empty")]
+  #[serde(default, rename = "in")]
   pub session: String,
   /// Each one that furb or a kit knows.
   pub keys: Vec<Setting>,
@@ -783,13 +783,13 @@ pub struct Model {
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub takes: Option<Vec<String>>,
   /// The exact name for which its short one stands now, the model with its effort for which a name stands, or an empty text.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub version: String,
   /// The account that would answer now.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub by: String,
   /// Why it cannot be asked now, or an empty text.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub why: String,
 }
 
@@ -809,7 +809,7 @@ pub struct Account {
   /// Each limit that it has: its name, the share that is used, from 0 to 1, and when it begins anew.
   pub limits: Vec<(String, f64, Option<f64>)>,
   /// Why it cannot be used, or an empty text.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub why: String,
 }
 
@@ -825,7 +825,7 @@ pub struct Kit {
   /// Whether it is on.
   pub on: bool,
   /// Its program for a window, or an empty text.
-  #[serde(default, skip_serializing_if = "String::is_empty")]
+  #[serde(default)]
   pub window: String,
   /// Its settings, by name.
   pub settings: Value,

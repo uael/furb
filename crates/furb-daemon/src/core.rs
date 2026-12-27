@@ -778,8 +778,9 @@ impl Core {
     let name = one.info.name.clone();
     for came in refused {
       // A stop holds also while the agent cannot hear it: what it began ends, and it reads so once it goes on.
-      if came.kind() == "run" && came.text(1).lines().last() == Some("stop()") {
-        self.quiets(id);
+      if came.kind() == "run" && came.text(1).lines().last() == Some("stop()") && let Some(one) = self.sessions.get(id) {
+        let open = one.stand.open.iter().filter(|(_, open)| open.kind != "ask");
+        self.acts.extend(open.map(|(row, open)| Act::Stop { id: id.to_owned(), name: format!("{}{row}", open.kind), anew: None }));
       }
       self.unheard(&name, &came, halted.as_deref().unwrap_or_default());
     }
@@ -1059,12 +1060,6 @@ impl Core {
     self.acts.push(Act::Remove { info, whom, key });
   }
 
-  /// Stops all that runs in a session, also what its kits began.
-  fn quiets(&mut self, id: &str) {
-    let open = self.sessions.get(id).into_iter().flat_map(|one| &one.stand.open).filter(|(_, open)| open.kind != "ask");
-    self.acts.extend(open.map(|(row, open)| Act::Stop { id: id.to_owned(), name: format!("{}{row}", open.kind), anew: None }));
-  }
-
   /// Stops, pauses or resumes something by its name.
   fn holds(&mut self, id: &str, kind: &str, name: &str) {
     let Some(one) = self.sessions.get_mut(id) else { return };
@@ -1076,8 +1071,8 @@ impl Core {
     }
     let Some((row, open)) = one.stand.named(name).and_then(|row| Some((row, one.stand.open.get(&row)?.clone()))) else { return };
     let begun = one.works(row);
-    if kind != "stop" && !begun {
-      if let Some(open) = one.stand.open.get_mut(&row) {
+    if kind != "stop" && (!begun || open.kind != "ask") {
+      if !begun && let Some(open) = one.stand.open.get_mut(&row) {
         open.waits = kind == "pause";
       }
       self.acts.push(Act::Hold { id: id.to_owned(), name: name.to_owned(), on: kind == "pause" });
@@ -1105,7 +1100,7 @@ impl Core {
       }
     } else if open.kind != "ask" {
       // One that has not begun here can run all the same, since the daemon before this one began it.
-      self.acts.push(if kind == "stop" { Act::Stop { id: id.to_owned(), name: name.to_owned(), anew: None } } else { Act::Hold { id: id.to_owned(), name: name.to_owned(), on: kind == "pause" } });
+      self.acts.push(Act::Stop { id: id.to_owned(), name: name.to_owned(), anew: None });
       if begun {
         return;
       }
