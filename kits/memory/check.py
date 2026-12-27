@@ -3,7 +3,7 @@ import runpy
 from unittest import mock
 from kit import prove
 
-FILES = {"AGENTS.md": "Root rule @more.md", "more.md": "Imported rule", "CLAUDE.md": "@AGENTS.md", "home/.agents/AGENTS.md": "His rule", "deep/AGENTS.md": "Deep rule", "deep/er/AGENTS.md": "Deeper rule", "deep/er/a.txt": "one\ntwo\n"}
+FILES = {"AGENTS.md": "Root rule @more.md", "more.md": "Imported rule", "CLAUDE.md": "@AGENTS.md", ".claude/rules/b.md": "---\npaths:\n  - '*.c'\n---\neep", "home/.agents/AGENTS.md": "His rule", "deep/AGENTS.md": "Deep rule", "deep/er/AGENTS.md": "Deeper rule", "deep/er/a.txt": "one\ntwo\n"}
 
 def whole(w):
   """Each file comes once and whole, also long ones while somebody speaks and a call ends at the birth"""
@@ -15,7 +15,7 @@ def whole(w):
   w.end(w.last("look"))
   w.settle()
   past = w.past()
-  assert [text.count(f"The end of {name}") for text in (past, w.past("first")) for name in ("AGENTS.md", "CLAUDE.md")] == [1] * 4 and "more characters]" not in past and "It stands in" not in past, len(past)
+  assert [text.count(f"The end of {name}") for text in (past, w.past("first")) for name in ("AGENTS.md", "CLAUDE.md")] == [1] * 4 and "more characters]" not in past and "It stands in" not in past
 
 def holds(w):
   """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits"""
@@ -25,7 +25,7 @@ def holds(w):
   look, looks, there = w.do_look, [], lambda: {one.parent.name for one in w.folder.rglob("x")}
   w.do_look = lambda *words: looks.append(1) or look(*words)
   got = w.go("for at in '.', 'deep': await write(at + '/x', 'x')\nawait asyncio.gather(*[write(at + '/x', 'x') for at in ('deep/er', *(f'own/p{n}/a/b/c' for n in range(100, 120)))])\nprint('written', 'now')")
-  assert there() == {w.folder.name, "deep"} and "Rule 119." in got and "Deeper rule" in got and "own/" not in w.past("first") and len(looks) == 2 and w.replies(), (there(), looks, got)
+  assert there() == {w.folder.name, "deep"} and "Rule 119." in got and "Deeper rule" in got and "own/" not in w.past("first") and len(looks) == 2 and w.replies()
   w.go("later = 1")
   assert "written now" in w.past()
   w.go("await write('own/p119/a/x', 'x')\nme.cwd = 'own/p000'\nawait write('x', 'x')")
@@ -63,7 +63,7 @@ def changes(w):
   for _ in "123456": w.now += 1; w.say("Go on")
   w.now += 1
   w.settle()
-  assert len(looks) < 3, looks  # and not one for each word
+  assert len(looks) < 3  # and not one for each word
 
 def few(w):
   """What a turn shows of changes has 4,000 letters, the smallest first, and names the rest, and none of a file that a cut took away"""
@@ -71,7 +71,7 @@ def few(w):
   w.go("await asyncio.gather(*[read(f'many/{n}.txt', span()) for n in range(50)])")
   for n in range(50): w.put(f"many/{n}.txt", f"{n} is new\n" * (300 if n == 7 else 20))
   got = w.go("@Hello")
-  assert 2000 < len(got) < 6000 and "8 is new" in got and "7 is new\n+7 is new" not in got and "many/7.txt" in got.partition("Changed too")[2], (len(got), got[-900:])
+  assert 2000 < len(got) < 6000 and "8 is new" in got and "7 is new\n+7 is new" not in got and "many/7.txt" in got.partition("Changed too")[2]
   assert "is new" not in w.go("@Go on")
   w.go("forget()")
   w.put("many/1.txt", "It is new")
@@ -95,7 +95,8 @@ def beside(w):
 
 def rule(w):
   """A rule that somebody changes or takes away comes with the next word, or within a minute of work, and only that once. A change of the agent itself does not"""
-  assert w.past("first").count("Root rule") == w.past("first").count("Imported rule") == 1 and "eep" not in w.past("first")
+  past = w.past("first")
+  assert past.count("Root rule") == past.count("Imported rule") == 1 and "eep" not in past and "---\nRead" in past
   w.go(f"me.cwd = {str(w.folder)!r}\nforget()")
   w.put("more.md", "Other rule")
   assert "Other rule" not in w.go("await bash('true')")
@@ -149,5 +150,5 @@ prove("kits/memory", {
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("if not _stands(text, transcript)", ""), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("if not text or text in seen", "if not text"), ("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
+  rule: [("paths:", "path:"), (", recursive=True", ""), ("if not text or text in seen", "if not text"), ("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
 }, files=FILES)

@@ -130,7 +130,7 @@ def rests(w):
     w.step("wrote", w.last(), "say('so')\n")
     w.end(w.last(), {"lasts": lasts})
     w.go("+760")
-    assert not w.state["asks"], lasts
+    assert not w.state["asks"]
     w.go(more)
     assert bool(w.state["asks"]) == (more == "+15"), (used, lasts)
 
@@ -149,7 +149,7 @@ def newest(w):
   chosen(w, text="The key is sk-" "ant-1234567890abcdef")
   assert "[a key]" in w.past("past") and "1234567890abcdef" not in w.past()
   rows = [who for who, text in w.heap.furb.history if "fresh" in text]
-  assert "fresh work" in w.past() and rows and not any(who.startswith("program") for who in rows) and "is cut now" not in w.past(), rows
+  assert "fresh work" in w.past() and rows and not any(who.startswith("program") for who in rows) and "is cut now" not in w.past()
 
 def small(w):
   """A model that reads less than the limit is asked at 0.6 of that, a past begins with half of what it may have, and the longest name in the limits counts. One that begins over it is cut once it grew by a sixth"""
@@ -218,14 +218,14 @@ def walks(w):
       past = w.past()
       holds = {"bound": sum(map(len, past)) / 2.5 < 99000, "twice": len(long) == len({*long}), "skill": past.count("Red is warm") == 1800, "rule": past.count("Root rule") == 200, "word": word in past, "same": [tuple(t) for t in w.heap.furb.kits["compact"]["_rows"]()] == [*map(tuple, rows)], "owed": "judge.ask7" in w.state["asks"] and "Tell me the color" in past}
       assert all(holds.values()), (n, word, holds)
-  assert seen > 7, seen
+  assert seen > 7
 
 prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
   begins: [("me.used > _most()", "me.used > 9 * _most()"), ("me.tried * 7 / 6", "0")],
   once: [("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ("said, True)", "said)")],
+  finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: ("> 1000000", "> 10000000"),
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],

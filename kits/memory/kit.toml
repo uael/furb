@@ -5,5 +5,5 @@ shown = true
 [settings.files]
 title = "Files with rules"
 type = "list"
-default = ["AGENTS.md", "AGENTS.local.md", "CLAUDE.md", "CLAUDE.local.md"]
-about = "The names that a file with rules has. A name that you add, as .cursorrules, is read in each folder too"
+default = ["AGENTS.md", "AGENTS.local.md", "CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", ".claude/rules/**/*.md"]
+about = "The names that a file with rules has. One that you add, as .cursor/rules/*.mdc, is read in each folder too"

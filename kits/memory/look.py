@@ -1,5 +1,5 @@
 """The rule files of a folder, and which known files changed."""
-import hashlib, os, re, time
+import glob, hashlib, os, re, time
 
 def read(path):
   try:
@@ -11,6 +11,7 @@ def digest(text): return hashlib.sha256(text.strip().encode()).hexdigest()
 def whole(path, seen):
   """A rule file with what it imports as @path. Each text comes once, and seen holds them with their digests."""
   text = read(path).strip()
+  if head := re.match(r"---\n(.+\n)*?paths:.*\n(.+\n)*---", text): text = head[0] + "\nRead this file before you work on such paths"
   if not text or text in seen: return ""
   seen[text] = digest(text)
   names = re.findall(r"(?m)(?:^|\s)@([\w~./-]*\w)", re.sub(r"(?s)```.*?```|`[^`\n]*`", "", text))
@@ -20,9 +21,9 @@ def whole(path, seen):
 def up(folder): return [folder, *(up(above) if (above := os.path.dirname(folder)) != folder else [])]
 
 def now(cwd, wrote, names, rules, files):
-  """What is new to an agent that has these digests: {path: [text, whether it knows what is new there, the digests of its files]} of the rules here, of the nearest to each folder in wrote and of before, {path: text} of its files, then {folder: its nearest rules}, and where home and the session stand."""
+  """What is new to an agent with these digests: {path: [text, whether it knows what is new there, digests of its files]} of the rules here, nearest to each folder in wrote and of before, {path: text} of its files, {folder: its nearest rules}, and home and the folder of the session."""
   full, place = lambda path: os.path.abspath(os.path.expanduser(path)), lambda path: os.path.realpath(os.path.expanduser(path))
-  there = lambda folder: [path for name in names if os.path.isfile(path := os.path.join(folder, name))]
+  there = lambda folder: [path for name in names for path in sorted(glob.glob(os.path.join(glob.escape(folder), name), recursive=True))]
   if any(not read(path) for path, had in {**files, **rules}.items() if had not in ([], digest("")) and (path in rules or os.path.isfile(full(path)))): time.sleep(0.3)  # one that is written anew is empty for a moment
   above, seen = up(full(cwd)), {}
   near = {one: next(filter(None, map(there, up(one))), []) for one in [*wrote, above[0]]}  # the folders above each one, never those below

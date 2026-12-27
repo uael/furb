@@ -39,7 +39,7 @@ def asks(w):
   turns(w)
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
   w.go("await skill('tone')")
-  assert len(w.asked) == 2 and "high" not in w.heap.furb.kits["skill tone"], w.asked
+  assert len(w.asked) == 2 and "high" not in w.heap.furb.kits["skill tone"]
   assert "Speak high" in w.go("=false") and "high" not in w.heap.furb.kits["skill tone"]
   for step in "await skill('tone', False)", "forget()": w.go(step)
   assert "Speak high" not in w.past() and "def low" not in w.past()
@@ -70,7 +70,7 @@ def both(w):
   w.say("Take $red")
   w.say("And $red with $hail")
   while ids := [id for id in w.open if id[:5] != "reply"]:
-    assert not w.replies(), w.open
+    assert not w.replies()
     w.end(ids[0])
   assert w.replies() and w.past().count("Red is warm") == 1 and w.past().count("Hail\n") == 1
 
@@ -87,7 +87,7 @@ def notes(w):
 def finds(w):
   """Each word counts, the nearest one stands first, and none that fits is said"""
   got = w.go("print(await skills('red about speak'))")
-  assert got.index("red: ") < got.index("tone: ") and "ship" not in got and "No skill is about zebra" in w.go("await skills('zebra')")
+  assert got.index("red: ") < got.index("tone: ") and "ship" not in got and "No skill is about 'zebra'" in w.go("await skills('zebra')")
 
 def bound(w):
   """The list has 3,000 tokens at most and names each skill, and one without words there says them when it is asked for"""

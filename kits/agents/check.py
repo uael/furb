@@ -40,7 +40,7 @@ def pauses(w):
   w.go("await start_agent('judge')")
   w.go("/pause()")
   w.go("/resume()")
-  assert [line["code"] for line in w.furb.did("run")][1:] == ["pause()\n", "resume()\n"], w.furb.lines
+  assert [line["code"] for line in w.furb.did("run")][1:] == ["pause()\n", "resume()\n"]
 
 def others(w):
   """One act pauses each other agent of each project, one more wakes those alone that it held, and one that reaches nobody says so"""
@@ -73,7 +73,7 @@ def aside(w):
 def gives(w):
   """Functions and values reach another agent as code"""
   w.go("def twice(x): return x * 2\n\ncases = [1, 2]\ngive('judge', twice=twice, cases=cases)")
-  assert w.furb.did("run")[0]["code"] == "def twice(x): return x * 2\n\ncases = [1, 2]\n", w.furb.lines
+  assert w.furb.did("run")[0]["code"] == "def twice(x): return x * 2\n\ncases = [1, 2]\n"
 
 def late(w):
   """A command that runs long is told once, with the place of what it wrote, and no short one beside it"""
@@ -118,14 +118,14 @@ def waits(w):
   w.say("And this?", "judge.ask9", "str")
   w.settle()
   told = [line["code"] for line in w.furb.did("run") if line["in"] == "judge"]
-  assert [("stopped by a person" in one, "is paused" in one) for one in told] == [(True, False), (False, True), (False, True)], told
+  assert [("stopped by a person" in one, "is paused" in one) for one in told] == [(True, False), (False, True), (False, True)]
 
 def copied(w):
   """A copy ends no agent that its source asked"""
   w.go("await consult(bool, 'Is it red?', 'judge')")
   w.step("set", "me.name, me.of = 'main-2', 'main'; [t.cancel() for t in running.values()]")
   w.settle()
-  assert not w.furb.did("end"), w.furb.lines
+  assert not w.furb.did("end")
 
 prove("kits/agents", {
   waits: [('kind in ("pause", "stop")', 'kind == "pause"'), ('if "" in held else', 'if "" not in held else')],

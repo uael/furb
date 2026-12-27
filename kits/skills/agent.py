@@ -22,7 +22,7 @@ async def skills(find=""):
       row = f"{name}{' (on)' * (name in me.skills)}: {found[name][1]}"
       room -= len(row)
       rows.append(row if room > 0 else name)
-  return "\n".join(rows + ["skills('a word') says more of the last ones"] * (room < 0)) or f"No skill is about {find}" * bool(find) or None
+  return "\n".join(rows + ["skills('a word') says more of the last ones"] * (room < 0)) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
   """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it there."""

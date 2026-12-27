@@ -1539,10 +1539,13 @@ see heard: Ho
 unread Say it loudly.'''
 rules = '''engine real 3 | The agent files of a person, a project and each folder reach an agent before its first work there, and again when they change
 file AGENTS.md Always whisper.\n
-file sub/AGENTS.md Only down here.\n
+file sub/.claude/CLAUDE.md Only down here.\n
+file .claude/rules/c.md ---\npaths: "*.c"\n---\nOnly for c.\n
 file sub/b.py b = 1\n
 say Hi
 read Always whisper.
+read work on such paths
+unread Only for c.
 model for at in "abc": await write(f"sub/{at}/b.py", "b = 2")
 say Go
 read Only down here.

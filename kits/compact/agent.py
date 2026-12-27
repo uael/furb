@@ -13,8 +13,7 @@ def compact(keep=""):
 def clear():
   transcript[:] = [t for t in transcript if t[0] in ("first", "names", *asks)]
   said = "A person began anew by /clear. Your past lacks what was before. await past('words') finds it: look before you say you lack it."
-  note("past", said)
-  send("told", "past", said, True)  # a face tells it from a compact by that
+  tell("past", said, "", "", True)  # a face tells it from a compact by that
   me.sent, me.anew = 0, loop.row
 
 async def past(words, most=5, around=300):
