@@ -53,7 +53,7 @@ def reply(ask):
   kept = "keep:\nWhat was so far"
   yield "".join(f"answer({kept if 'Its first line names' in text else 'heard: ' + text!r}, {name!r})\n" if re.search(r"ask\d+$", name) else f"say({'heard: ' + text!r})\n" for name, text in new) or "pass\n"
 """
-KEYS = {"enter": "\r", "esc": "\x1b", "tab": "\t", "shift+tab": "\x1b[Z", "space": " ", "backspace": "\x7f", "up": "\x1b[A", "down": "\x1b[B", "right": "\x1b[C", "left": "\x1b[D", "home": "\x1b[H", "end": "\x1b[F",
+KEYS = {"enter": "\r", "esc": "\x1b[27u", "lone": "\x1b", "tab": "\t", "shift+tab": "\x1b[Z", "space": " ", "backspace": "\x7f", "up": "\x1b[A", "down": "\x1b[B", "right": "\x1b[C", "left": "\x1b[D", "home": "\x1b[H", "end": "\x1b[F",
   "pageup": "\x1b[5~", "pagedown": "\x1b[6~", "delete": "\x1b[3~", "shift+enter": "\x1b[13;2u", "alt+enter": "\x1b\r", "alt+left": "\x1b[1;3D", "alt+right": "\x1b[1;3C", "alt+up": "\x1b[1;3A", "alt+down": "\x1b[1;3B", "alt+pageup": "\x1b[5;3~", "alt+pagedown": "\x1b[6;3~", "back": "\x1b[<128;9;9M", "forward": "\x1b[<129;9;9M", "f1": "\x1bOP", "f2": "\x1bOQ", "f3": "\x1bOR", "f4": "\x1bOS", **{f"f{n}": f"\x1b[{n + 10 + (n > 5) + (n > 10)}~" for n in range(5, 13)}, "blur": "\x1b[O", "focus": "\x1b[I"}
 
 class Red(Exception):
@@ -297,7 +297,6 @@ class World:
       case "key":
         for name in rest.split():
           self.face.key(name)
-          if name == "esc": time.sleep(0.06)  # in one read with the next letter it is alt with that letter, which no hand does
       case "press" | "menu" | "drag" | "point":
         where, since = self.until(lambda: self.face.at(rest), seconds or 5, f"nothing to press: {rest}"), time.monotonic()
         for _ in range(60 * (verb != "drag" and seconds > 0)):  # a person meets what stands still, and what came under his hand takes no press
