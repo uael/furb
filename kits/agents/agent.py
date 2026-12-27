@@ -9,7 +9,7 @@ def _furb(do, who="", **words):
   return a
 
 async def models(find=""):
-  """The names that start_agent() can take, the newest first: three of each account, or with a word up to 60 that hold it."""
+  """The names that start_agent() can take, the newest first: three of each account, or up to 60 that hold a word."""
   rows = [one for one in reversed(await _furb("models")) if not one.get("why") and find in one["name"]]  # the newest first
   few = rows[:60] if find else [one for _, those in itertools.groupby(rows, key=lambda one: one.get("by")) for one in itertools.islice(those, 3)]
   return [one["name"] for one in few]

@@ -14,7 +14,7 @@ async def _known():
   return known
 
 async def skills(find=""):
-  """What each skill is for, as a text, also those to which known_skills gives none. With words, those that hold one of them, the nearest first."""
+  """What each skill is for, as a text, also where known_skills says nothing. With words, those that hold one, the nearest first."""
   rows, room, found = [], 9000, await _found()
   fits = {name: sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split()) for name in found}
   for name in sorted(found, key=lambda name: -fits[name]):
@@ -25,7 +25,7 @@ async def skills(find=""):
   return "\n".join(rows + ["skills('a word') says more of the last ones"] * (room < 0)) or f"No skill is about {find}" * bool(find) or None
 
 async def skill(name: "skill", on=True):
-  """Turn a skill on: you read it, and its code runs. It is there after each compact, as its file is by then, until on=False."""
+  """Turn a skill on: you read it, and its code runs. It stays through each compact, as its file is then, until on=False."""
   if not on:
     if name in me.skills: me.skills.remove(name)
     if f"skill {name}" in kits: load(f"skill {name}")
