@@ -74,11 +74,6 @@ pub(crate) fn peak(folder: &Path) -> Option<Peak> {
 /// Whether a job stands there. A removal takes this file first, so what a kill left of one is none.
 fn stands(folder: &Path) -> bool { folder.join("job.json").exists() }
 
-pub(crate) fn program(folder: &Path) -> io::Result<Option<Vec<String>>> {
-  let Some(spec) = there(fs::read(folder.join("job.json")))? else { return Ok(None) };
-  Ok(Some(serde_json::from_slice::<Spec>(&spec)?.program))
-}
-
 pub(crate) fn stop(folder: &Path) -> io::Result<()> {
   if !stands(folder) || folder.join("end").exists() {
     return Ok(());

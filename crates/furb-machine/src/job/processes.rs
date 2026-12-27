@@ -43,9 +43,6 @@ impl Leader {
     Some(Self { id: Pid::from_raw(i32::from_le_bytes(id))?, born })
   }
 
-  /// Whether the one that a file names at `place` lives, by its birth.
-  pub(crate) fn stands(path: &Path, place: u64) -> bool { File::open(path).ok().and_then(|file| Self::read(&file, place)).is_some_and(|one| one.born != 0 && one.lives()) }
-
   /// Whether the process that has this number now is another one.
   pub(crate) fn replaced(self) -> bool { self.born != 0 && process(self.id).is_some_and(|now| now.born != self.born) }
 

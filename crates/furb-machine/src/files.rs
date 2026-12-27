@@ -32,7 +32,6 @@ mod kept;
 mod place;
 mod texts;
 mod whole;
-mod written;
 
 /// What an agent gets, or why not, in words for the model that asked.
 pub type Outcome<T> = Result<T, String>;
@@ -87,36 +86,11 @@ impl Kept {
 /// Opens a file that furb keeps for itself, or gives nothing when none is there. Something else, and a part of a text, gets another name.
 pub fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> { kept::kept(path, kind) }
 
-/// Whether this process wrote in each `part` bytes of a memory since a [`Kept`] was mapped to its begin.
-///
-/// Where it says no, the memory holds what the file gave, or zeros behind its end. It reads none of that memory, and says yes for all of it
-/// where the system does not tell. It begins at a page of the machine, of which `part` is a whole one or a part.
-pub fn written(memory: &[u8], part: usize) -> Vec<bool> { written::written(memory, part) }
-
 /// Keeps `text` and one line about it at `path` for furb itself, as [`replace`] does. Something else that stands there is set aside first.
 pub fn keep(path: &Path, kind: Kind, note: &str, text: &[u8]) -> io::Result<()> { kept::keep(path, kind, note, text) }
 
-/// The [`FRONT`] bytes that [`keep`] puts before a text of this size. Who writes only what changed in a clone of the file needs them.
-///
-/// # Panics
-///
-/// When `note` is more than one line, or does not fit in these bytes. So does [`keep`].
-pub fn front(kind: Kind, note: &str, size: usize) -> Vec<u8> { kept::front(kind, note, size) }
-
-/// Copies an open file to a place where nothing stands. On a disk that can, both share their blocks, so it takes no time.
-///
-/// It closes no handle of the source, as [`std::fs::copy`] does: a process that closes a file loses each lock that it holds there.
-pub fn copy(from: &File, to: &Path) -> io::Result<()> { whole::copy(from, to) }
-
-/// Brings all that was written to these files onto the disk itself, with one wait for the disk however many they are. One that is gone is
-/// passed over.
-pub fn sync(paths: &[PathBuf]) -> io::Result<()> { whole::sync(paths) }
-
 /// What came of a look at a path, or nothing where nothing stands. Each other fault stays one, so a disk that fails never looks empty.
 pub fn there<T>(got: io::Result<T>) -> io::Result<Option<T>> { whole::there(got) }
-
-/// Gives a file the name `<name>.aside<n>` beside its place, one that nothing has, and says which. So nothing in it is lost.
-pub fn aside(path: &Path) -> io::Result<PathBuf> { whole::aside(path, path) }
 
 /// Gives the text of a file, or the names in a folder, one on a line.
 ///

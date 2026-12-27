@@ -6,11 +6,9 @@
 //! After a kill only its name tells what a file beside is. One that ends in `.part` is a text of furb, perhaps not whole. One that ends
 //! in `.new` is whole: the new text, or the one whose place it took. No other text is ever removed.
 
-#[cfg(target_vendor = "apple")]
-use rustix::fs::{CloneFlags, fclonefileat};
-use rustix::{fs::{CWD, RenameFlags, fsync, renameat_with, statvfs}, io::Errno};
+use rustix::{fs::{CWD, RenameFlags, renameat_with, statvfs}, io::Errno};
 use sha2::{Digest as _, Sha256};
-use std::{fmt, fs, io::{self, Seek as _, Write as _}, iter, os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _}, path::{Path, PathBuf}, process};
+use std::{fmt, fs, io::{self, Write as _}, iter, os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _}, path::{Path, PathBuf}, process};
 
 pub(crate) fn replace(path: &Path, text: &[u8]) -> io::Result<()> {
   let path = followed(path);
@@ -169,17 +167,7 @@ pub(crate) fn there<T>(got: io::Result<T>) -> io::Result<Option<T>> {
 /// Removes a file, when it stands there.
 fn cleared(path: &Path) -> io::Result<()> { there(fs::remove_file(path)).map(drop) }
 
-pub(crate) fn copy(mut from: &fs::File, to: &Path) -> io::Result<()> {
-  #[cfg(target_vendor = "apple")]
-  match fclonefileat(from, CWD, to, CloneFlags::empty()) {
-    Err(why) if lacks(why) || why == Errno::XDEV => {}
-    done => return Ok(done?),
-  }
-  from.rewind()?;
-  io::copy(&mut from, &mut fs::File::create_new(to)?).map(drop)
-}
-
-/// Whether a disk knows no such rename, no such copy or no lock.
+/// Whether a disk knows no such rename or no lock.
 fn lacks(why: Errno) -> bool {
   [Errno::NOTSUP, Errno::OPNOTSUPP, Errno::INVAL, Errno::NOSYS].contains(&why)
 }
@@ -247,16 +235,4 @@ pub(crate) fn room(path: &Path) -> io::Result<u64> {
 pub(crate) fn digest(text: &[u8]) -> String {
   let hash = Sha256::digest(text);
   fmt::from_fn(|f| hash.iter().try_for_each(|byte| write!(f, "{byte:02x}"))).to_string()
-}
-
-pub(crate) fn sync(paths: &[PathBuf]) -> io::Result<()> {
-  let mut last = None;
-  for path in paths {
-    if let Some(file) = there(fs::File::open(path))? {
-      // On macOS this only gives the file to the drive. A full sync of the last one then has the drive write all that it was given.
-      fsync(&file)?;
-      last = Some(file);
-    }
-  }
-  last.map_or(Ok(()), |file| file.sync_all())
 }
