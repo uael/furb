@@ -786,7 +786,7 @@ def _():
   w, _ = start("await asyncio.Event().wait()\n")
   assert w.replies()
   w, _ = start("await asyncio.sleep(9)\nprint('awake')\n")
-  assert not w.replies() and w.state["clock"] == 9
+  assert not w.replies() and w.state["clock"] == w.state["sleeps"] == 9
   w.now = 9
   w.step("clock")
   assert "\nawake\n" in w.past()

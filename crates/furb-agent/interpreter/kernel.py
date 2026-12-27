@@ -59,13 +59,13 @@ def pack():
   for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())]:
     if k[:2] == "__" or k == "_" or isinstance(v, furb.Call) and v.done() and k == v.id: continue
     mine = getattr(v, "__module__", "") == "__main__" and getattr(v, "__qualname__", "") == k
-    at = f"furb://__main__/{k}"  # where a def stands that crossed before: to seek it by its tokens took half of a pack
+    at = f"furb://__main__/{k}"  # a def that crossed before: to seek it by its tokens took half of a pack
     try: rows[k] = ((source(at) if at in repr(getattr(v, "__code__", "")) else inspect.getsource(v)) if mine else f"{k} = {literal(v)}", "") if mine or small(v) else (f"{k} = _", dump(v))
     except BaseException: rows[k] = "raise", ""
   return dump({k: vars(furb)[k] for k in ("asks", "news", "held", "calls")}), rows
 
 def small(v):
-  """Whether a value stands in the past whole, so that its line there binds it."""
+  """Whether the line of a value in the past binds it whole."""
   try: return len(text := repr(v)) < 300 and ast.literal_eval(text) == v
   except Exception: return False
 
@@ -182,33 +182,33 @@ class Loop(asyncio.BaseEventLoop):
   def time(self): return self.now
   def select(self, timeout): return ()
   def _process_events(self, events): pass
-  def create_future(self): return Future(loop=self)
-  def create_task(self, coro, **k): return Task(coro, loop=self, **k)
+  def create_future(self): return Future()
+  def create_task(self, coro, **k): return Task(coro, **k)
   def call_exception_handler(self, context):
     row = ["fault", furb.fault(context["exception"]) if "exception" in context else context["message"]]
-    "no end after" in row[1] or row in furb.history or furb.tell(*row)  # a look of a hook that is late: no program awaits it, and the hook asks again
+    "no end after" in row[1] or row in furb.history or furb.tell(*row)  # a late look of a hook, which asks again
   def drain(self):
     while True:
       ready = [*self.waits, *self._ready]
       self.waits = [h for h in ready if paused(h._context.get(furb.program) or None)]
       self._ready = collections.deque(h for h in ready if h not in self.waits)
-      if not self._ready and not (self._scheduled and self._scheduled[0]._when <= self.now): return
+      if not self._ready and (sleeps(True) or 1e99) > self.now: return
       self._run_once()
 
 loop = Loop()
 loop._selector, loop._clock_resolution = loop, 0.001
 asyncio._set_running_loop(loop)
 
-def sleeps():
-  """Whether a program has a timer. That of a kit wakes nobody."""
-  return any(not h.cancelled() and h._context.get(furb.program) for h in loop._scheduled)
+def sleeps(kits=False):
+  """When a program that sleeps goes on. A timer of a kit wakes nobody."""
+  return min((h._when for h in loop._scheduled if not h.cancelled() and (kits or h._context.get(furb.program))), default=None)
 
 def step(data):
   """One event in, its effects out."""
   loop.now, loop.row, event = json.loads(data)
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
-  text = f'{{"calls": [{", ".join(out)}], ' + json.dumps({"clock": loop._scheduled[0]._when if loop._scheduled else None, "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})[1:]
+  text = f'{{"calls": [{", ".join(out)}], ' + json.dumps({"clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})[1:]
   out.clear()
   return text.encode()
 
