@@ -57,6 +57,7 @@ def views(one, page, change=()):
   try:
     h = Real(change, [str(at.parent) for root in (hands.ROOT, home) for at in sorted(root.glob("kits/*/window.py"))])
     h.state(cwd=one["folder"]); h.step(["told", {"rows": {**page, "in": "main"}}])
+    h.row = max((row["row"] for row in page["rows"]), default=0)  # what he sends here comes behind them
     for name in VIEWS:
       h.types(f"/{name}"); h.rests(); h.key("enter"); h.rests(); assert not h.of("say"), "it went to the agent"
       h.key("pagedown", "down", "enter"); h.rests(); h.key("esc", "esc", "esc", "ctrl+u"); h.rests()
