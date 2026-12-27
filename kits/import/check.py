@@ -28,7 +28,7 @@ def his(w):
 def left(w):
   """What he left by going back is not in it, and what ran side by side is"""
   got = talk(w, ("user", "First"), says("I go left"), ("user", "Go right", {"parentUuid": "u0"}), (*uses("a", "Bash", command="one"), {"reply": "m"}), (*uses("b", "Bash", command="two"), {"reply": "m"}), (*gives("a", "1"), {"parentUuid": "u3"}), (*gives("b", "2"), {"parentUuid": "u4"}), says("Right"))
-  assert "I go left" not in str(got["parts"]) and "the last `two`" in str(got["parts"]), got
+  assert "I go left" not in str(got["parts"]) and "the last `two`" in str(got["parts"])
 def long(w):
   """Of a long one his words come first, the newest summary stands whole, and lines name the rest"""
   got = talk(w, ("user", "Long ago"), says("old " * 9000), ("user", "It was about a door", {"isCompactSummary": True}), *[one for n in range(20) for one in (("user", f"Wish {n}"), says("word " * 1500))], ("user", "Go on"))
@@ -64,7 +64,7 @@ def person(w):
   """What an agent writes is no word of a person, whatever its first line says"""
   w.furb = lambda line: {"keys": []}
   for says in "", "# @ada\n": assert "Only a person" in (got := w.go(says + "await take_import('rules')")), got
-  assert "Only a person" not in (got := w.go("/# @ada\nawait take_import('rules')")), got
+  assert "Only a person" not in (got := w.go("/# @ada\nawait take_import('rules')"))
 
 if __name__ == "__main__":
   prove(str(pathlib.Path(__file__).resolve().parent), {

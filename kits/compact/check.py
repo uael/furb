@@ -28,7 +28,7 @@ def begins(w):
   chosen(w)
   w.go("later = 1")
   past = w.past()
-  assert "The number is 42" in past and "all gone" not in past and not w.state["asks"] and w.log.count(None) == 2, past
+  assert "The number is 42" in past and "all gone" not in past and not w.state["asks"] and w.log.count(None) == 2
 
 def once(w):
   """While a program waits for hours its past is cut each time that it grew too long, and what was asked before a cut counts for nothing"""
@@ -56,8 +56,8 @@ def finds(w):
   """After /clear nothing of before is in the past, and what it seeks there is not hidden by the question about it, nor by its own search"""
   asked = []
   w.go("@Blue it is")
-  w.do_furb = lambda id, line: asked.append(line["before"])
-  w.go("past('Blue')")
+  w.do_furb = lambda id, line: ({"rows": asked.append(line["before"]) or [{"row": 1}]} if line["do"] == "find" else {"text": "a" * 900 + "blue"}, None)
+  assert 0 < w.go("print(await past('Blue'))").count("aaa") < 101
   w.go("/clear()")
   assert "Blue" not in w.past() and "past('words') finds it" in w.past("past") and "def past(" in w.past("first")
   assert [more for who, _, *more in w.told if who == "past"] == [[True]], "a face knows it from a compact"
@@ -66,7 +66,7 @@ def finds(w):
   row = w.heap.loop.row
   w.step("set", "me.anew = 1")
   w.go("later = 2")
-  w.go("past('Blue')")
+  w.go("await past('Blue')")
   assert asked[0] is None and 0 < (asked[-1] or 0) <= row
 
 def heavy(w):
@@ -225,7 +225,7 @@ prove("kits/compact", {
   begins: [("me.used > _most()", "me.used > 9 * _most()"), ("me.tried * 7 / 6", "0")],
   once: [("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [("if state and", "if 0 and"), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ("said, True)", "said)")],
+  finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ("said, True)", "said)")],
   heavy: ("> 1000000", "> 10000000"),
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],

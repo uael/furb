@@ -35,18 +35,13 @@ def stands(w):
   assert w.log.count(None) == 2 and w.past().count("Speak low") == 1
 
 def asks(w):
-  """Code of a project that changed since the yes of a person runs only after another yes"""
+  """Code of a project that changed since the yes of a person runs only after another yes, and once it is off nothing of it stands after a compact"""
   turns(w)
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
   w.go("await skill('tone')")
   assert len(w.asked) == 2 and "high" not in w.heap.furb.kits["skill tone"], w.asked
   assert "Speak high" in w.go("=false") and "high" not in w.heap.furb.kits["skill tone"]
-
-def ends(w):
-  """One that is off is gone after a compact, with its code"""
-  turns(w)
-  w.go("await skill('tone', False)")
-  w.go("forget()")
+  for step in "await skill('tone', False)", "forget()": w.go(step)
   assert "Speak high" not in w.past() and "def low" not in w.past()
 
 def heavy(w):
@@ -109,10 +104,9 @@ prove("kits/skills", {
   lists: ("found.setdefault(", "found.__setitem__("),
   stands: ("if any(text in said", "if 0 and any(text in said"),
   turns: ("and foreign and", "and not foreign and"),
-  ends: ("me.skills.remove(name)", "pass"),
   asks: [("me.trusts.get(name) != code", "name not in me.trusts"), ('else: code = ""', "else: pass")],
   says: [('running[own := f"first skills{next(_count)}"] =', "_, own ="), ('who[0] != "@" or not named', "not named")],
   both: ('f"first skills{next(_count)}"', '"first skills"'),
-  heavy: ("if room > 0 else f", "if 1 else f"),
+  heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass")],
   beside: ("in [*me.skills]]", "in me.skills]"),
 }, files=FILES)

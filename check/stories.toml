@@ -4254,7 +4254,8 @@ gone the slow one is ready
 send Fresh
 see heard: Fresh
 unread Blue it is
-read past('words') finds it'''
+read past('words') finds it
+holds/20 furb run main "print(await past('BLUE'))" | grep "Blue it is"'''
 [many-agents]
 by-project = '''core real 9 | A session is found by the name of its project where it is the only one there, and where there are several who asks reads their names
 $ mkdir ../apps; cd ../apps; furb begin main

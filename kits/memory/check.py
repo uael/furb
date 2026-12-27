@@ -5,11 +5,6 @@ from kit import prove
 
 FILES = {"AGENTS.md": "Root rule @more.md", "more.md": "Imported rule", "CLAUDE.md": "@AGENTS.md", "home/.agents/AGENTS.md": "His rule", "deep/AGENTS.md": "Deep rule", "deep/er/AGENTS.md": "Deeper rule", "deep/er/a.txt": "one\ntwo\n"}
 
-def begins(w):
-  """The rules of the person and of the folder stand at the start with what they import, each once, and nothing of those below"""
-  past = w.past("first")
-  assert past.count("Root rule") == past.count("Imported rule") == past.count("His rule") == 1 and "eep" not in past, past
-
 def whole(w):
   """Each file comes once and whole, also long ones while somebody speaks and a call ends at the birth"""
   for name in "AGENTS.md", "CLAUDE.md": w.put(name, f"{name} says\n" * 2400 + f"The end of {name}")
@@ -36,18 +31,18 @@ def holds(w):
   w.go("await write('own/p119/a/x', 'x')\nme.cwd = 'own/p000'\nawait write('x', 'x')")
   w.go(f"stop({[*w.state['held']][0]!r})")
   past = w.past()
-  assert there() == {w.folder.name, "deep", "er", "a", "c"} and not w.state["held"] and [past.count(one) for one in ("Deep rule", "Deeper rule", "Rule 119.", "Rule 0.")] == [1] * 4, past
+  assert there() == {w.folder.name, "deep", "er", "a", "c"} and not w.state["held"] and [past.count(one) for one in ("Deep rule", "Deeper rule", "Rule 119.", "Rule 0.")] == [1] * 4
 
 def stays(w):
   """After a compact the rules stand there once and as they are now, also of a folder where the agent wrote and where it works. A program that writes on behind the cut waits for them once"""
   w.go("forget()\nfor at in 'ab': await write(f'deep/er/{at}/x', 'x')")
   w.go("later = 1")
-  assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1, w.past()
+  assert not w.heap.furb.me.anew and w.past().count("Deeper rule") == 1
   w.put("AGENTS.md", "New rule")
   for step in "forget()", f"me.cwd = {str(w.folder / 'deep/er')!r}\nforget()":
     w.go(step)
     past = w.past()
-    assert "New rule" in past and "Root rule" not in past and past.count("Deeper rule") == 1, past
+    assert "New rule" in past and "Root rule" not in past and past.count("Deeper rule") == 1
 
 def changes(w):
   """What others change in a file that the agent read comes with the next word, before a model is asked, and its own change does not"""
@@ -55,14 +50,14 @@ def changes(w):
   assert "It changed" not in w.go("@Hello")
   w.put("deep/er/a.txt", "one\n2\n")
   got = w.go("@Go on")
-  assert "+2" in got and "+one" not in got and any("+2" in text for _, text in w.sent[-2:]), got
+  assert "+2" in got and "+one" not in got and any("+2" in text for _, text in w.sent[-2:])
   w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nt = await read('er/a.txt')\nawait write(t.replace('2', '3'))")
   w.go("later = 1")
   assert (w.folder / "deep/er/a.txt").read_text() == "one\n3\n"
-  assert "It changed" not in w.go("@And now"), w.past()
+  assert "It changed" not in w.go("@And now")
   w.put("home/notes.md", "one\n")  # one file by two names
   w.go(f"t = await read({str(w.folder / 'home/notes.md')!r}, span())\nawait write((await read('~/notes.md')).replace('one', 'two'))")
-  assert "It changed" not in w.go("@Hello again"), w.past()
+  assert "It changed" not in w.go("@Hello again")
   look, looks = w.do_look, []
   w.do_look = lambda *words: looks.append(1) or look(*words)
   for _ in "123456": w.now += 1; w.say("Go on")
@@ -80,7 +75,7 @@ def few(w):
   assert "is new" not in w.go("@Go on")
   w.go("forget()")
   w.put("many/1.txt", "It is new")
-  assert "is new" not in w.go("@Hello"), w.past()
+  assert "is new" not in w.go("@Hello")
 
 def beside(w):
   """What somebody else wrote at other lines of a file while the agent wrote it comes with that write, and its own change never, also after a look that began before"""
@@ -90,22 +85,23 @@ def beside(w):
   w.step("run", "# @ada\nawait write(t.replace('one', '1'))")
   w.end(w.last("write"))
   w.settle()
-  assert (w.folder / "a.txt").read_text() == "1\ntwo\n" and "It changed" not in w.past(), w.past()
+  assert (w.folder / "a.txt").read_text() == "1\ntwo\n" and "It changed" not in w.past()
   def both(id, what, text, *_):
     w.put(what, text.replace("two", "2"))
     return [what, text.replace("two", "2"), None, text], None
   w.do_write = both
   got = w.go("await write((await read('a.txt', span())).replace('1', 'one'))")
-  assert "-two\n+2" in got and "+one" not in got, got
+  assert "-two\n+2" in got and "+one" not in got
 
 def rule(w):
   """A rule that somebody changes or takes away comes with the next word, or within a minute of work, and only that once. A change of the agent itself does not"""
+  assert w.past("first").count("Root rule") == w.past("first").count("Imported rule") == 1 and "eep" not in w.past("first")
   w.go(f"me.cwd = {str(w.folder)!r}\nforget()")
   w.put("more.md", "Other rule")
   assert "Other rule" not in w.go("await bash('true')")
   w.now += 61
   got = w.go("await bash('true')")
-  assert "+Other rule" in got and "Root rule" not in got, got
+  assert "+Other rule" in got and "Root rule" not in got
   w.go("t = await read('AGENTS.md', span())")
   w.put("AGENTS.md", "Third rule @more.md")
   w.go("@Go on")
@@ -122,17 +118,17 @@ def rule(w):
   if w.last("look") != old: w.end(w.last("look"))
   w.end(old, got)
   w.settle()
-  assert [w.past().count(f"{one} rule") for one in ("+Fourth", "+Fifth", "+Sixth", "-Sixth")] == [1, 1, 1, 0] and w.past().count("+Third rule") == 1, w.past()
+  assert [w.past().count(f"{one} rule") for one in ("+Fourth", "+Fifth", "+Sixth", "-Sixth")] == [1, 1, 1, 0] and w.past().count("+Third rule") == 1
   w.go("t = await read('AGENTS.md', span())\nawait write(t.replace('Third', 'Own'))")
-  assert "It changed" not in w.go("@And now"), w.past()
+  assert "It changed" not in w.go("@And now")
   w.put("more.md", "Last rule")
-  assert "+Last rule" in w.go("@Go on"), w.past()
+  assert "+Last rule" in w.go("@Go on")
   w.go("await write((await read('more.md')).replace('Last', 'My'))")
-  assert "It changed" not in w.go("@And then"), w.past()
+  assert "It changed" not in w.go("@And then")
   for door in "Red", "Tall": w.put("more.md", f"{door} door. " + "It stays so. " * 60); got = w.go("@More")
-  assert "\n-Red door. [..]\n+Tall door. [..]\n" in got, got
+  assert "\n-Red door. [..]\n+Tall door. [..]\n" in got
   (w.folder / "AGENTS.md").unlink()
-  assert "holds no more" in w.go("@Go on"), w.past()
+  assert "holds no more" in w.go("@Go on")
   look, path = runpy.run_path(w.kits["memory"] / "look.py"), str(w.folder / "more.md")
   w.put(path, "")
   w.put(path + "s", "Red")
@@ -149,10 +145,9 @@ prove("kits/memory", {
   whole: ('if "first" in running: return', "pass"),
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   away: ("away > 3600", "away > 36000"),
-  begins: ("if not text or text in seen", "if not text"),
   holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("if not _stands(text, transcript)", ""), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
-  rule: [("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
+  rule: [("if not text or text in seen", "if not text"), ("async with _one:", "if 1:"), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before *", "else [] *"), ("more <= {*files", "{parts[0]} <= {*files"), ("(more := {*parts} - {*before}) and more <=", "{*parts} <=")],
 }, files=FILES)

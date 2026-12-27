@@ -9,15 +9,15 @@ GIT = "git init -qb main && git config user.email a@b.c && git config user.name 
 def first(w):
   """What is most urgent in a folder is offered first"""
   (w.folder / "p").mkdir()
-  assert "Make something new here" in looks(w, "offers", "p"), w.past()
+  assert "Make something new here" in looks(w, "offers", "p")
   shell(w, GIT)
-  assert "Go on from my last commit, “A door”" in looks(w, "offers", "p"), w.past()
+  assert "Go on from my last commit, “A door”" in looks(w, "offers", "p")
   shell(w, "git checkout -qb red && echo two > door.py && git commit -qam Red")
-  assert "['Say what is left to do on the branch red'" in looks(w, "offers", "p"), w.past()
+  assert "['Say what is left to do on the branch red'" in looks(w, "offers", "p")
   shell(w, "echo three > door.py")
-  assert "['Review my changes in door.py', 'Commit my changes" in looks(w, "offers", "p"), w.past()
+  assert "['Review my changes in door.py', 'Commit my changes" in looks(w, "offers", "p")
   shell(w, "git checkout -q -- . && git checkout -q main && echo four > door.py && git commit -qam Four; git merge -q red")
-  assert "['Finish the merge: both sides changed door.py'" in looks(w, "offers", "p"), w.past()
+  assert "['Finish the merge: both sides changed door.py'" in looks(w, "offers", "p")
 
 def whole(w):
   """A setting that furb does not know becomes a comment with all of its lines, and what stands below it still counts"""

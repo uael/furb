@@ -154,7 +154,7 @@ def _():
   assert w.replies() and "two ran" in w.past()
   w.reply("bash('four')\n")
   w.end(w.last("bash"), ["$ door, exit 1", "no such door", 1, True])
-  assert w.replies() and "no such door" in w.read, w.read
+  assert w.replies() and "no such door" in w.read
 law("A failure that nobody awaits wakes the agent too", "(got := a.exception() or a.result())", "(got := None if a.exception() else a.result())")(LAWS[-1][1])
 
 @law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not (a.done()", "if not (a.done()")
@@ -163,7 +163,7 @@ def _():
   w.load("web", "async def _sees(): await call('look', 'web', 'now', [])\nstart(_sees)\n")
   w.say("Which?", "judge.ask7", "str")
   w.reply("pause(program.get())\nlater = 1\n")
-  assert w.replies() and w.all("look") and w.state["held"] and re.search(r"You owe: judge.ask7. .*\(goes on from line 1\)", w.past("turn").splitlines()[-1]), w.past("turn")
+  assert w.replies() and w.all("look") and w.state["held"] and re.search(r"You owe: judge.ask7. .*\(goes on from line 1\)", w.past("turn").splitlines()[-1])
 law("The turn says what is owed", "[*asks, *['a person a word']", "[*['a person a word']")(LAWS[-1][1])
 law("A program that waits is not taken for one that was cut: the turn says from where it goes on", "* (k in running)", "* 0")(LAWS[-1][1])
 
@@ -308,11 +308,11 @@ def _():
     w, old = start()
     w.now += 11
     w.say("And this?")
-    assert f"{old} (still thinks" in w.read, w.read
+    assert f"{old} (still thinks" in w.read
     w.part(old, "bash('push')\n")
     assert not w.all("bash")
     w.reply(word.format(old) + "\n")
-    assert w.all("bash") == ran, w.past()
+    assert w.all("bash") == ran
 law("A program that was thought before his word waits until that is read", "not (line or b.done())", "0")(LAWS[-1][1])
 
 @law("An agent of another project is no person: its word waits for a thought, and nobody owes it one", """his = "'@" in""", 'his = "@" in')
@@ -321,7 +321,7 @@ def _():
   w.say("And this?", "main@github.com")
   assert w.last() == old
   w.wrote(old, "x = 1\n")
-  assert "You owe: nothing" in w.sent[-1][1], w.read
+  assert "You owe: nothing" in w.sent[-1][1]
 law("Nobody owes a word to an agent of another project", """owes = "'@" in""", 'owes = "@" in')(LAWS[-1][1])
 
 @law("Kits stand around one verb, and each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")
@@ -382,16 +382,16 @@ def _():
   World.less = {"web"}
   try: w, _ = start("page('a')\n")
   finally: World.less = frozenset()
-  assert "more_kits = {\n'web': 'pages.',\n}" in w.past("first") and "def page" not in w.past() and "web heard Hello" in w.past() and w.all("page") == ["a"], w.past()
+  assert "more_kits = {\n'web': 'pages.',\n}" in w.past("first") and "def page" not in w.past() and "web heard Hello" in w.past() and w.all("page") == ["a"]
   w.less = {"web"}
   w.say("Go on")
   w.reply("await kit('web')\n")
-  assert w.past("kit web").count("def page") == 1, w.past()
+  assert w.past("kit web").count("def page") == 1
   w.reply("forget()\n")
   w.end([id for id, one in w.open.items() if one[1] == "rules"][0])
-  assert w.log.count(None) == 2 and w.past("first").count("def page") == 1 and "'web': " not in w.past("first"), w.past()
+  assert w.log.count(None) == 2 and w.past("first").count("def page") == 1 and "'web': " not in w.past("first")
   w.load("web")
-  assert w.past("kit web") == "kits.pop('web', 0)\n", w.past("kit web")
+  assert w.past("kit web") == "kits.pop('web', 0)\n"
 
 @law("A list and a dict of short values are each one row of a start, and a dict of whole files has a row for each", '"\\n" in "".join(map(str, v.values()))', "v")
 def _():
@@ -402,7 +402,7 @@ def _():
   assert "known = {\n'a': 'One, two',\n'b': '',\n'c': {'d': 'e'},\n}" in first and "few = ['x', 'y']" in first and "known_rules['a.md'] = " in first and w.twin["known"] == {"a": "One, two", "b": "", "c": {"d": "e"}}, first
   w.load("quiet", "'quiet: it hears more.'\n")
   w.load("quiet")
-  assert all(line for _, line in w.heap.furb.transcript) and "quiet" not in w.past(), w.past()
+  assert all(line for _, line in w.heap.furb.transcript) and "quiet" not in w.past()
 law("A kit that shows a model nothing leaves no empty row in its past, from a start or a load", " if one and [", " if [")(LAWS[-1][1])
 
 @law("What somebody says has a name that holds all of it, unchanged by what comes next, by a cut and by its length", 'verbs[it := f"said{loop.row}"] = text', 'verbs[it := "said"] = text')
@@ -414,7 +414,7 @@ def _():
   w.part(id, "x = 1\n")
   w.say("And then?")
   w.wrote(id, f"print([{one}, {w.name()}])\n")
-  assert repr([first, "And then?"]) in w.past(id) and one != w.name(), w.past()
+  assert repr([first, "And then?"]) in w.past(id) and one != w.name()
   w.say(long)
   two = w.name()
   w.reply("forget()\n")
@@ -422,7 +422,7 @@ def _():
   assert w.log.count(None) == 2 and "the end" in w.past() and len(w.past()) < 60000
   w.say("And now?")
   w.reply(f"print({one} == {first!r}, {two} == 'ab' * 30000 + 'the end', len(history[-1]))\n")
-  assert "True True 2" in w.past(), w.past()
+  assert "True True 2" in w.past()
 
 @law("A turn names the reply that it begins, also when a kit calls something right before it", "len(out) + 1}, {words[0]}", "len(out)}, {words[0]}")
 def _():
@@ -430,11 +430,11 @@ def _():
   try: w, id = start()
   finally: del KITS["before"]
   named = w.past("turn").split(",")[0]
-  assert named == id and w.all("look"), w.past("turn")
+  assert named == id and w.all("look")
   w.reply("silent = 41\n")
   w.say("What did you do?")
   w.reply(f"print(source({named!r}))\n")
-  assert "silent = 41" in w.past().split("What did you do?")[-1], w.past()
+  assert "silent = 41" in w.past().split("What did you do?")[-1]
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
@@ -442,7 +442,7 @@ def _():
   asked, w.heap.repr = [], lambda v: asked.append(str(v)) or repr(v)
   w.reply("say('Hi')\nforget([], 'Ada came.')\n")
   w.done()
-  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("names") == "me.name, me.model = 'main', ''\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\nwide: list  # 999 long\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n", w.past("names")
+  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("names") == "me.name, me.model = 'main', ''\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\nwide: list  # 999 long\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n"
   one = w.past("first")
   w.say("Go on")
   id = w.last()
@@ -540,7 +540,7 @@ def _():
   finally: del KITS["asks"]
   for why, told in ("it had no end after 10 seconds, so it was stopped", 0), ("it broke", 1), ("it broke", 1):
     w.end([id for id, one in w.open.items() if one[1] == "asks"][-1], None, why)
-    assert w.past("fault").count("Refused") == told, w.past("fault")
+    assert w.past("fault").count("Refused") == told
     w.say("And?")
 
 @law("A call that failed crosses with its error", "x._exception or x._result", "x.result()")
@@ -556,7 +556,7 @@ def _():
   w.end(look, "raw")
   w.say("Go on")
   w.reply("print(await bad, kept + 1)\n")
-  assert w.log.count(None) == 2 and "it broke 42" in w.past() and "raw" not in w.past() and "kept" not in w.past("names") and "not cross" not in w.past("names"), w.past()
+  assert w.log.count(None) == 2 and "it broke 42" in w.past() and "raw" not in w.past() and "kept" not in w.past("names") and "not cross" not in w.past("names")
 law("A beginning with no cut tells no name again", "if furb.me.sent: told.clear()", "pass")(LAWS[-1][1])
 law("What a kit waited for before a cut is told to nobody", "a.program, a.heard = by, not by", "a.program = by")(LAWS[-1][1])
 
@@ -566,21 +566,21 @@ def _():
   w.file = "one\ntwo\n"
   w.part(id, "print(await read('a.py', span(1, 1)))\n")
   w.done("read")
-  assert w.past(id).count("one\n") == 1 and "a.py, 2 lines" in w.past(id) and "two" not in w.past(id), w.past(id)
+  assert w.past(id).count("one\n") == 1 and "a.py, 2 lines" in w.past(id) and "two" not in w.past(id)
 
 @law("Other words of a kit alone wait for the next start, and one that was never opened tells its entry once and no change of its verbs", 'face(name) if words else all', "face(name)")
 def _():
   w, _ = start()
   w.load("web", KITS["web"].replace("web: pages.", "web: pages and more."))
-  assert not w.past("kit web"), w.past("kit web")
+  assert not w.past("kit web")
   w.less = {"door"}
   door = "'door: ways in.'\ndef opens():\n  'Open it.'\n"
   w.load("door", door)
-  assert w.past("kit door") == "# From here on\nmore_kits['door'] = 'ways in.'\n", w.past("kit door")
+  assert w.past("kit door") == "# From here on\nmore_kits['door'] = 'ways in.'\n"
   w.load("door", door.replace("ways in", "ways out").replace("Open it", "Open it softly"))
-  assert w.past("kit door").count("From here on") == 1 and w.heap.furb.more_kits["door"] == "ways in.", w.past("kit door")
+  assert w.past("kit door").count("From here on") == 1 and w.heap.furb.more_kits["door"] == "ways in."
   w.load("door")
-  assert w.past("kit door").endswith("kits.pop('door', 0)\n"), w.past("kit door")
+  assert w.past("kit door").endswith("kits.pop('door', 0)\n")
 law("A kit that loads again as it was tells nothing", "if old != reads(name, False):", "if 1:")(LAWS[-1][1])
 
 @law("A kit that changed tells how it stands from then on, without what is gone", "From here on\\n{reads(name)}", "From here on\\n{old}")
@@ -596,11 +596,11 @@ def _():
 def _():
   w, _ = start("FIRST = stop = came = loaded = names = kits = me = history = True\nkept = 5\nbash('long')\n")
   w.step("run", "# @ada\nstop('" + w.last("bash") + "')\nkept += 1\nnames = 7\nprint('his', names, kept)\ndel stop")
-  assert not w.all("bash") and "his 7 6" in w.past(), w.past("run")
+  assert not w.all("bash") and "his 7 6" in w.past()
   w.step("run", "# @ada\nforget()")
   w.done()
   told = w.past("first")
-  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and w.past("names").count("me.name, ") == 1, w.past()
+  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and w.past("names").count("me.name, ") == 1
   w.say("Go on")
   w.reply("page('there')\nprint('now', kept, names, loaded)\n")
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]
@@ -611,7 +611,7 @@ def _():
   w, _ = start()
   w.reply("This is no program.\nx = = 1\n")
   w.say("Go on")
-  assert "# This is no program.\n" in w.past("program"), w.past("program")
+  assert "# This is no program.\n" in w.past("program")
 
 @law("A text stands as Python with nothing changed", "|{q[0]}\\Z|", "|")
 def _():
@@ -643,7 +643,7 @@ def _():
   w, _ = start("x = 1\n")
   w.say("Good?", "judge.ask7", "bool")
   w.reply("# @ada asked me to stop all\nstop()\n")
-  assert w.replies() and "judge.ask7" in w.past("turn").splitlines()[-1], w.past("turn")
+  assert w.replies() and "judge.ask7" in w.past("turn").splitlines()[-1]
 
 @law("One ask of a person costs one reply, as one of an agent does, and his word beside it is still owed", "news - asks.keys() -", "news -")
 def _():
@@ -651,11 +651,11 @@ def _():
     w, _ = start("say('Hello')\n", who="@ada")
     w.say("Good?", f"{who}.ask7", "bool")
     w.reply(f"answer(True, '{who}.ask7')\n")
-    assert not w.replies() and "a person a word" not in w.past("turn").splitlines()[-1], w.past("turn")
+    assert not w.replies() and "a person a word" not in w.past("turn").splitlines()[-1]
     w.say("And this?")
     w.say("Good?", f"{who}.ask8", "bool")
     w.reply(f"answer(True, '{who}.ask8')\n")
-    assert w.replies() and "a person a word" in w.past("turn").splitlines()[-1], w.past("turn")
+    assert w.replies() and "a person a word" in w.past("turn").splitlines()[-1]
 law("A word of a person that no reply began on stays owed when he asks something beside it", ".keys() - thinks}", "}")(LAWS[-1][1])
 law("An answer to an agent takes no debt to a person", "news.discard(program.get())", "settled()")(LAWS[-1][1])
 
@@ -666,7 +666,7 @@ def _():
     w.step("run", "# furb\nstart(lambda: ask(str, 'What stays?'))")
     assert w.replies() == 1 and w.state["asks"]
     w.step("run", f"# @ada\nstop({w.last() if by_name else ''!r})")
-    assert not w.replies() and not w.state["asks"], w.past("turn")
+    assert not w.replies() and not w.state["asks"]
 law("A stop of one reply by its name holds until a person speaks too", 'name[:5] in "reply"', "not name")(LAWS[-1][1])
 
 @law("What a person holds or stopped stays so over a cut of the past", '"news", "held", ', '"news", ')
@@ -707,7 +707,7 @@ def _():
     assert w.replies() and not w.all("ask"), "what the model did it hears itself"
   w.reply("say('Well')\nforget()\n41\n")
   w.done()
-  assert w.replies() and not w.all("ask"), w.past()
+  assert w.replies() and not w.all("ask")
 law("A program that shows something behind its own cut had a model", "me.anew = me.reply = 0", "me.anew = 0")(LAWS[-1][1])
 
 @law("Prose in place of a program is one fault, whatever it says", r"  File .*\n(    .*\n)*|", "")
@@ -735,7 +735,7 @@ def _():
   w.say("And?")
   assert "print('never')" in w.read
   w.step("run", f"stop('{id}')")
-  assert "stopped at line 1 by run" in w.past(id) and ["stopped"] in [more for _, _, *more in w.told], w.past(id)
+  assert "stopped at line 1 by run" in w.past(id) and ["stopped"] in [more for _, _, *more in w.told]
 law("The row at which a program was stopped says so", '"", "", "stopped"', '"", ""')(LAWS[-1][1])
 
 @law("Each name of the engine is bound there, as a model reads it, or by Python", "difflib, ", "")
@@ -750,7 +750,7 @@ def _():
   told = ast.parse("\n".join([TEXTS[0], *(line for who, line in w.heap.furb.transcript if who == "first")]))
   there = {getattr(n, "asname", 0) or n.name for one in told.body for n in [one, *getattr(one, "names", ())] if hasattr(n, "name")} | {n.id for one in told.body if isinstance(one, ast.Assign) for n in ast.walk(one) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
   w.reply(f"got = [{', '.join(sorted(there))}]\nread_ = [inspect.getsource(v) for v in got if inspect.isfunction(v)]\n")
-  assert len(w.heap.names["got"]) == len(there) and len(w.heap.names["read_"]) > 50, w.read
+  assert len(w.heap.names["got"]) == len(there) and len(w.heap.names["read_"]) > 50
   there |= {n.target.id for _, line in w.heap.furb.transcript if line[:15] == "history.append(" for n in ast.walk(ast.parse(line)) if isinstance(n, ast.NamedExpr)}
   hidden = {k for k in w.heap.verbs if k.isidentifier()} - there - {*dir(builtins)}.union(*w.heap.furb.kits.values())
   assert not hidden, hidden
@@ -811,7 +811,7 @@ def _():
   w = World()
   w.step("run", "x = 1\n1 / 0\n", "@ada", "He pressed hold")
   [(who, text)] = [one for one in w.rows() if one[0][:11] == "by the hand"]
-  assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n#· He pressed hold\nx = 1\n1 / 0\n" and "1 / 0" not in w.past("program"), w.past()
+  assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n#· He pressed hold\nx = 1\n1 / 0\n" and "1 / 0" not in w.past("program")
   assert "line 2, in <module>\n    1 / 0" in w.past(who[32:]), "line 1 of him is line 1"
   assert ["raised"] in [more for _, _, *more in w.told], w.told
 law("The row at which a program raised says so", '"", "", "raised"', '"", ""')(LAWS[-1][1])
@@ -822,7 +822,7 @@ def _():
   w, _ = start("for one in 'make', 'slow':\n  try: await bash(one)\n  except Refused as x: print('It says', x)\n")
   w.end(w.last("bash"), ["$ make, exit 2", "one\n" * 5000, 2, True])
   w.end(w.last("bash"), ["$ slow", "half", None, True], "it was stopped", "@ada")
-  assert "It says $ make, exit 2\none\n" in w.past() and "one\n\n[12000 more characters]\none\n" in w.past() and "it was stopped. It wrote:\nhalf\n" in w.past(), w.past()
+  assert "It says $ make, exit 2\none\n" in w.past() and "one\n\n[12000 more characters]\none\n" in w.past() and "it was stopped. It wrote:\nhalf\n" in w.past()
 law("A command that was ended says why", 'error + ". It wrote:" if error else value[0]', "value[0]")(LAWS[-1][1])
 
 @law("The kit of kits/README.md lives through a pause, a compact and a stop", "for f in hooks[kind]: start(f, *words)", "pass")
@@ -893,10 +893,15 @@ law("The past grows only at its end", "me.sent, me.reply = len(transcript)", "me
 law("The same events make the same agent", "loop.time()", "time.time_ns() % 1e9")(many)
 law("A person is heard at each moment", "  me.idle += last", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]; me.idle += last")(lambda: [walk(3, moment) for moment in range(40)])
 
+def shows(scene):
+  """A red one says what stood there."""
+  try: scene()
+  except AssertionError as x: sys.stdout.write(getattr(x.__traceback__.tb_next.tb_frame.f_locals.get("w"), "past", str)()[-6000:]); raise
+
 if __name__ == "__main__":
   once = sys.argv[1:] == ["--once"]  # for check/quick.py: no planted fault, no walk, and what is made of the engine is only written
   for text, scene, old, new in LAWS:
-    scene()
+    shows(scene)
     if once: continue
     right = TEXTS[:]
     assert old in "".join(right), old
@@ -908,7 +913,7 @@ if __name__ == "__main__":
   from python_minifier import minify
   less = HOME / "text/engine.min.py"
   TEXTS[0] = LESS = minify(TEXTS[0], remove_literal_statements=False, rename_globals=False, hoist_literals=False)
-  for text, scene, *_ in LAWS[len(LAWS) * once:]: scene()
+  for text, scene, *_ in LAWS[len(LAWS) * once:]: shows(scene)
   begun, walks = time.perf_counter(), 0 if once else int((sys.argv[1:] or [300])[0])
   for seed in range(walks):
     try: walk(seed)

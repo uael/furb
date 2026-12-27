@@ -27,13 +27,13 @@ def consults(w):
 def fails(w):
   """An agent whose first program fails is asked nothing and ends, and who began it reads why. One that begins reads its own name"""
   got = w.go("print(await consult(bool, 'Is it red?', start_agent('judge', first='1/0')))")
-  assert "ZeroDivisionError" in got and not w.asked and w.furb.did("end")[0]["in"] == "judge" and not w.heap.furb.me.began, got
+  assert "ZeroDivisionError" in got and not w.asked and w.furb.did("end")[0]["in"] == "judge" and not w.heap.furb.me.began
   assert "judge" in w.go("print(await start_agent('judge', first='x = 1'))") and "me.name, " in w.furb.did("run")[-1]["code"]
 
 def bounds(w):
   """No agent begins more than twelve, also when it asks for all at once"""
   got = w.go("await asyncio.gather(*[start_agent(f'a{n}') for n in range(20)], return_exceptions=True)")
-  assert len(w.furb.did("begin")) == 12 and "No more agents" in got, got
+  assert len(w.furb.did("begin")) == 12 and "No more agents" in got
 
 def pauses(w):
   """A pause of an agent holds those that it began, and its end lets them go on"""
@@ -45,9 +45,9 @@ def pauses(w):
 def others(w):
   """One act pauses each other agent of each project, one more wakes those alone that it held, and one that reaches nobody says so"""
   w.env["FURB_SESSION"] = "1"
-  assert "blue@far: paused" in w.go("print(await pause_others())") and w.furb.held == {"2", "3"}, w.past()
-  assert "No other agent is left" in w.go("await pause_others()"), w.past()
-  assert "blue@far: goes on" in w.go("print(await pause_others(False))") and w.furb.held == {"3"}, w.past()
+  assert "blue@far: paused" in w.go("print(await pause_others())") and w.furb.held == {"2", "3"}
+  assert "No other agent is left" in w.go("await pause_others()")
+  assert "blue@far: goes on" in w.go("print(await pause_others(False))") and w.furb.held == {"3"}
 
 def steps(w):
   """A paused agent makes one reply by step()"""
@@ -62,13 +62,13 @@ def steps(w):
 def seeks(w):
   """Words of a work find who has it"""
   got = w.go("/agents('wall')")
-  assert "blue" in got and "red" not in got, got
+  assert "blue" in got and "red" not in got
 
 def aside(w):
   """A question aside goes to a copy, and its answer to the people alone"""
   w.go("/btw('What is red?')")
   got = w.go('="A color"')
-  assert w.said == ["A color"] and "A color" not in w.past() and "What is red?" not in w.past(), w.past()
+  assert w.said == ["A color"] and "A color" not in w.past() and "What is red?" not in w.past()
 
 def gives(w):
   """Functions and values reach another agent as code"""
@@ -80,7 +80,7 @@ def late(w):
   w.do_bash = lambda *_: None
   w.go("a = bash('sleep 9999')\nloop.call_later(1790, bash, 'date')")
   got = w.go("+1900")
-  assert "jobs/bash" in got and ", bash" not in got, got
+  assert "jobs/bash" in got and ", bash" not in got
   w.end(w.last("bash"), ["$ date", "", 0])
   w.go("print('I wait', 'for it')")
   assert "jobs/bash" not in w.go("+4000")
@@ -105,8 +105,8 @@ def knows(w):
   """It knows from its start the first models of each account that it can ask, in 150 tokens, and behind what all agents read alike who it is and by which model"""
   w.go("forget()")
   past = w.past("first")
-  assert "known_models = ['opus', 'router/maker/long-name-399', 'router" in past and "main" not in past and w.past("names") == "me.name, me.model = 'main', 'scripted/echo'\n" and "gone" not in past and os.uname().sysname in past, past
-  assert past.count("name-39") < 4 and "name-377" in w.go("await models('377')"), past
+  assert "known_models = ['opus', 'router/maker/long-name-399', 'router" in past and "main" not in past and w.past("names") == "me.name, me.model = 'main', 'scripted/echo'\n" and "gone" not in past and os.uname().sysname in past
+  assert past.count("name-39") < 4 and "name-377" in w.go("await models('377')")
 
 def waits(w):
   """Who asked an agent reads that a person stopped it or that it is paused, also when he asked before"""

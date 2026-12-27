@@ -12,14 +12,16 @@ def compact(keep=""):
 
 def clear():
   transcript[:] = [t for t in transcript if t[0] in ("first", "names", *asks)]
-  said = "A person began anew here by /clear. What was said before stands no more in your past, and await past('words') finds it: look there before you say that something is not here."
+  said = "A person began anew by /clear. Your past lacks what was before. await past('words') finds it: look before you say you lack it."
   note("past", said)
   send("told", "past", said, True)  # a face tells it from a compact by that
   me.sent, me.anew = 0, loop.row
 
-def past(words, most=5):
-  """The newest rows with these words from before your past was cut."""
-  return call("furb", {"do": "find", "text": words, "most": most, "before": me.anew or me.cut})
+async def past(words, most=5, around=300):
+  """The newest texts with these words from before your past was cut, and so many letters around them."""
+  rows = (await call("furb", {"do": "find", "text": words, "most": most, "before": me.anew or me.cut}))["rows"]
+  texts = [" ".join(map(str, (await call("furb", {"do": "whole", "row": row["row"]})).values())) for row in rows]
+  return "\n\n".join(text[max(0, text.lower().find(words.lower()) - around):][:2 * around] for text in texts) or f"None holds {words!r}"
 
 def _most():
   """How many tokens a past may have for this model."""
