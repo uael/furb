@@ -23,12 +23,12 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model | `choose/` client, `store/` and `images/` kits, all else engine |
 | `clients/` | one file for each of Python, TypeScript and Rust, which a person copies beside his program | `docs/drive.md` | kits |
 | `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` | dx, `check/engine.py` engine |
-| `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` | knowledge |
+| `release/` | the archives, the line that installs one, what tries both, and what brings a commit into your furb | `.github/workflows/release.yml` | dx |
 | `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` | knowledge, `measure/` dx |
 
 A folder has one owner, with all in it, its `AGENTS.md` and its `window.py` too, unless the table names another one. Only what lies directly in the root, in `crates/` and in `kits/` goes by its name: `Cargo.*`, `.cargo/` and `rust-toolchain.toml` core, `.gitignore` dx, `kits/README.md` and `kits/PROVIDER.md` engine, all else knowledge.
 
-A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories: such a kit belongs to `kits`, unless the page of another owner names it. What comes next is for `knowledge`, and how the work goes for `dx`.
+A kit in `kits/` is on for everybody, until a person turns it off. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories: such a kit belongs to `kits`, unless the page of another owner names it. `knowledge` weighs what comes next over all owners, and gives each his next works with nobody asking. How the work goes is for `dx`.
 
 ## Make a change
 
