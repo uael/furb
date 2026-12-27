@@ -19,7 +19,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `crates/furb-log/`, `crates/furb-machine/` | the log of an agent, and files and commands that outlive a kill | `src/lib.rs` |
 | `crates/furb-protocol/` | each line between the daemon and a face, with its right | `src/lib.rs` |
 | `crates/furb-daemon/`, `crates/furb/` | the sessions of a person on this machine, and the program `furb` | `src/lib.rs` |
-| `crates/furb-client/`, `crates/furb-tui/` | the views in `widgets/`, in Python, what lays them out, and the terminal that draws them | `src/lib.rs` |
+| `crates/furb-client/`, `crates/furb-tui/`, `crates/furb-macos/` | the views in `widgets/`, in Python, what lays them out, and what draws them: the terminal and the app for the Mac | `src/lib.rs`, and `crates/furb-macos/AGENTS.md` |
 | `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model |
 | `clients/` | one file for each of Python, TypeScript and Rust, which a person copies beside his program | `docs/drive.md` |
 | `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` |
