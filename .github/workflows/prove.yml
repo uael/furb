@@ -129,6 +129,37 @@ jobs:
         run: for how in --kills --deaf; do uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }} $how || red=1; done; exit ${red:-0}
       - if: failure() && hashFiles('target/wall.json') != ''
         run: jq -r 'to_entries[] | "### \(.key)\n\(.value[0])\n````\n\(.value[1])\n````"' target/wall.json | tee -a "$GITHUB_STEP_SUMMARY"
+  packs:  # furb as it is installed. It begins with the first, since a run waits for its five Macs: the plays share what is left. release/ready.py takes it from the newest run that is green as a whole
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: macos-15
+    timeout-minutes: 30
+    env: { GH_TOKEN: "${{ github.token }}" }
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - *uv
+      - id: parts
+        uses: actions/cache/restore@v6
+        with: &parts { path: parts, key: *built }
+      - id: interpreter
+        if: steps.parts.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v6
+        with: *out
+      - *comes
+      - *kept
+      - if: steps.parts.outputs.cache-hit != 'true'
+        run: python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
+      - *keeps
+      - if: steps.parts.outputs.cache-hit != 'true'  # before a play, so a red one builds nothing again
+        uses: actions/cache/save@v6
+        with: *parts
+      - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
+      - name: Its first plays hold, and who works in the last green one goes on in it
+        run: |
+          gh run download "$(gh run list -w prove -b main -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
+          uv run -q --with pyte python -B release/ready.py --plays packed was
+      - uses: actions/upload-artifact@v7
+        with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }
   plays-mac:
     runs-on: macos-15
     timeout-minutes: 45
@@ -168,34 +199,3 @@ jobs:
           [ "$RUNNER_OS" != macOS ] || python3 -B crates/furb-macos/tests/hands/play.py || red=1
           wait $year && exit ${red:-0}
       - *keeps
-  packs:  # furb as it is installed, by the first Mac that is free once Linux is green. release/ready.py takes it from the newest run that is green as a whole
-    needs: [text, year, plays-linux]
-    if: github.event_name == 'push'
-    runs-on: macos-15
-    timeout-minutes: 30
-    env: { GH_TOKEN: "${{ github.token }}" }
-    steps:
-      - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
-      - *uv
-      - id: parts
-        uses: actions/cache/restore@v6
-        with: &parts { path: parts, key: *built }
-      - id: interpreter
-        if: steps.parts.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v6
-        with: *out
-      - *kept
-      - if: steps.parts.outputs.cache-hit != 'true'
-        run: mkdir -p ~/.cache/furb/interpreter && cp -R out/. ~/.cache/furb/interpreter && python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
-      - *keeps
-      - if: steps.parts.outputs.cache-hit != 'true'  # before a play, so a red one builds nothing again
-        uses: actions/cache/save@v6
-        with: *parts
-      - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
-      - name: Its first plays hold, and who works in the last green one goes on in it
-        run: |
-          gh run download "$(gh run list -w prove -b main -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
-          uv run -q --with pyte python -B release/ready.py --plays packed was
-      - uses: actions/upload-artifact@v7
-        with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }
