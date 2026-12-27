@@ -693,7 +693,7 @@ draws("model")(lambda below: [])  # what a kit says behind the name of the model
 def hinted(q, to):
   name = view.talk.state.get("name")
   asks_for = {"text": "Type your answer", "number": "Type a number", "many": "Space marks an answer, or write your own words", "yes": "Press enter to answer, or write why not"}
-  hint = "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and his_own(q) else asks_for.get(q.form.get("kind", "text"), ("Press enter to answer" if stands_at(q) >= 0 else "Choose above") + ", or write your own words" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}" if not fresh() and not to else "Describe a task, or ask anything"
+  hint = "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and his_own(q) else asks_for.get(q.form.get("kind", "text"), ("Press enter to answer" if stands_at(q) >= 0 else "Choose above") + ", or write your own words" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}{', @ for files, / for commands' * bool(me.parts)}" if not fresh() and not to else "Describe a task, or ask anything"
   return hint.partition(", or")[0] if q and not takes_words(q) and not his_own(q) else hint
 @draws("input")
 def typed(below):

@@ -357,18 +357,17 @@ key("f3")(lambda: begins_command(command_of("effort")))
 def command_rows(those): return [item(f"/{c['name']}", [(f"/{c['name']:<14}", ""), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]
 SIGNS = (("asks", "Asks you"), ("paused", "Paused until you resume it"), ("failed", "Failed"), ("stuck", "Cannot go on by itself"), ("stop", "Press it to stop the work"), ("done", "Done"), ("unread", "Wrote something that you did not read yet"), ("folded", "Press it to open a row, and again to fold it"), ("close", "Press it to close a view"))
 class Help(Sheet):
-  title, over, hint = "Help", True, property(lambda _: "Search commands" if me.parts else "Search keys and commands")
+  title, over, hint = "Help", True, "Search keys and commands"
   def rows(self):
     made, known = [], set()
     presses_ = lambda name: [("enter", "press it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(each) for each in name.split()]))]
     for line in HELP.split("\n"):
       name, _, what = line.partition("|")
       known.add(name)
-      if me.parts and name not in ("Write", *"/@$"): continue  # the menus of an app say its keys
       made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
-    if own and not me.parts: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
-    if not me.parts: made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
+    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
+    made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
     for kit_, those in kits_of.items(): made += [item("", (f"Commands of {title_of(kit_)}" if kit_ else "Commands", "bold")), *command_rows(those)]
@@ -376,11 +375,11 @@ class Help(Sheet):
 @command
 def help_(words_=""):
   """See what you can do."""
-  show_view("Help", sought=words_)
+  show_view("Palette" if me.parts else "Help", sought=words_)  # the menus of an app say its keys
 key("f1")(help_)
 @draws("deeds")
 def deeds(below):
-  made = [deed(f"Answer {q.talk.name}", lambda q=q: goes_to(q.talk.id), about=short(unmarked(q.text)), group="Waits for you", says="open") for q in questions()]
+  made = [deed(f"Answer {q.talk.name}", lambda q=q: goes_to(q.talk.id), about=short(unmarked(q.text)), group="Waits for you", says="open") for q in {q.talk.id: q for q in questions()[::-1]}.values()][::-1]
   stands_, own_ = dict(zip(("model", "effort"), model_now())), {name for sort, name in doors if sort == "command"}
   every = sorted(all_commands(), key=lambda c: (c["name"] not in own_, nth(FIRST, c["name"], 99), c.get("kit") or "furb", c["name"]))
   for c in every:

@@ -20,39 +20,55 @@ struct Opened: View {
   var body: some View {
     SessionWindow().environment(page).background { Fronts(page: page) }.environment(\.openURL, OpenURLAction { to in if let name = to.press { page.says("click", name); return .handled }; return .systemAction })
       .onAppear { if furb == nil { opens() } }
-      .onDisappear { furb?.ends(); furb = nil }
+      .onDisappear { furb?.ends(); furb = nil; page.calls = [] }
   }
   private func opens() {
     // One that never came, such as a session that is gone, opens as the last one in which somebody spoke.
     let one = Furb(page.ended != nil && page.head.id.isEmpty ? "" : session) { [page] acts in
       for act in acts { page.hears(act) }
-      let asks = page.sessions.values.count { $0.it.how == "asks" }, badge = asks > 0 ? "\(asks)" : nil
-      if NSApp.dockTile.badgeLabel != badge { NSApp.dockTile.badgeLabel = badge }
     }
     page.ended = nil
     furb = one
     page.sends = { one.says($0) }
     page.again = { opens() }
-    page.calls = { Stays.tells($0, page) }
     page.closes = { [weak page] in page?.window?.close() }
     page.opened = { session = $0; UserDefaults.standard.set($0, forKey: "last") }
   }
 }
 /// What holds for all windows: the notices of the Mac, and the keys and buttons that belong to none of what stands in one.
 final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
-  static func tells(_ words: String, _ page: Page) {
-    let note = UNMutableNotificationContent(), words = words.hasPrefix("furb ") ? String(words.dropFirst(5)) : words
-    note.title = page.head.name; note.body = words.prefix(1).uppercased() + words.dropFirst(); note.sound = .default; note.threadIdentifier = page.head.id
-    #if TRY
-    return print("notice", note.title, "|", note.body)
-    #endif
-    let center = UNUserNotificationCenter.current(), one = UNNotificationRequest(identifier: page.head.id, content: note, trigger: nil)
-    Task { if (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true { try? await center.add(one) } }
+  /// What has or needs no notice any more, as what came where he looked.
+  private static var told: Set<String> = []
+  /// Each call that he does not see has a notice until it is over, with its answers. The Dock counts the questions.
+  static func calls() {
+    let pages = Page.all.allObjects, all = pages.flatMap(\.calls), asks = Set(all.filter { !$0.from.isEmpty }.map(\.id)).count, center = UNUserNotificationCenter.current()
+    NSApp.dockTile.badgeLabel = asks > 0 ? "\(asks)" : nil
+    let over = told.subtracting(all.map(\.id)); told.subtract(over); center.removeDeliveredNotifications(withIdentifiers: Array(over))
+    center.setNotificationCategories(Set(all.map { one in UNNotificationCategory(identifier: one.id, actions: one.answers.map { UNNotificationAction(identifier: $0[1], title: $0[0].capital) } + (one.free ? [UNTextInputNotificationAction(identifier: "gives \(one.id)", title: "Answer…")] : []), intentIdentifiers: []) }))
+    if looks { told.formUnion(Page.front?.calls.map(\.id) ?? []) }
+    for page in pages { for one in page.calls where told.insert(one.id).inserted {
+      let note = UNMutableNotificationContent(), id = one.from.isEmpty ? page.head.id : one.from
+      note.title = one.who.isEmpty ? page.head.name : one.who; note.body = one.says; note.sound = .default; note.threadIdentifier = id; note.categoryIdentifier = one.id
+      #if TRY
+      print("notice", note.title, "|", note.body, "|", one.answers.map(\.[0].capital), one.free); continue
+      #endif
+      Task { if (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) == true { try? await center.add(UNNotificationRequest(identifier: one.id, content: note, trigger: nil)) } }
+    } }
   }
-  /// A press on a notice brings the window of its session, or shows it in the one in front.
+  #if TRY
+  static var looks = false
+  #else
+  static var looks: Bool { NSApp.isActive }
+  #endif
+  nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent note: UNNotification) async -> UNNotificationPresentationOptions { [.banner, .list, .sound] }
+  /// A press on a notice brings the window of its session, or shows it in the one in front. One on an answer gives it.
   nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive answer: UNNotificationResponse) async {
-    let id = answer.notification.request.identifier
-    await MainActor.run { Stays.shows(id) }
+    let note = answer.notification.request.content, does = answer.actionIdentifier, words = (answer as? UNTextInputNotificationResponse)?.userText
+    await MainActor.run { Stays.takes(does, words, of: note.categoryIdentifier, in: note.threadIdentifier) }
+  }
+  static func takes(_ does: String, _ words: String?, of call: String, in id: String) {
+    guard does != UNNotificationDefaultActionIdentifier, let page = Page.all.allObjects.first(where: { $0.calls.contains { $0.id == call } }) else { return shows(id) }
+    page.says("click", words.map { "\(does) \(String(decoding: try! JSONEncoder().encode($0), as: UTF8.self))" } ?? does)
   }
   static func shows(_ id: String) {
     NSApp.activate()
@@ -73,13 +89,13 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   }
   func applicationDidFinishLaunching(_ note: Notification) {
     signal(SIGPIPE, SIG_IGN)
-    UNUserNotificationCenter.current().delegate = self
+    UNUserNotificationCenter.current().delegate = self; Page.called = Stays.calls
     NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .otherMouseUp, .leftMouseDown]) { Stays.leads($0) }
     #if TRY
     Posed.begins()
     #endif
   }
-  func applicationWillTerminate(_ note: Notification) { _ = Furb.last.wait(timeout: .now() + 2) }
+  func applicationWillTerminate(_ note: Notification) { UNUserNotificationCenter.current().removeAllDeliveredNotifications(); _ = Furb.last.wait(timeout: .now() + 2) }
   func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
 }
 private struct Fronts: NSViewRepresentable {
@@ -110,13 +126,14 @@ struct Menus: Commands {
       does("Find Older", "g") { $0.seeks(older: true) }; does("Find Newer", "g", [.command, .shift]) { $0.seeks(older: false) }
     }
     SidebarCommands()
+    CommandGroup(replacing: .help) { order("What You Can Do", "/help", "?") }
     CommandGroup(after: .sidebar) {
       Button("Larger Text") { letters = min(letters + 1, 24) }.keyboardShortcut("+"); Button("Smaller Text") { letters = max(letters - 1, 10) }.keyboardShortcut("-"); Button("Actual Size") { letters = 14 }.keyboardShortcut("0")
     }
     CommandMenu("Session") {
       key("Go to…", "ctrl+p", "k"); press("Back", "back", "["); press("Forward", "ahead", "]"); Divider()
       press("Change Model…", "view model", "m", [.command, .shift]); key("Think More or Less", "f3", "e", [.command, .shift]); Divider()
-      order("Rename…", "/rename"); order("Pin", "/pin"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); Divider()
+      order("Rename…", "/rename"); order("Pin", "/pin"); order("Pause", "/pause"); order("Shorten Its Context", "/compact"); key("Write Python", "ctrl+y"); Divider()
       order("Stop", "/stop", ".")
     }
   }

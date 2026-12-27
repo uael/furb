@@ -366,7 +366,7 @@ def picture(path, name="", wide=0, deep=0):
   """A PNG of the machine of the session as the terminal draws it, over its name, which opens it. Until it came the name stands alone."""
   if made := show("picture", path, name, wide): return made  # what a kit draws there, such as a film
   shot = shots.setdefault(path, types.SimpleNamespace(asked=0, sha="", bytes="", size=None, why=""))
-  sees_ = me.linked and (me.cell or me.parts)
+  sees_ = me.linked and me.cell
   if sees_ and me.now - shot.asked > 10:
     if shot.asked and not (shot.size or shot.why): shot.why = "has not come yet"
     shot.asked = me.now; send("bytes", then=lambda got, why: arrives(shot, (got or {}).get("data") or "", (got or {}).get("sha", ""), why), path=path, known=shot.sha)

@@ -8,7 +8,7 @@ struct TalkRows: View {
     VStack(alignment: .leading, spacing: letters.words * 1.1) {
       if page.talk.more { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
       ForEach(page.talk.blocks) { one in BlockOf(keys: one.keys) }
-      if page.talk.rows.isEmpty, !page.head.first.isEmpty { ForEach(Array(page.head.first.enumerated()), id: \.offset) { Tree(node: $1) }.padding(.top, 40) }
+      if page.talk.rows.isEmpty, !page.head.first.isEmpty { each(page.head.first) { Tree(node: $1) }.padding(.top, 40) }
     }
   }
 }
@@ -71,22 +71,22 @@ struct Ask: View {
     VStack(alignment: .leading, spacing: 14) {
       if let asks = card.asks { Tree(node: asks).environment(\.letters, Letters(words: letters.words + 1.5, code: letters.code)) }
       if !card.final.isEmpty { Label(card.final, systemImage: "exclamationmark.triangle").foregroundStyle(Color(Ink.warn)).font(.system(size: letters.words - 1)) }
-      if !card.answers.isEmpty { VStack(spacing: 8) { ForEach(Array(card.answers.enumerated()), id: \.offset) { row($0, $1) } } }
+      if !card.answers.isEmpty { VStack(spacing: 8) { each(card.answers) { row($0, $1) } } }
     }
   }
   private func row(_ n: Int, _ answer: Card.Answer) -> some View {
     let on = card.many ? card.marked.contains(n) : card.lit == n, sign = card.many ? (on ? "checkmark.square.fill" : "square") : (on ? "checkmark.circle.fill" : "circle")
     return Button { page.says("click", "answer \(card.key) \(n + 1)") } label: {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
-        Image(systemName: sign).foregroundStyle(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary)).font(.system(size: letters.words + 2))
+        Image(systemName: sign).foregroundStyle(on ? Color.ember : .faint).font(.system(size: letters.words + 2))
         VStack(alignment: .leading, spacing: 5) {
-          Text(answer.name).fontWeight(.medium).multilineTextAlignment(.leading)
+          HStack(alignment: .firstTextBaseline) { Text(answer.name).fontWeight(.medium).multilineTextAlignment(.leading); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
           if !answer.says.blank { Text(letters.text(answer.says, size: letters.words - 1, ink: .dim)).lineLimit(on ? nil : 2).multilineTextAlignment(.leading) }
           if on, let shows = answer.shows { Tree(node: shows) }
         }.font(.system(size: letters.words)).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
     }.buttonStyle(.plain)
-      .background(on ? AnyShapeStyle(.tint.opacity(0.1)) : AnyShapeStyle(Color.wash), in: .rect(cornerRadius: 12, style: .continuous))
-      .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(on ? AnyShapeStyle(.tint) : AnyShapeStyle(.clear), lineWidth: 1.5) }
+      .background(on ? Color.ember.opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
+      .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.ember : .clear, lineWidth: 1.5) }
   }
 }

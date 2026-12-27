@@ -3,7 +3,6 @@ import SwiftUI
 
 struct SessionWindow: View {
   @Environment(Page.self) private var page
-  @Environment(\.openWindow) private var opens
   @AppStorage("beside") private var beside = true
   @AppStorage("pane") private var pane = 560.0
   private var list: Over? { page.over.last { $0.list } }
@@ -17,7 +16,7 @@ struct SessionWindow: View {
         // Where both do not fit beside each other, the talk waits until he closes the other one.
         let alone = room.size.width < 740, wide = min(max(pane, 340), max(room.size.width - 400, 340))
         HStack(spacing: 0) {
-          if page.pane == nil || !alone { if let instead { Instead(over: instead) } else { Detail() } }
+          if page.pane == nil || !alone { Group { if let instead { Instead(over: instead) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).id(finds.id).padding(.horizontal, 20).padding(.top, 10) } } }
           if let one = page.pane {
             if !alone { Edge(wide: $pane, now: wide) }
             Pane(over: one).id(one.id).frame(width: alone ? room.size.width : wide)
@@ -61,7 +60,7 @@ private struct Ended: View {
       Text("This window lost furb").font(.headline)
       Text(why).foregroundStyle(.secondary).multilineTextAlignment(.center).textSelection(.enabled).lineLimit(8)
       Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent)
-    }.padding(28).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+    }.padding(28).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22))
   }
 }
 
@@ -94,6 +93,7 @@ private struct SessionRow: View {
           if one.at > 0 { Text(ago(one.at, now)).font(.system(size: 11)).monospacedDigit().foregroundStyle(.tertiary) }
         }
         if !one.says.isEmpty, one.says != one.how { Text(one.says.replacing("`", with: "")).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(one.how == "asks" ? 2 : 1) }
+        if !one.more.blank { HStack(spacing: 6) { Facts(pieces: one.more, size: 12) } }
       }
     }.padding(.leading, CGFloat(deep) * 14).padding(.vertical, 2).foregroundStyle(quiet ? .secondary : .primary).help(one.says)
       .overlay { RightPress { page.says("menu", "near \(id)", 0, 0) } }
@@ -124,14 +124,15 @@ private struct Aside: View {
     }
   }
 }
+private func bar(_ used: Double) -> some View { ProgressView(value: min(max(used, 0), 1)).controlSize(.small).tint(used > 0.9 ? .red : .secondary) }
 private struct Left: View {
   let account: Account
   var body: some View {
     VStack(alignment: .leading, spacing: 5) {
       Text(account.name).foregroundStyle(account.own ? .primary : .secondary)
       ForEach(account.limits, id: \.name) { one in
-        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: 56, alignment: .leading).lineLimit(1); ProgressView(value: min(max(one.used, 0), 1)).tint(one.used > 0.9 ? .red : .secondary); Text("\(Int(one.used * 100)) %").foregroundStyle(.secondary).monospacedDigit().frame(width: 42, alignment: .trailing) }
-          .controlSize(.small).help(one.until > 0 ? "It opens again \(Date(timeIntervalSince1970: one.until).formatted(date: .abbreviated, time: .shortened))" : "")
+        HStack(spacing: 8) { Text(one.name).foregroundStyle(.secondary).frame(width: 56, alignment: .leading).lineLimit(1); bar(one.used); Text("\(Int(one.used * 100)) %").foregroundStyle(.secondary).monospacedDigit().frame(width: 42, alignment: .trailing) }
+          .help(one.until > 0 ? "It opens again \(Date(timeIntervalSince1970: one.until).formatted(date: .abbreviated, time: .shortened))" : "")
       }
     }
   }
@@ -144,9 +145,9 @@ private struct Used: View {
     Button { page.says("click", "orders /usage") } label: {
       VStack(alignment: .leading, spacing: 5) {
         HStack { Text(account.name).lineLimit(1); Spacer(); Text("\(Int(share * 100)) % used").foregroundStyle(.secondary).monospacedDigit() }.font(.system(size: 11))
-        ProgressView(value: min(max(share, 0), 1)).controlSize(.small).tint(share > 0.9 ? .red : .secondary)
+        bar(share)
       }.contentShape(.rect)
-    }.buttonStyle(.plain).padding(.horizontal, 16).padding(.vertical, 12).help("What your accounts have left")
+    }.buttonStyle(.plain).pad(16, 12).help("What your accounts have left")
   }
 }
 
@@ -189,7 +190,6 @@ struct Detail: View {
           if let last = those.last { let id = page.head.id; reads.rests("sees") { if id == page.head.id { page.says("sees", reads.follows || last == rows.count - 1 ? "" : rows[last]) } } }
         }
         .scrollEdgeEffectStyle(.hard, for: .top)
-        .overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).padding(.horizontal, 20).padding(.top, 10) } }
         .safeAreaBar(edge: .bottom) { Foot(high: room.size.height * 0.8).frame(maxWidth: 760).padding(.horizontal, 28).padding(.bottom, 16).frame(maxWidth: .infinity) }
     }
   }
@@ -271,9 +271,8 @@ struct Instead: View {
   @Environment(Page.self) private var page
   var body: some View {
     Group { if let body = over.body { ScrollView { Tree(node: body).frame(maxWidth: 760).padding(28).frame(maxWidth: .infinity) } } else { Sections(over: over).contentMargins(.vertical, 20, for: .scrollContent).frame(maxWidth: 800) } }.frame(maxWidth: .infinity).scrollEdgeEffectStyle(.hard, for: .top)
-      .overlay(alignment: .topTrailing) { if over.finds != nil { Finds(over: over).padding(.horizontal, 20).padding(.top, 10) } }
       .onExitCommand { page.says("key", "esc") }
-      .safeAreaBar(edge: .bottom) { Keys(over: over).padding(12).frame(maxWidth: .infinity, alignment: .trailing) }
+      .safeAreaBar(edge: .bottom) { Keys(over: over) }
   }
 }
 /// What stands beside the talk in place of the work, such as what changed or a file.
@@ -287,18 +286,18 @@ struct Pane: View {
         HStack(spacing: 10) {
           VStack(alignment: .leading, spacing: 1) { Text(over.name).fontWeight(.semibold); Text(letters.text(over.head, size: letters.words - 2, ink: .dim)).lineLimit(1).truncationMode(.middle) }
           Spacer(); Button("Close", systemImage: "xmark") { page.says("leaves", over.id) }.labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary).help("Close  esc")
-        }.padding(.horizontal, 14).padding(.vertical, 8)
+        }.pad(14, 8)
       }
-      .safeAreaBar(edge: .bottom) { if !over.writes, !over.keys.isEmpty { Keys(over: over).padding(12).frame(maxWidth: .infinity, alignment: .trailing) } }
+      .safeAreaBar(edge: .bottom) { if !over.writes, !over.keys.isEmpty { Keys(over: over) } }
       .onExitCommand { page.says("leaves", over.id) }
   }
 }
 
-/// Where he writes. A question stands right above his words, since these can be its answer.
 /// What stands over the place where he writes. Glass as low as this turns dark over a grey message, also in a light window.
 private struct Told: ViewModifier {
-  func body(content: Content) -> some View { content.background(.thickMaterial, in: .rect(cornerRadius: 14, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.line) } }
+  func body(content: Content) -> some View { content.background(.background, in: .rect(cornerRadius: 14)).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.line) } }
 }
+/// Where he writes. A question stands right above his words, since these can be its answer.
 struct Foot: View {
   let high: CGFloat
   @Environment(Page.self) private var page
@@ -306,28 +305,29 @@ struct Foot: View {
   private var works: Bool { ["works", "waits"].contains(page.sessions[page.head.id]?.it.how ?? "") }
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ForEach(page.over.filter { !$0.list && $0.those == nil && !$0.room && $0.finds == nil }, id: \.id) { over in if let body = over.body { Tree(node: body.bare).padding(.horizontal, 14).padding(.vertical, 10).modifier(Told()) } }
-      ForEach(Array(page.notices.enumerated()), id: \.offset) { Text(letters.text($1, size: letters.words - 1)).textSelection(.enabled).padding(.horizontal, 14).padding(.vertical, 8).modifier(Told()) }
+      ForEach(page.over.filter { !$0.list && $0.those == nil && !$0.room && $0.finds == nil }, id: \.id) { over in if let body = over.body { Tree(node: body.bare).pad(14, 10).modifier(Told()) } }
+      each(page.notices) { Text(letters.text($1, size: letters.words - 1)).textSelection(.enabled).pad(14, 8).modifier(Told()) }
       if !page.answered.isEmpty { Text(letters.text(page.answered, size: letters.words - 1)).padding(.horizontal, 14) }
       VStack(alignment: .leading, spacing: 0) {
         if let card = page.card {
           let who = HStack(spacing: 7) {
-            Stands(how: "asks", unread: false); Text("\(card.who) asks you").fontWeight(.semibold); Text(card.waits.text.trimmingCharacters(in: .whitespaces)).foregroundStyle(.tertiary).monospacedDigit()
-            if card.count > 1 { Text("1 of \(card.count)").foregroundStyle(.secondary) }
+            Stands(how: "asks", unread: false); Text(card.who).fontWeight(.semibold); Text(card.waits).foregroundStyle(.tertiary).monospacedDigit()
           }.lineLimit(1)
           let ways = HStack(spacing: 7) {
+            ForEach(card.ways, id: \.self) { way in Button(way.text.capital) { page.says("click", way.on) } }
             if card.from != page.head.id {
-              if card.free, !page.draft.text.isEmpty { Button("Answer with your words") { page.says("key", "tab") }.buttonStyle(.bordered).tint(.primary).controlSize(.small) }
-              Button("Go there") { page.says("click", "near \(card.from)") }.buttonStyle(.bordered).tint(.primary).controlSize(.small)
+              if card.free, !page.draft.text.isEmpty { Button("Answer with your words") { page.says("key", "tab") } }
+              Button("Go there") { page.says("click", "near \(card.from)") }
             }
-          }
+          }.buttonStyle(.bordered).tint(.primary).controlSize(.small)
+          if case .words(let tabs)? = card.tabs { ScrollView(.horizontal) { HStack(spacing: 14) { Facts(pieces: tabs[0].pieces, size: 12.5) } }.scrollIndicators(.never).padding(.bottom, 12) }
           ViewThatFits(in: .horizontal) { HStack { who; Spacer(); ways }; VStack(alignment: .leading, spacing: 8) { who; ways } }.font(.system(size: 12)).padding(.bottom, 12)
-          ViewThatFits(in: .vertical) { Ask(card: card); ScrollView { Ask(card: card) } }.frame(maxHeight: high, alignment: .top).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14)
+          ScrollView { Ask(card: card) }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: high, alignment: .top).fixedSize(horizontal: false, vertical: true).padding(.bottom, 14)
         }
         if !page.draft.names.isEmpty { Names().padding(.bottom, 10) }
         Field().padding(.bottom, 11)
         bar
-      }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 11).glassEffect(.regular, in: .rect(cornerRadius: 22, style: .continuous))
+      }.padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 11).glassEffect(.regular, in: .rect(cornerRadius: 22))
     }
   }
   private var bar: some View {
@@ -337,14 +337,14 @@ struct Foot: View {
         Button { page.says("click", "view model") } label: { Text(page.head.model).contentShape(.rect) }.help("Change the model  ⇧⌘M")
         if !page.head.effort.isEmpty { Button { page.says("key", "f3") } label: { Text(page.head.effort).foregroundStyle(.tertiary).contentShape(.rect) }.padding(.leading, -8).help("How much it thinks  ⇧⌘E") }
       }
-      if page.draft.python { Text("Python").font(.system(size: 11, weight: .medium)).padding(.horizontal, 7).padding(.vertical, 2).background(Color.wash, in: .capsule) }
+      if page.draft.python { Text("Python").font(.system(size: 11, weight: .medium)).pad(7, 2).background(Color.wash, in: .capsule) }
       Spacer()
       ViewThatFits(in: .horizontal) { stands(page.head.stands); stands(Array(page.head.stands.prefix(2))); Color.clear.frame(width: 0, height: 0) }.layoutPriority(-1)
       if let full = page.beside.full { Button { page.says("click", "orders /context") } label: { HStack(spacing: 4) { Full(of: full); Text("\(Int(full * 100)) %").font(.system(size: 11)).monospacedDigit() }.contentShape(.rect) }.help("How full the context of this session is") }
       if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", "submits") }.buttonStyle(.borderedProminent).disabled(!card.ready) }
       else if ["answer", "words"].contains(page.draft.does), !page.draft.text.isEmpty { Button("Answer") { page.says("key", "enter") }.buttonStyle(.borderedProminent) }
       else if works && page.draft.text.isEmpty { Button("Stop", systemImage: "stop.circle.fill") { page.says("click", "orders /stop") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(.primary).help("Stop  ⌘.") }
-      else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(page.draft.text.isEmpty ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.tint)).disabled(page.draft.text.isEmpty).help("Send  ↩") }
+      else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(page.draft.text.isEmpty ? Color.primary.opacity(0.2) : .ember).disabled(page.draft.text.isEmpty).help("Send  ↩") }
     }.buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
   }
   private func stands(_ those: [Piece]) -> some View { HStack(spacing: 10) { Facts(pieces: those, size: 12.5) }.fixedSize() }
@@ -360,10 +360,10 @@ private struct Names: View {
     ScrollViewReader { to in
       ScrollView {
         LazyVStack(spacing: 0) {
-          ForEach(Array(page.draft.names.enumerated()), id: \.offset) { n, one in
+          each(page.draft.names) { n, one in
             Button { page.says("click", "take \(one.name)" + (one.what.hasPrefix("session of ") ? " \(one.what)" : "")) } label: {
               HStack(spacing: 10) { Text(sign + one.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(1); Text(one.what).foregroundStyle(.secondary).lineLimit(1); Spacer(minLength: 0) }
-                .font(.system(size: 13)).padding(.horizontal, 9).frame(height: 26).contentShape(.rect).background(n == page.draft.lit ? AnyShapeStyle(.tint.opacity(0.18)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 7, style: .continuous))
+                .font(.system(size: 13)).padding(.horizontal, 9).frame(height: 26).contentShape(.rect).background(n == page.draft.lit ? Color.ember.opacity(0.18) : .clear, in: .rect(cornerRadius: 7))
             }.buttonStyle(.plain).id(n)
           }
         }
@@ -387,35 +387,35 @@ struct Panel: View {
         HStack(spacing: 10) {
           Image(systemName: over.field == nil ? "magnifyingglass" : "pencil").foregroundStyle(.secondary)
           if let field = over.field, field.hidden { SecureField(field.says, text: $sought).focused($writes) } else { TextField(over.field?.says ?? (over.hint.isEmpty ? over.name : over.hint), text: $sought).focused($writes) }
-          if !over.counts.isEmpty { Text(over.counts.text.trimmingCharacters(in: .whitespaces)).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit() }
+          if !over.counts.isEmpty { Text(over.counts.trimmed.text).font(.system(size: 12)).foregroundStyle(.secondary).monospacedDigit() }
         }.textFieldStyle(.plain).font(.system(size: 17)).padding(.horizontal, 16).frame(height: 50)
           .onSubmit { page.says("key", "enter") }.onExitCommand { page.says("key", "esc") }
           .onKeyPress(.upArrow) { page.says("key", "up"); return .handled }.onKeyPress(.downArrow) { page.says("key", "down"); return .handled }.onKeyPress(.tab) { page.says("key", "tab"); return .handled }
         Divider()
         if let those = over.field?.those, !those.isEmpty { choices(those) }
         // It keeps its height while he seeks, so what stands below the rows stays under his hand.
-        Group { if all.isEmpty { Text(over.empty.prefix(1).uppercased() + over.empty.dropFirst()).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
+        Group { if all.isEmpty { Text(over.empty.capital).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
-        Keys(over: over).padding(.horizontal, 14).padding(.vertical, 9)
-      }.frame(width: 620).background(.ultraThickMaterial, in: .rect(cornerRadius: 20, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.line) }.shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
+        Keys(over: over).pad(14, 9)
+      }.frame(width: 620).background(.background, in: .rect(cornerRadius: 20)).overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.line) }.shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
     }.onAppear { sought = over.field?.text ?? over.sought; writes = true }.onChange(of: writes) { if $1 { page.lets() } }
       .onChange(of: sought) { if $1 != (over.field?.text ?? over.sought) { page.says(over.field == nil ? "seeks" : "fills", $1) } }
       .onChange(of: over.field?.says) { sought = over.field?.text ?? over.sought }
       .onDisappear { page.takesKeys?() }
   }
   private func choices(_ those: [String]) -> some View {
-    HStack { ForEach(Array(those.enumerated()), id: \.offset) { n, one in Button(one) { page.says("click", "field \(n)") }.buttonStyle(.bordered).tint(n == over.field?.pick ? .ember : nil) }; Spacer() }.padding(.horizontal, 16).padding(.vertical, 10)
+    HStack { each(those) { n, one in Button(one) { page.says("click", "field \(n)") }.buttonStyle(.bordered).tint(n == over.field?.pick ? .ember : nil) }; Spacer() }.pad(16, 10)
   }
   private func rows(_ all: [Item]) -> some View {
     ScrollViewReader { to in
       // Few stand as high as they are. Many are drawn only where he sees them.
-      Group { if all.count <= 12 { ViewThatFits(in: .vertical) { VStack(alignment: .leading, spacing: 0) { those(all) }.padding(.bottom, 6); ScrollView { VStack(alignment: .leading, spacing: 0) { those(all) } } }.frame(maxHeight: 420, alignment: .top).fixedSize(horizontal: false, vertical: true) } else { ScrollView { LazyVStack(alignment: .leading, spacing: 0) { those(all) }.padding(.bottom, 6) }.frame(height: 420) } }
+      ScrollView { Group { if all.count <= 12 { VStack(alignment: .leading, spacing: 0) { those(all) } } else { LazyVStack(alignment: .leading, spacing: 0) { those(all) } } }.padding(.bottom, 6) }.scrollBounceBehavior(.basedOnSize).frame(maxHeight: 420).fixedSize(horizontal: false, vertical: all.count <= 12)
         .padding(.horizontal, 8).onChange(of: over.at) { to.scrollTo($1) }
     }
   }
   private func those(_ all: [Item]) -> some View {
-          ForEach(Array(all.enumerated()), id: \.offset) { n, one in
-            if one.name.isEmpty { Text(one.left.text.trimmingCharacters(in: .whitespaces)).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, n == 0 ? 6 : 14).padding(.bottom, 4) } else { ItemRow(item: one, on: one.name == over.at, under: one.name == over.at ? over.under : nil).id(one.name) }
+          each(all) { n, one in
+            if one.name.isEmpty { Text(one.left.trimmed.text).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary).padding(.horizontal, 10).padding(.top, n == 0 ? 6 : 14).padding(.bottom, 4) } else { ItemRow(item: one, on: one.name == over.at, under: one.name == over.at ? over.under : nil).id(one.name) }
           }
   }
 }
@@ -428,12 +428,12 @@ private struct ItemRow: View {
     let (left, far) = item.left.sides, right = far + item.right.filter { !$0.text.contains(/⌃|\bf\d/) }
     VStack(alignment: .leading, spacing: 6) {
       HStack(spacing: 8) {
-        ForEach(left.filter { $0.icon != nil }, id: \.self) { Sign(piece: $0) }
-        Text(letters.text(left.filter { $0.icon == nil }.close, size: 13)).lineLimit(1); Spacer(minLength: 8)
-        Text(letters.text(right.trimmed, size: 12, ink: .dim)).lineLimit(1).monospacedDigit()
+        ForEach(left.signs, id: \.self) { Sign(piece: $0) }
+        Text(letters.text(left.words.close, size: 13)).lineLimit(1); Spacer(minLength: 8)
+        HStack(spacing: 10) { Facts(pieces: right.trimmed, size: 13, ink: .dim) }
       }.frame(minHeight: 28)
       if let under { Tree(node: under).environment(\.letters, letters.smaller).padding(.bottom, 8) }
-    }.padding(.horizontal, 10).contentShape(.rect).background(on ? AnyShapeStyle(.tint.opacity(0.18)) : over ? AnyShapeStyle(Color.wash) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 8, style: .continuous))
+    }.padding(.horizontal, 10).contentShape(.rect).background(on ? Color.ember.opacity(0.18) : over ? .wash : .clear, in: .rect(cornerRadius: 8))
       .onHover { over = $0 }.onTapGesture { page.says("click", "sheet \(item.name)") }.accessibilityAddTraits(.isButton).help(item.says)
   }
 }
@@ -442,13 +442,15 @@ private struct Keys: View {
   let over: Over
   @Environment(Page.self) private var page
   var body: some View {
+    let main = over.beside && over.keys.count > 1 ? over.keys[0].key : "enter"
     HStack(spacing: 8) {
       if over.list { Text(over.name).font(.system(size: 12)).foregroundStyle(.secondary); Spacer() }
-      let main = over.beside && over.keys.count > 1 ? over.keys[0].key : "enter"
-      ForEach(over.keys.reversed().filter { ($0.key != "esc" || over.beside) && $0.key != main && !["up", "down", "left", "right"].contains($0.key) }, id: \.self) { one in Button(one.does.prefix(1).uppercased() + one.does.dropFirst()) { page.holds(over.id); page.says("key", one.key); page.waits() }.buttonStyle(.bordered).tint(.primary) }
-      if let one = over.keys.first(where: { $0.key == main }) { Button(one.does.prefix(1).uppercased() + one.does.dropFirst()) { page.holds(over.id); page.says("key", one.key); page.waits() }.buttonStyle(.borderedProminent) }
-    }.controlSize(.regular).padding(over.list ? 0 : 6).glassEffect(over.list ? .identity : .regular, in: .capsule)
+      let those = ForEach(over.keys.reversed().filter { ($0.key != "esc" || over.beside) && $0.key != main && !$0.key.contains(/^(up|down|left|right)/) }, id: \.self) { press($0) }
+      ViewThatFits(in: .horizontal) { HStack(spacing: 8) { those }.fixedSize(); Menu("More") { those }.fixedSize() }.buttonStyle(.bordered).tint(.primary)
+      if let one = over.keys.first(where: { $0.key == main }) { press(one).buttonStyle(.borderedProminent) }
+    }.controlSize(.regular).padding(over.list ? 0 : 6).glassEffect(over.list ? .identity : .regular, in: .capsule).padding(over.list ? 0 : 12).frame(maxWidth: .infinity, alignment: .trailing)
   }
+  private func press(_ one: Over.Key) -> some View { Button(one.does.capital) { page.holds(over.id); page.says("key", one.key); page.waits() } }
 }
 
 /// A press of the right button alone.
@@ -475,9 +477,9 @@ private struct MenuAt: NSViewRepresentable {
     hand.shown = true; hand.picked = nil
     let menu = NSMenu(); menu.autoenablesItems = false
     for (n, one) in those.enumerated() {
-      if !one.1 && n == 0 { menu.addItem(.sectionHeader(title: one.0)); continue }
-      let item = NSMenuItem(title: one.0.prefix(1).uppercased() + one.0.dropFirst(), action: #selector(Hand.picks), keyEquivalent: "")
-      item.tag = n; item.target = hand; item.isEnabled = one.1; menu.addItem(item)
+      if !one.can && n == 0 { menu.addItem(.sectionHeader(title: one.says)); continue }
+      let item = NSMenuItem(title: one.says.capital, action: #selector(Hand.picks), keyEquivalent: "")
+      item.tag = n; item.target = hand; item.isEnabled = one.can; menu.addItem(item)
     }
     #if TRY
     return print("menu", menu.items.map(\.title))

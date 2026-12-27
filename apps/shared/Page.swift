@@ -7,23 +7,21 @@ nonisolated struct Project: Identifiable, Hashable, Sendable {
   init(_ said: Said) { id = said["key"].words; name = said["name"].words; folder = said["folder"].words; shut = said["shut"].yes; rows = said["rows"].all.map { Place(id: $0[0].words, deep: $0[1].count) } }
 }
 nonisolated struct Session: Hashable, Sendable {
-  var name = "", how = "", at = 0.0, says = "", more: [Piece] = [], unread = false, pinned = false
+  let name, how, says: String, at: Double, more: [Piece], unread, pinned: Bool
   init(_ said: Said) { name = said["name"].words; how = said["how"].words; at = said["at"].number; says = said["says"].words; more = .init(said["more"]); unread = said["unread"].yes; pinned = said["pinned"].yes }
 }
 nonisolated struct Head: Hashable, Sendable {
-  var id = "", name = "", folder = "", machine = "", model = "", effort = "", back = false, ahead = false, gone = false, stands: [Piece] = [], first: [Node] = []
-  init() {}
-  init(_ said: Said) {
-    id = said["id"].words; name = said["name"].words; folder = said["folder"].words; machine = said["machine"].words; model = said["model"].words; effort = said["effort"].words; back = said["back"].yes; ahead = said["ahead"].yes; gone = said["gone"].yes
+  let id, name, folder, model, effort: String, back, ahead: Bool, stands: [Piece], first: [Node]
+  init(_ said: Said = Said(nil)) {
+    id = said["id"].words; name = said["name"].words; folder = said["folder"].words; model = said["model"].words; effort = said["effort"].words; back = said["back"].yes; ahead = said["ahead"].yes
     stands = .init(said["stands"]); first = said["first"].all.compactMap(Node.of)
   }
 }
 /// What stands beside the talk: what kits say of the work, and what fills the context of the session.
 nonisolated struct Beside: Hashable, Sendable {
   struct Kind: Hashable, Sendable { let name: String, size: Double, look: String }
-  var work: Node?, used = 0.0, of = 0.0, kinds: [Kind] = [], cost: Node?
-  init() {}
-  init(_ said: Said) { work = Node.of(said["work"]); used = said["used"].number; of = said["of"].number; kinds = said["kinds"].all.map { Kind(name: $0[0].words, size: $0[1].number, look: $0[2].words) }; cost = Node.of(said["cost"]) }
+  let work, cost: Node?, used, of: Double, kinds: [Kind]
+  init(_ said: Said = Said(nil)) { work = Node.of(said["work"]); used = said["used"].number; of = said["of"].number; kinds = said["kinds"].all.map { Kind(name: $0[0].words, size: $0[1].number, look: $0[2].words) }; cost = Node.of(said["cost"]) }
   /// How much of it is used, from 0 to 1.
   var full: Double? { of > 0 && used > 0 ? used / of : nil }
 }
@@ -35,7 +33,7 @@ nonisolated struct Account: Hashable, Sendable {
 nonisolated struct Block: Identifiable, Hashable, Sendable { let id: String; var keys: [String] }
 nonisolated struct Talk: Hashable, Sendable {
   struct Goes: Hashable, Sendable { var n = 0, key = "", how = "" }
-  var rows: [String] = [], more = false, new = "", comes = true, goes = Goes(), seeks = "", hit = "", nth = 0
+  var rows: [String] = [], more = false, new = "", goes = Goes(), seeks = "", hit = "", nth = 0
   /// The rows in blocks of a few. The first row of a block stays that, so what comes in above makes blocks of its own and moves the others whole.
   private(set) var blocks: [Block] = []
   init() {}
@@ -43,16 +41,21 @@ nonisolated struct Talk: Hashable, Sendable {
     let begins = Set(was.blocks.map(\.id))
     for key in rows { if blocks.isEmpty || begins.contains(key) || blocks[blocks.count - 1].keys.count == 16 { blocks.append(Block(id: key, keys: [key])) } else { blocks[blocks.count - 1].keys.append(key) } }
   }
-  init(_ said: Said) { rows = said["rows"].all.map(\.words); more = said["more"].yes; new = said["new"].words; comes = said["comes"].yes; goes = Goes(n: said["goes"][0].count, key: said["goes"][1].words, how: said["goes"][2].words); seeks = said["seeks"].words; hit = said["hit"][0].words; nth = said["hit"][1].count }
+  init(_ said: Said) { rows = said["rows"].all.map(\.words); more = said["more"].yes; new = said["new"].words; goes = Goes(n: said["goes"][0].count, key: said["goes"][1].words, how: said["goes"][2].words); seeks = said["seeks"].words; hit = said["hit"][0].words; nth = said["hit"][1].count }
 }
 nonisolated struct Card: Hashable, Sendable {
-  struct Answer: Hashable, Sendable { let name: String, says: [Piece], shows: Node? }
-  let key, from, who, final, kind: String, count, lit: Int, many, free, ready, submits: Bool, waits: [Piece], asks: Node?, marked: Set<Int>, answers: [Answer]
+  struct Answer: Hashable, Sendable { let name, weighs: String, says: [Piece], shows: Node? }
+  let key, from, who, final, waits: String, lit: Int, many, free, ready, submits: Bool, ways: [Piece], tabs, asks: Node?, marked: Set<Int>, answers: [Answer]
   init(_ said: Said) {
-    key = said["key"].words; from = said["from"].words; who = said["who"].words; final = said["final"].words; kind = said["kind"].words; count = said["count"].count; lit = said["lit"].count
-    many = said["many"].yes; free = said["free"].yes; ready = said["ready"].yes; submits = said["submits"].yes; waits = .init(said["waits"]); asks = Node.of(said["asks"]); marked = Set(said["marked"].all.map(\.count))
-    answers = said["answers"].all.map { Answer(name: $0["name"].words, says: .init($0["says"]), shows: $0["shows"].stands ? Node.of($0["shows"]) : nil) }
+    key = said["key"].words; from = said["from"].words; who = said["who"].words; final = said["final"].words; lit = said["lit"].count; tabs = Node.of(said["tabs"]); ways = .init(said["ways"])
+    many = said["many"].yes; free = said["free"].yes; ready = said["ready"].yes; submits = said["submits"].yes; waits = said["waits"].words; asks = Node.of(said["asks"]); marked = Set(said["marked"].all.map(\.count))
+    answers = said["answers"].all.map { Answer(name: $0["name"].words, weighs: $0["weighs"].words, says: .init($0["says"]), shows: $0["shows"].stands ? Node.of($0["shows"]) : nil) }
   }
+}
+/// What calls for him: a question with the presses that answer it, or that all work ended, which comes from no session.
+nonisolated struct Call: Hashable, Sendable {
+  let id, from, who, says: String, free: Bool, answers: [[String]]
+  init(_ said: Said) { from = said["from"].words; who = said["who"].words; says = said["says"].words; id = from.isEmpty ? says : said["key"].words; free = said["free"].yes; answers = said["answers"].all.map { [$0[0].words, $0[1].words] } }
 }
 nonisolated struct Item: Hashable, Sendable {
   let name, says: String, left, right: [Piece]
@@ -68,70 +71,77 @@ nonisolated struct Over: Hashable, Sendable {
   struct Key: Hashable, Sendable { let key, does: String }
   struct Asked: Hashable, Sendable { let says, text: String, those: [String], pick: Int, hidden: Bool }
   struct Led: Hashable, Sendable { let at: Double, key: String }
+  struct Choice: Hashable, Sendable { let says: String, can: Bool }
   let sections: [String], goes: Led, beside, writes: Bool
-  let id, name: String, lies, room: Bool, keys: [Key], those: [(String, Bool)]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, list: Bool, finds: [String]?
+  let id, name: String, room: Bool, keys: [Key], those: [Choice]?, sought, hint, empty, at: String, counts, head: [Piece], under, body: Node?, field: Asked?, list: Bool, finds: [String]?
   init(_ id: String, _ said: Said) {
     sections = said["sections"].all.map(\.words); goes = Led(at: said["goes"][0].number, key: said["goes"][1].words); beside = said["beside"].yes; writes = said["writes"].yes
-    self.id = id; name = said["name"].words; lies = said["lies"].yes; room = said["room"].yes; keys = said["keys"].all.map { Key(key: $0[0].words, does: $0[1].words) }
-    those = said["those"].stands ? said["those"].all.map { ($0[0].words, $0[1].yes) } : nil; list = said["sought"].stands
+    self.id = id; name = said["name"].words; room = said["room"].yes; keys = said["keys"].all.map { Key(key: $0[0].words, does: $0[1].words) }
+    those = said["those"].stands ? said["those"].all.map { Choice(says: $0[0].words, can: $0[1].yes) } : nil; list = said["sought"].stands
     sought = said["sought"].words; hint = said["hint"].words; empty = said["empty"].words; at = said["at"].words; counts = .init(said["counts"]); head = [Piece](said["head"]).trimmed; under = Node.of(said["under"]); body = said["body"].stands ? Node.of(said["body"]) : nil
     finds = said["finds"].stands ? said["finds"].all.map(\.words) : nil
     let f = said["field"]; field = f.stands ? Asked(says: f["says"].words, text: f["text"].words, those: f["those"].all.map(\.words), pick: f["pick"].count, hidden: f["hidden"].yes) : nil
   }
-  static func == (one: Over, other: Over) -> Bool { one.id == other.id && one.sections == other.sections && one.goes == other.goes && one.writes == other.writes && one.name == other.name && one.keys == other.keys && one.sought == other.sought && one.at == other.at && one.counts == other.counts && one.head == other.head && one.under == other.under && one.body == other.body && one.field == other.field && one.empty == other.empty && one.finds == other.finds && one.those?.map(\.0) == other.those?.map(\.0) }
-  func hash(into all: inout Hasher) { all.combine(id) }
 }
 nonisolated struct Draft: Hashable, Sendable {
   struct Name: Hashable, Sendable { let name, what: String }
-  var n = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", to = "", names: [Name] = [], lit = -1
+  var n = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", names: [Name] = [], lit = -1
   init() {}
   init(_ said: Said) {
     n = said["n"].count; text = said["text"].words; at = said["at"].count; things = said["things"].all.map { Piece($0[1].words, $0[0].words) }; python = said["python"].yes; hint = said["hint"].words
-    does = said["does"].words; to = said["to"].words; names = said["names"].all.map { Name(name: $0[0].words, what: $0[1].words) }; lit = said["lit"].count
+    does = said["does"].words; names = said["names"].all.map { Name(name: $0[0].words, what: $0[1].words) }; lit = said["lit"].count
   }
 }
 
-nonisolated enum Part: Sendable {
-  case side([Project]), session(String, Session?), head(Head), heard(Int), beside(Beside), accounts([Account]), notices([[Piece]]), talk(Talk), row(String, Node?), gone(String), card(Card?), answered([Piece]), over(String, Over?), section(String, Sect?), image(String, Data?), list(String, [Item]), draft(Draft)
+/// One part of a line, read on the thread that reads lines, and what it then sets in the page.
+nonisolated struct Part: Sendable {
+  /// Its word, and the name behind it: of the head that of its session.
+  let word, name: String, sets: @MainActor @Sendable (Page) -> Void
   init?(_ key: String, _ said: Said) {
-    let word = key.prefix { $0 != " " }, rest = String(key.dropFirst(word.count + 1))
+    word = String(key.prefix { $0 != " " })
+    let id = String(key.dropFirst(word.count + 1)), all = said.all
+    name = word == "head" ? said["id"].words : id
     switch word {
-    case "side": self = .side(said.all.map(Project.init))
-    case "session": self = .session(rest, said.stands ? Session(said) : nil)
-    case "head": self = .head(Head(said))
-    case "heard": self = .heard(said.count)
-    case "beside": self = .beside(Beside(said))
-    case "accounts": self = .accounts(said.all.map(Account.init))
-    case "notices": self = .notices(said.all.map { [Piece($0)] })
-    case "talk": self = .talk(Talk(said))
-    case "row": self = said.stands ? .row(rest, Node.of(said)) : .gone(rest)
-    case "card": self = .card(said.stands ? Card(said) : nil)
-    case "answered": self = .answered(said.stands ? [Piece(said["who"].words, "bold"), Piece(" answered first: ", "dim"), Piece(said["says"].words)] : [])
-    case "view": self = .over(rest, said.stands ? Over(rest, said) : nil)
-    case "section": self = .section(rest, said.stands ? Sect(said) : nil)
-    case "image": self = .image(rest, Data(base64Encoded: said.words))
-    case "rows": self = .list(rest, said.all.map(Item.init))
-    case "draft": self = .draft(Draft(said))
+    case "side": let all = all.map(Project.init); sets = { $0.projects = all }
+    case "calls": let all = all.map(Call.init); sets = { $0.calls = all }
+    case "session": let one = said.stands ? Session(said) : nil; sets = { $0.sessions.puts(one, id) }
+    case "head": let one = Head(said); sets = { if $0.head != one { $0.head = one } }
+    case "heard": let n = said.count; sets = { page in DispatchQueue.main.async { page.heard(n) } }
+    case "beside": let one = Beside(said); sets = { $0.beside = one }
+    case "accounts": let all = all.map(Account.init); sets = { $0.accounts = all }
+    case "notices": let all = all.map { [Piece($0)] }; sets = { $0.notices = all }
+    case "talk": let one = Talk(said); sets = { $0.takes(one) }
+    case "row": let one: Node?? = said.stands ? .some(Node.of(said)) : nil; sets = { $0.rows.puts(one, id) }
+    case "card": let one = said.stands ? Card(said) : nil; sets = { $0.card = one }
+    case "answered": let one = said.stands ? [Piece(said["who"].words, "bold"), Piece(" answered first: ", "dim"), Piece(said["says"].words)] : []; sets = { $0.answered = one }
+    case "view":
+      let one = said.stands ? Over(id, said) : nil
+      sets = { page in if let at = page.over.firstIndex(where: { $0.id == id }) { page.over.replaceSubrange(at...at, with: one.map { [$0] } ?? []) } else if let one { page.over.append(one) } }
+    case "section": let one = said.stands ? Sect(said) : nil; sets = { $0.sections.puts(one, id) }
+    case "image": let bytes = Data(base64Encoded: said.words); sets = { $0.images[id] = bytes.flatMap(Image.of) }
+    case "rows": let all = all.map(Item.init); sets = { $0.lists[id] = all }
+    case "draft": let one = Draft(said); sets = { $0.takes(one) }
     default: return nil
     }
   }
 }
 nonisolated enum Act: Sendable {
-  case form(Int), parts([Part]), copy(String), notify(String), opens(String), leaves(String), status(String, String), ended(String)
+  case form(Int), parts([Part]), copy(String), opens(String), leaves(String), ended(String)
   init?(line: Data) {
     let said = Said(try? JSONSerialization.jsonObject(with: line)), act = said["act"]
     if said["form"].stands { self = .form(said["form"].count) }
     else if let parts = act["parts"].it as? [String: Any] { self = .parts(parts.compactMap { Part($0, Said($1)) }) }
     else if act["copy"].stands { self = .copy(Data(base64Encoded: act["copy"].words).map { String(decoding: $0, as: UTF8.self) } ?? "") }
-    else if act["notify"].stands { self = .notify(act["notify"].words) }
     else if act["opens"].stands { self = .opens(act["opens"].words) }
     else if act["leaves"].stands { self = .leaves(act["leaves"].words) }
-    else if act["status"].stands { self = .status(act["status"][0].words, act["status"][1].words) }
     else { return nil }
   }
 }
 
 @Observable final class Box<One> { var it: One; init(_ it: One) { self.it = it } }
+extension Dictionary where Key == String {
+  mutating func puts<One>(_ one: One?, _ name: String) where Value == Box<One> { if let one, let box = self[name] { box.it = one } else { self[name] = one.map { Box($0) } } }
+}
 
 /// What stands in one window. Each row of the talk and each session has a box of its own, so a change draws that one alone.
 @Observable final class Page {
@@ -149,13 +159,14 @@ nonisolated enum Act: Sendable {
   var lists: [String: [Item]] = [:]
   var draft = Draft()
   var ended: String?
-  @ObservationIgnored private(set) var rows: [String: Box<Node?>] = [:]
-  @ObservationIgnored private(set) var sections: [String: Box<Sect?>] = [:]
-  private(set) var images: [String: Image] = [:]
-  @ObservationIgnored private(set) var sessions: [String: Box<Session>] = [:]
+  @ObservationIgnored fileprivate(set) var rows: [String: Box<Node?>] = [:]
+  @ObservationIgnored fileprivate(set) var sections: [String: Box<Sect>] = [:]
+  fileprivate(set) var images: [String: Image] = [:]
+  @ObservationIgnored fileprivate(set) var sessions: [String: Box<Session>] = [:]
   @ObservationIgnored var sends: ((Data) -> Void)?
   @ObservationIgnored var opened: ((String) -> Void)?
-  @ObservationIgnored var calls: ((String) -> Void)?
+  @ObservationIgnored var calls: [Call] = [] { didSet { Page.called?() } }
+  @ObservationIgnored static var called: (() -> Void)?
   @ObservationIgnored var closes: (() -> Void)?
   static let all = NSHashTable<Page>.weakObjects()
   #if os(macOS)
@@ -205,7 +216,7 @@ nonisolated enum Act: Sendable {
     Task { [n = pressed] in try? await Task.sleep(for: .seconds(1)); if n == pressed { lets() } }
   }
   func lets() { if holdsKeys { holdsKeys = false; letsKeys?() } }
-  private func heard(_ n: Int) { if n == pressed, !over.contains(where: { $0.list || $0.writes }) { lets() } }
+  fileprivate func heard(_ n: Int) { if n == pressed, !over.contains(where: { $0.list || $0.writes }) { lets() } }
   func writes(_ text: String, _ at: Int) { wrote += 1; kept = (text, at); says("draft", text, at, wrote) }
 
   func hears(_ act: Act) {
@@ -213,60 +224,39 @@ nonisolated enum Act: Sendable {
     case .parts(let parts):
       late += parts
       // The page before it stays until the session of a newer furb stands, for a second at most.
-      if anew, !head.id.isEmpty, !late.contains(where: { if case .head(let one) = $0 { !one.id.isEmpty } else { false } }) { Task { try? await Task.sleep(for: .seconds(1)); if anew { comes() } } } else { comes() }
+      if anew, !head.id.isEmpty, !late.contains(where: { $0.word == "head" && !$0.name.isEmpty }) { Task { try? await Task.sleep(for: .seconds(1)); if anew { comes() } } } else { comes() }
     case .form(let form):
       if form != 2 { ended = "This app and your furb are not of one age. Open the app again, and bring furb up to date by: furb update" }
       anew = true; late = []
       if !talk.rows.isEmpty { says("older", "\(talk.rows.count)") }
     case .copy(let words): copies(words)
     case .opens(let id): opened?(id)
-    case .notify(let words): calls?(words)
     case .ended(let why): if why.isEmpty { closes?() } else { ended = why }
     case .leaves(let words): copies(words); notices.append([Piece("What you wrote could not be kept, so it stands in your clipboard", "warn")])
-    case .status: break
     }
   }
-  private func hears(_ part: Part) {
-    switch part {
-    case .side(let all): projects = all
-    case .session(let id, let one): if let one { if let box = sessions[id] { box.it = one } else { sessions[id] = Box(one) } } else { sessions[id] = nil }
-    case .head(let one): if head != one { head = one }
-    case .beside(let one): beside = one
-    case .accounts(let all): accounts = all
-    case .notices(let all): notices = all
-    case .heard(let n): DispatchQueue.main.async { self.heard(n) }
-    case .talk(var one):
-      let was = talk
-      if let old = older {
-        if old.first == nil { older!.first = one.goes }
-        if one.goes == older!.first { one.goes = old.goes } else { one.goes.n += old.goes.n }
-        // The first rows of what is here so far can be parts of what stood there whole.
-        let had = Set(old.rows)
-        if let n = one.rows.firstIndex(where: had.contains), let at = old.rows.firstIndex(of: one.rows[n]) { if at > n { one.rows.replaceSubrange(..<n, with: old.rows[..<at]); one.more = true } else { older!.rows = [] } }
-      }
-      talk = one; talk.parts(after: was)
-    case .row(let key, let node): if let box = rows[key] { box.it = node } else { rows[key] = Box(node) }
-    case .gone(let key): rows[key] = nil
-    case .section(let key, let one): if let box = sections[key], one != nil { box.it = one } else { sections[key] = one.map { Box($0) } }
-    case .image(let sha, let bytes): images[sha] = bytes.flatMap(Image.of)
-    case .card(let one): card = one
-    case .answered(let one): answered = one
-    case .over(let id, let one):
-      if let at = over.firstIndex(where: { $0.id == id }) { if let one { over[at] = one } else { over.remove(at: at) } } else if let one { over.append(one) }
-    case .list(let id, let all): lists[id] = all
-    case .draft(let one): draft = one; if one.n == wrote { kept = (one.text, one.at) }
+  fileprivate func takes(_ one: Draft) { draft = one; if one.n == wrote { kept = (one.text, one.at) } }
+  fileprivate func takes(_ new: Talk) {
+    let was = talk
+    var one = new
+    if let old = older {
+      if old.first == nil { older!.first = one.goes }
+      if one.goes == older!.first { one.goes = old.goes } else { one.goes.n += old.goes.n }
+      // The first rows of what is here so far can be parts of what stood there whole.
+      let had = Set(old.rows)
+      if let n = one.rows.firstIndex(where: had.contains), let at = old.rows.firstIndex(of: one.rows[n]) { if at > n { one.rows.replaceSubrange(..<n, with: old.rows[..<at]); one.more = true } else { older!.rows = [] } }
     }
+    talk = one; talk.parts(after: was)
   }
   private func comes() {
     let parts = late, again = anew
     late = []; anew = false
     if again {
-      let stay = Set(parts.compactMap { switch $0 { case .row(let key, _): key; case .session(let id, _): id; default: nil } })
-      let stood = talk.rows
+      let stay = Set(parts.filter { ["row", "session"].contains($0.word) }.map(\.name)), stood = talk.rows
       if !stood.isEmpty { older = (stood, talk.goes, nil) }
       rows = rows.filter { stay.contains($0.key) || stood.contains($0.key) }; sessions = sessions.filter { stay.contains($0.key) }; over = []; sections = [:]; lists = [:]; card = nil; answered = []
     }
-    for one in parts { hears(one) }
+    for one in parts { one.sets(self) }
     if again, wrote > 0, let kept { says("draft", kept.0, kept.1, wrote) }
   }
 }

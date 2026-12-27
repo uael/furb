@@ -124,7 +124,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
   }
   override func draw(_ dirty: NSRect) {
     super.draw(dirty)
-    if textStorage!.length == 0 { (draft.hint as NSString).draw(at: .zero, withAttributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.placeholderTextColor]) }
+    if textStorage!.length == 0 { (draft.hint as NSString).draw(with: bounds, options: [.usesLineFragmentOrigin, .truncatesLastVisibleLine], attributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: NSColor.placeholderTextColor]) }
   }
   override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); window?.makeFirstResponder(self) }
 }
@@ -152,8 +152,8 @@ struct Drops: ViewModifier {
       page.brings(files); page.takesKeys?(); return true
     }.overlay {
       if page.drops {
-        RoundedRectangle(cornerRadius: 16, style: .continuous).fill(.tint.opacity(0.06)).strokeBorder(.tint, lineWidth: 2).padding(8).allowsHitTesting(false)
-          .overlay { Label("Add to your message", systemImage: "plus").font(.system(size: 14, weight: .medium)).padding(.horizontal, 16).padding(.vertical, 10).glassEffect(.regular, in: .capsule).allowsHitTesting(false) }
+        RoundedRectangle(cornerRadius: 16).fill(.tint.opacity(0.06)).strokeBorder(.tint, lineWidth: 2).padding(8).allowsHitTesting(false)
+          .overlay { Label("Add to your message", systemImage: "plus").font(.system(size: 14, weight: .medium)).pad(16, 10).glassEffect(.regular, in: .capsule).allowsHitTesting(false) }
       }
     }
   }

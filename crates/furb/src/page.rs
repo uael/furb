@@ -37,8 +37,8 @@ pub(crate) fn open(place: &Place, mut name: String) -> Result<()> {
 }
 
 impl Face for Lines {
-  /// So wide that no widget cuts a word for it: what a line has room for, only the app knows.
-  fn room(&self) -> Room { Room { wide: 400, high: 100, cell: None } }
+  /// So wide that no widget cuts a word for it: only the app knows its room. The cell says that it draws pictures.
+  fn room(&self) -> Room { Room { wide: 400, high: 100, cell: Some((8, 16)) } }
 
   fn parts(&self) -> bool { true }
 

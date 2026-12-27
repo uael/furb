@@ -17,10 +17,11 @@ def side_part():
   yield "side", all_
 def words_seen(node):
   """The words of a row, one text for each line."""
-  if isinstance(node, list) and node[:1] == ["t"]: yield letters(node[2])
-  elif isinstance(node, list) and node[:1] == ["table"]: yield from (letters(cell) for row_ in node[2] for cell in row_)
-  elif isinstance(node, list):
-    for each in node[2] if isinstance(node[2:3], list) and node[0] in ("c", "r") else node[2:3]: yield from words_seen(each)
+  if not node or not isinstance(node, list): return
+  if node[0] == "t": yield letters(node[2])
+  elif node[0] == "table": yield from (letters(cell) for row_ in node[2] for cell in row_)
+  else:
+    for each in node[2] if node[0] in ("c", "r") else node[2:3]: yield from words_seen(each)
 def led_to(those):
   """Where furb brings him: to what he found, to the first that is new as a session opens, else to where he was."""
   if sight.to and sight.hit: sight.to, to = False, [sight.hit[0], "hit"]
@@ -42,23 +43,23 @@ def talk_part():
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)
   key_, n = sight.hit or ("", 0)
   if key_ in keys_: me.hits = sum(said_.lower().count(sight.seek.lower()) for said_ in words_seen(drawn_row(rows[keys_.index(key_)])))
-  yield "talk", {"rows": keys_[-app.most:], "more": bool(more_), "new": news.line, "comes": not t.come, "goes": app.goes, "seeks": sight.seek or "", "hit": [key_, max(me.hits - 1 - n, 0)]}
+  yield "talk", {"rows": keys_[-app.most:], "more": more_, "new": news.line, "goes": app.goes, "seeks": sight.seek, "hit": [key_, max(me.hits - 1 - n, 0)]}
 def head_part():
   model, level = model_now()
-  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name or "", "folder": homed(rooted()), "machine": me.at, "back": bool(view.was or hides()), "ahead": bool(view.ahead), "gone": is_gone(), "stands": pieces(show("standing") or []), "first": [show("welcome"), show("offers")] if is_first() else []}
+  yield "head", {"model": model, "effort": level or "default" * bool(efforts()), "id": view.id, "name": view.talk.name, "folder": homed(rooted()), "back": bool(view.was or hides()), "ahead": bool(view.ahead), "stands": pieces(show("standing") or []), "first": is_first() and [show("welcome"), show("offers")]}
   own = known_now().get("by")
-  yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits") or []} for a in me.accounts]
+  yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits")} for a in me.accounts]
   yield "heard", app.heard
   yield "notices", [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts()) if said]
 def beside_part():
   all_ = filling()[1]
-  yield "beside", {"work": show("work", 60), "used": sum(all_.values()) or view.talk.state.get("used", 0), "of": most_(), "kinds": [[name, n, KINDS.get(name, ["dim"])[0]] for name, n in all_.items()], "cost": costs(60)}
+  yield "beside", {"work": show("work", 60), "used": sum(all_.values()) or view.talk.state.get("used"), "of": most_(), "kinds": [[name, n, KINDS.get(name, ["dim"])[0]] for name, n in all_.items()], "cost": costs(60)}
 def card_part():
   if q := next(iter(on_card()), None):
     hasty(q)
-    yield "card", {"key": q.key, "from": q.talk.id, "who": name_of(q.talk.id), "count": len(on_card()), "waits": pieces([waited(q)]), "asks": show("asked", q), "final": q.form.get("final") or "", "kind": q.form.get("kind", "text"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
-      "answers": [{"name": labelled(o), "says": pieces(inline(str(o.get("said") or ""))), "shows": markdown(str(o["shows"])) if o.get("shows") else None} for o in picks(q)]}
-  if a := faster(): yield "answered", {"who": a.who[1:], "says": told(a.value) if not a.error else ""}
+    yield "card", {"key": q.key, "from": q.talk.id, "who": name_of(q.talk.id) + (" asked you" if q.takes else " asks you"), "tabs": show("tabs", q, len(on_card())), "ways": [["cancel", "", "key esc"]] if q.takes else show("ways", q), "waits": waited(q)[0].strip(), "asks": show("asked", q), "final": q.form.get("final"), "many": is_many(q), "free": takes_words(q), "lit": lit(q), "marked": those_marked(q), "ready": ready(q), "submits": is_many(q) or weighed(q),
+      "answers": [{"name": labelled(o), "says": pieces(inline(str(o.get("said") or ""))), "weighs": str(o.get("weight", "")), "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
+  if a := faster(): yield "answered", {"who": a.who[1:], "says": not a.error and told(a.value)}
 def calls_part():
   """All that calls for him, each under its key: what an app is told once would be lost with the line, or stand there after he answered elsewhere."""
   all_ = [{"key": f"over {rested.at}", "says": rested.said}] * bool(rested.called and rested.at)
@@ -76,14 +77,14 @@ def views_part():
   for v in views():
     if v.name in ("Input", "Question") or not v.stands() and v.name != stands_by.away: continue
     does_ = {k: what for k, what, _ in v.keys() if what}
-    said = {"name": getattr(v, "title", "") or v.name, "lies": bool(v.floats or getattr(v, "over", False)), "room": bool(v.room), "beside": v.beside, "goes": v.led, "writes": bool(v.field), "keys": [[k, does_[k]] for k in (does_ if v.tools is None or v.field else [k for k in v.tools if k in does_])]}
+    said = {"name": getattr(v, "title", "") or v.name, "room": v.room, "beside": v.beside, "goes": v.led, "writes": bool(v.field), "keys": [[k, does_[k]] for k in (does_ if v.tools is None or v.field else v.tools) if k in does_]}
     if getattr(v, "finds", False): said["finds"] = [v.sought, ""]
     if v.name == "Search": said["finds"] = [sight.seek, sight.none]
     elif v.name == "Menu": said["those"] = [[what, bool(f)] for what, f in v.those]
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
       v.seen = those = v.found() if v.seen is None else v.seen
       each, f = v.here(), v.field
-      said |= {"sought": v.sought, "hint": v.hint, "empty": v.nothing(), "counts": pieces(v.counts() or []), "at": each.name if each else "", "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
+      said |= {"sought": v.sought, "hint": v.hint, "empty": "".join(p[0] for p in v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
       yield f"rows {v.name}", [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else ""] for i in those]
     elif those := v.sections():
       head_ = v.head()
@@ -93,14 +94,14 @@ def views_part():
     yield f"view {v.name}", said
 def draft_part():
   q, (does_, to) = asked_here(), aims()
-  yield "draft", {"n": app.n, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "to": to["name"] if to else "", "names": [w[:2] for w in found()[:60]], "lit": lit_name()}
+  yield "draft", {"n": app.n, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "names": [w[:2] for w in found()[:60]], "lit": lit_name()}
 @draws("parts")
 def parts(below):
   """Tell the app what changed since the last frame. What is gone comes with nothing."""
   all_ = {}
   for f in (side_part, head_part, talk_part, beside_part, card_part, calls_part, views_part, draft_part):
     if (got := guarded("furb", f.__name__, lambda: [*f()])) is not FAILED: all_.update(got)
-  new = {key_: said for key_, said in all_.items() if key_ not in app.had or app.had[key_] != said} | dict.fromkeys(app.had.keys() - all_.keys())
+  new = {key_: said for key_, said in all_.items() if app.had.get(key_, app) != said} | dict.fromkeys(app.had.keys() - all_.keys())
   if new: do("act", {"parts": new})
   app.had = all_
 
@@ -120,8 +121,7 @@ def _(name):
   """In which of its fields he writes now."""
   keys.on = "" if name == "Input" else name
 @on("fills")
-def _(said):
-  holder().fills(said)
+def _(said): holder().fills(said)
 @on("spans")
 def _(name, first, last):
   keys.on = name
@@ -131,8 +131,7 @@ def _(name):
   stands_by.away = ""
   if keys.on == name: keys.on = ""
 @on("lacks")
-def _():
-  app.had = {}
+def _(): app.had = {}
 @on("heard")
 def _(n): app.heard = n  # what he strikes meanwhile waits in the app
 @on("older")

@@ -12,8 +12,8 @@ struct Tree: View {
     case .fence(let lines): Code(lines: lines, fence: true)
     case .line(let line): Row(line: line)
     case .parting(let line): Parting(line: line)
-    case .column(let nodes): VStack(alignment: .leading, spacing: letters.words * (plated ? 0.6 : 0.8)) { ForEach(Array(nodes.enumerated()), id: \.offset) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }.frame(maxWidth: .infinity, alignment: .leading)
-    case .row(let nodes): HStack(alignment: .firstTextBaseline, spacing: 10) { ForEach(Array(nodes.enumerated()), id: \.offset) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }
+    case .column(let nodes): VStack(alignment: .leading, spacing: letters.words * (plated ? 0.6 : 0.8)) { each(nodes) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }.frame(maxWidth: .infinity, alignment: .leading)
+    case .row(let nodes): HStack(alignment: .firstTextBaseline, spacing: 10) { each(nodes) { Tree(node: $1).environment(\.letters, letters.past(nodes[..<$0])) } }
     case .plate(let how, let node): Plate(how: how, node: node)
     case .cells(let rows): Cells(rows: rows)
     case .field(let hint, let said): Fills(hint: hint, said: said)
@@ -30,13 +30,13 @@ struct Row: View {
   @State private var over = false
   var body: some View {
     HStack(alignment: .firstTextBaseline, spacing: 8) {
-      ForEach(line.how.lead.filter { $0.icon != nil }, id: \.self) { sign in
+      ForEach(line.how.lead.signs, id: \.self) { sign in
         if sign.icon == "folded" || sign.icon == "open" { Image(systemName: "chevron.right").font(.system(size: size * 0.75, weight: .semibold)).rotationEffect(.degrees(sign.icon == "open" ? 90 : 0)).foregroundStyle(over ? .secondary : .tertiary).frame(width: size + 2).accessibilityLabel(sign.icon == "open" ? "open" : "folded") }
         else { Sign(piece: sign).font(.system(size: size)).frame(width: size + 2) }
       }
       Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
-    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color.ember.opacity(0.16)).padding(.horizontal, -6).padding(.vertical, -3) } }
+    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.ember.opacity(0.16)).padding(.horizontal, -6).padding(.vertical, -3) } }
       .contentShape(.rect).onHover { over = $0 && !line.how.on.isEmpty }
       .modifier(Pressed(name: line.how.on))
   }
@@ -58,17 +58,16 @@ struct Pressed: ViewModifier {
 }
 struct Facts: View {
   let pieces: [Piece], size: CGFloat
+  var ink = Ink.words
   @Environment(\.letters) private var letters
   @Environment(Page.self) private var page
   var body: some View {
-    ForEach(Array(pieces.groups.enumerated()), id: \.offset) { _, group in
-      let on = group[0].on, words = group.filter { $0.icon == nil }
+    each(pieces.groups) { _, group in
+      let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
+      let all = HStack(spacing: 4) { ForEach(group.signs, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1)
       if on == "key esc" { Button("Close", systemImage: "xmark") { page.says("click", on) }.labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary) }
-      else if on.isEmpty || on.hasPrefix("tell ") {
-        HStack(spacing: 4) { ForEach(group.filter { $0.icon != nil }, id: \.self) { Sign(piece: $0) }; Text(letters.text(words, size: size - 1)).monospacedDigit() }.lineLimit(1).help(told(on))
-      } else {
-        Button { page.says("click", on) } label: { HStack(spacing: 4) { ForEach(group.filter { $0.icon != nil }, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words.map { Piece($0.text, $0.look) }, size: size - 1)) } }.contentShape(.rect) }.buttonStyle(.borderless).lineLimit(1)
-      }
+      else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
+      else { Button { page.says("click", on) } label: { all.contentShape(.rect) }.buttonStyle(.borderless) }
     }
   }
   private func told(_ on: String) -> String { on.hasPrefix("tell when ") ? Double(on.dropFirst(10)).map { Date(timeIntervalSince1970: $0).formatted(date: .complete, time: .shortened) } ?? "" : "" }
@@ -94,8 +93,8 @@ struct Plate: View {
         if !how.title.blank { Text(letters.text(how.title.trimmed, size: letters.words - 1, bold: true)) }
         Tree(node: node)
         if !how.foot.blank { Text(letters.text(how.foot.trimmed, size: letters.words - 1.5, ink: .dim)) }
-      }.environment(\.plated, true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 12)
-        .background(["warn", "bad"].contains(how.ink) ? Color(how.ink == "bad" ? Ink.bad : .warn).opacity(0.1) : .wash, in: .rect(cornerRadius: 12, style: .continuous))
+      }.environment(\.plated, true).frame(maxWidth: .infinity, alignment: .leading).pad(14, 12)
+        .background(["warn", "bad"].contains(how.ink) ? Color(how.ink == "bad" ? Ink.bad : .warn).opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
         .modifier(Pressed(name: how.on))
     }
   }
@@ -104,7 +103,7 @@ struct Plate: View {
     HStack(alignment: .bottom, spacing: 8) {
       Spacer(minLength: phone ? 24 : 80)
       HStack(spacing: 8) { Facts(pieces: how.right, size: letters.words - 1) }.padding(.bottom, 8)
-      Hugs { Tree(node: node) }.environment(\.plated, true).padding(.horizontal, 14).padding(.vertical, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18, style: .continuous))
+      Hugs { Tree(node: node) }.environment(\.plated, true).pad(14, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18))
     }.padding(.vertical, 4)
   }
 }
@@ -129,13 +128,14 @@ struct Code: View {
   @State private var wide: CGFloat = 0
   /// What came of a line leaves it more than half. The name of a language would cover code.
   private var most: CGFloat { min(340, wide * 0.45) }
+  private func came(_ line: Line) -> some View { HStack(spacing: 6) { Facts(pieces: line.how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
   /// Where the code shows: each line fades out before what came of it. A ground of its own there would show, since the system tints a dark window by the desktop.
   private var free: some View {
     VStack(spacing: 0) {
-      ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+      each(lines) { _, line in
         HStack(spacing: 0) {
           Rectangle()
-          if !line.how.right.blank { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); HStack(spacing: 6) { Facts(pieces: line.how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false).hidden() }
+          if !line.how.right.blank { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); came(line).hidden() }
         }.frame(height: letters.high)
       }
       Rectangle()
@@ -144,8 +144,8 @@ struct Code: View {
   /// What came of each line, over the end of that line alone, so that the others have the whole width.
   private var beside: some View {
     VStack(alignment: .trailing, spacing: 0) {
-      ForEach(Array(lines.enumerated()), id: \.offset) { n, line in
-        HStack(spacing: 6) { Facts(pieces: line.how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false).padding(.leading, line.how.right.blank ? 0 : 8).frame(height: letters.high)
+      each(lines) { n, line in
+        came(line).padding(.leading, line.how.right.blank ? 0 : 8).frame(height: letters.high)
           .opacity(over && n == 0 ? 0 : 1).contentShape(.rect).modifier(Pressed(name: line.how.on))
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
@@ -159,8 +159,8 @@ struct Code: View {
             .modifier(Gives(way: !fence && lines.contains { !$0.how.right.blank }, free: free)).overlay(alignment: .topTrailing) { if !fence, lines.contains(where: { !$0.how.right.blank }) { beside } }
         }
       }.padding(.horizontal, plated ? 0 : 14)
-        .background(alignment: .top) { if !wraps, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { ForEach(Array(lines.enumerated()), id: \.offset) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
-        .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : Color.wash, in: .rect(cornerRadius: 10, style: .continuous))
+        .background(alignment: .top) { if !wraps, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
+        .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : Color.wash, in: .rect(cornerRadius: 10))
         .overlay(alignment: .topTrailing) { if over || phone { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(plated ? 0 : 9).help("Copy") } }
         .onHover { over = $0 }
     }
@@ -198,13 +198,13 @@ struct Sections: View {
         LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
           ForEach(over.sections, id: \.self) { key in
             Color.clear.frame(height: 0).id(key)
-            if let box = page.sections["\(over.id) \(key)"], let one = box.it {
+            if let box = page.sections["\(over.id) \(key)"], case let one = box.it {
               Section {
-                ForEach(Array(one.rows.enumerated()), id: \.offset) { n, node in
-                  if case .code = node { Tree(node: node).id("\(key)\n\(n)") } else { Tree(node: node).padding(.horizontal, 14).padding(.vertical, 5).id("\(key)\n\(n)") }
+                each(one.rows) { n, node in
+                  if case .code = node { Tree(node: node).id("\(key)\n\(n)") } else { Tree(node: node).pad(14, 5).id("\(key)\n\(n)") }
                 }
                 if one.head != nil, !one.rows.isEmpty { Color.clear.frame(height: 14) }
-              } header: { if let head = one.head { Tree(node: head).padding(.horizontal, 14).padding(.vertical, 8).background(.bar) } }
+              } header: { if let head = one.head { Tree(node: head).pad(14, 8).background(.bar) } }
             }
           }
         }
@@ -218,7 +218,7 @@ struct Sections: View {
     for n in 0..<12 {
       let lit = page.lit?()
       if lit == true { return }
-      let at = page.sections["\(over.id) \(key)"]?.it?.rows.firstIndex { if case .code(let lines) = $0 { lines.contains { $0.how.fill == "mark" } } else { false } }
+      let at = page.sections["\(over.id) \(key)"]?.it.rows.firstIndex { if case .code(let lines) = $0 { lines.contains { $0.how.fill == "mark" } } else { false } }
       if lit == nil, at != nil || n < 4 { to.scrollTo(at.map { "\(key)\n\($0)" } ?? key, anchor: .top) }
       try? await Task.sleep(for: .milliseconds(60))
       if Task.isCancelled { return }
@@ -245,7 +245,7 @@ struct Fills: View {
         HStack {
           Spacer()
           ForEach(keys.reversed(), id: \.self) { one in
-            if one.key == "enter" { Button(one.does.prefix(1).uppercased() + one.does.dropFirst()) { does("enter") }.buttonStyle(.borderedProminent) } else { Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary) }
+            if one.key == "enter" { Button(one.does.capital) { does("enter") }.buttonStyle(.borderedProminent) } else { Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary) }
           }
         }.controlSize(.small)
       }
@@ -260,7 +260,7 @@ struct Shot: View {
   var body: some View {
     if let image = page.images[sha] {
       image.resizable().aspectRatio(contentMode: .fit).frame(maxWidth: min(size.width / 2, 620), maxHeight: min(size.height / 2, 420), alignment: .leading)
-        .clipShape(.rect(cornerRadius: 10, style: .continuous)).overlay { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Color.line) }.help(name).modifier(Pressed(name: on)).accessibilityLabel(name)
+        .clipShape(.rect(cornerRadius: 10)).overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(Color.line) }.help(name).modifier(Pressed(name: on)).accessibilityLabel(name)
     } else { Text(name).foregroundStyle(.secondary) }
   }
 }
@@ -277,10 +277,10 @@ struct Cells: View {
   }
   private var grid: some View {
     Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 0) {
-      ForEach(Array(rows.enumerated()), id: \.offset) { n, row in
+      each(rows) { n, row in
         if n > 0 { Divider().gridCellUnsizedAxes(.horizontal) }
         GridRow {
-          ForEach(Array(row.enumerated()), id: \.offset) { at, cell in
+          each(row) { at, cell in
             Text(letters.past { Node.cells([Array(rows[..<n].joined() + row[..<at])]).count(letters.seeks) }.read(cell.trimmed, size: letters.words - (n == 0 ? 1.5 : 0.5), bold: n == 0, ink: n == 0 ? .dim : .words)).lineSpacing(3).textSelection(.enabled)
               .fixedSize(horizontal: small(at), vertical: true).frame(maxWidth: small(at) ? nil : .infinity, alignment: .leading).padding(.vertical, 8)
           }
@@ -292,21 +292,24 @@ struct Cells: View {
   private func named(_ at: Int, _ cell: [Piece]) -> [Piece] { rows[0].count > 2 && at < rows[0].count ? [Piece(rows[0][at].text + "  ", "faint")] + cell : cell }
   private var stacked: some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(Array(rows.dropFirst().enumerated()), id: \.offset) { n, row in
+      each(Array(rows.dropFirst())) { n, row in
         if n > 0 { Divider() }
         VStack(alignment: .leading, spacing: 5) {
           HStack(alignment: .firstTextBaseline) {
             Text(letters.text(row.first ?? [], bold: true)).lineSpacing(3)
             Spacer(minLength: 12)
-            ForEach(Array(row.enumerated().dropFirst().filter { small($0.offset) }), id: \.offset) { Text(letters.text(named($0, $1), ink: .dim)).monospacedDigit() }
+            each(row) { if $0 > 0, small($0) { Text(letters.text(named($0, $1), ink: .dim)).monospacedDigit() } }
           }
-          ForEach(Array(row.enumerated().dropFirst().filter { !small($0.offset) }), id: \.offset) { Text(letters.text(named($0, $1), size: letters.words - 1, ink: .dim)).lineSpacing(3) }
+          each(row) { if $0 > 0, !small($0) { Text(letters.text(named($0, $1), size: letters.words - 1, ink: .dim)).lineSpacing(3) } }
         }.padding(.vertical, 11)
       }
     }.padding(.horizontal, 14).background(Color.wash, in: .rect(cornerRadius: 12))
   }
 }
 
+/// Each of them with its place among them.
+func each<One, Drawn: View>(_ all: [One], @ViewBuilder _ draws: @escaping (Int, One) -> Drawn) -> some View { ForEach(Array(all.enumerated()), id: \.offset) { draws($0, $1) } }
+extension View { func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) } }
 func copies(_ words: String) {
   #if os(macOS)
   NSPasteboard.general.clearContents(); NSPasteboard.general.setString(words, forType: .string)

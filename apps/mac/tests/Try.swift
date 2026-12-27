@@ -17,14 +17,15 @@ private final class Dragged: NSObject, NSDraggingInfo {
   static func firsts(_ at: NSPoint, _ window: NSWindow) {
     let yes: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
     var under = window.contentView?.superview?.hitTest(at)
-    while let view = under { if let one = class_getInstanceMethod(type(of: view), #selector(NSView.acceptsFirstMouse)) { method_setImplementation(one, imp_implementationWithBlock(yes)) }; under = view.superview }
+    while let view = under { gives(type(of: view), ["acceptsFirstMouse:"], yes); under = view.superview }
   }
+  /// What a class says from here on when it is asked for one of these.
+  static func gives(_ kind: AnyClass, _ names: [String], _ says: Any) { for name in names { if let one = class_getInstanceMethod(kind, Selector(name)) { method_setImplementation(one, imp_implementationWithBlock(says)) } } }
   static func begins() {
     let yes: @convention(block) (AnyObject) -> Bool = { _ in true }
-    for name in ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "hasKeyAppearance", "hasMainAppearance"] { if let one = class_getInstanceMethod(NSWindow.self, Selector(name)) { method_setImplementation(one, imp_implementationWithBlock(yes)) } }
-    if let one = class_getInstanceMethod(NSApplication.self, #selector(getter: NSApplication.isActive)) { method_setImplementation(one, imp_implementationWithBlock(yes)) }
+    gives(NSWindow.self, ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "hasKeyAppearance", "hasMainAppearance"], yes); gives(NSApplication.self, ["isActive"], yes)
     let front: @convention(block) (AnyObject) -> NSWindow? = { _ in MainActor.assumeIsolated { window } }
-    for name in ["keyWindow", "mainWindow"] { if let one = class_getInstanceMethod(NSApplication.self, Selector(name)) { method_setImplementation(one, imp_implementationWithBlock(front)) } }
+    gives(NSApplication.self, ["keyWindow", "mainWindow"], front); setvbuf(stdout, nil, _IOLBF, 0)
     NSApp.setActivationPolicy(.accessory)
     let env = ProcessInfo.processInfo.environment
     NSApp.appearance = NSAppearance(named: env["LOOK"] == "dark" ? .darkAqua : .aqua)
@@ -39,11 +40,13 @@ private final class Dragged: NSObject, NSDraggingInfo {
     window!.orderBack(nil)
     NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp); NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window); NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: window)
     for line in lines.split(separator: "\n") {
-      let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!
-      print("does", line); fflush(stdout)
+      let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!, those = rest.split(separator: " ").compactMap { Double($0) }
+      func place(_ n: Int) -> NSPoint { NSPoint(x: those[n], y: window.frame.height - those[n + 1]) }
+      func mouse(_ kind: NSEvent.EventType, _ at: NSPoint) { if let one = NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(one, atStart: false) } }
+      print("does", line)
       switch word {
       case "wait": try? await Task.sleep(for: .seconds(Double(rest) ?? 0))
-      case "size": let two = rest.split(separator: " ").compactMap { Double($0) }; window.setContentSize(NSSize(width: two[0], height: two[1]))
+      case "size": window.setContentSize(NSSize(width: those[0], height: those[1]))
       case "shot":
         let shot = Process(); shot.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture"); shot.arguments = ["-x", "-o", "-l", "\(window.windowNumber)", rest]
         try? shot.run(); while shot.isRunning { try? await Task.sleep(for: .milliseconds(20)) }
@@ -53,16 +56,14 @@ private final class Dragged: NSObject, NSDraggingInfo {
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = codes[parts.last!]
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
       case "click", "right":
-        let two = rest.split(separator: " ").compactMap { Double($0) }, at = NSPoint(x: two[0], y: window.frame.height - two[1])
-        if word == "click" { firsts(at, window) }
-        for kind in word == "click" ? [NSEvent.EventType.leftMouseDown, .leftMouseUp] : [.rightMouseDown, .rightMouseUp] { if let one = NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(one, atStart: false) } }
+        if word == "click" { firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0)) } else { mouse(.rightMouseDown, place(0)); mouse(.rightMouseUp, place(0)) }
       case "press": Page.front!.presses(rest, in: nil)
       case "drag":
-        let four = rest.split(separator: " ").compactMap { Double($0) }, from = NSPoint(x: four[0], y: window.frame.height - four[1]), to = NSPoint(x: four[2], y: window.frame.height - four[3])
+        let from = place(0), to = place(2)
         firsts(from, window)
         for n in 0...12 {
-          let at = NSPoint(x: from.x + (to.x - from.x) * Double(n) / 11, y: from.y + (to.y - from.y) * Double(min(n, 11)) / 11)
-          if let one = NSEvent.mouseEvent(with: n == 0 ? .leftMouseDown : n == 12 ? .leftMouseUp : .leftMouseDragged, location: n == 12 ? to : at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(one, atStart: false) }
+          let at = NSPoint(x: from.x + (to.x - from.x) * Double(min(n, 11)) / 11, y: from.y + (to.y - from.y) * Double(min(n, 11)) / 11)
+          mouse(n == 0 ? .leftMouseDown : n == 12 ? .leftMouseUp : .leftMouseDragged, at)
           try? await Task.sleep(for: .milliseconds(16))
         }
       case "wheel": if let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { talk(window)?.scrollWheel(with: one) }
@@ -82,19 +83,23 @@ private final class Dragged: NSObject, NSDraggingInfo {
         }
         var use = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / 4)
         _ = withUnsafeMutablePointer(to: &use) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
-        print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms, memory", use.phys_footprint >> 20, "MB, processor", Int((spent() - used) / tick.timeIntervalSince(begun) * 100), "%"); fflush(stdout)
-      case "window": nth = Int(rest)!; Page.front = Page.all.allObjects.first { $0.window === self.window }; print("window", NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }.map { "\($0.title) \($0.frame.size)" }); fflush(stdout)
-      case "focus": Page.front!.says("focused", rest)
+        print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms, memory", use.phys_footprint >> 20, "MB, processor", Int((spent() - used) / tick.timeIntervalSince(begun) * 100), "%")
+      case "window": nth = Int(rest)!; Page.front = Page.all.allObjects.first { $0.window === self.window }; print("window", NSApp.windows.filter { $0.isVisible && $0.styleMask.contains(.titled) }.map { "\($0.title) \($0.frame.size)" })
+      case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
+      case "answers":
+        // As a press in a notice: `answers Ship it?|Yes`, and other words behind the bar are his own.
+        let two = rest.components(separatedBy: "|"), one = Page.front!.calls.first { $0.says == two[0] }!, on = one.answers.first { $0[0] == two[1] }?[1]
+        Stays.takes(on ?? "gives \(one.id)", on == nil ? two[1] : nil, of: one.id, in: one.from)
       case "menu":
         func find(_ menu: NSMenu) -> (NSMenu, Int)? { for (n, one) in menu.items.enumerated() { if one.title == rest { return (menu, n) }; if let sub = one.submenu, let got = find(sub) { return got } }; return nil }
-        if let (menu, n) = find(NSApp.mainMenu!) { menu.update(); print("menu", rest, menu.items[n].isEnabled); menu.performActionForItem(at: n) } else { print("menu", rest, "is not there") }; fflush(stdout)
+        if let (menu, n) = find(NSApp.mainMenu!) { menu.update(); print("menu", rest, menu.items[n].isEnabled); menu.performActionForItem(at: n) } else { print("menu", rest, "is not there") }
       case "board":
         // On a board of its own, so that what he copied and drags stays his.
         let own = NSPasteboard(name: .init("furb-try")), what = rest.prefix { $0 != " " }, said = String(rest.dropFirst(what.count + 1)); own.clearContents()
         if what == "words" { own.setString(said, forType: .string) } else if what == "picture" { own.setData(try! Data(contentsOf: URL(fileURLWithPath: said)), forType: .png) } else { own.writeObjects(said.split(separator: " ").map { NSURL(fileURLWithPath: String($0)) }) }
         Board.copied = own; Board.dragged = own
       case "over", "drop":
-        let two = rest.split(separator: " ").compactMap { Double($0) }, info = Dragged(NSPoint(x: two[0], y: window.frame.height - two[1]), window)
+        let info = Dragged(place(0), window)
         // As the system does it: the one on top that takes such a thing, by what each kind is.
         func takes(_ view: NSView) -> NSView? {
           guard !view.isHidden, view.bounds.contains(view.convert(info.draggingLocation, from: nil)) else { return nil }
@@ -104,12 +109,12 @@ private final class Dragged: NSObject, NSDraggingInfo {
         }
         let under = takes(window.contentView!.superview!)
         let yes = under?.draggingEntered(info) ?? []; _ = under?.draggingUpdated(info)
-        print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, word == "drop" ? "\(under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)" : ""); fflush(stdout)
+        print(word, under.map { "\(type(of: $0))" } ?? "nobody", yes.rawValue, word == "drop" ? "\(under?.prepareForDragOperation(info) == true && under?.performDragOperation(info) == true)" : "")
         if word == "drop" { under?.concludeDragOperation(info) }
-      case "tells": print(told().joined(separator: "\n")); fflush(stdout)
+      case "tells": print(told().joined(separator: "\n"))
       case "until":
         let ends = Date().addingTimeInterval(20)
-        while !told().contains(where: { $0.contains(rest) }) { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); fflush(stdout); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
+        while !told().contains(where: { $0.contains(rest) }) { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
       case "marks": (window.firstResponder as? NSTextView)?.setMarkedText(rest, selectedRange: NSRange(location: rest.utf16.count, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
       case "puts": (window.firstResponder as? NSTextView)?.insertText(rest, replacementRange: NSRange(location: NSNotFound, length: 0))
       case "quit": NSApp.terminate(nil)
@@ -131,7 +136,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
     return (get(AXUIElementCreateApplication(getpid()), "AXWindows") as? [AXUIElement] ?? []).flatMap { walk($0, place($0).origin) }
   }
   static func press(_ said: String, _ code: UInt16, _ with: NSEvent.ModifierFlags, _ window: NSWindow) {
-    for kind in [NSEvent.EventType.keyDown, .keyUp] { if let one = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: with, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: said, charactersIgnoringModifiers: said, isARepeat: false, keyCode: code) { if with.contains(.command) { if kind == .keyDown { print("key", said, window.performKeyEquivalent(with: one) || NSApp.mainMenu!.performKeyEquivalent(with: one)); fflush(stdout) } } else { NSApp.postEvent(one, atStart: false) } } }
+    for kind in [NSEvent.EventType.keyDown, .keyUp] { if let one = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: with, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: said, charactersIgnoringModifiers: said, isARepeat: false, keyCode: code) { if with.contains(.command) { if kind == .keyDown { print("key", said, window.performKeyEquivalent(with: one) || NSApp.mainMenu!.performKeyEquivalent(with: one)) } } else { NSApp.postEvent(one, atStart: false) } } }
   }
 }
 #endif

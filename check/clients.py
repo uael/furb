@@ -3,10 +3,10 @@
 uv run -q --no-project -p 3.14 python -B check/clients.py [python ts rust]    and how each planted fault shows
 
 This takes the example out of the page, puts the client beside it as a person does, and plays it on a session whose model is a script. A second program says each other word of the client. All languages print the same, and each planted fault is a client that lacks one part."""
-import os, pathlib, re, shutil, subprocess, sys, threading, time
+import os, re, shutil, subprocess, sys, threading, time
 import play
 
-root, KEEPS = play.root, "/usr/bin/python3" if pathlib.Path("/usr/bin/python3").exists() else sys.executable  # 3.9 on a Mac, the oldest that the client names
+root, KEEPS = play.root, shutil.which("python3", path="/usr/bin") or sys.executable  # 3.9 on a Mac, the oldest that the client names
 MODEL = r"""
 import re, time
 def reply(ask):
@@ -123,25 +123,31 @@ PLANTS = {  # which program shows it, and in each client what stands in place of
   "a watch that is closed goes on": ("other", {"python": ("finally: furb.kill()", "finally: globals()[id(furb)] = furb.stdin, furb.stdout; furb.stdin = furb.stdout = None; furb.wait = int"), "ts": ("furb.kill();", "furb.unref(); (furb.stdout as any).unref(); (furb.stdin as any).unref();"), "rust": ("drop(self.furb.kill().and_then(|()| self.furb.wait()));", "std::mem::forget(self.furb.stdin.take());")}),
   "a watch begins again from now": ("other", {"python": ('line["after"] = row["row"]', "pass"), "ts": ("open.after = row.row;", ""), "rust": ('self.link.line["after"] = row["row"].clone();', "")}),
 }
-CARGO = "[package]\nname = \"clients\"\nversion = \"0.0.0\"\nedition = \"2024\"\n" + "".join(f"[[bin]]\nname = \"{name}\"\npath = \"{name}.rs\"\n" for name in ("example", "other")) + "[dependencies]\nserde = \"1\"\nserde_json = \"1\"\n[workspace]\n"
+CARGO = """[package]
+name = "clients"
+edition = "2024"
+[dependencies]
+serde = "1"
+serde_json = "1"
+[workspace]
+"""
 
 class Program:
   """A folder with a session, in which a person writes programs in one language."""
   def __init__(self, language):
     self.language, (self.end, other) = language, PROGRAMS[language]
-    shown = re.findall(rf"(?ms)^```{language}\n(.*?)^```$", (root / "docs/drive.md").read_text())
-    if len(shown) != 1: sys.exit(f"docs/drive.md shows {len(shown)} examples in {language}, and not 1")
+    [shown] = re.findall(rf"(?ms)^```{language}\n(.*?)^```$", (root / "docs/drive.md").read_text())
     self.world = play.World()
     (self.world.model / "model.py").write_text(MODEL)
     self.at = self.world.folder
     (self.at / "other").mkdir()
     (self.at / "fall.sh").write_text(FALL)
-    self.code = root / f"target/clients/{os.getpid()}" if language == "rust" else self.at  # beside the others, so what they need is built once
+    self.code = root / f"target/clients/{os.getpid()}/src/bin" if language == "rust" else self.at  # beside the others, so what they need is built once
     self.code.mkdir(parents=True, exist_ok=True)
-    for name, text in (("example", shown[0]), ("other", other)): (self.code / f"{name}.{self.end}").write_text(text)
+    for name, text in (("example", shown), ("other", other)): (self.code / f"{name}.{self.end}").write_text(text)
     if language == "rust":
-      (self.code / "Cargo.toml").write_text(CARGO)
-      shutil.copy(root / "Cargo.lock", self.code)
+      (self.code.parents[1] / "Cargo.toml").write_text(CARGO)
+      shutil.copy(root / "Cargo.lock", self.code.parents[1])
   def runs(self, name, client, want, furb=play.FURB):
     """What is wrong with a program beside this text of the client: it ends at the first wrong line."""
     (self.code / f"furb.{self.end}").write_text(client)
@@ -150,26 +156,24 @@ class Program:
       if built.returncode: return f"it does not build: {built.stderr[-1500:]}"
     words = {"python": [KEEPS, "-u", f"{name}.py"], "ts": ["node", f"{name}.ts"], "rust": [root / "target/clients/built/debug" / name]}[self.language]
     still = out = ""
-    says = lambda command: subprocess.run(command, shell=True, capture_output=True, text=True).stdout
-    stands = lambda those: [row[:200] for row in says("ps -axo pid=,ppid=,stat=,etime=,args=").splitlines() if those & {*row.split()[:2]} or self.world.env["FURB_HOME"] in row]
+    stands = lambda: subprocess.run(f"ps -axo ppid=,pid=,stat=,etime=,args= | grep -E '^ *{ran.pid} |{self.world.env['FURB_HOME']}|furb serve' | cut -c-200", shell=True, capture_output=True, text=True).stdout
     with open(self.at / "why", "w+") as why, subprocess.Popen(words, cwd=self.at, env={**self.world.env, "FURB": str(furb)}, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=why, text=True) as ran:
       def stood():  # its processes and its session say where, before its end takes that away
         nonlocal still
-        try: still = "\n".join(["\nIt stood still:", *stands({str(ran.pid), *says(f"lsof -t {self.world.env['FURB_HOME']}/socket").split()}), self.furb("log", "beside").stdout[-2500:]])
+        try: still = f"\nIt stood still:\n{stands()}{self.furb('log', 'beside').stdout[-2500:]}"
         finally: ran.kill()
       (late := threading.Timer(30 * self.world.pace, stood)).start()
       for text in ran.stdout:
-        if text == "look\n":  # it closed a watch and waits, so no link of it is open
+        if text == "look\n":  # it closed a watch, so no link of it is open
           time.sleep(0.3)
-          if any(row.endswith(" link") for row in stands({str(ran.pid)})): text = "a watch that was closed goes on\n"
+          if re.search(f"(?m)^ *{ran.pid} .* link$", stands()): text = "a watch that was closed goes on\n"
           (self.at / "looked").touch()
         out += text
         if not want.startswith(out): ran.kill()
       late.cancel()
-      ended = ran.wait()
       (self.at / "looked").unlink(missing_ok=True)
       why.seek(0)
-      return "" if out == want and not ended else f"it prints {out!r} and not {want!r}, exit {ended} {why.read()[-900:]}{still}"
+      return "" if not ran.wait() and out == want else f"it prints {out!r} and not {want!r}, exit {ran.returncode} {why.read()[-900:]}{still}"
   def furb(self, *words): return subprocess.run([play.FURB, *words], cwd=self.at, env=self.world.env, capture_output=True, text=True, timeout=20)
   def example(self, client):
     """What is wrong with the example of the page."""
@@ -195,9 +199,10 @@ def judge(language):
     return wrong
   finally:
     place.world.end()
-    if language == "rust": shutil.rmtree(place.code)
+    if language == "rust": shutil.rmtree(place.code.parents[1])
 
 if __name__ == "__main__":
-  faults = [f"{language}: {told}" for language in sys.argv[1:] or PROGRAMS for told in judge(language)]
-  print(*[f"FAULT {told}" for told in faults] or [f"{' '.join(sys.argv[1:] or PROGRAMS)}: it does what the page shows, and each planted fault is seen"], sep="\n")
+  those = sys.argv[1:] or PROGRAMS
+  faults = [f"{language}: {told}" for language in those for told in judge(language)]
+  print(*[f"FAULT {told}" for told in faults] or [f"{' '.join(those)}: it does what the page shows, and each planted fault is seen"], sep="\n")
   sys.exit(bool(faults))

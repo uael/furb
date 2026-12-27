@@ -40,6 +40,7 @@ plays("cmd+q keeps what he wrote", "one", "until 日本", "type  and more", "unt
 plays("the next start shows it, and cmd+z brings it back once he wrote over it", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", wants=["日本 and more"])
 plays("cmd+z in another session leaves the draft of this one here", "one", "until and more", "type , too", "click 60 118", "until What shall we do", "key cmd+z", "wait 0.5", lacks=["and more"])
 plays("a file that he drops stands in his message", "two", "until What shall we do", f"board files {ROOT}/README.md", "drop 700 300", "until README.md", wants=["README.md"])
+plays("a question in a notice is answered there", "two", "until README.md", "focus ", "press key ctrl+y", "key cmd+a", 'type print(await ask(bool, "Ship it?", "@people"))', "key enter", "until two asks you", "answers Ship it?|Yes", "until Done", lacks=["asks you"], holds=lambda told: None if 'Ship it? | ["Yes", "No"]' in told else told)
 plays("a newer furb keeps what he reads and what he writes", "long", "until row 90", "type half a word", "wheel 2500", "wait 1", "press orders /reload", "watch 6", "until half a word", wants=["half a word"], holds=lambda told: None if re.search("reads moved [0-2] points", told) else re.findall("watched.*", told))
 plays("a window whose furb was killed says so, and enter begins it again", "one", "until and more", "tells", "until furb ended", "key enter", "until and more", kills=True)
 def stands(told, words, nth=0):

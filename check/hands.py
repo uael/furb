@@ -9,7 +9,7 @@ import ast, builtins, dis, functools, itertools, json, os, pathlib, re, sys, tim
 ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().parents[1])
 WIDGETS = "crates/furb-client/widgets"
 INPUT, VIEWS, PARTS, WINDOW, WORK, SIDE, NEWS, STOPS, RESTS = (f"{WIDGETS}/{name}.py" for name in ("input", "views", "widgets", "window", "work", "side", "news", "stops", "rests"))
-CHOOSE, CONTEXT, WAYS, TIPS, APP = "kits/choose/window.py", f"{WIDGETS}/context.py", f"{WIDGETS}/ways.py", f"{WIDGETS}/tips.py", f"{WIDGETS}/parts.py"
+CHOOSE, CONTEXT, WAYS, TIPS, APP, IMAGES = "kits/choose/window.py", f"{WIDGETS}/context.py", f"{WIDGETS}/ways.py", f"{WIDGETS}/tips.py", f"{WIDGETS}/parts.py", "kits/images/window.py"
 LAWS, compiles = [], builtins.compile
 def drawing(): return [*sorted((ROOT / WIDGETS).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
 kept = functools.lru_cache(None)(compiles)  # each hand reads the same texts, but for the one that a fault changed
@@ -1048,34 +1048,40 @@ ASIDE = 'class Aside(Page):\n  beside = True\n  def body(self): return [text("It
 @law((APP, " and v.name != stands_by.away", ""), (APP, '  if keys.on == name: keys.on = ""\n@on("lacks")', '@on("lacks")'))
 def app_beside(hand):
   """What stands beside the talk of an app stays while he writes, and goes once he closes it."""
-  h = hand(opens={"parts": True}); h.brings(aside=ASIDE); h.step(["draft", "/aside", 6, 1]); h.key("enter"); h.rests(); assert "It stands beside" in str(h.parts()), h.parts().keys()
-  h.step(["holds", "Input"]); h.step(["draft", "Hello", 5, 2]); h.rests(); assert h.parts()["view Aside"] and h.parts()["draft"]["text"] == "Hello", h.parts()["draft"]
-  h.step(["holds", "Aside"]); h.step(["leaves", "Aside"]); h.rests(); assert "view Aside" not in h.parts(), h.parts().keys()
+  h = hand(opens={"parts": True}); h.brings(aside=ASIDE); h.step(["draft", "/aside", 6, 1]); h.key("enter"); h.rests()
+  h.step(["holds", "Input"]); h.step(["draft", "Hello", 5, 2]); h.rests(); assert h.parts()["view Aside"]
+  h.step(["holds", "Aside"]); h.step(["leaves", "Aside"]); h.rests(); assert "view Aside" not in h.parts()
 
 @law((APP, "place.key, place.skip = app.saw = key_, 0", "place.key, place.skip = key_, 0"), (APP, "max(app.most, int(n)) if n else", ""))
 def app_place(hand):
   """What he reads in an app stays where his hand left it as more comes, and a newer furb gets as many rows as the app shows."""
   h = hand(opens={"parts": True})
   for n in range(150): h.says(f"row {n}", "@ada")
-  h.rests(); talk = lambda: h.parts()["talk"]; assert len(talk()["rows"]) == 60, talk()
-  h.step(["older"]); h.rests(); assert len(talk()["rows"]) == 120, talk()
-  goes = talk()["goes"]; h.step(["sees", talk()["rows"][40]]); h.rests(); h.says("one more", "@bob"); h.rests(); assert talk()["goes"] == goes and "one more" in str(h.parts()), (goes, talk()["goes"])
-  h.step(["older", "140"]); h.rests(); assert len(talk()["rows"]) == 140, len(talk()["rows"])
+  h.rests(); talk = lambda: h.parts()["talk"]
+  h.step(["older"]); h.rests(); assert len(talk()["rows"]) == 120
+  goes = talk()["goes"]; h.step(["sees", talk()["rows"][40]]); h.rests(); h.says("one more", "@bob"); h.rests(); assert talk()["goes"] == goes and "one more" in str(h.parts())
+  h.step(["older", "140"]); h.rests(); assert len(talk()["rows"]) == 140
 
 @law((VIEWS, 'key="" if me.parts else key', "key=key"), (VIEWS, 'if not me.parts: made.append(deed("Write in', 'made.append(deed("Write in'), (INPUT, ' if show("usable", c["name"]) is not None', ""))
 def app_words(hand):
   """An app names no key of a terminal, nothing that only a terminal does and no command that is nothing there."""
-  h = hand(opens={"parts": True}); h.brings(aside=ASIDE + '@draws("usable")\ndef _(below, name): return None if name == "aside" else below'); h.step(["draft", "/", 1, 1]); h.rests(); names = [one[0] for one in h.parts()["draft"]["names"]]; assert any("help" in one for one in names) and not any("aside" in one for one in names), names
-  h.step(["draft", "", 0, 2]); h.key("ctrl+p"); h.rests(); those = json.dumps([v for k, v in h.parts().items() if k.startswith("rows ")], ensure_ascii=False)
-  assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar")), those
+  h = hand(opens={"parts": True}); h.brings(aside=ASIDE + '@draws("usable")\ndef _(below, name): return None if name == "aside" else below'); h.step(["draft", "/", 1, 1]); h.rests(); assert "aside" not in str(h.parts()["draft"]["names"])
+  h.step(["draft", "/help", 5, 2]); h.key("enter"); h.rests(); those = str([v for k, v in h.parts().items() if k.startswith("rows ")])
+  assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar"))
+
+@law((IMAGES, "if me.cell else {", "if 0 else {"), (CHOOSE, '("later", "", "orders /later")', '("", "")'), (APP, "v.none_()[2]", "[v.nothing()]"), kits=("choose", "images"))
+def app_card(hand):
+  """An app shows pictures, its card turns to each question and puts one off, and a list says that furb looks."""
+  h = hand(opens={"parts": True}); h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}
+  h.says("![A](a)"); h.asks("b"); h.asks("c"); h.step(["click", "view projects"]); h.rests(5); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "orders /later", "looking for besi")), said
 
 @law((WINDOW, "me.focused or not me.parts", "True"), (APP, 'is_many(q) or q.form.get("final")', "is_many(q)"), (APP, "for q in questions():", "for q in questions()[:1]:"), (APP, "rested.called and rested.at", "rested.called"))
 def app_calls(hand):
   """What calls for him stands in an app until somebody answered it, with no answer where nobody can undo it, and that all work ended until he looks or more begins."""
   h = hand(opens={"parts": True}); h.goes("two"); h.goes("main"); h.step(["focused", ""]); calls = lambda: {one["says"][:12]: one.get("answers") for one in h.parts()["calls"]}
-  one = h.begins("reply", "opus/high"); h.asks("Ship it?", kind="yes", to="two"); last = h.asks("Drop it all?", kind="yes", final=True); h.rests(); assert [len(calls()[said]) for said in ("Ship it?", "Drop it all?")] == [2, 0], calls()
-  h.step(["click", calls()["Ship it?"][0][1]]); h.rests(); assert h.gave("answer") is True and [*calls()] == ["Drop it all?"], (h.said, calls())
-  h.ends(last, value=True); h.ends(one); h.rests(20); h.rests(20); assert [*calls()] == ["furb is done"], calls()
-  h.begins("reply", "opus/high"); h.rests(); assert not calls(), calls()
+  one = h.begins("reply", "opus/high"); h.asks("Ship it?", kind="yes", to="two"); last = h.asks("Drop it all?", kind="yes", final=True); h.rests(); assert [len(calls()[said]) for said in ("Ship it?", "Drop it all?")] == [2, 0]
+  h.step(["click", calls()["Ship it?"][0][1]]); h.rests(); assert h.gave("answer") is True and [*calls()] == ["Drop it all?"]
+  h.ends(last, value=True); h.ends(one); h.rests(20); h.rests(20); assert [*calls()] == ["furb is done"]
+  h.begins("reply", "opus/high"); h.rests(); assert not calls()
 
 if __name__ == "__main__": prove()

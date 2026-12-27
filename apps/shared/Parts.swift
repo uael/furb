@@ -23,9 +23,14 @@ nonisolated struct Piece: Hashable, Sendable {
   var icon: String? { look.split(separator: " ").first { $0.hasPrefix("icon-") }.map { String($0.dropFirst(5)) } }
   var blank: Bool { text.allSatisfy(\.isWhitespace) && icon == nil }
 }
+nonisolated extension String {
+  var capital: String { prefix(1).uppercased() + dropFirst() }
+}
 nonisolated extension [Piece] {
   init(_ said: Said) { self = said.all.map(Piece.init).filter { !$0.text.isEmpty } }
   var blank: Bool { allSatisfy(\.blank) }
+  var signs: [Piece] { filter { $0.icon != nil } }
+  var words: [Piece] { filter { $0.icon == nil } }
   var text: String { map(\.text).joined() }
   /// With one gap between what stands in columns, which only rows of letters need.
   var close: [Piece] {
