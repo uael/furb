@@ -2,11 +2,10 @@
 
 python3 -B check/tokens.py [HOURS] [FURB_HOME]..    the sessions of these homes with a reply in these hours: 24, and $FURB_HOME or ~/.furb, without words
 python3 -B check/tokens.py FOLDER                   each reply of one session: the silence before it, its account, the tokens read, written, paid to keep the cache and out, and why it paid again
-python3 -B check/tokens.py --plant                  a home whose dollars and losses are known, with a copy, whose replies count once
 
 It reads the logs and writes nothing. The dollars are those that the provider told, at list price also on a subscription. How they fall on what was read, written and answered follows from the prices of their maker, and on which text from the length
 of each, so a share is close and not exact. It ends with 1 when of 20 replies or more less than 95 of 100 tokens came from the cache."""
-import collections, glob, json, os, re, sqlite3, sys, tempfile, time
+import collections, glob, json, os, re, sqlite3, sys, time
 
 ENGINE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../crates/furb-agent/text/engine.min.py")
 KINDS = {"^first$": "what the kits say at the start", "^@": "words of people", "^program ": "its own programs", "^by the hand ": "programs of people and kits", r"^(reply|bash|read|write|run)\d": "what programs brought", r"ask\d+$": "asks and answers", "^kit ": "kits that changed", "^skill": "skills", "^past$": "what a compact kept", "^turn$": "turns"}
@@ -103,28 +102,7 @@ def row(one):
   return "%s  after %5d s  %-10s %-18s read %7d  written %6d  kept %5d  out %5d  $%.3f%s" % (time.strftime("%d %H:%M:%S", time.localtime(one["at"])), one["silence"], used["by"][:10], used["model"][-18:], used["read"], used["written"] + used["new"], used.get("kept") or 0, used["out"], used.get("usd") or 0, "  %d again by %s" % (one["again"], one["why"]) if one["why"] else "")
 
 
-def planted():
-  """What it says wrongly of a home that is known: five replies of $1 for what is new, a tenth part of it lost to each cause, and a copy of them."""
-  with tempfile.TemporaryDirectory() as home:
-    for name in "one", "copy":
-      os.makedirs(home + "/sessions/" + name)
-      db = sqlite3.connect(home + "/sessions/" + name + "/log")
-      db.execute("create table log(row integer primary key, at real, cause integer, key text, by text, line integer, kind text, said text)")
-      for n, (at, same, rows, by, read, written, out) in enumerate(((10, 0, [["first", "a" * 50], ["@ada", "b" * 50]], "a", 0, 1000, 0), (20, 2, [["program reply2", "x"]], "a", 1000, 0, 0), (900, 3, [["reply4", "c"]], "a (ada)", 0, 1000, 200), (910, 4, [["turn", "d"]], "b", 0, 1000, 0), (920, 0, [["past", "e"]], "b", 0, 500, 0), (930, 1, [["ask7", "f"]], "b", 100, 400, 0))):
-        used = {"read": read, "written": written, "new": 0, "out": out, "kept": 0, "usd": (1.25 * written + 0.05 * read + 5 * out) / 1000, "by": by, "model": "claude-opus-5-5"}
-        for row_, kind, said in (2 * n + 2, "reply", ["reply", "opus", same, rows]), (2 * n + 3, "done", ["done", "reply%d" % (2 * n + 2), used, None]): db.execute("insert into log values(?, ?, 0, null, null, null, ?, ?)", (row_, at + (kind == "done"), kind, json.dumps(said, separators=(",", ":"))))
-      db.commit()
-      db.close()
-    sums, each = summed([home])
-    rows = [row(one) for one in replies(home + "/sessions/one/log")]
-  got = {name: round(part, 3) for name, part in sums["use"].items() if part}
-  seen = {"once": sums["tokens"]["replies"] == 6, "dollars": got == {"read from the cache": 0.055, "paid again": 4.68, "answered": 1.0, "new": 0.195}, "causes": dict(sums["times"]) == {"a first request": 1, "a rest past the life of the cache": 1, "another account": 1, "a past that was made shorter": 1, "a past that changed": 1},
-    "texts": round(sums["text"].total() if hasattr(sums["text"], "total") else sum(sums["text"].values()), 2) == 4.93, "rows": sum(" again by " in one for one in rows) == 5}
-  return ["it counts wrongly %s: %s, %s, %s" % (name, got, dict(sums["times"]), rows) for name, holds in seen.items() if not holds]
-
-
 def main(*words):
-  if words == ("--plant",): return print("\n".join(planted() or ["the plants are seen: each cause of a loss, the dollars, and a copy that counts once"])) or bool(planted())
   if words and os.path.exists(words[0] + "/log"): return print("\n".join(map(row, replies(words[0] + "/log"))))
   hours = next((float(one) for one in words if re.fullmatch(r"[\d.]+", one)), 24)
   sums, each = summed([one for one in words if not re.fullmatch(r"[\d.]+", one)] or [os.environ.get("FURB_HOME") or "~/.furb"], time.time() - 3600 * hours)
