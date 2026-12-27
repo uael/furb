@@ -551,12 +551,12 @@ def moves(step):
   if draft.back or not 0 <= n + step < len(rows): return next_way(q, step) if q and picks(q) and not draft.back and gives(q) == "words" else older_line(-step)
   to = rows[n + step] + here_ - rows[n]
   end = rows[n + step + 1] - 1 if n + step + 1 < len(rows) else at[-1]
-  draft.caret, draft.start = max(k for k, x in enumerate(at) if x <= min(to, end)), None
+  draft.caret, draft.start = sign_at(min(to, end)), None
 
+def sign_at(n): return max(k for k, x in enumerate(laid_out()[2]) if x <= n)
 def at_place(at_):
   """The thing of the draft at a place of its drawn words, or the skill or session that he named there with letters: where it begins and ends, its kind, and what it holds."""
-  shown_, _, at = laid_out()
-  to = max(k for k, x in enumerate(at) if x <= int(at_))
+  to = sign_at(int(at_))
   if t := thing_at(draft.text[to:to + 1] or " "): return to, to + 1, t[0], t[2] if t[0] == "session" else t[1]
   return next(((*m.span(), "skill" if m[0][0] == "$" else "session", m[0][1:]) for m in named_in(draft.text) if m.start() <= to < m.end()), None)
 def named_in(said):
@@ -575,8 +575,7 @@ def _(at_, how):
   """The mouse in the draft sets the caret, and marks a part of it."""
   if keys.on == "Menu": hand.down = None; return one("Menu").ends()
   if how == "press": return at_place(at_) and hand.down == at_ and presses_on(at_place(at_))  # the button went up where it came down
-  _, _, at = laid_out()
-  to = max(k for k, x in enumerate(at) if x <= at_)
+  to = sign_at(at_)
   if how == "drag": draft.start, draft.caret = draft.caret if draft.start is None else draft.start, to
   elif how == "word": draft.start, draft.caret = jump(draft.text, min(to + 1, len(draft.text)), -1), jump(draft.text, to, 1)
   elif how == "line": draft.start, draft.caret = REACHES["home"](draft.text, to), REACHES["end"](draft.text, to)
@@ -880,7 +879,7 @@ def works_here(): return [s for s, _ in near() if s["does"] in ("works", "waits"
 def asks_last(): return works_here() and next((p.get("faces", 1) for p in me.people if p["name"] == me.who), 1) < 2
 class Closing(View):
   """What becomes of the work that runs once no window is open."""
-  pick, ways = 0, [("It goes on", ""), ("It pauses until you resume it", "pause()"), ("It ends", "stop()")]
+  pick, ways = 0, [("It goes on", ""), ("It pauses: what runs ends first, and nothing new begins", "pause()"), ("It ends", "stop()")]
   def stands(self): return keys.on == self.name
   def draw(self):
     those = works_here()
