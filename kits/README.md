@@ -231,17 +231,18 @@ A function that raises shows as one line with its place in your file, and what s
 | Part, with its words | It is |
 |---|---|
 | `top`, `foot`, `input`, `welcome` | the first row, the last row, his draft, and the page of a session with no word yet |
-| `hints` | the keys in the foot, each as `(key, what it does)`: `[*below(), ("f6", "branches")]`. Where there is no room, yours are left out first |
-| `standing` | the pieces at the left of the foot, which say how the session stands: `[*below(), ("  3 open", "dim")]` |
-| `work, wide` | rows of the side below the sessions, for what goes on, as a list of tasks. With nothing to tell give `below()` |
+| `hints` | the keys in the foot: `[*below(), ("f6", "branches")]`. Where there is no room, yours are left out first |
+| `standing` | the pieces at the left of the foot, on how the session stands: `[*below(), ("  3 open", "dim")]` |
+| `work, wide` | rows of the side below the sessions, for what goes on, as a list of tasks |
 | `session, s` | the pieces behind the name of a session in each list |
 | `marks, s` | the pieces at the right end of his message `s`, as what became of it: `[("done", "dim", "branch"), *below()]` |
 | `elsewhere` | sessions that another daemon has, for the list of all: `[*below(), {"machine": "box", "why": "away", "sessions": []}]`, each session as in `stands`. Enter opens one by `furb --at box ID` |
 | `filling, wide, *x` | the context at the side |
 | `model` | the pieces behind the name of the model under his input |
 | `question, q, n` | the card of a question that waits. What your agent gave as `form` is in `q.form`. Its parts are `asked, q`, the text, and `choices, q`, the answers |
-| `questions` | the questions to him, in their order: the first is on the card, and one that you leave out waits elsewhere |
-| `gave look, b` | what a call of a `look.py` gave, of the kit `b.words[0]`, at its right: `("3 found", "dim")`, or several such pieces |
+| `questions` | the questions to him, in their order. One that you leave out waits elsewhere |
+| `on card` | what the card has: `questions`, and before them one of your own, as in [`choose`](choose/window.py), whose `takes(value)` gets his answer, or `None` when all stays |
+| `gave look, b` | the pieces at the right of a call of a `look.py`, of the kit `b.words[0]`: `[("3 found", "dim")]` |
 | `call look, b` | all that such a call gave, once he opens it |
 | `line, a, n, pieces` | line `n` of an open program: `[pieces, *widgets that stand below it]` |
 | `accounts, wide` | rows of the side above its bar, for what is left of something |
@@ -257,7 +258,7 @@ A look is one or more of these words: `bold`, `dim`, `faint`, `accent`, `good`, 
 
 ## What you know and what you can do
 
-Your names are those of [`window.py`](../crates/furb-client/widgets/window.py), most of them here, and none of the other widgets.
+Your names are those of [`window.py`](../crates/furb-client/widgets/window.py) alone, most of them here.
 
 | Name | It is |
 |---|---|
@@ -281,9 +282,9 @@ Your names are those of [`window.py`](../crates/furb-client/widgets/window.py), 
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py kits/branch 'open 120x24' 'wait 1' look 'type /branches' 'key enter' 'wait 1' 'png /tmp/a.png'
 ```
 
-After `cargo build` it opens the real window with your kit, does the steps of [`check/play.py`](../check/play.py), and prints each `look` and the end. `png` draws it as a person sees it: look at that image before you call a view good, and at `open 70x28` too.
+After `cargo build` it opens the real window with your kit, does the steps of [`check/play.py`](../check/play.py), and prints each `look` and the end. Look at the image of `png` before you call a view good, and at `open 70x28` too.
 
-The same steps are a law of your window in `check.py`, with a fault for which it must break:
+The same steps are a law of your window in `check.py`, with its fault:
 
 ```python
 import play
