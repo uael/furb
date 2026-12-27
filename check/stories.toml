@@ -7052,7 +7052,8 @@ gone Done
 # A thing that stands in his message says what it is, before he presses
 model r = await bash("echo 1 failed; exit 1", ok=None)\nsay("See [the plan](docs/plan.md) and https://example.com/a/door")
 send Look at @a.py 
-see/9 See the plan
+see See the plan
+see Done
 point the plan
 see p/docs/plan.md click to open it
 point https://example.com
