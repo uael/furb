@@ -1,6 +1,6 @@
 # A program that asks a model
 
-A kit whose `kit.toml` has a `[provider]` asks models for every agent. `kits/providers` is the one that furb brings, and `check/scripted` the smallest one, for proofs.
+A kit whose `kit.toml` has a `[provider]` asks models for every agent: `kits/providers`, which furb brings, or `check/scripted`, the smallest one, for proofs.
 
 ```toml
 [provider]
@@ -29,7 +29,7 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 |---|---|---|
 | `{"text": "x = 1\n"}` | the next whole lines of the program | `["wrote", id, text]` |
 | `{"thinks": "First"}` | the next words of a thought, or `""` for one with no words | shows them to people, and to no model |
-| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. A command at its end, as ` /ask_again`, is a press too, and he need not use it. `"turn": true` beside it says that nothing is wrong yet, as while a model thinks without a word: a script waits on. `""` says that the wait is over | shows the last one until another line comes |
+| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. A command at its end, as ` /ask_again`, is a press too, and he need not use it. `"turn": true` beside it: nothing is wrong yet, as while a model thinks, and a script waits on. `""` says that the wait is over | shows the last one until another line comes |
 | `{"used": {..}}` | what it cost so far. The last one counts, also of a reply that was stopped | keeps it |
 | `{"done": ""}` | the program is whole | `["done", id, used, null]` |
 | `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |
@@ -40,7 +40,7 @@ The classes: `cut` (the maker left in the middle: what ran, ran, and the agent i
 
 What the host holds:
 
-1. **`done` ends the reply, and not the end of the process.** It can live on for some minutes to keep the cache warm. Leave it and its folder alone: it ends by itself, and at once when the next reply of the agent begins. When the agent is paused, its past was cut or its session ends, stop it as in 4.
+1. **`done` ends the reply, and not the end of the process.** It can keep the cache warm for some minutes, in its folder, and ends by itself, at once when the next reply of the agent begins. When the agent is paused, its past was cut or its session ends, stop it as in 4.
 2. **A process that is gone with no `done`:** with no `text` in `out` begin it again in the same folder, else take it as `cut: the program stopped`.
 3. **When the model or a setting of the kit changes before the first `text`,** stop it and begin another one in a new folder.
 4. **A stop** is SIGTERM to its group, and SIGKILL two seconds later.
@@ -67,7 +67,7 @@ A model reads one Python program: each row is Python, and you add no word. Betwe
 
 ## A maker of your own
 
-For a service with an API of its own a kit brings one file, its maker, which only translates. `kits/providers` asks by it, so accounts, limits, fallback, the cache, `/login` and `/usage` are the same as for all others.
+For a service with an API of its own a kit brings one file, its maker, which only translates: accounts, limits, fallback, the cache, `/login` and `/usage` stay those of `kits/providers`.
 
 ```toml
 [provider]
@@ -78,4 +78,4 @@ models = ["quill-*"]      # the names that it answers. With no `/` in any of the
 
 The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply says it, and waits until the file is mended.
 
-The `check.py` of such a kit adds its small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, and writes a stand-in for its service. Then each play there that is not of one maker is played on yours. https://github.com/uael/furb-subscription does so.
+Its `check.py` adds a small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, with a stand-in for its service: the plays there that name no maker then play it, as in https://github.com/uael/furb-subscription.

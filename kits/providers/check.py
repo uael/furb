@@ -1,6 +1,6 @@
 r"""What makers do wrong, played: a stand-in for each service, and what ask.py makes of it.
 
-python3 -B kits/providers/check.py [NAME ..]        each play below, or those that begin so. With --plant, or with no word, it breaks ask.py in one place after the other, and the play of that place has to see it
+python3 -B kits/providers/check.py [NAME ..]        each play below, or those that begin so. With --plant, or with no word, also each planted fault, which its play has to see
 python3 -B kits/providers/check.py home a="SCRIPT" b=    puts such accounts of the maker in check/maker into $FURB_HOME, for a play of the whole furb. The one with the name `login` is that of this machine
 
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,

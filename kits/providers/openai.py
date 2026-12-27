@@ -3,7 +3,7 @@ import hashlib, json, os, re, threading, time, urllib.parse, urllib.request
 from common import LOST, Fault, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, stream
 
 KEEPS = 0
-# The address of each, the variable of its key, and the page where a person makes one, as its own documents say. Here stand those whose address models.dev does not know: /login finds all others there.
+# The address of each, the variable of its key and the page that gives one, by its documents. /login finds each other one at models.dev.
 SERVICES = {name: more for name, *more in map(str.split, """
 openrouter https://openrouter.ai/api/v1 OPENROUTER_API_KEY openrouter.ai/settings/keys
 openai https://api.openai.com/v1 OPENAI_API_KEY platform.openai.com/api-keys
@@ -19,6 +19,8 @@ minimax https://api.minimax.io/v1 MINIMAX_API_KEY platform.minimax.io/console/ke
 vercel https://ai-gateway.vercel.sh/v1 AI_GATEWAY_API_KEY vercel.com/dashboard/ai-gateway
 cohere https://api.cohere.ai/compatibility/v1 COHERE_API_KEY dashboard.cohere.com/api-keys
 perplexity https://api.perplexity.ai PERPLEXITY_API_KEY console.perplexity.ai/project/keys
+google https://generativelanguage.googleapis.com/v1beta/openai - aistudio.google.com/apikey
+togetherai https://api.together.ai/v1 - api.together.ai/settings/api-keys
 azure https://$RESOURCE.openai.azure.com/openai/v1 - ai.azure.com
 amazon-bedrock https://bedrock-mantle.$REGION.api.aws/v1 - console.aws.amazon.com/bedrock
 """.strip().splitlines())}
@@ -232,6 +234,6 @@ def login(name, account, settings):
   url, _, page = SERVICES.get(service) or ("", "", "")
   if not given.get("url") and (not url or "$" in url):
     one = {} if url else provider(service)
-    url, page = url or one.get("api") or "", page or re.sub("^https://", "", one.get("doc") or "")
+    url, page = url or (one.get("api") or "").replace("/anthropic", ""), page or re.sub("^https://", "", one.get("doc") or "")
     given["url"] = url if re.fullmatch(r"https://[^$\s]+", url) else answers("The address of %s, such as %s" % (service, url or "https://$HOST/v1"))
   return keyed(given, page)
