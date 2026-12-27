@@ -1361,7 +1361,9 @@ def his(f, *x):
   try: return f(*x)
   finally: me.acting = was
 def answered(key_, value, why=""):
-  if not (s := sent.pop(key_, None)): return
+  s = sent.pop(key_, None)
+  me.seq -= not s or s.line["do"] == "note"
+  if not s: return
   if s.then: his(s.then, value, why) if s.acted else s.then(value, why)
   elif why: emit("not taken", s.line, why); notice(f"not done: {why}", "bad", 30)
 def lists(those):
