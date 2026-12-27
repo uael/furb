@@ -22,7 +22,7 @@ A wall never takes a power that models use: an engine of 6,000 tokens that empow
 - **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).** To forgive none (64) stopped 34 good programs of a day. A word of a search anywhere in the line (0) let a failed `npm test -w app` pass.
 - A change of a text that is not there names the nearest line, so the next program can be right with no second read.
 - One output holds 40,000 characters, and 2,000 when it brings what its program showed in this turn above 120,000, also by itself alone (88): nobody meant to read so much. Of a longer one both ends come, since the verdict of a command stands last, and between them stands how many are left out. A bound of 12,000 saves 2.0 % of what was read and costs 4.5 % in new looks. A default by the kind of a command (30): no kind but a search passes 3 % of 161 million letters.
-- A low count of uses cuts no power: a story of the way `model`, at the end of `check/stories.toml`, gives a fresh model a real task and shows which powers it used. It costs real use, so it runs only when it is named.
+- A low count of uses cuts no power: look in the logs of real sessions whether its moment came at all.
 
 ## What the furb before did, and this one does otherwise
 
