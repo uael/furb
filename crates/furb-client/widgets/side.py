@@ -92,7 +92,7 @@ def sign(s):
   return icon("unread") if unread(s) else ("  ", "")
 def doing(s):
   """What a session does, in a few words."""
-  if s["does"] == "opens": return f"opens {s.get('why', '')}"
+  if s["does"] == "opens": return f"waking up {s.get('why', '')}".rstrip()
   if asks_now(s): return "paused: " * (s["does"] == "paused") + short(unmarked(asks_what(s)), 60)
   if waits_on(s): return f"waits for {waits_on(s)}"
   if held_back(s) and not cannot(s): return f"until {clock(s['until'])}"

@@ -2145,7 +2145,7 @@ $ rm -f ../h/sessions/*/heap; ls ../h/sessions/*/log
 see log
 window 1
 send Go on
-see/9 its past plays again
+see/9 Waking up
 see/150 heard: Go on'''
 plain = '''core real 7 | When furb, a session or a setting fails at the start he reads in plain words why, when, and what is missing
 file ../h/furb.toml model = = 3\n
