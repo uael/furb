@@ -44,7 +44,6 @@ const LOOKS: f64 = 20.0;
 /// Serves until [`furb_protocol::What::Restart`] or a kill. It gives nothing back when another daemon serves this home already.
 pub fn serve(place: Place) -> Result<()> {
   let Place { home, root, program, interpreter, .. } = place.clone();
-  fs::create_dir_all(&home.0).at(&home.0)?;
   fs::set_permissions(&home.0, fs::Permissions::from_mode(0o700)).at(&home.0)?;
   let Some(lock) = held(&home.lock()).at(home.lock())? else { return Ok(()) };
   sign(&lock)?;

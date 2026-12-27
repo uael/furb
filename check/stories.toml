@@ -2513,6 +2513,17 @@ gone = '''core real 9 | A daemon whose home was deleted ends by itself, with all
 $ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && lsof -t "$FURB_HOME/socket" | head -1 > ../pid && test -s ../pid && until pgrep -f "sleep $(cat ../n)"; do sleep 0.1; done && rm -rf ../h2 && echo deleted
 see deleted
 holds/40 ! kill -0 $(cat ../pid) && ! pgrep -f "sleep $(cat ../n)"'''
+gone-window = '''core window 3 | A window whose home was deleted says so, and makes no new one
+open
+send Hello
+see heard: Hello
+$ rm -rf "$FURB_HOME" && test ! -e "$FURB_HOME" && echo deleted
+window 1
+see/40 somebody deleted
+wait 6
+holds/1 test ! -e "$FURB_HOME"'''
+to-the-last = '''core real 3 | Who types the words of other programs for the last session reads how furb opens it and lists all
+holds for w in --resume -c --continue resume; do furb $w 2>&1 | grep -q 'opens the last session here, and .furb sessions. lists all' || exit 1; done'''
 rest = '''core real 9 | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log of theirs open
 say Hello
 see heard: Hello

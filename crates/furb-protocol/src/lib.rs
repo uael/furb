@@ -937,7 +937,7 @@ impl Place {
   }
 
   /// Each of them from the environment, as `FURB_ROOT` and `FURB_INTERPRETER`, or by where the program stands. An agent has both from the furb in which it
-  /// works, so the one that it puts in its place does not take the texts of that.
+  /// works, so the one that it puts in its place does not take the texts of that. It makes the home when there is none.
   pub fn found() -> Result<Self> {
     let (home, program) = (Home::found()?, Self::program()?);
     let named = |name: &str| env::var_os(name).filter(|named| !named.is_empty()).map(PathBuf::from);
@@ -946,6 +946,7 @@ impl Place {
     let root = named("FURB_ROOT").filter(|root| theirs.as_ref() != Some(root)).or_else(|| above(&program)).or(theirs).ok_or_else(|| Fault(format!("no folder above {} holds the texts of furb: name it in FURB_ROOT", program.display())))?;
     let interpreter = named("FURB_INTERPRETER").unwrap_or_else(|| root.join("interpreter"));
     let cache = env::home_dir().unwrap_or_else(|| home.0.clone()).join(".cache/furb/made");
+    fs::create_dir_all(&home.0).at(&home.0)?;
     Ok(Self { home, root, program, interpreter, cache })
   }
 }
@@ -982,7 +983,7 @@ fn far(at: &str) -> Result<(Mouth, Ears)> {
   Ok((Mouth(own), ears))
 }
 
-/// Links a face with the daemon, and starts one by `program serve` when none serves. With `FURB_AT` it is that of another machine, as `ssh` names it.
+/// Links a face with the daemon, and starts one by `program serve` when none serves. It never makes a home again that is gone. With `FURB_AT` it is that of another machine, as `ssh` names it.
 ///
 /// When one fails at its start, that of before takes its place, which the daemon keeps in `before` of its home. With none the wait ends at once, with what it wrote last.
 pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
@@ -1005,7 +1006,9 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       Err(why) => why,
     };
     let Some(daemon) = &mut started else {
-      fs::create_dir_all(&home.0).at(&home.0)?;
+      if !home.0.exists() {
+        return Err(Fault(format!("somebody deleted {}, with all that furb kept there. A new start of furb makes it again, with nothing in it", home.0.display())));
+      }
       let faults = File::options().create(true).append(true).open(home.faults()).at(home.faults())?;
       let program = home.goes_on(program)?;
       let mut serve = process::Command::new(if failed.is_some() { &before } else { &program });
