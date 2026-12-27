@@ -11,6 +11,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
   still/3 TEXT, reads   in each frame of three seconds the text stands there and goes one way alone, or each letter has a contrast of 3 to its paper
   moves/3, calm/3 TEXT  its letters change their colors within three seconds, or never do
+  unlike TEXT | TEXT    both stand there, and begin in two colors
   raw REGEX, clip TEXT  the window wrote it, as \\x1b\\[\\?1049l, or it lies in the clipboard, by OSC 52 or pbcopy
   holds COMMAND         a command of a shell ends well, tried until it does
   name REGEX            the same, and $1 is its group in all later steps. It takes the first place, and a kit runs a command of its own at the start: `name (bash\\d+) bash reply` is one of a reply
@@ -18,6 +19,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   file PATH TEXT, wait 1, kill daemon, kill window, kill all as a machine that goes down, kills 9 of the daemon by chance while the play goes on
   walk 150 7            so many keys, presses, words and sizes of chance, by a seed: the window lives, and at the end it takes a word
 After `kill daemon` the link of the play starts the next one at once. `kill link` cuts that first, for what needs none, as a damaged file, until a step speaks again.
+A play of the part `days` is a day of a person, from outside alone: it names no file of furb, so it holds whatever changes inside.
 The steps of the way `wire` stand in the head of check/service.py: what the service of a model answers, what time goes by, and what the cache costs.
 Wait for what shows that it is so, never for a time: a session reads its kits before its first reply, so after `wait 1` on a full machine the second message joins the first, and the play judges something else.
 $P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
@@ -276,7 +278,7 @@ class World:
     verb, _, seconds = verb.partition("/")
     if verb in ("see", "gone", "state"): rest = " ".join(rest.split())  # as the text in which it is sought
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
-    seconds, shows = float(seconds or 5), lambda: " ".join(self.face.text().split())
+    seconds, shows = float(seconds or 5), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
     match verb:
       case "model":
         self.programs += 1
@@ -352,6 +354,10 @@ class World:
           if at := self.face.at(rest): looks.add(tuple(self.face.screen.buffer[at[1] - 1][at[0] - 1 - len(rest) // 2 + n].fg for n in range(len(rest))))
           time.sleep(0.02)
         if (len(looks) > 1) != (verb == "moves") or not looks: raise Red(f"its letters had {len(looks)} looks: {rest}")
+      case "unlike":
+        ink = lambda text: (at := self.face.at(text)) and (sign := self.face.screen.buffer[at[1] - 1][at[0] - 1 - len(text) // 2]) and (sign.fg, sign.bg, sign.reverse)
+        one, two = rest.split(" | ")
+        self.until(lambda: ink(one) and ink(two) and ink(one) != ink(two), seconds, f"one of them is not there, or both look alike: {rest}")
       case "reads":
         if bad := self.face.faint(float(rest or 3)): raise Red(f"too faint to read: {bad}")
       case "name": self.names.append(self.until(lambda: re.search(rest, shows()), seconds, f"nothing is named {rest}")[1])
@@ -413,6 +419,8 @@ class Story:
     if early: self.steps = [f"early, since the log holds the code of a reply before that code runs: seek `began say.*{early[0]}`"]
     bare = [one for one in self.steps if re.fullmatch(r"gone(/\S+)? [\d ]+", one)]
     if bare: self.steps = [f"chance, since the folder of a play can hold the number of `{bare[0]}`: seek it with a word beside it"]
+    inner = [one for one in self.steps if name[:5] == "days." and re.search(r"sqlite3|\$TWO|/index|/heap|(sessions|projects|jobs|check|crates)/|transcript", one)]
+    if inner: self.steps = [f"inside, since a day gives keys, words, files and a kill alone and judges what comes out, so it holds whatever changes in there: {inner[0]}"]
 
 def stories():
   """All of them, in the order in which he meets them."""

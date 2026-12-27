@@ -2534,8 +2534,13 @@ window 1
 see/40 somebody deleted
 wait 6
 holds/1 test ! -e "$FURB_HOME"'''
-to-the-last = '''core real 3 | Who types the words of other programs for the last session reads how furb opens it and lists all
-holds for w in --resume -c --continue resume; do furb $w 2>&1 | grep -q 'opens the last session here, and .furb sessions. lists all' || exit 1; done'''
+to-the-last = '''core real 4 | `furb --resume`, `-c` and `--continue`, the words of other programs, open the last session here, as `furb` alone does
+say Paint the door blue
+see heard: Paint the door blue
+holds furb -c --version && furb --continue --version && furb resume 2>&1 | grep 'opens the last session here, and .furb sessions. lists all'
+$ printf '#!/bin/sh\nexec %s --resume\n' "$(command -v furb)" > ../furb; chmod +x ../furb
+open
+see Paint the door blue'''
 rest = '''core real 9 | At rest furb takes almost no processor and little memory, however many sessions stand, and holds no log of theirs open
 say Hello
 see heard: Hello
@@ -6051,3 +6056,511 @@ $ cd $R && $UV check/windows.py --plant
 see furb-loads: window.py of loads has an error
 see furb-draws: line 1: program of draws failed
 see exit 0'''
+[days]
+# A day of a person, from outside alone: keys, words, files and a kill go in, and what comes out is judged. It names nothing of the inside, so it holds whatever changes there, and a fault that a person met becomes a scene here.
+words = '''dx window 2 | His words wait for nothing and go where he means them: before anything stands there, as a long paste, below a question, on a choice that he lit, and to another agent
+# He types before anything stands there, and goes on once it does
+open/0
+type Make a pl
+wait 2
+type an of it
+key enter
+see/20 heard: Make a plan of it
+# A long paste is one sign in his draft, goes out whole, and the arrow up brings it back
+type fix
+paste row 0\nrow 1\nrow 2\nrow 3\nrow 4\nrow 5\nrow 6
+see 7 lines
+key enter
+see/9 heard: fix
+read row 5
+key up
+see 7 lines
+key ctrl+c
+# A question comes while he writes. What he began stays a message, what he lights is his answer
+model v = await choose("Which color?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"It gets {v}")
+send Paint it
+type half
+see/9 Which color?
+see goes to main the question stays open
+wait 1
+press 2  blue
+see answers main with blue, your message stays here
+key enter
+see It gets blue
+see ▕ half
+key enter
+see/9 heard: half
+# What he writes below a question is an answer of his own, also when it begins with the number of a choice
+model v = await choose("Which one now?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"Now {v}")
+model say("I look at the tests")
+send Once more
+see/9 Which one now?
+wait 1
+type 2 of the tests fail
+see › 3 Your own answer
+key enter
+see/9 I look at the tests
+read 2 of the tests fail
+gone Now blue
+# The number alone chooses
+model v = await choose("Which door?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"The door is {v}")
+send And now
+see/9 Which door?
+wait 1
+key 2
+see answers main with blue
+key enter
+see/9 The door is blue
+# An answer that he lit, with his words behind it
+model v = await choose("And the roof?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"The roof gets {v}")
+send Go on
+see/9 And the roof?
+wait 1
+press 2  blue
+wait 0.3
+type but a pale one
+see with blue and your words
+key enter
+see/9 The roof gets blue
+see/9 heard: but a pale one
+# A press in the moment in which the question comes was meant for what stood there before
+model pause 1\nv = await choose("Wipe it all?", {"wipe": [50, "All goes"], "keep": [50, "All stays"]}, his="It is gone for good")\nsay(f"So {v}")
+send Clean up
+press/0 All goes
+wait 1
+gone › 1 wipe
+press 2  keep
+wait 0.3
+key enter
+see/9 So keep
+# Words for another agent go there, and he reads where they went
+type to nobody else
+press to main
+see Nobody else is here yet. /new begins another session
+see ▕ to nobody else
+key ctrl+c
+begin judge
+send @judge stop that
+see sent to judge, and not to main
+holds furb log judge | grep "heard:.*stop that"
+send @judges are here
+see/9 heard: @judges are here
+type and you
+wait 1
+press ⌃Y   to main
+see ◇ judge session, idle
+key enter
+see ▕ @judge and you
+see to judge
+key enter
+holds furb log judge | grep "heard:.*and you"'''
+names = '''dx window 3 | A few letters find a file, a command, what he sent and what he can do, and what is named wrongly says what is near
+$ mkdir docs; echo one > docs/plan.md; echo two > 'docs/old plan.md'
+open
+send Hello
+see/9 heard: Hello
+type look at @pl
+see docs/plan.md
+key enter
+see look at ≡docs/plan.md
+key enter
+see/9 heard: look at
+read docs/plan.md
+type /modle
+key enter
+see nothing is named /modle. ↓ takes what is near
+key down enter
+see scripted/echo
+see ▕ /model
+key esc
+key ctrl+c
+type /mdl
+see /model
+key down enter
+see ▕ /model
+see scripted/echo
+key enter
+see Type to filter
+key esc
+gone Type to filter
+type /
+name ↓ (\d+) more
+key up
+see ↑ $1 more
+key esc
+key ctrl+c
+type /film @"a day.png" 3
+key enter
+see no command is named /film
+key ctrl+c
+type Hel
+see → accept
+key right
+type , you
+key enter
+see/9 heard: Hello, you
+key ctrl+r
+see Messages
+type look
+see Messages 1 found
+key enter
+see esc your draft
+key ctrl+c
+key ctrl+p
+see Go to
+type effo
+see Change how much it thinks
+key enter
+see This model has no levels to choose from
+key esc'''
+windows = '''dx window 5 | Two windows hold one draft and one question, and a window that dies while furb does not answer loses no word of his
+open
+# One draft in two windows, and over in both once he sent it
+type one plan
+wait 1
+open
+see one plan
+type , and more
+window 1
+see one plan, and more
+key enter
+see/9 heard: one plan, and more
+window 2
+see/9 heard: one plan, and more
+see Message main
+key up
+see esc your draft
+key ctrl+c
+kill window
+# With no answer from furb what he sends waits, esc takes back the last, and a window that dies loses none of it
+window 1
+$ kill -STOP $DAEMON
+window 1
+send delete it
+send no, keep it
+see no, keep it sending
+send then the second
+type and this
+wait 1
+kill window
+$ kill -CONT $DAEMON
+open
+see/9 heard: delete it
+see/9 heard: then the second
+see ▕ and this
+key ctrl+c
+# A question that he answers in one window is over in the other: what he wrote there goes nowhere until he says so once more
+open
+model v = await ask(bool, "Ship it?", "@people")\nsay(f"shipped {v}")
+send Go
+see/9 Ship it?
+window 1
+see/9 Ship it?
+wait 1
+type yes
+window 2
+press yes
+see/9 shipped True
+window 1
+key enter
+see The question for which you wrote this is over
+key enter
+see/9 heard: yes
+# The first ctrl+c says what the second one does
+key ctrl+c
+see Press ⌃C again to close.
+key ctrl+c
+raw \x1b\[\?1049l'''
+work = '''dx window 2 | One row says what a stretch of work did and how it ended, each part of it opens, what failed is told apart from what went on, and what runs stops at his press
+file test.sh grep -q 'x = 3' a.py && printf '\033[32m2 passed\033[0m\n' || { echo first of it; printf '\033[31m1 failed\033[0m\n'; exit 1; }\n
+open 120x50
+# What he asked for is one row: what it was for, what changed and what its last command said
+model a, b = await asyncio.gather(bash("sh test.sh", ok=None), bash("grep -c zzz a.py", ok=None))\nprint(a.code, b.code)
+model # Repair it\nt = await read("a.py")\nawait write(t.replace("x = 1", "x = 3"))\nr = await bash("sh test.sh")\nprint(r.code)
+model say("It holds now")
+send Repair it
+see/9 It holds now
+see ▸ Repair it changed a.py +1 −1, ran test.sh, grep, read a.py 2 passed
+press Repair it   changed
+see ▸ Ran test.sh, grep retried
+press Ran test.sh, grep
+see began after you said “Repair it”
+press asyncio.gather
+see bash('sh test.sh') exit 1: 1 failed
+press bash('sh test.sh')
+see first of it 1 failed
+unlike first of it | 1 failed
+press Repair it   changed a.py +1 −1, read
+see 3 await write(t.replace("x = 1", "x = 3")) +1 −1 4 r = await bash("sh test.sh") 2 passed
+press await write
+see 1 − x = 1 1 + x = 3
+unlike − x = 1 | + x = 3
+key esc
+# What failed is red until it went on
+model await bash("sh test.sh; ls nowhere")
+model r = 0\nawait bash("ls nowhere .", ok=None)
+model x = 1\ny = zed
+model say("Three went wrong")
+send Look around
+see/9 Three went wrong
+see ✗ Ran test.sh
+press ✗ Ran test.sh
+see ✗ Ran sh test.sh, failed went on exit 1: ls: nowhere: No such file or directory
+see ✗ Failed at line 2 NameError: name 'zed' is not defined
+unlike ✗ Failed at line 2 | ▸ Ran ls nowhere .
+press Ran sh test.sh, failed
+see └ 2 passed ls: nowhere: No such file or directory
+press Failed at line 2
+see 1 x = 1 ✗ y = zed └ NameError: name 'zed' is not defined
+key esc
+# What runs shows its last rows, says for what he waits, and stops at a press that he means
+model b = await bash("for i in 1 2 3 4 5; do echo row $i; sleep 0.3; done; sleep 60")
+send Run it long
+see/9 └ row 3 row 4 row 5
+see for a loop with echo
+menu b = await
+see Ran a loop with echo esc
+see Copy the command
+unlike Stop it | Pause it
+key esc
+press ■ stop
+press ■ stop a loop with echo?
+see ■ Ran a loop with echo stopped by you
+see ■ You stopped a loop with echo It waits for you
+# What he had asked goes on, and an answer comes as the words that it is
+model pause 0.5\nessay = "A picture helps **a person** see that this is the right thing."\nsay(essay)
+send Write it
+see/9 A picture helps a person see that this is the right thing.
+gone **
+# One that only looked, and one that another agent did for him
+model print(await bash("grep -rn nowhere_to_be_found a.py", ok=None))
+model say("It is not there")
+send Seek it
+see/9 It is not there
+see ▸ Ran grep -rn nowhere_to_be_found a.py exit 1'''
+agents = '''dx window 4 | Several agents work for him: the side says who needs him, he answers one and goes back, gives a name, puts one away and folds them, in a narrow window too
+open 150x60
+# Two work for him, and one asks him something while he reads another
+model await start_agent("scout")\nawait start_agent("judge")\nb = ask(str, "Is it safe?", "judge")\nawait bash("while [ ! -e began ]; do sleep 0.1; done")\na = ask(str, "Which bound holds?", "scout")\nsay("Two look at it")\nr = await asyncio.gather(a, b)\nsay("They say " + " and ".join(r))
+model await bash("touch began; while [ ! -e go ]; do sleep 0.1; done")\nanswer("It is safe", [*asks][0])
+model t = await ask(str, "Which door do you mean?", "@people")\nanswer("The " + t, [*asks][0])
+send Let two look at it
+see/20 Two look at it
+see/9 scout asks
+see click to go there
+see Which door do you mean?
+see Sessions 1 asks you 2 working
+see main waits for judge
+press scout asks
+see began scout
+see Type your answer
+see answers scout
+wait 1
+type red one
+key enter
+see ▸ Asked you Which door do you mean?, talked with main
+key back
+see Waiting for judge, which waits for touch began
+gone scout asks
+see Sessions 2 working
+key forward
+see began scout
+key back
+see Waiting for judge
+$ touch go
+window 1
+see/9 They say The red one and It is safe
+see ▸ Started scout, judge, asked judge, scout
+gone working
+# The side says of each what it is, and the second button what he can do with it
+point    judge
+see judge scripted/
+menu    scout
+see Rename
+see Archive
+unlike Archive | Rename
+press Rename
+see A new name for scout
+key ctrl+u
+type The far door
+key enter
+see The far door of main
+gone A new name for
+key esc esc
+see The far door now
+menu    judge
+press Archive
+gone judge now
+press ▪ p
+gone The far door
+see ▪ p 1
+press ▪ p
+see The far door
+# In a narrow window the head counts them, and one key opens them over the page
+size 70x55
+see 2 sessions
+key ctrl+b
+see Sessions Usage esc ×
+key down enter
+see The far door
+see ← The far door
+see ▸ main asks The far door Which bound holds?
+key ctrl+b tab
+see Sessions Usage esc × Accounts used
+see ■ Everything
+key esc
+gone Accounts used'''
+context = '''dx window 4 | He reads what the model reads, by its kinds and part by part, also what stood there before a cut, begins anew and goes back
+file AGENTS.md Each price is in cents.\n
+file src/cart.py def total(items):\n  return 3\n
+file src/tax.py def tax(price):\n  return 7\n
+open 150x60
+model for n in range(3): print(await read("src/cart.py", span()))\nprint(await read("src/tax.py", span()))\nprint(await bash("echo 12 passed"))
+model say("I read them")
+send Read all
+see/9 I read them
+# What the model reads, by its kinds, and each part as it gets it
+key f4
+see ■ Everything
+see ■ Files 2
+see ■ Results
+press Results
+see Results of main 1 part
+see Output of a program
+see 1 history.append(['reply
+press Files
+see Files of main 2 parts
+see src/cart.py 3 times
+press src/cart.py  3 times
+see src/cart.py of main 3 parts
+see 2 def total(items): 3 return 3
+see Next src/tax.py read
+key tab
+see src/tax.py of main 1 part
+gone return 3
+key esc
+see Files of main 2 parts
+key esc esc
+see ▸ Read 2 files, ran echo 12 passed
+# He writes on below it, and what he sends brings the talk back
+key f4
+type And now
+key enter
+see/9 heard: And now
+# A cut of the past: what was before opens from its row
+send /compact
+see/20 The past went from
+press The past went from
+see What was so far
+press Files
+see Files of main 2 parts
+key left
+see Files of main until
+see → later one
+key right
+gone Files of main until
+key esc esc
+see ▸ Read 2 files, ran echo 12 passed
+# He begins anew, and one step back leads to what stood there
+send /clear
+see What shall we do in p?
+see Read what stood here before
+gone Read all
+key back
+see Read all
+see Began anew by /clear
+key esc
+see What shall we do in p?
+send A new day
+see/9 heard: A new day
+gone Read all
+unread Read all
+# In a narrow window the page begins with what the side of a wide one shows
+size 70x55
+key f4
+see ■ Everything
+see How to work in furb
+press Talk
+see @owner
+see history.append(['@owner', said
+see Comes with the next reply
+key end
+see say('heard: A new day')
+key esc
+gone Comes with the next reply
+see heard: A new day'''
+lists = '''dx window 3 | The lists of the keys, the models, the settings, the kits and of all that he can do say what holds now, and change it at once
+open 120x50
+send Hello
+see/9 heard: Hello
+# Help names each key
+key f1
+see Help esc × Write enter Send, or answer the question above
+see ⌃P Find all that you can do
+type before you
+see Help 3 found
+see ⌃R Find what you sent before
+gone Find all that you can do
+key esc esc
+gone Help 3 found
+# The model, and how much it thinks
+key f2
+see Change the model
+see current echo 200k context
+see chatgpt not ready: nobody is signed in to ChatGPT there
+type ech
+see enter use scripted/echo
+key enter
+see to main scripted/echo
+see /model scripted/echo
+# A setting
+key f6
+see Settings
+type motion
+see Settings 1 found
+see Motion yes
+key enter
+see Motion no
+see delete as it was
+key delete
+see Motion yes
+gone delete as it was
+key esc esc
+gone Settings
+# The kits
+type /kits
+key enter
+see Kits 11 on
+type image
+see Kits 1 found
+see On here Images
+key enter
+see 10 on
+see Off Images
+see enter turn on
+key enter
+see On here Images
+key esc esc
+gone Kits 1 found
+# One list holds all that he can do
+key ctrl+p
+see Change a setting /config f6
+type motion
+see Go to 3 found
+see Motion yes With these words Find “motion” in this session /find ⌃F Write “motion” to main
+key esc esc
+gone Go to
+# In a narrow window no row of a list moves under him
+size 70x28
+key f6
+see Which model a new session takes
+see Motion yes ↓
+key down
+see Each stands for a model wherever one is named
+see Motion yes ↓
+name ↓ (\d+) more
+key end
+gone ↓ $1 more
+see kits.skills.shown yes or no
+key esc
+gone Search settings'''
