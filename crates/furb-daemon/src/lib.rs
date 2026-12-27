@@ -340,7 +340,7 @@ fn looks(site: &Site, act: Act, say: &impl Fn(Happened)) {
       say(Happened::Answered { whom, told: looks::look(site, &line, &of) });
       if models {
         // A view of them that stays open asks again and again, and has the accounts of that moment too.
-        say(Happened::Accounts(site.renewed(9.0).accounts));
+        say(Happened::Offers(site.renewed(9.0)));
       }
       if matches!(line.what, What::Set { .. }) {
         say(Happened::Due);
@@ -352,7 +352,7 @@ fn looks(site: &Site, act: Act, say: &impl Fn(Happened)) {
       }
     }
     Act::Settings(info) => say(Happened::Follows { id: info.id.clone(), told: Told::Settings(Box::new(looks::settings(site, &info))) }),
-    Act::Offers => say(Happened::Accounts(site.renewed(0.0).accounts)),
+    Act::Offers => say(Happened::Offers(site.renewed(0.0))),
     _ => {}
   }
 }

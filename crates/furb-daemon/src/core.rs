@@ -1,7 +1,7 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened comes in, and what is
 //! to be done goes out.
 
-use crate::{jobs::STOPPED, looks, looks::Of, settings::text, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
+use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Row, Stands, State, Stuck, Told, What, Word};
@@ -68,7 +68,7 @@ pub(crate) enum Happened {
   Watched(Box<Watched>),
   /// Somebody changed a setting, so a look is due.
   Due,
-  Accounts(Vec<Account>),
+  Offers(Offers),
   Tick,
 }
 
@@ -530,11 +530,15 @@ impl Core {
         self.show(&id);
       }
       Happened::Answered { whom, told } => self.tell(&whom, told),
-      Happened::Accounts(accounts) => {
+      Happened::Offers(Offers { accounts, first, .. }) => {
         if accounts != self.accounts {
           self.accounts.clone_from(&accounts);
           self.tells(&Told::Accounts(accounts));
           self.tries();
+        }
+        // One that began before anybody could answer names who does, before he writes a word.
+        for id in self.those(|one| !first.is_empty() && one.watched() && one.stand.model.is_empty()) {
+          self.comes(&id, Came::set(format!("me.model = me.model or {}", json!(first))));
         }
       }
       Happened::Due => self.looked = 0.0,

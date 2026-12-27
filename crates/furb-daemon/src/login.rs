@@ -23,7 +23,7 @@ impl Logins {
       Err(why) => Told::refused(key, why.0),
     };
     say(Happened::Answered { whom: Whom::Face(face), told });
-    say(Happened::Accounts(site.renewed(0.0).accounts));
+    say(Happened::Offers(site.renewed(0.0)));
   }
 
   fn talks(&self, site: &Site, of: &(u64, String), (service, name): (&str, &str), say: &impl Fn(Happened)) -> Result<String> {
