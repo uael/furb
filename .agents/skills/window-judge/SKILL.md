@@ -158,6 +158,7 @@ People follow no flow. Draw the states as a graph: at each state, all that he ca
 - two hundred calls, agents or files at once: they fill in in the order in which they began, and no key waits longer;
 - a resize, a narrow window, a light paper, a wheel over each part;
 - a draft in the input through all of it;
+- an answer that is longer than the screen, at its end: a short one leaves room, and hides what lies over its last rows;
 - a link that is lost, a session that ends, a window that is closed and opened again;
 - worst real data: a name of 80 letters, a path of 200, one item, a thousand, a sign of two columns, a command that writes 10 MB, an empty answer.
 
