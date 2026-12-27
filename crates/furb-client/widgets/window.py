@@ -1333,7 +1333,7 @@ def hides(): return (c := cleared()) and view.older < c.row and c  # what stands
 def stays(o):
   """Whether a thing of the log is on the page. What ran on through a /clear is, but nothing of the command itself."""
   if not view.talk.past(o.row) or not (c := hides()): return view.talk.past(o.row)
-  return o is not c and (o.row > c.row or isinstance(o, Act) and (not o.end or o.last > c.row)) and getattr(o, "sign", "") != "anew"
+  return o is not c and (o.row > c.row or isinstance(o, Act) and (not o.end or o.end > c.at)) and getattr(o, "sign", "") != "anew"
 @still
 def settled():
   """The rows of the page in their order, the key of each, and those from the first reply on that is written or runs. What the agent did between two words to a person is one row, a list."""
@@ -1356,14 +1356,14 @@ def page_keys(): return [*settled()[1], *map(key_of, last_rows())]
 
 def lacks_(c, needs): return f"/{c['name']} needs {' and '.join(needs)}: {c['about']}"
 def as_call(c, rest):
-  """A command of a session as the program that it is, whatever the agent binds to its name, and the words that it still needs."""
+  """A command of a session as the program that it is, and the words that it still needs."""
   every = {w["name"]: w for w in c.get("words", [])}
   got, named = parted_words(rest, every)
   def typed_(name, said):
     if said in ("yes", "on", "no", "off") and said not in every[name].get("choices", []): return str(said in ("yes", "on"))
     return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and every[name].get("type") != "str" else repr(said)
   words_ = [*[typed_(*each) for each in got.items()], *[f"{name}={typed_(name, said)}" for name, said in named.items()]]
-  return f"__builtins__['{c['name']}']({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
+  return f"{c['name']}({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
 def commands(): return view.talk.state.get("commands", [])
 def order(line):
   """Do a line that begins with a slash: a command of the window, or one of a kit, which runs in the session."""

@@ -4356,6 +4356,7 @@ see until test
 $ touch go
 window 1
 see the slow one is ready
+see ▸ Ran
 see 1 asks you
 send /clear
 see Read what stood here before
