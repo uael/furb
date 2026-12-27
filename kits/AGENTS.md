@@ -33,6 +33,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 
 ## State and files
 
+- `FIRST` gives at each start all that is so: what it leaves out reads as replaced and goes with the next cut. It leaves out only what stands behind in a row of its own, as `_first` in the kit `memory`.
 - What a kit takes for known is set in the same step in which the agent is told of it, with no `await` between. What a verb changes in a list that wakes the agent goes into one write.
 - What stands in `history` under the name of a person can be of a kit: `images` puts an image there so that it stays over a compaction. What he typed comes by the event `say`, so keep it from there, as `me.typed` of the kit `tasks`. A list of `history` took the line of an image for his last words. Whose program runs says `source(program.get())` in its first line, `# @ada`, and only where `program.get()` begins with `run`: a reply of a model can begin with that line too, and what `start()` runs has no program.
 - What stands in a file is older than what the agent knows: judge by the asks and calls of now.
