@@ -328,7 +328,7 @@ impl Face for Term {
       Act::Status(state, said) => self.write(&format!("\x1b]7501;app=furb:state={}{}:msg={}\x07", plain(&state), if state == "blocked" { ":kind=question" } else { "" }, plain(&said))),
       Act::Leaves(said) => { self.leaves = said.chars().filter(|sign| *sign == '\n' || !sign.is_control()).collect(); Ok(()) }
       Act::Pointer(shape) => self.write(&format!("\x1b]22;{shape}\x1b\\")),
-      Act::Image { number, wide, high, bytes } => self.image([number, wide, high], &bytes),
+      Act::Image { number, wide, high, bytes, .. } => self.image([number, wide, high], &bytes),
       // The last frame stays on the screen until the first one of the next window, and what he types meanwhile stays too.
       Act::Over => { hands(&mut self.was, true); Ok(()) }
       Act::Edit(path) => self.lends(EDITS, &[path.as_os_str()]),

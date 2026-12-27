@@ -156,6 +156,8 @@ pub enum Act {
     high: usize,
     /// In base64.
     bytes: String,
+    /// The marks of its columns and rows, in their order. Each of its signs is U+10EEEE with the mark of its row, then that of its column.
+    marks: String,
   },
   /// Give the face to this program with its words, as `ssh -t` to another machine, and return once it ended.
   #[serde(skip_deserializing)] Becomes(Vec<String>),

@@ -366,7 +366,7 @@ def picture(path, name="", wide=0, deep=0):
   part = min(1, wide * x / across, high * y / down)
   wide, high = max(1, min(wide, round(across * part / x))), max(1, min(high, round(down * part / y)))
   number = int(shot.sha[:6], 16) ^ (wide << 7 | high) or 1  # one that has another size there is another image to the terminal
-  if number not in painted: do("act", {"image": [number, wide, high, shot.bytes]})
+  if number not in painted: do("act", {"image": [number, wide, high, shot.bytes, "".join(MARKS[:max(wide, high)])]})
   painted[number] = me.now
   return column(*[text((row, f"#{number:06x} aside", f"file {path}"), cut=True) for row in seats(wide, high)], said)
 @functools.lru_cache(50)
@@ -381,7 +381,7 @@ def arrives(shot, data="", sha="", why=""):
 held_for = types.SimpleNamespace(images=60)  # seconds without being seen, from which on the terminal need not hold an image
 def forgets():
   """Let go of what nobody saw for a minute, in the terminal and here."""
-  for n in [n for n, at in painted.items() if me.now - at > held_for.images]: del painted[n]; do("act", {"image": [n, 0, 0, ""]})
+  for n in [n for n, at in painted.items() if me.now - at > held_for.images]: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
   if not painted: shots.clear()
 def by_line(said):  # of a text that was colored as one, since a line inside of a long string says nothing of that by itself
   made = [[]]
