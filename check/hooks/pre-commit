@@ -5,8 +5,11 @@ if one=$(git config furb.branch); then
   [ "$(git rev-parse --path-format=absolute --git-dir --git-common-dir | uniq | wc -l)" -eq 1 ] || at="$at in a linked worktree"
   [ "$at" = "$one" ] || { echo "REFUSED: this commit is on $at, and git config furb.branch wants it on $one, in the folder of the repository itself" >&2; exit 1; }
 fi
-# A key that went in stops every push, and others soon stand on that commit, so it is refused here
-python3 -B check/public.py --commit || exit 1
+# A play that no machine of GitHub had seen, and what every story stands on, turned most of the red runs red
+python3 -B check/github.py --commit || exit 1
+# What a commit takes away can stand in a page of another owner, which then turns main red: so all pages are asked of the index as it will stand
+at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at"' EXIT
+git checkout-index -a --prefix="$at/" && said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said" >&2; exit 1; }
 # Refuses a commit that goes above a bound. The bounds of the last commit judge it, so no open edit of them loosens anything.
 export TIKTOKEN_CACHE_DIR="$HOME/.cache/furb-tiktoken"
 { git show HEAD:check/bounds.py 2>/dev/null || cat check/bounds.py; } | uv run -q --no-project -p 3.14 --with tiktoken --with python-minifier==3.4.0 python -B - --commit || exit 1
