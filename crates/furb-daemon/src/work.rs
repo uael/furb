@@ -318,7 +318,7 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         let (path, text) = (json!(call.text(1)), json!(call.text(2)));
         next.extend([Came::set(format!("define({path}, {text}, names)")), Came::new(json!(["done", name, [path, text], null]))]);
       }
-      "begin" => {
+      "begin" if next.is_empty() => { // what ended in this step comes first: he could not take it along, and asks again behind it
         let state: Vec<Value> = call.said.iter().skip(1).cloned().chain([stand.past.into()]).collect();
         next.extend(beginning((site, info, step.event.at), &body.log, stand, &state)?);
       }
