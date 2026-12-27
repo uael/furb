@@ -532,7 +532,7 @@ def takes_kit(name, code, settings):
 def takes_kits():
   """Give the window what each kit that is on brings. One in whose code a step was cut waits until its code is another one, or until he turned it off and on."""
   for name, each in me.kits.items():
-    code = each.get("window", "") if each["on"] and me.now >= me.bare else ""
+    code = (me.newer and loaded.get(name, [""])[0] or each.get("window", "")) if each["on"] and me.now >= me.bare else ""  # once a newer furb is here a kit stays as it is, since what comes can call what only that one has
     if name in me.off:
       me.off[name] = me.off[name] or code
       if me.off[name] == code: code = ""
@@ -1435,7 +1435,7 @@ def hears(said):
     case "hello":
       me.who, me.home, me.root, me.offset = x["you"], x["home"].rstrip("/"), x["root"], x["zone"]
       me.own = me.own or me.root
-      me.newer = me.root * (me.root != me.own)  # a newer furb was installed below this window
+      me.newer = me.root if me.root != me.own else me.newer  # a newer furb was installed below this window. One that it knew of stays, since the daemon names it only after the kits
       me.folder = me.folder or me.home  # on another machine he begins at his home there
       marked.had.clear()
     case "state":

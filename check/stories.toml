@@ -2427,7 +2427,9 @@ see/3 keep this
 key ctrl+u
 send Hello
 see heard: Hello'''
-itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, and stands as he left it, with his draft and its caret, the place where he reads and what is open at the side
+itself = '''client window 9 | An open window takes a newer furb by itself once he let it be for half a minute, with what the kits have new, and stands as he left it, with his draft and its caret, the place where he reads and what is open at the side
+file ../h/kits/tried/kit.toml title = "Tried"\n
+file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("an old door"))
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))
 open 120x40
 send Go
@@ -2441,8 +2443,11 @@ key left left
 $ $COPY; echo newest=1 >> ../new/crates/furb-client/widgets/window.py; echo newest >> ../new/kits/choose/window.py; d=$DAEMON && w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$d") && kill -STOP $w && kill $d; sleep 0.5; furb sessions; kill -CONT $w
 window 1
 see/9 a newer furb is here
-wait 1
+file ../h/kits/tried/window.py @draws("foot")\ndef _(below): return column(below(), text("a new door"))
+wait 3
+see/0 an old door
 gone/60 a newer furb is here
+see a new door
 see row 110 of it
 type X
 see keep thXis
