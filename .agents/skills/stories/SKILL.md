@@ -64,7 +64,7 @@ How it looks and feels stands in the first rank of each plan beside what works, 
 - Each owner has an item of now and one of next. You give it by its name alone, and he reads it on the list, since each second telling drifts away from what was said. While the person still speaks you derive and give nothing yet: his next words often move it to another. An item says what and why, and never how: he is the expert of his part. Where two meet in one, it says who begins, and what he gives the other.
 - Look unasked for what holds up most others, and give that first, whatever its own weight. Look for the owner with too much and the one with nothing, who gets a number of the person that got worse and that no work holds. Bring the person each move of an area.
 - Each round holds one work of the long run that somebody builds now. Small faults push it out otherwise. So hold what an agent found against the stories first, where most of it stands already, then make it a step of the work that ends its cause. It is a work of its own only when it has neither.
-- A work has the owner who can build it and steps that end it, from its first hour. One that waits in your own list has nobody, and one with no step stays open for ever.
+- A work has the owner who can build it and steps that end it, from its first hour. One that waits in your own list has nobody, and one with no step, or with `each day` in a step, stays open for ever. While it waits for another work, answer yourself what its first step asks, such as what a maker allows and what that costs.
 - Repair no red, make no release and take over no work of an owner: in that time nobody weighs.
 
 ## Whether it holds
@@ -74,7 +74,7 @@ A line holds while its run ends well on the product of now.
 - Play each story of now yourself, as a person does: from the first screen, with real data, to the end that he cares about. Before each step write what he expects. What surprises you is a fault, also when it worked.
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
 - Give two verdicts: does it work, and is it good. What works with friction is a fault.
-- For the look and the feel ask a fresh agent with the skills of that craft. You wrote the story, so you see what you expect. It is no person either: models click elsewhere than people in [53 % of the tasks](https://arxiv.org/abs/2605.18302), so only a person says that he likes it.
+- For the look and the feel ask a fresh agent with the skills of that craft. You wrote the story, so you see what you expect. It is no person either: only a person says that he likes it.
 - Doubt a pass: write down first what would make you say no. A green story stands for its own words alone: five of 13 repairs fell one state beside it, at another agent in between, a new name or an open question.
 - Tell a fault to the owner of its part: what he did, what he saw, what he should have seen. Then write it as a run that fails, so that nobody plays it by hand again.
 
