@@ -9,7 +9,7 @@ All owners edit one folder on `main`, so what you change is open for all at once
 
 ## Commit
 
-- Never stash, reset, check out or format there: each takes open edits of others.
+- Never stash, `reset --hard`, check out or format: it takes the edits of others.
 - `git commit -m '<title>' -- <path>..` commits these paths alone, as they stand at that moment, with the open lines of others in them. Read `git diff HEAD -- <path>` first: he may build the very same thing. No build stands behind it, so see that yours holds before.
 - **When another has open lines in your file**, commit yours alone: `python3 -B .agents/skills/contribute/commit.py '<title>' <path>:<from>-<to> <path>:<name> <path>`, where a name is a definition of a Python file, or a story as `sessions.folds`. It has an index of its own and tries again when somebody was first. Put a new row three unchanged lines away from his, leave out each cut that you do not need, and look for the other half of his change: a key that he renamed in a list broke the program that reads it. When both changed the same lines, he commits first and leaves the file closed until he sees your commit.
 - What no build reads is committed apart from Rust, but both sides of a contract go in one commit. A story of `check/stories.toml` goes right after the Rust that it speaks of. What the work taught, as a line in an `AGENTS.md` or a skill, goes with your next commit.
@@ -28,7 +28,7 @@ All owners edit one folder on `main`, so what you change is open for all at once
 
 ## After the push
 
-- Go on at once, and wait for no run: `dx` tells each owner what is red in his part within minutes of its end. Repair that before all else, by what `python3 -B check/reds.py COMMIT` shows. One that is red there and holds here on the same commit is a fault of the check, and `dx` has it.
+- Go on at once, and wait for no run: `dx` tells each owner what is red in his part within minutes of its end. Repair that before all else, by what `python3 -B check/reds.py COMMIT` shows. One that is red there and holds here can be a race of your part: `testing` says how to find it.
 - A fault in the folder of another: read `git log -5 -- <file>` and say one word to its owner, both before the first edit. Else two repair the same line.
 - One that raises in each agent costs all of them until its repair is in the furb that they run in. A kit `$FURB_HOME/kits/mend-x`, whose `agent.py` binds the broken name anew, reaches each open session within seconds. Take its folder away once the repair came.
 - Every session runs in the newest furb that was green at GitHub, with the texts of its commit: `release/ready.py` brings it by itself, within minutes. A red one says why and reaches nobody, so a red push of yours holds all others back until it is repaired.

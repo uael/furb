@@ -17,7 +17,7 @@ A test that breaks one of these three is no good test, whatever it catches. Repa
 3. **It says exactly what it proves and why it exists**, in its first line, so the next one can throw all the rest away and keep that. Each law says what was wrong in words.
    - Good: "Half a character, as an emoji cut in two, ended the daemon at each start." Bad: "Tests unicode."
 
-**Who may change one.** Whoever owns the folder says what its tests prove. How they prove it, anyone may change with no question, once its first line and its laws say the same as before and its planted fault is still seen. The plant stands beside the check: as the last words of a `law` in `check/engine.py`, or in `prove` of the `check.py` of a kit. For a story `check/wall.py --deaf NAME` is that plant: a furb with nobody in it, on which each play has to be red. A test with none gets one first.
+**Who may change one.** Whoever owns the folder says what its tests prove. How they prove it, he takes as your patch, once its first line and its laws say the same as before and its planted fault is still seen. The plant stands beside the check: as the last words of a `law` in `check/engine.py`, or in `prove` of the `check.py` of a kit. For a story `check/wall.py --deaf NAME` is that plant: a furb with nobody in it, on which each play has to be red. A test with none gets one first.
 
 A test protects a rule that a caller can see. It is worth what it catches, so you have a test only once you saw it fail for the fault that it names.
 Take the decisions in this order.
@@ -54,7 +54,7 @@ Take the first row that can see it.
 ## 3. Which command answers your question?
 | You ask | Run |
 | --- | --- |
-| May this be committed? | Once the checks of your part hold: `check/wall.py OWNER`, the `check.py` of a kit as `kits/README.md` says, `python3 -B check/door.py cargo test -p furb-log` for Rust, `check/play.py PART.STORY` for one story. The hook judges bounds, TOML, `cargo check`, and `.github/workflows/prove.yml` plays the whole once it is pushed |
+| May this be committed? | Once `python3 -B check/quick.py PATH ..` holds, the `check.py` of a kit as `kits/README.md` says, `python3 -B check/door.py cargo test -p furb-log` for Rust, `check/play.py PART.STORY` for one story. The hook judges bounds, TOML, `cargo check`, and `.github/workflows/prove.yml` plays the whole once it is pushed |
 | What does the tree break as it stands? | `check/wall.py OWNER`, with the open edits of the others too. `--red` plays only what was red in the last one. All of it plays at GitHub after a push, and its owner hears what was red |
 | Does this one hold? | `check/play.py PART.STORY`, several side by side. It plays `target/debug/furb` as it was built last: build first, and play nothing when the build fails |
 | Does it hold with my files on main, whatever others have open? | `trial.py <path>.. -- <command>`, and `--and <command>` plays one more beside it. Without a word before `--` it takes all that is open. With Rust among these files: `--build` |
@@ -101,7 +101,7 @@ A test that fails sometimes is a defect. Look for the race in the product first,
 2. In a tree that others write in, a case reads their open changes too, and a merge with conflict marks stops each session that starts. `trial.py <your paths> -- <command>` plays it without them.
 3. **Make it small.** Take events out one at a time while the same law still breaks. Then read what is left.
 4. A walk that held again is no repair, since any change draws another walk for the same number. The proof is a scene with that order in it. For two processes that race, let a copy of the check, before the repair and after it, delay for some seconds only the one step that you suspect, and only the time that counts: the copy before must fail with the very words of the red run. A delay at each start moved both sides alike and showed nothing, and 25 runs that held prove nothing for a fault seen once. A failure that comes once in many runs is not cleared by runs that hold either: put a sleep at the place that you suspect, in the code without your change.
-5. After a change of the engine, the kernel or a kit, play new walks once: `check/engine.py 3000`. It plays the seeds from 0 on, so the wall plays the same ones each time.
+5. After a change of the engine or a kit play walks of your own once: `check/engine.py 3000:3500`. One number plays the seeds from 0 on, which GitHub plays each time.
 6. **Before you raise the bound of a wait**, read what ran when it ended. A command that stood for eight seconds there is a stall to explain, and a longer bound hides it.
 7. **Before you change what a check expects**, name the rule that says that the new behavior is right. In doubt the change broke it.
 8. **Before you shorten code that a repair put there**, find its case (`git log -S'<the line>'`, `git grep '<word>' check/laws.toml`) and see it fail on the old fault.
