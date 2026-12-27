@@ -94,7 +94,7 @@ A view can open with no key of his. There `me.acting` is false, and a `send` tha
 
 ## What a frame costs
 
-All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time that `window` gives to what follows the hand, in a session of some thousand calls. A window that computes for too long begins again without the views of the kits, and says so.
+All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls. A window that computes for too long begins again without the views of the kits, and says so.
 
 - Compute from all calls only when something came: put `@still` on a function that takes no words. It is worked out anew once a line of the session came or he went to another one. What calls `look()` or `given()` takes none of it, or nobody asks again.
 - With words, compare by a key of your own:
