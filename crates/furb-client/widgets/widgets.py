@@ -29,7 +29,7 @@ def looks_on(paper, inks_):
   return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.5), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#fff1e2" if dark else "#2b1204",
     "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
     "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": tint("accent", 0.13),
-    "float": "on:" + mix(paper, ink, 0.15 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": mix(paper, ink, 0.82) + " on:" + mix(paper, ink, 0.08), "link": hues["link"] + " under"}
+    "float": "on:" + mix(paper, ink, 0.15 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": "mono " + mix(paper, ink, 0.82) + " on:" + mix(paper, ink, 0.08), "link": hues["link"] + " under"}
 
 @draws("theme")
 def theme(below):

@@ -1176,4 +1176,18 @@ def program_once(hand):
     if not first: h.step(kept)
     h.rests(3); assert h.page.count("make()") == 1, h.page
 
+@law((SIDE, "while broad(counts_) > wide: counts_.pop()", "pass"), (SIDE, ' if broad([*counts_, (" " + key_, "")]) <= wide else None', ""))
+def counts_whole(hand):
+  """The head of the sessions names each count whole or not at all, and its key goes before the last of them."""
+  h = hand(wide=120); h.stands("a", does="asks", question="Which port?"); h.stands("b", said={"who": "b", "text": "red", "at": h.now + 1}); h.stands("c", does="works"); h.knows(1)
+  assert h.line("Sessions").rstrip().endswith("1 asks you  1 unread"), h.page
+
+@law((f"{WIDGETS}/settings.py", '"bold fills"), ("off"', '"bold"), ("off"'), ("kits/skills/window.py", '"fills" if now_', '"" if now_'))
+def fills_up(hand):
+  """In a font whose letters differ in width a text ends at the column to which it was padded, since its look says `fills`."""
+  h = hand()
+  for file in [*(ROOT / WIDGETS).glob("*.py"), *ROOT.glob("kits/*/window.py")]:
+    for said, look in re.findall(r"(.{0,20}(?<!''):<[^\"]*\")([^()]*)", h.text(str(file.relative_to(ROOT)))):
+      assert all("fills" in one for one in look.split(" else ")), f"{file}: no `fills` in the look of {said}"
+
 if __name__ == "__main__": prove()

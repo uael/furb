@@ -9,7 +9,7 @@ use crate::{List, Result};
 use bumpalo::Bump;
 use indexmap::IndexSet;
 use serde::{Deserialize, Serialize};
-use std::{ops::Range, os::fd::BorrowedFd, path::PathBuf};
+use std::{collections::HashMap, ops::Range, os::fd::BorrowedFd, path::PathBuf};
 
 /// The marks of a [`Style`], which add up.
 pub const BOLD: u16 = 1;
@@ -25,6 +25,10 @@ pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
+/// Its letters have one width, as those of code. A face with one font has no other ones, and gets no such mark.
+pub const MONO: u16 = 1 << 11;
+/// Its letters are large, as those of a heading.
+pub const LARGE: u16 = 1 << 15;
 /// Set in a process that takes a face over from the window before it, which left it as it stands.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again after its own end gives the secret by which it knows their word. Who has it says what begins there, so nothing that a window begins gets it.
@@ -74,6 +78,9 @@ pub struct Row {
   /// Behind the last one.
   pub to: usize,
 }
+
+/// How wide each letter is in the font for words of a face, plain, bold and large, in its unit. Any other sign takes columns.
+pub type Letters = HashMap<char, [u16; 3]>;
 
 /// The signs of several characters.
 pub type Signs = IndexSet<Box<str>>;
@@ -172,6 +179,8 @@ pub enum Act {
 pub trait Face: Send {
   /// Its size now.
   fn room(&self) -> Room;
+  /// How wide its letters are, where they do not all take a column.
+  fn letters(&self) -> Option<&Letters> { None }
   /// Show this page. A face keeps the last one, and finds what changed.
   fn shows(&mut self, page: &Page<'_>) -> Result<()>;
   /// What the window waits for: its inputs, and what ends it.

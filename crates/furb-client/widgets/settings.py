@@ -91,8 +91,8 @@ class Config(Values):
     wide = room_of(names)
     if me.wrong: made += [item("", ("These lines count as not there", "bold warn")), *[item(f"{file}:{line}", [(f"{homed(file)}:{line}", ""), (f"  {why}", "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))]) for file, line, why in me.wrong]]
     for k, name in zip(those, names):
-      if (kit := kit_of(k)) != of: of = kit; made.append(item("", [(f"{title_of(kit):<{wide + 2}}", "bold"), ("off" * bool(kit and not (me.kits.get(kit) or {}).get("on", True)), "faint")]))
-      made += [item(key, [(f"{'  ' * deep}{short(said, wide - 1 - 2 * deep):<{wide - 2 * deep}}", "dim" if deep else ""), (ended_(value, within() - 5 - wide), look_), (more, "faint")], "", does, said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}") for key, deep, said, value, look_, more, does in self.values(k, name)]
+      if (kit := kit_of(k)) != of: of = kit; made.append(item("", [(f"{title_of(kit):<{wide + 2}}", "bold fills"), ("off" * bool(kit and not (me.kits.get(kit) or {}).get("on", True)), "faint")]))
+      made += [item(key, [(f"{'  ' * deep}{short(said, wide - 1 - 2 * deep):<{wide - 2 * deep}}", "dim fills" if deep else "fills"), (ended_(value, within() - 5 - wide), look_), (more, "faint")], "", does, said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}") for key, deep, said, value, look_, more, does in self.values(k, name)]
     return made
   def called(self, k): return k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize()
   def told(self, k):
@@ -153,7 +153,7 @@ class Form(Values):
       value = part_.get(n) if isinstance(part_, dict) else part_[n]
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else type_of(value))
       does = self.edits(part_, n, sort, "remove", lambda n=n, value=value, sort=sort: self.takes_up(n, value, sort), lambda f, at: (self.changes(f), setattr(self, "at", str(at))))
-      made.append(item(str(n), [(f"{name:<{wide}}", ""), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
+      made.append(item(str(n), [(f"{name:<{wide}}", "fills"), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
     if sort[:5] == "table" or sort[:4] == "list":
@@ -196,14 +196,14 @@ class Kits(Values):
     self.on_ = [*stands_.values()].count("on")
     long_ = sorted(map(len, map(title_of, stands_))) or [0]
     wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (within() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
-    made = [item("", ("From others", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", ""), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
+    made = [item("", ("From others", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", "fills"), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
     for group, head_ in (("failed", "Off, since they could not be loaded"), ("on", "On here"), ("off", "Off")):
       if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue
         k = those.get(name) or {"key": f"kits.{name}.on", "type": "yes or no", "value": now_ != "off"}
         about = failed[name] if now_ == "failed" else (me.kits.get(name) or {}).get("about") or k.get("about", "")
-        made.append(item(name, [(f"{short(title_of(name), wide - 1):<{wide}}", ""), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
+        made.append(item(name, [(f"{short(title_of(name), wide - 1):<{wide}}", "fills"), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
           [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}."))], said=about))
     return made
 @command

@@ -11,10 +11,10 @@ The page is made from facts: what the daemon says of each session, and what he f
   class Mine(Sheet)     a view that can have the keys: a list in the place of the talk. Page scrolls one text, and View stands over the input
 A fault of a kit shows as one line, and what stood below it stands in. This file holds the nodes, the doors, the sessions and the frame, and draws
 nothing itself. A kit sees its names alone."""
-import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, posixpath, re, sys, time, traceback, types
+import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rests_at=(0, 0), rows=[0], skip=0, hits=0, laid={}, theme=None,
+  near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, letters={}, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rests_at=(0, 0), rows=[0], skip=0, hits=0, laid={}, theme=None,
   status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
@@ -131,6 +131,9 @@ def plate(x, fill="quiet", soft=True, **o):
   return (aired if soft else box)(x, **{"edge": "none" if fill == "float" else "level", "pad": 2, "fill": fill, **o})  # level: its paper begins where that of a box with a bar does
 WIDE = re.compile("[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6\U0001f300-\U0001faff]")  # the signs that take two columns
 def measured(cell): return sum(len(p[0]) + len(WIDE.findall(p[0])) for p in cell)  # how wide these pieces stand in one row
+def broad(cell):
+  """How many columns these pieces take in the letters of this window."""
+  return math.ceil(sum(len(p[0]) if "code" in p[1] else sum(me.letters.get(c, 1) for c in p[0]) for p in cell) + sum(len(WIDE.findall(p[0])) for p in cell)) if me.letters else measured(cell)
 def tall(x, wide):
   """About how many rows a widget takes at that width."""
   match x:
@@ -141,9 +144,8 @@ def tall(x, wide):
   return 1
 def table(rows, ends=()):
   """Rows of cells, each a list of pieces, the first row as the head. What a column cannot hold goes on below. ends: "right" or "middle"."""
-  wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
-  before = lambda cell, w, end: [[" " * ((w - 2 - measured(cell)) // {"right": 1, "middle": 2}[end]), ""]] if end else []
-  head, *rest = [row(*[text(*before(cell, w, end), *([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
+  wide = [max(1, *map(broad, cells)) + 2 for cells in zip(*rows)]; rule = row(parted(w=sum(wide) - 2))
+  head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cell), w=w, inset=2, end=end) for cell, w, end in zip(cells, wide, [*ends, *[""] * len(wide)])]) for n, cells in enumerate(rows)]
   return column(head, *([y for x in rest for y in (rule, x)] if sum(wide) > 66 else [rule, *rest]))  # long cells wrap
 def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")  # the key of a choice
 def hasty(q):
@@ -400,7 +402,7 @@ def fenced(said, name, first=1, wide=0):  # a line that is too long goes on belo
     if pad := re.match(" {0,24}", line[0][0] if line else "")[0]: line[0][0] = line[0][0][len(pad):]
     lead = [(f"{n:>{high or 1}}  ", "faint aside")] * bool(high) + [(pad, "")]
     label = n == first and name and (not wide or measured([*lead, *line]) + 2 + len(name) <= wide)
-    made.append(text(*line, lead=lead, right=(f"  {name}", "faint aside") if label else None))
+    made.append(text(*line, lead=lead, mono=True, right=(f"  {name}", "faint aside") if label else None))
   return column(*made)
 def markdown(said, wide=0, base="", deep=0):
   """A text as people and models write it. A row that is ![name](shot.png) shows that image, and a press opens what stands in <details>."""
@@ -454,7 +456,7 @@ def marked(said, base=""):
       head = re.match(r"\s*<summary[^>]*>([\s\S]*?)(</summary>|$)", body)
       made.append(["part", len(made), bool(m[1]), short(re.sub(r"</?\w[^>]*>", "", head[1]) if head else "Details"), body[head.end() if head else 0:].strip("\n")])
     elif m := re.fullmatch(r"\s*!\[([^\]]*)\]\(([^)]+)\)\s*", line): made.append(["picture", m[2], m[1]])
-    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' dim' * (len(m[1]) > 2)}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))  # three levels, told apart in grey too
+    elif m := re.match(r"(#{1,6})\s+(.*)", line): made.append(text(*inline(m[2], f"{base} bold{' large' if len(m[1]) < 3 else ' dim' * (not me.letters)}".strip()), *[" "] * (len(m[1]) < 2), rest=("─", "line aside") if len(m[1]) < 2 else None))  # three levels, told apart in grey too
     elif m := re.match(r"\s*\[\^(\w+)\]:\s+(.*)", line): made.append(text(*inline(m[2], "dim"), lead=(m[1].translate(RAISED) + " ", "faint"), measure=READS))
     elif re.match(r"\s*>", line):
       body = [line]
@@ -1480,6 +1482,7 @@ def receive(kind, *x):
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why
     case ["told", said]: me.heard = me.now; me.seq += "grows" not in said; guarded("furb", "a line of the session", hears, said)
+    case ["letters", those]: me.letters = those; me.laid.clear()
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
     case ["cell", size]: me.cell = size
     case ["laid", those, skip, rows, hits, *room]:

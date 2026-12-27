@@ -15,12 +15,12 @@ class Store(Sheet):
   def installed(self, one):
     new = f"{many(one['newer'], 'commit')} newer" if one.get("newer") else ""
     does = [*[("enter", "read what is newer", lambda: self.gives("upgrade", one["name"]))] * bool(new), ("delete", "take it away", lambda: self.asks(f"Take {one['name']} away?", lambda _: self.gives("uninstall", one["name"])))]
-    return item(one["name"], [(f"{one['name']:<22}", ""), (f"  {one.get('from', '')}", "dim")], ("still looking", "faint") if one.get("late") else (new or one.get("why") or "changed by you" * bool(one.get("changed")) or "newest", "accent" if new else "warn" if one.get("why") else "faint"), does, [text((f"At {one['commit']}", "dim"))] if one.get("commit") else [])
+    return item(one["name"], [(f"{one['name']:<22}", "fills"), (f"  {one.get('from', '')}", "dim")], ("still looking", "faint") if one.get("late") else (new or one.get("why") or "changed by you" * bool(one.get("changed")) or "newest", "accent" if new else "warn" if one.get("why") else "faint"), does, [text((f"At {one['commit']}", "dim"))] if one.get("commit") else [])
   def other(self, one):
     def below():
       can = asks("about", 3600, one["repository"])
       return [text(can["why"] or ("Reading what it can do" if can["got"] is None else f"It {', '.join(can['got']) or 'names nothing outside of the agent'}.")), text((f"https://github.com/{one['repository']}", "link"))]
-    return item(one["repository"], [(f"{one['title']:<22}", ""), (f"  {one['about']}", "dim")], (f"★ {one['stars']}  {one['last'][:10]}", "faint"), [("enter", "install", lambda: self.gives("install", one["repository"]))], below)
+    return item(one["repository"], [(f"{one['title']:<22}", "fills"), (f"  {one['about']}", "dim")], (f"★ {one['stars']}  {one['last'][:10]}", "faint"), [("enter", "install", lambda: self.gives("install", one["repository"]))], below)
   def gives(self, command_, what):
     """The same as his command, so its question stands at his input."""
     keys.on = ""

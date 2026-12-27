@@ -244,7 +244,7 @@ class Model(Finds):
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 2
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), ""), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_))
+      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_))
     return made
   def bar(self, m, lit, now, room_):
     """How much a model can think: each level a button while it is lit, else the one that it has."""
@@ -349,7 +349,7 @@ def begins_command(c, was=""):
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
   else: order(f"/{c['name']}")
 key("f3")(lambda: begins_command(command_of("effort")))
-def command_rows(those): return [item(f"/{c['name']}", [(f"/{c['name']:<14}", ""), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]
+def command_rows(those): return [item(f"/{c['name']}", [(f"/{c['name']:<14}", "fills"), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]
 SIGNS = (("asks", "Asks you"), ("paused", "Paused until you resume it"), ("failed", "Failed"), ("stuck", "Cannot go on by itself"), ("stop", "Press it to stop the work"), ("done", "Done"), ("unread", "Wrote something that you did not read yet"), ("folded", "Press it to open a row, and again to fold it"), ("close", "Press it to close a view"))
 class Help(Sheet):
   title, over, hint = "Help", True, "Search keys and commands"
@@ -359,10 +359,10 @@ class Help(Sheet):
     for line in HELP.split("\n"):
       name, _, what = line.partition("|")
       known.add(name)
-      made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
+      made.append(item(name, [(f"{keyed(name):<15}", "fills"), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
-    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", ""), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
-    made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", icon(name)[1]), (f"  {what}", "dim")]) for name, what in SIGNS]]
+    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
+    made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
     for kit_, those in kits_of.items(): made += [item("", (f"Commands of {title_of(kit_)}" if kit_ else "Commands", "bold")), *command_rows(those)]
@@ -443,7 +443,7 @@ class Palette(Finds):
       now_ = short(each.now, max(6, wide - len(each.name) - 2)) if each.now else ""
       name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
       slash_ = each.slash + " " * (slashes - len(each.slash))
-      left = [*([each.sign] if each.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), ""), (slash_, "faint")] if room_ >= 86 and each.slash else [])]
+      left = [*([each.sign] if each.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), "fills"), (slash_, "faint fills")] if room_ >= 86 and each.slash else [])]
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
       made.append(item(each.slash or each.name, left, [*[(slash_, "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
     return made

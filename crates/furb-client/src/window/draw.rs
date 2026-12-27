@@ -1,6 +1,6 @@
 //! draw: a tree of widgets becomes a page of cells, which a face shows.
 //! Only this knows how wide a text is, and `fit` and `feed` alone hide rows. `fit` says how many.
-use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
+use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, LARGE, Letters, MONO, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
 use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
@@ -38,9 +38,9 @@ const QUIET: f64 = 0.3;
 /// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs from one picture to the next.
 const SHADES: f64 = 16.0;
 /// Each word of a style with its mark.
-const MARKS: [(&str, u16); 10] = [
+const MARKS: [(&str, u16); 12] = [
   ("bold", BOLD), ("dimmed", DIMMED), ("italic", ITALIC), ("under", UNDER), ("strike", STRIKE), ("reverse", REVERSE), ("aside", ASIDE), ("caret", CARET),
-  ("glow", GLOW), ("turns", TURNS),
+  ("glow", GLOW), ("turns", TURNS), ("mono", MONO), ("large", LARGE),
 ];
 const NEWLINE: u32 = 10;
 /// The bar beside the feed. It stands beside empty rows of a text too, so it says nothing of what a row is.
@@ -59,6 +59,7 @@ pub(crate) struct Painter {
   theme: HashMap<String, Style>,
   /// Each ink as it is on the row where he stands, which the theme calls `mark NAME`.
   stood: HashMap<u32, u32>,
+  pub(crate) letters: Letters,
   clusters: Signs,
   /// The names that a press can have. The number of each is its place here, which it keeps in the next frame, and no name is the first, by 0.
   names: Signs,
@@ -475,7 +476,11 @@ impl Painter {
   }
 
   fn look(&self, words: &str) -> Style {
-    words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))))
+    let mut look = words.split(' ').fold(Style::default(), |all, one| all.with(self.theme.get(one).copied().unwrap_or_else(|| Style::word(one))));
+    if self.letters.is_empty() {
+      look.marks &= !(MONO | LARGE);
+    }
+    look
   }
 
   /// Lays a tree out in a room, and keeps for `tells` how tall each part of it is.
@@ -600,6 +605,12 @@ impl Painter {
     Cell { glyph: GAP, style: Style::default(), on: 0, wide: u16::try_from(self.room.column).unwrap_or(u16::MAX) }
   }
 
+  /// How wide this is as a letter among words.
+  fn letter(&self, glyph: u32, style: Style) -> Option<u16> {
+    let [plain, bold, large] = self.letters.get(&char::from_u32(glyph)?).filter(|_| style.marks & MONO == 0)?;
+    Some(*if style.marks & LARGE != 0 { large } else if style.marks & BOLD != 0 { bold } else { plain })
+  }
+
   /// The cell of a sign, or none for one that shows nothing.
   fn cell(&mut self, sign: &str, style: Style) -> Option<Cell> {
     let (mut signs, wide) = (sign.chars(), u16::try_from(sign.width().min(2) * self.room.column).unwrap_or(u16::MAX));
@@ -607,7 +618,7 @@ impl Painter {
       _ if sign.ends_with('\n') => (NEWLINE, 0),
       '\t' => (GAP, self.gap().wide.saturating_mul(2)),
       first if first.is_control() || wide == 0 => return None,
-      first if signs.next().is_none() => (u32::from(first), wide),
+      first if signs.next().is_none() => (u32::from(first), self.letter(u32::from(first), style).unwrap_or(wide)),
       _ => (CLUSTERS + place(&mut self.clusters, sign), wide),
     };
     Some(Cell { glyph, style, on: 0, wide })
@@ -719,16 +730,51 @@ impl<'a> Frame<'_, 'a> {
   }
 
   fn said(&mut self, text: &str, look: &str) -> Line<'a> {
-    let (mut line, style) = (List::with_capacity_in(text.len(), self.arena), self.painter.look(look));
+    let style = self.painter.look(look);
+    self.spelled(text, style)
+  }
+
+  fn spelled(&mut self, text: &str, style: Style) -> Line<'a> {
+    let mut line = List::with_capacity_in(text.len(), self.arena);
     line.extend(text.graphemes(true).filter_map(|sign| self.painter.cell(sign, style)));
     line
   }
 
-  fn cells(&mut self, pieces: Tree<'a>) -> Line<'a> {
-    let mut line = self.list();
+  fn cells(&mut self, pieces: Tree<'a>) -> Line<'a> { self.signs(pieces, 0) }
+
+  /// The cells of these pieces, each with these marks too.
+  fn signs(&mut self, pieces: Tree<'a>, marks: u16) -> Line<'a> {
+    let (mut line, mut filled, mut grid) = (self.list(), self.list(), 0);
     for piece in pieces.list() {
-      let (part, on) = (self.said(piece.at(0).text(), piece.at(1).text()), place(&mut self.painter.names, piece.at(2).text()));
+      let (text, look) = (piece.at(0).text(), piece.at(1).text());
+      let style = self.painter.look(look);
+      let (mut part, on) = (self.spelled(text, Style { marks: style.marks | marks, ..style }), place(&mut self.painter.names, piece.at(2).text()));
+      if !self.painter.letters.is_empty() && look.contains("icon-") && let Some((last, signs)) = part.split_last_mut().filter(|(last, _)| blank(last)) {
+        // some signs are letters, and what stands behind each begins at one column
+        (last.glyph, last.wide) = (GAP, u16::try_from((text.width() * self.painter.room.column).saturating_sub(span(signs))).unwrap_or(last.wide));
+      }
       line.extend(part.into_iter().map(|cell| Cell { on, ..cell }));
+      grid += text.width() * self.painter.room.column;
+      if look.split(' ').any(|word| word == "fills") {
+        filled.push((line.len(), grid));
+      }
+    }
+    if self.painter.letters.is_empty() {
+      return line;
+    }
+    // A blank behind a letter and before a sign is one of theirs. Each other one is a column, so that what stands under each other stays so.
+    let wide = self.painter.gap().wide;
+    for at in 0..line.len() {
+      let sign = |at: usize| line.get(at).filter(|cell| !blank(cell));
+      let alone = at.checked_sub(1).and_then(sign).is_some_and(|cell| self.painter.letter(cell.glyph, Style::default()).is_some()) && sign(at + 1).is_some();
+      if let Some(cell) = line.get_mut(at).filter(|cell| blank(cell) && !alone) {
+        (cell.glyph, cell.wide) = (GAP, cell.wide.max(wide));
+      }
+    }
+    for (end, grid) in filled {
+      let from = end - line.iter().take(end).rev().take_while(|cell| blank(cell)).count();
+      let room = u16::try_from(grid.saturating_sub(span(line.get(..from).unwrap_or_default()))).unwrap_or(0).max(wide);
+      line.iter_mut().take(end).skip(from).zip(once(room).chain(repeat(0))).for_each(|(cell, wide)| (cell.glyph, cell.wide) = (GAP, wide));
     }
     line
   }
@@ -810,7 +856,8 @@ impl<'a> Frame<'_, 'a> {
   }
 
   fn text(&mut self, node: Tree<'a>, opts: Tree<'a>, wide: usize) -> Rows<'a> {
-    let (mut lead, mut right, mut body) = (self.cells(opts.get("lead")), self.cells(opts.get("right")), self.cells(node.at(2)));
+    let mono = if opts.get("role").text() == "code" || opts.get("mono").yes() { self.painter.look("mono").marks } else { 0 };
+    let (mut lead, mut right, mut body) = (self.signs(opts.get("lead"), mono), self.cells(opts.get("right")), self.signs(node.at(2), mono));
     let small = |cell: &Cell| char::from_u32(cell.glyph).filter(|_| !blank(cell)).and_then(|sign| sign.to_lowercase().next()).unwrap_or(' ');
     for cells in [&mut lead, &mut body, &mut right].into_iter().filter(|_| !self.seek.is_empty()) {
       let mark = self.painter.look("mark");
@@ -832,6 +879,10 @@ impl<'a> Frame<'_, 'a> {
     let found = if opts.get("cut").yes() {
       let mut line = body.split(|cell| cell.glyph == NEWLINE).next().unwrap_or_default();
       if span(line) > first {
+        // blanks at its end say nothing, so they are no words to cut
+        line = line.get(..line.iter().rposition(|cell| !blank(cell)).map_or(0, |last| last + 1)).unwrap_or_default();
+      }
+      if span(line) > first {
         // of code and output the hidden signs are counted, since 3 and 3,000 look alike
         let (whole, counts) = (line.len(), opts.get("role").text() == "code" && first > 24 * column);
         more = self.said(if counts { text!(self.arena, "…+{whole}") } else { "…" }, "faint aside");
@@ -851,6 +902,8 @@ impl<'a> Frame<'_, 'a> {
     let mut rows = self.list();
     for (at, part) in found.iter().enumerate() {
       let mut row = if at == 0 { lead.clone() } else { self.blanks(indent) };
+      let free = inner.saturating_sub(span(body.get(part.clone()).unwrap_or_default()));
+      row.extend(self.blanks(match opts.get("end").text() { "right" => free, "middle" => free / 2, _ => 0 }));
       row.extend_from_slice(body.get(part.clone()).unwrap_or_default());
       row.extend_from_slice(&more);
       // the last cell says how its text goes on in the next row
@@ -1095,7 +1148,7 @@ impl<'a> Frame<'_, 'a> {
       let many = sign.chars().count();
       let here = (at..at + many).contains(&caret);
       while at >= until && let Some(piece) = code.next() {
-        (until, style) = (until + piece.at(0).size(), self.painter.look(piece.at(1).text()));
+        (until, style) = (until + piece.at(0).size(), self.painter.look(text!(self.arena, "{} mono", piece.at(1).text())));
       }
       let over = [ink(at).map(|one| one.at(2).text()), picked.contains(&at).then_some("mark"), here.then_some("caret")];
       let look = over.into_iter().flatten().fold(style, |all, one| all.with(self.painter.look(one)));
@@ -1203,6 +1256,20 @@ mod tests {
   fn a_wide_sign_takes_two_columns_and_never_half_a_place() {
     let (_, rows) = drawn(&json!(["t", {}, [["日本語 ok 👩‍💻!", ""]]]), 5, 4);
     assert_eq!(rows, ["日本", "語 ok", "👩‍💻!", ""]);
+  }
+
+  /// Names in a font whose letters differ in width left what stood behind them at no common column.
+  #[test]
+  fn a_padded_text_ends_at_its_column_whatever_its_letters_take() {
+    let bump = Bump::new();
+    let mut painter = Painter { letters: [(' ', 4), ('i', 3), ('m', 12)].map(|(sign, wide)| (sign, [wide; 3])).into(), ..Painter::default() };
+    let mut before = |pieces: Value| -> usize {
+      painter.frame(Tree::of(&json!(["t", {}, pieces]).to_string(), &bump).unwrap(), Room { wide: 300, column: 10, ..columns(0, 1) }, &bump).unwrap();
+      painter.line(0).iter().take_while(|cell| cell.glyph != u32::from('|')).map(|cell| usize::from(cell.wide)).sum()
+    };
+    assert_eq!([before(json!([["ii    ", "fills"], ["|", ""]])), before(json!([["mm    ", "fills"], ["|", ""]]))], [60, 60]);
+    // A blank between two words is one of the font, two are columns, and so is each sign of code.
+    assert_eq!([before(json!([["i i|", ""]])), before(json!([["i  i|", ""]])), before(json!([["i i|", "mono"]]))], [10, 26, 30]);
   }
 
   /// A press met a row that had just moved under the hand, and stopped an agent.

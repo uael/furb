@@ -195,7 +195,9 @@ def _(below, wide, high=0):
   """His sessions under their projects, in an order that holds while they work. What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts = list_rows(wide)
-  head = text(("Sessions", "bold"), *counted(alive()), right=(keyed("ctrl+b"), "faint", "key ctrl+b"), cut=True, on="view sessions")
+  counts_, key_ = [("Sessions", "bold"), *counted(alive())], keyed("ctrl+b")
+  while broad(counts_) > wide: counts_.pop()  # a count is whole or away
+  head = text(*counts_, right=(key_, "faint", "key ctrl+b") if broad([*counts_, (" " + key_, "")]) <= wide else None, cut=True, on="view sessions")
   gaps = [n > 0 and (len(part) > 1 or len(parts[n - 1]) > 1) for n, part in enumerate(parts)]
   airy = sum(map(len, parts)) + sum(gaps) <= high
   rows = [x for gap, part in zip(gaps, parts) for x in ([("", None)] * (gap and airy) + part)]

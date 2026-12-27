@@ -314,10 +314,20 @@ impl Window<'_> {
     self.hand.moved(self.room, &mut self.painter, &mut *self.face, events)
   }
 
+  /// Takes the widths of its letters.
+  fn spells(&mut self) -> Result<()> {
+    let Some(letters) = self.face.letters().filter(|letters| **letters != self.painter.letters) else { return Ok(()) };
+    self.painter.letters.clone_from(letters);
+    let column = f64::from(u32::try_from(self.room.column).unwrap_or(1).max(1));
+    let all: serde_json::Map<_, _> = letters.iter().map(|(sign, [_, bold, _])| (sign.to_string(), json!((f64::from(*bold) / column * 100.0).round() / 100.0))).collect();
+    self.next.add(&("letters", all))
+  }
+
   /// Takes the size of the face. What it tells of its cells once it draws images moves nothing.
   fn sized(&mut self) -> Result<()> {
     let room = self.face.room();
     let had = mem::replace(&mut self.room, room);
+    self.spells()?;
     if (Room { cell: room.cell, ..had }) != room {
       self.next.add(&("size", room.wide / room.column, room.high))?;
     }
