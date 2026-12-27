@@ -31,10 +31,11 @@ if FURB.name != "furb": sys.exit(f"{FURB} needs the name furb, by which each pla
 SHORT = {"TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(lsof -t "$FURB_HOME/socket")', "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
 LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")  # what no copy of a kit takes along
 MODEL = r"""
-import json, pathlib, re, time
-here, took = pathlib.Path(__file__).parent, pathlib.Path("took.py")
+import json, pathlib, re, time, zlib
+here = pathlib.Path(__file__).parent
 def reply(ask):
-  (whole := here / f"{time.time_ns()}").write_text(json.dumps(ask))
+  (whole := here / f"{time.time_ns()}").write_text(said := json.dumps(ask))
+  took = here / f"took{zlib.crc32(said.encode())}"  # the same after a kill
   whole.rename(here / f"ask{whole.name}.json")  # who looks finds it whole
   if not took.exists():
     for one in sorted(here.glob("next*")):
