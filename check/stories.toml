@@ -215,7 +215,7 @@ send More
 see/20 It waits for you: /login quill a
 wait 3
 see It waits for you: /login quill a
-gone goes on with
+once goes on with
 try home a= b=
 send /login quill a
 see/9 The code that the page shows
@@ -231,7 +231,7 @@ see/20 the first
 see/9 not signed
 send More
 see/20 the second
-once What had held it'''
+once goes on with'''
 back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home 'a=status 529 Overloaded\nstatus 529 Overloaded\ntext say("it is back")\n'
 open 120x40
