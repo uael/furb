@@ -7621,7 +7621,16 @@ unlike wall | play the
 key enter
 gone Messages
 see ▕ Look at this:
-see esc your draft'''
+see esc your draft
+key ctrl+c
+type /mdl
+see takes what is near /model
+key down
+key enter
+see ▕ /model
+gone/0 ype to filter
+key enter
+see ype to filter'''
 guest = '''dx window 3 | Two people sit before one session: what the other one answered first says so, what he wrote to it goes nowhere until he says so once more, and a name in front says to whom his words go
 open 120x40
 model say("The red door")
@@ -7805,6 +7814,11 @@ model await bash("sh color.sh", ok=None)\nsay("In color")
 send Thirteen
 see/9 exit 1: 1 failed, 11 passed
 gone/0 [0m
+press Python
+send [*range(3)][9]
+see/9 IndexError: list index out of range
+see Failed
+press Prompt
 # The first ctrl+c says what the second one does
 key ctrl+c
 see Press ⌃C again to close.
