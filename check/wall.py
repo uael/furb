@@ -109,7 +109,7 @@ def main():
   kits = [kit for kit in play.beside() if (kit / "check.py").exists() and (not asked or any(word.partition(".")[0] in ("kits", play.named(kit)) for word in asked))]
   fits = lambda word, one: word in (owner(one), one.who) or one.name.startswith(word)
   those = [one for one in play.stories() if not asked or any(fits(word, one) for word in asked)]
-  plays, all_, why = [one for one in those if one.steps and (one.way != "model" or "FURB_ACCOUNTS" in os.environ)], {one.name: one for one in play.stories()}, {}
+  plays, all_, why = [one for one in those if one.steps and one.way != "model"], {one.name: one for one in play.stories()}, {}
   plays.sort(key=lambda one: (-weight(one), one.name))
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
   if "--red" not in sys.argv and (idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]):

@@ -2,7 +2,7 @@
 behind `open` and in front of the steps judges how it goes from one image to the next, up to the next `film`, and `diff /tmp/d.png` what differs from the last look, png or diff.
 
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py [KIT] 'open 70x28' 'wait 1' look 'type /branches' 'key enter' 'png /tmp/a.png' past
-KIT is a folder with a kit.toml, wherever it lies: it is on beside the kits of furb. `past` prints what the model read last. The steps stand at the top of check/play.py, and the model says "heard: .." unless a step `model` gives its program, or FURB_ACCOUNTS names the furb.toml of a real one."""
+KIT is a folder with a kit.toml, wherever it lies: it is on beside the kits of furb. `past` prints what the model read last. The steps stand at the top of check/play.py, and the model says "heard: .." unless a step `model` gives its program."""
 import functools, os, pathlib, re, sys, time
 import motion, play
 
@@ -113,7 +113,7 @@ def shown(world): return "\n".join(f"{n:>3} {row}" for n, row in enumerate(world
 
 def main(steps):
   kits = [one for one in steps[:1] if (pathlib.Path(one).expanduser() / "kit.toml").exists()]
-  world, bad, films, was = play.World("model" * ("FURB_ACCOUNTS" in os.environ), kits), False, [], None
+  world, bad, films, was = play.World(kits=kits), False, [], None
   try:
     for step in [*steps[len(kits):], "wait 0.3", "look"]:
       begun = time.monotonic()

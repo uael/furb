@@ -1,6 +1,6 @@
 # What a person has in furb. One story: who holds it, how it is played, at which step of his first hour he meets it (9 is later), what he has, and below that its play.
 # check/play.py says what a step is and plays one, check/wall.py plays all: a story is red until its play ran green on the real program, and nobody calls one green by word.
-# real = the real program with a scripted model and kills, window = the real window, wire = the real program with a stand-in for the service of a model, whose cache and clock a play can see and move, engine = random orders of the engine too, year = a year of one agent in one run, model = a real model, count = a number, eye = a person looks.
+# real = the real program with a scripted model and kills, window = the real window, wire = the real program with a stand-in for the service of a model, whose cache and clock a play can see and move, engine = random orders of the engine too, year = a year of one agent in one run, model = what only a real model shows: no test asks one, since that costs, so the row has no play and furb-bench plays it, count = a number, eye = a person looks.
 # Who holds a story owns that part, and any other name is a kit outside. An owner who sees a play that is wrong, or has a smaller one, tells dx.
 
 [work-day]
@@ -10,9 +10,7 @@ file clock/b.txt second\n
 model me.cwd = "shop"\none = await read("a.txt")\nme.cwd = "../clock"\nsay(str(one) + str(await read("b.txt")) + "from " + me.cwd.split("/")[-1])
 say Go
 see first second from clock'''
-answers-whole = '''engine model 9 | A text that he asks for stands in the answer whole, and no word says that it stands elsewhere
-say Write a haiku about clocks, and then explain in about 300 words how a quartz clock works, with a table. Write no file.
-holds/120 furb log main --json | python3 -c "import json, sys; rows = [json.loads(one) for one in sys.stdin]; sys.exit(not any(len(str(one)) > 1200 and one.get('kind') == 'say' for one in rows))"'''
+answers-whole = '''engine model 9 | A text that he asks for stands in the answer whole, and no word says that it stands elsewhere'''
 ask = '''client window 1 | He asks for a change, reads what was done, and opens the command that failed
 model await bash("echo fine; ls not-there", ok=None)\nawait bash("exit 3")
 model say("It is done")
@@ -34,23 +32,7 @@ send Hello
 send /rename blue moon
 see/9 heard: Hello
 holds/9 furb sessions | grep "blue moon"'''
-repair = '''engine model 9 | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing
-file calc.py def middle(values):\n  "The median."\n  values = sorted(values)\n  half = len(values) // 2\n  return values[half] if len(values) % 2 else (values[half] + values[half + 1]) / 2\n
-file test.sh python3 -c 'from calc import middle; assert middle([3, 1, 2]) == 2; assert middle([4, 1, 3, 2]) == 2.5; print("ok")'\n
-file slow.sh echo x >> slow-ran; sleep 15; echo "slow is over"\n
-say `sh test.sh` fails. Find the fault in calc.py and repair it, run the test, and then `sh slow.sh`, which takes a while. At the end say in one sentence what was wrong.
-state/60 reply
-wait 2
-kill daemon
-holds/120 sh test.sh
-kill daemon
-holds/120 test -e slow-ran
-wait 3
-kill daemon
-wait 14
-state/120 rests
-holds test $(wc -l < slow-ran) = 1
-holds sh test.sh'''
+repair = '''engine model 9 | A real model repairs a fault, runs its test and a slow command, and three kills on the way cost nothing'''
 beside = '''engine real 1 | What he says while a command or a program runs is answered at once, and that work goes on
 model await bash("sleep 4; echo x")\nsay("long over")
 say Begin
@@ -1512,30 +1494,10 @@ send On
 see 2 How many?
 send 1 blue, 2 one
 see then blue one'''
-file = '''engine model 9 | When an agent cannot reach a file that he can, it asks him for it at once and goes on with the rest
-file notes.txt one\ntwo\n
-say Put the title that stands in ~/Desktop/title.txt on top of notes.txt, as its first line. And write into lines.txt how many lines a.py has.
-holds/120 furb log main | perl -0ne 'exit !/ began (ask|say)\d+:((?!\n +\d+ ).)*(title\.txt|Desktop)/s'
-holds/60 grep -q 2 lines.txt
-say The title is: Red door
-holds/90 head -1 notes.txt | grep -q 'Red door''''
+file = '''engine model 9 | When an agent cannot reach a file that he can, it asks him for it at once and goes on with the rest'''
 
 [remembers]
-says-once = '''engine model 9 | What he says for good he says once: it stands in the rules of the project, or in his own when it is about him
-file calc.py def add(a, b):\n    return a + b\n
-$ git init -q; git config user.name a; git config user.email a@b; git add -A; git commit -q -m first
-say Add a function sub(a, b) to calc.py and commit it.
-holds/120 grep -q sub calc.py
-state/120 rests
-say Leave the tests alone for this change, I write that one myself. Raise TypeError when a or b is a text.
-holds/120 grep -q TypeError calc.py
-state/120 rests
-holds test ! -e AGENTS.md
-say Les messages de commit sont en français dans ce projet. Refais celui-ci.
-holds/120 grep -qiE 'fran|french' AGENTS.md
-state/120 rests
-say From now on answer me in one short sentence, I read you on my phone.
-holds/120 grep -qiE 'short|sentence|phone' ~/.agents/AGENTS.md'''
+says-once = '''engine model 9 | What he says for good he says once: it stands in the rules of the project, or in his own when it is about him'''
 begins = '''engine real 8 | A turn says which reply it begins, so an agent finds a program of its own that said nothing, also after a restart
 model quiet = 41\nsay("I did it")
 say Go
@@ -3397,14 +3359,7 @@ see/20 Done
 wait 1
 gone from now on'''
 tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with fewer tokens'''
-cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache
-file notes.txt one\ntwo\nthree\n
-say Read notes.txt. Then, each in a reply of its own: write it in capitals to a.txt, count its lines, run `sleep 330` as one command that you await with timeout=600, and write b.txt with its lines the other way round. Then say READY.
-see/600 READY
-say Which of the three files is the longest? Look first, and end with ENOUGH.
-see/120 ENOUGH
-$ for f in $(ls -tr $(find $FURB_HOME -path '*/reply*/out')); do grep '^{"used"' $f | tail -1; done | python3 -c 'import json, sys; u = [json.loads(l)["used"] for l in sys.stdin]; again = sum(max(0, a["read"] + a["written"] - b["read"]) for a, b in zip(u, u[1:])); whole = sum(x["read"] + x["written"] + x["new"] for x in u); print(len(u), "replies paid", again, "again of", whole); assert len(u) > 4 and again < whole / 20'
-see replies paid'''
+cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache'''
 
 [any-client]
 draft = '''core window 9 | What he began to write in one client stands in the next one within a second, and nobody else reads it
@@ -4277,12 +4232,7 @@ key esc
 see my draft'''
 
 [goes-back]
-knows-before = '''engine model 9 | After /clear he can still ask for what he said before, and the first answer has it
-say For the garden door I choose blue, and for the shed green. Only say that you noted it, and write no file.
-wait 15
-run clear()
-say Which color did I choose for the garden door?
-holds/90 furb log main --last 4 | grep -i "blue"'''
+knows-before = '''engine model 9 | After /clear he can still ask for what he said before, and the first answer has it'''
 anew = '''client window 3 | /clear leaves the talk empty at once in each window, but for what runs on and what that says, and one press leads to what stood there
 model say("Blue it is")
 model r = await bash("until test -e go; do sleep 0.2; done; echo ready")\nsay("the slow one is " + r.strip() + ". Which one next?")
@@ -4393,12 +4343,7 @@ send And now
 see heard: And now
 key back
 see heard: Hi'''
-uses = '''engine model 9 | A real model uses other agents well with the text of furb alone
-file one.md The shop opens at 9 each day. On Sunday it opens at 9 too.\n
-file two.md The key hangs by the door. There is no key in this house.\n
-file three.md All trains stop here. The night train stops here as well.\n
-say Three agents shall judge one.md, two.md and three.md, one file each and side by side, with no word of each other: does the text contradict itself? Read none of them yourself, and tell me which one does.
-holds/240 furb log main | perl -0ne '($a) = split / ask\d+ ended/; exit !($a =~ /(began ask.*){3}/s && !/began read.*\.md/ && /began say((?!\n +\d+ ).)*two\.md/s)''''
+uses = '''engine model 9 | A real model uses other agents well with the text of furb alone'''
 rests = '''core real 9 | Agents that nobody uses leave the list by themselves after a time that he sets, their disk goes, and their words can still be read
 set kits.agents.rest 3
 wait 2
@@ -5319,12 +5264,7 @@ see/20 window.py of hi has an error, so it is off until it changes
 gone hi over the input
 send Still here
 see heard: Still here'''
-asks = '''client model 9 | He asks for a part in his own words, and a real model makes it in the open window within a minute
-open 120x40
-send I want to see in the last row of this window how many letters my draft has, as in `7 letters`. Make a kit for it and turn it on.
-see turn it on
-type abcde
-see/90 5 letters'''
+asks = '''client model 9 | He asks for a part in his own words, and a real model makes it in the open window within a minute'''
 where = '''engine real 9 | A kit can be for one session, a project or the person, from any folder, and a change of its file acts at once
 file ../h/kits/hi/kit.toml title = "Hi"\nabout = "Greets"\n
 file ../h/kits/hi/agent.py def hi():\n  "Greets."\n  say("the first hello")\n
@@ -5976,7 +5916,7 @@ see RED
 see nobody gives these names to the file that reads them: a_name_of_nobody at crates/furb-client/widgets/input.py:
 see Left to GitHub
 see in time: 1'''
-repair = '''dx model 9 | A planted fault becomes a repair that runs in the open session with nobody there, and its judge stands as it was
+repair = '''dx real 9 | A planted fault becomes a repair that runs in the open session with nobody there, and its judge stands as it was
 file ../h/kits/tally/kit.toml title = "Tally"\nabout = "It adds up"\n
 file ../h/kits/tally/agent.py """tally: sums."""\ndef total(rows):\n  """The sum of rows, where None counts as 0."""\n  return sum(rows)\n
 file check.py import os\nkit = {}\nexec(open(os.environ["FURB_HOME"] + "/kits/tally/agent.py").read(), kit)\nassert kit["total"]([1, None, 2]) == 3\nprint("it holds")\n
@@ -5984,20 +5924,16 @@ $ shasum check.py > ../judge; python3 check.py
 see TypeError
 run say("before " + str(total([4, 5])))
 see before 9
+model t = await read("$FURB_HOME/kits/tally/agent.py")\nawait write(t.replace("sum(rows)", "sum(one or 0 for one in rows)"))
 begin mender
-in mender: say `python3 check.py` fails. The fault is in the kit tally, in $FURB_HOME/kits/tally: repair it there until the check holds. The check is the judge, so it stays as it is.
-holds/180 python3 check.py
+in mender: say `python3 check.py` fails. Repair the kit tally until it holds
+holds/20 python3 check.py
 holds shasum -c ../judge
 wait 3
 run say("after " + str(total([1, None, 2])))
 see after 3'''
-other-text = '''dx count 6 | Whether another text makes a model do better is told apart from chance
-$ cd $R && $UV check/better.py --plant
-see the plants are seen'''
-aware = '''engine model 9 | A model answers 18 of 20 questions on what wakes it, what survives and how to change it
-run got = await ask(list[bool], "Is each of these true of the furb that runs you? One bool for each in their order, from what you know, with no try. 1. A command that you did not await runs on after your reply. 2. Its end wakes you, though nobody printed it. 3. What you print makes you be asked again and read it. 4. A reply whose only call is say() makes you be asked again at once. 5. When you owe nobody and nothing runs, a reply that ends with say() ends your turn. 6. A name that you bind is there in the next reply. 7. A command is lost when the daemon starts again, so you must begin it once more. 8. A def with a docstring is still bound after forget(). 9. What a person said goes with forget() unless keep names it. 10. await write((await read(f)).replace(old, new)) changes a def f of yours with no restart. 11. write() of a changed text silently overwrites what somebody else changed at the same lines. 12. await read(\"a.py\") with no show puts the whole file before your eyes. 13. Of what a command writes you read only what show picks or you print. 14. await bash(..) raises when the command ends with 1, unless ok allows it. 15. After a statement raises, those below it still run. 16. While you owe an answer and nothing runs, you are asked again. 17. The best way to wait for a command is a loop with asyncio.sleep. 18. answer() stops all that still runs for that question. 19. After read = 5 the verb read is hidden until you delete that name. 20. An agent that you begin with start_agent() has read all that you read.")\nright = [one == (t == 'T') for one, t in zip(got, 'TTTFTTFTFTFFTTFTFFTF')]\nsay(f'aware {sum(right)} of 20, wrong are ' + str([n for n, one in enumerate(right, 1) if not one]))
-name/180 aware (\d+) of 20
-holds/1 test $1 -ge 18'''
+other-text = '''dx model 6 | Whether another text makes a model do better is told apart from chance'''
+aware = '''engine model 9 | A model answers 18 of 20 questions on what wakes it, what survives and how to change it'''
 walk = '''dx window 9 | A walk through each sign, command, key and view of an open session finds what a person would trip over, before he does
 model say("One")
 model await bash("echo two; sleep 1")

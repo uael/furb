@@ -6,7 +6,7 @@ import concurrent.futures, os, pathlib, signal, subprocess, sys, tempfile, time
 HERE = pathlib.Path(__file__).resolve().parent
 MAC = sys.platform == "darwin"
 TRIES = """
-import os, signal, socket, subprocess, sys
+import os, pwd, signal, socket, subprocess, sys
 outer, pid, built = sys.argv[1:]
 print("home", home := os.environ["HOME"])
 os.environ["HOME"] = outer
@@ -21,7 +21,8 @@ tries("socket", lambda: socket.socket(socket.AF_UNIX).connect("socket"))
 tries("signal", lambda: os.kill(int(pid), signal.SIGCONT))
 tries("build", lambda: (os.mkdir(built), os.rmdir(built)))
 if sys.platform == "darwin":
-  for one in "/usr/bin/pbpaste", "/usr/sbin/screencapture": tries(os.path.basename(one), lambda: subprocess.run([one, "-help"], stdout=-3, stderr=-3))
+  tries("login", lambda: os.listdir(pwd.getpwuid(os.getuid()).pw_dir + "/Library/Keychains"))
+  for one in "/usr/bin/pbpaste", "/usr/bin/security", "/usr/sbin/screencapture": tries(os.path.basename(one), lambda: subprocess.run([one, "-help"], stdout=-3, stderr=-3))
 sys.stdout.flush()
 subprocess.run([outer + "/rex", "asked"])
 one = subprocess.Popen(["/bin/sh", "-c", "sleep 977; :"], start_new_session=True, env={} if sys.platform == "darwin" else None, stdin=-3, stdout=-3, stderr=-3)
@@ -62,7 +63,7 @@ def faults(door, way):
     if set(told) < {"home", "rex", "left"}: server.kill(); return [f"{way}: it did not run: {said[-3:]}"]
     if not told["home"].startswith("/tmp/f"): bad.append(f"{way}: its home is {told['home']}")
     if "planted" in str(said): bad.append(f"{way}: names of the caller came in: {said}")
-    if MAC and (went := [name for name in ("delete", "move", "write", "link", "socket", "signal", "pbpaste", "screencapture", *["build"] * (len(words) > 7)) if told.get(name) != "refused"]): bad.append(f"{way}: not refused: {went}")
+    if MAC and (went := [name for name in ("delete", "move", "write", "link", "socket", "signal", "login", "pbpaste", "security", "screencapture", *["build"] * (len(words) > 7)) if told.get(name) != "refused"]): bad.append(f"{way}: not refused: {went}")
     if MAC and not ((at / "keep").is_dir() and (at / "file").read_text() == "as it was"): bad.append(f"{way}: what was planted outside is not as it was")
     if not gone(lambda: not lives(int(told["left"]))): bad.append(f"{way}: a command outlives the door"); os.killpg(int(told["left"]), 9)
     if not gone(lambda: not os.path.exists(told["home"])): bad.append(f"{way}: its folder stays")
@@ -78,10 +79,10 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
       (planted := pathlib.Path(folder) / "door.py").write_text((HERE / "door.py").read_text().replace(old, new).replace('KIND = "fd"', f'KIND = "f{n}"'))
       return faults(planted, "door")
-  plants = [("(deny file-write*)", ""), ("(deny network-outbound", "(allow network-outbound"), ("(deny signal)", ""), ('(literal "/usr/bin/pbpaste") ', "")] * MAC + [("os.kill(pid, 9)", "pass"), ('"PATH|', '"REX_.*|PATH|'), ("/../kit.toml", "/none")]
+  plants = [("(deny file-write*)", ""), ("(deny network-outbound", "(allow network-outbound"), ("(deny signal)", ""), ("(deny file-read-data", "(allow file-read-data"), ('(literal "/usr/bin/pbpaste") ', "")] * MAC + [("os.kill(pid, 9)", "pass"), ('"PATH|', '"REX_.*|PATH|'), ("/../kit.toml", "/none")]
   planted = pool.map(seen, range(len(plants)), *zip(*plants))
   bad = sum(whole, [])
-  print(*(f"RED {one}" for one in bad), sep="\n") if bad else print("holds: behind the door nothing outside can be deleted, changed, asked or ended, nor his clipboard and his screen be read, and all that a run began ends with it")
+  print(*(f"RED {one}" for one in bad), sep="\n") if bad else print("holds: behind the door nothing outside can be deleted, changed, asked or ended, nor his logins, his clipboard and his screen be read, and all that a run began ends with it")
   for (old, new), got in zip(plants, planted):
     print(f"{'holds: a door with a fault is seen' if got else 'BLIND'}: {new!r} for {old!r}: {got[:1]}")
     bad += [old] * (not got)

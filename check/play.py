@@ -20,7 +20,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
 After `kill daemon` the link of the play starts the next one at once. `kill link` cuts that first, for what needs none, as a damaged file, until a step speaks again.
 The steps of the way `wire` stand in the head of check/service.py: what the service of a model answers, what time goes by, and what the cache costs.
 Wait for what shows that it is so, never for a time: a session reads its kits before its first reply, so after `wait 1` on a full machine the second message joins the first, and the play judges something else.
-$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` asks a real model, by the settings in FURB_ACCOUNTS, which costs something.
+$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
 """
 import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
@@ -215,7 +215,6 @@ class World:
     subprocess.run("git init -qb main && git add a.py && git -c user.name=a -c user.email=a@b commit -qm one", shell=True, cwd=self.folder, check=True)
     self.told, self.names, self.windows, self.face, self.link_, self.programs, self.daemon = [], [], [], None, None, 0, None
     self.lock = threading.Lock()
-    if way == "model": (self.home / "furb.toml").write_text(pathlib.Path(os.environ["FURB_ACCOUNTS"]).expanduser().read_text())
     self.service = way == "wire" and service.Service(self)
     if way == "count": self.folder, self.env = root, {**os.environ, "FURB_HOME": str(self.home)}  # else a kill in it begins a daemon in the home of who runs this
   @property
@@ -422,7 +421,7 @@ def stories():
 
 def play(story, kills=0, tell=lambda line: None, kits=()):
   """Why it is red, or nothing. FURB_KITS names folders of kits that are on in each play, with a colon between them, and kits those of this one."""
-  if story.way == "model" and "FURB_ACCOUNTS" not in os.environ: return "a real model answers here: FURB_ACCOUNTS names a furb.toml with an account and a model", ""
+  if story.way == "model": return "only a real model shows it, and no test asks one, since that costs", ""
   world, line = World(story.way, kits), ""
   try:
     if kills: world.kills(kills)
@@ -459,7 +458,7 @@ def prove(kit, laws):
     story = Story(name, text)
     with tempfile.TemporaryDirectory() as at:
       copy = shutil.copytree(pathlib.Path(kit).expanduser(), pathlib.Path(at, named(kit)), ignore=LEFT)
-      if why := play(story, kits=[copy]): why, as_ = "\n".join(why), as_ if story.way != "model" or "FURB_ACCOUNTS" in os.environ else "not played:"
+      if why := play(story, kits=[copy]): why, as_ = "\n".join(why), as_ if story.way != "model" else "not played:"
       elif not (there := [one for one in copy.rglob("*.py") if one.name != "check.py" and old in one.read_text()]): why = f"no file of the kit has {old!r}"
       else:
         for one in there: one.write_text(one.read_text().replace(old, new))
@@ -478,7 +477,7 @@ if __name__ == "__main__":
     if not (those := [one for one in all_ if one.name.startswith(word)] if word else []): sys.exit(f"no story is named {word!r}. Near it: {', '.join(difflib.get_close_matches(word, [one.name for one in all_], 5, 0.3))}")
     for story in those:
       print(f"{story.name}: {story.says}")
-      why = play(story, 5 if "--kills" in sys.argv else 0, lambda line: print("  " + line, flush=True)) if story.steps else ("it has no play yet: write its steps below it in check/stories.toml", "")
+      why = play(story, 5 if "--kills" in sys.argv else 0, lambda line: print("  " + line, flush=True)) if story.steps or story.way == "model" else ("it has no play yet: write its steps below it in check/stories.toml", "")
       print(f"RED {why[0]}\n{why[1]}" if why else "green")
       bad += bool(why)
   sys.exit(bool(bad))
