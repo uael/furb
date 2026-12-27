@@ -42,7 +42,7 @@ lines = "At a limit the next account answers the same request, and nothing runs 
 - Cut it by what he can do, never by part or layer. Half of a story that he can use beats all of its first layer.
 - A line is one thing that he can see, true or false at a glance. "Accounts are handled well" is none.
 - Say nothing of how. A line that names a file, a function or a widget takes the choice from who knows better.
-- A line of quality has its measure: "within a second", "with no scroll", "as good as the best other".
+- A line of quality has its measure: "within a second", "with no scroll". When he wants it better than others, read first what these do best and what their users hate, then take few lines, each one that a judge answers with yes or no on two images, a film or a number, and say what is left out on purpose.
 - When a story has more than ten lines, it is two. When a line stays open for days while others move, cut it smaller or say what blocks it.
 
 ## The order
@@ -87,7 +87,7 @@ He decides how, and what it costs. You decide what a person must be able to do. 
 
 You rest. What wakes you: a word of a person in any session, an owner who says that a line holds or cannot or whose works run out, and the wall, which plays every run at each push and asks no model. Then play that story, weigh anew, change the list, give what comes next, and rest again. No round of status.
 
-All that you know stands in the list and in the text beside it, so a compaction takes nothing from you. What you would miss after one belongs there now.
+What you would miss after a compaction belongs into the list or the text beside it now.
 
 After a day on which he said much, read the list and the rules that took it in whole, once: lines that say one thing become one, shorter and with no claim or measure lost.
 

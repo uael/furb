@@ -53,7 +53,7 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 | try a kit with no build, and play its laws | `check/kit.py` and the `check.py` of the kit, as `kits/README.md` says. With no name it plays the laws that your open change touches, each with its fault, and with `--all` all |
 | see whether each page names only what there is | `python3 -B docs/check.py` |
 | see what each part holds beside its bound | `uv run -q check/bounds.py` |
-| have what is committed in the furb that you work in | nothing: each commit that is green at GitHub comes by itself within minutes. Only a trial of what lies open takes `uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py --open` |
+| have what is committed in the furb that you work in | nothing: each commit that is green at GitHub comes by itself within minutes, and that of a kit in a repository of its own with the next one. Only a trial of what lies open takes `uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py --open` |
 | try furb without touching the one that you work in, whatever you do there | `python3 -B check/door.py sh -c 'export FURB_HOME=$HOME/h; mkdir $FURB_HOME; printf "model = \"scripted/echo\"\nkits.scripted.from = \"$FURB_ROOT/check/scripted\"\n" > $FURB_HOME/furb.toml; target/debug/furb begin one; target/debug/furb run one "print(40 + 2)"'`. Never set a `HOME` by hand: behind this door nothing outside can be changed, and all that began there ends with it. `furb run` and `say` answer, `furb ask` never does |
 
 ## What no check can hold for you
