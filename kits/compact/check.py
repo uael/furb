@@ -57,7 +57,7 @@ def finds(w):
 def heavy(w):
   """The names that cross stand in the past after a compact, and large ones are told with their size"""
   w.go("price = 4\nbig = 'x' * 1200000\nforget()")
-  assert "price = 4\nbig: str  # 1200000 long" in w.past("names") and "largest first: [('big', 1" in w.past("past")
+  assert "price = 4\nbig: str  # 1200000 long" in w.past("names") and "pop() shows each: [('big', 1" in w.past("past")
 
 def keeps(w):
   """A part that it names stays word for word, what a person said must stay is in the question, and a kit that fails there is told"""
