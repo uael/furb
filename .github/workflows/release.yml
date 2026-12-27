@@ -80,4 +80,4 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: { name: release, path: out }
-      - run: gh release create "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" --draft --target "$GITHUB_SHA" --generate-notes out/*
+      - run: gh release create "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" --draft --target "$GITHUB_SHA" --notes-file docs/release.md out/*
