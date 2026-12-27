@@ -18,6 +18,9 @@ def bar(parts, wide, of=1.0):
 
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
 def project_name(s): return top_of(s).rstrip("/").rpartition("/")[2] or "/"
+def name_of(id):
+  """A session by its name, and by its project where that is another one."""
+  s = stands.get(id); return called(s) + f" of {project_name(s)}" * (project_name(s) != project_name(stands.get(view.id, s))) if s else id
 def awake(s): return s.get("does") != "ended"
 def begun(s):
   """Who stands at the head of those that began each other, up from this one: a session that a person began."""
@@ -82,7 +85,7 @@ def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
   """The name of the session for whose answer it waits."""
   on_ = s.get("on", "") if s.get("does") == "waits" else ""
-  return next((called(one_) for one_ in stands.values() if one_["id"] == on_), on_)
+  return name_of(on_)
 def busy(s): return does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. That of the one in view turns, and any other holds still: ten that turn are nothing to read beside."""
@@ -329,7 +332,7 @@ class Beside(Sheet):
   def wheel(self, rows): aside.first += 1 if rows > 0 else -1; self.at = ""
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), ("up", "", lambda: self.moves(-1)), ("down", "", lambda: self.moves(1))] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), ("esc", "close", self.ends), ("ctrl+c", "", self.ends)]
+    return [*[("enter", "open", lambda: strikes_at(self.at)), ("up", "", lambda: self.moves(-1)), ("down", "", lambda: self.moves(1))] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing()]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
   def ends(self): keys.on = ""

@@ -133,7 +133,7 @@ def status(below):
 
 # The place where he reads.
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began with how many rows it had, and where the screen began at that key and skip: another size has another last row
-sight = types.SimpleNamespace(place=None, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
+sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
   if did: return did
@@ -156,17 +156,18 @@ def unsent():
   return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and s.row not in view.talk.here]
 
 def drawn_row(one):
-  """A row as the last frame had it, while no word came and it asks for no frame of its own, as all does that time changes."""
+  """A row as the last frame had it, until a word comes or it asks for a frame of its own."""
   key_ = key_of(one)
   if (had := sight.drawn.get(key_)) and had[0] == (me.seq, me.width, me.height): return had[1]
-  due, me.due = me.due, None
+  due, me.due, me.drawing = me.due, None, key_
   node = show("programs", one) if isinstance(one, list) else show("program" if one.kind == "reply" else "command", one) if isinstance(one, Act) else show(one.sort, one)
+  me.drawing = ""
   if me.due is None: sight.drawn[key_] = (me.seq, me.width, me.height), node
   me.due = min((t for t in (due, me.due) if t), default=None)
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with what stands far from the screen as so many empty rows, since each key lays out all that a page holds. low and high: between which of its rows, counted from its end, all stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
+  """A tall widget, with so many empty rows for what stands far from the screen, since each key lays out the whole page. low and high: its rows, counted from its end, between which all stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -199,7 +200,7 @@ def room(below):
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
   if place.key and place.key not in keys:  # it stands in one row with others now, or is gone, and the one above it is still there
-    was = sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else []
+    was = above_it()
     to = next((key_of(one_) for one_ in rows if isinstance(one_, list) and any(x.key == place.key for x in one_)), "") or next((k for k in was if k in keys), "")
     place.skip -= sum(me.laid.get(k, 1) for k in was[:was.index(to)]) if to in was else 0
     place.key = to
@@ -227,6 +228,7 @@ def room(below):
       made.append([keys[at], with_line(keys[at], node)])
       left, low, high = left - (tall_ or 1), low - (1 << 60 if tall_ is None else tall_), high - (tall_ or 0)
     at -= 1
+  sight.top = born(rows[max(at, 0)])
   for key_ in sight.parts.keys() - parts.keys(): me.laid.pop(key_, None)
   sight.parts = parts
   if at < 0 and t.first and not t.whole and not hides(): older(); made.append(["older", text(*shine("loading more", "dim"), lead="  ")])
@@ -238,6 +240,7 @@ def _(*_):
   if not news.live: return  # a page of its own stands there
   sight.hold, sight.to, sight.place = "", False, (place.key, place.skip)
   settles()
+def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
   """Where the painter left the page, which it says only when that changed: at its end it follows what comes, and else it stays at the row that he reads."""
   if (place.key, place.skip) == sight.place:
@@ -247,7 +250,7 @@ def settles():
 def begins_at():
   """The row of the page with which the screen begins, which of its lines that is and how many it has, without the line over what is new."""
   left_ = place.skip + me.room
-  for k in sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ():
+  for k in above_it():
     if k not in me.laid: break
     if left_ <= (tall_ := me.laid[k]): return [place.key, place.skip, k, tall_ - left_ - lined(k), tall_ - lined(k)]
     left_ -= tall_
@@ -262,7 +265,7 @@ def lets_go_of(*_):
   near_ = {view.id, *(one_.id for those in (view.was, view.ahead) for one_ in those[-lets.sessions:])}
   for t in [*talks.values()]:
     if t.id not in near_ and t.come and t.state.get("does") != "asks" and not any(q["to"] in ("@people", me.who) for q in t.state.get("asks", ())): leaves(t.id)
-    elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most)):
+    elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most, sight.top if t.id == view.id else 1 << 60)):
       for key_ in gone if t.id == view.id else (): me.laid.pop(key_, None)
       sight.drawn.clear()
   for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda key_: seen[key_].get("used", 0))[:-200]: del seen[key_]
@@ -360,6 +363,11 @@ def dressed(node, things, key_):
     made_.append([said[at:], look_, *on_])
   return [kind, how, [p for p in made_ if p[0]], *more]
 
+def paste_of(rest):
+  """A text that he pasted, by its place in which message."""
+  n, _, key_ = rest.partition(" ")
+  s = next((s for s in view.talk.log if s.key == key_ and isinstance(s, Said)), None)
+  return "".join(one_[1] for one_ in (parted_in(whole_of(s))[1] if s else [])[int(n):][:1])
 press("pasted", tip=lambda rest: of_paste(rest))(lambda rest: holds(rest.partition(" ")[2], f"pasted {rest}"))
 
 def queued(s):
@@ -379,6 +387,7 @@ def beyond(said, key_, most=12):
   rest, open_ = said.count("\n") + 1 - most, folds.get(f"more {key_}")
   if rest < 18: return said, None
   return said if open_ else "\n".join(said.split("\n")[:most]), text(("show less" if open_ else f"… {rest:,} more lines", "dim"), on=f"more {key_}", cut=True)
+press("part", tip="click to open or fold it")(lambda rest: holds(rest.partition(" ")[0], f"part {rest}"))
 press("more", tip=lambda key_: of_words(key_))(lambda key_: holds(key_, f"more {key_}"))
 def whole_of(s, what="text"):
   """A text of a row, whole. A row holds 8 kB of it, and the rest comes into it once he sees or seeks it."""
@@ -430,14 +439,13 @@ def shrunk(below, s):
   was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
   if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
   said_ = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ > 0 and s.sign != "anew" else s.text
-  open_ = folds.get(f"more {s.key}")
-  return column("", text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"), box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if open_ else None)
+  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), left=2, inset=2, cut=True, on=f"more {s.key}"))
+def more_of(s, row_): return column("", row_, box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), left=2, inset=2, on=s.on))
-  open_ = folds.get(f"more {s.key}")
-  return column("", text((s.text, "dim"), lead=icon(s.sign), right=icon(" open" if open_ else " folded"), cut=True, left=2, inset=2, on=f"more {s.key}"), box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if open_ else None)
+  return more_of(s, text((s.text, "dim"), lead=icon(s.sign), right=icon(" open" if folds.get(f"more {s.key}") else " folded"), cut=True, left=2, inset=2, on=f"more {s.key}"))
 
 @draws("stop", "pause", "resume")
 def controlled(below, s):
@@ -449,11 +457,10 @@ def controlled(below, s):
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
   who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
-  ended = [b for b in map(s.talk.acts.get, s.names) if s.sort == "stop" and b and b.by and (way_ or stopped(b))]
-  if his and not ended and by and by.who == "furb": return None  # it put the session away, where nothing ran
-  of_ = ended if s.sort == "stop" else [b for b in map(s.talk.acts.get, s.names) if b and b.by]
+  of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or way_ or stopped(b))]
+  if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or "all that ran" if s.sort == "stop" else "the agent")
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"
-  agent = next((helper(b) for b in ended if b.kind == "ask" and any(t["name"] == helper(b) for t in stands.values())), "")  # it keeps its past
-  if agent: then = f"  Open {agent} to go on from there"
+  agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")  # it keeps its past
+  if agent: then = f"  Open {name_of(agent)} to go on from there"
   return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=show("marks", s) if way_ else [(clock(s.at), "faint")], left=2, inset=2))

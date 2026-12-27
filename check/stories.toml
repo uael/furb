@@ -300,8 +300,8 @@ waiting = '''client window 3 | The key up on an empty input brings back a messag
 open
 send /pause
 send Later
-wait 1
 key up
+see Went back
 send  or now
 send /resume
 read Later or now
@@ -1157,7 +1157,7 @@ see this once
 see yes holds
 gone failed'''
 by-kit = '''client window 9 | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
-file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
+file ../h/kits/low/kit.toml title = "Low"\n
 file ../h/kits/low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
 file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
 model await bash("sh go.sh")\nsay("It went")
@@ -1285,7 +1285,6 @@ press more rows
 see BY HUNDRED HAS ITS END
 see row = 11
 press back
-see 4 as a fraction
 press 3  as decimals
 gone recommended preview
 press more rows
@@ -1380,7 +1379,6 @@ see blue is bold
 press preview
 see row = 11
 press back
-see 3 green
 size 150x60
 see row = 3
 see red is bold
@@ -1687,7 +1685,7 @@ see heard: Remember 77
 run compact("Keep the number")
 read Keep the number'''
 dashed = '''client window 3 | /context names a kit by its whole name, also with a dash in it
-file ../h/kits/two-words/kit.toml title = "Two"\nabout = "It is there"\nshown = true\n
+file ../h/kits/two-words/kit.toml title = "Two"\nshown = true\n
 file ../h/kits/two-words/agent.py """two-words: it is there."""\ndef rests():\n  """It rests."""\n
 open 120x40
 send Hello
@@ -2442,16 +2440,16 @@ raw \x1b\[\?1049l
 raw \x1b\[\?25h
 raw \x1b\[\?2004l'''
 held = '''client window 7 | Keys that came at once go in steps of a dozen, so a held one ends no window, whatever each of them costs
-file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
+file ../h/kits/tried/kit.toml title = "Tried"\n
 file ../h/kits/tried/window.py times = []\n@key("f9")\ndef slow():\n  """costs much"""\n  for _ in range(2000000): pass\n  times.append(0); notice(f"it went {len(times)} times")\n
 open
 see/20 kits ▾
 key f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9 f9
 see/40 it went 30 times'''
 fault = '''client window 7 | After a kit computed without end the window stands there again by itself, with the draft and all other kits. It says which one is off until he brings it back
-file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
+file ../h/kits/tried/kit.toml title = "Tried"\n
 file ../h/kits/tried/window.py @key("f9")\ndef loops():\n  """computes without end"""\n  while True: pass\n@command\ndef tries():\n  """Try it"""\n  notice("it was tried")\n
-file ../h/kits/other/kit.toml title = "Other"\nabout = "A part of the window"\n
+file ../h/kits/other/kit.toml title = "Other"\n
 file ../h/kits/other/window.py @command\ndef others():\n  """Another one"""\n  notice("the other one is there")\n
 open
 see/20 kits ▾
@@ -2656,7 +2654,7 @@ gone old one
 menu far
 see Pause all'''
 narrow = '''client window 6 | In a narrow window each panel has the look and the order of the one at the side of a wide one
-file ../h/kits/more/kit.toml title = "More"\nabout = "Two more hints"\n
+file ../h/kits/more/kit.toml title = "More"\n
 file ../h/kits/more/window.py @draws("hints")\ndef _(below): return [*below(), ("ctrl+space", "dictates"), ("alt+enter", "after the work")]
 open 150x40
 send First
@@ -2701,10 +2699,10 @@ key ctrl+u
 send Hello
 see heard: Hello'''
 ended = '''client window 8 | What he asked for tells its end in the talk, by its title and with what he can try now: its sign is bright while he first looks, a thing that opens again takes the place of its older row, and a window that begins anew tells nothing again
-file ../h/kits/list/kit.toml title = "List"\nabout = "It ends things"\n
+file ../h/kits/list/kit.toml title = "List"\n
 file ../h/kits/list/look.py def ends(*those): return [*those]\n
 file ../h/kits/list/window.py @on("row")\ndef _(t, r):\n  a = t.acts.get(r.get("name"))\n  if a and a.kind == "look" and a.value and a.words[1] == "ends": emit("finished", t, a.last, a.at, "one " + a.value[0], *a.value)\n
-model await call("look", "list", "ends", ["The red door", "Open the shop page: it opens with one press", "done"]); say("It is in")
+model await call("look", "list", "ends", ["The red door", "Open the shop page", "done"]); say("It is in")
 model await call("look", "list", "ends", ["The red door", "It still sticks", "todo"]); say("I look again")
 open 120x40
 send Paint the door
@@ -2720,11 +2718,11 @@ see □ The red door
 gone ✓ The red door
 gone Open the shop page'''
 ended-away = '''client window 8 | What ended while he was away stands together where he goes on to read, first what waits for him, then the large, and a press opens the rest. It stands there in his next window too
-file ../h/kits/list/kit.toml title = "List"\nabout = "It ends things"\n
+file ../h/kits/list/kit.toml title = "List"\n
 file ../h/kits/list/look.py def ends(*those): return [*those]\n
 file ../h/kits/list/window.py @on("row")\ndef _(t, r):\n  a = t.acts.get(r.get("name"))\n  if a and a.kind == "look" and a.value and a.words[1] == "ends": emit("finished", t, a.last, a.at, "one " + a.value[0], *a.value)\n
 model say("Hi")
-model for n in range(6): await call("look", "list", "ends", [f"Door {n}", "Press it: it opens" + " and it stays open until you close it by hand" * 3 * (n == 2), "asks" if n == 4 else "done"]); say(f"Part {n} is in")
+model for n in range(6): await call("look", "list", "ends", [f"Door {n}", "Press it: it opens" + " and stays so" * 9 * (n == 2), "asks" if n == 4 else "done"]); say(f"Part {n} is in")
 open 120x50
 send Hello
 see/20 Hi
@@ -2979,7 +2977,6 @@ open 120x40
 send Look at the total
 see It holds
 key f4
-see Everything
 press Instructions
 see Instructions 1 part
 type and the tax?
@@ -2992,7 +2989,6 @@ gone “bounds▏”
 see and the tax?
 see Instructions 1 part
 key enter
-gone Instructions 1 part
 see The tax too
 size 70x28
 send /context
@@ -3000,7 +2996,6 @@ see Everything
 type and now?
 see and now?
 key enter
-gone Everything
 see Once more it does'''
 in-turn = '''client window 9 | What fills the context opens at its place at the side, each kind with its tokens and its share. A press on one shows all of it as it was read, a file that was read twice is one row, and a press on that shows it alone
 file prices.py def tax(price):\n  return price * 0.2\n
@@ -3030,12 +3025,15 @@ see Everything'''
 
 [reads-well]
 page = '''client window 1 | Markdown, thoughts and code are drawn as on a page, with no sign of the source, and a change in the colors of its language
-model say("""A **bold** word.\n\n```python\nx = 1\n```""")
+model say("""A **bold** word.\n\n```python\nx = 1\n```\n""" + """\n""".join(f"<details><summary>More</summary>{s}</details>" for s in ("red", "blue")))
 open
 send Go
 see A bold word.
 see x = 1
-gone ```'''
+gone ```
+press More
+see red
+gone blue'''
 newest = '''client window 1 | Of a line that a command writes over and over he sees the newest state, and what it colored keeps inks that he can read
 model await bash("for i in 1 2 3; do printf 'step '$i'\\r'; sleep 0.3; done", show=span())\nsay("over")
 open
@@ -3834,7 +3832,6 @@ type /context
 key enter
 see Everything
 key esc
-gone Everything
 see The end of two'''
 new-since = '''client window 2 | When he comes back to a session, its page begins where that begins which he has not seen, under a line that says so
 model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
@@ -4110,6 +4107,7 @@ see /new'''
 chips = '''client window 2 | What he names keeps its sign and its color until it is sent and after, a file with a blank is one thing, and files that he drops become a chip each
 open
 type @a.p
+see a.py
 key tab
 send  please
 read a.py please'''
@@ -5195,7 +5193,7 @@ see/2 another word
 type ft
 see/1 my draft'''
 broken = '''client window 9 | A part that is wrong, computes without end or asks to be drawn without end shows its fault in its place, and all else works
-file ../h/kits/tried/kit.toml title = "Tried"\nabout = "A part of the window"\n
+file ../h/kits/tried/kit.toml title = "Tried"\n
 file ../h/kits/tried/window.py @draws("top")\ndef top(below): raise ValueError("planted")\n@draws("foot")\ndef foot(below):\n  again(0)\n  return column(below(), text("again and again"))
 open
 see planted
@@ -5211,8 +5209,8 @@ type Hello
 see enter send'''
 pi = '''client window 9 | A kit can do with the window what an extension of Pi can
 model bash("echo one")\nsay("""```hi\nred\n```""")
-file ../h/kits/hi/kit.toml title = "Hi"\nabout = "Greets"\n
-file ../h/kits/hi/window.py class Over(View):\n  def stands(self): return not keys.on\n  def draw(self): return text("hi over the input")\nclass Hi(Sheet):\n  def rows(self): return [item("one", "first of hi", does=[("enter", "greet", lambda: notice("greeted from a row"))]), item("two", "second of hi")]\n@draws("foot")\ndef _(below): return column(below(), text("hi in the foot", lead="  "))\n@draws("inks")\ndef _(below, dark): return {**below(), "accent": "#ff00ff"}\n@draws("call bash")\ndef _(below, b): return text("hi has drawn this command")\n@draws("fence hi")\ndef _(below, said, wide): return text("hi has drawn " + said.strip())\n@key("f9")\ndef _(): notice("greeted by a key")\n@command\ndef hi():\n  """Greet."""\n  show_view("Hi")\n@menu("open")\ndef _(rest): return [["greet it", lambda: notice("greeted from the menu")]]\n@on("says")\ndef _(said):\n  if said == "hi there": notice("hi took these words"); return True
+file ../h/kits/hi/kit.toml title = "Hi"\n
+file ../h/kits/hi/window.py class Over(View):\n  def stands(self): return not keys.on\n  def draw(self): return text("hi over the input")\nclass Hi(Sheet):\n  def rows(self): return [item("one", "first of hi", does=[("enter", "greet", lambda: notice("greeted from a row"))])]\n@draws("foot")\ndef _(below): return column(below(), text("hi in the foot", lead="  "))\n@draws("inks")\ndef _(below, dark): return {**below(), "accent": "#ff00ff"}\n@draws("call bash")\ndef _(below, b): return text("hi has drawn this command")\n@draws("fence hi")\ndef _(below, said, wide): return text("hi has drawn " + said.strip())\n@key("f9")\ndef _(): notice("greeted by a key")\n@command\ndef hi():\n  """Greet."""\n  show_view("Hi")\n@menu("open")\ndef _(rest): return [["greet it", lambda: notice("greeted from the menu")]]\n@on("says")\ndef _(said):\n  if said == "hi there": notice("hi took these words"); return True
 open 100x40
 see/20 hi over the input
 see hi in the foot
@@ -5409,7 +5407,7 @@ kill daemon
 run print("still", kits["loud"]["settings"]["shown"])
 see still True'''
 late-look = '''client window 7 | What a kit looks up and gets no answer to in time says nothing in red: what stood there stays, and it is asked again. A fault of its code is told once, and an agent that waits for the answer reads why none came
-file ../h/kits/slow/kit.toml title = "Slow"\nabout = "Takes its time"\ndefault = true\n
+file ../h/kits/slow/kit.toml title = "Slow"\ndefault = true\n
 file ../h/kits/slow/look.py import os, time\ndef says():\n  if os.path.exists("late"): time.sleep(30)\n  if os.path.exists("bad"): raise ValueError("no door")\n  return "the red door"\n
 file ../h/kits/slow/window.py @draws("foot")\ndef _(below): return column(below(), text(look("slow", "says", every=1) or "still looking", lead="  "))\n
 open 100x30

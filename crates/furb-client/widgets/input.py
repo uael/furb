@@ -1,6 +1,6 @@
 """input: what this person writes, the question over it that waits for him, and the keys below. In his draft one sign stands for each thing that he pasted, dropped or named, so the caret passes it as one letter and one backspace takes it."""
 
-draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="")
+draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="", born=0, turn=0)
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
 hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, halt=0.0, quit=0.0, missed=0.0, twice=0.0, down=None, whom=False)
 WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
@@ -42,14 +42,18 @@ def joins(early_):
     change(draft.caret, draft.caret, "".join(chr(ord(sign) + n) if ord(sign) >= SIGN else sign for sign in was["text"]))
 @on("notes")
 def _(told):
-  """What he writes at the same time in another window of this session is kept too, one key up from here. What he sent there is over here."""
-  said_ = (told.get(f"window.{view.id}") or {}).get("past", {}).get("said") or past_.said
-  if said_ != past_.said:
-    past_.said = said_
-    if said_[-1] == "/run " * bool(draft.python) + whole().strip(): fills("")
-  other_ = "".join(sign for sign in (told.get(f"window.{view.id}") or {}).get("draft", {}).get("text", "") if ord(sign) < SIGN)
-  if not draft.text.startswith(other_): dict.__setitem__(draft, "beside", other_)  # it is no change of his here: a window that said it would put its own draft over the newer one
+  """A draft that stands in two windows goes on in both, and is over in both. What he writes in another one apart from this is kept too, one key up from here."""
+  there = told.get(at := f"window.{view.id}") or {}
+  past_.said = there.get("past", {}).get("said") or past_.said
+  if not (other_ := there.get("draft")): return
+  if other_.get("born") == draft.born:
+    if other_["turn"] <= draft.turn: return
+    if me.notes[at] is there: return dict.update(draft, other_)  # else what he wrote here with no link is not told yet, and stays
+  said_ = "".join(sign for sign in other_["text"] or other_["beside"] if ord(sign) < SIGN)
+  dict.__setitem__(draft, "beside", said_ * (not draft.text.startswith(said_)))  # it is no change of his here: a window that said it would put its own draft over the newer one
 def picked(): return tuple(sorted((draft.start, draft.caret))) if draft.start is not None and draft.start != draft.caret else None
+def marks_to(to): draft.start, draft.caret = draft.caret if draft.start is None else draft.start, to
+def puts_here(said): change(*(picked() or (draft.caret, draft.caret)), said)
 def change(lo, hi, new=""):
   if not draft.text:  # for whom he begins to write. What he begins just as a question comes was no answer to it
     if (q := asked_here()) and hasty(q): came[q.key][1], q = True, None
@@ -66,7 +70,7 @@ def pastes(said):
     new = " ".join(puts_in("picture" if IMAGE.search(path) else "file", path) for path in paths)
     for path in paths * bool(me.at): send("paths", None, lambda got, why, path=path: got is not None and path not in [one_.rstrip("/") for one_ in got] and notice(f"{path} is not on {me.at}, where this session works. scp '{path}' {me.at}:/tmp brings it there", "warn", 30), word=path, folders=False)
   elif said.count("\n") + 1 >= WIDTH[0] or len(said) >= WIDTH[1]: new = puts_in("paste", said.strip("\n"))
-  else: return change(*(picked() or (draft.caret, draft.caret)), said)
+  else: return puts_here(said)
   lo, hi = picked() or (draft.caret, draft.caret)
   change(lo, hi, " " * bool(lo and not draft.text[lo - 1].isspace()) + new + " " * (not draft.text[hi:hi + 1].isspace()))
 draws("left")(lambda below: whole() or "".join(past_.said[-1:]).removeprefix("/run "))  # what he wrote last
@@ -95,13 +99,18 @@ def waits_still():
   t = view.talk
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
   return last if isinstance(last, Said) and last.sort == "talk" and last.who == me.who and last.row > t.state.get("read", 0) else None
+def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held]
 def older_line(step):
   """Go through what he sent that holds what he typed. His draft waits at its end."""
-  if step > 0 and not draft.text and not draft.back and (s := waits_still()):  # it comes back whole, and nobody reads it there
-    fills(s.text)
-    return send("back", row=s.row, then=lambda got, why: why and notice(f"it is read already: {why}", "warn"))
+  if step > 0 and not draft.text and not draft.back:
+    if way_ := [s for s in sent.values() if s.line["do"] == "say" and s.line["in"] == view.id]:  # it comes back once it is there, or it would go out twice
+      way_[-1].then = lambda got, why, line=way_[-1].line: fills(line["text"]) if why else draft.text or line["in"] != view.id or older_line(1)
+      return
+    if s := waits_still():  # it comes back whole, and nobody reads it there
+      fills(s.text)
+      return send("back", row=s.row, then=lambda got, why: why and notice(f"it is read already: {why}", "warn"))
   if not draft.back: draft.held = whole()
-  those = [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held]
+  those = sent_with()
   those += [draft.beside] * (draft.beside not in ("", draft.held, *sent_()))
   if not those: hand.missed = me.now + 2 if step > 0 else 0.0; return
   back = min(max(draft.back + step, 0), len(those))
@@ -126,7 +135,7 @@ def switch():
 press("python", tip="click to write Python that runs here")(lambda _: None if draft.python else switch())
 press("prompt", tip="click to write to the agent")(lambda _: switch() if draft.python else None)
 press("aside", tip="click to bring it back")(lambda _: lays_by())
-press("writes", tip="click to write it")(lambda said: change(*(picked() or (draft.caret, draft.caret)), said))
+press("writes", tip="click to write it")(puts_here)
 
 # The names behind / and @ and $, and the words of a command.
 
@@ -147,7 +156,7 @@ def values(w, low):
   if w.get("choices"): return [[str(one_), ""] for one_ in w["choices"]]
   match kind := w.get("type", "").strip("'\""):
     case "run": return [[a.name, worded(a, 60) if shown(a) else "a program"] for a in reversed(running()) if shown(a) or a.kind == "reply"]
-    case "held": return [[name, ""] for name in view.talk.state.get("held", []) if name]
+    case "held": return [[name, ""] for name in held_now() if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if s["id"] != view.id]
     case "path" | "folder": return [[path, "folder" if path[-1:] == "/" else "file"] for path in given("paths", word=low, folders=kind == "folder") or []]
     case "model": return [[m["name"], about_model(m)] for m in given("models", 60) or []]
@@ -380,7 +389,7 @@ def waited(q):
   until = q.form.get("until") or 0
   if until <= me.now: return f"waits {seconds(int(me.now - q.at))}" if me.now - q.at >= 1 else "", "dim"
   best = short(str(next((o.get("label") for o in q.form.get("options") or []), "the best answer")), 24)
-  return f"{best} is taken {f'at {clock(until)}' if until - me.now >= 60 else f'in {seconds(int(until - me.now))}'}", "warn"
+  return f"{best} is taken {at_or_in(until)}", "warn"
 @press("tocard", tip="click to answer it here")
 def _(key_):
   keys.on = ""
@@ -393,7 +402,7 @@ def question(below, q, n):
   here_, far_, those = has_keys(q), q.talk.id != view.id, picks(q)
   hasty(q)  # its time begins with its first frame
   name, kit_ = q.talk.name or "furb", q.form.get("kit")
-  who = [("The kit ", "dim"), ((me.kits.get(kit_) or {}).get("title") or kit_, "bold warn", f"orders /config {kit_}"), (" asks in ", "dim"), (name, "bold")] if kit_ else [(name, "bold warn"), (" asks", "dim")]
+  who = [("The kit ", "dim"), (title_of(kit_), "bold warn", f"orders /config {kit_}"), (" asks in ", "dim"), (name, "bold")] if kit_ else [(name, "bold warn"), (" asks", "dim")]
   head = text(*who, right=[("  click to go there   " * far_, "faint"), waited(q)], cut=True, on=f"goes {q.talk.id}" if far_ else "")
   if here_ and ready(q): is_past("chooses")
   send_ = text(*[("  Submit  ", "bold mark", "submits"), (f"  {keyed('enter')}", "faint")] if ready(q) or gives(q) == "words" and draft.text.strip() else [("  Submit  ", "faint tab"), (f"  {'write your' if his_own(q) else 'choose an'} answer first", "faint")], lead="  ") if here_ and gives(q) != "message" and (q.form.get("kind") == "many" or weighed(q)) else None
@@ -473,7 +482,7 @@ def sends(took=False):
   empties()
   away.rows = []
   news.line = ""
-  shuts[:] = [one_ for one_ in shuts if one_[0][:4] != "row "]
+  shuts_rows()
   shows_older(0)
   to_end()  # what he sent stands at the end, and so does its answer
   if slash: order(said)
@@ -485,7 +494,7 @@ def why_not(line):
     if why := is_off(name): return why
     near_ = OLDER[name] if command_of(OLDER.get(name)) else next(iter(difflib.get_close_matches(name, [c["name"] for c in all_commands()], 1)), "")
     return (f"no command is named /{name}" + f". Did you mean /{near_}?" * bool(near_)) if commands() else ""  # those of the session are not here yet
-  if needs := as_call(c, rest)[1]: return f"/{name} needs {' and '.join(needs)}: {c['about']}"
+  if needs := as_call(c, rest)[1]: return lacks_(c, needs)
   for w, said_ in zip(c["words"], rest.split()):
     names_ = [one_ for one_, _ in values(w, "")] if w.get("choices") or w.get("type") == "effort" else []
     if names_ and said_ not in (*names_, "yes", "no", "on", "off") and "=" not in said_: return f"{said_} is no {w['name']}: {', '.join(names_)}"
@@ -576,7 +585,7 @@ def _(at_, how):
   if keys.on == "Menu": hand.down = None; return one("Menu").ends()
   if how == "press": return at_place(at_) and hand.down == at_ and presses_on(at_place(at_))  # the button went up where it came down
   to = sign_at(at_)
-  if how == "drag": draft.start, draft.caret = draft.caret if draft.start is None else draft.start, to
+  if how == "drag": marks_to(to)
   elif how == "word": draft.start, draft.caret = jump(draft.text, min(to + 1, len(draft.text)), -1), jump(draft.text, to, 1)
   elif how == "line": draft.start, draft.caret = REACHES["home"](draft.text, to), REACHES["end"](draft.text, to)
   else: draft.caret, draft.start, keys.on, hand.down = to, None, keys.on if holder().writes else "", at_
@@ -608,14 +617,14 @@ class Input(View):
     go = several + ([("right", "", lambda: change(draft.caret, draft.caret, rest())), ("alt+right", "", lambda: change(draft.caret, draft.caret, rest()[:jump(rest(), 0, 1)]))] if rest() else [])
     return [("esc", "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
       ("enter", ("run" if draft.python else "answer" if q and gives(q) != "message" else f"send to {short(view.talk.name or 'furb', 16)}" if over_ else "send") * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure() else (lambda: (by_words if draft.text else takes_keys)(far_.key)) if over_ else None), *go,
-      *[(name, "", lambda: change(*(picked() or (draft.caret, draft.caret)), "\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
+      *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
       ("ctrl+c", "refuse" * bool(q and not draft.text), lets_go), ("ctrl+d", "", (lambda: change(draft.caret, beside(draft.text, draft.caret, 1))) if draft.text else quit),
       ("ctrl+y", "", switch), ("ctrl+g", "", lambda: do("editor", whole())), ("ctrl+s", "save the draft" * bool(draft.text), lays_by if draft.text or draft.aside else None)]
   def type(self, name, said):
     hand.whom = False
     if name == "paste": return pastes(said)
-    if name[:6] == "shift+" and name[6:] in REACHES: draft.start, draft.caret = draft.caret if draft.start is None else draft.start, REACHES[name[6:]](draft.text, draft.caret); return
+    if name[:6] == "shift+" and name[6:] in REACHES: return marks_to(REACHES[name[6:]](draft.text, draft.caret))
     lo, hi, new = edits(draft.text, draft.caret, name, said)
     if name in REACHES: draft.caret, draft.start = lo, None; return
     if p := picked(): lo, hi = p
@@ -671,7 +680,7 @@ def pays():
   return [(f"  account {name}", "faint", "orders /usage")] if name in [a["name"] for a in me.accounts] and me.width >= 70 and not breadth() and not draft.python else []
 def quiet():
   """What he can bring back, at the end of the row under the input."""
-  if draft.back: return [(f"{draft.back} of {len([p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held])}", "faint")]
+  if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
   if hand.missed > me.now: again(hand.missed - me.now); return [("nothing you sent fits" if draft.text else "you sent nothing yet", "faint")]
   if rest(): return [(keyed("right"), "dim", "key right"), (" accept", "faint", "key right")]
   return [("draft saved  ", "faint", "aside"), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
@@ -679,7 +688,7 @@ def quiet():
 
 @still
 def stretch():
-  """When the work of this view began, when it ended or None, and how: "Done", "Stopped" or "Failed". It is its programs with less than two seconds between them and no stop, without the time in which it waited for him."""
+  """When the work of this view began, when it ended or None, and how: "Done", "Stopped" or "Failed". Its programs with less than two seconds between them and no stop are one work, without the time that waited for him."""
   those = sorted([a for a in view.talk.log if isinstance(a, Act) and stays(a)], key=lambda a: (-(a.end or me.now), -a.at))  # what ends last can have begun first
   halted_ = lambda a: a.halted or a.kind == "run" and a.code[:5] == "stop("
   if not those: return None, None, ""
@@ -701,8 +710,7 @@ def standing(below):
   if does == "opens": return [*shine("Waking up"), (f"  {why}", "dim")]  # the share that is done, so no time stands beside it
   mine_ = [*unsent(), *filter(None, [waits_still()])]
   if does in ("rests", "waits") and mine_ and not any(a.kind == "reply" for a in running()): return works("Preparing", mine_[0].at)
-  if does == "paused": return [icon("paused"), ("Paused", "warn"), ago(s.get("since")), (f"  {why}", "dim")]
-  if does == "halted": return [icon("stuck"), ("Stuck", "warn"), ago(s.get("since")), (f"  {why}", "dim")]
+  if sign_ := {"paused": "paused", "halted": "stuck"}.get(does): return [icon(sign_), (sign_.capitalize(), "warn"), ago(s.get("since")), (f"  {why}", "dim")]
   if does == "ended": return [("Ended", "dim"), ago(s.get("since")), ("  your words open it again", "faint")]
   if (q := asked_here()) and q.talk.id == view.id: return []  # its card says so
   if begun is None: return []
@@ -770,6 +778,7 @@ for sign_ in "/@$": key(sign_)(functools.partial(puts_sign, sign_))
 def words_of(row_):
   """All that a row of the page can show, for who seeks in it."""
   return "\n".join(f"{s.text}\n{whole_of(s, 'more' if s.more else 'text')}" if isinstance(s, Said) else "\n".join([s.code, s.printed, *[str(w) for b in s.acts for w in (*b.words[:3], b.value) if isinstance(w, str)]]) for s in (row_ if isinstance(row_, list) else [row_]))
+def misses(word): sight.none = f"nothing {word}" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
 def find(step):
   """Go to the next place that holds what he seeks, back in time when step is 1."""
   rows, sought, (key_, n) = page(), sight.seek.lower(), sight.hit or ("", 0)
@@ -793,9 +802,9 @@ def find(step):
     sight.none = "looking further back"
     def comes(got, why):
       if got and got["rows"]: older(got["rows"][-1]["row"], lambda: find(step))
-      else: sight.none = "nothing older" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
+      else: misses("older")
     return send("find", then=comes, text=sight.seek, before=view.talk.first, most=1)
-  sight.none = f"nothing {'older' if step > 0 else 'newer'}" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
+  misses("older" if step > 0 else "newer")
 @on("given")
 def _(*_):
   """The rest of a long message came, and what he seeks can stand in it."""
@@ -803,7 +812,7 @@ def _(*_):
 class Search(View):
   def stands(self): return sight.seek is not None
   def draw(self): return plate(text((sight.seek or "Find in this session", "" if sight.seek else "faint"), ("▏", "accent"), right=(sight.none, "faint"), cut=True), "fill", edge="bar", style="warn")
-  def keys(self): return [("enter", "older", lambda: find(1)), ("up", "", lambda: find(1)), ("shift+enter", "newer", lambda: find(-1)), ("down", "", lambda: find(-1)), ("ctrl+f", "", lambda: find(1)), ("ctrl+c", "", self.ends), ("esc", "close", self.ends)]
+  def keys(self): return [("enter", "older", lambda: find(1)), ("up", "", lambda: find(1)), ("shift+enter", "newer", lambda: find(-1)), ("down", "", lambda: find(-1)), ("ctrl+f", "", lambda: find(1)), *self.closing()]
   def type(self, name, said):
     was = sight.seek
     sight.seek = edit_by(was, len(was), name, said)[0]
@@ -831,22 +840,27 @@ def find_(words_=""):
 @command
 def stop(name: "run" = ""):
   """Stop what runs: all of it here, or one by its name."""
-  run("stop({name})", name=name) if name else run("stop()")
+  run(f"stop({name and repr(name)})")
 @command
 def pause(name: "run" = ""):
   """Pause the work: hold the agent, or one thing that runs. What it began may end, and nothing new begins."""
-  run("pause({name})", name=name) if name else run("pause()")
+  run(f"pause({name and repr(name)})")
+def held_now():
+  """What is paused, once all that he sent has come."""
+  those = view.talk.state.get("held", [])
+  for s in unsent():
+    if s.sort in ("pause", "resume"): those = [one_ for one_ in those if one_ not in (s.names or [""])] + (s.names or [""]) * (s.sort == "pause")
+  return those
 @command
 def resume(name: "held" = ""):
   """Go on after a pause: the agent, or one thing that you paused."""
-  held_ = view.talk.state.get("held", [])
-  if not held_: return notice("nothing is paused here", "warn")
+  if not (held_ := held_now()): return notice("nothing is paused here", "warn")
   name = name or ("" if "" in held_ else held_[0])
-  run("resume({name})", name=name) if name else run("resume()")
+  run(f"resume({name and repr(name)})")
 @key("ctrl+z")
 def _():
   """Hold the agent, and let it go on."""
-  run("resume()" if "" in view.talk.state.get("held", []) else "pause()")
+  run("resume()" if "" in held_now() else "pause()")
 @command
 def cd(folder: "folder"):
   """Work in another folder, from here on."""
@@ -855,7 +869,7 @@ def cd(folder: "folder"):
 @command
 def effort(level: "effort"):
   """Change how much it thinks, from the next reply on."""
-  takes_model(model_now()[0], level if level != "default" else "")
+  takes_model(model_now()[0], level if level != "default" else "", says=f"/effort {level}")
 @command
 def reload():
   """Refresh this window: it takes the newest furb, and what runs goes on."""

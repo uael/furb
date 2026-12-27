@@ -35,10 +35,7 @@ def of_words(key_, name=""):
   return in_one(when(s.at) if s else "", folds_it(name or f"more {key_}"))
 def of_paste(rest):
   """The first line of a pasted text."""
-  n, _, key_ = rest.partition(" ")
-  s = next((s for s in view.talk.log if s.key == key_ and isinstance(s, Said)), None)
-  things = parted_in(whole_of(s))[1] if s else []
-  first = next((one_.strip() for one_ in things[int(n)][1].split("\n") if one_.strip()), "") if int(n) < len(things) else ""
+  first = next((one_.strip() for one_ in paste_of(rest).split("\n") if one_.strip()), "")
   return in_one(short(first, max(20, me.width - 40)), folds_it(f"pasted {rest}"))
 def of_thing(at_):
   """A thing of his draft: the first line of a paste, what a skill is for, a session as it stands, or the whole path of a file."""

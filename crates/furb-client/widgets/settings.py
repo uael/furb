@@ -59,6 +59,7 @@ def named_value(said):
   if not name or not value: raise ValueError("write its name and its value, as opus = 300000")
   try: return name, json.loads(value)
   except ValueError: return name, value
+def title_of(kit): return (me.kits.get(kit) or {}).get("title") or kit or "furb"
 def room_of(names): return min(max(map(len, names), default=0) + 3, (me.width - 2 * edge() - 4) * 5 // 8)  # how wide the names of a list stand, so that all values have one column
 class Values(Sheet):
   """A list of names, each with its value in one column behind them. What he seeks stands under the heading of its group."""
@@ -79,7 +80,6 @@ class Config(Values):
   title, hint, empty, tells = "Settings", "Search settings", "Loading the settings", 4
   def rows(self):
     kit_of = lambda k: k["key"].split(".")[1] if k["key"][:5] == "kits." else ""
-    title_of = lambda kit: (me.kits.get(kit) or {}).get("title") or kit or "furb"
     those = sorted((k for k in settings_() if not re.fullmatch(r"kits\.[^.]+\.on", k["key"])), key=lambda k: (kit_of(k) != "", title_of(kit_of(k)).lower()))  # /kits has what is on
     names, made, of = [self.called(k) for k in those], [], None
     wide = room_of(names)
@@ -93,7 +93,7 @@ class Config(Values):
     file, wide = k.get("file"), me.width - 2 * edge() - 6
     return column(text((short(k["about"], 3 * wide - 8), "dim"), left=2), None if self.field else text((f"{k['key']}   {k['type']}, by itself {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def values(self, k, name):
-    """The rows of a setting, each as its key, its depth, its name, its value, how that looks, a word behind it and what the keys do: itself, and each value of a list or a table below it."""
+    """The rows of a setting, each as its key, depth, name and value, how that looks, a word behind it and what the keys do: itself, and each value of a list or a table below it."""
     value, look_, back = form.drafts.get(k["key"], k["value"]), "accent" if k.get("file") else "", [("delete", "as it was", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts)
     if k["type"][:4] != "list" and k["type"] != "table":
       turns = lambda by: sets(k, (those := k["type"].split(" or "))[(those.index(k["value"]) + by) % len(those)])
@@ -138,6 +138,7 @@ class Form(Values):
   def changes(self, f):
     """Change the part in view, in a copy of the whole that waits until he saves it."""
     form.drafts = {**form.drafts, form.of: copied(self.whole(), lambda now_: f(functools.reduce(lambda v, step: v[step], form.path, now_)))}
+  def holds_at(self, n, value): self.changes(lambda v: v.__setitem__(n, value))
   def rows(self):
     if not self.k(): return []
     part_, fields, made = self.part(), self.fields(), []
@@ -153,13 +154,13 @@ class Form(Values):
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
     if sort[:5] == "table" or sort[:4] == "list":
-      if value is None: self.changes(lambda v: v.__setitem__(n, [] if sort[:4] == "list" else {}))
+      if value is None: self.holds_at(n, [] if sort[:4] == "list" else {})
       form.path, self.at, self.sought = [*form.path, n], "", ""
-    elif sort == "yes or no": self.changes(lambda v: v.__setitem__(n, not value))
-    else: self.at = str(n); self.asks_for(str(n + 1 if isinstance(n, int) else n), {}, sort, value, lambda got: self.changes(lambda v: v.__setitem__(n, got)))
+    elif sort == "yes or no": self.holds_at(n, not value)
+    else: self.at = str(n); self.asks_for(str(n + 1 if isinstance(n, int) else n), {}, sort, value, lambda got: self.holds_at(n, got))
   def adds(self):
     self.at = "+"
-    if isinstance(self.part(), dict): self.asks("Its name and its value, as opus = 300000", lambda said: self.changes(lambda v: v.__setitem__(*named_value(said))), text="")
+    if isinstance(self.part(), dict): self.asks("Its name and its value, as opus = 300000", lambda said: self.holds_at(*named_value(said)), text="")
     elif one_of(self.k()) == "table" and not form.path: n = len(self.part()); self.changes(lambda v: v.append({})); form.path = [n]
     else: self.asks("One more", lambda said: self.changes(lambda v: v.append(read_as("text" if form.path else one_of(self.k()), said))), text="")
   def keys(self):
@@ -188,7 +189,6 @@ class Kits(Values):
   def counts(self): return [(f"{self.on_} on", "dim")]
   def rows(self):
     those, failed = {k["key"].split(".")[1]: k for k in settings_() if re.fullmatch(r"kits\.[^.]+\.on", k["key"])}, show("broken")
-    title_of = lambda name: (me.kits.get(name) or {}).get("title") or name
     stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: title_of(name).lower())}
     self.on_ = [*stands_.values()].count("on")
     long_ = sorted(map(len, map(title_of, stands_))) or [0]

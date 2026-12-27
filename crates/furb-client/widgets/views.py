@@ -12,13 +12,12 @@ press("field", tip="click to choose it")(lambda n: holder().takes(int(n)))
 
 # The sessions.
 
+def asks_at(id, *what, **more): show_view("Sessions", at=id); one("Sessions").asks(*what, **more)
 def renames(s):
-  show_view("Sessions", at=s["id"])
-  one("Sessions").asks(f"A new name for {called(s)}", lambda said: said.strip() and send("name", s["id"], name=said.strip()), text=s.get("name", ""))
+  asks_at(s["id"], f"A new name for {called(s)}", lambda said: said.strip() and send("name", s["id"], name=said.strip()), text=s.get("name", ""))
 def named_all(those): return called(those[0]) if len(those) == 1 else f"these {len(those)}"
 def removes(those):
-  show_view("Sessions", at=those[0]["id"])
-  one("Sessions").asks(f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
+  asks_at(those[0]["id"], f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
 def pins_(those):
   """Keep sessions at the top of their list, or let them go from there."""
   ids, pins = [s["id"] for s in those], me.notes.get("pins") or []
@@ -27,8 +26,7 @@ def groups_(those, name=None):
   """Put sessions under a name of his own, or with no name back under their projects."""
   had = me.notes.get("groups") or {}
   if name is not None: return note("groups", {**{k: v for k, v in had.items() if k not in [s["id"] for s in those]}, **({s["id"]: name.strip() for s in those} if name.strip() else {})})
-  show_view("Sessions", at=those[0]["id"])
-  one("Sessions").asks(f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), lambda said: groups_(those, said), text=had.get(those[0]["id"], ""))
+  asks_at(those[0]["id"], f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), lambda said: groups_(those, said), text=had.get(those[0]["id"], ""))
 def acts_on(s, chosen=()):
   """What he can do with a session or with all those that he chose, in its row and by the right button."""
   those = [*chosen] or [s]
@@ -54,6 +52,7 @@ def every_session():
   """Those of all projects, the archived too."""
   those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or []}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
+def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted([s for s, _ in near()])
@@ -76,7 +75,7 @@ class Sessions(Sheet):
       made += [item(f"{one_['machine']} {s['id']}", [sign(s), (called(s), ""), (f"  {s['folder']}", "faint")], (since(s), "dim"), [("enter", "open", lambda s=s, one_=one_: do("becomes", ["furb", "--at", one_["machine"], s["id"]]))]) for s in one_["sessions"]]
     return made
   def row(self, s, away_, chosen):
-    said, top = " ".join((s.get("said") or {}).get("text", "").split()), top_of(s)
+    said, top = last_of(s), top_of(s)
     words_ = self.words(s)
     place_ = [top.rpartition("/")[2]] * away_ + [s["folder"].rstrip("/").rpartition("/")[2]] * (s["folder"] != top)
     return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if s["id"] == view.id else ""), *[(" ", ""), icon("pinned")] * (s["id"] in (me.notes.get("pins") or [])), (f"  of {called(stands[s['by']])}" if s["by"] in stands else "", "faint"), ("  " + "/".join(place_) if place_ else "", "faint"), *show("session", s), (f"  {unmarked(words_)}", "dim")],
@@ -84,7 +83,7 @@ class Sessions(Sheet):
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
     """What its row says of it: what it does now, else its first words, or its last ones where the first are its name."""
-    return doing(s) or (s.get("first", "") if s.get("name") else "") or " ".join((s.get("said") or {}).get("text", "").split())
+    return doing(s) or (s.get("first", "") if s.get("name") else "") or last_of(s)
   def told(self, s):
     """What its row does not say yet: its first words, the last ones, who began it, and where it works on which model."""
     who = called(stands[s["by"]]) if s["by"] in stands else "you" if s["by"] == me.who else s["by"]
@@ -188,18 +187,24 @@ def known_now():
   """All that is known of the model of the session. Each key asks for it, and with the key of a service there are hundreds of models, so no other place seeks in the list."""
   name, _ = model_now()
   return next((m for m in given("models", 60) or [] if m["name"] == name), {})
-def takes_model(name, level="", those=(), new=False):
+def takes_model(name, level="", those=(), new=False, says=""):
   """The next reply takes it, and after one that failed the agent goes on with it at once. those: other sessions that take it in place of this one. New sessions take it too when he says so by new, or while he has set none for them: else each of them begins with one that he never chose."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
   if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in given("models", 60) or [] if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
-  for id in those or [view.id]: run("me.model = {name}", id, says=f"/model {whole_}", name=whole_)
+  for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
   keys.on = ""
   if those: return notice(f"{many(len(those), 'session')} now {'asks' if len(those) == 1 else 'ask'} {name}")
   last = next((a for a in reversed(view.talk.log) if isinstance(a, Act) and a.kind == "reply"), None)
   if not last or not last.error or last.code or stopped(last) or last.end is None: return
   if (q := asked_here()) and q.talk.id == view.id: answers(q, "Go on")
   else: send("say", text="Go on")
-class Model(Sheet):
+class Finds(Sheet):
+  """A list in which a word that he types lights the first row."""
+  def type(self, name, said):
+    was = self.sought
+    super().type(name, said)
+    if self.sought != was: self.at = ""
+class Model(Finds):
   """The models by who serves them, the one in use first, with how much the lit one can think as buttons at the end of its row."""
   title, empty, over, hint, levels = "Change the model", "Looking which models there are", True, "Type to filter", {}
   those = ()  # the sessions for which he chooses, or none for the one in view
@@ -209,10 +214,6 @@ class Model(Sheet):
   def steps(self, m, by):
     those = ["", *m["efforts"]]
     self.levels = {**self.levels, m["name"]: those[max(0, min(those.index(self.level(m)) + by, len(those) - 1))]}
-  def type(self, name, said):
-    was = self.sought
-    super().type(name, said)
-    if self.sought != was: self.at = ""
   def found(self):
     those, now, parts = given("models", 60) or [], model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
     those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
@@ -348,17 +349,17 @@ class Help(Sheet):
   title, over, hint = "Help", True, "Search keys and commands"
   def rows(self):
     made, known = [], set()
-    presses_ = lambda name: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(one_) for one_ in name.split()])
+    presses_ = lambda name: [("enter", "press it", lambda: (setattr(keys, "on", ""), [strikes("type", name) if len(name) == 1 else strikes(one_) for one_ in name.split()]))]
     for line in HELP.split("\n"):
       name, _, what = line.partition("|")
       known.add(name)
-      made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=[("enter", "press it", lambda name=name: presses_(name))]) if what else item("", (name, "bold")))
+      made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
-    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", ""), (f"  {what.splitlines()[0]}", "dim")], does=[("enter", "press it", lambda name=name: presses_(name))]) for name, what in own]]
+    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", ""), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
     made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", icon(name)[1]), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
-    for kit_, those in kits_of.items(): made += [item("", (f"Commands of {me.kits.get(kit_, {}).get('title') or kit_}" if kit_ else "Commands", "bold")), *command_rows(those)]
+    for kit_, those in kits_of.items(): made += [item("", (f"Commands of {title_of(kit_)}" if kit_ else "Commands", "bold")), *command_rows(those)]
     return made
 @command
 def help_(words_=""):
@@ -392,13 +393,9 @@ def fits_word(word_, one_):
   if word_ in one_.slash.lower(): return 1.5, ()
   if re.search(rf"\b{own_}", f"{one_.about} {one_.now}".lower()): return 3, ()
   if len(word_) > 1 and (m := re.search(r"\b" + "(?:.*?)".join(f"({re.escape(c)})" for c in word_), low)): return 4 + (m.end() - m.start()) / 100, [m.start(k) for k in range(1, len(word_) + 1)]
-class Palette(Sheet):
+class Palette(Finds):
   """All that he can do, found by a few letters: enter or a press does the thing."""
   title, over, hint = "Go to", True, "Search commands, sessions and settings"
-  def type(self, name, said):
-    was = self.sought
-    super().type(name, said)
-    if self.sought != was: self.at = ""  # a word that he types lights the first
   def found(self):
     every, said = show("deeds") or [], self.sought.strip()
     if not said:
@@ -457,9 +454,6 @@ class Words(Sheet):
     self.empty = "This model has no levels to choose from" if now_ is not None else "Type a value, then press enter"
     return made
   def gives(self, value): keys.on = ""; order(f"/{self.of['name']} {value}")
-  def ends(self):
-    if self.sought: self.sought = ""
-    else: keys.on = self.was
 key("ctrl+p")(lambda: show_view("Palette"))
 
 ENDING = "stop", "remove", "retire", "drop", "end", "delete", "archive"  # the first word of what ends something
@@ -473,7 +467,7 @@ class Menu(View):
     x, y = self.at
     rows = [text((what[:1].upper() + what[1:] if f else what, "dim" if not f else "bad" if what.split(" ")[0].lower() in ENDING else ""), right=[(" esc", "faint")] if not f else None, lead="  ", cut=True, fill="mark" if n == self.pick else "", on=f"picks {n}" if f else "") for n, (what, f) in enumerate(self.those)]
     return above(max(0, min(x, me.wide - wide)), max(0, min(y + bool(self.those[0][1]), me.height - len(self.those) - 2)), plate(column(*rows), "float", soft=False, pad=0), wide)
-  def keys(self): return [("enter", "do it", lambda: self.picks(self.pick)), *[(name, "", lambda by=by: self.moves(by)) for name, by in (("up", -1), ("down", 1), ("wheelup", -1), ("wheeldown", 1))], ("esc", "close", self.ends), ("ctrl+c", "", self.ends)]
+  def keys(self): return [("enter", "do it", lambda: self.picks(self.pick)), *self.turning(up=-1, down=1, wheelup=-1, wheeldown=1), *self.closing()]
   def moves(self, by):
     self.pick = (self.pick + by) % len(self.those)
     if not self.those[self.pick][1]: self.moves(by)
