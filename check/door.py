@@ -8,7 +8,7 @@ Once the command has ended, by a KILL too, all that it began ends, in whatever s
 import contextlib, ctypes, os, pathlib, random, re, shutil, subprocess, sys, tempfile, time
 
 ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home(), sys.platform == "darwin"
-TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_PLAYED|FURB_ACCOUNTS"
+TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED|FURB_ACCOUNTS"
 KIND = "fd"  # how the name of each folder of a run begins
 WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
 LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", ".Trash", *WRITES
@@ -79,6 +79,7 @@ def enters(*command):
   subprocess.Popen([sys.executable, "-B", __file__, "--closes", at, str(os.getpid())], cwd="/", stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
   env = {"CARGO_HOME": str(HOME / ".cargo"), "RUSTUP_HOME": str(HOME / ".rustup")}  # by another path all that is compiled would be old
   env.update({name: os.path.expanduser(value) for name, value in os.environ.items() if re.fullmatch(TAKES, name)})
+  env["PATH"] = ":".join(one for one in env.get("PATH", os.defpath).split(":") if not os.path.exists(one + "/../kit.toml"))  # else a check meets the programs of the installed kits
   builds = [ROOT / "target"] * (__name__ != "__main__" or command[0] == "cargo")  # a script had deleted it there
   words = behind(at, *command, lends=builds + [os.path.expanduser(one) for one in os.environ.get("LENDS", "").split(":") if one])
   os.execvpe(words[0], words, {**env, "DOOR": at, "HOME": at, "TMPDIR": at, "XDG_RUNTIME_DIR": at, "FURB_ROOT": os.environ.get("STILL", str(ROOT)), "GIT_OPTIONAL_LOCKS": "0"})

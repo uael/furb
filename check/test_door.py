@@ -1,6 +1,6 @@
-"""What the door refuses and what it ends, seen on things that are planted below the $TMPDIR of who runs this, and never in his home. The Rex here is a stand-in.
+"""What the door refuses and what it ends, seen on things that are planted below the $TMPDIR of who runs this, and never in his home.
 
-uv run -q --no-project -p 3.14 python -B check/test_door.py    outside of the door alone. Then the same on doors with a planted fault, which have to be red"""
+uv run -q --no-project -p 3.14 python -B check/test_door.py    outside of the door alone."""
 import concurrent.futures, os, pathlib, signal, subprocess, sys, tempfile, time
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -41,11 +41,12 @@ def faults(door, way):
   """What goes wrong on this way through this door."""
   with tempfile.TemporaryDirectory() as folder:
     at, bad = pathlib.Path(folder).resolve(), []
-    (at / "rex").write_text("#!/bin/sh\necho \"rex $*\"; env | grep -E '^(REX|FURB)_' | grep planted; :\n")
+    (at / "rex").write_text("#!/bin/sh\necho \"rex $*\"; env | grep planted; :\n")
     (at / "rex").chmod(0o755)
     server = subprocess.Popen([sys.executable, "-c", "import socket, time; s = socket.socket(socket.AF_UNIX); s.bind('socket'); s.listen(); time.sleep(600)"], cwd=at)
     gone((at / "socket").exists)
-    env = os.environ | {"PYTHONPATH": f"{door.parent}:{HERE}:{HERE.parent}/.agents/skills/testing", **dict.fromkeys(("REX_SERVER", "REX_BLOCK", "REX_SESSION", "FURB_HOME", "FURB_SESSION"), "planted")}
+    env = os.environ | {"PYTHONPATH": f"{door.parent}:{HERE}:{HERE.parent}/.agents/skills/testing", **dict.fromkeys(("REX_SERVER", "FURB_HOME"), "planted"), "PATH": f"{at}/planted/bin:{os.environ['PATH']}"}
+    (at / "planted/bin").mkdir(parents=True); (at / "planted/kit.toml").touch()
     (at / "keep").mkdir(); (HERE.parent / "target").mkdir(exist_ok=True)
     (at / "file").write_text("as it was")
     (script := at / f"by_{way}.py").write_text(TRIES if way in ("door", "wait") else f"import {way}" + TRIES)
@@ -75,7 +76,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
       (planted := pathlib.Path(folder) / "door.py").write_text((HERE / "door.py").read_text().replace(old, new).replace('KIND = "fd"', f'KIND = "f{n}"'))
       return faults(planted, "door")
-  plants = [("(deny file-write*)", ""), ("(deny network-outbound", "(allow network-outbound"), ("(deny signal)", "")] * MAC + [("os.kill(pid, 9)", "pass"), ('"PATH|', '"REX_.*|PATH|')]
+  plants = [("(deny file-write*)", ""), ("(deny network-outbound", "(allow network-outbound"), ("(deny signal)", "")] * MAC + [("os.kill(pid, 9)", "pass"), ('"PATH|', '"REX_.*|PATH|'), ("/../kit.toml", "/none")]
   planted = pool.map(seen, range(9), *zip(*plants))
   bad = sum(whole, [])
   print(*(f"RED {one}" for one in bad), sep="\n") if bad else print("holds: behind the door nothing outside can be deleted, changed, asked or ended, and all that a run began ends with it")
