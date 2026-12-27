@@ -2017,6 +2017,12 @@ see none is blue
 see a green door'''
 
 [arrives-once]
+told = '''core real 8 | Who asks furb to begin anew has his answer before it ends, so nobody asks the next one too
+$ for n in $(seq 30); do furb sessions > /dev/null; echo '{"key": "k'$n'", "do": "restart"}' | nc -U "$FURB_HOME/socket" > ../said; [ ! -s ../said ] || grep -q kept ../said || echo not told; done; echo over
+see over
+gone not told
+$ furb begin one; $WITHIN 20 furb run one 'await call("furb", {"do": "restart"})'
+see run `furb login` or `furb restart`'''
 early = '''engine real 9 | What a script sends right behind the birth of a session, or behind a cut, finds all that the start brings
 $ furb begin two; for n in 1 2; do furb run two 'print("there:", len(machine) > 3)'; furb run two 'forget()'; done > said 2>&1
 holds test $(grep -c 'there: True' said) = 2'''
