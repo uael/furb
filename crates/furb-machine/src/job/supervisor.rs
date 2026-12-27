@@ -236,7 +236,8 @@ impl Noted {
 async fn due(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), leader: Option<Leader>) -> io::Result<How> {
   let (mut kin, mut noted) = (Kin::of(folder), Noted { most: NOTED, writes: None });
   let (mut rest, mut last) = (Duration::from_secs_f64(limit.unwrap_or(1e9).clamp(0.0, 1e9)), Instant::now());
-  let (mut all, mut next) = (None, last);
+  // What it holds and what stands in its folder have a time each: the first can be due fifty times a second.
+  let (mut all, mut next, mut watch) = (None, last, last);
   loop {
     if let Some(leader) = leader && next <= Instant::now() {
       let began = Instant::now();
@@ -258,27 +259,30 @@ async fn due(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), l
       }
       noted.note(claim, &weight)?;
     }
-    if folder.join("stop").exists() || gone(folder, claim)? {
-      return Ok(How::Stopped);
-    }
-    let wrote: u64 = ["out", "err"].iter().filter_map(|name| fs::metadata(folder.join(name)).ok()).map(|one| one.len()).sum();
-    if wrote > MOST || wrote > KEPT && room(folder)? < ROOM {
-      return Ok(How::Full);
-    }
-    let went = last.elapsed();
-    last += went;
-    if halts(folder) {
-      // Its beginning moves on by as much, so another supervisor counts none of it either.
-      let alive = File::open(folder.join("alive"))?;
-      alive.set_modified(alive.metadata()?.modified()? + went)?;
-    } else {
-      rest = rest.saturating_sub(went);
-      if rest.is_zero() {
-        return Ok(How::Late);
+    if watch <= Instant::now() {
+      if folder.join("stop").exists() || gone(folder, claim)? {
+        return Ok(How::Stopped);
       }
+      let wrote: u64 = ["out", "err"].iter().filter_map(|name| fs::metadata(folder.join(name)).ok()).map(|one| one.len()).sum();
+      if wrote > MOST || wrote > KEPT && room(folder)? < ROOM {
+        return Ok(How::Full);
+      }
+      let went = last.elapsed();
+      last += went;
+      if halts(folder) {
+        // Its beginning moves on by as much, so another supervisor counts none of it either.
+        let alive = File::open(folder.join("alive"))?;
+        alive.set_modified(alive.metadata()?.modified()? + went)?;
+      } else {
+        rest = rest.saturating_sub(went);
+        if rest.is_zero() {
+          return Ok(How::Late);
+        }
+      }
+      watch = last + WATCH.min(rest);
     }
-    let look = if leader.is_some() { next.saturating_duration_since(Instant::now()) } else { WATCH };
-    sleep(WATCH.min(rest).min(look)).await;
+    let look = if leader.is_some() { next.min(watch) } else { watch };
+    sleep(look.saturating_duration_since(Instant::now())).await;
   }
 }
 

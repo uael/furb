@@ -3,7 +3,7 @@
 use crate::base::opened;
 use rustix::process::{Pid, Signal, getpgid, getpid, kill_process};
 use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::FileExt as _}, path::Path, sync::{OnceLock, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
-use system::{all, bears, held, machine, may_bear, process};
+use system::{all, bears, held, machine, may_bear, process, ran};
 
 /// A process as the system shows it while it lives. Its number goes to another one later, but never with the same birth.
 struct Process {
@@ -123,7 +123,7 @@ impl Weight {
     if let Some(share) = share {
       let most = machine * share / part;
       if sum > most {
-        return Err(format!("with all that it started it held {sum:.1} GB of memory, and it may hold {most:.1} {of}"));
+        return Err(format!("with all that it started it held {sum:.1} GB of memory, and it may hold {most:.1} {of}, by the setting memory"));
       }
       room = most - sum;
     }
@@ -131,7 +131,7 @@ impl Weight {
       let (most, own) = (machine * share / part, (self.sum, getpid().as_raw_pid()));
       let whole = sum + gb(others.iter().map(|one| one.0).sum());
       if sum + gb(others.iter().filter(|one| **one < own).map(|one| one.0).sum()) > most {
-        return Err(format!("all commands of furb together held {whole:.1} GB of memory, and they may hold {most:.1} {of}. This one held {sum:.1} GB, and those that hold less go on. Run it again with fewer beside it"));
+        return Err(format!("all commands of furb together held {whole:.1} GB of memory, and they may hold {most:.1} {of}, by the setting memory_all. This one held {sum:.1} GB, and those that hold less go on. Run it again with fewer beside it"));
       }
       room = room.min(most - whole);
     }
@@ -146,7 +146,6 @@ const STRANGERS: usize = 1 << 14;
 
 /// All that a command started, by what each look found: its group, the children of each, and what bears its mark, wherever that went. So one that left the group
 /// and lost its parent is found too, but for a program of macOS itself, which shows its variables to nobody: what that one starts is found again.
-#[derive(Default)]
 pub(crate) struct Kin {
   all: Vec<Process>,
   /// The groups that it had as its end began, since what loses its parent at that moment may have no other sign.
@@ -154,10 +153,18 @@ pub(crate) struct Kin {
   mark: Vec<u8>,
   /// Those that bear another mark or none, by number and birth.
   strangers: HashSet<(Pid, u64)>,
+  /// How long each of it had run when `holds` was asked last, when that changed last, and when all of it was looked for.
+  ran: Option<Vec<u64>>,
+  busy: Instant,
+  looked: Instant,
+  holds: Vec<u64>,
 }
 
 impl Kin {
-  pub(crate) fn of(folder: &Path) -> Self { Self { mark: [MARK.as_bytes(), b"=", folder.as_os_str().as_bytes()].concat(), ..Self::default() } }
+  pub(crate) fn of(folder: &Path) -> Self {
+    let (mark, now) = ([MARK.as_bytes(), b"=", folder.as_os_str().as_bytes()].concat(), Instant::now());
+    Self { all: Vec::new(), groups: Vec::new(), mark, strangers: HashSet::new(), ran: None, busy: now, looked: now, holds: Vec::new() }
+  }
 
   /// Looks for all of it anew, and says whether it found one more.
   fn look(&mut self, leader: Leader) -> bool {
@@ -225,10 +232,19 @@ impl Kin {
     }
   }
 
-  /// Looks for all of it anew, and at what it holds.
+  /// What all of it holds. What did not run since the last look began nothing and holds what it held, so a command that waits is asked for that alone. What it
+  /// left behind may not bear its mark yet, or hide it, so it is looked for all the same, each time once it waited twice as long.
   pub(crate) fn weigh(&mut self, leader: Leader) -> Option<Weight> {
-    self.look(leader);
-    let holds: Vec<u64> = self.all.iter().map(|one| held(one.id)).collect();
+    let (now, ran) = (Instant::now(), self.all.iter().map(|one| ran(one.id)).collect::<Option<Vec<_>>>());
+    if ran.is_none() || ran != self.ran {
+      (self.ran, self.busy) = (ran, now);
+    }
+    if (now - self.looked) * 2 >= now - self.busy {
+      self.looked = now;
+      self.look(leader);
+      self.holds = self.all.iter().map(|one| held(one.id)).collect();
+    }
+    let holds = self.holds.clone();
     let (all, short) = machine()?;
     Some(Weight { sum: holds.iter().sum(), holds, all, short })
   }
@@ -291,13 +307,18 @@ mod system {
   }
 
   /// The memory that would come back with its end, also what the system pressed together or wrote to the disk.
-  #[expect(unsafe_code, reason = "no safe call tells the memory of another process")]
-  pub(super) fn held(id: Pid) -> u64 {
+  pub(super) fn held(id: Pid) -> u64 { used(id).map_or(0, |one| one.ri_phys_footprint) }
+
+  /// How long it ran.
+  pub(super) fn ran(id: Pid) -> Option<u64> { used(id).map(|one| one.ri_user_time + one.ri_system_time) }
+
+  #[expect(unsafe_code, reason = "no safe call tells what another process used")]
+  fn used(id: Pid) -> Option<libc::rusage_info_v0> {
     // SAFETY: it holds numbers alone, and each of them may be zero.
     let mut one: libc::rusage_info_v0 = unsafe { zeroed() };
     // SAFETY: with `RUSAGE_INFO_V0` the system writes this struct and nothing behind it, and keeps no pointer.
     let got = unsafe { libc::proc_pid_rusage(id.as_raw_pid(), libc::RUSAGE_INFO_V0, (&raw mut one).cast()) };
-    if got == 0 { one.ri_phys_footprint } else { 0 }
+    (got == 0).then_some(one)
   }
 
   /// Whether a process has this variable from its beginning. A program of macOS shows none, nor does any in the moment in which it becomes another one, as
@@ -348,7 +369,7 @@ mod system {
 mod system {
   use super::Process;
   use rustix::process::Pid;
-  use std::{fs, sync::OnceLock};
+  use std::{fs, io, sync::OnceLock};
 
   /// What tells this start of the machine from each other one. Linux counts a birth from there, so after a restart a stranger can have the number and the birth of a command of before.
   fn start() -> u64 {
@@ -374,10 +395,9 @@ mod system {
     names.filter_map(|id| process(Pid::from_raw(id)?)).collect()
   }
 
-  /// The sum of the lines of a file that begin with one of these names, in bytes. The system counts them in kB.
-  fn sum(path: &str, names: &[&str]) -> Option<u64> {
-    let text = fs::read_to_string(path).ok()?;
-    Some(text.lines().filter_map(|line| line.split_once(':')).filter(|(name, _)| names.contains(name)).filter_map(|(_, rest)| rest.trim().strip_suffix(" kB")?.parse::<u64>().ok()).sum::<u64>() << 10)
+  /// The sum of the lines that begin with one of these names, in bytes. The system counts them in kB.
+  fn sum(text: &str, names: &[&str]) -> u64 {
+    text.lines().filter_map(|line| line.split_once(':')).filter(|(name, _)| names.contains(name)).filter_map(|(_, rest)| rest.trim().strip_suffix(" kB")?.parse::<u64>().ok()).sum::<u64>() << 10
   }
 
   /// Whether a process has this variable from its beginning. One of another user gives nothing.
@@ -387,13 +407,20 @@ mod system {
   pub(super) fn may_bear(id: Pid, mark: &[u8]) -> bool { bears(id, mark) == Some(true) }
 
   /// What it holds alone, with its part of what it shares: the copies of one server share most of theirs.
-  pub(super) fn held(id: Pid) -> u64 { sum(&format!("/proc/{}/smaps_rollup", id.as_raw_pid()), &["Pss", "SwapPss"]).unwrap_or(0) }
+  pub(super) fn held(id: Pid) -> u64 { fs::read_to_string(format!("/proc/{}/smaps_rollup", id.as_raw_pid())).map_or(0, |text| sum(&text, &["Pss", "SwapPss"])) }
+
+  /// How long its threads ran. The time of the whole process comes in hundredths of a second alone, in which a short run is lost.
+  pub(super) fn ran(id: Pid) -> Option<u64> {
+    let of = |one: io::Result<fs::DirEntry>| fs::read_to_string(one.ok()?.path().join("schedstat")).ok()?.split(' ').next()?.parse::<u64>().ok();
+    fs::read_dir(format!("/proc/{}/task", id.as_raw_pid())).ok()?.map(of).sum()
+  }
 
   /// The memory of the machine, or of the container that has less, and whether it is critically short of it.
   pub(super) fn machine() -> Option<(u64, bool)> {
-    let [all, free] = ["MemTotal", "MemAvailable"].map(|name| sum("/proc/meminfo", &[name]));
+    let text = fs::read_to_string("/proc/meminfo").ok()?;
+    let [all, free] = ["MemTotal", "MemAvailable"].map(|name| sum(&text, &[name]));
     let most = fs::read_to_string("/sys/fs/cgroup/memory.max").ok().and_then(|most| most.trim().parse().ok());
-    Some((all?.min(most.unwrap_or(u64::MAX)), free? < all? / 20))
+    (all > 0).then_some((all.min(most.unwrap_or(u64::MAX)), free < all / 20))
   }
 }
 

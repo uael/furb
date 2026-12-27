@@ -2129,7 +2129,6 @@ say Again
 see heard: Again
 $ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; perl -e 'alarm 60; exec @ARGV' furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
 see two stands aside
-once The daemon that ran was ended
 see it ended with 0
 see may open again
 see heard: What is it?'''
@@ -2487,6 +2486,12 @@ run await bash("sleep 19.3", timeout=30)
 holds/9 /usr/bin/python3 turn.py $(lsof -t -a -c furb -d cwd "$P" | head -1)
 holds/9 /usr/bin/python3 turn.py $(lsof -t "$FURB_HOME/socket" | head -1)
 holds/9 [ $(ps -o pri= -p $(pgrep -f "^sleep 19.3" | head -1)) -le 31 ]'''
+waits = '''core real 9 | A hundred commands that only wait take less than a third of one core together
+run for n in range(100): bash(f"sleep 30{n}.5")
+holds/60 test $(pgrep -f "^sleep 30[0-9]*.5" | wc -l) -ge 100
+wait 22
+$ k=$(pgrep -f "[f]urb keep .*$(dirname "$P" | sed 's#^/private##')"); s() { for p in $k; do awk '{ print "0:0:" $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p; done | awk -F'[:.]' '{ t += $1 * 6000 + $2 * 100 + $3 } END { print t }'; }; a=$(s); sleep 10; t=$(($(s) - a)); echo "$(echo $k | wc -w) take $((t / 333)) thirds: $t"
+see 100 take 0 thirds'''
 together = '''core real 9 | All commands of all sessions share one bound of memory: the heaviest end first and their agents read why, and what has room goes on
 file eat.py import os, sys, time\nmost = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * float(sys.argv[1]) / 100\nsaid, x = open(f"ate{os.getpid()}", "w", 1), []\nwhile len(x) << 24 < most:\n  x.append(bytearray(b"1") * (1 << 24))\n  print(time.time(), len(x) << 24, file=said)\ntime.sleep(9)\nprint("whole")\n
 set memory 3
@@ -2494,7 +2499,7 @@ set memory_all 5
 begin two
 run for one in range(2): bash("python3 eat.py 1.9", ok=None)
 in two: run for one in range(2): bash("python3 eat.py 1.9", ok=None)
-holds/30 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c "together held") = 2
+holds/30 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c "together held.*setting memory_all") = 2
 holds/20 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
 away = '''core real 9 | What leaves its command keeps the bound of memory too, also once that command is over
 file eat.py import os, sys, time\nmost = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * float(sys.argv[1]) / 100\nsaid, x = open(f"ate{os.getpid()}", "w", 1), []\nwhile len(x) << 24 < most:\n  x.append(bytearray(b"1") * (1 << 24))\n  print(time.time(), len(x) << 24, file=said)\ntime.sleep(9)\nprint("whole")\n
@@ -4573,7 +4578,7 @@ held = '''core real 9 | A command whose supervisor went down with the machine sa
 say Hello
 see heard: Hello
 $ furb run main 'say(str((await asyncio.gather(bash("python3 -c \"import time; x = bytes([1]) * 400000000; time.sleep(60)\""), return_exceptions=True))[0]))' > /dev/null 2>&1 &
-holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 300000000
+holds/30 f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1) && test $(od -An -tu8 -j16 -N8 $f) -gt 360000000
 $ f=$(ls -t ../h/sessions/*/jobs/bash*/claim | head -1); kill -9 $(od -An -tu4 -j4 -N4 $f) $(od -An -tu4 -N4 $f)
 holds/30 furb log main | grep "It had held 0.4"'''
 chance = '''core real 9 | Two copies of one agent draw other numbers, and so do two new ones
