@@ -74,7 +74,7 @@ def stop(name=''):
 	send('stop',name)
 def pause(name=''):'Hold a program, call, ask or yourself until resume(name).';held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
-def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open or unread, the parts that keep names, your calls, defs, plain values and Texts stay.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
+def forget(keep=(),text=''):'Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay.';stay={'first','names',*keep,*asks,*news,*running}-{program.get()};transcript[:]=[t for t in transcript if t[0][0]=='@'or t[0].split()[-1]in stay];tell('past',text);me.sent,me.anew=0,loop.row
 async def begin(own):
 	program.set('first');running['first']=asyncio.current_task();me.anew=me.reply=0;alike=sum(await asyncio.gather(*map(starts,kits)),[]);del running['first'];rows=[['first',one]for one in(ran(f"me.cwd, me.zone = {me.cwd!r}, {me.zone}"),*alike,*bound('more_kits',more_kits))if one and['first',one]not in transcript]+[['names','\n'.join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"),*own])]]
 	for row in rows:send('told',*row)
@@ -138,7 +138,7 @@ def receive(kind,*words):
 				if a.made:value=a.made(*value)
 				if a.made is Text:texts[value.path]=value.disk
 				a.set_result(value)
-				if a.show:tell(a.program or id,value.show(a.show));value.shown=True
+				if a.show:tell(a.program or id,shorten(value.show(a.show),4000 if'write'in id else 10**9));value.shown=True
 			except Exception as x:tell(a.program or id,fault(x))if a.done()else a.set_exception(x)
 	for f in hooks[kind]:start(f,*words)
 def ask_model():

@@ -153,7 +153,7 @@ def resume(name=""):
   send("resume", str(name))
 
 def forget(keep=(), text=""):
-  """Cut your past: text stands for what goes. Words of people, what is open or unread, the parts that keep names, your calls, defs, plain values and Texts stay."""
+  """Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay."""
   stay = {"first", "names", *keep, *asks, *news, *running} - {program.get()}
   transcript[:] = [t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay]
   tell("past", text)
@@ -267,7 +267,7 @@ def receive(kind, *words):
         if a.made is Text: texts[value.path] = value.disk  # until a cut
         a.set_result(value)
         if a.show:
-          tell(a.program or id, value.show(a.show))
+          tell(a.program or id, shorten(value.show(a.show), 4000 if "write" in id else 10**9))  # a file made of data costs little
           value.shown = True
       except Exception as x: tell(a.program or id, fault(x)) if a.done() else a.set_exception(x)
   for f in hooks[kind]: start(f, *words)

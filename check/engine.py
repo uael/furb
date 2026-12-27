@@ -218,11 +218,19 @@ def _():
   w.part(id, "u = await write(t.replace('x = 1', 'x = 1' * 2).edit(2, 2, 'y = 3'))\n")
   w.done("write")
   assert "1 of 2 lines\nx = 1x = 1\n" in w.past(id) and w.file == "x = 1x = 1\ny = 3\n"
-  w.file = "z\n"
-  w.part(id, "try: await write(u.append('w'))\nexcept Refused as x: print('so', x)\n")
+  w.part(id, "_ = await write('a.py', '\\n'.join(map(str, range(5000))))\n")
   w.done("write")
+  assert "4999" in w.past(id) and "\n2500" not in w.past(id)
   w.wrote(id, "t.replace('y = 7', '')\n")
-  assert "so somebody changed it" in w.past(id) and "0 times: 'y = 7'. The nearest lines: ['y = 2'" in w.past(id)
+  assert "0 times: 'y = 7'. The nearest lines: ['y = 2'" in w.past(id)
+  w.say("Again")
+  w.part(id := w.last(), "await write('a.py', 'three')\ntry: await write('b.py', 'four')\nexcept Refused as x: print('so', x)\n")
+  w.done("write")
+  assert w.file == "three"
+  w.done("write")
+  assert w.file == "three" and "so somebody changed it" in w.past(id)
+law("What a write made from data is told by its two ends", '4000 if "write" in id else 10**9', "10**9")(LAWS[-1][1])
+law("A file that the agent read or wrote can be written as a whole, also by a later program, and no other one", 'texts.get(path, "")', '""')(LAWS[-1][1])
 
 @law("A folder that is set starts where the agent stands, as cd does", 'normpath(join(getattr(self, name, ""), value))', "value")
 def _():
@@ -232,23 +240,6 @@ def _():
   for to, at in ("docs", "/a/shop/docs"), ("../../clock", "/a/clock"), ("/b/", "/b"), ("~/src", "~/src"), ("../x", "~/x"), ("$TMPDIR", "$TMPDIR"):
     me.cwd = to
     assert me.cwd == at, (to, me.cwd)
-
-@law("A file that the agent read or wrote can be written as a whole, also by a later program, and no other one", 'texts.get(path, "")', '""')
-def _():
-  w, id = start()
-  w.part(id, "r = await read('a.py')\n")
-  w.done("read")
-  for text in "one", "two":
-    w.part(id, f"await write('a.py', '{text}')\n")
-    w.done("write")
-    assert w.file == text
-  w.wrote(id, "1\n")
-  w.say("Again")
-  w.part(w.last(), "await write('a.py', 'three')\nawait write('b.py', 'four')\n")
-  w.done("write")
-  assert w.file == "three"
-  w.done("write")
-  assert w.file == "three" and "somebody changed it" in w.past()
 
 @law("A show that raises is told, and what the call brought stays", "tell(a.program or id, fault(x)) if a.done() else ", "")
 def _():
