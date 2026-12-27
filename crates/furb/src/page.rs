@@ -4,6 +4,8 @@
 //! [`Room`]. From then on `{"page": {wide, high, rows}}` is all that stands on the screen, and `{"act": ..}` an [`Act`]. A row is `{y, x, runs}`, or `{y, was}`
 //! when it is the one with this number of the page before. A run is `{text, wide, ink, paper, marks, on}`: `wide` is that of each sign, a gap has no text and is so wide in all, a
 //! sign of several characters stands alone as `one`, `marks` add up as those of a style, `on` counts the places of this row where a press does something, and what is 0 is left out.
+//! `"feed": [top, rows, wide, moved]` says where the talk stands and how many rows it went down since the page before. What is of it stands in rows that say `feed`, and with
+//! `"beyond": 16` in a `room` so many above and below it come first, for a program that lets them glide.
 //!
 //! The program says an [`Input`], `{"what": "key", "text": "enter", "at": [0, 0]}`, where `at` counts as `column` and `row` do, from the left and the top, and
 //! `{"shown": true}` once it drew a page, which lets the next one out. A `room` brings the page whole, so who lost a line says it again.
@@ -41,11 +43,13 @@ struct Lines {
   /// What came and no step heard yet.
   said: Vec<Said>,
   /// The width and the height of the page of now, and each row with its place.
-  page: (usize, usize, Vec<(usize, String)>),
+  page: (usize, usize, Vec<(isize, String)>),
   /// The rows of the last page that went out.
-  sent: Vec<(usize, String)>,
+  sent: Vec<(isize, String)>,
   /// That one was not shown yet, so a newer page takes the place of the one that waits.
   full: bool,
+  /// `feed` of the next page.
+  feed: [isize; 4],
 }
 
 /// Opens it, and returns once its program lets go of it. With no name it is the session in which somebody spoke last, since an app stands in no folder of his.
@@ -64,7 +68,7 @@ fn says(line: &Value) -> Result<()> { Ok(writeln!(io::stdout(), "{line}")?) }
 impl Lines {
   fn begin() -> Result<Self> {
     let from = BufReader::new(File::from(io::stdin().as_fd().try_clone_to_owned()?));
-    let mut all = Self { from, still: io::pipe()?, room: Room::default(), letters: Letters::new(), said: Vec::new(), page: <_>::default(), sent: Vec::new(), full: false };
+    let mut all = Self { from, still: io::pipe()?, room: Room::default(), letters: Letters::new(), said: Vec::new(), page: <_>::default(), sent: Vec::new(), full: false, feed: [0; 4] };
     says(&json!({"form": 1}))?;
     while all.room.column == 0 {
       if !all.hears()? {
@@ -97,15 +101,15 @@ impl Lines {
 
   fn goes(&mut self) -> Result<()> {
     let (wide, high, rows) = &self.page;
-    if self.full || *rows == self.sent {
+    if self.full || *rows == self.sent && self.feed[3] == 0 {
       return Ok(());
     }
-    let row = |(y, row): &(usize, String)| match self.sent.iter().position(|(_, was)| was == row) {
+    let row = |(y, row): &(isize, String)| match self.sent.iter().position(|(_, was)| was == row) {
       Some(was) => format!(r#"{{"y":{y},"was":{was}}}"#),
       None => format!(r#"{{"y":{y},{row}}}"#),
     };
-    writeln!(io::stdout(), r#"{{"page":{{"wide":{wide},"high":{high},"rows":[{}]}}}}"#, rows.iter().map(row).collect::<Vec<_>>().join(","))?;
-    (self.full, self.sent) = (true, rows.clone());
+    writeln!(io::stdout(), r#"{{"page":{{"wide":{wide},"high":{high},"feed":{:?},"rows":[{}]}}}}"#, self.feed, rows.iter().map(row).collect::<Vec<_>>().join(","))?;
+    (self.full, self.sent, self.feed[3]) = (true, rows.clone(), 0);
     Ok(())
   }
 }
@@ -117,17 +121,36 @@ impl Face for Lines {
 
   fn shows(&mut self, page: &Page<'_>) -> Result<()> {
     let letter = |cell: &Cell| cell.style.marks & MONO == 0 && char::from_u32(cell.glyph).is_some_and(|sign| self.letters.contains_key(&sign));
-    let rows = page.rows.iter().map(|row| {
-      let (cells, mut on) = (page.cells.get(row.from..row.to).unwrap_or_default(), (0, 0));
-      let runs = cells.chunk_by(|one, next| (one.style, one.on) == (next.style, next.on) && if one.glyph == GAP { next.glyph == GAP } else { letter(one) == letter(next) && (letter(one) || one.wide == next.wide) && one.glyph.max(next.glyph) < GAP }).filter_map(|run| {
+    let runs = |cells: &[Cell]| {
+      let mut on = (0, 0);
+      Value::from_iter(cells.chunk_by(|one, next| (one.style, one.on) == (next.style, next.on) && if one.glyph == GAP { next.glyph == GAP } else { letter(one) == letter(next) && (letter(one) || one.wide == next.wide) && one.glyph.max(next.glyph) < GAP }).filter_map(|run| {
         let (one, mut text) = (run.first()?, String::new());
         on = (one.on, on.1 + usize::from(one.on != on.0 && one.on > 0));
         run.iter().filter(|cell| cell.glyph != GAP).for_each(|cell| put(page.signs, &mut text, cell.glyph));
         let mut said = json!({"text": text, "wide": if one.glyph == GAP { run.iter().map(|cell| usize::from(cell.wide)).sum() } else if letter(one) { 0 } else { usize::from(one.wide) }, "ink": one.style.ink, "paper": one.style.paper, "marks": one.style.marks & ((2 * CARET - 1) | MONO | LARGE), "on": if one.on > 0 { on.1 } else { 0 }, "one": one.glyph >= CLUSTERS});
         said.as_object_mut()?.retain(|_, value| *value != 0 && *value != "" && *value != false);
         Some(said)
-      });
-      (row.y, format!(r#""x":{},"runs":{}"#, row.x, Value::from_iter(runs)))
+      }))
+    };
+    let (rolls, across, by) = &page.rolls;
+    // A page that is drawn again with no step says nothing of the talk.
+    if *across > 0 {
+      let [top, tall, wide] = [rolls.start, rolls.len(), across.saturating_sub(self.room.column)].map(usize::cast_signed);
+      self.feed = [top, tall, wide, self.feed[3] + by];
+    }
+    let [top, tall, wide, _] = self.feed;
+    let (seen, beyond) = page.rows.split_at(page.rows.partition_point(|row| row.y < page.high));
+    let rows = beyond.iter().chain(seen).enumerate().flat_map(|(at, row)| {
+      let (cells, from, mut y) = (page.cells.get(row.from..row.to).unwrap_or_default(), row.x.cast_signed(), row.y.cast_signed());
+      // What lies over the talk comes behind the first `high` rows.
+      let mut talks = at < beyond.len() + page.high && (top..top + tall).contains(&y);
+      if at < beyond.len() {
+        (y, talks) = (y + top - (page.high + self.room.beyond).cast_signed(), true);
+      }
+      let mut x = from;
+      let own = cells.iter().take_while(|cell| talks && x < wide && { x += isize::from(cell.wide.cast_signed()); true }).count();
+      let (glides, stays) = cells.split_at(own);
+      [(r#""feed":true,"#, from, glides), ("", x, stays)].into_iter().filter(|part| !part.2.is_empty()).map(move |(feed, x, cells)| (y, format!(r#"{feed}"x":{x},"runs":{}"#, runs(cells))))
     });
     self.page = (page.wide, page.high, rows.collect());
     self.goes()
