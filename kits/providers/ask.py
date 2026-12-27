@@ -497,12 +497,12 @@ def login(service, name=""):
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
   try:
     given = maker(service).login(name, Account(service, known), settings)
-    found = maker(service) not in (openai, anthropic) or openai.looks(Account(service, given), settings)  # a key that is refused is no sign-in
+    found = maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)  # a key that is refused is no sign-in
   except (Fault, *LOST) as no: return say(done=str(no if isinstance(no, Fault) else far(service, no)))
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
   with Account(service, given).changes() as kept: kept.update(signed=time.time(), full={}, shut=0, why="", no="")
-  say(done="", says="%s is signed in" % name if found else "%s has no list of models. Name one by /model %s/NAME, whose first reply tries the key" % (name, service))
+  say(done="", says="%s is signed in" % name if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
 
 if __name__ == "__main__": {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()

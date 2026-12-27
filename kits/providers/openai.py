@@ -203,7 +203,7 @@ def looks(account, settings):
   claude, said, known = account.of == "anthropic", {}, {}
   try: said = got(url + "/models" + "?limit=1000" * claude, heads=dict({"Authorization": "Bearer " + key} if key else {}, **{"anthropic-version": "2026-10-21"} if claude else {}))
   except OSError as no:
-    if getattr(no, "code", 0) != 404: raise  # it has no list, so he names a model himself
+    if getattr(no, "code", 0) not in (404, 405): raise  # no list, so he names a model himself
   if (account.of in SERVICES or url.startswith("https://")) and account.of != "openrouter":
     try: known = provider(account.of, url).get("models") or {}
     except NONSENSE: pass
@@ -216,6 +216,13 @@ def looks(account, settings):
   if found: lists(account.of, found)
   with account.changes() as known: known.update(looked=time.time(), who="billed by use" if key else "")
   return found
+
+
+def proves(account, settings):
+  """Whether the key serves, by the list of models. A refused one raises, and a list for nobody or for all proves nothing."""
+  if not looks(account, settings): return False
+  try: got(where(account, settings)[0] + "/models")
+  except OSError: return True
 
 
 def tends(t):

@@ -89,11 +89,11 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.end_headers()
     self.wfile.write(json.dumps(value).encode())
   def do_GET(self):
-    if self.path[:6] == "/late/": time.sleep(1)
+    if "/late" in self.path: time.sleep(1)
     plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
     known = {"/v1/models": dict(plan, data=[{"id": "claude-haiku-5-5" if self.headers["anthropic-version"] and "limit" in self.path else "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
       "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
-    if "wrong" in (self.headers["Authorization"] or ""): return self.gives(401, {"error": {"message": "no such key"}})
+    if "wrong" in (self.headers["Authorization"] or "wrong" * ("/late" in self.path)): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
   def do_POST(self):
     self.body = self.rfile.read(int(self.headers["Content-Length"]))
@@ -839,14 +839,15 @@ def own_name(world):
 
 @play("desk")
 def login(world):
-  """A key goes into a file of its own, and never into a line. One that is refused changes nothing."""
+  """A key goes into a file of its own, never into a line. One that is refused changes nothing."""
   w = world(a="")
   said = w.runs("login", "desk", "a", said="sk-wrong\n")
   holds("no such key" in said[-1]["done"] and not any("set" in one for one in said), said)
   said = w.runs("login", "desk", "a", said="sk-secret\n")
-  holds(said[-1]["done"] == "" and any("set" in one for one in said) and "sk-secret" not in json.dumps(said), said)
-  said = w.runs("login", "azure", said=w.url + "/none\n$ echo sk-secret\n")
-  holds("$RESOURCE" in said[0].get("asks", "") and w.url in str(said[-2:]) and "/model azure/NAME" in str(said[-1]), "it has no list:", said)
+  holds(" desk/NAME" in str(said[-1]) and any("set" in one for one in said) and "sk-secret" not in json.dumps(said), said)
+  for its, says in ("/none", " azure/NAME"), ("/late/v1", "signed in"):  # no list, and one by a key
+    said = w.runs("login", "azure", said=w.url + its + "\n$ echo sk-secret\n")
+    holds("$RESOURCE" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
   said = w.runs("login", "openrouter", said="123456\n")
   holds(sum("asks" in one for one in said) == 2, "nobody says that the digits of a mail are no address:", said)
 
@@ -931,7 +932,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "effort" not in t.way.without', "t.effort"), ('t.effort and "thought" not in t.way.without', "t.effort"), (', **MARK)]', ")]")],
   },
   "openai.py": {
-    "login": [(r"[^$\s]+", ".*"), ('"code", 0) != 404', '"code", 0)')],
+    "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ("not looks(", "looks(")],
     "hangs": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
     "local": [('+ ["local"]', "+ []")],
