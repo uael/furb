@@ -3,10 +3,9 @@ cache, written into it and paid in full by the rules of Anthropic. So a story sa
 time goes by, and is red once furb pays twice for a past that the service still held.
 
   service first second        the accounts that there are, in his order. `service full first 2 h` and `service free first` change one
-  answers INTENTION           the next answer: run COMMAND, read PATH 1-40, change PATH: OLD -> NEW, make PATH: TEXT, skill NAME [off], says TEXT,
-                              asks him QUESTION: A, B, asks NAME QUESTION, begins NAME: BRIEF, copies NAME: BRIEF, returns TEXT, shorter TEXT, nothing.
+  answers INTENTION           the next answer: run COMMAND, says TEXT, begins NAME: BRIEF, copies NAME: BRIEF, returns TEXT, shorter TEXT.
                               ` + ` makes several together, ` then ` one after the other. `cut` or `slow 40 s` before one breaks it off or holds it
-                              open, `busy` and `refuses` stand alone
+                              open, `busy` stands alone
   passes 20 min               the clock moves for furb, its programs and this service, and nobody waits
   grows                       since the last look each request began with all of the one before it, and the service read that again
   anew 2 because rest, account   so many wrote their past again, for these reasons: account, rest, shorter, system, model, changed, lost,
@@ -109,7 +108,6 @@ def steps(folder, who, asked, model, effort, agent):
   note("kept" if again else "reply", more=not took and not again)
   time.sleep(0.2)
   yield "begins", one["read"], one["written"], one["plain"]
-  if fault == "refuses": return (yield "refused", "")
   yield "thinks", f"{who} {model} {end} 300"
   begun, lines = time.time(), text.splitlines(True)
   if fault == "cut": lines[-1] = lines[-1][:len(lines[-1]) // 2]
@@ -140,24 +138,12 @@ def writes(intention):
   name, _, words = rest.partition(": ")
   match what:
     case "run": return f"await bash({said(rest)}, show=span())\n"
-    case "read":
-      path, _, lines = rest.partition(" ")
-      return f"await read({said(path)}, span({lines.replace('-', ', ')}))\n"
-    case "change": return f"await write((await read({said(name)})).replace({', '.join(map(said, words.split(' -> ')))}))\n"
-    case "make": return f"await write({said(name)}, {said(words)})\n"
-    case "skill": return f"await skill({said(rest.removesuffix(' off'))}, on={not rest.endswith(' off')})\n"
     case "says": return f"say({said(rest)})\n"
-    case "asks":
-      whom, _, rest = rest.partition(" ")
-      if whom != "him": return f"print(await ask(str, {said(rest)}, {said(whom)}))\n"
-      question, _, options = rest.partition(": ")
-      return f"print(await choose({said(question)}, {{{', '.join(f'{said(one)}: [60, {said(one)}]' for one in options.split(', '))}}}))\n"
     case "begins": return f"print(await ask(str, {said(words)}, await start_agent({said(name)})))\n"
     case "copies": return f"print(await ask(str, {said(words)}, await fork({said(name)})))\n"
     case "returns": return f"answer({said(rest)}, [*asks][-1])\n"
     case "shorter" if name == "all": return f"answer('keep: ' + ' '.join(dict.fromkeys(t[0].split()[-1] for t in transcript[::-1])) + chr(10) + {said(words)}, [*asks][-1])\n"
     case "shorter": return f"answer({said('keep:' + chr(10) + rest)}, [*asks][-1])\n"
-    case "nothing": return "pass\n"
   raise SystemExit(f"no model intends this: {intention}")
 
 
@@ -192,7 +178,7 @@ class Service:
 
   def answers(self, words):
     if self.looked: self.seen, self.looked = len(self.asked()), False
-    slow, fault = re.match(r"slow (\d+ \w+) ", words), re.match(r"(cut) |(busy|refuses)$", words)
+    slow, fault = re.match(r"slow (\d+ \w+) ", words), re.match(r"(cut) |(busy)$", words)
     text = words[len(slow[0]):] if slow else words[4:] if fault and fault[1] else words
     self.said += 1
     part = self.folder / "part"
