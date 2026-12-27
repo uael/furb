@@ -254,7 +254,7 @@ def here():
 
 
 def patient(t):
-  """Each line that comes. A service that sends nothing for long is told. While signs of life come the model thinks, which each window says by itself. It is a fault once nothing at all came for `stall`, or no word for six times as long, since a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
+  """Each line that comes. A silence is told, and is a fault once nothing at all came for `stall`, or no word for six times as long: a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
   box, told, quiet, stall = queue.Queue(), False, t.settings["quiet"], t.settings["stall"]
 
   def pump():

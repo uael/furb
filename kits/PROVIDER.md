@@ -29,7 +29,7 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 |---|---|---|
 | `{"text": "x = 1\n"}` | the next whole lines of the program | `["wrote", id, text]` |
 | `{"thinks": "First"}` | the next words of a thought, or `""` for one with no words | shows them to people, and to no model |
-| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. `"turn": true` beside it says that nothing is wrong yet, as while a model thinks without a word: a script waits on. `""` says that the wait is over | shows the last one until another line comes |
+| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. A command at its end, as ` /ask_again`, is a press too, and he need not use it. `"turn": true` beside it says that nothing is wrong yet, as while a model thinks without a word: a script waits on. `""` says that the wait is over | shows the last one until another line comes |
 | `{"used": {..}}` | what it cost so far. The last one counts, also of a reply that was stopped | keeps it |
 | `{"done": ""}` | the program is whole | `["done", id, used, null]` |
 | `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |

@@ -48,7 +48,7 @@ type = "seconds"
 default = 30
 
 [settings.stall]
-title = "Ask again if a model is silent for"
+title = "Ask again if no first word comes for"
 type = "seconds"
 default = 600
 
