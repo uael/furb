@@ -6,6 +6,8 @@ OUTSIDE = {"claude": ("Claude Code", "uael/furb-subscription")}  # it comes by h
 
 def outside(): return [[name, *kit] for name, kit in OUTSIDE.items() if shutil.which(name)]
 
+def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
+
 def account(settings, name, free=""):
   """What the settings hold from then on, and words for who asked."""
   ask.brings(settings)

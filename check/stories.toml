@@ -855,6 +855,14 @@ name/20 payments\s+(\w{3} \d\d:\d\d)\s
 size 70x42
 see furb asks again by itself at
 see b: at its'''
+asks-now = '''engine window 9 | A model that is silent, or out of reach, has a press beside the reason that asks it again at once
+try home 'a=pause 60\ntext say("now it answers")\n'
+set kits.providers.quiet 2
+open 120x40
+send Go
+see/30 word from a for 2 seconds
+press /ask_again
+see/9 now it answers'''
 thinks-long = '''client window 9 | While a model thinks long and shows nothing of it he reads that it thinks and for how long. Only once no sign of life comes any more he reads that furb asks again, and when
 try home a="$(printf 'stray | pause 0.5 | %.0s' $(seq 16))pause 60"
 set kits.providers.quiet 2

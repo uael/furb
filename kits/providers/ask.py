@@ -13,7 +13,7 @@
 One that another kit brings comes in by brings(). It has OWN too, where the settings of its kit stand."""
 import copy, sys
 sys.dont_write_bytecode = True
-import base64, fcntl, fnmatch, hashlib, importlib, io, itertools, json, os, queue, re, threading, time, tokenize, types, urllib.error
+import base64, fcntl, fnmatch, hashlib, importlib, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
 import chatgpt, openai
 from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, stands, tidy, touched
 
@@ -245,8 +245,16 @@ class Program:
       raise Fault("cut", "the reply wrote the same again and again")
 
 
+def here():
+  """The address by which this machine reaches others, or "" with no network, and when a person pressed /ask_again. It sends nothing."""
+  with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as one:
+    try: at = one.connect(("192.0.2.1", 9)) or one.getsockname()[0]
+    except OSError: at = ""
+  return at, touched(stands("again"))
+
+
 def patient(t):
-  """Each line that comes. A service that sends nothing for long is told. While signs of life come the model thinks, which each window says by itself. It is a fault once nothing at all came for `stall`, or no word for six times as long, since a thought that nobody shows looks the same."""
+  """Each line that comes. A service that sends nothing for long is told. While signs of life come the model thinks, which each window says by itself. It is a fault once nothing at all came for `stall`, or no word for six times as long, since a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
   box, told, quiet, stall = queue.Queue(), False, t.settings["quiet"], t.settings["stall"]
 
   def pump():
@@ -257,14 +265,15 @@ def patient(t):
     except Exception as no: box.put(no)
   threading.Thread(target=pump, daemon=True).start()
   came = t.spoke = time.time()
+  t.stall = stall
   try:
     while True:
-      end = min(came + stall, t.spoke + 6 * stall)
-      if time.time() >= came + quiet: told = not tells("No word from %s for %d seconds" % (t.account.name, quiet), end, turn=True)
+      end = min(came + t.stall, t.spoke + 6 * stall)
+      if time.time() >= came + quiet: told = not tells("No word from %s for %d seconds. /ask_again" % (t.account.name, quiet), end, turn=True)
       elif told: told = tells("")
-      try: line = box.get(timeout=max(0.01, (end if told else min(end, came + quiet)) - time.time()))
+      try: line = box.get(timeout=max(0.01, min(0.2 if told else 1, end - time.time())))
       except queue.Empty:
-        if time.time() >= end: raise Fault("hangs", "no word for %d seconds" % (time.time() - t.spoke))
+        if time.time() >= end or told and here() != t.at: raise Fault("hangs", "no word for %d seconds" % (time.time() - t.spoke))
         continue
       came = time.time()
       if line is None: return
@@ -292,6 +301,7 @@ def listen(t, program):
         if ended: break
         if what == "text":
           tells("")
+          t.stall = min(t.stall, 2 * t.settings["quiet"])  # of 11,206 replies none was silent here for over 30 s
           program.add(value)
         elif what == "thinks": say(thinks=value)
         elif what == "thought": t.thought.append(value)
@@ -391,6 +401,7 @@ def main():
       lost = ""
       continue
     program, t = Program(), Try(ask, way)
+    t.at = here()
     try:
       if t.waits(): continue  # its past is in the cache now, of the account that asked first
       if lost and before is not way: tells("%s goes on with %s. %s: %s" % (way.account.name, way.model, before.account.name, lost), turn=True)
@@ -421,7 +432,8 @@ def main():
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one moment for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
     gone = "No network to " + way.service if no.kind == "no network" else "No reply from " + way.account.name
-    wait("%s since %s: %s" % (gone, CLOCK(since), str(no).rstrip(".")), until, lambda: time.time() >= until, down=round(since))
+    if here() == t.at: wait("%s since %s: %s. /ask_again" % (gone, CLOCK(since), str(no).rstrip(".")), until, lambda: time.time() >= until or here() != t.at, down=round(since))
+    if here() != t.at: tells("")
 
 
 def sweep():

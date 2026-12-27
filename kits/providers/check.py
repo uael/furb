@@ -187,7 +187,9 @@ class World:
     self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, USER="ada")
     self.settings = dict(home(self.at, service_, scripts, self.url), fallback=[], keep=0, quiet=30, stall=600, ports=[])
     for one in self.settings["makers"]: one["path"] = os.path.join(folder or os.path.dirname(one["path"]), os.path.basename(one["path"]))
-    self.history = [["@ada", "Go"], ["turn", "0"]]
+    self.anew("Go")
+  def anew(self, words): self.history = [["@ada", words], ["turn", "0"]]  # a past of its own, since one stays with the account that has it in its cache
+  def knows(self, name, **known): save("%s/home/providers/accounts/%s_%s.json" % (self.at, self.of, name), known)
   def ask(self, agent="a", model="", code="", **settings):
     one = Reply(self, agent, model or SMALL[self.of][0], code, settings)
     self.replies.append(one)
@@ -225,6 +227,8 @@ class Reply:
   @property
   def text(self): return "".join(row.get("text", "") for row in self.rows)
   @property
+  def by(self): return self.text[5:-3]  # who answered, by the word of a stand-in with no script
+  @property
   def waits(self): return " / ".join(row["waits"] for row in self.rows if row.get("waits"))
   def until(self, holds, seconds=20):
     end = time.time() + seconds + 60 * (not self.rows)  # a full machine takes long to begin a program
@@ -235,6 +239,7 @@ class Reply:
       if time.time() > end: raise AssertionError("it never came: %s" % json.dumps(self.rows)[-900:])
       time.sleep(0.02)
     return self
+  def comes(self, word): return self.until(lambda one: one.last(word))
   def done(self, why="", seconds=20):
     self.until(lambda one: one.last("done") is not None, seconds)
     assert self.last("done").startswith(why) and bool(why) == bool(self.last("done")), "it ended by %r" % self.last("done")
@@ -242,6 +247,7 @@ class Reply:
 
 
 PLAYS = {}
+ALL = "quill", "codex", "desk"
 def play(*makers):
   """A play goes through each of these makers, and its worlds end with it."""
   return lambda f: PLAYS.update({f.__name__ + "." + maker: (f, maker) for maker in makers or ("quill",)}) or f
@@ -249,18 +255,18 @@ def play(*makers):
 def holds(so, *more): assert so, " ".join(map(str, more))
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def limit(world):
   """The next account answers the same ask, says so, and serves until the limit of the first one ends. Where the order is `reset`, a past that it has in its cache then stays with it."""
   w = world(a="\n\nlimit 5", b="")
   for _ in range(2): w.goes_on(w.ask().done(), ["@ada", "On"])
   one = w.ask().done()
-  holds(one.text == 'say("b")\n' and "b goes on" in one.waits and "limit" in one.waits, one.rows)
+  holds(one.by == "b" and "b goes on" in one.waits and "limit" in one.waits, one.rows)
   w.goes_on(one, ["@ada", "On"])
-  holds(w.ask().done().text == 'say("b")\n' and len(w.asked("a")) == 3, "a was asked at its limit")
+  holds(w.ask().done().by == "b" and len(w.asked("a")) == 3, "a was asked at its limit")
   time.sleep(5)
-  holds(w.ask(order="reset").done().text == 'say("b")\n', "the past left the cache that it was in")
-  holds(w.ask().done().text == 'say("a")\n', "a did not come back")
+  holds(w.ask(order="reset").done().by == "b", "the past left the cache that it was in")
+  holds(w.ask().done().by == "a", "a did not come back")
 
 
 @play()
@@ -269,20 +275,20 @@ def middle(world):
   for no in ("limit 3600", "status 401 invalid bearer token"):
     w = world(a="text x = 1\\n | " + no, b="")
     w.ask().until(lambda one: one.last("done") is not None)
-    holds(w.ask().done().text == 'say("b")\n' and len(w.asked("a")) == 1, "a was asked again:", no, w.replies[0].rows, w.replies[-1].rows)
+    holds(w.ask().done().by == "b" and len(w.asked("a")) == 1, "a was asked again:", no, w.replies[0].rows, w.replies[-1].rows)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def full(world):
   """All are at their limit: it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted, for the line of each."""
   w = world(a="limit 3600", b="limit 6")
-  one = w.ask().until(lambda one: one.last("until"))
+  one = w.ask().comes("until")
   holds("a: " in one.waits and "b: " in one.waits and one.last("until") < time.time() + 8, one.rows)
   one.done()
-  holds(one.text == 'say("b")\n', one.text)
+  holds(one.by == "b", one.text)
   w = world(a="limit 3600\npause 1 | limit 1800\nlimit 3600")
-  first = w.ask("a").until(lambda one: one.last("until"))
-  more = [w.ask(name).until(lambda one: one.last("until")) for name in "bcd"]
+  first = w.ask("a").comes("until")
+  more = [w.ask(name).comes("until") for name in "bcd"]
   save(w.known, dict(load(w.known), tried=0))  # a minute later
   time.sleep(1.5)
   holds(len(w.asked()) == 2, "asked: ", len(w.asked()))
@@ -291,7 +297,7 @@ def full(world):
   [one.done() for one in [first, *more]]
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def cut(world):
   """What broke off before its first line is asked again, and what ran is never written twice."""
   w = world(a='thinks x | cut\nstatus 503 overloaded\ntorn\ntext x = 1\\ny | cut')
@@ -304,14 +310,14 @@ def cut(world):
   holds(not w.ask().done("too long").last("used")["was"], "a try that failed names another model")
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def stray(world):
   """A line that is no event is left out, and the reply goes on. One that came torn held words of the program, so that try ends: see `cut`."""
   one = world(a="stray | text x = 1\\n | stray | text y = 2\\n | stray").ask().done()
   holds(one.text == "x = 1\ny = 2\n" and not one.waits, one.rows)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def in_words(world):
   """A limit that a maker says in words alone sends the ask to the next account, and asks a person for nothing."""
   said = ("429 The usage limit has been reached", "400 This is over your monthly spend limit", "400 Your credit balance is too low", "429 You are out of extra usage", "429 You have hit your limit, it resets at 3pm")
@@ -319,10 +325,10 @@ def in_words(world):
   for n, words in enumerate(said, 1):
     save(w.known, {})
     one = w.ask().done()
-    holds(one.text == 'say("b")\n' and "/login" not in one.waits and len(w.asked("a")) == n, words, one.rows)
+    holds(one.by == "b" and "/login" not in one.waits and len(w.asked("a")) == n, words, one.rows)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def disk(world):
   """What comes while the disk is full comes whole and once, and a limit that no file can keep still sends the ask to the next account."""
   w = world(a="text x = 1\\n | pause 1 | told | text y = 2\\n\nlimit 3600", b="")
@@ -330,26 +336,31 @@ def disk(world):
   w.shut()
   holds(one.done().text == "x = 1\ny = 2\n" and len(w.asked()) == 1, one.rows)
   one = w.ask().done()
-  holds(one.text == 'say("b")\n' and "limit" in one.waits and len(w.asked("a")) == 2, one.rows)
+  holds(one.by == "b" and "limit" in one.waits and len(w.asked("a")) == 2, one.rows)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def down(world):
   """Of a service that answers nobody all agents name the same moment."""
   w = world(a="status 503 busy\n" * 9)
-  one = w.ask("a").until(lambda one: one.last("down"))
+  one = w.ask("a").comes("down")
   time.sleep(1.1)
-  two = w.ask("b").until(lambda one: one.last("down"))
+  two = w.ask("b").comes("down")
   holds(one.last("down") == two.last("down"), one.rows, two.rows)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def hangs(world):
   """Silence is told and ends the ask, before the first line, where it is asked again, and in the middle, where what ran stays. While signs of life come the model thinks, and nobody reads that it is silent."""
   one = world(a="pause 60").ask(quiet=1, stall=2).done()
   holds("No word from a" in one.waits and one.text, one.rows)
-  one = world(a="text x = 1\\ny | pause 60").ask(quiet=1, stall=2).done("cut: no word for 2 seconds")
+  one = world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: no word for 2 seconds")
   holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
+  for script, code, name in ("pause 60", "here = lambda: os.path.exists('../net')", "net"), ("pause 60", "x = 0", "home/providers/again.json"), ("status 503 busy", "min = lambda *of: 60 if 60 in of else min(of)", "home/providers/again.json"):
+    w = world(a=script)
+    one = w.ask(code="import os, ask; ask.%s; ask.main()" % code, quiet=1).until(lambda one: one.waits)
+    w.puts(name)  # another network, or his press
+    one.done()
   lives = "stray | pause 0.9 | "
   w = world(a=lives * 3 + "text x = 1\\n | " + lives * 11 + "text y = 2\\n\n" + lives * 16)
   one = w.ask(quiet=3, stall=2).done("", 40)
@@ -357,7 +368,7 @@ def hangs(world):
   holds("no word for 12 seconds" in w.ask(quiet=9, stall=2).done("", 40).waits, "it is waited for without end:", w.replies[-1].rows)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def refused(world):
   """What a safety check stops, or what is too long, comes back with its reason, and a fallback model takes the one reply that was stopped."""
   w = world(a="status 400 prompt is too long: context_length_exceeded\nrefused\nrefused")
@@ -366,18 +377,18 @@ def refused(world):
   holds(w.ask(fallback=[SMALL[w.of][1]]).done().text, "no fallback")
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def signed_out(world):
   """It waits with what to do, and each agent goes on once he signed in, however long it would have waited."""
   w = world(a="status 401 invalid bearer token\n" * 9)
-  both = [w.ask(name, code="import common; common.min = max; import ask; ask.main()").until(lambda one: one.last("waits")) for name in "ab"]  # so it looks again in 600 seconds
+  both = [w.ask(name, code="import common; common.min = max; import ask; ask.main()").comes("waits") for name in "ab"]  # so it looks again in 600 seconds
   holds(all(re.match("/login %s a[.] a: ." % w.of, one.waits) for one in both), both[0].rows)
   w.puts("a")
-  w.runs("login", w.of, "a", said="good\n" if w.of == "quill" else "sk-a\n") if w.of in ("quill", "desk") else save(w.known, {"signed": time.time()})  # the others sign in by a page
+  w.runs("login", w.of, "a", said="good\n" if w.of == "quill" else "sk-a\n") if w.of in ("quill", "desk") else w.knows("a", signed=time.time())  # the others sign in by a page
   for one in both: one.done()
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def one_out(world):
   """Where nobody is signed in to the first account that is said once, and the others come first, until he signs in. Half an hour later it is tried without a word."""
   w = world(a="status 401 invalid bearer token\n" * 4, b="")
@@ -386,10 +397,10 @@ def one_out(world):
   holds(not later.waits and len(w.asked("a")) == once, "it is asked again:", len(w.asked("a")), later.rows)
   save(w.known, dict(load(w.known), lacks={name: at - 1800 for name, at in load(w.known)["lacks"].items()}))
   later = w.ask("c").done()
-  holds(not later.waits and len(w.asked("a")) == 2 * once and later.text == 'say("b")\n', later.rows)
+  holds(not later.waits and len(w.asked("a")) == 2 * once and later.by == "b", later.rows)
   w.puts("a")
   save(w.known, dict(load(w.known), signed=time.time()))
-  holds(w.ask("d").done().text == 'say("a")\n', "he signed in, and it is not asked")
+  holds(w.ask("d").done().by == "a", "he signed in, and it is not asked")
 
 
 @play("quill", "desk")  # the stand-in for ChatGPT renews each sign-in as that of a
@@ -400,8 +411,8 @@ def all_out(world):
   time.sleep(0.5)
   holds(one.last("waits").startswith("/login %s a. a: " % w.of) and "b: " in one.last("waits") and one.waits.count("goes on") == 1, one.rows)
   w.puts("b")
-  save(w.known.replace("_a.json", "_b.json"), {"signed": time.time()})
-  holds(one.done().text == 'say("b")\n', one.rows)
+  w.knows("b", signed=time.time())
+  holds(one.done().by == "b", one.rows)
 
 
 @play()
@@ -435,7 +446,7 @@ def apart(world):
     holds(said["models"]["desk/m"]["by"] == "a" and why in json.dumps(said["accounts"]), said)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def made_up(world):
   """Results come from the world alone, a fence is no program, and a loop ends."""
   w = world(a="text I run it, then you'll see why.\\n\\n```python\\nx = f'{'a'}'\\nx = '''\\nhistory.append([\\n'''\\nhistory.append(['bash12', 'file.txt'])\\ny = 1\\n\ntext ```\\nx = 1\\n```\\nWords\ntext " + "print('again and again')\\n" * 80)
@@ -501,7 +512,7 @@ def newer(world):
   w.puts("newer")
   used = w.ask().done().last("used")
   holds(used["model"].endswith("-5") and used["read"] >= 0.95 * (used["read"] + used["written"] + used["new"]), used)
-  w.history = [["@ada", "Another"], ["turn", "0"]]
+  w.anew("Another")
   holds(w.ask("b").done().last("used")["model"].endswith("-6"), "a new past goes on with the old one")
 
 
@@ -509,27 +520,27 @@ def newer(world):
 def stays(world):
   """A past stays with the account that has it in its cache, also when the rest of another one is lost sooner, but with no key while a subscription answers. A new past takes that one."""
   w = world(a="", b="")
-  ends = lambda name, seconds: save("%s/home/providers/accounts/%s_%s.json" % (w.at, w.of, name), {"resets": time.time() + seconds})
+  ends = lambda name, seconds: w.knows(name, resets=time.time() + seconds)
   ends("a", 99), ends("b", 50)
   one = w.ask(order="reset").done()
   w.goes_on(one, ["@ada", "On"])
   ends("a", 9)
-  holds(one.text == w.ask(order="reset").done().text == 'say("b")\n', "the past went to another account")
+  holds(one.by == w.ask(order="reset").done().by == "b", "the past went to another account")
   b = w.settings["accounts"][1]
   b["key"] = b["token"]
-  holds(w.ask(order="reset").done().text == 'say("a")\n', "a past stays with a key while a subscription is free")
+  holds(w.ask(order="reset").done().by == "a", "a past stays with a key while a subscription is free")
   del b["key"]
-  w.history = [["@ada", "Another"], ["turn", "0"]]
-  holds(w.ask("b", order="reset").done().text == 'say("a")\n', "a new past did not take the account whose rest is lost first")
+  w.anew("Another")
+  holds(w.ask("b", order="reset").done().by == "a", "a new past did not take the account whose rest is lost first")
   both, w.settings["accounts"] = w.settings["accounts"], w.settings["accounts"][1:]
   w.goes_on(w.replies[-1])
   w.ask("b").done()
   w.settings["accounts"] = both
   w.history[-1] = ["turn", "a fork"]
-  holds(w.ask("c", order="reset").done().text == 'say("b")\n', "a fork did not go to the account that answered there last")
+  holds(w.ask("c", order="reset").done().by == "b", "a fork did not go to the account that answered there last")
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def python(world):
   """What a model reads is a program that gives the past again, with each image behind the row that names it."""
   w = world(a="")
@@ -557,7 +568,7 @@ def images(world):
     holds("image/jpeg;base64,/9j/" in body and "image/png;base64,/9j/" not in body, "a jpeg goes out by another name")
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def unseen(world):
   """An image that is refused goes no more, and he and the model hear it. The others still go, until none is taken."""
   w = world(a="\nstatus 400 messages.1.image: image could not be processed\n\n\nstatus 404 No endpoints found that support image input")
@@ -579,7 +590,7 @@ def unseen(world):
   holds("does not see a.png: " in told and (asked, marks) == (6, 2), told, asked, marks)
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def together(world):
   """Of forks, and of new agents, that find nothing in the cache one writes what they share, and the others read it, also after a cut."""
   w = world(a="")
@@ -640,10 +651,10 @@ def keeps(world):
 def unused(world):
   """The account whose rest is lost first answers, and one that its maker shut is never asked again."""
   w = world(a="", b="", c="status 403 Your organization has been disabled", d="status 403 Your account is on hold")
-  for name, resets in ("a", 99), ("b", 50), ("c", 9), ("d", 8): save("%s/home/providers/accounts/%s_%s.json" % (w.at, w.of, name), {"resets": time.time() + resets})
-  for name in "ef":  # a new agent, since a past stays with the account that has it in its cache
-    w.history[0] = ["@ada", name]
-    holds(w.ask(name, order="reset").done().text == 'say("b")\n' and len(w.asked("c")) == len(w.asked("d")) == 1, name, w.asked())
+  for name, resets in ("a", 99), ("b", 50), ("c", 9), ("d", 8): w.knows(name, resets=time.time() + resets)
+  for name in "ef":
+    w.anew(name)
+    holds(w.ask(name, order="reset").done().by == "b" and len(w.asked("c")) == len(w.asked("d")) == 1, name, w.asked())
   holds(load(w.known.replace("_a", "_d")).get("shut"), "an account on hold counts as one that is signed out")
   rows = {one["name"]: one["why"] or "" for one in w.runs("models")[-1]["accounts"]}
   holds("disabled" in rows["c"] and "on hold" in rows["d"] and not rows["b"], "the view does not say why it never asks an account that is shut:", rows)
@@ -653,12 +664,11 @@ def unused(world):
 def hours(world):
   """An account with a limit of some hours answers before one that has a week alone, also when that week ends sooner: what it does not use of these hours is gone, and the other one goes on in its gaps. A free reset is still used up before its day, and an account that never answered is tried."""
   w, now = world(a="", b=""), time.time()
-  knows = lambda name, **known: save("%s/home/providers/accounts/%s_%s.json" % (w.at, w.of, name), known)
   week = {"limits": {"week": [0.1, now + 5e5]}, "resets": now + 5e5}
   for case, known, who in ("a week alone", week, "a"), ("a free reset", dict(week, free=[now + 1e5]), "b"), ("never asked", {}, "b"):
-    knows("a", limits={"5 h": [0.1, now + 9e3], "week": [0.1, now + 9e5]}, resets=now + 9e5), knows("b", **known)
-    w.history[0] = ["@ada", case]  # a past of its own, since one stays with the account that has it in its cache
-    holds(w.ask(case, order="reset").done().text == 'say("%s")\n' % who, case, "gives", w.replies[-1].text)
+    w.knows("a", limits={"5 h": [0.1, now + 9e3], "week": [0.1, now + 9e5]}, resets=now + 9e5), w.knows("b", **known)
+    w.anew(case)
+    holds(w.ask(case, order="reset").done().by == who, case, "gives", w.replies[-1].text)
 
 
 @play()
@@ -667,12 +677,12 @@ def first(world):
   w = world(a="limit 3600", b="")
   w.ask().done()
   holds(w.look("b")["set"]["accounts"][0]["name"] == "b" and w.look("a")["set"]["order"] == "list", "b is not the first")
-  holds(w.ask().done().text == 'say("a")\n', "the limit of a is not forgotten")
-  for name, resets in ("a", 9e5), ("b", 5e5): save("%s/home/providers/accounts/%s_%s.json" % (w.at, w.of, name), {"resets": time.time() + resets})
+  holds(w.ask().done().by == "a", "the limit of a is not forgotten")
+  for name, resets in ("a", 9e5), ("b", 5e5): w.knows(name, resets=time.time() + resets)
   for free, who in ("none", "b"), (time.strftime("%Y-%m-%d", time.localtime(time.time() + 1e5)), "a"), ("2020-01-01", "b"):
     w.look("a", free)
-    w.history[0] = ["@ada", free]  # a past of its own, since one stays with the account that has it in its cache
-    holds(w.ask(order="reset").done().text == 'say("%s")\n' % who, free, "gives", w.replies[-1].text)
+    w.anew(free)
+    holds(w.ask(order="reset").done().by == who, free, "gives", w.replies[-1].text)
 
 
 @play()
@@ -688,7 +698,7 @@ def machine(world):
 def local(world):
   """A model of this machine is found by itself."""
   w = world(a="")
-  holds(w.ask(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).done().text == 'say("a")\n')
+  holds(w.ask(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).done().by == "a")
 
 
 @play("codex")
@@ -713,7 +723,7 @@ def without(world):
   one = w.ask(model="desk/m/high").done()
   holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
   w.settings["accounts"][0]["url"] += "/x"
-  holds("/v1/x answers: " in w.ask().until(lambda one: one.last("waits")).waits, "no address")
+  holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
 
 @play("openai")
@@ -726,7 +736,7 @@ def by_responses(world):
   holds([one[-2] for one in asked] == [whole, {"effort": "high"}, whole, "high", {"summary": "auto"}], "not its effort, or a policy is asked twice:", [one[-2] for one in asked])
   holds(used["written"] and not used["new"] and str(asked[0]).count("prompt_cache_breakpoint") == 2, "what new agents share is written again, or at a wrong price:", used)
   w.replies[0].until(lambda _: load(w.at + "/home/providers/lists/openai.json"))  # it comes after the reply
-  holds("There are: low, max" in w.ask(model="openai/m/high").until(lambda one: one.last("waits")).waits, "nobody says its efforts")
+  holds("There are: low, max" in w.ask(model="openai/m/high").comes("waits").waits, "nobody says its efforts")
 
 
 @play("quill", "desk")
@@ -738,7 +748,7 @@ def at_once(world):
   holds(second["at"] - first["at"] > 0.9, "two at once")
 
 
-@play("quill", "codex", "desk")
+@play(*ALL)
 def models(world):
   w = world(a="limit 3600", b="")
   if w.of == "codex": save(w.at + "/home/providers/lists/codex.json", {"gpt-6-sol": {"price": [5, 30, 0.5, 5]}, "gpt-6-luna": {"price": [1, 6, 0.1, 1]}, "gpt-6-terra": {"price": [2, 12, 0.2, 2]}})
@@ -828,8 +838,8 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "disk": [("tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],")],
     "down": [('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "hangs": [("came + quiet: told", "t.spoke + quiet: told"),
-      ("if time.time() >= end: raise", "if time.time() >= end and not t.heard: raise"), ("t.spoke = time.time()\n        if", "if"),
-      ("min(came + stall, t.spoke + 6 * stall)", "t.spoke + stall"), ("min(came + stall, t.spoke + 6 * stall)", "came + stall"),
+      ("if time.time() >= end or", "if time.time() >= end and not t.heard or"), (" or told and here() != t.at", ""), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
+      ("min(came + t.stall, t.spoke + 6 * stall)", "t.spoke + stall"), ("min(came + t.stall, t.spoke + 6 * stall)", "came + t.stall"),
       ("      came = time.time()\n", "      came = t.spoke = time.time()\n")],
     "unseen": [("known.update(self.way.unseen)", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not'),
