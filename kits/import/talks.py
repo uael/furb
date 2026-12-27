@@ -1,4 +1,4 @@
-"""The sessions of Claude Code, which keeps each as lines of JSON below ~/.claude/projects, and one of them for an agent that goes on with it."""
+"""The sessions of Claude Code, each as lines of JSON below ~/.claude/projects, and one of them for an agent that goes on with it."""
 import base64, glob, json, os, re, sys
 
 HEAD, TAIL = 1 << 16, 1 << 18  # a session holds up to 223 MB, so the list reads its two ends

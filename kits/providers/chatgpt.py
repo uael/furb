@@ -129,7 +129,7 @@ def hear(t, event):
 
 def refuses(t, status, body, headers):
   limits(t.account, headers)
-  if status == 401 and not hasattr(t.way, "refused"): t.way.refused = t.held["access"]  # another process may have renewed it, or this one does
+  if status == 401 and not hasattr(t.way, "refused"): t.way.refused = t.held["access"]  # another process renewed it, or this one does
   elif status == 400 and "thought" not in t.way.without and re.search("encrypted|reasoning", body): t.way.without.add("thought")  # what another account thought is no use here
   elif status == 401: return Fault("person", "OpenAI refuses the sign-in. /login %s %s" % (t.account.of, t.account.name))
   else: return refusal(status, body, headers)
@@ -174,7 +174,7 @@ def models(account, settings):
 
 
 def joins(account, settings):
-  """Sign in by the way for open tools. Its terms want his yes for work without him and one account of his: openai.com/policies/sign-in-with-chatgpt-terms."""
+  """Sign in as an open tool. openai.com/policies/sign-in-with-chatgpt-terms wants his yes for work without him, and one account."""
   others = [one["name"] for one in settings["accounts"] if one.get("of", one["name"]) == "chatgpt" and one["name"] != account.name]
   if others: raise Fault("person", "OpenAI lets furb use one account this way, and that is %s" % others[0])
   if answers("furb asks ChatGPT for its agents while you are away too, such as at night. Write yes to allow that").lower() != "yes": raise Fault("person", "without your yes furb does not use your plan this way")

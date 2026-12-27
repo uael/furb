@@ -79,7 +79,7 @@ def classed(said, status=None, until=0):
 
 
 def refusal(status, body, headers={}):
-  """What an answer that is no reply means, in the words of the maker and of the host behind it, and never the JSON or the page around them."""
+  """What an answer that is no reply means, in the words of the maker and the host behind it, and never the JSON or the page around them."""
   try:
     error = json.loads(body)
     error = error[0] if isinstance(error, list) else error
@@ -90,7 +90,7 @@ def refusal(status, body, headers={}):
   until = error.get("resets_at") or (int(reset) / 1000 if reset.isdigit() else 0)
   wait = error.get("resets_in_seconds") or (int(after) if after.isdigit() else 0)
   why = "%s%s (%s)" % (error.get("message") or "", ": %s says %s" % (behind.get("provider_name"), str(behind["raw"])[:300]) if behind.get("raw") else "", error.get("code") or error.get("type") or status)
-  return classed(why, status, 0 if behind.get("raw") else until or wait and time.time() + wait)  # a host that is full is no limit of the account
+  return classed(why, status, 0 if behind.get("raw") else until or wait and time.time() + wait)  # a full host is no limit of the account
 
 
 class Stays(urllib.request.HTTPRedirectHandler):
@@ -133,7 +133,7 @@ def lists(service, models): tidy(lambda: save(stands("lists", service), models))
 
 @contextlib.contextmanager
 def changes(path, held):
-  """What is kept there, to change under its lock. What a full disk does not take stays in `held`, so no reply is lost by it, and none asks in a loop."""
+  """What is kept there, changed under its lock. `held` has what a full disk does not take, so no reply is lost, and none asks in a loop."""
   with contextlib.ExitStack() as lock:
     tidy(lambda: lock.enter_context(locked(path)))
     known = dict(load(path), **held)
@@ -160,7 +160,7 @@ class Account:
     return max(full.get("all", 0), full.get(name, 0))
 
   def ready(self, name, pause):
-    """Whether it can be asked now. One at its limit is tried again after `pause`, since a person can lift a limit, and a refusal costs no token."""
+    """Whether it can be asked now. At its limit it is tried again after `pause`, since a person can lift that, and a refusal is free."""
     known, now, (times, at, _) = self.known(), time.time(), self.out
     if times and at > known.get("signed", 0) and now < at + min(600, 2 ** times) or known.get("shut", 0) > now: return False
     return self.ends(name) <= now or now - known.get("tried", 0) >= pause

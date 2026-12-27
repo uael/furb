@@ -1,4 +1,4 @@
-"""The model of /demo: its words are kept, and each command, file and test that they begin is real. kits/PROVIDER.md of furb says how it is asked."""
+"""The model of /demo: its words are kept, each command, file and test that they begin is real. kits/PROVIDER.md says how it is asked."""
 import json, sys, time
 
 STEPS = """say("I run the test first, so that I see the fault and need not guess it.")

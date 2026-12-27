@@ -51,7 +51,7 @@ def where(account, settings, name=""):
 
 
 def servers(settings):
-  """The models of this machine by name, each with its address, the kind of its server and what it reads now. The first port that has a name counts."""
+  """The models of this machine by name: address, kind of server and what each reads now. The first port that has a name counts."""
   found = {}
 
   def look(port):
@@ -71,7 +71,7 @@ def servers(settings):
 
 
 def loaded(name, settings):
-  """The address of a model of this machine. Ollama loads one first, since only then it says how much that reads, and it cuts what is longer in silence."""
+  """The address of a model of this machine. Ollama loads it first, says only then how much it reads, and cuts the rest in silence."""
   all_ = servers(settings)
   one = all_.get(name)
   if not one: raise Fault("person", "%s is no model of this machine. There are: %s" % (name, ", ".join(all_)) if all_ else "no server of models answers on this machine. Start Ollama, LM Studio or llama.cpp. Looked for at the ports %s" % ", ".join(map(str, settings["ports"])))
@@ -164,7 +164,7 @@ def joined(blocks, piece):
 
 
 def refuses(t, status, body, headers):
-  """A model that takes no effort, no thought back or no tool is asked at once without it, and one that Responses refuses by Chat Completions."""
+  """A model that takes no effort, thought back or tool is asked at once without it, and one that Responses refuses by Chat Completions."""
   no = refusal(status, body, headers)
   if t.hears and status in (400, 404, 422) and no.kind in ("refused", "person") and not re.search("image|policy", body):
     return t.way.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.way.without), "responses"))

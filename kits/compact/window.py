@@ -1,4 +1,4 @@
-"""compact: while the agent chooses what stays of its past, one row says so, and the bar of the context bears a mark where that begins by itself."""
+"""compact: a row says that the agent chooses what stays of its past, and the bar of the context has a mark where that begins by itself."""
 @draws("talk")
 def _(below, s):
   if not (row_ := below()) or s.own or s.to != "itself" or not (past_ := re.match(r"Your past has ([\d,]+) tokens and is cut now\.", s.text)): return row_

@@ -11,7 +11,7 @@ async def rules():
 
 async def _first():
   await _rules()
-  return {_short(path): text for path, (text, *_) in me.read_rules.items() if not _stands(text, transcript)}  # one that came behind the cut stays where it is
+  return {_short(path): text for path, (text, *_) in me.read_rules.items() if not _stands(text, transcript)}  # one behind the cut stays
 
 async def _rules():
   me.near = dict([*me.near.items()][-6:])  # the rules of the last ones come with these after a cut

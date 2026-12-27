@@ -10,7 +10,7 @@ def _said(*words):
   return got.stdout if got.returncode == 0 else None
 
 def _lacks_git():
-  """Why git does not run, and what brings it. On macOS its name stands there before it does, and to call it then opens a window of Apple."""
+  """Why git does not run, and what brings it. On macOS its name stands there before it does, and a call then opens a window of Apple."""
   at = shutil.which("git")
   if at == "/usr/bin/git" and sys.platform == "darwin" and _said("xcode-select", "-p") is None: return "macOS has it once its command line tools are there", "xcode-select --install"
   if not at: return "it is not on this machine", next((line for name, line in BRINGS.items() if shutil.which(name)), "")

@@ -25,7 +25,7 @@ def now(cwd, wrote, names, rules, files):
   there = lambda folder: [path for name in names if os.path.isfile(path := os.path.join(folder, name))]
   if any(not read(path) for path, had in {**files, **rules}.items() if had not in ([], digest("")) and (path in rules or os.path.isfile(full(path)))): time.sleep(0.3)  # one that is written anew is empty for a moment
   above, seen = up(full(cwd)), {}
-  near = {one: next(filter(None, map(there, up(one))), []) for one in [*wrote, above[0]]}  # only the folders above each one are asked, and never those below
+  near = {one: next(filter(None, map(there, up(one))), []) for one in [*wrote, above[0]]}  # the folders above each one, never those below
   at, had = {}, {}  # each file once, whatever names it has
   for path in ["~/.agents/AGENTS.md", "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md", *sum(map(there, above[::-1]), []), *sum(near.values(), []), *rules]: at.setdefault(place(path), full(path))
   for path in files: had.setdefault(place(path), []).append(path)

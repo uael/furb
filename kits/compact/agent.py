@@ -54,11 +54,11 @@ def _rooms(sizes):
   return start / 3, max(start / 4.5, start * 0.8 - sum(sizes[name] for name in ("first", *asks)))
 
 def _parts(names, mine=""):
-  """What stays: the newest work, whatever is named, and the named parts that fit. Of the words of people some 8,000 tokens, and the newest six images."""
+  """What stays: the newest work in any case, named parts that fit, some 8,000 tokens of the words of people and the newest six images."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
   was = [*map(tuple, rows := _rows())]
   for t in rows:
-    if t[1][:10] == "The skill " or t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"  # until the next start, which brings them anew
+    if t[1][:10] == "The skill " or t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"  # the next start brings it anew
   sizes, stay, said, six = _sizes(rows), [], 24000, itertools.count()
   work, room = _rooms(sizes)
   for name in dict.fromkeys(t[0].split()[-1] for t in rows[::-1] if t[0][0] != "@"):

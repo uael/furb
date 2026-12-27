@@ -26,7 +26,7 @@ PROSE = re.compile(r"([A-Z][\w']*,? [\w'`].*[.:!])\s*$|([A-Z][\w']*,? [\w'`].*?[
 CLOCK = lambda at: time.strftime("%H:%M" if at < time.time() + 43200 else "%a %H:%M", time.localtime(at))
 
 
-MAKERS, BROUGHT = {"codex": chatgpt, "chatgpt": chatgpt}, {}  # by the service: each maker but openai, and what furb tells of one that another kit brings
+MAKERS, BROUGHT = {"codex": chatgpt, "chatgpt": chatgpt}, {}  # by service: each maker but openai, and what furb tells of those of kits
 
 
 def brings(settings):
@@ -46,7 +46,7 @@ def named(model):
 
 
 def maker(service):
-  """Who translates for a service. One of another kit is loaded once it is needed, and where that fails its accounts say so, and all others go on."""
+  """Who translates for a service. One of another kit is loaded once needed: where that fails its accounts say so, and all others go on."""
   one = BROUGHT.get(service)
   if one and service not in MAKERS:
     sys.path.append(os.path.dirname(one["path"]))
@@ -95,7 +95,7 @@ class Try:
   def __init__(self, ask, way):
     self.way, self.maker, self.account, self.name, self.effort = way, way.maker, way.account, way.name, way.effort
     self.system, self.settings, self.agent, self.turns = ask["system"], ask["settings"], ask["agent"], turns(ask["history"])
-    self.places, sofar = [], digest(3, way.service, way.name, ask["system"])  # 3 is the form in which makers get a past: with another no thought holds
+    self.places, sofar = [], digest(3, way.service, way.name, ask["system"])  # 3 is the form of a past: with another one no thought holds
     alike = [row for row in self.turns[0][1] if row[0] == "first"]
     self.start = alike and stands("said", digest(self.account.name, sofar, self.turns[0][0], alike))
     for pair in self.turns:
@@ -184,7 +184,7 @@ class Try:
         yield {"iVBO": "png", "/9j/": "jpeg", "R0lG": "gif", "UklG": "webp"}.get(data[:4], "png"), data
 
   def unsees(self, why):
-    """Whether an image was refused. Those that came last go no more to this model, since it took the ones before them, and at the next refusal none does."""
+    """Whether an image was refused. The last ones go no more to this model, since it took those before. After one more refusal none goes."""
     names = [name for name in named_in(self.turns[-1:]) if name in self.pictures] or [*self.pictures]
     if not names or not re.search("image", why, re.I): return False
     self.way.unseen.update(dict.fromkeys(names, why))
@@ -407,7 +407,7 @@ def main():
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
     if program.text or no.kind in FINAL:
       others = [one for one in all_ if one.rank > way.rank]
-      if no.kind == "refused" and not program.text and others:  # the same words would be stopped again, so a model that he named gives this one reply
+      if no.kind == "refused" and not program.text and others:  # these words would be stopped again, so a model that he named replies once
         all_ = others
         continue
       say(used=t.cost())
