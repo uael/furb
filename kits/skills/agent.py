@@ -25,7 +25,7 @@ async def skills(find=""):
   return "\n".join(rows + ["skills('a word') says more of the last ones"] * (room < 0)) or f"No skill is about {find}" * bool(find) or None
 
 async def skill(name: "skill", on=True):
-  """Turn a skill on: you read it, and its code runs. It stays through each compact, as its file is then, until on=False."""
+  """Turn a skill on: you read it, and its code runs. It stays until on=False, and through a compact if you name it there."""
   if not on:
     if name in me.skills: me.skills.remove(name)
     if f"skill {name}" in kits: load(f"skill {name}")
@@ -49,7 +49,7 @@ async def _on_again():
     on_[name] = text if room > 0 else f"{await skill(name, False)}, since those that were on had over 30,000 tokens. skill({name!r}) reads it again"
   return on_
 
-def BEFORE(): return f"These skills come back whole: {', '.join(me.skills)}." * bool(me.skills)
+def BEFORE(): return f"These skills are on: {', '.join(me.skills)}." * bool(me.skills)
 
 @on("say")
 async def _named(who, text, *_):
