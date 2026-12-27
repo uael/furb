@@ -35,9 +35,11 @@ class Year(engine.World):
       begun, one = time.process_time(), made(kits)  # of the processor, so what runs beside it counts for nothing
       inner, self.birth = one.step, True
       def step(data):
+        gc.disable()  # its round over the whole heap falls into any step, and `memory, MB` bounds that heap
         begun = time.process_time()
         calls = inner(data)
         took = (time.process_time() - begun) * 1000
+        gc.enable()
         self.sees("a new memory, ms" if '["begin"' in data[:80] or b'["begin"' in calls else "one step, ms", took)  # what packs an agent for his new memory belongs to it
         return calls
       one.step = step
