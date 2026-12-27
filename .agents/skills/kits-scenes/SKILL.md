@@ -31,7 +31,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 | Any of these with your files alone, while others change the engine | `python3 -B .agents/skills/testing/trial.py PATH .. -- COMMAND` |
 | Whether a planted fault was seen for its own reason | Print what the law read, with the fault in a copy. A step waits 5 s for its words, so at a high load a play can break at a step before the fault, and proves nothing: `see/20 WORDS` gives it time |
 
-- What a time limit ends behind `| tail` shows nothing at all, and `python` keeps what it printed: write to a file with `PYTHONUNBUFFERED=1`, and read the end of that file. Eight plays told nothing until then.
+- What a time limit ends behind `| tail` shows nothing at all, and `python` keeps what it printed: write to a file with `PYTHONUNBUFFERED=1`, and read the end of that file.
 - Build a next step in a copy, `$TMPDIR/w/NAME`, so that the tree holds no half edit: `check/kit.py` and `prove` take the folder of a kit wherever it lies, so its `check.py` calls `prove` with its own folder, as above: with "kits/NAME" there a copy proves the tree.
 
 ## A law
@@ -47,16 +47,17 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - A name that you bind on `w` can be one of its own, such as `said`, `open`, `state` or `read`: `git grep -n 'self.NAME' -- check/engine.py check/kit.py`.
 - `=value` answers the first ask that is open, whoever asked it and whom. With two of them take `w.end(id, value)`, with an id of `w.open`.
 - An ask that comes while a reply is open stands in the past with the next one: give one more reply before you judge what a copy or a compact keeps. The new start behind a cut comes only once each program is over: `if w.heap.furb.me.anew: w.go("later = 1")` goes before you judge it, or a law of chance looks at the start before and its fault is BLIND. A person who speaks then gets a reply of his own beside it, and the program that you give goes to the last of them.
-- The clock stands until you move it. `+60` goes to each moment on the way at which something is due, and to no other. So hold a bound on time by both sides: nothing yet at `+89`, and there at `+2` more.
+- The clock begins at 0 and stands until you move it, so a law on a time begins with "+1". `+60` goes to each moment on the way at which something is due, and to no other. So hold a bound on time by both sides: nothing yet at `+89`, and there at `+2` more.
 - What a kit does at rest comes after the agent has answered: give a program that ends with `say()`, then `+60`. While words of a person wait, nothing rests.
 - A law on one kit knows nothing of the others. What an agent is told at a start or at a compact is played once with all: a play of the way `all` turns on each kit, those outside too.
-- Before a kit leaves `kits/`, or a command changes its name, seek who uses it: `git grep -n '/NAME' -- check/stories.toml 'kits/*/check.py'`. Three plays were red on `main` only after such a change.
+- Before a kit leaves `kits/`, or a command changes its name, seek who uses it: `git grep -n '/NAME' -- check/stories.toml 'kits/*/check.py'`.
 
 ## A play on the real program
 
 `play.prove("kits/branch", {name: ("""branch window 2 | WORDS\nopen\nsee WORDS""", (old, new))})` plays a story of a kit as one of `check/stories.toml`, with that kit on. `check/play.py` says each step at its top.
 
 - Wait for what is so and never for the hint of a key: the foot names fewer keys once somebody makes it calmer, and eight scenes then waited 90 s each for one. `state rests` is an agent at rest, in a play with no window: once one is open a play reads the screen, so wait for words there.
+- `see` looks where the last step acted, so behind `do`, `begin` or `in` a step of the window comes first, as `size 90x44`. What another session read is seen by `holds/60 furb log NAME | grep -F WORDS`: a play waits by it before it ends that session, since a window shows what he did before the session has it. When the agent gets the same words by its rest too, leave that line out by `grep -v`, or the story is BLIND.
 - `see` finds its words also in the code of the reply, which the window shows while it runs: wait for words that only the result holds, or let the code write them in two parts, `say("Two " + "doors")`.
 - Before you call a view of a kit right, look at it once in a long session on a real folder: a dozen messages, some of them long, and forty changed files. A play with one message and one file shows none of what is too long, too many or out of sight.
 - The first line of the window names the session by the first message, so `once` counts those words there too: say something else first.

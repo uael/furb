@@ -43,7 +43,7 @@ Beside what runs stand these files:
 | `AGENTS.md` | what only who changes the kit needs: its decisions with their weights, and its traps |
 | `README.md` | of a kit in a repository of its own, for a stranger: first what it does for him, then how it is installed, then what it needs and sets, last how `check.py` is played |
 
-A kit is on as soon as it is there, until a person turns it off: no field says so. One in `kits/` costs each agent of everybody the text of its verbs at each start and after each compact, so only what most work uses stands there. What needs an account, a server or a habit stands in a repository of its own, and is on for who installs it.
+A kit is on as soon as it is there, until a person turns it off: no field says so. One in `kits/` with `shown = true` costs each agent its verbs at each start and after each compact, so only what most work uses stands there. What needs an account, a server or a habit stands in a repository of its own, and is on for who installs it.
 A setting is for what two people want differently. What one right value answers is a constant.
 
 ## 3. The verb and its docstring
@@ -134,7 +134,7 @@ When a kit takes in another one, gets another name or leaves:
 - A kit that gets a repository of its own is played there alone, by its own `check.py` with `PYTHONPATH=check` of furb. It takes nothing with `_` in front from furb: that needs another way in the kit, or a door that all may use. When its check needs another kit beside it, its README says so.
 - Before such a kit leaves, seek what it takes from its place: `folder` is then the clone, with no other kit beside it and no id of a session in it. A program of a kit that comes with furb stands at `$FURB_ROOT/kits/NAME/`. `browser` found `../mcp/mcp.py` so, and by the id it told the cookies of two sessions apart, which would have shared them with no fault said. Give its repository a check each week with the newest furb, since a change of furb plays it no more.
 - A kit gets another name by `mv` and never by `git mv`: the staged move takes the older folder out of the index that all share, so the next commit of anybody holds half of it. In the `furb.toml` of a person both names stand until each open session runs the newer build, and then the older one goes: so none of his settings falls back for a moment. A program that moves with it keeps its right to run, `100755` in `git ls-tree`: `git show` into a draft loses it. What it kept stands in `$FURB_PROJECT` under the name that its `look.py` gives, so keep that name.
-- A line in a file that all share, such as that of a new story in `check/stories.toml`, goes along with the next commit of anybody by its path, there without your kit, and is red. While somebody has that file open, commit your line alone through an index of your own: `GIT_INDEX_FILE`, `git read-tree HEAD`, `git update-index --cacheinfo`.
+- A line in a file that all share, such as that of a new story in `check/stories.toml`, goes along with the next commit of anybody by its path, there without your kit, and is red. While somebody has that file open, commit your story alone by `commit.py` of the skill `contribute`.
 - `kits/README.md` counts for the bound of the engine, so a row more pays for itself by one that says it shorter. `check/bounds.py` says what is left.
 
 ## 9. A program of the kit

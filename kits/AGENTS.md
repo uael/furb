@@ -3,7 +3,7 @@
 Load the skill `kits` before the first edit, `kits-scenes` before you play or write a law, a story or a planted fault, and for a part of the window `window-widget`. The skill `kits` also says what to hold when a kit takes in another one or gets another name, and the traps of a program that lives on.
 
 - `PYTHONPATH=check uv run -q --no-project -p 3.14 --with pyte python -B kits/NAME/check.py` plays its laws with their planted faults in seconds, with no build, and then its stories on the real furb. `uv run -q check/bounds.py` counts what an agent reads of it.
-- Each agent reads the docstring of `agent.py`, and the head and docstring of each def that has one. A new head is paid for by shorter ones of your kits.
+- With `shown = true` each agent reads the docstring of `agent.py` and of each def that has one. A new head is paid for by shorter ones of your kits.
 - A program beside it runs on the `python3` of the person, 3.9 on macOS, with nothing installed, no `timeout` and no `flock`, and on Linux too, where the suite plays it. `bash()` gives stderr back with the rest: send that of what may fail to `/dev/null`. One that only reads is named `look.py`.
 - The daemon starts the `look.py` that a window asks for, with `$FURB_SESSION`, `$FURB_PROJECT` and `$FURB_HOME`. Begin side by side what it runs: on a busy machine each `git` takes 2 s. A fault shows as one line, `NAME cannot look: ..`, and `look()` gives what it gave before, so look at it once in the real window. Where a file stands only the machine of the session knows, so a window asks for the path.
 - A time in a window is that of the world, and `time.localtime` of its sandbox knows no zone: take `clock(at)`, or add `me.offset` where it is drawn, and never where it is kept.
@@ -11,7 +11,6 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 
 ## Verbs and names
 
-- The name of a kit is no word that the core uses, in its singular either: `names` was refused at hundreds of lines, once all of it was built. `git grep` it first.
 - A verb that waits is an `async def` itself. One that gives back the coroutine of another is listed without `async`, so an agent never awaits it.
 - An argument with the name of a verb hides it in that def: `upgrade(kit)` called `kit(..)`, a text, once the kit was taken, and no law read what the person was told after his yes.
 - `me` is one for all kits, and each name at the top of `agent.py`, no verb alone, stands before that of the engine in every program and every later kit: a kit that binds `own` or `names` there hides it in silence. `git grep -nw NAME -- crates/furb-agent kits` first. What a hook reads from `me` behind an `await` can be gone by then.
