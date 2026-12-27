@@ -379,13 +379,15 @@ def main():
     way, soonest = pick(all_, settings, ask, soonest), 60
     if not way:
       # With no `until` he has to act, so the command stands first, and the reason of the maker last, where a narrow row cuts.
-      ends, whys, does = [end for end in (one.account.ends(one.name) for one in all_) if end > time.time()], {}, "/login" if named(ask["model"])[1] else "/kits"
+      till = lambda: [one.account.ends(one.name) for one in all_]
+      were = till()
+      ends, whys, does = [end for end in were if end > time.time()], {}, "/login" if named(ask["model"])[1] else "/kits"
       for one in reversed(all_):
         why = one.account.out[2] or one.account.known().get("why") or "nobody is signed in"
         his, why = "" if one.account.ends(one.name) > time.time() else helps(one.account, why), re.sub(r"[.,]? /login( [\w.-]+){0,2}$", "", why)
         whys[one.account.name], does = "%s: %s%s" % (one.account.name, why, ", " + his if his and ends else ""), his or does
       why = "; ".join(reversed(whys.values())) or "No %s answers for %s" % ("account" if named(ask["model"])[1] else "kit that is on", ask["model"])
-      wait(why if ends else "%s. %s" % (does, why), min(ends, default=None), lambda: any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
+      wait(why if ends else "%s. %s" % (does, why), min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in all_), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
     program, t = Program(), Try(ask, way)

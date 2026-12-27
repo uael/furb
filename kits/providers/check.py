@@ -274,18 +274,19 @@ def middle(world):
 
 @play("quill", "codex", "desk")
 def full(world):
-  """All are at their limit: it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted."""
+  """All are at their limit: it says why for each and until when, goes on by itself, and one alone looks whether a limit was lifted, for the line of each."""
   w = world(a="limit 3600", b="limit 6")
   one = w.ask().until(lambda one: one.last("until"))
   holds("a: " in one.waits and "b: " in one.waits and one.last("until") < time.time() + 8, one.rows)
   one.done()
   holds(one.text == 'say("b")\n', one.text)
-  w = world(a="limit 3600\npause 1 | limit 3600\nlimit 3600")
+  w = world(a="limit 3600\npause 1 | limit 1800\nlimit 3600")
   first = w.ask("a").until(lambda one: one.last("until"))
   more = [w.ask(name).until(lambda one: one.last("until")) for name in "bcd"]
   save(w.known, dict(load(w.known), tried=0))  # a minute later
   time.sleep(1.5)
   holds(len(w.asked()) == 2, "asked: ", len(w.asked()))
+  for one in [first, *more]: one.until(lambda one: one.last("until") < time.time() + 1900)
   first.until(lambda _: save(w.known, {}) or all(one.last("done") is not None for one in [first, *more]))  # a limit that comes late is lifted too
   [one.done() for one in [first, *more]]
 
@@ -814,6 +815,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "at_once": [("fcntl.LOCK_EX | fcntl.LOCK_NB", "fcntl.LOCK_SH | fcntl.LOCK_NB")],
   },
   "ask.py": {
+    "full": [("till() != were or ", "")],
     "limit": [('("key" in way.account.given, cold(way))', '(cold(way) or "key" in way.account.given)'),
       ("for place in reversed(self.places) if", "for place in self.places if")],
     "stays": [('("key" in way.account.given, cold(way))', '(cold(way), "key" in way.account.given)'),
