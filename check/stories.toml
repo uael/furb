@@ -3355,16 +3355,18 @@ see Search sessions
 type moon
 key ctrl+n
 see What shall we do in far'''
-ends = '''core real 5 | A session that he ends leaves no command and nobody who waits for it, and a word opens it again with all that it knew
+ends = '''core real 5 | A session that he ends leaves no command, also none of a kit, and nobody who waits for it, and a word opens it again with all that it knew
+file ../h/kits/hums/kit.toml title = "Hums"\nabout = "It hums"\n
+file ../h/kits/hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 65", timeout=1e9)\n
 begin two
-in two: run kept = 41\nbash('sleep 77.3')
-model await bash("sleep 88.3")
+in two: run kept = 41\nbash('touch b; sleep 77')
+model await bash("touch c; sleep 88")
 run print("it says", await ask(str, "What?", "two"))
-holds pgrep -f "[s]leep 77.3" && pgrep -f "[s]leep 88.3"
+holds ls a b c
 $ furb end two; furb sessions
 see main
 gone two
-holds ! pgrep -f "[s]leep 77.3" && ! pgrep -f "[s]leep 88.3"
+holds/20 ! pgrep -f "keep $FURB_HOME/"
 $ sleep 1; furb log main
 see Refused
 in two: say Are you there?
