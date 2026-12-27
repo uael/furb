@@ -5,7 +5,7 @@
 QUICK = 0.12
 ROLLS, TAIL = 7, 40  # the lines of a program that show while it runs, and of what a command wrote that he opened
 WHOLE = 400  # rows of an output that he opened
-VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "tool")}
+VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
   """The fault that ended a program, as its line and its reason, or None. What was stopped is no fault."""
@@ -271,6 +271,7 @@ def summed(those, most=90):
     if some[0].kind == "write" and len(of_) < 4: words_ = [(f"{verb} ", "dim"), *[piece for n, path in enumerate(of_) for piece in [(", ", "dim")] * bool(n) + named(path.rpartition("/")[2], lit=True, sign=False) + lines_changed([b for b in some if file_of(b) == path])]]
     elif thing == "answer": words_ = [(f"{verb}  ", "dim"), (", ".join(for_him(b)[0][0] for b in some), "")]
     elif thing == "agent" or some[0].kind == "ask": words_ = [(f"{verb} ", "dim"), *whom(map(helper, some))]
+    elif some[0].kind == "look" and some[1:]: words_ = [(f"{verb} {', '.join(dict.fromkeys(str(b.words[0]) for b in some))}", "dim")]
     elif some[0].kind == "bash" and some[1:]: words_ = [(f"{verb} {commands_of(some)}", "dim")]
     else: words_ = lit_words(some[0], 40) if len(of_) == 1 else [(f"{verb} {many(len(of_), thing)}", "dim")]
     made_ += [(", " + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]] if made_ else words_
