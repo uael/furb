@@ -3746,6 +3746,7 @@ gone A needle
 send /find the pin
 see the pinrow
 key esc
+gone esc close
 send /find needle
 see A needle'''
 first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below, and the key end leads to the newest row
