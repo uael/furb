@@ -2,7 +2,10 @@
 
 news = types.SimpleNamespace(first="", past="", line="", start="", opens=True, live=False)  # first: the row that comes to the top next. past: the words to whose end he went himself. line: the row that has the line over it. opens: the page of a session comes back to him
 
-def is_his(one_): return not isinstance(one_, list) and one_.who == me.who and (one_.kind == "run" if isinstance(one_, Act) else one_.sort == "talk")
+def is_his(one_):
+  """Whether he did or wrote it himself, as a pause too, which bears the name of the program that he ran for it."""
+  if isinstance(one_, Said) and one_.sort in CONTROLS: one_ = one_.talk.acts.get(one_.by)
+  return isinstance(one_, (Act, Said)) and one_.who == me.who and (one_.kind == "run" if isinstance(one_, Act) else one_.sort == "talk")
 def speaks(one_): return isinstance(one_, Said) and one_.writes
 def born(one_): return (one_[0] if isinstance(one_, list) else one_).row
 def says_it(one_): return isinstance(one_, Said) and one_.sort == "talk" and not is_his(one_)
