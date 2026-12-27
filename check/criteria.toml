@@ -14,7 +14,7 @@
 "In a home with 1 GB of logs it takes 500 MB* of memory at most" = ""
 
 [no-lost-word]
-"What a person sent is there once" = "story: never-lost.once"
+"What a person sent is there once" = "story: never-lost.kill"
 "What he says again on a new link counts once and has its answer" = "story: never-lost.answered"
 "1,000* messages while the link is cut and furb is killed: each stands once, and shows as received within 1 s*" = ""
 
