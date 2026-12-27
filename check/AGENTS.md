@@ -57,7 +57,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - Two programs with no word between them fold into one row as soon as the later one ended, so a press on the first held in four plays and missed in the fifth. Let the last program end with a `say()`, and wait for its words before the press.
 - A kit with a `window.py` that goes on or off begins the window anew, and keys of the seconds after it are lost.
 - After a restart the page of before stands at once: wait for a word that only the new window can say. A play that waits for a window alone takes what stands there at each width and with a long name of a model, as `to main`: five fell at once when `kits ▾` no longer had room.
-- The hook of everyone runs `check/builds.py` and `check/windows.py` as they stand in the tree: prove a change of them on a copy before you save it here.
+- The hook of everyone runs `check/builds.py`, `check/windows.py` and `check/github.py` as they stand in the tree: prove a change of them on a copy before you save it here.
 - The window of a guest, `open 120x40 @bob`, takes the kits of its own machine, and none of the session.
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
 - What a play asks of the system has to be so on both: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, where `cat` ends with 1 on both, what `sudo mount` brings belongs to root, and `sqlite3 -readonly` opens no log on macOS, so a count of its rows is 0 there.
