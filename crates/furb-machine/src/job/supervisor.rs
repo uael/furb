@@ -74,7 +74,8 @@ fn stayed(folder: &Path, spec: &Spec) -> io::Result<()> {
   let (place, own) = (folder.to_owned(), claim.try_clone()?);
   let over = ends(move || {
     while !gone(&place, &own)? && left(&place)?.is_some() {
-      sleep(GRACE);
+      // Each look asks all processes that are younger than the command, and nobody waits for this.
+      sleep(GRACE * 5);
     }
     Ok(())
   });
