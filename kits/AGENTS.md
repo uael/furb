@@ -39,7 +39,7 @@ Load the skill `kits` before the first edit, `kits-scenes` before you play or wr
 - What stands in a file is older than what the agent knows: judge by the asks and calls of now.
 - A place that a kit looks up again while others read by it has one lock around the look, as `_one` in the kit `discussions`, and what it found is set at its end. That lock stands at the top of the file and never on `me`: a copy that was made while its source held it has a lock that nobody lets go of, and each verb behind it then waits for ever with no word.
 - A file can come with a project that somebody cloned. So a kit runs a command or code from there only after a person said yes to the very text that is about to run: `me.trusts` in `kits/skills/agent.py`. Settings of a project count only once he said yes by `trust`.
-- What a kit keeps stands in `$FURB_PROJECT`, and what it keeps of one session bears the id of that session in its name, as in the kit `rewind`. That folder need not stand yet: each function that writes there makes it by `os.makedirs(.., exist_ok=True)`.
+- What a kit keeps stands in `$FURB_PROJECT`, and what it keeps of one session bears the id of that session, `$FURB_SESSION` in `look.py`, and never its name: the kit `naming` changes that name in the first reply, and a later session can bear the older one. That folder need not stand yet: each function that writes there makes it by `os.makedirs(.., exist_ok=True)`.
 
 ## Programs and commits
 
