@@ -77,7 +77,7 @@ pub(crate) fn write(real: &Path, path: &str, before: &str, new: &str, mark: &str
   Err(format!("{path} is written again and again by somebody else, so nothing is written: read it again"))
 }
 
-/// One text with both changes of `before`, or the lines of `now` at which they meet, as an agent reads lines. A line that comes in right beside a
+/// One text with both changes of `before`, or the lines of `now` at which they meet, as an agent reads. A line that comes in right beside a
 /// changed one meets it, since nobody knows which goes first.
 fn merged(before: &str, new: &str, now: &str) -> Result<String, String> {
   if before == now {

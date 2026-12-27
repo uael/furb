@@ -30,7 +30,7 @@ pub(crate) fn zone(at: f64) -> i32 {
   i32::try_from(told.tm_gmtoff).unwrap_or(0)
 }
 
-/// With more work than cores 30 ms of work took 240 ms, and 30 ms once the thread had this class. Linux lets nobody take a better turn who has no
+/// With more work than cores 30 ms of work took 240, and 30 once the thread had this class. Linux lets nobody take a better turn who has no
 /// right to it.
 pub(crate) fn goes_first() {
   #[cfg(target_os = "macos")]

@@ -26,7 +26,7 @@ struct Line {
 pub(crate) struct Pool(Arc<Line>);
 
 impl Pool {
-  /// So many threads take whatever comes, and some more only that for which a person waits: so he finds one however much all others have to do.
+  /// So many threads take whatever comes, and some more only that for which a person waits: so he finds one however much all others do.
   pub(crate) fn new(name: &str, many: usize, more: usize) -> io::Result<Self> {
     let line = Arc::<Line>::default();
     for n in 0..many + more {

@@ -46,7 +46,7 @@ pub(crate) fn tells(text: impl Display) {
   eprintln!("furb: {text}");
 }
 
-/// Puts a text in the place of the one that stands at a terminal while a command waits. It keeps to its line, and a script gets nothing of it.
+/// Puts a text in place of the one that stands at a terminal while a command waits. It keeps to its line, and a script gets nothing of it.
 #[expect(clippy::print_stderr, reason = "stdout is the answer")]
 fn rewrites(text: &str) {
   if io::stderr().is_terminal() {
@@ -68,7 +68,7 @@ impl Link {
     }
   }
 
-  /// Says a line, and waits for what it asks for. When the daemon ends meanwhile it says the same line to the next one, which counts it once.
+  /// Says a line, and waits for what it asks for. When the daemon ends meanwhile it says the same line to the next, which counts it once.
   pub(crate) fn asks(&mut self, session: &str, what: What) -> Result<Value> {
     let (asks, runs, restarts, signs) = (matches!(what, What::Ask { .. }), matches!(what, What::Run { .. }), matches!(what, What::Restart), matches!(what, What::Login { .. }));
     let (mut by, mut from) = (env::var("FURB_SESSION").unwrap_or_default(), env::current_dir().and_then(|here| here.canonicalize()).ok());

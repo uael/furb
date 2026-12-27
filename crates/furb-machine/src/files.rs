@@ -10,7 +10,7 @@
 //!    refused, so an agent never writes over what it does not know.
 //! 3. When furb was killed meanwhile, the same call finds whether the change was made, and clears what the kill left.
 //!
-//! While a change of `name` is made, `.name.<mark>.part` or `.name.<mark>.new` stands beside it. A file that has such a name already is left alone,
+//! While a change of `name` is made, `.name.<mark>.part` or `.name.<mark>.new` stands beside it. One that has such a name already is left,
 //! and the change is refused. No text of someone else is ever removed: one that finds no way back to its place gets the name
 //! `<name>.aside<n>`, and the refusal says so.
 //!
@@ -19,7 +19,7 @@
 //!
 //! # The files of furb itself
 //!
-//! What furb keeps for itself alone goes through [`keep`] and [`kept`]. Its first line says that furb made it, its [`Kind`] and its length, and
+//! What furb keeps for itself goes through [`keep`] and [`kept`]. Its first line says that furb made it, its [`Kind`] and its length, and
 //! its second one is a note of who keeps it.
 //! Any other file in that place, and one that is torn, is set aside under another name. So nothing of another program is written over or
 //! deleted, whatever stands where furb looks for its own.
@@ -46,7 +46,7 @@ pub struct Places {
   pub home: PathBuf,
   /// The folder of the texts that furb is made of, for a path that begins with `furb://` or `$FURB_ROOT/`.
   pub furb: PathBuf,
-  /// The folder that furb keeps for the person, with his kits, for a path that begins with `$FURB_HOME/`, whether that variable is set or not.
+  /// The folder that furb keeps for the person, with his kits, for a path that begins with `$FURB_HOME/`, also while that is not set.
   pub kept: PathBuf,
   /// The scratch folder of the agent that asks, which its commands get as `$TMPDIR`, for a path that begins so. A person has none.
   pub own: Option<PathBuf>,
@@ -84,7 +84,7 @@ impl Kept {
   pub fn size(&self) -> usize { self.size }
 }
 
-/// Opens a file that furb keeps for itself, or gives nothing when none stands there. Something else, and a part of a text, gets another name.
+/// Opens a file that furb keeps for itself, or gives nothing when none is there. Something else, and a part of a text, gets another name.
 pub fn kept(path: &Path, kind: Kind) -> io::Result<Option<Kept>> { kept::kept(path, kind) }
 
 /// Whether this process wrote in each `part` bytes of a memory since a [`Kept`] was mapped to its begin.
@@ -112,7 +112,7 @@ pub fn copy(from: &File, to: &Path) -> io::Result<()> { whole::copy(from, to) }
 /// passed over.
 pub fn sync(paths: &[PathBuf]) -> io::Result<()> { whole::sync(paths) }
 
-/// What came of a look at a path, or nothing where nothing stands. Each other fault stays one, so a disk that fails never looks like an empty place.
+/// What came of a look at a path, or nothing where nothing stands. Each other fault stays one, so a disk that fails never looks empty.
 pub fn there<T>(got: io::Result<T>) -> io::Result<Option<T>> { whole::there(got) }
 
 /// Gives a file the name `<name>.aside<n>` beside its place, one that nothing has, and says which. So nothing in it is lost.
@@ -140,7 +140,7 @@ pub fn stop(note: &Path) -> io::Result<()> { fs::write(note.with_extension("stop
 
 /// Puts `text` in the place of the file at `path`. A kill or a loss of power leaves the old text or the new one, never a part of it.
 ///
-/// Once this returns, the new text is on the disk. A link is followed to the file that it names, and that file keeps its permissions. A folder
+/// Once this returns, the new text is on the disk. A link is followed to the file that it names, which keeps its permissions. A folder
 /// that is missing is an error: who still writes into a session that a person removed would make it anew.
 ///
 /// The writes of furb in one folder take turns, also those of two sessions.

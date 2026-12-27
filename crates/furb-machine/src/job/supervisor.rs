@@ -118,7 +118,7 @@ fn cut(folder: &Path) -> io::Result<()> {
   Ok(())
 }
 
-/// Say why it was ended, as the last line of what it wrote. Once the command itself is over nobody reads that any more, so [`Spec::tells`] says it.
+/// Say why it was ended, as the last line of what it wrote. Once the command itself is over nobody reads that, so [`Spec::tells`] says it.
 async fn told(folder: &Path, spec: &Spec, why: &str) -> io::Result<()> {
   let to = open(folder, if spec.apart { "err" } else { "out" })?;
   roomy(|| (&to).write_all(format!("\n{why}\n").as_bytes())).await?;
@@ -177,7 +177,7 @@ async fn started(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i
 /// Bring a command to its end whose supervisor was killed.
 async fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i32)> {
   let alive = folder.join("alive");
-  // After a restart of the machine a number with no birth can be that of a stranger, so it counts only while something of the command lives.
+  // After a restart of the machine a number with no birth can be a stranger's, so it counts only while something of the command lives.
   if Leader::read(claim, GROUP).is_some_and(|one| one.born == 0) && held(&alive)?.is_some() {
     claim.set_len(GROUP)?;
   }
@@ -195,7 +195,7 @@ async fn adopted(folder: &Path, claim: &File, spec: &Spec) -> io::Result<(How, i
 
 /// What still runs of a command that just ended, as [`left`] says it.
 async fn stays(folder: &Path) -> io::Result<Option<String>> {
-  // macOS can tell the end of a process before it frees the locks of its files, and one that got KILL still stands in its group for a moment. What
+  // macOS can tell its end before a process frees its locks, and one that got KILL still stands in its group for a moment. What
   // hides its variables counts for a second.
   for _ in 0..SETTLES {
     if left(folder)?.is_none() {
@@ -221,7 +221,7 @@ struct Noted {
 }
 
 impl Noted {
-  /// Write down what the command holds once it is a tenth more than what stands, so that it is known after the machine went down. A machine that is
+  /// Write what the command holds once it is a tenth more than what stands, so it is known after the machine went down. A machine that is
   /// short of memory can take seconds for it, and the next look at the memory must not wait for that. What fails is lost with no harm.
   fn note(&mut self, claim: &File, weight: &Weight) -> io::Result<()> {
     if weight.sum <= self.most {
@@ -305,7 +305,7 @@ async fn bounded<T>(
   // One that is paused hears it as it goes on.
   signalled(leader, Signal::CONT)?;
   let mut got = timeout(GRACE, wait.as_mut()).await.ok();
-  // On macOS a process that is born at that moment gets no signal, so the group gets KILL until nobody in it can. One of another user never does.
+  // On macOS a process born at that moment gets no signal, so the group gets KILL until nobody in it can. One of another user never does.
   for _ in 0..SETTLES {
     let met = signalled(leader, Signal::KILL)?;
     if got.is_none() {

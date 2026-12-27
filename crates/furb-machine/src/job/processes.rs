@@ -86,7 +86,7 @@ pub(crate) fn takes(path: &Path, within: Duration) -> io::Result<Option<(File, b
   Ok(None)
 }
 
-/// So many looks at most find all of a command that starts processes while it is halted, and so many in a row that found nothing new end them.
+/// So many looks at most find all of a command that starts processes while it is halted, and so many in a row with nothing new end them.
 const HALTS: u8 = 200;
 const QUIET: u8 = 20;
 
@@ -139,7 +139,7 @@ pub(crate) const MARK: &str = "FURB_JOB";
 const STRANGERS: usize = 1 << 14;
 
 /// All that a command started, by what each look found: its group, the children of each, and what bears its mark, wherever that went. So one that left the group
-/// and lost its parent is found too, but for a program of macOS itself, which shows its variables to nobody: what that one starts is found again.
+/// and lost its parent is found too, but for one of macOS itself, which shows its variables to nobody: what that one starts is found again.
 pub(crate) struct Kin {
   all: Vec<Process>,
   /// The groups that it had as its end began, since what loses its parent at that moment may have no other sign.
@@ -183,7 +183,7 @@ impl Kin {
   }
 
   /// What runs of it, each by its name and number. One of the last second that has no parent any more and hides its variables can be a program of macOS that begins
-  /// the real one, or that of a stranger: it gives an empty text. The parent that just ended still has its number there, and shows nothing else.
+  /// the real one, or that of a stranger: it gives an empty text. The parent that just ended still has its number there and no more.
   pub(crate) fn left(folder: &Path, leader: Leader) -> Option<String> {
     let (mut kin, since) = (Self::of(folder), SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_micros().saturating_sub(1_000_000));
     if kin.look(leader) {

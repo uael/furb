@@ -15,14 +15,14 @@ const OWN: u8 = 0x20 | 0x40 | 0x80;
 #[cfg(target_os = "macos")]
 fn pages(memory: &[u8], size: usize) -> Option<Vec<bool>> {
   let mut marks = vec![0_u8; memory.len().div_ceil(size)];
-  // SAFETY: It reads no byte of this memory, which is mapped for as long as the slice stands and begins at a page. It writes one byte for each
+  // SAFETY: It reads no byte of this memory, which is mapped while the slice stands and begins at a page. It writes one byte for each
   // of its pages, and `marks` has as many.
-  #[expect(unsafe_code, reason = "to find what changed by a look at each byte read 250 MB/s for 60 agents, and no safe call asks the system")]
+  #[expect(unsafe_code, reason = "to find what changed by each byte read 250 MB/s for 60 agents, and no safe call asks the system")]
   let got = unsafe { libc::mincore(memory.as_ptr().cast(), memory.len(), marks.as_mut_ptr().cast()) };
   (got == 0).then(|| marks.iter().map(|mark| mark & OWN != 0).collect())
 }
 
-/// Linux keeps a number of 64 bits for each page: the first bit says that it is in memory, the second that it is in the swap, and the third that
+/// Linux keeps a number of 64 bits for each page: the first bit says that it is in memory, the second in the swap, and the third that
 /// it is one of a file.
 #[cfg(target_os = "linux")]
 fn pages(memory: &[u8], size: usize) -> Option<Vec<bool>> {

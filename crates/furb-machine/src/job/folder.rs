@@ -5,7 +5,7 @@
 //! | `job.json` | The `Spec` |
 //! | `lock` | Whoever holds its lock is the supervisor, so a free lock says that none lives |
 //! | `claim` | A supervisor began: its id, then that of the command and its birth, and which file it is. A folder without this file never ran anything |
-//! | `alive` | Each process of the command holds its lock, unless it closed what it inherited. So one that is held says that a part of it runs |
+//! | `alive` | Each process of the command holds its lock, unless it closed what it inherited. So a held one says that a part runs |
 //! | `stop` | The job must end. It is empty |
 //! | `supervisor` | What a supervisor wrote to stderr |
 //! | `end` | An `End`: the job is over. A free `lock` with no `end` says that the supervisor was killed |
@@ -30,7 +30,7 @@ pub(crate) const PEAK: u64 = 16;
 /// The number of the file itself on its disk, which no copy has.
 pub(crate) const OWN: u64 = 32;
 
-/// What still runs of a command that ended, in its group or elsewhere, each by its name and number. It is an empty text while that is not sure.
+/// What still runs of a command that ended, in its group or elsewhere, each by its name and number. It is empty while that is not sure.
 pub(crate) fn left(folder: &Path) -> io::Result<Option<String>> {
   let group = File::open(folder.join("claim")).ok().and_then(|claim| Leader::read(&claim, GROUP));
   let kin = group.and_then(|one| Kin::left(folder, one));
@@ -108,7 +108,7 @@ pub(crate) fn settle(folder: &Path) {
 pub(crate) fn clear(folder: &Path) -> io::Result<()> { there(cleared(folder)).map(|_| ()) }
 
 fn cleared(folder: &Path) -> io::Result<()> {
-  // Several threads can clear one folder. Under its own name it is whole until it is gone, so none of them makes a lock anew in what is half gone.
+  // Several threads can clear one folder. Under its own name it is whole until it is gone, so none makes a lock anew in what is half gone.
   let gone = folder.with_extension("gone");
   if folder != gone {
     // The lock is held until that name is gone, so no supervisor begins in it meanwhile.

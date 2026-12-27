@@ -30,7 +30,7 @@
 //!
 //! # When the disk is full or the folder is gone
 //!
-//! A supervisor ends a command that fills the disk by what it writes, as [`How::Full`]. When something else filled it, the supervisor waits for
+//! A supervisor ends a command that fills the disk by what it writes, as [`How::Full`]. When something else filled it, it waits for
 //! room to write how its command ended. When the folder of the job is moved or deleted, nobody can hear of the command any more, so the
 //! supervisor ends it.
 //!
@@ -110,9 +110,9 @@ pub enum How {
   Stopped = 2,
   /// It could not be started. `out` says why, and with [`Spec::apart`] `err`.
   Failed = 3,
-  /// Its supervisor was killed, so nobody has its exit code, or it never began. It runs no more, or for the folder of which this one is a copy.
+  /// Its supervisor was killed, so its exit code is lost, or it never began. It runs no more, or for the folder of which this is a copy.
   Lost = 4,
-  /// It wrote more than 1 GiB to `out` and `err`, or it left the disk with no room, and was ended. Both files are then cut to their first 16 MiB.
+  /// It wrote more than 1 GiB to `out` and `err`, or left the disk with no room, and was ended. Both are then cut to their first 16 MiB.
   Full = 5,
   /// It held more than [`Spec::memory`] with all that it started, or was the heaviest as all passed [`Spec::together`], and all of it was ended at once.
   /// The last line of `out` says how much, and which process held the most. With [`Spec::apart`] it stands in `err`.
@@ -142,7 +142,7 @@ pub struct Output {
   pub cut: bool,
 }
 
-/// Makes the folder of a job in one that stands, with each of `files` in it by its name. A folder that stands already is left as it is, so a
+/// Makes the folder of a job in one that stands, with each of `files` in it by its name. One that stands already is left as it is, so a
 /// second call after a kill does no harm.
 ///
 /// The folder comes into its place whole: after a kill nothing of it is missing where it stands. A loss of power can leave its files empty.
@@ -166,7 +166,7 @@ pub fn runs(folder: &Path) -> bool { processes::Leader::stands(&folder.join("cla
 
 /// Asks a job to end, and returns at once. A job that has ended, or that has no folder, is left alone.
 ///
-/// The wish is a file, so no kill loses it, and a command that has not begun never runs. Within a quarter of a second the command and what it
+/// The wish is a file, so no kill loses it, and a command that has not begun never runs. Within 250 ms the command and what it
 /// started in its process group get the signal TERM. What is left of them gets KILL as soon as the command itself has ended, and after two
 /// seconds in any case.
 pub fn stop(folder: &Path) -> io::Result<()> { folder::stop(folder) }
@@ -230,9 +230,9 @@ pub struct Peak {
 /// What the command of a job held at most, or nothing when nobody saw it hold more than 0.27 GB.
 pub fn peak(folder: &Path) -> Option<Peak> { folder::peak(folder) }
 
-/// The whole life of a supervisor. The program of [`Supervisor`] calls it when it is started with `keep <folder>`, and ends when it returns. It
+/// The whole life of a supervisor. The program of [`Supervisor`] calls it as it starts with `keep <folder>`, and ends when it returns. It
 /// needs a runtime of compio.
 ///
-/// Call it nowhere else: it takes the process out of its session, and it relies on the lock that [`run`] gives it as stdin. Never drop it: the
+/// Call it nowhere else: it takes the process out of its session, and relies on the lock that [`run`] gives it as stdin. Never drop it: the
 /// command would run on with nobody to write its end.
 pub async fn keep(folder: &Path) -> io::Result<()> { supervisor::keep(folder).await }

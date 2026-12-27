@@ -93,7 +93,7 @@ pub enum What {
     /// How many it wants at most.
     most: usize,
   },
-  /// Read. Gives a list of [`Part`]: all that the model read at its last request, in this order. The first one, `furb`, holds the instructions
+  /// Read. Gives a list of [`Part`]: all that the model read at its last request, in this order. The first, `furb`, holds the instructions
   /// and the engine, which stand before all else. Right after a cut it is what stayed, with what each past begins with, since the next request sends that.
   Context {
     /// The number of the one part whose text is wanted. Without it each part comes with its size alone.
@@ -101,7 +101,7 @@ pub enum What {
     /// The row at which they are wanted, such as one of [`State::cuts`] for what stood before it. Without it those of now.
     upto: Option<i64>,
   },
-  /// Speak. Says something to the agent. Words that begin with the name of another one in its project, as `@judge stop that`, are for that one.
+  /// Speak. Says something to the agent. Words that begin with another one of its project, as `@judge stop that`, are for that one.
   Say {
     /// The words.
     text: String,
@@ -141,7 +141,7 @@ pub enum What {
   },
   /// Command. Begins a session, and gives its [`Stands`].
   Begin {
-    /// The folder in which it works. Its project follows from it. With an empty one it gets a place of its own for its files, named `no-folder`.
+    /// The folder in which it works, which says its project. With an empty one it gets a place of its own for its files, named `no-folder`.
     #[serde(default)]
     folder: PathBuf,
     /// Its name, or an empty one for a name that it gets by itself.
@@ -153,7 +153,7 @@ pub enum What {
     /// The session of which it is a copy, with the row up to which it knows the past, or null for all of it.
     copy: Option<(String, Option<i64>)>,
   },
-  /// Command. Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives takes it back again.
+  /// Command. Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives undoes it.
   Back {
     /// The row.
     row: i64,
@@ -450,7 +450,7 @@ pub struct State {
   pub runs: Vec<Runs>,
   /// Each question that it asks of people and that is open, whole, the oldest first.
   pub asks: Vec<Asked>,
-  /// The asks of others that it owes, each by the session that asked and its call there, as `b030ed545fa6 ask31`: a name can change meanwhile.
+  /// The asks of others that it owes, each by the session that asked and its call, as `b030ed545fa6 ask31`: a name can change meanwhile.
   pub owes: Vec<String>,
   /// The names of what is paused, with an empty one for the agent.
   pub held: Vec<String>,

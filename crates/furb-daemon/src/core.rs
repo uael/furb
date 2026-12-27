@@ -112,7 +112,7 @@ pub(crate) enum Act {
   Settings(Info),
   /// Brings the second copy of a session up to its log.
   Spare(String),
-  /// Takes away what a session left on the disk and has no use for. Of one that is `over`, which no thread has meanwhile, its log alone stays.
+  /// Takes away what a session left on the disk for no use. Of one that is `over`, which no thread has meanwhile, its log alone stays.
   Tidy { info: Info, stand: Stand, over: bool },
   /// Asks the providers how their accounts stand.
   Offers,
@@ -184,7 +184,7 @@ struct Session {
   asks: i64,
   /// Who waits until it is removed.
   leaves: Option<(Whom, String)>,
-  /// The lines that came before anybody read its log, when only its first step can do so, as for a copy: until then nobody knows how it stands.
+  /// The lines that came before anybody read its log, when only its first step can, as for a copy: until then nobody knows how it stands.
   later: Option<Vec<(Whom, Line)>>,
   /// How many hundredths of its past have played, while a thread opens it.
   plays: Option<usize>,
@@ -861,7 +861,7 @@ impl Core {
     }
   }
 
-  /// Tells who said something to a session that it did not hear it, and why: a face at once, an agent by the end of its question or by a word of furb.
+  /// Tells who spoke to a session that it did not hear, and why: a face at once, an agent by the end of its question or by a word of furb.
   fn unheard(&mut self, to: &str, came: &Came, why: &str) {
     let Some(key) = &came.key else { return };
     if let Some(waits) = self.waits.remove(key) {
@@ -1178,7 +1178,7 @@ impl Core {
     if others.is_empty() { format!("no session is named {name:?}") } else { format!("{why}. Say whom you mean: {}", Vec::from_iter(others).join(", ")) }
   }
 
-  /// The session that a line means. A name that a person gives in a folder is one of the project there, and reaches no other project in silence.
+  /// The session that a line means. A name given in a folder is one of the project there, and reaches no other project in silence.
   fn meant(&self, who: &str, near: &str, from: Option<&Path>, name: &str) -> Result<String, String> {
     let all: Vec<&Session> = self.sessions.values().filter(|one| one.bears(name)).collect();
     if all.is_empty() || self.sessions.contains_key(near) || self.sessions.contains_key(name) || name.contains('@') {

@@ -7,7 +7,7 @@ use wasmtime::{Caller, Engine, Extern, Linker, StoreLimits};
 /// The text of each module by its name, after p for a package or m, as JSON in the file where it stands.
 pub(crate) struct Library {
   text: &'static [u8],
-  /// Read at the first module that a sandbox asks for: a snapshot holds those of the kernel already, and to read all took a window 20 ms of its start.
+  /// Read at the first module that a sandbox asks for: a snapshot holds those of the kernel, and to read all took a window 20 ms.
   modules: OnceLock<HashMap<&'static str, &'static RawValue>>,
 }
 
@@ -37,7 +37,7 @@ pub(crate) fn linker(engine: &Engine) -> wasmtime::Result<Linker<Host>> {
   let wasi = "wasi_snapshot_preview1";
   exports.func_wrap(wasi, "clock_time_get", |mut caller: Caller<'_, Host>, _: i32, _: i64, at: i32| -> wasmtime::Result<i32> {
     let (place, host) = part(&mut caller, at, 8)?;
-    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time after 1970 in nanoseconds fits until the year 2554")]
+    #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a time after 1970 in nanoseconds fits until 2554")]
     place.copy_from_slice(&((host.now * 1e6) as u64 * 1000).to_le_bytes());
     Ok(0)
   })?;

@@ -87,7 +87,7 @@ pub struct Step {
   pub calls: Vec<Entry>,
 }
 
-/// Whether a file is still empty. One of another program or of another version is a fault for a person, which ends with `to`: what he can do.
+/// Whether a file is still empty. One of another program or another version is a fault for a person, which ends with `to`: what he can do.
 fn begins(db: &Connection, to: &str) -> Result<bool> {
   let (made, version, tables): (i32, i64, i64) = db.query_row("select application_id, user_version, (select count(*) from sqlite_master) from pragma_application_id, pragma_user_version", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
   if tables > 0 && (made, version) != (FURB, VERSION) {
@@ -291,7 +291,7 @@ impl Log {
     self.db.query_row("select text from text where sha = ?", [sha], |r| r.get(0)).optional()?.ok_or_else(|| Fault(format!("{} lacks the text {sha}", self.path.display())))
   }
 
-  /// The words of a row `begin` with each text that stands apart. All else gives such a row as it is written, since nobody reads what crossed.
+  /// The words of a row `begin` with each text that stands apart. All else gives such a row as written, since nobody reads what crossed.
   pub fn whole(&self, said: Vec<Value>) -> Result<Vec<Value>> {
     said.into_iter().map(|word| Ok(match word {
       Value::Array(all) => self.whole(all)?.into(),

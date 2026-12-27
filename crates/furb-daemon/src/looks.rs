@@ -168,7 +168,7 @@ fn base64(data: &[u8]) -> String {
   }).collect()
 }
 
-/// The answer to an ask, or nothing while it has none, or what a program of somebody printed. One that raised or was stopped is refused with that.
+/// The answer to an ask, nothing while it has none, or what a program of somebody printed. One that raised or was stopped is refused so.
 pub(crate) fn recall(site: &Site, info: &Info, key: &str, row: i64) -> Result<Option<Told>> {
   let log = log(site, info)?;
   let event = log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?;

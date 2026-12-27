@@ -9,7 +9,7 @@ const MOST: usize = 100;
 /// So many entries of a folder with no repository are looked at.
 const WALK: usize = 20_000;
 
-/// The best paths for a word, each as one can write it in its place: what a folder holds when the word names one, else all below `cwd` that fit.
+/// The best paths for a word, each as one can write it there: what a folder holds when the word names one, else all below `cwd` that fit.
 pub(crate) fn paths(places: &Places, cwd: &Path, word: &str, folders: bool) -> Vec<String> {
   let (head, last) = word.rfind('/').map_or(("", word), |at| word.split_at(at + 1));
   let base = places.real(&cwd.to_string_lossy(), if head.is_empty() { "." } else { head });

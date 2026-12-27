@@ -38,7 +38,7 @@ pub(crate) fn wrote(site: &Site, id: &str, runs: Vec<String>) -> Vec<Told> {
 
 pub(crate) fn place(site: &Site, id: &str, name: &str) -> PathBuf { site.folder(id).join("jobs").join(name) }
 
-/// Stops a job. One that has no folder yet gets an empty one, so its thread finds it stopped. With `anew` a reply begins again, with that model.
+/// Stops a job. One with no folder yet gets an empty one, so its thread finds it stopped. With `anew` a reply begins again, on that model.
 pub(crate) fn stop(site: &Site, id: &str, name: &str, anew: Option<&str>) -> io::Result<()> {
   if name.starts_with("write") {
     return files::stop(&site.folder(id).join("writes").join(name));
@@ -197,6 +197,11 @@ impl Job {
     let folder = place(&self.site, &self.info.id, &name);
     // After a start of the daemon the program may have written more than its agent heard.
     let heard = log.wrote(&name)?.len();
+    // Nobody saw what changed while no daemon lived, so one that waits since then begins anew, with the kit and the settings of now.
+    let last: Value = fs::read_to_string(folder.join("out")).ok().and_then(|out| serde_json::from_str(out.lines().last()?).ok()).unwrap_or_default();
+    if heard == 0 && last.get("turn").is_none() && last.get("waits").is_some_and(|why| why != "") {
+      stop(&self.site, &self.info.id, &name, Some(&model))?;
+    }
     loop {
       if !self.answered(&folder, &name, &model) {
         return Ok(None);

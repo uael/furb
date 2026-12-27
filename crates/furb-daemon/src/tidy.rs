@@ -53,7 +53,7 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
   if over { ["tmp", "heap", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name))).map(|()| Vec::new()) } else { unused(&own, SystemTime::now()) }
 }
 
-/// Takes away what nobody used in the folder for what is temporary, once its agent knew it for a day, and gives the names that he has to hear now.
+/// Takes away what nobody used in the folder for what is temporary, once its agent knew it for a day, and gives the names to tell him now.
 fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
   let list = own.join("going");
   let told: BTreeMap<String, SystemTime> = fs::read(&list).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();

@@ -3,7 +3,7 @@
 //! A text is written beside its place, synced, and then renamed into it, which the system does at once. The rename stands in the folder,
 //! so the folder is synced after it, or a loss of power could take it back.
 //!
-//! After a kill only the name of a file beside tells what it is. One that ends in `.part` is a text of furb, perhaps not whole. One that ends
+//! After a kill only its name tells what a file beside is. One that ends in `.part` is a text of furb, perhaps not whole. One that ends
 //! in `.new` is whole: the new text, or the one whose place it took. No other text is ever removed.
 
 #[cfg(target_vendor = "apple")]
@@ -96,7 +96,7 @@ impl<'a> Write<'a> {
     put
   }
 
-  /// Gives the place back to the text that stands beside it. What someone wrote there meanwhile is newer, so a second exchange leaves it there.
+  /// Gives the place back to the text that stands beside it. What someone wrote there meanwhile is newer, so a second exchange leaves it.
   fn back(&self) -> io::Result<Put> {
     for _ in 0..2 {
       if swapped(&self.new, &self.path).is_err() || holds(&self.new, Some(self.after)) {

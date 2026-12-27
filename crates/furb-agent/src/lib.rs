@@ -1,7 +1,7 @@
 //! Python in a closed box: the place where the programs of an agent run.
 //!
 //! An *agent* is one model with its living Python. That Python is a usual `CPython`, compiled to WebAssembly and named the *interpreter*. It has no files, no
-//! network, no processes and no clock of its own. An event goes in as JSON, the calls that the agent asks for come out, and nothing else passes.
+//! network, no processes and no clock of its own. An event goes in as JSON, the calls that it asks for come out, and nothing else passes.
 //!
 //! 1. [`Interpreter::new`] compiles the interpreter once for the whole process.
 //! 2. [`Interpreter::open`] makes a [`Sandbox`] from the file of a *snapshot*, which is the memory of an agent that has heard nothing yet. It makes that file
@@ -54,7 +54,7 @@ pub struct Sandbox(sandbox::Sandbox);
 /// What one step gives.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Said {
-  /// The calls that the agent asks for: the kind of each, the program that made it, then its words. The first bears the row after that of the event.
+  /// The calls that it asks for: the kind of each, the program that made it, then its words. The first bears the row after the event.
   pub calls: Vec<Vec<Value>>,
   /// The line of its program for each call.
   #[serde(default)]

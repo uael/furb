@@ -382,7 +382,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   stand.loaded.clear();
   let (mut kits, sets): (Vec<Came>, Vec<Came>) = loads(site, info, stand, now, false).into_iter().partition(|came| came.text(1).starts_with("load("));
   let mut held = kits.iter().map(|kit| log.keep(kit.text(1))).collect::<Result<Vec<_>>>()?;
-  // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there comes by itself, so its fault is told.
+  // The kits stand in the snapshot, which all that begin with the same ones share. One that fails there comes alone, so its fault is told.
   if fresh(site, log, &born(&held)).is_ok() { kits.clear() } else { held.clear() }
   let mut all = vec![Came::new(Value::Array(born(&held))), Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone))];
   all.extend(sets.into_iter().chain(kits));
@@ -548,12 +548,13 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     }
     let of = &info.by;
     // It hears what it is before what came sooner, and nothing of that asks for a reply: it has nothing to do yet. Its chance is its own.
+    // A birth that it meets halfway comes once more, since the calls of that one end here.
     let by = if of.starts_with('@') { of } else { &stand.name };
     queue.push_front(Came::tells(&format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)));
     for (row, open) in stand.open.iter().rev() {
       queue.push_front(Came::new(json!(["done", format!("{}{row}", open.kind), null, format!("it runs in {} alone, of which you are a copy", stand.name)])));
     }
-    let quiet = "asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; [t.cancel() for t in running.values()]";
+    let quiet = "asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; [t.cancel() for t in running.values()]; me.anew |= running.pop('first', 0) != 0";
     queue.push_front(Came::set(format!("me.name, me.model, me.of = {}, {}, {}; {quiet}", json!(info.name), json!(if info.model.is_empty() { &stand.model } else { &info.model }), json!(stand.name))));
     gives.stand = Stand { name: info.name.clone(), was: Vec::new(), first: String::new(), said: None, spoke: Default::default(), ..stand };
     return Ok(body);

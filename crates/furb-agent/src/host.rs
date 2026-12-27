@@ -14,7 +14,7 @@ const STACK: usize = 64 << 20;
 const MOST: usize = 1 << 30;
 /// The memory of an agent that has heard nothing yet.
 const SNAPSHOT: Kind = Kind { name: "snapshot", version: 2 };
-/// What stands in place of a kernel until the first step brings the real one, below the modules that it imports. `start` is the first Python of
+/// What stands for a kernel until the first step brings the real one, below the modules that it imports. `start` is the first Python of
 /// interpreter.c: its `boot` takes the texts and shuts the door `Early`, which `seal` opens again for them.
 const IMPORTS: &str = "
 import sys, start
@@ -42,7 +42,7 @@ fn config() -> Config {
   config
 }
 
-/// A file of the interpreter as it stands on the disk, for as long as the process lives. A buffer that was read and freed stayed with the process on
+/// A file of the interpreter as it stands on the disk, while the process lives. A buffer that was read and freed stayed with the process on
 /// macOS: 44 MB for each daemon and each window.
 fn stands(path: &Path) -> Result<&'static [u8]> {
   let file = File::open(path).at(path)?;
@@ -53,7 +53,7 @@ fn stands(path: &Path) -> Result<&'static [u8]> {
   Ok(Box::leak(Box::new(bytes)))
 }
 
-/// The interpreter of a folder, with the name that its bytes give it. What is compiled from it bears that name, so none is taken for another one.
+/// The interpreter of a folder, with the name that its bytes give. What is compiled from it bears that name, so none is taken for another.
 fn found(folder: &Path) -> Result<(&'static [u8], String)> {
   let bytes = stands(&folder.join("interpreter.wasm"))?;
   Ok((bytes, digest(bytes).chars().take(12).collect()))
@@ -84,7 +84,7 @@ async fn took(mut sandbox: Sandbox, export: &str, texts: &str) -> Result<Sandbox
 impl Interpreter {
   pub(crate) fn with_fuel(self, fuel: u64) -> Self { Self { fuel, ..self } }
 
-  /// Compile the interpreter, or take what an earlier start compiled. Of those that start side by side one compiles and the others wait: each did it
+  /// Compile the interpreter, or take what an earlier start compiled. Of several at once one compiles and the others wait: each did it
   /// for itself, and of 17 daemons on four cores none was heard for a minute. They take turns at the interpreter, since a write takes that of the cache.
   pub(crate) fn new(folder: &Path, cache: &Path) -> Result<Self> {
     let engine = Engine::new(&config()).map_err(interpreter)?;
@@ -92,7 +92,7 @@ impl Interpreter {
     // Another wasmtime or another setting has a file of its own, so two versions of furb do not compile in turn.
     let fits = BuildHasherDefault::<DefaultHasher>::default().hash_one(engine.precompile_compatibility_hash());
     let kept = cache.join(format!("{name}.{fits:x}.cwasm"));
-    // SAFETY: `compile` or the lines below wrote this file, which wasmtime refuses when another version, target or setting made it. It stands beside
+    // SAFETY: `compile` or the lines below wrote this file, which wasmtime refuses of another version, target or setting. It stands beside
     // the program or in the cache of its user, so who can change it can change the program itself, and furb puts a new file in place and changes none.
     #[expect(unsafe_code, reason = "a compiled module loads by no safe call, and in memory of its own it takes 18 MB of each process")]
     let load = |path: &Path| unsafe { Module::deserialize_file(&engine, path) };
@@ -117,7 +117,7 @@ impl Interpreter {
     Ok(Sandbox { fuel: self.fuel, store, made, memory, said: 0..0 })
   }
 
-  /// The memory of an agent that has lived nothing yet, from the texts of a [`Start`]. The modules that a kernel imports take four fifths of that
+  /// The memory of an agent that lived nothing yet, from the texts of a [`Start`]. What a kernel imports takes four fifths of that
   /// work and change with no text of furb or a kit, so a memory that holds them alone stands in the cache, for each boot after the first.
   async fn boot(&self, kernel: &str, engine: &str, kits: &[String]) -> Result<Sandbox> {
     let texts = serde_json::to_string(&(kernel, engine, kits)).map_err(interpreter)?;
@@ -130,7 +130,7 @@ impl Interpreter {
     took(self.stood(if shipped.exists() { &shipped } else { &path }, 0, make).await?, "step", &texts).await
   }
 
-  /// A sandbox whose memory is the text of a file. It is mapped, so nothing is read before the agent looks there, and a page becomes its own
+  /// A sandbox whose memory is the text of a file. It is mapped, so none is read before the agent looks there, and a page becomes its own
   /// only when it first writes there. The others are one for all agents.
   async fn mapped(&self, from: &Kept, chance: i64) -> Result<Sandbox> {
     let mut sandbox = self.fresh().await?;
@@ -139,7 +139,7 @@ impl Interpreter {
     sandbox.memory.grow(&mut sandbox.store, more).map_err(interpreter)?;
     let memory = sandbox.memory.data_mut(&mut sandbox.store).get_mut(..from.size()).ok_or_else(|| interpreter("a saved memory has no room"))?;
     let (at, size) = (memory.as_mut_ptr().cast(), memory.len());
-    // SAFETY: These bytes are the memory of this sandbox alone, which nothing else holds now, and they begin at a page. Wasmtime gives its whole
+    // SAFETY: These bytes are the memory of this sandbox alone, which nothing else holds, and begin at a page. Wasmtime gives its whole
     // memory back at once, with what is mapped in it. No byte of a file that furb keeps changes, so none changes here but by the sandbox.
     #[expect(unsafe_code, reason = "a memory of 19 MB for each agent is too much, and no safe call maps a file into one")]
     let mapped = unsafe { mmap(at, size, ProtFlags::READ | ProtFlags::WRITE, MapFlags::PRIVATE | MapFlags::FIXED, from.file(), FRONT as u64) };
