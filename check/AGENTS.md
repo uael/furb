@@ -40,7 +40,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - A word also stands in its opposite: `"landed" in said` took `not landed`. Compare the exit code or the whole first word, and let a law name what its own fault alone says. `| grep` ends with 1 where it finds nothing.
 - A bound on time breaks by the load: give each step 20 s to come at all, and hold the quickest of several to that of the same step without what is judged, played right before. One on memory stands midway between with the fault and without.
 - A law on what comes first compares the places of both in what was read, never whether the second is there yet at the moment of the look.
-- A `see` or a `gone` that holds before the act has ended goes by at once: wait first for what that act alone shows, and for no name that the state always holds, as that of the model. In a `real` play they leave out the code of a reply, in the window it stands there too. A new play that holds without the repair too measured something else: read its page.
+- A `see` or a `gone` that holds before the act has ended goes by at once: wait first for what that act alone shows, and for no name that the state always holds, as that of the model. In a `real` play they leave out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False. In the window both stand there.
 - To see that something never comes, wait first for what stands beside it, and never for the good state that follows.
 - A killed process stands in the list for seconds: wait for its end with a bound.
 - A crowd in a play waits a moment between two tries, as people do: eight loops with no wait took a machine of three cores whole.
