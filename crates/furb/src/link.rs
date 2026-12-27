@@ -41,7 +41,18 @@ fn joined(place: &Place, says: &Sender<Comes>) -> Result<Mouth> {
 
 /// Tells who gave a command something beside its result, which stands in stdout alone.
 #[expect(clippy::print_stderr, reason = "a script reads stdout as the answer")]
-pub(crate) fn tells(text: impl Display) { eprintln!("furb: {text}"); }
+pub(crate) fn tells(text: impl Display) {
+  rewrites("");
+  eprintln!("furb: {text}");
+}
+
+/// Puts a text in the place of the one that stands at a terminal while a command waits. It keeps to its line, and a script gets nothing of it.
+#[expect(clippy::print_stderr, reason = "stdout is the answer")]
+fn rewrites(text: &str) {
+  if io::stderr().is_terminal() {
+    eprint!("\r\x1b[K\x1b[?7l{text}\x1b[?7h");
+  }
+}
 
 impl Link {
   pub(crate) fn new() -> Result<Self> {
@@ -72,6 +83,7 @@ impl Link {
     let line = Line { key: key(), session: session.to_owned(), by, from, what };
     let (person, mut waits) = (line.by.is_empty(), Waits { asks, ..Waits::default() });
     let to = |session: &str, what: What| Line { key: key(), session: session.to_owned(), what, ..line.clone() };
+    let (began, mut last) = (Instant::now(), Instant::now());
     loop {
       // When nobody hears it the link ends too.
       drop(self.mouth.say(&line));
@@ -85,8 +97,12 @@ impl Link {
           Ok(Comes::Typed(text)) if signs => next.push(to(&line.session, What::Types { of: line.key.clone(), text })),
           Ok(Comes::Typed(text)) => next.extend(waits.typed(text.trim()).map(|(of, what)| to(&of, what))),
           Ok(Comes::Told(told)) => match told {
-            Told::Given { key, value } if key == line.key => return Ok(value),
+            Told::Given { key, value } if key == line.key => {
+              rewrites("");
+              return Ok(value);
+            }
             Told::Refused { key, why, printed } if key == line.key => {
+              rewrites("");
               print!("{printed}");
               return Err(Fault(why));
             }
@@ -136,6 +152,10 @@ impl Link {
         waits.over()?;
         for line in next {
           drop(self.mouth.say(&line));
+        }
+        if (asks || runs) && waits.open.is_empty() && last.elapsed() >= TICK {
+          last = Instant::now();
+          rewrites(&format!("furb: {} s: {}", began.elapsed().as_secs(), waits.work()));
         }
       }
       self.mouth = joined(&self.place, &self.comes.0)?;
@@ -207,6 +227,18 @@ impl Waits {
       self.stuck = Some((was.map_or_else(Instant::now, |(since, _)| since), stuck));
     }
     next
+  }
+
+  /// Who works on what.
+  fn work(&self) -> String {
+    let what = |State { stands, runs, .. }: &State| match runs.iter().rfind(|run| run.name.starts_with("bash") || run.name.starts_with("ask") && !run.to.is_empty()) {
+      _ if stands.does == Does::Opens => format!("wakes up, {}", stands.why),
+      Some(run) if run.to.is_empty() => format!("runs {}", run.text.lines().next().unwrap_or_default()),
+      Some(run) => format!("waits for {}", run.to),
+      None => "works".to_owned(),
+    };
+    let all: Vec<_> = self.all.values().filter(|one| one.stands.does != Does::Rests).map(|one| format!("{} {}", one.stands.name, what(one))).collect();
+    if all.is_empty() { "the agent wakes up".to_owned() } else { all.join(", ") }
   }
 
   /// Fails once no model answers for long.

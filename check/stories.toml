@@ -2083,6 +2083,15 @@ $ furb begin one; (echo green; echo 2) | python3 -c 'import pty, sys; pty.spawn(
 see 2 blue
 see that is no answer to it
 see through blue'''
+working = '''core real 9 | Who waits at a terminal for an answer reads after some seconds who works on what, and only the answer stays there. A script reads nothing of it
+model await bash("sleep 8" + ".3")\nanswer("so it is", [*asks][0])
+$ furb begin one; python3 -c 'import pty, sys; pty.spawn(sys.argv[1:])' furb ask one "What is it?" < /dev/null | tr '\r\033' '\n^'
+see s: one runs sleep 8.3
+see ^[K^[?7l^[?7hso it is
+model await bash("sleep 6" + ".3")\nanswer("so it was", [*asks][0])
+$ furb ask one "What was it?" < /dev/null 2>&1
+see so it was
+gone runs sleep'''
 vain = '''core real 9 | A script reads why no model answers, and ends with that as its fault when it would take long
 try home 'a=limit 3600' 'b=limit 7200'
 $ furb begin one; furb ask one "What is it?" < /dev/null
