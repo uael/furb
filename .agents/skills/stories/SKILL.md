@@ -57,7 +57,7 @@ Keep three groups: now, next and later. Take them in this order, and the first a
 
 What is now is small enough that each line of it has somebody at work. When something comes in, something goes out. Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
 
-How it looks and feels stands in the first rank of each plan beside what works, and never as what comes after.
+How it looks and feels stands in the first rank of each plan beside what works, and never as what comes after. When he will judge a thing by eye, its first step is a picture to which he says yes, before any code of it: an app that he had asked for as "native" was built for a day in a look that he then refused.
 
 ## Who has it
 
