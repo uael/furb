@@ -69,10 +69,10 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 What a cloned folder brings is as if it were absent until the person said yes to it.
 
 - In the furb before the settings to which he had said yes counted on while a change of them waits, as the last whole text of that file (88). A folder of their own (60) kept that text twice. Without them (30), as now, a pull of one line takes each setting of the project away until his yes.
-- One digest covers `furb.toml` and each file right in the folder of a kit that it names by `from`, and nothing below such a folder. `__pycache__` was in it in the furb before, since Python runs what stands there.
+- One digest covers `furb.toml` and each file of a kit that it names by `from`, by its place there, and such a kit runs from the copy with that digest alone (`trusted` in `src/site.rs`; 92; from its own folder 40: what came after the yes ran too, as a file in `bin`, which stands in the PATH of each command). What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
 - It is no wall against an agent: one that has `bash` can write the file of the person. It stops what a folder does by itself, before anybody asked for anything. An agent cannot say the yes itself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
 - Before a yes he has to read the settings of the project as they stand there, whole up to 4,000 signs, and past them how much is left (85). A sentence for each address that gets a key (70) needed 60 lines that guessed which text is one. No view shows them now: the list of what counts as not there opens the file.
-- `strangers.yes` in `check/stories.toml` plays a stranger's folder and a yes. A pull, a restart and a yes that is taken back have no play.
+- `strangers.yes` in `check/stories.toml` plays a stranger's folder and a yes. A restart and a yes that is taken back have no play.
 - Not held by it: what a kit starts and does not hand over.
 
 ## The second copy of a session

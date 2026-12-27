@@ -229,18 +229,13 @@ impl Job {
     }
   }
 
-  /// Whether the kit that answers for a reply, or the one by whose program it does, was turned off meanwhile. One that changes, or is away or torn for a
-  /// moment, was not: the reply goes on with what it began with.
-  fn turned_off(&self, folder: &Path) -> bool {
-    let counts = self.site.counts(&self.info);
-    fs::read_to_string(folder.join("kit")).unwrap_or_default().lines().any(|one| counts.off(one))
-  }
-
   /// Hears what the program of a reply writes, to the line `done` or to its end. Once its kit is turned off nobody hears more of it.
   fn writes(&self, name: &str, folder: &Path, model: &str, mut heard: usize) -> Result<(Writes, Option<End>)> {
     let (mut all, mut from, mut rest, mut version, mut off) = (Writes::default(), 0, String::new(), self.site.version(), false);
     let end = self.watch(folder, Duration::from_millis(30), |tail| {
-      if mem::replace(&mut version, self.site.version()) != version && self.turned_off(folder) {
+      // The kit that answers, or the one by whose program it does. One that changes, or is away or torn for a moment, is not off.
+      let kits = || fs::read_to_string(folder.join("kit")).unwrap_or_default();
+      if mem::replace(&mut version, self.site.version()) != version && kits().lines().any(|one| self.site.counts(&self.info).off(one)) {
         off = stop(&self.site, &self.info.id, name, Some(model)).is_ok();
       }
       if off {

@@ -1,5 +1,6 @@
 //! The settings: four files that join key by key, the later one before the one above it.
 
+use crate::site::reads;
 use furb_machine::{At as _, Fault, Result, files::{replace, there}};
 use furb_protocol::Setting;
 use serde_json::{Map, Value, json, value::Index};
@@ -85,20 +86,12 @@ fn refuses(Setting { key, kind, fields, .. }: &Setting, new: &Value) -> Option<S
   })
 }
 
-/// Why no setting has this key.
-fn unknown(key: &str, known: &[Setting]) -> String {
-  match key.strip_prefix("kits.").and_then(|rest| rest.split_once('.')) {
-    Some((kit, _)) if !known.iter().any(|one| one.key == format!("kits.{kit}.on")) => format!("no kit {kit} is there. It counts again once its folder stands in $FURB_HOME/kits or where kits.{kit}.from says"),
-    _ => format!("no setting is named {key}"),
-  }
-}
-
 /// Changes one setting in a file, whose other lines stay as they are, and gives what it says then. Null takes its line away.
 pub(crate) fn set(path: &Path, setting: &Setting, new: &Value) -> Result<String> {
   if let Some(why) = refuses(setting, new).filter(|_| !new.is_null()) {
     return Err(Fault(why));
   }
-  let text = there(fs::read_to_string(path)).at(path)?.unwrap_or_default();
+  let text = there(reads(path)).at(path)?.unwrap_or_default();
   whole(path, &text)?;
   let mut file: DocumentMut = text.parse().at(path)?;
   let mut table: &mut dyn TableLike = file.as_table_mut();
@@ -204,7 +197,12 @@ impl Joined {
           Some(one) if fits(&one.kind, value) => return true,
           Some(one) => format!("{key} takes {}, and not {}", one.kind, shown(&one.kind, &one.fields, value)),
           None if table.is_some() => return true,
-          None => unknown(key, known),
+          None => match key.strip_prefix("kits.").and_then(|rest| rest.split_once('.')) {
+            Some((kit, _)) if !known.iter().any(|one| one.key == format!("kits.{kit}.on")) => {
+              format!("no kit {kit} is there. It counts again once its folder stands in $FURB_HOME/kits or where kits.{kit}.from says")
+            }
+            _ => format!("no setting is named {key}"),
+          },
         };
         wrong.push((path.clone(), *line, why));
         false

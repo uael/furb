@@ -8,7 +8,7 @@ use furb_protocol::{Home, May, Model, Place, Setting};
 use rusqlite::{Connection, OptionalExtension as _, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Mutex, MutexGuard, OnceLock, atomic::{AtomicU8, AtomicU64, Ordering}}, time::{Duration, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Mutex, MutexGuard, OnceLock, atomic::{AtomicU8, AtomicU64, Ordering}}, time::{Duration, SystemTime}};
 use trash::Error;
 #[cfg(not(target_os = "macos"))]
 use trash::delete;
@@ -54,7 +54,7 @@ pub(crate) fn top(folder: &Path) -> &Path { folder.ancestors().find(|one| one.jo
 pub(crate) fn shared(folder: &Path) -> PathBuf {
   let top = top(folder);
   let of = || {
-    let link = fs::read_to_string(top.join(".git")).ok()?;
+    let link = reads(&top.join(".git")).ok()?;
     let git = top.join(link.strip_prefix("gitdir:")?.trim()).parent().filter(|all| all.ends_with(".git/worktrees"))?.join("../..");
     fs::canonicalize(git).ok().filter(|repository| repository.is_dir())
   };
@@ -290,7 +290,7 @@ impl Site {
   /// What a file of settings says. One that is torn, as while somebody writes it, still says what it did when it was whole last, and a line in `wrong` tells so.
   fn said(&self, path: &Path, wrong: &mut Vec<(PathBuf, usize, String)>) -> Option<String> {
     let was = held(&self.whole).get(path).cloned();
-    let (line, why) = match there(fs::read_to_string(path)) {
+    let (line, why) = match there(reads(path)) {
       Ok(None) => return None,
       Ok(Some(text)) if was.as_ref() == Some(&text) => return was,
       Ok(Some(text)) => {
@@ -315,44 +315,45 @@ impl Site {
     }
   }
 
-  /// What a project brings with it: its file of settings, and the text of each kit in it that this names.
-  fn brought(file: &Path, text: &str) -> String {
-    let mut all = text.to_owned();
-    for folder in named(&settings::joined([(file.to_owned(), text.to_owned())])).into_values() {
-      let mut names: Vec<PathBuf> = fs::read_dir(folder).into_iter().flatten().filter_map(|one| Some(one.ok()?.path())).collect();
-      names.sort();
-      all.extend(names.iter().filter_map(|path| fs::read_to_string(path).ok()));
+  /// What a project brings, as one digest: its settings, and each file of the kits that they name. Behind it the copy of the folder of each.
+  fn brought(&self, file: &Path, text: &str) -> Result<(String, BTreeMap<PathBuf, PathBuf>)> {
+    let (mut all, mut copies) = (text.to_owned(), BTreeMap::new());
+    for (name, folder) in named(&settings::joined([(file.to_owned(), text.to_owned())])) {
+      let mark = self.keeps(&name, &folder)?;
+      all.extend(["\0", &name, " ", &mark]);
+      copies.insert(folder, self.used.join(mark).join(name));
     }
-    digest(all.as_bytes())
+    Ok((digest(all.as_bytes()), copies))
   }
 
-  /// Whether he said yes to what a project brings, as it stands now. One that sets nothing needs none.
-  fn trusted(&self, file: &Path, text: &str) -> bool {
-    let yes = self.index().notes(TRUST).ok().and_then(|mut all| all.remove(&*file.to_string_lossy()));
-    yes == Some(Value::String(Self::brought(file, text))) || settings::joined([(file.to_owned(), text.to_owned())]).keys.is_empty()
+  /// The copies of the kits of a project, once he said yes to all of it as it stands now. One that sets nothing needs none. Before a yes none is read.
+  fn trusted(&self, file: &Path, text: &str) -> Option<BTreeMap<PathBuf, PathBuf>> {
+    let yes = self.index().notes(TRUST).ok().and_then(|mut all| all.remove(&*file.to_string_lossy())).filter(Value::is_string);
+    let none = || settings::joined([(file.to_owned(), text.to_owned())]).keys.is_empty().then(BTreeMap::new);
+    yes.and_then(|yes| self.brought(file, text).ok().filter(|(all, _)| yes == **all)).map(|(_, copies)| copies).or_else(none)
   }
 
   /// The file of a project while something in it waits for his yes.
   pub(crate) fn waits(&self, info: &Info) -> Option<PathBuf> {
     let file = top(&info.folder).join(".furb/furb.toml");
-    self.said(&file, &mut Vec::new()).is_some_and(|text| !self.trusted(&file, &text)).then_some(file)
+    self.said(&file, &mut Vec::new()).is_some_and(|text| self.trusted(&file, &text).is_none()).then_some(file)
   }
 
   /// Says yes to what a project brings, as it stands now, or takes that back.
   pub(crate) fn trust(&self, info: &Info, yes: bool) -> Result<()> {
     let file = top(&info.folder).join(".furb/furb.toml");
-    let text = there(fs::read_to_string(&file)).at(&file)?.filter(|_| yes);
+    let text = there(reads(&file)).at(&file)?.filter(|_| yes);
     text.as_deref().map_or(Ok(()), |text| settings::whole(&file, text))?;
-    let brought = text.map_or(Value::Null, |text| Value::String(Self::brought(&file, &text)));
+    let brought = text.map_or(Ok(Value::Null), |text| self.brought(&file, &text).map(|(all, _)| all.into()))?;
     self.index().note(TRUST, &file.to_string_lossy(), &brought)
   }
 
   /// What counts for a session: the four files joined, and each kit that there is. A line that says nothing counts as not there.
   pub(crate) fn counts(&self, info: &Info) -> Counts {
-    let (files, mut waits) = (self.files(info), Vec::new());
+    let (files, mut waits, mut copies) = (self.files(info), Vec::new(), BTreeMap::<PathBuf, PathBuf>::new());
     let mut texts: Vec<(PathBuf, String)> = files.iter().filter_map(|path| Some((path.clone(), self.said(path, &mut waits)?))).collect();
     texts.retain(|(path, text)| {
-      let counts = files.get(1) != Some(path) || self.trusted(path, text);
+      let counts = files.get(1) != Some(path) || self.trusted(path, text).map(|all| copies = all).is_some();
       if !counts {
         waits.push((path.clone(), 1, "it came with the project, so nothing in it counts until you say yes to it by the setting trust".to_owned()));
       }
@@ -370,6 +371,8 @@ impl Site {
     });
     let folders: BTreeMap<String, PathBuf> = lie.chain(named(&joined)).collect();
     let kits = folders.into_iter().map(|(name, folder)| {
+      // What came with the project runs from the copy to which he said yes, so nothing that changed or came since does.
+      let folder = copies.get(&folder).cloned().unwrap_or(folder);
       let says = self.said(&folder.join("kit.toml"), &mut waits).unwrap_or_default();
       (name, (folder, settings::table(&says)))
     }).collect();
@@ -378,7 +381,8 @@ impl Site {
     joined.wrong.extend(waits);
     let mut counts = Counts { joined, kits, known, broken: BTreeMap::new() };
     for (name, (file, line, why)) in counts.clashes(&root) {
-      let place = counts.kits.get(&name).map_or_default(|(folder, _)| folder.join(file));
+      // He mends his own file, and no copy of it.
+      let place = counts.kits.get(&name).map_or_default(|(folder, _)| copies.iter().find(|(_, copy)| *copy == folder).map_or(folder, |(own, _)| own).join(file));
       counts.joined.wrong.push((place, line, why.clone()));
       counts.broken.insert(name, why);
     }
@@ -395,13 +399,8 @@ impl Site {
     }
   }
 
-  /// What loads each kit that is on in a session, and the model that the settings name. A kit that cannot be read is left out, and the settings name it.
-  pub(crate) fn kits_on(&self, info: &Info) -> (Vec<Load>, String) {
-    let counts = self.counts(info);
-    (counts.kits.keys().filter(|name| counts.on(name)).filter_map(|name| self.load(&counts, name).ok()).collect(), counts.model())
-  }
-
-  fn load(&self, counts: &Counts, name: &str) -> Result<Load> {
+  /// What loads a kit by what counts for its session.
+  pub(crate) fn load(&self, counts: &Counts, name: &str) -> Result<Load> {
     let (folder, kit) = counts.kit(name)?;
     let (mark, settings) = (self.keeps(name, folder)?, settings::python(&counts.given(name, kit)));
     let copy = self.used.join(&mark).join(name);
@@ -413,7 +412,7 @@ impl Site {
   /// are of one version, whatever takes the place of the kit.
   fn keeps(&self, name: &str, folder: &Path) -> Result<String> {
     let (version, mut marks) = (self.version(), held(&self.marks));
-    if let Some((_, mark, _)) = marks.get(folder).filter(|(of, ..)| *of == version) {
+    if let Some((_, mark, _)) = marks.get(folder).filter(|(of, mark, _)| *of == version && self.used.join(mark).join(name).exists()) {
       return Ok(mark.clone());
     }
     let mut files = Vec::new();
@@ -467,13 +466,6 @@ impl Site {
 
   /// Where the paths of every agent lie, but for its own folders.
   pub(crate) fn roots(&self) -> Places { Places { folder: PathBuf::new(), home: env::home_dir().unwrap_or_default(), furb: self.root(), kept: self.home.0.clone(), own: None } }
-
-  /// The same, for who compares a path with the folder of a project: that one has its real name, so the home of the person needs its own.
-  pub(crate) fn real_roots(&self) -> Places {
-    let mut roots = self.roots();
-    roots.home = fs::canonicalize(&roots.home).unwrap_or(roots.home);
-    roots
-  }
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
   pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
@@ -735,7 +727,8 @@ impl Counts {
 
   pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> { self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", ")))) }
 
-  fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
+  /// The model that the settings name.
+  pub(crate) fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 }
 
 /// The digest of the kit in each folder, with the version for which it holds, and its files.
@@ -766,6 +759,9 @@ impl Load {
   fn line(&self, code: &str, settings: &str) -> String { format!("load({}, {code}, settings={settings}, folder={})", json!(self.name), json!(self.folder)) }
 }
 
+/// The text of a file that a stranger can have laid there: a pipe or a device has no end.
+pub(crate) fn reads(path: &Path) -> io::Result<String> { if fs::metadata(path)?.is_file() { fs::read_to_string(path) } else { Err(io::Error::other("it is no file")) } }
+
 /// A path as a person writes it, with `~/` for his home.
 fn his(path: &str) -> PathBuf { path.strip_prefix("~/").and_then(|rest| Some(env::home_dir()?.join(rest))).unwrap_or_else(|| path.into()) }
 
@@ -792,7 +788,8 @@ fn named(joined: &Joined) -> BTreeMap<String, PathBuf> {
     let (name, (from, file, _)) = (key.strip_prefix("kits.")?.strip_suffix(".from")?, said.last()?);
     let near = file.parent().map(|near| if near.ends_with(".furb") { near.parent().unwrap_or(near) } else { near })?;
     let folder = near.join(his(from.as_str()?));
-    folder.join("kit.toml").exists().then(|| (name.to_owned(), folder.clone()))
+    // The name becomes a folder of its copy, so it is none that leads out of there.
+    (folder.join("kit.toml").exists() && !name.starts_with('.') && !name.contains('/')).then(|| (name.to_owned(), folder.clone()))
   }).collect()
 }
 

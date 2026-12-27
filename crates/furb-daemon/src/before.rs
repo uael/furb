@@ -1,6 +1,6 @@
 //! The furb of before: a copy of all with which this one serves, for the day on which a newer one does not start. `furb_protocol::join` starts it then.
 
-use furb_machine::{At as _, Result, files::{digest, there}};
+use furb_machine::{At as _, Fault, Result, files::{digest, there}};
 use std::{fs, path::{Path, PathBuf}, time::SystemTime};
 
 /// What furb runs with, below its folder.
@@ -18,10 +18,11 @@ pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)
         below(from.join(&name), to.join(&name), all)?;
       }
     }
-  } else {
+  } else if from.is_file() {
     all.push((from, to));
   }
-  Ok(())
+  // A link can lead back to where it stands.
+  if all.len() > 10_000 { Err(Fault("more than 10,000 files lie in one folder".to_owned())) } else { Ok(()) }
 }
 
 /// All with which a furb runs, and what tells it from another one.

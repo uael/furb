@@ -342,7 +342,9 @@ fn ahead(queue: &mut VecDeque<Came>, all: Vec<Came>) { all.into_iter().rev().for
 /// What brings the kits of a session to what stands on the disk: those that are new or changed, and those that went. While its engine or kernel is an `old` one
 /// it keeps its copy of what furb brings, since a newer one was made for the newer ones: all of them come together as it begins anew.
 fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Vec<Came> {
-  let (on, model) = site.kits_on(info);
+  let counts = site.counts(info);
+  // One that cannot be read is left out, and the settings name it.
+  let (on, model) = (counts.kits.keys().filter(|name| counts.on(name)).filter_map(|name| site.load(&counts, name).ok()).collect::<Vec<_>>(), counts.model());
   let zone = zone(now);
   let mut all: Vec<Came> = (mem::replace(&mut stand.zone, zone) != zone).then(|| Came::set(format!("me.zone = {zone}"))).into_iter().collect();
   stand.loaded.retain(|name, _| {

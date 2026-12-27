@@ -2537,7 +2537,7 @@ wait 22
 $ k=$(pgrep -f "[f]urb keep .*$(dirname "$P" | sed 's#^/private##')"); s() { for p in $k; do awk '{ print "0:0:" $14 + $15 }' /proc/$p/stat 2>/dev/null || ps -o cputime= -p $p; done | awk -F'[:.]' '{ t += $1 * 6000 + $2 * 100 + $3 } END { print t }'; }; a=$(s); sleep 10; t=$(($(s) - a)); echo "$(echo $k | wc -w) take $((t / 333)) thirds: $t"
 see 100 take 0 thirds'''
 together = '''core real 9 | All commands of all sessions share one bound of memory: the heaviest end first and their agents read why, and what has room goes on
-file eat.py import os, sys, time\nmost = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * float(sys.argv[1]) / 100\nsaid, x = open(f"ate{os.getpid()}", "w", 1), []\nwhile len(x) << 24 < most:\n  x.append(bytearray(b"1") * (1 << 24))\n  print(time.time(), len(x) << 24, file=said)\ntime.sleep(9)\nprint("whole")\n
+file eat.py import os, sys, time\nheld = b"1" * int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * float(sys.argv[1]) / 100)\ntime.sleep(9)\nprint("whole")\n
 set memory 3
 set memory_all 5
 begin two
@@ -2546,7 +2546,7 @@ in two: run for one in range(2): bash("python3 eat.py 1.9", ok=None)
 holds/30 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c "together held.*setting memory_all") = 2
 holds/20 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
 away = '''core real 9 | What leaves its command keeps the bound of memory too, also once that command is over
-file eat.py import os, sys, time\nmost = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * float(sys.argv[1]) / 100\nsaid, x = open(f"ate{os.getpid()}", "w", 1), []\nwhile len(x) << 24 < most:\n  x.append(bytearray(b"1") * (1 << 24))\n  print(time.time(), len(x) << 24, file=said)\ntime.sleep(9)\nprint("whole")\n
+file eat.py import os, sys, time\nheld = b"1" * int(os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") * float(sys.argv[1]) / 100)\ntime.sleep(9)\nprint("whole")\n
 file away.py import subprocess\nsubprocess.Popen(["python3", "eat.py", "7.25"], start_new_session=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 set memory 3
 run print(await bash("python3 away.py"))
@@ -5811,15 +5811,18 @@ gone @ada'''
 
 [strangers]
 yes = '''core real 9 | A kit, a setting, a server or the code of a skill that comes with a project counts only after he read it and said yes on this machine, and again after a change
-file .furb/furb.toml model = "scripted/echo"\n
+file .furb/furb.toml model = "scripted/echo"\nkits.mine.from = "mine"\n
+file mine/kit.toml title = "M"\nabout = "M"\n
+file mine/agent.py """m: one."""\n
+file mine/bin/go echo one\n
+$ mkfifo mine/pipe
 begin two
-do {"do": "sessions"}
-see two
-gone scripted/echo
+holds furb sessions | grep 'two.*scripted//'
 do {"do": "set", "name": "trust", "value": true, "place": "project"}
 begin three
-do {"do": "sessions"}
-see scripted/echo'''
+holds furb sessions | grep 'three.*scripted/echo'
+$ echo echo two >> mine/bin/go
+holds/9 furb begin f$$ && furb sessions | grep "f$$.*scripted//"'''
 only-that = '''core real 9 | A setting that he changes in a project says no yes to all that came with it: the change is refused until he read that
 file .furb/furb.toml model = "scripted/echo"\n
 run try: print(await call("furb", {"do": "set", "name": "motion", "value": False, "place": "project"}))\nexcept Exception as x: print(x)

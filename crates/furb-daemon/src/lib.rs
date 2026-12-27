@@ -67,7 +67,10 @@ pub fn serve(place: Place) -> Result<()> {
     (index.projects()?, index.people()?)
   };
   let seen = site.watch(&[], &projects);
-  let mut core = Core::new(hello, sessions, projects, people, seen, site.real_roots());
+  let mut roots = site.roots();
+  // The folder of a project has its real name, so the home of the person that is compared with it needs its own.
+  roots.home = fs::canonicalize(&roots.home).unwrap_or(roots.home);
+  let mut core = Core::new(hello, sessions, projects, people, seen, roots);
   // The old socket goes once this one can serve, and nobody else can: the lock says so.
   there(fs::remove_file(&socket)).at(&socket)?;
   let listener = UnixListener::bind(&socket).at(&socket)?;
