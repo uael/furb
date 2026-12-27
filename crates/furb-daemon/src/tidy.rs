@@ -59,11 +59,16 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
 fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
   let list = own.join("going");
   let told: BTreeMap<String, SystemTime> = fs::read(&list).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
-  let mut going = BTreeMap::new();
+  let (tmp, mut going) = (own.join("tmp"), BTreeMap::new());
   let since = |at: SystemTime| now.duration_since(at).unwrap_or_default();
-  for path in inside(&own.join("tmp")) {
+  // Many keep all their work in one folder, so its large parts count in its place. A link leads out of here.
+  let all = inside(&tmp).into_iter().flat_map(|path| {
+    let parts: Vec<_> = if path.is_symlink() { Vec::new() } else { inside(&path).into_iter().filter(|part| weighs(part).0 >> 30 > 0).collect() };
+    if parts.is_empty() { vec![path] } else { parts }
+  });
+  for path in all {
     let (bytes, used) = weighs(&path);
-    let (name, size) = (path.file_name().map_or_default(OsStr::to_string_lossy), (bytes >> 30).checked_ilog2());
+    let (name, size) = (path.strip_prefix(&tmp).unwrap_or(&path).to_string_lossy(), (bytes >> 30).checked_ilog2());
     // By another name each time it is four times as large, so he hears of it again.
     let name = size.map_or_else(|| name.to_string(), |size| format!("{name} (over {} GB)", 1 << (size & !1)));
     let over = since(used) > size.map_or(UNUSED, |_| LARGE);
@@ -97,7 +102,7 @@ pub(crate) fn cache(folder: &Path, interpreter: &str) -> Result<()> {
 #[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
 mod tests {
   use super::{DAY, LARGE, STARTS, UNUSED, cache, unused};
-  use std::{env, fs, process, time::SystemTime};
+  use std::{env, fs, os::unix::fs::symlink, process, time::SystemTime};
 
   #[test]
   fn what_nobody_used_goes_a_day_after_its_agent_heard_so() {
@@ -105,27 +110,33 @@ mod tests {
     fs::create_dir_all(own.join("tmp/old")).unwrap();
     fs::write(own.join("tmp/old/a"), "a").unwrap();
     fs::create_dir_all(own.join("tmp/empty")).unwrap();
+    fs::create_dir_all(own.join("out")).unwrap();
+    fs::File::create(own.join("out/large")).unwrap().set_len(5 << 30).unwrap();
+    symlink(own.join("out"), own.join("tmp/link")).unwrap();
     let now = SystemTime::now();
     assert_eq!(unused(&own, now).unwrap(), [""; 0], "somebody used them");
     fs::remove_dir(own.join("tmp/empty")).unwrap();
     let later = now + UNUSED + DAY;
     fs::write(own.join("tmp/new"), "b").unwrap();
     fs::File::options().write(true).open(own.join("tmp/new")).unwrap().set_modified(later).unwrap();
-    assert_eq!(unused(&own, later).unwrap(), ["old"]);
+    assert_eq!(unused(&own, later).unwrap(), ["link", "old"]);
     assert_eq!(unused(&own, later + DAY / 2).unwrap(), [""; 0], "he heard it once");
     assert!(own.join("tmp/old/a").exists());
     assert_eq!(unused(&own, later + DAY).unwrap(), [""; 0]);
     assert!(!own.join("tmp/old").exists() && own.join("tmp/new").exists());
-    let large = fs::File::create(own.join("tmp/large")).unwrap();
-    for (size, name) in [(3, "large (over 1 GB)"), (5, "large (over 4 GB)")] {
+    assert!(!own.join("tmp/link").is_symlink() && own.join("out/large").exists(), "what a link leads to stays");
+    fs::create_dir(own.join("tmp/work")).unwrap();
+    fs::rename(own.join("tmp/new"), own.join("tmp/work/new")).unwrap();
+    let large = fs::File::create(own.join("tmp/work/large")).unwrap();
+    for (size, name) in [(3, "work/large (over 1 GB)"), (5, "work/large (over 4 GB)")] {
       large.set_len(size << 30).unwrap();
       large.set_modified(later).unwrap();
       assert_eq!(unused(&own, later).unwrap(), [name], "he hears at once of what is large, and again");
     }
     assert_eq!(unused(&own, later + LARGE).unwrap(), [""; 0]);
-    assert!(own.join("tmp/large").exists(), "it goes before its time");
+    assert!(own.join("tmp/work/large").exists(), "it goes before its time");
     unused(&own, later + LARGE + DAY).unwrap();
-    assert!(!own.join("tmp/large").exists() && own.join("tmp/new").exists());
+    assert!(!own.join("tmp/work/large").exists() && own.join("tmp/work/new").exists());
     fs::remove_dir_all(own).unwrap();
   }
 
