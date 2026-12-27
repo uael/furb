@@ -12,6 +12,7 @@ No part of how agents work together leaks into the Rust: a session is one agent 
 | `most` bounds how many agents that one began stand at once, and one more is refused with their names. In the furb before it counted those that owed an answer, and `consult()` waited for a place | 84. A place for the whole session (72): the daemon must then know what an agent is for |
 | `deep` bounds how many stand one below the other. What a person begins stands at the top | 88. `most` alone (0): a chain came to 428 agents in 16 minutes |
 | An agent for which nobody named a model takes each new one of the settings from its next reply on, and never the effort max | 88. Each agent (40): a judge on a cheap model becomes a dear one |
+| One that only judges begins by `first="del transcript[:-2]"`, with the engine, its name and its question: some 5,000 tokens where 19,000 stood. `first` waits until each kit has told its start. After a compact the start is whole again | 82. Each new agent so (55): of 22 that worked on, 12 used a skill, and the rules say what no command may print. A word of its own, `bare()` (70): code for one line. The kits off in its settings (45): a skill that its brief names is then gone |
 
 A `consult` that is stopped while its agent begins leaves that agent here. In the furb before it ended it, since nobody else knows its name.
 

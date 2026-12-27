@@ -17,13 +17,13 @@ async def models(find=""):
 async def _machine(): return (await bash("uname -srm")).strip()
 
 async def start_agent(name, model="", first="", copy=False):
-  """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before, such as "me.cwd = 'crates/log'". It stays until retire(name)."""
+  """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. It stays until retire(name)."""
   if len(me.began) >= settings["most"] or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin here. Ask or retire one of {me.began}, or do it yourself")
   me.began.append(name)
   try:
     got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
     me.began.append(got["name"])
-    try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first}\n", did=f"began {got['name']}")
+    try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first and "if 'first' in running: _ = await asyncio.wait([running['first']])\n" + first}\n", did=f"began {got['name']}")
     except Refused as x:
       retire(got["name"])
       raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None
@@ -49,7 +49,7 @@ def retire(name):
 def give(who, **values):  # the skill programs tells it
   return _furb("run", who, code="\n".join(inspect.getsource(v) if inspect.isfunction(v) else f"{k} = {v!r}" for k, v in values.items()) + "\n")
 
-def step():  # by a person, who lets one reply go while his agent is paused
+def step():  # by a person: one reply goes while his agent is paused
   resume()
   loop.call_later(1, pause)
 

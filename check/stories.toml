@@ -4366,9 +4366,9 @@ run say("And you", "apps")
 see Nobody heard your words: the project apps has several sessions. Say whom you mean: kid@apps, main@apps
 $ furb log apps
 see several sessions'''
-renamed = '''engine real 9 | One that was asked once ends with its answer also when the session that asked got another name meanwhile, and a copy of that one ends nobody
-model v = await consult(str, "Which color?", start_agent("judge"))\nsay("It is " + v)
-model await bash("until test -e go; do sleep 0.2; done")\nanswer("blue", [*asks][-1])
+renamed = '''engine real 9 | One that was asked once reads its question alone, and ends with its answer also when the session that asked got another name meanwhile, and a copy of that one ends nobody
+model v = await consult(str, "Which color?", start_agent("judge", first="del transcript[:-2]"))\nsay("It is " + v)
+model await bash("until test -e go; do sleep 0.2; done")\nanswer("blue" * (len(transcript) < 9), [*asks][-1])
 say Go
 holds/20 furb log judge | grep "began bash.*until test -e go"
 run await start_agent("twin", copy=True)
@@ -4403,7 +4403,7 @@ see heard: Hello
 in two: say Hello
 holds/20 furb log two | grep "heard: Hello"
 $ cd ../far && furb begin far && furb say far Hello
-holds/20 python3 -c 'import glob, json, os; a, b, c = [[one["system"], *[text for _, text in one["history"]]] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; print(a[n], c[k - 1:k + 1]); assert a[n][:7] == "me.name" and c[k - 1] == "# This folder" and "Red is" in str(c[:k])'
+holds/20 python3 -c 'import glob, json, os; a, b, c = [[one["system"], *[text for _, text in one["history"]]] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; assert a[n][:7] == "me.name" and c[k - 1] == "# This folder" and "Red is" in str(c[:k])'
 '''
 free = '''engine real 5 | Long work goes to another agent, and the one that he talks with stays free
 model bash("sleep 0")\nv = await ask(str, "A long work", await start_agent("long"))\nsay("it came: " + v)
