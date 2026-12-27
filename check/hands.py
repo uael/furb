@@ -902,13 +902,13 @@ def acts_at_once(hand):
   h.press("■ stop"); h.rests(); h.sees("sleep 60, sleep 61?")
   h.press("■", 1); h.rests(); h.press("sleep 60?"); h.shows("stopping", no=["stopped", "/stop"])
 
-@law((PARTS, 'his = by and by.kind == "run"', "his = None"), (NEWS, "if isinstance(each, Said) and each.sort in CONTROLS: each =", "if 0: each ="), (PARTS, 'by.who == "furb": return None', "0: return None"), (PARTS, "[-1:] == [True]", "[-1:] == [2]"))
+@law((PARTS, 'his = by and by.kind == "run"', "his = None"), (NEWS, "if isinstance(each, Said) and each.sort in CONTROLS: each =", "if 0: each ="), (PARTS, 'by.who == "furb": return None', "0: return None"), (PARTS, "[-1:] == [True]", "[-1:] == [2]"), (PARTS, "if way_ or row", "if row"))
 def no_kit_pause(hand):
   """A call that a kit holds for a moment has no row that says who paused it. One that he paused himself has, and is no news to him. An agent that was put away has none for what never ran."""
   h = hand(); one = h.replies("await write('a.py', 'x')"); h.makes("ended", name=one, value=None, code=None, fails=False, lines=0, gone=0, who="second"); held = h.begins("write", "a.py", "x", "/home/ada/room", "", by=one, line=1)
   acts = lambda kind, by: (h.makes("call", name=f"{kind}#", kind=kind, by=by, line=1, words=[held]), h.tells(), h.rests())
   acts("pause", one); acts("resume", one); h.sees(no=["aused", "second", "oes on"])
-  at = h.row; acts("pause", h.begins("run", "pause()", "@ada", "")); h.own["place"].seen = at; h.sees("You paused"); assert not h.own["unseen"](), h.page
+  h.deaf = True; h.sends("/pause a.py"); at = h.row; acts("pause", h.begins("run", "pause()", "@ada", "")); h.own["place"].seen = at; h.sees("You paused"); assert not h.own["unseen"](), h.page
   acts("pause", h.begins("run", "pause()", "@ada", "")); assert h.page.count("You paused") == 1, h.page
   h = hand(); acts("stop", h.begins("run", "stop()", "furb", "")); h.sees(no=["stopped"])
 
