@@ -492,8 +492,6 @@ dependencies = [
  "rustix",
  "sha2",
  "signal-hook",
- "unicode-segmentation",
- "unicode-width",
 ]
 
 [[package]]
