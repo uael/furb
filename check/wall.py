@@ -105,7 +105,7 @@ def main():
   begun, asked, kills = time.time(), [one for one in sys.argv[1:] if one[0] != "-"], 5 * ("--kills" in sys.argv)
   last = json.loads(kept.read_text()) if (kept := play.root / "target/wall.json").exists() else {}
   if "--red" in sys.argv: asked = [*last]
-  if not asked and not {"--here", "--deaf", "CI"} & {*sys.argv, *os.environ} and not any(one[:7] == "--part=" for one in sys.argv): sys.exit("GitHub plays all of it in 5 minutes, where this machine takes 45 from everybody: push main to its branch tmp, then `python3 -B check/reds.py HEAD` waits for it and tells what is red. Name an owner, a way or a kit to play that here, or say --here")
+  if not asked and not {"--here", "--deaf", "CI"} & {*sys.argv, *os.environ} and not any(one[:7] == "--part=" for one in sys.argv): sys.exit("GitHub plays all of it in 5 minutes, where this machine takes 45 from everybody: push it, then `python3 -B check/reds.py HEAD` waits for it and tells what is red. Name an owner, a way or a kit to play that here, or say --here")
   kits = [kit for kit in play.beside() if (kit / "check.py").exists() and (not asked or any(word.partition(".")[0] in ("kits", play.named(kit)) for word in asked))]
   fits = lambda word, one: word in (owner(one), one.who) or one.name.startswith(word)
   those = [one for one in play.stories() if not asked or any(fits(word, one) for word in asked)]

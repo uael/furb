@@ -35,7 +35,7 @@ def ended(commit):
   while True:
     held = [run for run in pushes([])[::-1] if run["conclusion"] not in ("cancelled", "skipped") and not git("merge-base", "--is-ancestor", sha, run["headSha"]).returncode]
     if held and held[0]["status"] == "completed": return held[0]
-    if not held and time.time() - since > 60: sys.exit(f"No push to GitHub holds {sha[:9]}, so nothing plays it: push main to its branch tmp")
+    if not held and time.time() - since > 60: sys.exit(f"No push to GitHub holds {sha[:9]}, so nothing plays it: push it")
     time.sleep(15)
 
 def around(log):

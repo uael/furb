@@ -92,7 +92,7 @@ def flashes(frames, keys):
         # one that came back over several others was gone for a moment too, unless a key began it, but a light that goes over a word changes its ink alone
         if any(had == two and (n == len(left) - 2 or any((other[0], other[2]) != (two[0], two[2]) for other, _ in left[n + 1:])) and not any(at - LATE * (n < len(left) - 2) <= t <= b.at for t, _ in keys) for n, (had, at) in enumerate(left[:-1])): back[y] += 1
         if not moved or y > max(moved) + NEAR: was[y, x] = left
-    if back.total() >= CELLS: y = back.most_common(1)[0][0]; made[nth] = back.total(), (b.texts[y].strip() or f"{a.texts[y].strip()} which was empty before and after")[:80]
+    if back.total() >= CELLS: y = back.most_common(1)[0][0]; made[nth] = back.total(), f"{a.texts[y].strip()[:70]!r} -> {b.texts[y].strip()[:70]!r}"
   return made
 
 def waits(frames, inputs):

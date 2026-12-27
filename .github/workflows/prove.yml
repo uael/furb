@@ -1,12 +1,12 @@
-# Each push on both systems, as a stranger has it: one machine builds furb for each system, and many play the stories. The last job says whose part broke, and the log of each share what stood there.
+# Each push on both systems, as a stranger has it: one machine builds furb for each system, and many play the stories.
 name: prove
 on:
-  push: { branches: [main, tmp] }
+  push: { branches: [main] }
   pull_request:
-  schedule: [{ cron: "0 2 * * *" }]
+  schedule: [{ cron: "23 1 * * *" }]
   workflow_dispatch:
 permissions: { contents: read }
-concurrency: { group: "prove-${{ github.event_name }}-${{ github.ref }}" }  # a run goes to its end, and of the pushes that came meanwhile the newest plays, with all that the others brought
+concurrency: { group: "prove-${{ github.event_name }}-${{ github.ref }}" }  # of the pushes that came during a run the newest plays, with all that the others brought
 env: { UV_NO_PROJECT: "1", UV_PYTHON: "3.14", PYTHONDONTWRITEBYTECODE: "1" }
 jobs:
   text:
@@ -23,11 +23,10 @@ jobs:
           git rev-list --first-parent HEAD | grep -qx "$BEFORE" || BEFORE=HEAD^  # another history, as that of a second parent, is not judged
           uv run -q python check/faces.py "$BEFORE" || red=1
           for one in $(git rev-list --first-parent --reverse "$BEFORE..HEAD"); do uv run -q check/bounds.py --range "$one^!" || red=1; done; exit ${red:-0}
-      - run: uv run -q check/bounds.py && uv run -q python check/test_bounds.py
-      - run: python3 -B docs/check.py
-      - name: The laws of the engine, of the window and of each kit, side by side
+      - run: uv run -q check/bounds.py && python3 -B docs/check.py
+      - name: All laws side by side, the long ones first, or the last one has the machine for itself
         run: |
-          printf '%s\n' 'uv run -q --with python-minifier==3.4.0 python check/engine.py 3000' 'uv run -q python check/'{hands,patterns,inks}.py kits/*/check.py |
+          printf '%s\n' 'uv run -q --with python-minifier==3.4.0 python check/engine.py '{0:1000,1000:2000,2000:3000} $(ls -S kits/*/check.py | head -1) 'uv run -q python check/'{hands,test_bounds,patterns,inks}.py $(ls -S kits/*/check.py | tail -n +2) |
             sed 's|^kits/.*|ALL_LAWS=1 PYTHONPATH=check uv run -q python &|' | xargs -P 4 -I {} sh -c 'said=$(mktemp); {} > "$said" 2>&1 && echo "holds: {}" || { cat "$said"; echo "RED: {}"; exit 1; }'
   year:  # it measures time, so nothing runs beside it
     runs-on: ubuntu-latest
@@ -62,7 +61,7 @@ jobs:
           key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
       - &interpreter
         id: interpreter
-        if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'  # a job with no such step builds too
+        if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'
         uses: actions/cache/restore@v6
         with: &out { path: out, key: "interpreter-${{ hashFiles('crates/furb-agent/interpreter/interpreter.lock') }}", enableCrossOsArchive: true }
       - if: steps.interpreter.outcome == 'success' && steps.interpreter.outputs.cache-hit != 'true' && runner.os == 'macOS'  # interpreter.lock names a compiler for it alone
@@ -79,7 +78,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           [ -f out/interpreter.wasm ] || until gh run download "$GITHUB_RUN_ID" -n interpreter -D out; do sleep 10; done
-          mkdir -p ~/.cache/furb && cp -R out ~/.cache/furb/interpreter && ln -s ~/.cache/furb/interpreter interpreter
+          mkdir -p ~/.cache/furb/interpreter && cp -R out/. ~/.cache/furb/interpreter && ln -s ~/.cache/furb/interpreter interpreter
       - &kept
         id: kept
         if: steps.interpreter.outcome == 'success'
@@ -120,12 +119,12 @@ jobs:
       - env: *played
         run: |
           [ -e interpreter ] || ln -s ~/.cache/furb/interpreter interpreter
-          [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs git push -q origin --delete &  # those of the run before
+          [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs git push -q origin --delete &
           uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }}
       - if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with: { name: "took-${{ runner.os }}-${{ matrix.share }}", path: target/took.json, retention-days: 30, overwrite: true }
-      - if: "!cancelled() && contains('schedule workflow_dispatch', github.event_name)"  # each night, or by `gh workflow run prove.yml --ref tmp`, which plays what that branch says
+      - if: "!cancelled() && contains('schedule workflow_dispatch', github.event_name)"  # each night, or by hand
         env: *played
         run: for how in --kills --deaf; do uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }} $how || red=1; done; exit ${red:-0}
       - if: failure() && hashFiles('target/wall.json') != ''
@@ -187,7 +186,7 @@ jobs:
         with: *out
       - *kept
       - if: steps.parts.outputs.cache-hit != 'true'
-        run: mkdir -p ~/.cache/furb && cp -R out ~/.cache/furb/interpreter && python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
+        run: mkdir -p ~/.cache/furb/interpreter && cp -R out/. ~/.cache/furb/interpreter && python3 -B release/make.py part aarch64-apple-darwin parts/aarch64-apple-darwin
       - *keeps
       - if: steps.parts.outputs.cache-hit != 'true'  # before a play, so a red one builds nothing again
         uses: actions/cache/save@v6

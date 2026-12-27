@@ -2,7 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     these files go along as they lie open in the tree. It is Linux, and with --mac a Mac, only for what Linux cannot say: the account has five
 With --times each story plays so often, as check/times.py does: so ask for a new or a changed one, which may be red by chance.
-With no Rust among them, nor in a commit since the newest run that built, it takes the program of that run, 1 to 2 minutes, else it builds, 3 to 10. It pushes one commit to a branch of its own that goes
+With no Rust among them, nor in a commit since the newest run that built, it takes the program of that run, else it builds, 1 to 2 minutes. It pushes one commit to a branch of its own that goes
 once its run began, and touches neither the tree nor its index. Nobody waits for a place here, so take it for each play of over a minute, and for what is red on Linux alone."""
 import os, pathlib, re, subprocess, sys, tempfile, time
 from reds import REPO, ROOT
@@ -20,7 +20,12 @@ jobs:
         with: { fetch-depth: 0 }
       - run: curl -LsSf https://astral.sh/uv/install.sh | sh
 """
-BUILDS = """      - run: gh run download RUN -n interpreter -D ~/.cache/furb/interpreter && cargo build -p furb
+BUILDS = """      - uses: actions/cache/restore@v6
+        with: { path: out, key: "interpreter-${{ hashFiles('crates/furb-agent/interpreter/interpreter.lock') }}", enableCrossOsArchive: true, fail-on-cache-miss: true }
+      - uses: actions/cache/restore@v6
+        with: { path: "~/.cargo/registry\\ntarget", key: "prove-${{ runner.os }}-KIND-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}" }
+      - run: mkdir -p ~/.cache/furb/interpreter && cp -R out/. ~/.cache/furb/interpreter && cargo build -p furb
+        env: { CARGO_PROFILE_DEV_OPT_LEVEL: "1" }
 """
 TAKES = """      - run: |
           gh run download RUN -n furb-Linux -D "$RUNNER_TEMP"
@@ -40,7 +45,7 @@ def ran(*words, stdin=None, fails=False, **env):
 
 def newest(name):
   """The newest run of main that left a file of this name, and its commit."""
-  return ran("gh", "api", f"repos/{REPO}/actions/artifacts?name={name}&per_page=20", "-q", '[.artifacts[].workflow_run | select(.head_branch == "tmp")][0] | .id, .head_sha').split()
+  return ran("gh", "api", f"repos/{REPO}/actions/artifacts?name={name}&per_page=20", "-q", '[.artifacts[].workflow_run | select(.head_branch == "main")][0] | .id, .head_sha').split()
 
 def main(words):
   system, times = "macOS" if "--mac" in words else "Linux", next((one[8:] for one in words if one[:8] == "--times="), "")
@@ -52,12 +57,9 @@ def main(words):
   if lost := [one for one in names if "." in one and not re.search(r"(?ms)^\[{}\]$(?:(?!^\[).)*?^{}".format(*map(re.escape, one.split(".", 1))), stories)]: sys.exit(f"No story here is named {', '.join(lost)}, so no machine is asked")
   is_rust = lambda those: any(one.endswith((".rs", ".toml")) and one.startswith(("crates/", "Cargo")) for one in those)
   older = lambda sha: is_rust(ran("git", "diff", "--name-only", sha, "HEAD").split("\n"))
-  (made, since), branch, end = newest(f"furb-{system}"), f"try-linux-{os.getpid()}", time.time() + 240
-  if not is_rust(paths) and older(since):  # a push that plays now and holds this Rust gives it in a minute or two, where a build takes seven: a branch reads no cache of another
-    comes = [sha for sha in ran("gh", "run", "list", "-R", REPO, "--branch", "tmp", "--status", "in_progress", "--json", "headSha", "--jq", ".[].headSha").split() if not older(sha)]
-    while comes and older(since) and time.time() < end: time.sleep(12); made, since = newest(f"furb-{system}")
+  (made, since), branch = newest(f"furb-{system}"), f"try-linux-{os.getpid()}"
   rust = is_rust(paths) or older(since)
-  yml = HEAD.replace("BRANCH", branch) + (BUILDS.replace("RUN", newest("interpreter")[0]) if rust else TAKES.replace("RUN", made).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "")
+  yml = HEAD.replace("BRANCH", branch) + (BUILDS.replace("KIND", {"macOS": "mac"}.get(system, "linux")) if rust else TAKES.replace("RUN", made).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "")
   if system == "macOS": yml = yml.replace("ubuntu-latest", "macos-15")
   head = ran("git", "rev-parse", "HEAD")
   with tempfile.TemporaryDirectory() as at:
@@ -67,13 +69,12 @@ def main(words):
       ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', '--stdin', stdin=text)},{path}", **env)
     ran("git", "update-index", "--force-remove", ".github/workflows/prove.yml", **env)
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Single stories play on Linux")
-  push = ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "push", "-q", f"https://github.com/{REPO}.git"]
-  ran(*push, f"{sha}:refs/heads/{branch}")
+  ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
   try:
     for _ in range(40):
       if run := ran("gh", "run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId"): break
       time.sleep(3)
-  finally: ran(*push, "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
+  finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
   while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(15)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
   begin = next((n for n, row in enumerate(rows) if row.startswith("### ")), 0)
