@@ -35,14 +35,14 @@
 "All text files without the kits outside have 1,000,000 tokens at most" = "bounds: check/bounds.py"
 
 [cached]
-"What was read is not paid again" = "story: newest-models.cache"
+"What was read is not paid again" = "story: worth-it.long-reply"
 "95%* of the input of real work with Claude comes from the cache, as check/tokens.py counts it, and the first request of a copy reads its source from there" = ""
 
 [cheaper]
 "10* real tasks with hidden tests, one model: at least as many solved as with Claude Code and Pi, for fewer tokens" = ""
 
 [self-aware]
-"A model answers 18* of 20* questions on what wakes it, what survives and how to change it, with no other text" = "story: gets-better.aware"
+"A model answers 18* of 20* questions on what wakes it, what survives and how to change it, with no other text" = ""
 "2%* of its replies at most are refused for a wrong use" = ""
 
 [extend-window]
