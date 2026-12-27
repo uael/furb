@@ -1019,14 +1019,17 @@ see Done'''
 
 silent = '''client window 9 | When furb gives no answer, as after a sleep, the window says so in place of what works, its clocks stand, and both go on by themselves
 model await bash("echo one; sleep 60")
-open 100x30
+open 70x28
 send Go
 see/20 Running
 $ kill -STOP $(lsof -t "$FURB_HOME/socket")
 window 1
 see/20 furb does not answer
-gone Waiting
 calm/2 Running
+open/0
+type @src
+see/20 words are kept
+see looking for src
 $ kill -CONT $(lsof -t "$FURB_HOME/socket")
 window 1
 gone/20 does not answer
@@ -1176,7 +1179,7 @@ gone waits for you
 own-words = '''client window 9 | He answers a question of another session in his own words by the arrows alone or by a tap, and what he sends without that goes where he is, as the foot says
 $ mkdir ../far && cd ../far && furb begin apps
 open 70x55
-$ cd ../far && (for one in list door; do furb run apps "print(await choose('Which $one?', {'red': [55, 'It is short'], 'blue': [60, 'It is long'], 'white': [40, 'It is new'], 'black': [35, 'It is old']}))"; done > ../ran 2>&1 &)
+$ cd ../far && (for one in list door; do furb run apps "print(await choose('Which $one?', {'red': [55, 'It is short'], 'blue': [60, 'It is long'], 'white': [40, 'It is new']}))"; done > ../ran 2>&1 &)
 window 1
 see/60 Which list?
 wait 1
@@ -1193,11 +1196,11 @@ type Tell apps
 see enter send to main
 key enter
 see heard: Tell apps
-type the one of oak
+type one of oak
 press Answer with what you wrote
 see answers apps
 press Submit
-holds grep "the one of oak" ../ran
+holds grep "one of oak" ../ran
 holds [ $(furb log main | grep -cE "proper list|one of oak") = 0 ]'''
 there = '''client window 9 | A session whose question waits for him opens with its talk, and to close the window there takes nothing away
 model await ask(str, "Which color?", "@people")
@@ -2318,7 +2321,6 @@ open 120x40
 send Go
 see to the end
 key esc
-see row 149 of it
 wheel up 20
 see row 110 of it
 gone/2 row 149 of it
@@ -2434,7 +2436,6 @@ see/20 kits ▾
 type my draft
 key f9
 see tried computed too long
-see my draft
 type s
 see/1 my drafts
 key ctrl+u

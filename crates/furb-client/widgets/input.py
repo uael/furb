@@ -256,15 +256,15 @@ def takes_it():
   """Whether enter takes the lit name of the list, and does not send what he wrote."""
   return bool(got := found()) and (hand.pick >= 0 or not found(True) and not is_guess(*got[0]) and (bool(word()[1]) or word()[0] in ("/", "@", "$") or bool(word()[0].get("must"))))
 def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # the name that enter takes, by its place in the list, and -1 while it takes none: a command that can do without the word runs as it stands
-def unsure():
+def unsure(most=1.5):
   """Whether the session still looks for the file or the skill that he writes."""
   if not (at := word()) or at[0] not in ("@", "/", "$"): return False
   those = [seen.get(json.dumps(["paths", view.id, {"word": at[1], "folders": False}]))] if at[0] == "@" else [had for asked_, had in seen.items() if asked_[:7] == '["look"' and '"name": "skills"' in asked_ and not had["why"]]
-  return any(had and had["got"] is None and me.now - had["at"] < 1.5 for had in those)
+  return any(had and had["got"] is None and me.now - had["at"] < most for had in those)
 def nobody():
   """The name behind a sign that he writes now and that nobody has, or nothing."""
   sign, low, _ = word() or ("", "", 0)
-  return f"{sign}{low}" if isinstance(sign, str) and re.fullmatch(r"[\w:-]+" if sign == "/" else r"[a-z][\w:-]{2,}" if sign == "$" else r"[\w.~/-]+", low) and not hand.shut and not found(True) and not unsure() else ""
+  return f"{sign}{low}" if isinstance(sign, str) and re.fullmatch(r"[\w:-]+" if sign == "/" else r"[a-z][\w:-]{2,}" if sign == "$" else r"[\w.~/-]+", low) and not hand.shut and not found(True) and not unsure(1e9) else ""
 def waits_for(name): me.late = [me.now, (name, "")]
 HOW = {"rests": "idle", "opens": "working", "works": "working", "asks": "asks you", "waits": "waiting", "paused": "paused", "halted": "cannot go on", "ended": "ended"}  # how a session stands, in a list
 @on("given")
@@ -280,7 +280,7 @@ def listed(below):
   got, fit = found(), rows_()
   at_ = got and (view.id, *word()[:2])
   if named_so.word != at_: named_so.word, named_so.seen, named_so.since = at_, [], me.now
-  if not got and unsure() and word()[1]: return plate(column(text(*shine("looking for", "dim"), (f" {word()[1]}", ""), lead="  ", cut=True), *[""] * (named_so.rows - 1) * (me.now - named_so.at < 2)), "fill", soft=False, edge="level")
+  if not got and unsure(1e9) and word()[1]: return plate(column(text(*shine("looking for", "dim"), (f" {word()[1]}", ""), lead="  ", cut=True), *[""] * (named_so.rows - 1) * (me.now - named_so.at < 2)), "fill", soft=False, edge="level")
   if not got: return plate(text((nobody()[:1] == "/" and is_off(nobody()[1:]) or f"nothing is named {nobody()}", "warn"), lead="  ", cut=True), "fill", soft=False, edge="level") if nobody() else None
   lit_, (sign, low, _), room_ = lit_name(), word(), me.width - 2 * edge() - 4
   at = max(lit_, 0) % len(got)
@@ -658,7 +658,7 @@ def goes_out(name):
   if len(model) + len(name) + 6 > room_: model = model.rpartition("/")[2]
   left_ = room_ - len(model) - 6  # what the name can have
   who_ = [("to ", "dim", "others"), (short(name, max(8, left_)), "bold accent" if elsewhere_ else "dim", "others"), ("   ", "")] if elsewhere_ or left_ >= min(8, len(name)) else []
-  return [(" " * (6 if me.width >= 90 else 3), ""), *who_, (short(model, max(8, room_ - measured(who_))) or "no model" * me.linked, "" if model else "warn", "view model"), *behind_]
+  return [(" " * (6 if me.width >= 90 else 3), ""), *who_, (short(model, max(8, room_ - measured(who_))) or "no model" * view.talk.come, "" if model else "warn", "view model"), *behind_]
 def beside_ways(): return me.width - 2 * edge() - 29  # what the row under the input has beside the two ways to write and their key
 @press("others", tip="click to send this to somebody else")
 def _(_):
