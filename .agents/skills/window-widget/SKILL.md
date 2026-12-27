@@ -27,7 +27,7 @@ What only one kit needs stands in that kit. `crates/furb-client/widgets/AGENTS.m
 
 It gets `below` and its item, reads the session, and gives a node. It keeps no copy of the session, for the next frame asks again.
 
-- The `value` of a `bash` in `view.talk.acts` is the text that it wrote, with `exit` beside it, and `out` what came so far. A `read` has `lines`, and a `write` `lines` and `gone`. `commands()` holds each command of furb and its kits, with its words, their defaults and what it is about, so no program has to read `agent.py` for them.
+- The `value` of a `bash` in `view.talk.acts` is the text that it wrote, with `exit` beside it, and `out` what came so far. A `read` has `lines`, and a `write` `lines` and `gone`. `commands()` holds each command of furb and its kits, with its words, their defaults and what it is about. What your kit tells a call by `tell()` stands in `printed` of that call, and in no row.
 - `page()` is what the talk shows now, `view.talk.log` is all of it that is here. `me.width` is the columns that the side leaves.
 - The row of a call shows the last line that its command wrote, while it runs too, cut to the room that is there. So what a program of a kit must tell the person in that row is short and comes last.
 - `look()` and `given()` give `None` before the first answer, so tell "not here yet" from "none" by that. When `look.py` fails, a line says `KIT cannot look: ..`. What a press depends on is looked at when the thing that he can press is drawn, and not at the press.
