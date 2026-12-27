@@ -1,5 +1,5 @@
 # What main gives of the reserve, and which size it weighed again. The wholes stay: check/bounds.py.
-# An area begins with some 3 % of room, which its owner spends without asking. main fills it up from what others leave free once less than 1 % is left.
+# An area begins with some 3 % of room, which its owner spends without asking. Whose area is full takes something out first: none goes up without a word of the owner of furb that knows what it is for.
 # A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
 [models]
 tokens = 16100
@@ -16,16 +16,16 @@ lines = 3153
 why = "The window was written anew in 6,412 lines where the one before had 17,079 with the views of its kits, and it lost much of what made the person like it. He gave 5,000 lines more so that the best of both comes back. A line of it is some 20 tokens. What is not needed for that goes back to the reserve. Its half of kits/README.md counts at engine"
 
 [texts]
-tokens = -60500
-why = "An agent reads the pages and skills, so they are to become shorter and not longer: they hold 235,500 tokens. What they gave went to the proofs, the models and the reserve"
+tokens = -79300
+why = "An agent reads the pages and skills, so they are to become shorter and not longer: they hold 207,100 tokens. What they gave went to the proofs, the models, the app on the Mac and the reserve"
 
 [proofs]
 tokens = 42800
 why = "The stories grew by their plays, which nobody had written before: the days of work, each way in which a maker fails, the points of the providers, each state of the window, and how a command ends or was stopped. Beside them stand the laws of the engine, the test of the bounds, the command that says in half a minute what an open change breaks, and the door: no play and no check reaches a file, a process or a Rex outside of its own folder, and all that it began is gone after a KILL."
 
 [macos]
-tokens = 3200
-why = "The app on the Mac is to hold 22,000 tokens in the end. Each of them leaves another area first"
+tokens = 22000
+why = "The app on the Mac, by a word of the owner of furb. It came with 14,120 tokens, and the film of the first page left the texts for it"
 
 [daemon]
 tokens = 9200
