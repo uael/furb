@@ -262,9 +262,7 @@ impl Stand {
   }
 
   fn speaks(&mut self, who: String, text: &str, at: f64) {
-    let (all, first) = (text.trim(), line(text, 200));
-    let ends = if all == first { "" } else { all.char_indices().rev().nth(299).map_or(all, |(from, _)| all.split_at(from).1) };
-    self.said = Some(Spoken { who, ends: ends.to_owned(), text: first, at, session: String::new() });
+    self.said = Some(Spoken { who, text: line(text, 200), at, session: String::new() });
   }
 
   /// Keeps who stopped a call, which its end says.

@@ -476,9 +476,6 @@ pub struct Spoken {
   pub who: String,
   /// The words, or their first line in what a session said last.
   pub text: String,
-  /// The last 300 characters of these, where that is more: a question often stands at the end.
-  #[serde(default)]
-  pub ends: String,
   /// When.
   pub at: f64,
   /// The id of the session in which he said it, where that is not told beside it.
