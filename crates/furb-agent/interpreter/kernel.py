@@ -93,8 +93,7 @@ def literal(v):  # the check of a provider calls it with no furb, so it reads no
   if repr(text)[1:-1] == text: return repr(text)
   q = "'''" if '"""' in text or text[-1:] == '"' else '"""'
   if "\\" in text and not re.search(rf"[\0\r\ud800-\udfff]|{q}|[\\{q[0]}]\Z", text): return f"r{q}{text}{q}"
-  text = text.replace("\\", "\\\\").replace("\r", "\\r").replace("\0", "\\x00")
-  return q + re.sub(rf"{q}|{q[0]}\Z|[\ud800-\udfff]", lambda m: "".join("\\" + c if c == q[0] else f"\\u{ord(c):04x}" for c in m[0]), text) + q
+  return q + re.sub(rf"{q}|{q[0]}\Z|[\\\0\r\ud800-\udfff]", lambda m: "".join("\\" + c if c == q[0] else repr(c)[1:-1] for c in m[0]), text) + q
 
 def bound(k, v):
   """The lines that name a value, for files one for each key."""
@@ -103,9 +102,9 @@ def bound(k, v):
     return [f"{k} = {{\n" + "".join(f"{at!r}: {literal(one)},\n" for at, one in v.items()) + "}"]
   return [f"{k} = {literal(furb.shorten(v) if isinstance(v, str) else v)}"]
 
-def python(text):
-  """A program as it stands in the past. What does not parse never ran, so it is a comment there."""
-  try: ast.parse(text)
+def python(text, ran=True):
+  """A program as it stands in the past. What never ran is a comment there, as what does not parse."""
+  try: ast.parse(ran and text)
   except Exception: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
 
@@ -147,7 +146,7 @@ def fits(v, t):
 
 def written(a, text):
   """Give a program its text up to the last line that begins a statement, once that parses. "" is its end, None that it broke off."""
-  a.rest = "" if text is None else a.rest + text
+  a.rest = python(a.rest, False) if text is None else a.rest + text
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
   part = python(a.rest[:at])
   if text and part != a.rest[:at]: return

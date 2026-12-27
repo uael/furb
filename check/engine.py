@@ -143,7 +143,8 @@ def _():
   w.part(id, "print('one')\n")
   w.step("wrote", id, "print('tw")
   w.end(id, None, "cut: the maker left")
-  assert "one\n" in w.read and "cut: the maker left" in w.read and "SyntaxError" not in w.read and "print('tw" not in w.past() and w.replies()
+  assert "one\n" in w.read and "cut: the maker left" in w.read and "SyntaxError" not in w.read and w.replies()
+  assert "\n# print('tw\n" in w.read, "what came of its last statement never ran, and people saw it"
 
 @law("A call that nobody awaits wakes the agent at its end", "if (by or who)[:5]", "if who[:5]")
 def _():
@@ -302,7 +303,7 @@ def _():
   w.say("Then?")
   assert "Now?" in w.read and "Then?" not in w.read
 
-@law("A longer thought goes on beside the reply to a new word, and its program waits until that is read", " and loop.time() < calls[id].at + 10", "")
+@law("A longer thought goes on beside the reply to a new word, and its program waits until that is read", " and loop.time() < a.at + 10", "")
 def _():
   for word, ran in ("stop('{}')", []), ("say('{}')", ["push"]):
     w, old = start()
@@ -661,16 +662,14 @@ def _():
 @law("Replies with nothing new end in a question", "me.idle >= 4", "0")
 def _():
   w, _ = start()
-  w.say("Do it\nNow", "judge.ask7", "bool")
-  w.say("What stays?", "ask0", "bool")
+  w.say("Do it", "judge.ask7", "bool")
   for _ in range(9): w.replies() and w.reply("print('same')\n")
-  assert w.open[w.last("ask")][3] == 'My last replies brought nothing new for "Do it". How do I go on?' and not w.replies(), w.open
+  assert w.open[w.last("ask")][3] == "My last replies brought nothing new. How do I go on?" and not w.replies(), w.open
   assert '["ask", "reply", "@people"' in str(w.log), "who asks"
   w.end(w.last("ask"), "Try b")
   assert w.replies()
 
 law("What furb itself asks says that furb asks it, so a script with nobody there ends", 'program.set("reply")', "0")(LAWS[-1][1])
-law("That question names what was asked of the agent last, and no question of its own", 'if who[:3] != "ask": ', "")(LAWS[-1][1])
 
 @law("A reply that reached no model is not asked for again: the people read its error, and each word of theirs is one more try", "if mute or ", "if ")
 def _():
@@ -716,6 +715,15 @@ def _():
   assert "print('never')" in w.read
   w.step("run", f"stop('{id}')")
   assert "stopped at line 1 by run" in w.past(id) and ["stopped"] in [more for _, _, *more in w.told]
+  w, id = start()
+  w.step("wrote", id, 'say("""1. Salt\n2. Ro')
+  w.say("Quick?", "judge.ask7", "bool")
+  assert w.replies() == 1 and id in w.open
+  w.say("And this?")
+  assert id in w.open and w.replies() == 2, "of a reply that writes already nothing is taken back"
+  w.reply("say('Later')\n")
+  w.step("run", f"stop('{id}')")
+  assert '# say("""1. Salt\n# 2. Ro\n' in w.read and f"stopped at line 0 by run" in w.read and "No model answers" not in str(w.log) and w.said == ["Later"]
 law("The row at which a program was stopped says so", '"", "", "stopped"', '"", ""')(LAWS[-1][1])
 
 @law("Each name of the engine is bound there, as a model reads it, or by Python", "difflib, ", "")

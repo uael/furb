@@ -18,7 +18,7 @@ class Me(types.SimpleNamespace):
   def __setattr__(self, name, value):  # a folder starts from the one before, as cd does
     vars(self)[name] = normpath(join(getattr(self, name, ""), value)) if name == "cwd" and value[:1] not in "~$" else value
 
-me = Me(zone=0, sent=0, anew=0, about="this", reply="")  # about: what was asked last. zone: seconds ahead of UTC
+me = Me(zone=0, sent=0, anew=0, reply="")  # zone: seconds ahead of UTC
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
 calls, asks, running, kits, more_kits, texts = {}, {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
@@ -251,7 +251,6 @@ def receive(kind, *words):
     case ["say", who, text, *wants]:
       me.idle = 0
       held.discard(who[0])  # a person spoke
-      if who[:3] != "ask": me.about = text.split("\n")[0][:80]  # no question to itself
       if wants: asks[who] = wants[0]
       verbs[it := f"said{loop.row}"] = text
       tell(who, text, "" if " to @" in who else "reply", it)
@@ -280,7 +279,7 @@ def ask_model():
   if me.anew and not running: return send("begin", *pack())
   new = {who for who in news if who.strip("@") not in running}
   outside = {a.id: a for a in calls.values() if a.program and not (a.done() or a.id in asks)}
-  thinks = [id for id in outside if id[:5] == "reply" and not source(id) and loop.time() < calls[id].at + 10]  # a longer thought goes on
+  thinks = [id for id, a in outside.items() if id[:5] == "reply" and not source(id) + a.rest and loop.time() < a.at + 10]  # a longer thought goes on
   his = "'@" in str(new)  # a person spoke
   if "" in held or "@" in held and not asks.keys() & calls or "first" in "".join(running) or "".join(outside).count("reply") > (his * 2 or me.reply in new) or not new and (outside or sleeps() or not {*asks, *running} - held): return
   for id in thinks: running[id].cancel()
@@ -290,12 +289,12 @@ def ask_model():
   me.why = new
   for a in outside.values(): a.program == "reply" and a.cancel()  # the question of before
   who, last = history[-1]
-  mute = who == me.reply and not source(who) and last[:3] not in "cut too refused"  # nothing reached a model
+  mute = who == me.reply and not source(who) and last[:3] not in "cut too refused stopped"  # nothing reached a model
   me.idle += last[:3] != "cut" or 0.2
   if mute or me.idle >= 4:
     me.idle = 0
     program.set("reply")  # which is who asks
-    ask(str, f"No model answers: {last}. Try again?" if mute else f'My last replies brought nothing new for "{me.about}". How do I go on?', "@people")
+    ask(str, f"No model answers: {last}. Try again?" if mute else "My last replies brought nothing new. How do I go on?", "@people")
     return program.set("")
   loop.create_task(run(a := call("reply", f"{time.strftime('%c %z', time.localtime(loop.time()))}, in {me.cwd}. You owe: {', '.join([*asks, *['a person a word'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks: stop it if a new word changes its work)') * (k in running) for k in running | outside if k not in thinks) or 'nothing'}")))
   if owes: news.add("@" + a.id)
@@ -316,6 +315,8 @@ async def run(a, text="", who="", did=""):
         got = eval(compile(ast.Interactive([node]), id, "single", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names, own)
         if got: await got
   except asyncio.CancelledError as x:
+    code += a.rest
+    written(a, None)  # what came of its last statement
     code and tell(id, f"stopped at line {a.line} {x}", "", "", "stopped")
     if asyncio.current_task().cancelling(): settled()
   except BaseException as x:

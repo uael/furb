@@ -4520,6 +4520,16 @@ see/30 sleep 60
 wait 5
 say And you?
 read/30 print("never" + "more")'''
+half-known = '''engine real 8 | An answer that he stops or that the network cuts in its middle is known to the agent as far as it came, so a word to go on goes on from there
+model say("""One is red.\nTwo is blue.\npause 60\nThree is green.""")
+model x = 1\nsay("""Four is grey.\nFive is white.\ndone cut: the network left
+say Go
+holds furb log main | grep -A2 "reply.* wrote" | grep Two
+run stop()
+say Go on
+read/20 Two is blue.
+read/20 Five is white.
+unread Three is green.'''
 prose = '''engine real 6 | An agent whose model writes prose in place of programs stops soon and asks him, whatever that prose says
 model I think that one is right
 model I think that two is right
