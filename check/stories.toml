@@ -2240,6 +2240,9 @@ see The list of the sessions could not be read
 $ furb ask two "What is it?" && furb log two
 see heard: Hello
 see You go on from its second copy'''
+killed-at-birth = '''core real 6 | A furb that something kills in its first moments begins again by itself
+$ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && echo it began
+see it began'''
 starter = '''core real 7 | A new build that does not serve gives way by itself to the one before
 $ $ALONE && furb begin one && furb say one Hello && sleep 1 && while ! test -e ../h2/before/mark; do sleep 0.5; done; furb restart; export FURB_INTERPRETER=/nowhere; furb ask one "What is it?"; furb log one; python3 -c 'import os, socket; link = socket.socket(socket.AF_UNIX); link.connect(os.environ["FURB_HOME"] + "/socket"); print(next(line for line in link.makefile() if "notice" in line))'
 see heard: What is it?

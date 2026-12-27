@@ -990,7 +990,7 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
     let (mouth, ears) = far(&at)?;
     return as_other(mouth, ears);
   }
-  let (begun, mut started, mut failed) = (Instant::now(), None::<Child>, None::<String>);
+  let (begun, mut started, mut failed, mut kills) = (Instant::now(), None::<Child>, None::<String>, 0);
   let before = home.0.join("before/furb");
   let said = || fs::read_to_string(home.faults()).unwrap_or_default().lines().rfind(|line| !line.starts_with("note: ")).unwrap_or("it says nothing").trim_start_matches("furb: ").to_owned();
   loop {
@@ -1022,18 +1022,20 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       continue;
     };
     let ended = daemon.try_wait()?;
-    if ended.is_some_and(|end| !end.success()) && failed.is_none() && before.exists() {
-      (failed, started) = (Some(said()), None);
+    // A signal from outside says nothing of the program, so it begins again, and only one that dies so each time has a fault.
+    kills += u32::from(ended.is_some_and(|end| end.code().is_none()));
+    let fails = ended.is_some_and(|end| !end.success() && (end.code().is_some() || kills > 9));
+    if fails && failed.is_none() && before.exists() {
+      (failed, started, kills) = (Some(said()), None, 0);
       continue;
     }
     // A new build of furb compiles its interpreter once, which takes a loaded machine most of a minute.
-    let fails = ended.is_some_and(|end| !end.success());
     if fails || begun.elapsed() > Duration::from_mins(2) {
       return Err(Fault(if fails { said() } else { format!("no daemon serves {}: {why}. It said last: {}", home.0.display(), said()) }));
     }
     thread::sleep(Duration::from_millis(10));
     if ended.is_some() {
-      // Another one held the lock at that moment. It serves, or it was just about to end.
+      // Another one held the lock at that moment, and serves or was just about to end, or this one was killed.
       started = None;
     }
   }
