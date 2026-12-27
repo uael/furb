@@ -7214,6 +7214,12 @@ say Divide
 see/9 Sixth
 read [bash("sleep 1; touch late"), 1 / 0] ~~^~~ ZeroDivisionError: division by zero
 holds/1 test -e after && test ! -e late
+# A change of words that do not stand there names the line that comes nearest
+model t = await read("shed.txt")\nawait write(t.replace("plink 7", "door"))
+model say("Mended")
+say Mend
+see/9 Mended
+read furb.Refused: shed.txt: this stands there 0 times: 'plink 7'. The nearest lines: ['plank 7'
 # What it did not wait for wakes it when it fails, a command and a task
 model c = bash("echo quite wrong | tr a-z A-Z; exit 4")\nsay("I go on")
 model say("Seventh")
