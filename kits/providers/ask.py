@@ -1,4 +1,4 @@
-"""The one program that asks models for furb, as kits/PROVIDER.md says. It holds accounts, limits, waits, cuts, the cache and what a reply costs, and a maker beside it only translates:
+"""The one program that asks models for furb, as kits/PROVIDER.md says. A maker beside it only translates:
 
   KEEPS                          for how many seconds it keeps what it cached, or 0 when it does not say
   accounts(service, settings)    those that answer here with nothing set
@@ -10,7 +10,7 @@
   login(name, account, settings)   signs in, and gives the account as the settings name it
   first(), cheap(names)          if it has them: the model that he had set elsewhere, and the one for small work
 
-One that another kit brings comes in by brings(). It has OWN too, where the settings of its kit stand."""
+One that another kit brings comes in by brings()."""
 import copy, sys
 sys.dont_write_bytecode = True
 import base64, fcntl, fnmatch, hashlib, importlib, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
@@ -97,11 +97,13 @@ class Try:
     self.system, self.settings, self.agent, self.turns = ask["system"], ask["settings"], ask["agent"], turns(ask["history"])
     self.places, sofar = [], digest(4, way.service, way.name, ask["system"])  # 4 is the form of a past: with another one no thought holds
     alike = [*itertools.takewhile(lambda row: row[0] == "first", self.turns[0][1])]
-    self.leads, self.start = len(alike), alike and stands("said", digest(self.account.name, sofar, self.turns[0][0], alike))
+    self.leads = len(alike)
+    self.heads = {stands("said", digest(self.account.name, sofar, self.turns[0][0], alike[:n])): n for n, (_, code) in enumerate(alike) if n and (code[:1] == "#" or n == self.leads - 1)}  # what agents of this machine begin with, and those of a folder: the last row is of one alone
     for pair in self.turns:
       sofar = digest(sofar, pair)
       self.places.append(stands("said", sofar))  # where stands what followed on this very past: who has it in the cache, and the thought
-    self.shared = self.places[-2] if self.places[1:] else self.start  # what other agents can begin with too: forks all but the last turn, and a new one, or one after a cut, the row `first`
+    self.marked = sorted(self.heads, key=touched)[:1 if self.turns[1:] else 2]  # four marks at most, so a later reply renews the older one
+    self.shared = self.places[-2:-1] or self.marked  # what others begin with too: forks all but the last turn
     warm = self.warm()
     self.model = warm.get("model") if warm.get("account") == self.account.name else None  # its whole name while the cache lasts, since a newer one behind a short name reads none of it
     self.used, self.thought, self.kept, self.since, self.heard, self.first, self.shown, self.stop = {}, [], 0, time.time(), False, None, set(), lambda: None
@@ -129,10 +131,9 @@ class Try:
   def waits(self):
     """Of agents that begin alike and find nothing in the cache, one writes what they share, and the others ask once it was heard. Nobody waits while no answer comes."""
     waited = False
-    while self.shared and not self.warm():
-      if self.stays(self.shared): break
-      os.makedirs(os.path.dirname(self.shared), mode=0o700, exist_ok=True)
-      self.first = open(self.shared + ".first", "a")
+    while not self.warm() and (place := next((one for one in self.shared if not self.stays(one)), None)):
+      os.makedirs(os.path.dirname(place), mode=0o700, exist_ok=True)
+      self.first = open(place + ".first", "a")
       try: return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)
       except BlockingIOError: self.first = None
       if time.time() > self.since + self.settings["quiet"] or os.path.exists(stands("down", self.way.service)): return
@@ -142,7 +143,7 @@ class Try:
 
   def shares(self):
     """It was heard, so what the others share with it stands in the cache from the moment of this ask on."""
-    for place in filter(None, (self.start, self.shared)):
+    for place in {*self.marked, *self.shared}:
       with changes(place, {}) as kept: kept.update({"model": self.used.get("model"), **kept, "account": self.account.name})
       os.utime(place, (self.read, self.read))
     if self.first: self.first.close()
@@ -161,9 +162,9 @@ class Try:
     return kept if kept.get("beside") == self.beside(n, *more) and ("others" not in self.way.without or kept.get("by") == self.account.name) else {}
 
   def marks(self):
-    """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and the last of the rows `first` in front. A mark finds what was marked up to 20 pieces before it, and lets that live on: so many images in one turn lose no past, and what copies, new agents and a past that was cut begin with is written once, also when a cut brings more of these rows to the front. Its system text a maker marks itself."""
+    """Behind which pieces a maker marks the past for its cache, as (turn, piece): the end, the turn before, and what others begin with. A mark finds what was marked up to 20 pieces before it, and lets that live on, so many images in one turn lose no past. Its system text a maker marks itself."""
     end = len(self.turns) - 1
-    return [(end, -1), *[(end - 1, -1)] * bool(end), *[(0, self.leads - 1)] * bool(self.start)]
+    return [(end, -1), *[(end - 1, -1)] * bool(end), *[(0, self.heads[one] - 1) for one in self.marked]]
 
   def beside(self, n, *more):
     return digest([name for name in named_in(self.turns[:n]) if name in self.pictures], *more)

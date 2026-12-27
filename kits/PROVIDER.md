@@ -1,6 +1,6 @@
 # A program that asks a model
 
-A kit whose `kit.toml` has a `[provider]` asks models for every agent. `kits/providers` is the one that furb brings, and `check/scripted` the smallest one: it costs nothing, and proofs alone use it, by `kits.scripted.from`.
+A kit whose `kit.toml` has a `[provider]` asks models for every agent. `kits/providers` is the one that furb brings, and `check/scripted` the smallest one, for proofs.
 
 ```toml
 [provider]
@@ -34,20 +34,20 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 | `{"done": ""}` | the program is whole | `["done", id, used, null]` |
 | `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |
 
-The classes: `cut` (the maker left in the middle: what ran, ran, and the agent is asked again with that in its past), `too long` (the past), `too much` (the reply), `refused` (by a safety check). Nothing else ends a reply: **the program itself waits** for a limit, a busy host, a lost network and a missing sign-in, and goes on by itself. So text is never taken back, and no statement runs twice.
+The classes: `cut` (the maker left in the middle: what ran, ran, and the agent is asked again with that in its past), `too long` (the past), `too much` (the reply), `refused` (by a safety check). Nothing else ends a reply: **the program itself waits** for a limit, a busy host, a lost network and a missing sign-in, and goes on by itself.
 
 `used`: the tokens `read` (from the cache), `written` (into it), `new` (neither), `out`, and `kept` (to keep it warm meanwhile, counted as `new`). `lasts`, for how many seconds more the past stays in the cache with nobody at work, or null. `usd`, what that costs by the list, or null when nobody knows. `plan`, whether a subscription covers it. `by`, the account that answered. `model`, its exact name, which can be another one than was asked while that is at its limit, and `was` the one for which the name stood until now, said once. `reads`, how many tokens it can read, or null. `limits`, by the name of each limit its used share and its end, as `{"5 h": [0.42, 1766700000]}`.
 
 What the host holds:
 
-1. **`done` ends the reply, and not the end of the process.** It can live on for some minutes to keep the cache warm. Leave it and its folder alone: it ends by itself, and at once when the next reply of the agent begins. When the agent is paused, its past was cut or its session ends, stop it as in 4: nobody pays for a past that rests.
+1. **`done` ends the reply, and not the end of the process.** It can live on for some minutes to keep the cache warm. Leave it and its folder alone: it ends by itself, and at once when the next reply of the agent begins. When the agent is paused, its past was cut or its session ends, stop it as in 4.
 2. **A process that is gone with no `done`:** with no `text` in `out` begin it again in the same folder, else take it as `cut: the program stopped`.
-3. **When the model or a setting of the kit changes before the first `text`,** stop it and begin another one in a new folder. So a person who takes another model or signs in ends each wait.
+3. **When the model or a setting of the kit changes before the first `text`,** stop it and begin another one in a new folder.
 4. **A stop** is SIGTERM to its group, and SIGKILL two seconds later.
 
 ## Rows to messages
 
-A model reads one Python program: each row is Python, and you add no word. Between two rows `turn` all rows `program ..` are the words of the model, joined, and all others are what it reads next, with a line end between them. A picture goes right behind the row that names it. Every agent of a folder begins with the same rows `first`: set a mark for the cache behind the last one. The same rows give the same bytes for ever, or nothing comes from the cache: the host changes no row that it sent.
+A model reads one Python program: each row is Python, and you add no word. Between two rows `turn` all rows `program ..` are the words of the model, joined, and all others are what it reads next, with a line end between them. A picture goes right behind the row that names it. All agents of a machine begin with the same rows `first`, down to one that is a comment, and those of a folder with all but the last: set a mark for the cache behind both. The same rows give the same bytes for ever, or nothing comes from the cache: the host changes no row that it sent.
 
 ## What there is
 
@@ -65,20 +65,6 @@ A model reads one Python program: each row is Python, and you add no word. Betwe
 
 `ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer it takes as a line on stdin and which no log may keep, since it can be a key, `{"set": {"accounts": [..]}}`, settings of the kit that the host writes for this person, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`.
 
-## What `kits/providers` is told
-
-`kits/providers/kit.toml` says what each setting does. With nothing set the sign-ins of this machine serve.
-
-```toml
-[kits.providers]
-order = "reset"
-fallback = ["codex/gpt-6.3-astra"]  # goes on at a limit of all accounts, and after a safety stop
-accounts = [
-  { name = "second", of = "codex", login = { file = "~/.config/furb/second.json" } },
-  { name = "openrouter", of = "openrouter", key = { file = "~/.config/furb/openrouter.key" } },
-]
-```
-
 ## A maker of your own
 
 For a service with an API of its own a kit brings one file, its maker, which only translates. `kits/providers` asks by it, so accounts, limits, fallback, the cache, `/login` and `/usage` are the same as for all others.
@@ -90,6 +76,6 @@ maker = "quill.py"        # the file. Its name is that of the service, as in `of
 models = ["quill-*"]      # the names that it answers. With no `/` in any of them they are called as they stand here, else `quill/<name>`
 ```
 
-The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply waits, says which kit does not begin and why, and goes on once the file is mended. While `providers` is off, yours is too.
+The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply waits, says which kit does not begin and why, and goes on once the file is mended.
 
 The `check.py` of such a kit adds its small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, and writes a stand-in for its service. Then each play there that is not of one maker is played on yours. https://github.com/uael/furb-subscription does so.

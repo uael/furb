@@ -1,6 +1,6 @@
 """memory: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read. When a person says what holds for later work too, write it at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself, so that he says it once."""
 import hashlib, posixpath
-FIRST = {"known_rules": lambda: _first()}
+FIRST, HERE = {"known_rules": lambda: _first()}, r"known_rules(?! = {}|\['~/\.(agents|claude|codex))"
 vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0, "last": 1e12} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
@@ -14,7 +14,7 @@ async def _first():  # one that came behind the cut stays
   return {at: text for path, (text, *_) in me.read_rules.items() if line(at := _short(path), text) not in [one for _, one in transcript]}
 
 async def _rules():
-  me.near = dict([*me.near.items()][-6:])  # the rules of the last ones come with these after a cut
+  me.near = dict([*me.near.items()][-6:])  # their rules come with these after a cut
   me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in (await _look({}))[0].items()}
 
 async def _look(rules):

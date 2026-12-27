@@ -1,6 +1,6 @@
 """skills: texts for the tasks that need them. Turn one on before the work that it fits."""
 COMMANDS = {"skills": "What each skill is for, and which are on"}
-FIRST = {"known_skills": lambda: _known(), "skills_on": lambda: _on_again()}
+FIRST, HERE = {"known_skills": lambda: _known(), "skills_on": lambda: _on_again()}, "skills_on"
 vars(me).update({"skills": [], "trusts": {}} | vars(me))
 _one = asyncio.Lock()
 

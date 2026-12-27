@@ -85,7 +85,7 @@ class World:
     for who, line in rows:
       ast.parse(line)
       if who.startswith(("program ", "by the hand ")): continue
-      exec(line, self.twin, {} if who == "names" else None)
+      exec(line, self.twin, {} if line[:8] == "me.name," else None)
       assert line[:15] != "history.append(" or words(line) == self.twin["history"][-1][1], line
     assert self.heap.furb.me.anew or (had := self.twin["history"]) == self.heap.furb.history[:len(had)]  # between a cut and the new start it is longer
   def rows(self, those=None):
@@ -153,7 +153,7 @@ def _():
   behind = w.sent[len(sent):]
   assert w.log.count(None) == 2 and w.sent[:len(sent)] == sent and [who for who, _ in behind].count("first") == 1 and "'a.md': 'New'" in w.past("first", behind), behind
 law("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')(LAWS[-1][1])
-law("What stands at the start already is not told again behind it", ' and ["first", one] not in transcript', "")(LAWS[-1][1])
+law("What stands at the start already is not told again behind it", '(row := ["first", one]) not in transcript', '(row := ["first", one])')(LAWS[-1][1])
 
 @law("A call that somebody awaits is not told", "a.heard |= bool(a._callbacks)", "pass")
 def _():
@@ -202,18 +202,6 @@ def _():
   assert "You owe: nothing" in w.sent[-1][1]
 law("Nobody owes a word to an agent of another project", """owes = "'@" in""", 'owes = "@" in')(LAWS[-1][1])
 
-@law("Kits stand around one verb, and each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")
-def _():
-  w, _ = start()
-  for name in "one", "two", "one": w.load(name, "def write(path, text=None):\n  tell('door', 'asked')\n  return below['write'](path, text)\n")
-  w.reply("await write('x.py', 'x = 1\\n')\n")
-  assert w.past("door") == "asked\n" * 2 and w.all("write")
-  w.done("write")
-  w.load("two")
-  w.say("Again")
-  w.reply("await write('x.py', 'x = 2\\n')\n")
-  assert w.past("door") == "asked\n" * 3
-
 @law("A kit with a call of its own stands before all that begins, bash() too, and hears each once", 'furb.call = verbs["call"]', "pass")
 def _():
   w, _ = start()
@@ -222,6 +210,10 @@ def _():
   assert w.past("door").count("bash") == 2 and w.all("bash") == ["ls"]
   w.done()
   assert "ls ran" in w.past() and "Refused: not that" in w.past() and w.replies()
+  w.load("two")
+  w.reply("bash('pwd')\npass\n")
+  assert w.past("door").count("bash") == 3
+law("Each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")(LAWS[-1][1])
 
 @law("What a person says to another one is read later, and wakes nobody", '" to @" in who', '" to @@" in who')
 def _():
@@ -254,7 +246,7 @@ def _():
   w.load("quiet", "'quiet: it hears more.'\n")
   w.load("quiet")
   assert all(line for _, line in w.heap.furb.transcript) and "quiet" not in w.past()
-law("A kit that shows a model nothing leaves no empty row in its past, from a start or a load", " if one and [", " if [")(LAWS[-1][1])
+law("A kit that shows a model nothing leaves no empty row, from a start or a load", " if one and (", " if (")(LAWS[-1][1])
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
@@ -262,7 +254,7 @@ def _():
   asked, w.heap.repr = [], lambda v: asked.append(str(v)) or repr(v)
   w.reply("say('Hi')\nforget([], 'Ada came.')\n")
   w.done()
-  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("names") == "me.name, me.model = 'main', ''\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\nwide: list  # 999 long\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n"
+  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("first").partition("me.name, ")[2] == "me.model = ('main', '')\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\nwide: list  # 999 long\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n"
   one = w.past("first")
   w.say("Go on")
   id = w.last()
@@ -271,7 +263,7 @@ def _():
   assert "8 2.5 p def two\n0\n" in w.past(id)
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
-  assert w.log.count(None) == 3 and "unread" in w.read and w.past("", w.sent).startswith(one) and [who for who, _ in w.sent].count("names") == 1
+  assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
 law("A value that answers no question about it is named, and the rest crosses", "except BaseException: rows", "except TypeError: rows")(LAWS[-1][1])
 
 @law("The image of a start holds the kits, and none that calls or reads me as it loads", '<= {"told", "commands"}', "or 1")
@@ -287,13 +279,15 @@ def _():
 
 @law("What each kit tells at the start is asked for side by side, and stands in the order of the kits", "await asyncio.gather(*map(starts, kits))", "[await starts(_) for _ in kits]")
 def _():
-  KITS.update(slow="async def goes():\n  print('aside')\n  return await bash('slow')\nFIRST = {'slow_now': goes}", odd="FIRST = 3\nclass Lost(Exception): 'Gone.'")
+  KITS.update(slow="HERE = 'slow_now'\nasync def goes():\n  print('aside')\n  return await bash('slow')\nFIRST = {'slow_now': goes}", odd="FIRST = 3\nclass Lost(Exception): 'Gone.'")
   try: w = World()
   finally: del KITS["slow"], KITS["odd"]
   assert w.all("bash") == ["rules", "slow"]
   for _ in "ab": w.done()
   told = w.past("first")
-  assert told.index("rules ran") < told.index("slow ran") < told.index("aside") and "class Lost(Exception):" in told and "The kit odd: " in told and w.sent == [], told
+  at = [told.index(one) for one in ("rules ran", "The kit odd: ", "# This folder", "slow ran", "me.name, ", "aside")]
+  assert at == sorted(at) and "class Lost(Exception):" in told and w.sent == []
+law("What HERE fits stands behind all that is alike", 'k.get("HERE", "#")', '"#"')(LAWS[-1][1])
 law("A kit with a wrong FIRST costs no other one its own", "except BaseException as x: told", "except KeyError as x: told")(LAWS[-1][1])
 
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
@@ -322,10 +316,10 @@ def _():
   w.end(look, "raw")
   w.say("Go on")
   w.reply("try: await bad\nexcept Refused as x: print(x, kept + 1)\nawait gone\nprint('went', 'on')\npass\n")
-  assert w.log.count(None) == 2 and "it broke 42" in w.past() and "went on" not in w.past() and "raw" not in w.past() and "kept" not in w.past("names") and "not cross" not in w.past("names")
+  assert w.log.count(None) == 2 and "it broke 42" in w.past() and "went on" not in w.past() and "raw" not in w.past() and "kept" not in w.past("first") and "not cross" not in w.past("first")
 law("What a kit waited for before a cut is told to nobody", "a.program, a.heard = by, not by", "a.program = by")(LAWS[-1][1])
 
-@law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] not in ("first", "names")]', "]")
+@law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")
 def _():
   w, _ = start("FIRST = stop = came = loaded = names = kits = me = history = True\nkept = 5\nbash('long')\n")
   w.step("run", "# @ada\nstop('" + w.last("bash") + "')\nkept += 1\nnames = 7\nprint('his', names, kept)\ndel stop")
@@ -333,7 +327,7 @@ def _():
   w.step("run", "# @ada\nforget()")
   w.done()
   told = w.past("first")
-  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and w.past("names").count("me.name, ") == 1
+  assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and told.count("me.name, ") == 1
   w.say("Go on")
   w.reply("del __builtins__\npage('there')\nprint('now', kept, names, loaded)\n")
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]

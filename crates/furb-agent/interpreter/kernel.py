@@ -55,7 +55,7 @@ def loaded(data): return pickle.loads(base64.b64decode(data))
 
 def pack():
   """The past and each name, as code and data."""
-  rows = {"me.history": ("transcript[:] = _", [t for t in furb.transcript if furb.me.sent or t[0] not in ("first", "names")])}  # plain, so that a face can read what stays
+  rows = {"me.history": ("transcript[:] = _", [t for t in furb.transcript if furb.me.sent or t[0] != "first"])}  # plain, so that a face can read what stays
   for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())]:
     if k[:2] == "__" or k == "_" or isinstance(v, furb.Call) and v.done() and k == v.id: continue
     at = f"furb://__main__/{k}"  # a def that crossed before: to seek it by its tokens took half of a pack

@@ -4395,13 +4395,16 @@ run await consult(bool, "Is it red?", start_agent("judge", first="1/0"))
 see its first program failed
 see ZeroDivisionError
 holds ! furb sessions --json | grep -q '"name": *"judge"''''
-alike = '''engine real 9 | Agents of one folder read the same up to their own name, so the maker of the model bills that beginning once
+alike = '''engine real 9 | Agents of one folder read the same up to their name, and those of two folders all that is alike, so each beginning is billed once
+$ mkdir -p ~/.agents ../far && printf "Red is\\nwarm" > ~/.agents/AGENTS.md && echo Blue > ../far/AGENTS.md
 begin two
 say Hello
 see heard: Hello
 in two: say Hello
 holds/20 furb log two | grep "heard: Hello"
-holds python3 -c 'import glob, json; a, b = [json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-2:]]; n = next(n for n, (x, y) in enumerate(zip(a["history"], b["history"])) if x != y); print("they part at", n, a["history"][n], b["history"][n]); assert a["system"] == b["system"] and "me.name, me.model = " in a["history"][n][1] and len(json.dumps(a["history"][n])) < 200''''
+$ cd ../far && furb begin far && furb say far Hello
+holds/20 python3 -c 'import glob, json, os; a, b, c = [[one["system"], *[text for _, text in one["history"]]] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; print(a[n], c[k - 1:k + 1]); assert a[n][:7] == "me.name" and c[k - 1] == "# This folder" and "Red is" in str(c[:k])'
+'''
 free = '''engine real 5 | Long work goes to another agent, and the one that he talks with stays free
 model bash("sleep 0")\nv = await ask(str, "A long work", await start_agent("long"))\nsay("it came: " + v)
 model pause 3\nanswer("a door", [*asks][0])

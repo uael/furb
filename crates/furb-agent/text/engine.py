@@ -7,7 +7,7 @@ Your reply is one Python program, with no fence and no prose: a thought is a com
 - Each reply reads all your past again, so look at little: `await read("src/log.rs", defined())` shows the shape of a file, defined("receive") one definition, grep("TODO", 2) and span(1, 80) lines. Your program holds the whole file: `t = await read("a.py")`, then `await write(t.replace(old, new).edit(12, 14, new))`.
 - While you owe an answer and nothing runs, you are asked again at once. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
 - People read say() alone: answer there before long work, the result first, in 1 to 3 plain sentences. A text that they ask for stands there whole.
-- Ask what code cannot decide. Another agent knows only what you tell him, and his answer is a claim until you saw it.
+- Ask what code cannot decide. The answer of another agent is a claim until you saw it.
 - Before a step that nobody can undo, look in a reply of its own at what it takes.
 """
 import ast, asyncio, collections, contextvars, difflib, inspect, itertools, json, linecache, re, sys, time, traceback, types, typing
@@ -154,22 +154,22 @@ def resume(name=""):
 
 def forget(keep=(), text=""):
   """Cut your past: text stands for what goes. Words of people, what is open, the parts in keep, defs and plain values stay."""
-  stay = {"first", "names", *keep, *asks, *news, *running} - {program.get()}
+  stay = {"first", *keep, *asks, *news, *running} - {program.get()}
   transcript[:] = [t for t in transcript if t[0][0] == "@" or t[0].split()[-1] in stay]
   tell("past", text)
   me.sent, me.anew = 0, loop.row  # a reply from here on reads the new past
 
-async def begin(own):  # what all agents of a folder read alike, then your own names
+async def begin(own):  # what all agents of this machine read alike, those of a folder, and then you alone
   program.set("first")
   running["first"] = asyncio.current_task()
   me.anew = me.reply = 0
-  alike = [*sum(await asyncio.gather(*map(starts, kits)), []), *bound("more_kits", more_kits)]
+  alike = sorted(sum(await asyncio.gather(*map(starts, kits)), ["# This folder", *bound("more_kits", more_kits)]), key=lambda one: any(re.match(k.get("HERE", "#"), one) for k in kits.values())) + ["\n".join([ran(f"me.name, me.model = {me.name, me.model}"), *own])]
   del running["first"]
   for t in transcript[:me.sent]:
-    if t[0] in ("first", "names") and t[1] not in alike: t[0] = "gone"  # with the next cut
-  rows = [["first", one] for one in alike if one and ["first", one] not in transcript] + [["names", "\n".join([ran(f"me.name, me.model = {me.name!r}, {me.model!r}"), *own])]]
+    if t[0] == "first" and t[1] not in alike: t[0] = "gone"  # with the next cut
+  rows = [row for one in alike if one and (row := ["first", one]) not in transcript]
   for row in rows: send("told", *row)
-  transcript[me.sent and 10 ** 9:0] = rows  # the start in front. One that a reply has read since the cut stays, for the cache, and what is new stands behind
+  transcript[10 ** 9 * me.sent:0] = rows  # the start in front. One that was read since the cut stays, for the cache, and what is new stands behind
   history.clear()
   for _, one in transcript: one[:15] == "history.append(" and ran(one)
   share()  # what these lines bound

@@ -1,6 +1,6 @@
 # Write a kit
 
-A kit is a folder with a little Python that adds one power. It gives the agents verbs, people commands, and the window parts.
+A kit is a folder with a little Python that adds one power.
 
 | File | What it is |
 |---|---|
@@ -79,7 +79,7 @@ _again()
 
 The docstring of the module, and the head and docstring of each def and class that has one. A def without one works unshown, and one that begins with `_` is yours alone. Say what it gives and what its name does not, in 100 tokens, 1,000 at most.
 
-An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. They work before that too. So the docstring of the module says in one line when an agent wants the kit, and that of a verb how it is called. A kit with no verb for an agent stands nowhere.
+An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. So the docstring of the module says in one line when an agent wants the kit. A kit with no verb for an agent stands nowhere.
 
 ## What `agent.py` may bind
 
@@ -87,7 +87,8 @@ An agent reads that at its start only of a kit with `shown = true`, or where a p
 |---|---|
 | a def | a verb of the agent and of every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | these defs, `async` or not, are commands of people too, with the words that they read. `/watch ls` runs `watch("ls")` as a program of that person, and he sees its value or what it prints. One that only changes the window stands in `window.py`, where no agent pays for it |
-| `FIRST = {"watched_now": watched}` | plain values that open the past at each birth and after each compact, each by the def that gives it: furb binds the name for every program by a line that the agent reads. Give the data that it is: names as a list, names with what each is as a dict, and a text only where somebody wrote one. A dict is one row with an entry in each line, or of long texts, as files, a row for each key. What is empty stands nowhere. All run side by side, before a model is asked |
+| `FIRST = {"watched_now": watched}` | values that open the past at birth and after each compact, each by the def that gives it: the agent reads the line that binds the name. Give a list or a dict, and a text only where somebody wrote one. A dict is one row, or of long texts, as files, a row for each key. What is empty stands nowhere. All run side by side, before a model is asked |
+| `HERE = "watched_now"` | a pattern for the lines of `FIRST` that not all sessions of the machine have alike: they stand last, for the cache |
 | `BEFORE` | a def with no argument, whose text stands in the question of the kit compact on what stays. `""` asks nothing |
 | a def with a name of `engine.py`, as `write` | takes its place for programs. `return below["write"](path, text)` goes on to the one before it, and `raise Refused(why)` forbids. A def `call(kind, *words, **k)` stands before all that begins, `bash()` and a reply too. A name of another kit is refused |
 

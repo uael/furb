@@ -97,8 +97,9 @@ def begin(t, held=None):
       said.append({"type": "custom_tool_call", "call_id": "call_%d" % n, "name": TOOL["name"], "input": words})
       said.append({"type": "custom_tool_call_output", "call_id": "call_%d" % n, "output": parts(data)})
     if spoken: said.append({"type": "message", "role": "user", "content": parts(spoken)})
-  if held and "marks" not in t.way.without:  # by a key its cache finds only what ends at a mark or with a last message, and new agents share the system text and the row `first`
-    for one, at in zip([one for one in said if "role" in one], (0, t.leads - 1)): one["content"][at]["prompt_cache_breakpoint"] = {"mode": "explicit"}
+  if held and "marks" not in t.way.without:  # by a key its cache finds only what ends at a mark or with a last message
+    spoken = [one["content"] for one in said if "role" in one]
+    for turn, at in [(0, 0), *[(1, n - 1) for n in t.heads.values()]]: spoken[turn][at]["prompt_cache_breakpoint"] = {"mode": "explicit"}
   body = {"model": t.name, "input": said, "tools": [TOOL], "tool_choice": "auto", "parallel_tool_calls": False, "store": False, "stream": True, "include": ["reasoning.encrypted_content"], "prompt_cache_key": session,
     "reasoning": dict({} if "summary" in t.way.without else {"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
   more = {"session-id": session, "x-client-request-id": session, **({"session_id": session} if "client" in t.held else {"openai-beta": "responses=experimental"}), "Accept": "text/event-stream", "Content-Type": "application/json"}

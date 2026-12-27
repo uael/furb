@@ -57,7 +57,7 @@ def finds(w):
 def heavy(w):
   """The names that cross stand in the past after a compact, and large ones are told with their size"""
   w.go("price = 4\nbig = 'x' * 1200000\nforget()")
-  assert "price = 4\nbig: str  # 1200000 long" in w.past("names") and "pop() shows each: [('big', 1" in w.past("past")
+  assert "price = 4\nbig: str  # 1200000 long" in w.past("first") and "pop() shows each: [('big', 1" in w.past("past")
 
 def keeps(w):
   """A part that it names stays word for word, what a person said must stay is in the question, and a kit that fails there is told"""
@@ -209,7 +209,7 @@ prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
   once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
-  finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", "names", *asks)]', "]"), ('"first", "names", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
+  finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: ("> 1000000", "> 10000000"),
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],

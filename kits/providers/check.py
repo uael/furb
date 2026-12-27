@@ -1,6 +1,6 @@
-r"""What makers do wrong, played: a stand-in for each service, and what ask.py makes of it. The check.py of a kit that brings a maker plays the same on it, once it stands in SMALL and BROUGHT.
+r"""What makers do wrong, played: a stand-in for each service, and what ask.py makes of it.
 
-python3 -B kits/providers/check.py [NAME ..]        each play below, or those that begin so. With --plant beside the names, or with no word, it breaks ask.py in one place after the other, and the play of that place has to see it
+python3 -B kits/providers/check.py [NAME ..]        each play below, or those that begin so. With --plant, or with no word, it breaks ask.py in one place after the other, and the play of that place has to see it
 python3 -B kits/providers/check.py home a="SCRIPT" b=    puts such accounts of the maker in check/maker into $FURB_HOME, for a play of the whole furb. The one with the name `login` is that of this machine
 
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,
@@ -18,9 +18,9 @@ from common import Door, load, proved, save
 
 def row(name, text):
   """A row of the past as the engine sends it, by the very def of the kernel."""
-  if name.startswith("program "): return [name, text]
+  if name.startswith("program ") or text == "# Here": return [name, text]
   with open(KIT + "/../../crates/furb-agent/interpreter/kernel.py") as file: exec(re.search(r"(?ms)^def literal\(.*?(?=^\S)", file.read())[0], {"re": re}, made := {})
-  return [name, ("%s = %s" if name in ("first", "names") else "history.append([%r, %s])") % (name, made["literal"](text))]
+  return [name, ("%s = %s" if name == "first" else "history.append([%r, %s])") % (name, made["literal"](text))]
 
 
 def texts(said):
@@ -597,7 +597,7 @@ def together(world):
   w.goes_on(w.ask().done(), ["ask1", "Look. " * 3000])
   w.goes_on(w.ask().done())
   ends = lambda: shutil.rmtree(w.at + "/home/providers/said")
-  begins, model = [["first", "A rule. " * 2000], ["first", "A verb. " * 1000], ["names", "found"]], "desk/anthropic/m" if w.of == "desk" else ""
+  begins, model = [["first", "A rule. " * 2000], ["first", "# Here"], ["first", "A verb. " * 1000], ["first", "found"]], "desk/anthropic/m" if w.of == "desk" else ""
   wrote = lambda one: sum(one.done().last("used")[word] for word in ("written", "new"))
   for shared in w.history[:-1], begins:
     ends()
@@ -612,8 +612,15 @@ def together(world):
   w.history = [*begins, ["@ada", "Go"], ["program reply7", "x = 1\n"], ["past", "It went well"], ["turn", "10"]]
   holds(wrote(w.ask("e", model)) < 300, "after a cut an agent writes what each one begins with")
   begins[0], newer = ["first", "Another rule. " * 2000], ["first", "A newer verb. " * 100]
-  for w.history in [*begins, ["@ada", "Go"], newer, ["turn", "11"]], [*begins[:2], newer, begins[2], ["past", "It went on"], ["turn", "12"]]: each = wrote(w.ask("e", model))
-  holds(each < 700, "after a cut what came behind the start and stands in it now takes all of it out of the cache")
+  for w.history in [*begins, ["@ada", "Go"], newer, ["turn", "11"]], [*begins[:3], newer, begins[3], ["past", "It went on"], ["turn", "12"]]: each = wrote(w.ask("e", model))
+  holds(each < 700, "after a cut what is new in the start takes all of it out of the cache")
+  begins[2] = newer
+  ends()
+  w.history = [*begins, ["turn", "13"]]
+  holds(wrote(w.ask("e", model)) < 5000, "another folder writes what all begin with")
+  told = {at: os.path.getmtime(at) for at in os.scandir(w.at + "/home/providers/said") if at.name[-2:] == "on"}
+  for _ in "12": w.goes_on(w.replies[-1]), w.ask("e", model).done()
+  holds(all(os.path.getmtime(at) > was for at, was in told.items()), "what others begin with ends while an agent works")
 
 
 @play()
@@ -655,7 +662,7 @@ def unused(world):
   for name in "ef":
     w.anew(name)
     holds(w.ask(name, order="reset").done().by == "b" and len(w.asked("c")) == len(w.asked("d")) == 1, name, w.asked())
-  holds(load(w.known.replace("_a", "_d")).get("shut"), "an account on hold counts as one that is signed out")
+  holds(load(w.known[:-6] + "d.json").get("shut"), "an account on hold counts as signed out")
   rows = {one["name"]: one["why"] or "" for one in w.runs("models")[-1]["accounts"]}
   holds("disabled" in rows["c"] and "on hold" in rows["d"] and not rows["b"], "the view does not say why it never asks an account that is shut:", rows)
 
@@ -730,11 +737,12 @@ def without(world):
 def by_responses(world):
   """By a key of OpenAI a model thinks with its effort. Who may read no thought goes on without that, and an older model by Chat Completions."""
   w = world(a="status 400 You must be verified to generate reasoning summaries\ntext x\\n\nstatus 400 No custom tools\ntext y\\n\nstatus 400 Flagged by our usage policy\n")
+  w.history[:0] = [["first", one] for one in ("A", "# Here", "B")]
   for text in "x\n", "y\n": holds(w.ask(model="openai/gpt-6-luna/high").done().text == text, "it does not go on to", text)
   w.ask().done("refused")
   asked, used, whole = [one["body"] for one in w.asked()], w.replies[0].last("used"), {"summary": "auto", "effort": "high"}
-  holds([one[-2] for one in asked] == [whole, {"effort": "high"}, whole, "high", {"summary": "auto"}], "not its effort, or a policy is asked twice:", [one[-2] for one in asked])
-  holds(used["written"] and not used["new"] and str(asked[0]).count("prompt_cache_breakpoint") == 2, "what new agents share is written again, or at a wrong price:", used)
+  holds([one[-2] for one in asked] == [whole, {"effort": "high"}, whole, "high", {"summary": "auto"}], "not its effort, or asked twice:", [one[-2] for one in asked])
+  holds(used["written"] and not used["new"] and str(asked[0]).count("prompt_cache_breakpoint") == 3, "what new agents share is paid anew, or at a wrong price:", used)
   w.replies[0].until(lambda _: load(w.at + "/home/providers/lists/openai.json"))  # it comes after the reply
   holds("There are: low, max" in w.ask(model="openai/m/high").comes("waits").waits, "nobody says its efforts")
 
@@ -869,8 +877,8 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or at < first", "if at < first")],
     "middle": [("or way.account.fails(no, way.name)", "or True")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
-    "together": [("return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)", "return None"), ("*[(0, self.leads - 1)] * bool(self.start)", ""),
-      ("*[(end - 1, -1)] * bool(end), ", ""), ("self.leads - 1)", "0)"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
+    "together": [("return fcntl.flock(self.first, fcntl.LOCK_EX | fcntl.LOCK_NB)", "return None"), ("*[(0, self.heads[one] - 1) for one in self.marked]", ""),
+      ("*[(end - 1, -1)] * bool(end), ", ""), ('code[:1] == "#" or ', ""), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), ("wrote and read and not made", "False")],
     "models": [('says("first") or', ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass"), ('one.get("takes")', "None")],
