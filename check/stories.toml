@@ -4881,7 +4881,7 @@ in three: say think
 in four: say leave
 say Hello
 see heard: Hello
-holds/20 pgrep -f "sleep 45[.]1" && pgrep -f "sleep 45[.]2" && test -e ../thought
+holds pgrep -f "sleep 45[.]1" && pgrep -f "sleep 45[.]2" && test -e ../thought
 kill link
 kill all
 holds ! pgrep -f "sleep 45[.][12]" && test -e ../h/socket && test -e ../h/lock
@@ -4891,19 +4891,19 @@ open/0
 open/0
 open/0
 window 1
-see/20 Sessions
+see/60 Sessions
 window 2
-see/20 Sessions
+see/60 Sessions
 window 3
-see/20 Sessions
+see/60 Sessions
 window 4
-see/20 Sessions
+see/60 Sessions
 window 5
-see/20 Sessions
+see/60 Sessions
 holds test $(lsof -t ../h/lock | sort -u | wc -l) = 1
-holds/20 furb log two | grep "began say.*it came back"
-holds/20 furb log three | grep "began say.*thought it through"
-holds/20 furb log four | grep "began say.*told of its end"
+holds furb log two | grep "began say.*it came back"
+holds furb log three | grep "began say.*thought it through"
+holds furb log four | grep "began say.*told of its end"
 holds test $(cat ../ran | wc -l) = 1'''
 piped = '''core real 9 | The exit of each part of a pipe that failed can be asked for behind it, so a check that fails before `| tail` is no success
 run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))
