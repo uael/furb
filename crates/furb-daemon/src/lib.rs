@@ -238,11 +238,9 @@ impl Shell {
         };
         self.there(pool, at, first, move || looks(&site, act, &say));
       }
-      Act::First { id, opens } => {
+      Act::First(id) => {
         self.steps.hurries(&id);
-        if opens {
-          self.asks.hurries(&id);
-        }
+        self.asks.hurries(&id);
       }
       Act::Step { info, stand, body, came, first } => {
         let id = info.id.clone();

@@ -303,14 +303,21 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         next.push(Came::new(json!(["done", call.text(1), call.said.get(2), call.said.get(3)])));
       }
       "kit" => {
-        let told = match shows(site, info, call.text(1)) {
-          Ok(_) => {
-            let old = body.old(site)?;
-            stand.loaded.retain(|one, _| old || one != call.text(1)); // whole, so one that failed says why again
-            next.extend(loads(site, info, stand, step.event.at, old));
-            json!(["done", name, format!("{} is on", call.text(1)), null])
+        let kit = call.text(1);
+        let has = site.kit(info, kit).and_then(|has| {
+          if has { // the session shows them from now on
+            looks::set(site, info, &format!("kits.{kit}.shown"), &true.into(), Scope::Session)?;
           }
-          Err(_) if site.counts(info).bare(call.text(1)) => json!(["done", name, format!("{} is on. It has no verbs", call.text(1)), null]),
+          Ok(has)
+        });
+        let told = match has {
+          Ok(true) => {
+            let old = body.old(site)?;
+            stand.loaded.retain(|one, _| old || one != kit); // whole, so one that failed says why again
+            next.extend(loads(site, info, stand, step.event.at, old));
+            json!(["done", name, format!("{kit} is on"), null])
+          }
+          Ok(false) => json!(["done", name, format!("{kit} is on. It has no verbs"), null]),
           Err(why) => json!(["done", name, null, why.0]),
         };
         next.push(Came::new(told));
@@ -320,20 +327,14 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         next.extend([Came::set(format!("define({path}, {text}, names)")), Came::new(json!(["done", name, [path, text], null]))]);
       }
       "begin" if next.is_empty() => { // what ended in this step comes first: he could not take it along, and asks again behind it
-        let state: Vec<Value> = call.said.iter().skip(1).cloned().chain([stand.past.into()]).collect();
-        next.extend(beginning((site, info, step.event.at), &body.log, stand, &state)?);
+        let begin = call.said.iter().cloned().chain([stand.past.into()]).collect();
+        next.extend(beginning((site, info, step.event.at), &body.log, stand, begin)?);
       }
       _ => {}
     }
   }
   ahead(queue, next);
   Ok(())
-}
-
-/// Shows the verbs of a kit that an agent asked for, in its session and from now on.
-fn shows(site: &Site, info: &Info, name: &str) -> Result<Value> {
-  site.kit(info, name)?;
-  looks::set(site, info, &format!("kits.{name}.shown"), &true.into(), Scope::Session)
 }
 
 /// Puts these before all that waits.
@@ -370,8 +371,8 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Ve
   all
 }
 
-/// What a new memory hears first, with the newest engine and kits.
-fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stand, state: &[Value]) -> Result<Vec<Came>> {
+/// What a new memory hears first, with the newest engine and kits, up to this `begin`.
+fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stand, begin: Vec<Value>) -> Result<Vec<Came>> {
   let [kernel, engine] = site.texts()?;
   let (kernel, engine) = (log.keep(&kernel)?, log.keep(&engine)?);
   let born = |kits: &[String]| vec!["born".into(), kernel.as_str().into(), engine.as_str().into(), site.interpreter.name().into(), info.chance().into(), json!(kits)];
@@ -383,7 +384,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   if fresh(site, log, &born(&held)).is_ok() { kits.clear() } else { held.clear() }
   let mut all = vec![Came::new(Value::Array(born(&held))), Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone))];
   all.extend(sets.into_iter().chain(kits));
-  all.push(Came::new(json!(["begin"].into_iter().map(Value::from).chain(state.iter().cloned()).collect::<Vec<_>>())));
+  all.push(Came::new(begin.into()));
   Ok(all)
 }
 
@@ -556,7 +557,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   }
   // What a birth that failed left behind would begin it a second time, with nothing of what came between.
   queue.retain(|came| came.key.is_some() || !matches!(came.kind(), "born" | "set" | "begin"));
-  let first = beginning((site, info, now), &log, &mut gives.stand, &[])?;
+  let first = beginning((site, info, now), &log, &mut gives.stand, vec!["begin".into()])?;
   let sandbox = fresh(site, &log, &first.first().map_or_default(|born| born.said.clone()))?;
   ahead(queue, first);
   Ok(Body { version, ..Body::new(sandbox, log, 1, 0.0) })
@@ -581,10 +582,9 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
   let by = site.interpreter.name();
   // A memory that the disk or somebody else spoiled, or of a moment that is no more in the past, counts for nothing.
   let saved = kept(&heap, HEAP).ok().flatten().and_then(|file| {
-    let mut words = file.note().split(' ');
-    let (of, row): (i64, i64) = (words.next()?.parse().ok()?, words.next()?.parse().ok()?);
-    let fits = words.next() == Some(by) && of == born.row && events.iter().any(|one| one.row == row);
-    let print = words.next().unwrap_or_default().to_owned();
+    let &[of, row, with, print] = file.note().split(' ').collect::<Vec<_>>().as_slice() else { return None };
+    let row: i64 = row.parse().ok()?;
+    let fits = with == by && of == born.row.to_string() && events.iter().any(|one| one.row == row);
     let sandbox = fits.then(|| site.interpreter.open(&Start { memory: Some(&file), snapshot: &heap, kernel: "", engine: "", kits: &[], chance: born.said.get(4).and_then(Value::as_i64).unwrap_or(0) }))?.ok()?;
     sandbox.memory().get(..file.size()).is_some_and(|memory| furb_agent::print(memory) == print).then_some((row, sandbox))
   });
@@ -653,10 +653,10 @@ fn as_it_was(on: On<'_>, log: Log, top: i64) -> Result<(Body, Stand, Vec<Came>)>
   let mut ends = Vec::new();
   for (row, open) in &stand.open {
     let name = format!("{}{row}", open.kind);
-    if let Some(end) = body.log.end(&name)?.filter(|_| open.kind != "reply") {
-      ends.push(Came { key: None, said: end.said });
-    } else if open.kind == "reply" {
+    if open.kind == "reply" {
       ends.push(Came::new(json!(["done", name, null, "cut: the agent went back to this moment", true])));
+    } else if let Some(end) = body.log.end(&name)? {
+      ends.push(Came { key: None, said: end.said });
     }
   }
   Ok((body, stand, ends))

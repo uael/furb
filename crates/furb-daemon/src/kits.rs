@@ -132,7 +132,7 @@ impl Site {
         let mut settings = counts.joined.kit(name, kit);
         // No window has to know a key, so none gets one.
         for (key, one) in each(kit, "settings").filter(|(_, one)| secret(&text(one, "type"), &one["fields"])) {
-          settings.as_object_mut().and_then(|all| all.insert(key.clone(), one.get("default").cloned().unwrap_or(Value::Null)));
+          settings.as_object_mut().and_then(|all| all.insert(key.clone(), one["default"].clone()));
         }
         if let Some(old) = old {
           (old.on, old.settings) = (true, settings);
@@ -159,26 +159,25 @@ impl Site {
       return offers;
     }
     let (at, version, counts) = (now(), self.version(), self.counts(&Info::default()));
-    let told: Vec<_> = thread::scope(|all| {
-      #[expect(clippy::needless_collect, reason = "all of them run before the first one is waited for")]
+    let mut all = Offers::default();
+    thread::scope(|threads| {
+      // All of them run before the first one is waited for.
       let asked: Vec<_> = counts.kits.iter().filter(|(name, _)| counts.on(name)).filter_map(|(name, (folder, kit))| {
-        let program = folder.join(kit.get("provider")?.get("program")?.as_str()?);
+        let program = folder.join(kit.pointer("/provider/program")?.as_str()?);
         let given = json!({"settings": counts.given(name, kit)}).to_string();
-        Some((name, kit, all.spawn(move || {
+        Some((name, kit, threads.spawn(move || {
           let mut ask = Command::new("python3");
           ask.arg("-B").arg(program).arg("models").envs(self.env(&Info::default())).current_dir(&self.home.0);
           runs(&mut ask, &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
         })))
       }).collect();
-      asked.into_iter().map(|(name, kit, told)| (name, kit, told.join().unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned()))))).collect()
-    });
-    let mut all = Offers::default();
-    for (name, kit, told) in told {
-      match told {
-        Ok(told) => offered(&mut all, name, kit, &told),
-        Err(why) => all.accounts.push(Account { name: name.clone(), kit: name.clone(), why: why.0, ..Account::default() }),
+      for (name, kit, told) in asked {
+        match told.join().unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned()))) {
+          Ok(told) => offered(&mut all, name, kit, &told),
+          Err(why) => all.accounts.push(Account { name: name.clone(), kit: name.clone(), why: why.0, ..Account::default() }),
+        }
       }
-    }
+    });
     *held(&self.offers) = Some((at, version, all.clone()));
     all
   }
@@ -186,7 +185,7 @@ impl Site {
 
 /// Takes in what one program offers, as `kits/PROVIDER.md` says it.
 fn offered(all: &mut Offers, name: &str, kit: &Value, told: &Value) {
-  let rest = kit.get("provider").and_then(|one| one.get("models")).and_then(Value::as_array).is_some_and(|all| all.iter().any(|one| one == "*"));
+  let rest = kit.pointer("/provider/models").and_then(Value::as_array).is_some_and(|all| all.iter().any(|one| one == "*"));
   if rest || all.first.is_empty() {
     all.first = text(told, "first");
   }
@@ -194,11 +193,11 @@ fn offered(all: &mut Offers, name: &str, kit: &Value, told: &Value) {
     all.names.entry(name.clone()).or_insert_with(|| model.as_str().unwrap_or_default().to_owned());
   }
   for (model, one) in each(told, "models") {
-    let words = |key: &str| Some(one.get(key)?.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect());
-    all.models.push(Model { name: model.clone(), kit: name.to_owned(), efforts: words("efforts").unwrap_or_default(), takes: words("takes"), window: one.get("reads").and_then(Value::as_u64).unwrap_or(0), version: text(one, "model"), by: text(one, "by"), why: text(one, "why") });
+    let words = |key: &str| Some(one[key].as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect());
+    all.models.push(Model { name: model.clone(), kit: name.to_owned(), efforts: words("efforts").unwrap_or_default(), takes: words("takes"), window: one["reads"].as_u64().unwrap_or(0), version: text(one, "model"), by: text(one, "by"), why: text(one, "why") });
   }
-  for one in told.get("accounts").and_then(Value::as_array).into_iter().flatten() {
-    let limits = each(one, "limits").map(|(limit, both)| (limit.clone(), both.get(0).and_then(Value::as_f64).unwrap_or(0.0), both.get(1).and_then(Value::as_f64))).collect();
-    all.accounts.push(Account { name: text(one, "name"), of: text(one, "of"), who: text(one, "who"), until: one.get("until").and_then(Value::as_f64), kit: name.to_owned(), limits, why: text(one, "why") });
+  for one in told["accounts"].as_array().into_iter().flatten() {
+    let limits = each(one, "limits").map(|(limit, both)| (limit.clone(), both[0].as_f64().unwrap_or(0.0), both[1].as_f64())).collect();
+    all.accounts.push(Account { name: text(one, "name"), of: text(one, "of"), who: text(one, "who"), until: one["until"].as_f64(), kit: name.to_owned(), limits, why: text(one, "why") });
   }
 }

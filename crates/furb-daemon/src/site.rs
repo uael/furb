@@ -426,13 +426,19 @@ impl Site {
     counts
   }
 
-  /// The line that loads a kit in an agent.
-  pub(crate) fn kit(&self, info: &Info, name: &str) -> Result<Load> {
+  /// Whether a kit that an agent asks for has verbs, or why it cannot be on.
+  pub(crate) fn kit(&self, info: &Info, name: &str) -> Result<bool> {
     let counts = self.counts(info);
     match (counts.broken.get(name), counts.joined.keys.get(&format!("kits.{name}.on")).and_then(|said| said.last())) {
       (Some(why), _) => Err(Fault(why.clone())),
       (None, Some((_, path, line))) if counts.kits.contains_key(name) && !counts.on(name) => Err(Fault(format!("{name} is off, as {}:{line} says. Only a person turns it on", path.display()))),
-      _ => self.load(&counts, name),
+      _ => {
+        let has = counts.kit(name)?.0.join("agent.py").exists();
+        if has {
+          self.load(&counts, name)?;
+        }
+        Ok(has)
+      }
     }
   }
 
@@ -763,9 +769,6 @@ impl Counts {
 
   /// Whether a kit is on. Each one that is here is, until he turns it off.
   pub(crate) fn on(&self, name: &str) -> bool { !self.broken.contains_key(name) && !self.off(name) }
-
-  /// Whether it is on and brings no code for an agent, as one that only draws.
-  pub(crate) fn bare(&self, name: &str) -> bool { self.on(name) && self.kits.get(name).is_some_and(|(folder, _)| !folder.join("agent.py").exists()) }
 
   pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
 

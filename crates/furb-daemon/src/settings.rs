@@ -22,30 +22,27 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 9] = [
 
 /// Each setting that there is, with its default: those of furb, and those that the `kit.toml` of a kit names.
 pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
-  let own = OWN.map(|(key, title, kind, default, words, about)| {
-    let json = |text| serde_json::from_str::<Value>(text).unwrap_or_default();
-    let default = json(default);
-    Setting { key: key.to_owned(), title: title.to_owned(), value: default.clone(), default, about: about.to_owned(), kind: kind.to_owned(), words: json(words), fields: Value::Null, file: None }
-  });
-  let mut all = own.to_vec();
+  let json = |text| serde_json::from_str::<Value>(text).unwrap_or_default();
+  let mut all = Vec::from(OWN.map(|(key, title, kind, default, words, about)| Setting { words: json(words), ..unset(key.to_owned(), [title, kind, about], json(default)) }));
   for (name, (folder, kit)) in kits {
-    let whole = Setting { key: format!("kits.{name}.on"), title: text(kit, "title"), value: true.into(), default: true.into(), about: text(kit, "about"), kind: "yes or no".to_owned(), words: json!({}), fields: Value::Null, file: None };
-    let from = Setting { key: format!("kits.{name}.from"), title: "Its folder".to_owned(), value: json!(folder), default: Value::Null, about: String::new(), kind: "text".to_owned(), ..whole.clone() };
-    let default = json!(starts_shown(kit));
-    let about = "An agent reads all that this kit gives it as it begins, and else one line of it until it needs more".to_owned();
-    let shown = Setting { key: format!("kits.{name}.shown"), title: "Show its verbs from the start".to_owned(), value: default.clone(), default, about, ..whole.clone() };
-    all.extend([whole, from]);
+    all.push(unset(format!("kits.{name}.on"), [&text(kit, "title"), "yes or no", &text(kit, "about")], true.into()));
+    all.push(Setting { value: json!(folder), ..unset(format!("kits.{name}.from"), ["Its folder", "text", ""], Value::Null) });
     for (key, one) in each(kit, "settings") {
-      let default = one.get("default").cloned().unwrap_or(Value::Null);
-      all.push(Setting { key: format!("kits.{name}.{key}"), title: text(one, "title"), value: default.clone(), default, about: text(one, "about"), kind: text(one, "type"), words: one.get("words").cloned().unwrap_or_else(|| json!({})), fields: one.get("fields").cloned().unwrap_or(Value::Null), file: None });
+      let own = unset(format!("kits.{name}.{key}"), [&text(one, "title"), &text(one, "type"), &text(one, "about")], one["default"].clone());
+      all.push(Setting { words: one.get("words").cloned().unwrap_or_else(|| json!({})), fields: one["fields"].clone(), ..own });
     }
-    all.extend(folder.join("agent.py").exists().then_some(shown));
+    if folder.join("agent.py").exists() {
+      let about = "An agent reads all that this kit gives it as it begins, and else one line of it until it needs more";
+      all.push(unset(format!("kits.{name}.shown"), ["Show its verbs from the start", "yes or no", about], (kit["shown"] == true).into()));
+    }
   }
   all
 }
 
-/// Whether a kit says of itself that an agent reads its verbs as it begins.
-fn starts_shown(kit: &Value) -> bool { kit.get("shown").and_then(Value::as_bool).unwrap_or(false) }
+/// A setting of which no file says anything, so its value is its default.
+fn unset(key: String, [title, kind, about]: [&str; 3], default: Value) -> Setting {
+  Setting { key, title: title.to_owned(), value: default.clone(), default, about: about.to_owned(), kind: kind.to_owned(), words: json!({}), fields: Value::Null, file: None }
+}
 
 /// Whether a setting can hold a key or a token, itself or in one of its fields.
 pub(crate) fn secret(kind: &str, fields: &Value) -> bool { kind == "secret" || fields.as_object().is_some_and(|all| all.values().any(|one| one["type"] == "secret")) }
@@ -219,8 +216,8 @@ impl Joined {
 
   /// What a kit reads: its own table, over the defaults that its `kit.toml` names.
   pub(crate) fn kit(&self, name: &str, kit: &Value) -> Value {
-    let shown = ("shown".to_owned(), Value::Bool(starts_shown(kit)));
-    let own = each(kit, "settings").map(|(key, one)| (key.clone(), one.get("default").cloned().unwrap_or(Value::Null)));
+    let shown = ("shown".to_owned(), Value::Bool(kit["shown"] == true));
+    let own = each(kit, "settings").map(|(key, one)| (key.clone(), one["default"].clone()));
     let mut given: Value = [shown].into_iter().chain(own).collect();
     self.over(&format!("kits.{name}"), &mut given);
     given

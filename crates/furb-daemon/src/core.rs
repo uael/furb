@@ -86,8 +86,8 @@ pub(crate) enum Act {
   Tell { face: u64, told: Told },
   /// Lets a session hear what came. With `first` a person waits for it.
   Step { info: Info, stand: Stand, body: Option<Box<Body>>, came: Vec<Came>, first: bool },
-  /// A person waits by now for a session that has something to do. With `opens` he has it open, so what its kits look up goes first too.
-  First { id: String, opens: bool },
+  /// A person waits by now for a session that has something to do, so what its kits look up goes first too.
+  First(String),
   Rest { info: Info, stand: Stand, body: Box<Body> },
   /// Begins the call of a row, or goes on with it.
   Start { info: Info, name: String, model: String },
@@ -734,7 +734,7 @@ impl Core {
     let Some(one) = self.sessions.get_mut(id) else { return };
     let first = one.first();
     if first && matches!(one.phase, Phase::Busy(_)) {
-      self.acts.push(Act::First { id: id.to_owned(), opens: !one.faces.is_empty() });
+      self.acts.push(Act::First(id.to_owned()));
     }
     if matches!(one.phase, Phase::Busy(_) | Phase::Apart { .. }) || one.inbox.is_empty() && !opens {
       return;
@@ -1275,7 +1275,7 @@ impl Core {
         one.faces.insert(*face, Some(Vec::new()));
         let row = one.stand.row;
         let runs = one.stand.open.iter().filter(|(_, open)| open.kind == "bash").map(|(row, _)| format!("bash{row}")).collect();
-        self.acts.extend([Act::First { id, opens: true }, Act::Open { face: *face, info: one.info.clone(), after, most, row, commands: one.stand.commands, runs }]);
+        self.acts.extend([Act::First(id), Act::Open { face: *face, info: one.info.clone(), after, most, row, commands: one.stand.commands, runs }]);
         self.warns();
         self.tell(whom, Told::Kept { key, row });
       }

@@ -45,7 +45,7 @@ pub(crate) fn stop(site: &Site, id: &str, name: &str, anew: Option<&str>) -> io:
     return Ok(());
   }
   let (folder, _alone) = (place(site, id, name), held(&site.jobs));
-  job::make(&folder, &Spec { program: vec!["true".to_owned()], cwd: site.home.0.clone(), env: Vec::new(), timeout: None, memory: None, together: None, apart: false, tells: Vec::new() }, &[])?;
+  job::make(&folder, &Spec { program: vec!["true".to_owned()], cwd: site.home.0.clone(), ..Spec::default() }, &[])?;
   match anew {
     Some(model) => fs::write(folder.join(ANEW), model)?,
     None => drop(there(fs::remove_file(folder.join(ANEW)))?),
@@ -158,7 +158,7 @@ impl Job {
       let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
       let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
       let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
-      let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), timeout: None, memory: Some(0.5), together: self.site.together(&self.info), apart: true, tells: Vec::new() };
+      let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
       job::make(folder, &spec, &[("ask.json", &serde_json::to_vec(&ask)?), ("kit", format!("{name}\n{by}").as_bytes())]).at(folder)?;
       return Ok(true);
     } else {

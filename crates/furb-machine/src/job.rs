@@ -17,7 +17,7 @@
 //!
 //! let folder = Path::new("jobs/build");
 //! let program = ["cargo", "build"].map(str::to_owned).to_vec();
-//! let spec = Spec { program, cwd: "/src/furb".into(), env: Vec::new(), timeout: Some(600.0), memory: Some(0.5), together: None, apart: false, tells: Vec::new() };
+//! let spec = Spec { program, cwd: "/src/furb".into(), timeout: Some(600.0), memory: Some(0.5), ..Spec::default() };
 //! furb_machine::job::make(folder, &spec, &[])?;
 //!
 //! let end = furb_machine::job::run(folder, &Supervisor(env::current_exe()?))?;

@@ -68,7 +68,6 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       let (rows, first) = view::page(&log(site, info)?, *before, *most, until.unwrap_or(i64::MAX))?;
       Ok(json!(Page { session: info.id.clone(), rows, first }))
     }
-    // A line that came again: what its first try brought stands in the log.
     What::Whole { row } => {
       let log = log(site, info)?;
       let row = log.entry(*row)?.and_then(|one| view::row(&one, true, &log)).ok_or_else(|| Fault(format!("no row {row}")))?;
@@ -116,7 +115,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
       all.truncate(*most);
       Ok(json!(all))
     }
-    What::Open { .. } | What::Close | What::Say { .. } | What::Ask { .. } | What::Answer { .. } | What::Run { .. } | What::Begin { .. } | What::Back { .. } | What::Name { .. } | What::End | What::Remove | What::Sessions { .. } | What::People | What::Login { .. } | What::Types { .. } | What::Allow { .. } | What::Note { .. } | What::Restart | What::Here | What::As { .. } => Err(Fault("nobody looks that up".to_owned())),
+    _ => Err(Fault("nobody looks that up".to_owned())),
   }
 }
 
