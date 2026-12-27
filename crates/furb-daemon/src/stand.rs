@@ -97,7 +97,7 @@ pub(crate) fn head(text: &str, most: usize) -> String { text.trim().chars().take
 pub(crate) fn line(text: &str, most: usize) -> String { text.trim().lines().next().unwrap_or_default().chars().take(most).collect() }
 
 impl Open {
-  fn new(call: &Entry) -> Self {
+  fn new(call: &Entry, loaded: &BTreeMap<String, [String; 2]>) -> Self {
     let one = Self { kind: call.kind().to_owned(), by: call.by.clone().unwrap_or_default(), line: call.line, since: call.at, text: head(call.text(1), 200), ..Self::default() };
     match call.kind() {
       "ask" => Self {
@@ -109,7 +109,7 @@ impl Open {
       },
       "bash" => Self { limit: call.said.get(3).and_then(Value::as_f64), ..one },
       "furb" => Self { form: call.said.get(1).cloned().unwrap_or_default(), ..one },
-      "look" => Self { form: json!({"do": "look", "kit": call.text(1), "name": call.text(2), "words": call.said.get(3)}), ..one },
+      "look" => Self { form: json!({"do": "look", "kit": call.text(1), "name": call.text(2), "words": call.said.get(3), "mark": loaded.get(call.text(1)).map(|[mark, _]| mark)}), ..one },
       _ => one,
     }
   }
@@ -209,7 +209,7 @@ impl Stand {
         }
         "told" | "fault" | "begin" => {}
         kind => {
-          let mut open = Open::new(call);
+          let mut open = Open::new(call, &self.loaded);
           if kind == "reply" {
             open.first = self.spoke.0.starts_with('@') && self.spoke.1 > self.read;
             (self.read, self.reply) = (event.row, call.name());

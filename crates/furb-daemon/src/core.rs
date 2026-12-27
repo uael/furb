@@ -1465,8 +1465,9 @@ impl Core {
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
           (of.info, of.cwd, of.row) = (one.info.clone(), one.real(&self.roots, "."), one.stand.row);
           of.first |= !one.faces.is_empty();
-          if let What::Look { kit, .. } = &line.what && of.agent {
-            of.mark = one.stand.loaded.get(kit).map(|[mark, _]| mark.clone());
+          if let Whom::Call(_, name) = whom {
+            // The kit that asked, since a newer one can stand in its place once a new daemon begins this again.
+            of.mark = row_of(name).and_then(|row| one.stand.open.get(&row)?.form.get("mark")?.as_str().map(str::to_owned));
           }
           if matches!(line.what, What::Sent { .. }) {
             let mut near: Vec<&Session> = self.sessions.values().filter(|one| one.info.project == project).collect();
