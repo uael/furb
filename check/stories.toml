@@ -1964,9 +1964,10 @@ see first words'''
 closes = '''core real 9 | What a client says before he closes is heard to its end, also by a session that still opens
 say Hello
 see heard: Hello
-file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nsays = lambda **line: link.sendall(json.dumps(line).encode() + bytes([10]))\nsays(key="b", do="begin", name="two", folder=os.getcwd(), copy=["main", None])\nnext(line for line in link.makefile() if '{"given"' in line)\n[says(key=str(n), do="say", text=f"word {n}", **{"in": "two"}) for n in range(5)]\nlink.close()\n
-$ python3 five.py
-holds/30 test $(furb log two | grep -c "@owner: word [0-4]") = 5'''
+file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nfile = link.makefile("rw")\nsays = lambda **line: print(json.dumps(line), file=file, flush=True)\nsays(key="b", do="begin", name="two", folder=os.getcwd(), copy=["main", None])\nnext(line for line in file if '{"given"' in line)\n[says(key=str(n), do="say", text=f"word {n}", **{"in": "two"}) for n in range(5)]\n
+file says cp ../h/lock ../was; python3 five.py || rm ../was
+$ sh says
+holds/30 test $(furb log two | grep -c "@owner: word [0-4]") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
 thought = '''core real 9 | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
 file ../own/think.py import pathlib, time\ndef reply(ask):\n  yield {"waits": "No word for 30 seconds", "until": time.time() + 60, "turn": True}\n  with open(pathlib.Path(__file__).parent / "asked", "a") as one: one.write("once ")\n  yield 12\n  yield "say('it thought ' + 'to its end')\\n"\n
 $ cp $R/check/scripted/* ../own
@@ -4034,7 +4035,7 @@ see 1 found there
 $ cd ~/far && furb run below 'me.cwd = "~/far/needle"' && cd .. && mv far near
 holds/20 cd ~/near && furb run below 'print("now in", me.cwd)' | grep "now in .*/near/needle"'''
 many-projects = '''core real 9 | In a folder that holds all his projects @ and /cd find each project by its name, however many files the others have
-$ python3 -c 'import os; [(os.makedirs(at := f"../all/many/deep/{n}"), [open(f"{at}/{k}", "w").close() for k in range(1000)]) for n in range(21)]'; mkdir -p ../all/{his,our,any,old}/needle-app
+$ python3 -c 'import os; [(os.makedirs(at := f"../all/many/deep/{n}"), [open(f"{at}/{k}", "w").close() for k in range(1000)]) for n in range(21)]'; for one in his our any old; do mkdir -p ../all/$one/needle-app; done
 do {"do": "begin", "folder": "$P/../all", "name": "two"}
 do {"do": "paths", "in": "two", "word": "needle", "folders": false}
 see/9 his/needle-app/
