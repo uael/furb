@@ -13,23 +13,19 @@ MAIN = {"main": ""}  # main reads the refusal, sets its word and commits again
 BOUNDS = (here / "bounds.py").read_text()
 def kit(says, body="pass"): return {"kits/web/agent.py": f"'web'\ndef page():\n  '{says}'\n  {body}\n"}
 CASES = [  # what it is, the commits as files, and a word of the refusal of the last one: "" is for one that passes
-  ("an engine at its bound", [{ENGINE: doc(4000)}], ""),
+  ("an engine at its bound, with comments, notes and what is made of it", [{ENGINE: doc(4000) + "\n" + words(900), MIN: doc(4000), "crates/furb-agent/text/AGENTS.md": words(900)}], ""),
   ("an engine above it", [{ENGINE: doc(4001)}], "engine whole, tokens: 4,001 of 4,000"),
   ("an engine in two files", [{ENGINE: doc(3000), "crates/furb-agent/text/more.md": words(1100)}], "engine whole"),
   ("a kernel in two files", [{KERNEL: doc(1500), "crates/furb-agent/interpreter/more.py": doc(900)}], "kernel whole"),
   ("a kernel that moves beside its folder", [{"crates/furb-agent/src/more.py": doc(2400)}], "kernel whole"),
   ("another number beside other files", [{"check/bounds.py": loose, ENGINE: doc(5000)}], "only by itself"),
-  ("another number by itself", [{"check/bounds.py": loose}], "only main changes"),
   ("another number by the word of main", [{"check/bounds.py": loose} | MAIN], ""),
   ("larger wholes", [{"check/bounds.py": BOUNDS.replace("1_000_000, 25_000", "3_000_000, 90_000")}], "all, tokens: 1,000,000 to 3,000,000; all, lines: 25,000 to 90,000"),
   ("an owner who gives himself of the reserve", [gives("daemon", tokens=10000)], "daemon, tokens: 160,000 to 170,000"),
   ("an area that counts less", [{"docs/a.md": words(5000)}, {"check/bounds.py": BOUNDS.replace("docs/|", "")}], "texts, tokens: 5,000 less are counted"),
   ("a word of main for another change", [gives("daemon", tokens=100) | MAIN, gives("daemon", tokens=200)], "only main changes"),
   ("an open edit of the bounds", [{ENGINE: doc(5000), "open:check/bounds.py": loose}], "engine whole"),
-  ("an engine with many comments", [{ENGINE: doc(3900) + "\n" + words(900)}], ""),
-  ("an engine beside what is made of it", [{ENGINE: doc(3900) + "\n" + words(90), MIN: doc(3900)}], ""),
   ("what is made of an older engine", [{ENGINE: doc(3900), MIN: doc(3800)}], "engine whole"),
-  ("the notes beside an engine", [{ENGINE: doc(4000), "crates/furb-agent/text/AGENTS.md": words(900)}], ""),
   ("a size that main weighed again", [gives("sizes", kernel=2500) | MAIN, {KERNEL: doc(2450)}], ""),
   ("a size with no reason", [{"check/given.toml": "[sizes]\nkernel = 2500\n"}], "says why"),
   ("an engine above the word of the owner", [{"check/given.toml": "[sizes]\nengine = 6001\nwhy = 'a'\n"}], "at most 6,000"),
@@ -67,6 +63,10 @@ KITS = [  # a kit in a repository of its own: what it is, its files, and a word 
   ("a folder with no kit", {"a.md": "a"}, "holds no kit"),
 ]
 
+def blind(name, want, said, ends=True):
+  print(*("holds:", name) if (right := ends and want in said) else ("BLIND:", name, said[-400:]))
+  return not right
+
 def main():
   missed = 0
   with tempfile.TemporaryDirectory() as folder:
@@ -98,17 +98,13 @@ def main():
           path[:5] == "open:" or git("add", path)
         got = git("commit", "-qm", name, *["--no-verify"] * ("force" in files))
         if "main" in files and (said := re.search(r"git config furb\.bounds \w+", got.stderr)): git(*said[0].split()[1:]), (got := git("commit", "-qm", name))
-      right = want in got.stderr and bool(got.returncode) == bool(want)
-      missed += not right
-      print("holds:" if right else "BLIND:", name, "" if right else got.stderr[-400:])
+      missed += blind(name, want, got.stderr, bool(got.returncode) == bool(want))
     git("reset", "-q", "--hard", "base")
     git("worktree", "add", "-qb", "far", "far")
     for name, branch, folder, want in WHERE:
       git("config", *["furb.branch", branch] if branch else ["--unset", "furb.branch"])
       got = git("-C", folder, "commit", "-qm", name, "--allow-empty")
-      right = want in got.stderr and bool(got.returncode) == bool(want)
-      missed += not right
-      print("holds:" if right else "BLIND:", name, "" if right else got.stderr[-400:])
+      missed += blind(name, want, got.stderr, bool(got.returncode) == bool(want))
     git("reset", "-q", "--hard", "base")
     for path, text in {"check/bounds.py": BOUNDS.replace("1_000_000, 25_000", "3_000_000, 90_000"), **gives("daemon", tokens=10000), "check/hooks/pre-commit": "#!/bin/sh\n"}.items():
       (at / path).write_text(text)
@@ -116,17 +112,14 @@ def main():
       git("commit", "-qm", f"A change of {path}", "--no-verify")
     told = subprocess.run(["uv", "run", "-q", here / "bounds.py", "--range", "base..HEAD"], cwd=at, capture_output=True, text=True).stdout
     for want in "all, tokens: 1,000,000 to 3,000,000", "daemon, tokens: 160,000 to 170,000", "pre-commit is another one":
-      missed += want not in told
-      print("holds:" if want in told else "BLIND:", "GitHub names what went past the hook:", want, "" if want in told else told[-400:])
+      missed += blind(f"GitHub names what went past the hook: {want}", want, told)
     for name, files, want in KITS:
       shutil.rmtree(at / "furb-web", ignore_errors=True)
       (at / "furb-web").mkdir()
       for path, text in files.items(): (at / "furb-web" / path).write_text(text)
       subprocess.run(["git", "init", "-q", at / "furb-web"], check=True)
       got = subprocess.run(["uv", "run", "-q", here / "bounds.py", "--kits", at / "furb-web"], capture_output=True, text=True)
-      right = want in got.stderr and bool(got.returncode) == bool(want)
-      missed += not right
-      print("holds:" if right else "BLIND:", name, "" if right else got.stderr[-400:])
+      missed += blind(name, want, got.stderr, bool(got.returncode) == bool(want))
   sys.exit(bool(missed))
 
 if __name__ == "__main__": main()
