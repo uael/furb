@@ -57,17 +57,17 @@ def used(since, missing):
     except (sqlite3.Error, ValueError, TypeError, KeyError) as why: missing.append(f"the log of {path.split('/')[-2]}: {why}")
   return new, past, first, works, waits
 
-def owned(files, held):
-  """The tokens of each owner, by the line `Owns:` of the pages in $FURB_PROJECT/owners. A story counts for the owner that it names."""
+def owned(files, sizes):
+  """What each owner has of these sizes of files, by the line `Owns:` of the pages in $FURB_PROJECT/owners. A story counts for the owner that it names."""
   whose, of = {at: page.stem for page in pathlib.Path(PROJECT, "owners").glob("*.md") for row in page.read_text().splitlines() if row[:6] == "Owns: " for at in re.findall("`(.+?)`", row)}, collections.Counter()
-  for path, tokens in held["all, tokens"].items():
+  for path, tokens in sizes.items():
     told = [text for part in tomllib.loads(files[path].decode()).values() if isinstance(part, dict) for text in part.values() if isinstance(text, str)] if path == "check/stories.toml" else []
     for text in told: of[who if (who := text.split()[0]) in whose.values() else whose.get(f"kits/{who}/", "nobody")] += tokens * len(text) / sum(map(len, told))
     if not told: of[next((whose[at] for at in sorted(whose, key=len, reverse=True) if path.startswith(at)), "nobody")] += tokens
   return of
 
 def sizes():
-  """The whole of what git holds: this repository, whose bounds see nothing beside it, and each kit in a repository of its own. Then each bound with less than 1 % of its room left, whose owner will wait for more."""
+  """The whole of what git holds: this repository, whose bounds see nothing beside it, and each kit in a repository of its own. Then each bound with less than 1 % of its room left, and who has most of what it counts: he takes something out, since no bound goes up."""
   import bounds
   made, near, grew = {}, [], {}
   for folder in [str(ROOT), *sorted(os.path.dirname(path) for path in glob.glob(HOME + "/kits/*/.git"))]:
@@ -76,8 +76,8 @@ def sizes():
     made["furb" if folder == str(ROOT) else os.path.basename(folder)] = sum(held["all, tokens"].values())
     if folder == str(ROOT):
       most = bounds.bounds(files)
-      near = [f"{key} ({left:,} left)" for key, top in most.items() if (left := top - sum(held[key].values())) < top / 100]
-      now, was = owned(files, held), owned(old := bounds.tree(BASE), bounds.held(old))
+      near = [f"{key} ({left:,} left) of {'each' if key[:4] == 'all,' else owned(files, held[key]).most_common(1)[0][0]}" for key, top in most.items() if (left := top - sum(held[key].values())) < top / 100]
+      now, was = owned(files, held["all, tokens"]), owned(old := bounds.tree(BASE), bounds.held(old)["all, tokens"])
       grew = {who: round(now[who] - was[who]) for who in sorted({*now, *was}) if round(now[who] - was[who])}
   return made, near, grew
 
@@ -100,7 +100,7 @@ def worse(rows):
   *rows, now = rows
   told = [one.split(" (")[0] for row in rows[-1:] for one in row["near"]]
   full = [one for one in now["near"] if one.split(" (")[0] not in told]
-  room = [f"Hardly any room left, so main gives more before somebody waits for it: {', '.join(full)}"] if full else []
+  room = ["{2} has hardly any room left in {0}, and takes something out today".format(*one.rpartition(" of ")) for one in full]
   room += [f"{who} added {more:,} tokens since {BASE}, and takes out as much today" for who, more in now["grew"].items() if more > 300]  # less is a repair on its way
   before = lambda one: next((row for row in reversed(rows) if row["at"] <= one["at"] - DAY / 2), None)  # a count by hand is no day of its own
   if not (last := before(now)): return room
