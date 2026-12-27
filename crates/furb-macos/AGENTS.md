@@ -4,7 +4,7 @@
 `child`, `text` and `page` name nothing of AppKit, so an iPhone takes them as they stand. `view` and `app` are the Mac.
 
 - `python3 -B crates/furb-macos/tests/hands/play.py` plays what a person does, on the real app. For more try single steps, which the head of `tests/hands/main.rs` names, with `FURB` for a furb of its own behind `check/door.py` and `FURB_QUIET=1`: then nothing comes before the windows of the person, it keeps nothing among his settings, and `shot` takes an image of a window that lies behind all others. A `cargo run` without both opens his own sessions in front of his work.
-- A window that is only tried is never the key one: the system brings it no action of a menu, and gives a wheel the place of the real mouse. So `tests/hands` sends both to the view itself.
+- A window that is only tried is never the key one: the system brings it no action of a menu, and gives a wheel the place of the real mouse. So `tests/hands` sends both to the view itself. Its `press` takes the first part whose words hold those, so give enough of them, and its `until` sees no sign of a frame.
 - Several rows of a page can be the same row of the page before, as each empty one. Each needs a layer.
 - The number of a picture is the ink of its signs, and over its 24 bits stands one more: mask it.
 - A block of the main queue holds up all others until it ends. So nothing in one may wait for a window: `terminate:` there never comes back, since the ends of the windows come over that queue. A timer holds up none.
