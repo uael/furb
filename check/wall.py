@@ -124,7 +124,7 @@ def main():
     print(f"{len(plays) - len(blind)} plays are red on a furb with nobody in it", *(f"{one.hour} {one.who} {one.name}: BLIND, it is green on a furb with nobody in it" for one in plays if one.name in blind), sep="\n")
     sys.exit(bool(blind))
   kept.parent.mkdir(exist_ok=True)
-  if built: play.stills()
+  play.stills()  # with the interpreter compiled beside it, as a release has it: else `furb repair` compiles it anew, a minute on a Mac at GitHub
   still = pathlib.Path(tempfile.mkdtemp(prefix="fw"))
   copies = {kit: pathlib.Path(shutil.copytree(kit, still / kit.name, symlinks=True, ignore=play.LEFT)) for kit in (play.beside() if kits else ())}  # all of them, since one may use what stands beside it
   kits = [copies[kit] for kit in kits]
