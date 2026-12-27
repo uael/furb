@@ -62,7 +62,8 @@ def main(words):
   words = [one for one in words if one[:6] not in ("--mac", "--all", "--time")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if not names and not whole: sys.exit(__doc__)
-  paths = paths and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *paths).split()[1::2]  # of a folder what is open in it
+  given, paths = paths, paths and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *paths).split()[1::2]  # of a folder what is open in it
+  if idle := [one for one in given if one != "." and not any((path + "/").startswith(one.rstrip("/") + "/") for path in paths)]: sys.exit(f"Nothing is open at {', '.join(idle)}, so the last commit alone would play")
   marks = plays(pathlib.Path(ROOT, "check/stories.toml").read_text() if "check/stories.toml" in paths else ran("git", "show", "HEAD:check/stories.toml"))
   if lost := [one for one in names if "." in one and one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   whole = whole or not any("." in one for one in names)
