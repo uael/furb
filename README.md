@@ -107,6 +107,8 @@ curl -fsSL https://github.com/uael/furb2/releases/latest/download/install.sh | s
 
 It runs on Macs with Apple silicon, on Linux, and on Windows through WSL 2. The same line updates it. To uninstall it, put `-s -- --remove` behind `sh`. Your sessions stay in `~/.furb` until you delete them.
 
+Then, in a new terminal:
+
 ```sh
 cd my-project
 furb
@@ -124,7 +126,7 @@ furb begin review
 git diff | furb ask review "Review this change. Reply with only the worst problem." -
 ```
 
-`furb ask` waits for the answer and prints it alone, `--type bool` or `--type 'list[str]'` gives it a form, and `furb --help` has the rest.
+`furb ask` waits for the answer and prints only that to stdout, `--type bool` or `--type 'list[str]'` gives it a form, and `furb --help` has the rest.
 
 `furb --at my-server` opens your sessions on another machine over `ssh`, where furb has to be installed too.
 
