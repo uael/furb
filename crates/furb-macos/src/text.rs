@@ -51,7 +51,6 @@ pub(crate) type Pictures = BTreeMap<u32, Picture>;
 pub(crate) struct Picture { image: CFRetained<CGImage>, wide: usize, high: usize, marks: String }
 
 impl Picture {
-  /// From the bytes of a PNG.
   pub(crate) fn new(bytes: &[u8], [wide, high]: [usize; 2], marks: &str) -> Option<Self> {
     let data = CGDataProvider::with_cf_data(Some(&CFData::from_bytes(bytes)))?;
     // SAFETY: no list of colors is given, so none can be too short.
@@ -172,7 +171,6 @@ impl Fonts {
     unsafe { line.draw(to) };
   }
 
-  /// This place at the nearest pixel.
   fn whole(&self, at: f64) -> f64 { (at * self.scale).round() / self.scale }
 
   /// Blocks and lines are drawn, so that they meet whatever the font and the height of a row are.
@@ -196,9 +194,9 @@ impl Fonts {
   /// A sign of a frame: how thick its arm is to the left, to the right, up and down.
   fn lines(&self, to: &CGContext, sign: char, ink: u32, [x, each]: [f64; 2]) -> bool {
     let arms = match sign {
-      '─' => [1, 1, 0, 0], '━' => [2, 2, 0, 0], '│' | '┆' => [0, 0, 1, 1], '┃' => [0, 0, 2, 2],
+      '─' => [1, 1, 0, 0], '━' => [2, 2, 0, 0], '│' => [0, 0, 1, 1], '┃' => [0, 0, 2, 2],
       '┌' | '╭' => [0, 1, 0, 1], '┐' | '╮' => [1, 0, 0, 1], '└' | '╰' => [0, 1, 1, 0], '┘' | '╯' => [1, 0, 1, 0],
-      '├' => [0, 1, 1, 1], '┤' => [1, 0, 1, 1], '┬' => [1, 1, 0, 1], '┴' => [1, 1, 1, 0], '┼' => [1, 1, 1, 1], '┿' => [2, 2, 1, 1], '╿' => [0, 0, 2, 1],
+      '├' => [0, 1, 1, 1], '┤' => [1, 0, 1, 1], '┬' => [1, 1, 0, 1], '┴' => [1, 1, 1, 0], '┼' => [1, 1, 1, 1], '┿' => [2, 2, 1, 1],
       _ => return false,
     };
     let (middle, center, row) = (self.whole(x + each / 2.0 - 0.5), self.whole(self.row / 2.0 - 0.5), self.row);
@@ -215,12 +213,8 @@ impl Fonts {
     let [left, right, up, down] = arms.map(f64::from);
     if left > 0.0 { fills(to, ink, [x, center, middle + 1.0 - x, left]) }
     if right > 0.0 { fills(to, ink, [middle, center, x + each - middle, right]) }
-    if sign == '┆' {
-      for at in 0..3 { fills(to, ink, [middle, self.whole(row * f64::from(at) / 3.0 + 1.0), 1.0, self.whole(row / 6.0)]) }
-    } else {
-      if up > 0.0 { fills(to, ink, [middle, center, up, row - center]) }
-      if down > 0.0 { fills(to, ink, [middle, 0.0, down, center + 1.0]) }
-    }
+    if up > 0.0 { fills(to, ink, [middle, center, up, row - center]) }
+    if down > 0.0 { fills(to, ink, [middle, 0.0, down, center + 1.0]) }
     true
   }
 }
@@ -262,7 +256,6 @@ pub(crate) fn color(hex: u32) -> CFRetained<CGColor> {
   CGColor::new_srgb(red, green, blue, 1.0)
 }
 
-/// The color in the middle of two.
 fn between(one: u32, two: u32) -> u32 { (one & 0xfe_fefe) / 2 + (two & 0xfe_fefe) / 2 }
 
 fn fills(to: &CGContext, ink: u32, place: [f64; 4]) {

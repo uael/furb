@@ -7,7 +7,6 @@ use objc2_quartz_core::{CALayer, CATransaction};
 use serde::Deserialize;
 use std::{mem, rc::Rc};
 
-/// A row on the screen.
 struct Shown { layer: Retained<CALayer>, x: f64, y: f64, drawn: Rc<Drawn> }
 
 /// What a page shows of itself, and the letters and colors for it.
@@ -18,7 +17,6 @@ pub(crate) struct Face {
   whole: Retained<CALayer>,
   rows: Vec<Shown>,
   caret: Retained<CALayer>,
-  /// The ground under the caret.
   ground: u32,
   /// What an input method composes, over the caret, until it is typed.
   composed: Option<(String, Retained<CALayer>)>,
@@ -45,18 +43,12 @@ impl Face {
     caret.setZPosition(1e6);
     caret.setHidden(true);
     whole.addSublayer(&caret);
-    let mut own = Self { fonts, look, scale, whole, rows: Vec::new(), caret, ground: look.paper, composed: None, pictures: Pictures::new() };
-    own.dress();
-    own
+    Self { fonts, look, scale, whole, rows: Vec::new(), caret, ground: look.paper, composed: None, pictures: Pictures::new() }
   }
 
   /// Takes other letters or colors. The window then says its page anew.
   pub(crate) fn dressed(&mut self, fonts: Fonts, look: Look, scale: f64) {
     (self.fonts, self.look, self.scale) = (fonts, look, scale);
-    self.dress();
-  }
-
-  fn dress(&mut self) {
     self.caret.setBackgroundColor(Some(&color(self.look.ink)));
     self.whole.setBackgroundColor(Some(&color(self.look.paper)));
   }
@@ -169,7 +161,6 @@ impl Face {
   }
 }
 
-/// What stands in this base64.
 pub(crate) fn decoded(text: &str) -> Option<Vec<u8>> {
   NSData::initWithBase64EncodedString_options(NSData::alloc(), &NSString::from_str(text), NSDataBase64DecodingOptions::empty()).map(|bytes| bytes.to_vec())
 }

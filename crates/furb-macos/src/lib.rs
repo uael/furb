@@ -10,4 +10,4 @@ mod page;
 mod text;
 mod view;
 
-pub use {app::begins, view::KEYS};
+pub use {app::begins, view::{HELD, KEYS}};

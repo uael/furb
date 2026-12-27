@@ -11,7 +11,6 @@ pub(crate) const STRIKE: u16 = 16;
 pub(crate) const REVERSE: u16 = 32;
 pub(crate) const CARET: u16 = 64;
 
-/// What stands on the screen.
 #[derive(Default, Deserialize)]
 pub(crate) struct Page {
   /// A later one lies over those before it.
@@ -44,7 +43,6 @@ pub(crate) struct Run {
 }
 
 impl Run {
-  /// Each sign of it.
   pub(crate) fn cut(&self) -> impl Iterator<Item = &str> { self.text.split_inclusive(|_| !self.one) }
   /// How many they are: a gap is one.
   pub(crate) fn signs(&self) -> usize { self.cut().count().max(1) }
@@ -58,7 +56,6 @@ struct Line {
   act: Option<Value>,
 }
 
-/// What the window says.
 pub(crate) enum Says {
   /// It begins, also anew in a newer furb, and waits for the room.
   Begins,
@@ -72,7 +69,6 @@ pub(crate) enum Says {
 const FORM: u32 = 1;
 const OLDER: &str = "Your furb and this app are not of one age, since one of both was replaced. Quit furb and open it again.";
 
-/// The way to it.
 pub(crate) struct Child(Option<Sender<String>>);
 
 impl Child {

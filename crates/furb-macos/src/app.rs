@@ -8,7 +8,6 @@ use std::{cell::{Cell, RefCell}, env, ffi::CStr, path::PathBuf, time::Duration};
 
 /// An entry of a menu: what it says, what it does, and its key with command, where a large letter wants shift. With no words it is a line.
 type Entry = (&'static str, &'static CStr, &'static str);
-/// What the view does by the key of the entry.
 const OWN: &CStr = c"sends:";
 const MENUS: [(&str, &[Entry]); 5] = [
   ("furb", &[("About furb", c"orderFrontStandardAboutPanel:", ""), ("", c"", ""), ("Hide furb", c"hide:", "h"), ("Hide Others", c"hideOtherApplications:", ""), ("", c"", ""), ("Quit furb", c"terminate:", "q")]),
@@ -22,7 +21,6 @@ const ENDS: Duration = Duration::from_secs(3);
 
 thread_local! {
   static WINDOWS: RefCell<Vec<(Retained<NSWindow>, Retained<View>)>> = const { RefCell::new(Vec::new()) };
-  /// How many windows there were.
   static MANY: Cell<usize> = const { Cell::new(0) };
   /// The system waits for the end of each window, and then of the app.
   static QUITS: Cell<bool> = const { Cell::new(false) };

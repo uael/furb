@@ -1,7 +1,7 @@
 //! view: a page in a window of the Mac, and what a hand, an input method and a reader of the screen do there.
 use crate::{app, child::{Child, Says}, page::{Face, Kind, Told, decoded}, text::{Fonts, Look, UNIT, color}};
 use objc2::{AnyThread as _, DefinedClass as _, Message as _, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::{AnyObject, NSObjectProtocol, ProtocolObject, Sel}};
-use objc2_app_kit::{NSAccessibility as _, NSAccessibilityElement, NSAppearanceCustomization as _, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSColor, NSCursor, NSDragOperation, NSDraggingDestination, NSDraggingInfo, NSEvent, NSEventModifierFlags, NSFont, NSFontWeightRegular, NSFontWeightSemibold, NSMenuItem, NSPasteboard, NSPasteboardTypeFileURL, NSPasteboardTypeString, NSRequestUserAttentionType, NSTextInputClient, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowDelegate};
+use objc2_app_kit::{NSAccessibility as _, NSAccessibilityElement, NSAppearanceCustomization as _, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSColor, NSCursor, NSDragOperation, NSDraggingDestination, NSDraggingInfo, NSEvent, NSEventModifierFlags as Held, NSFont, NSFontWeightRegular, NSFontWeightSemibold, NSMenuItem, NSPasteboard, NSPasteboardTypeFileURL, NSPasteboardTypeString, NSRequestUserAttentionType, NSTextInputClient, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowDelegate};
 use objc2_core_foundation::CFRetained;
 use objc2_core_text::CTFont;
 use objc2_foundation::{NSArray, NSAttributedString, NSNotFound, NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString, NSURL};
@@ -21,6 +21,9 @@ pub const KEYS: [(u16, &str); 27] = [
   (98, "f7"), (100, "f8"), (101, "f9"), (109, "f10"), (103, "f11"), (111, "f12"),
 ];
 
+/// What can be held with a key, as its name says it.
+pub const HELD: [(Held, &str); 4] = [(Held::Control, "ctrl+"), (Held::Option, "alt+"), (Held::Command, "super+"), (Held::Shift, "shift+")];
+
 /// What his hand did that the next event goes on with.
 struct Hand {
   /// What he typed since his last key that is no letter, so that the menu of accents can take a letter back. The system counts it in these units.
@@ -31,7 +34,6 @@ struct Hand {
 }
 
 pub(crate) struct Ivars {
-  /// By which its thread finds it.
   number: usize,
   program: PathBuf,
   child: RefCell<Option<Child>>,
@@ -88,7 +90,7 @@ define_class!(
     #[unsafe(method(mouseMoved:))]
     fn moved(&self, event: &NSEvent) { self.hand("move", event) }
     #[unsafe(method(mouseDown:))]
-    fn pressed(&self, event: &NSEvent) { if self.ivars().over.get() { self.begins() } else { self.hand(if event.modifierFlags().contains(NSEventModifierFlags::Control) { "menu" } else { "down" }, event) } }
+    fn pressed(&self, event: &NSEvent) { if self.ivars().over.get() { self.begins() } else { self.hand(if event.modifierFlags().contains(Held::Control) { "menu" } else { "down" }, event) } }
     #[unsafe(method(mouseDragged:))]
     fn dragged(&self, event: &NSEvent) { self.hand("drag", event) }
     #[unsafe(method(mouseUp:))]
@@ -206,7 +208,6 @@ define_class!(
   #[unsafe(super(NSAccessibilityElement))]
   #[thread_kind = MainThreadOnly]
   #[ivars = Of]
-  /// A part of the page as a reader of the screen finds it.
   pub(crate) struct Part;
 
   impl Part {
@@ -223,13 +224,12 @@ const NONE: NSRange = NSRange { location: NSNotFound as usize, length: 0 };
 /// The name of a key that writes no sign, behind what is held with it.
 fn named(event: &NSEvent) -> Option<String> {
   let held = event.modifierFlags();
-  let [ctrl, alt, command, shift] = [NSEventModifierFlags::Control, NSEventModifierFlags::Option, NSEventModifierFlags::Command, NSEventModifierFlags::Shift].map(|one| held.contains(one));
   let own = KEYS.iter().find(|(code, _)| *code == event.keyCode()).map(|(_, name)| (*name).to_owned());
   // Option with a letter writes a sign of its own on each keyboard, so it is no key.
-  let writes = !ctrl && !command && own.as_deref().is_none_or(|name| name == "space");
+  let writes = !held.intersects(Held::Control | Held::Command) && own.as_deref().is_none_or(|name| name == "space");
   if writes { return None }
   let name = own.or_else(|| Some(event.charactersIgnoringModifiers()?.to_string().to_lowercase()).filter(|name| !name.is_empty()))?;
-  Some([(ctrl, "ctrl+"), (alt, "alt+"), (command, "super+"), (shift, "shift+")].into_iter().filter(|(is, _)| *is).map(|(_, word)| word).chain([&*name]).collect())
+  Some(HELD.into_iter().filter(|(flag, _)| held.contains(*flag)).map(|(_, word)| word).chain([&*name]).collect())
 }
 
 fn words(text: &AnyObject) -> String {
@@ -248,7 +248,6 @@ fn files(board: &NSPasteboard) -> Option<String> {
   Some(paths.trim_end_matches(' ').to_owned()).filter(|paths| !paths.is_empty())
 }
 
-/// The size of the letters, which all windows share.
 fn size() -> f64 { Some(app::kept().doubleForKey(&NSString::from_str("letters"))).filter(|size| *size > 0.0).unwrap_or(SIZE) }
 fn letters(size: f64) {
   app::kept().setDouble_forKey(size.clamp(8.0, 32.0), &NSString::from_str("letters"));
@@ -279,6 +278,7 @@ impl View {
     own.setWantsLayer(true);
     // SAFETY: the name of the kind stands for as long as the program does.
     own.registerForDraggedTypes(&NSArray::from_slice(&[unsafe { NSPasteboardTypeFileURL }]));
+    own.dressed();
     own.begins();
     own
   }
@@ -338,7 +338,6 @@ impl View {
     self.say(&json!({"what": what, "at": [x, y], "text": text}));
   }
 
-  /// Tells how much it can show.
   fn room(&self) {
     let (size, face) = (self.bounds().size, self.ivars().face.borrow());
     let Fonts { column, row, .. } = face.fonts;
@@ -348,7 +347,6 @@ impl View {
     self.say(&json!({"room": {"wide": units(size.width), "high": (size.height / row - 0.5) as usize, "column": units(column), "row": units(row), "cell": [pixels(column), pixels(row)]}}));
   }
 
-  /// Takes the colors, the letters and the pixels of now.
   pub(crate) fn dressed(&self) {
     // SAFETY: both names stand for as long as the program does.
     let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };
@@ -386,7 +384,6 @@ impl View {
   }
   fn tells(&self, text: &str) { self.ivars().face.borrow_mut().says(text, self.bounds().size.width) }
 
-  /// What the window asks of its face.
   fn does(&self, kind: &str, what: &Value) {
     let text = what.as_str().unwrap_or_default();
     match kind {
