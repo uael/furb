@@ -1,7 +1,7 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened comes in, and what is
 //! to be done goes out.
 
-use crate::{jobs::STOPPED, looks, looks::Of, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
+use crate::{jobs::STOPPED, looks, looks::Of, settings::text, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Row, Stands, State, Stuck, Told, What, Word};
@@ -102,8 +102,8 @@ pub(crate) enum Act {
   Look { whom: Whom, line: Line, of: Box<Of> },
   /// Tells what came of a word by now, under the key with which it was said.
   Recall { whom: Whom, key: String, info: Info, row: i64 },
-  /// Finds the project of a new session, and copies the past of another one up to a row.
-  Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>)> },
+  /// Finds the project of a new session, and copies the past of another one, which has this model, up to a row.
+  Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)> },
   /// Puts all files of a session into the trash.
   Remove { info: Info, whom: Whom, key: String },
   /// Looks whether a file changed that these sessions read from, or one of these projects has another folder.
@@ -348,8 +348,7 @@ fn commands(kits: &Value) -> Vec<Command> {
   for (kit, one) in kits.as_object().into_iter().flatten() {
     for (name, told) in one.as_object().into_iter().flatten() {
       let words = told.get(0).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(word).collect();
-      let about = told.get(1).and_then(Value::as_str).unwrap_or_default().to_owned();
-      all.push(Command { name: name.clone(), kit: kit.clone(), about, words });
+      all.push(Command { name: name.clone(), kit: kit.clone(), about: text(told, 1), words });
     }
   }
   all
@@ -1365,11 +1364,11 @@ impl Core {
         let copy = match copy {
           Some((name, row)) => {
             let of = self.meant(&person, &info.by, line.from.as_deref(), &name)?;
-            if let Some(one) = self.sessions.get(&of) {
-              info.name = if info.name.is_empty() { one.info.name.clone() } else { info.name };
-              info.model = if info.model.is_empty() { one.stand.model.clone() } else { info.model };
+            let one = self.sessions.get(&of);
+            if info.name.is_empty() {
+              info.name = one.map_or_default(|one| one.info.name.clone());
             }
-            Some((of, row))
+            Some((of, row, one.map_or_default(|one| one.stand.model.clone())))
           }
           None => None,
         };

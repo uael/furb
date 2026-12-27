@@ -34,9 +34,11 @@ impl Came {
   pub(crate) fn tells(text: &str) -> Self { Self::set(format!("tell('furb', {})", json!(text))) }
   /// A line of furb that runs in the agent.
   pub(crate) fn set(code: impl Into<Value>) -> Self { Self::new(Value::Array(vec!["set".into(), code.into()])) }
-  pub(crate) fn kind(&self) -> &str { self.said.first().and_then(Value::as_str).unwrap_or_default() }
-  pub(crate) fn text(&self, at: usize) -> &str { self.said.get(at).and_then(Value::as_str).unwrap_or_default() }
+  pub(crate) fn kind(&self) -> &str { self.text(0) }
+  pub(crate) fn text(&self, at: usize) -> &str { word(&self.said, at) }
 }
+
+fn word(said: &[Value], at: usize) -> &str { said.get(at).and_then(Value::as_str).unwrap_or_default() }
 
 /// The living part of a session.
 pub(crate) struct Body {
@@ -240,7 +242,7 @@ fn heard(said: &[Value]) -> &[Value] { said.get(..3).filter(|said| said.first().
 
 /// A call as the engine says it: its kind, the program with its line, and its words.
 fn entry(row: i64, cause: i64, at: f64, call: &[Value]) -> Entry {
-  let by = call.get(1).and_then(Value::as_str).unwrap_or_default();
+  let by = word(call, 1);
   let (by, line) = by.rsplit_once(':').and_then(|(by, line)| Some((by, Some(line.parse().ok()?)))).unwrap_or((by, None));
   Entry { row, at, cause, key: None, by: Some(by.to_owned()), line, said: call.iter().take(1).chain(call.iter().skip(2)).cloned().collect() }
 }
@@ -542,8 +544,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
 
 /// A memory that has heard nothing, of the texts that a row `born` names.
 fn fresh(site: &Site, log: &Log, born: &[Value]) -> Result<Sandbox> {
-  let text = |at: usize| born.get(at).and_then(Value::as_str).unwrap_or_default();
-  let (kernel, engine) = (log.text(text(1))?, log.text(text(2))?);
+  let (kernel, engine) = (log.text(word(born, 1))?, log.text(word(born, 2))?);
   let kits = born.get(5).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str).map(|kit| log.text(kit)).collect::<Result<Vec<_>>>()?;
   let snapshot = site.cache.join(format!("{}.{}", digest(format!("{kernel}\0{engine}\0{}", kits.join("\0")).as_bytes()), site.interpreter.name()));
   if !snapshot.exists() {
@@ -601,7 +602,7 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   }
   let (row, calls) = (event.row, body.log.calls(event.row)?);
   let said = body.sandbox.step(event.at, row, heard(&event.said)).map_err(|why| Fault(format!("row {row} of its past does not play: {why}")))?;
-  if !said.calls.iter().map(|call| call.first().and_then(Value::as_str).unwrap_or_default()).eq(calls.iter().map(Entry::kind)) {
+  if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
   }
   body.spent += body.sandbox.spent();

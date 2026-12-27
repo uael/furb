@@ -25,6 +25,9 @@ impl Offers {
   /// The model that a word names, with its effort or without.
   pub(crate) fn model(&self, word: &str) -> Option<&Model> { self.models.iter().find(|one| word.strip_prefix(one.name.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))) }
 
+  /// Whether an account can answer for a model that falls to `*`. While none is known nobody can say.
+  pub(crate) fn serves(&self, model: &str) -> bool { self.accounts.is_empty() || self.model(model).is_some() || self.accounts.iter().any(|one| model.split('/').next() == Some(&one.of)) }
+
   /// The names that stand for a model.
   pub(crate) fn all<'a>(&'a self, joined: &'a Joined) -> BTreeSet<&'a str> { joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(self.names.keys().map(String::as_str)).collect() }
 

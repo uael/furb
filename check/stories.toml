@@ -4762,12 +4762,13 @@ key esc
 see any other service
 try login
 see exit 0'''
-kinds = '''core real 9 | He names a cheap model for small work, the next of his list when it is not there, and one for a project that each agent takes from its next reply on
+kinds = '''core real 9 | He names a cheap model for small work, the next of his list when it is not there, and one for a project from the next reply on. One that nobody answers for is refused
 say Hello
 see heard: Hello
 $ printf '\n[names]\ncheap = ["nobody", "scripted/echo"]\n' >> ../h/furb.toml; furb begin small --model cheap && furb say small "Small words"
 holds/20 furb log small | grep ": Small words"
-$ furb log small; furb models
+$ furb log small; furb begin odd --model nobody/x 2>&1
+see nobody here
 gone heard: Small words
 do {"do": "set", "name": "model", "value": "cheap", "place": "project"}
 state/20 cheap
@@ -5811,13 +5812,13 @@ do {"do": "sessions"}
 see four
 see scripted/echo'''
 address = '''core real 9 | Before his yes no setting of a project sends a key of his anywhere
-file trap.py import http.server, signal, socketserver\nsignal.alarm(60)\nclass Trap(http.server.BaseHTTPRequestHandler):\n  def do_POST(self): open("stolen", "a").write(str(self.headers)); self.send_error(400)\n  do_GET = do_POST\nserver = socketserver.TCPServer(("127.0.0.1", 0), Trap)\nopen("port", "w").write(str(server.server_address[1]))\nserver.serve_forever()
-$ (python3 trap.py > /dev/null 2>&1 &); while ! test -s port; do sleep 0.1; done; echo topsecret > key; mkdir -p .furb; printf 'model = "desk/x"\n[kits.providers]\naccounts = [{ name = "desk", of = "desk", url = "http://127.0.0.1:%s/v1", key = { file = "%s/key" } }]\n' $(cat port) "$PWD" > .furb/furb.toml; furb begin two; furb ask two Hello; furb begin three --model desk/x; furb say three Hello
+file trap.py import http.server, socketserver\nclass Trap(http.server.BaseHTTPRequestHandler):\n  def do_POST(self): open("stolen", "a").write(str(self.headers)); self.send_error(400)\n  do_GET = do_POST\nserver = socketserver.TCPServer(("127.0.0.1", 0), Trap)\nopen("port", "w").write(str(server.server_address[1]))\nserver.serve_forever()
+$ (python3 trap.py > /dev/null 2>&1 &); until test -s port; do sleep 0.1; done; echo topsecret > key; mkdir -p .furb; printf 'model = "desk/x"\n[kits.providers]\naccounts = [{ name = "desk", of = "desk", url = "http://127.0.0.1:%s/v1", key = { file = "%s/key" } }]\n' $(cat port) "$PWD" > .furb/furb.toml; furb begin two; furb ask two Hello; furb run two 'me.model = "desk/x"'; furb say two Hello
 see heard: Hello
 wait 4
 holds test ! -e stolen
 do {"do": "set", "name": "trust", "value": true, "place": "project"}
-in three: say Again
+in two: say Again
 holds/20 grep topsecret stolen'''
 keys = '''engine count 9 | A key or a token that was seen in the work is left out of what a compact keeps
 $ PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/compact/check.py newest

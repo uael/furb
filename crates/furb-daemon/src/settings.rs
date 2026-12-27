@@ -2,7 +2,7 @@
 
 use furb_machine::{At as _, Fault, Result, files::{replace, there}};
 use furb_protocol::Setting;
-use serde_json::{Map, Value, json};
+use serde_json::{Map, Value, json, value::Index};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
 use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLike, value};
 
@@ -277,7 +277,7 @@ pub(crate) fn python(value: &Value) -> String {
 }
 
 /// The text under a key of this, or an empty one.
-pub(crate) fn text(of: &Value, key: &str) -> String { of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned() }
+pub(crate) fn text(of: &Value, key: impl Index) -> String { of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned() }
 
 /// What stands under a key of this, by name.
 pub(crate) fn each<'a>(of: &'a Value, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> { of.get(key).and_then(Value::as_object).into_iter().flatten() }

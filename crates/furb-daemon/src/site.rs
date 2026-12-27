@@ -184,7 +184,7 @@ impl Site {
   pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
 
   /// Finds the project of a new session, its model, and its past when it is a copy: that of another one up to the step of a row.
-  pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>)>) -> Result<PathBuf> {
+  pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>, String)>) -> Result<PathBuf> {
     if info.folder.as_os_str().is_empty() {
       info.folder = self.folder(&info.id).join("no-folder");
       // It is a project of its own, whatever lies above it.
@@ -196,10 +196,17 @@ impl Site {
     let (id, folder) = self.index().project(&info.folder)?;
     info.project = id;
     if info.model.is_empty() {
-      let chosen = self.counts(info).model();
+      let chosen = copy.as_ref().map_or_else(|| self.counts(info).model(), |(.., model)| model.clone());
       info.model = if chosen.is_empty() { self.offers().first } else { chosen };
+    } else {
+      let (offers, counts) = (self.offers(), self.counts(info));
+      let model = offers.named(&counts.joined, &info.model);
+      // It would wait for ever. The model of a source is not judged: a way back opens also while its kit is off.
+      if !counts.answers(&model).is_some_and(|(long, _)| long > 1 || offers.serves(&model)) {
+        return Err(Fault(format!("nobody here answers for the model {model:?}. models() and /model name those that do. /login brings more")));
+      }
     }
-    if let Some((of, row)) = copy {
+    if let Some((of, row, _)) = copy {
       let log = Log::reads(&self.folder(&of).join("log"))?;
       let row = match row {
         Some(row) => log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?.cause,
@@ -613,7 +620,7 @@ impl Site {
   pub(crate) fn provider(&self, info: &Info, word: &str) -> Result<Asks> {
     let counts = self.counts(info);
     let model = self.offers().named(&counts.joined, word);
-    let found = counts.answers(&model).and_then(|(name, by)| {
+    let found = counts.answers(&model).and_then(|(_, (name, by))| {
       let (folder, kit) = counts.kits.get(by)?;
       Some(Asks { model: model.clone(), name: name.to_owned(), by: by.to_owned(), program: folder.join(kit.get("provider")?.get("program")?.as_str()?), settings: counts.given(by, kit) })
     });
@@ -690,12 +697,12 @@ impl Counts {
   }
 
   /// The kit that is on and answers for a model, by the longest of the names that fit, and the one whose program asks.
-  pub(crate) fn answers(&self, model: &str) -> Option<(&str, &str)> {
+  pub(crate) fn answers(&self, model: &str) -> Option<(usize, (&str, &str))> {
     let fits = self.brings().filter_map(|(name, _, kit, by)| {
       let long = kit.pointer("/provider/models")?.as_array()?.iter().filter_map(Value::as_str).filter(|one| one.strip_suffix('*').map_or(*one == model, |head| model.starts_with(head))).map(str::len).max()?;
       Some((long, (name, by)))
     });
-    fits.max_by_key(|(long, _)| *long).map(|(_, both)| both)
+    fits.max_by_key(|(long, _)| *long)
   }
 
   /// What a kit reads: its settings, and as `makers` what other kits that are on bring to its program.

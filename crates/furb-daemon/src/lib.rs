@@ -279,9 +279,9 @@ impl Shell {
       Act::Hold { id, name, on } => self.holds(id, name, on),
       Act::Begin { whom, key, mut info, copy } => {
         self.steps.does(&info.id.clone(), true, move || {
-          let (own, of, made) = (info.model.clone(), copy.is_some(), site.begin(&mut info, copy));
+          let (own, of, made) = (!info.model.is_empty() || copy.is_some(), copy.is_some(), site.begin(&mut info, copy));
           say(match made {
-            Ok(project) => Happened::Begun { whom, key, chosen: if own.is_empty() { info.model.clone() } else { String::new() }, info, project, copy: of },
+            Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, info, project, copy: of },
             Err(why) => Happened::Answered { whom, told: Told::refused(key, why.0) },
           });
         });
