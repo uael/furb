@@ -8038,9 +8038,9 @@ send Later than that
 key up
 $ kill -CONT $DAEMON
 window 1
-gone/20 Message main
-see Later than that
+see/20 save the draft
 key ctrl+c
+see Message main
 # The one that ran goes on, or it began anew
 name/20 (Slow is here|heard: Begin)
 $ (python3 -c 'import fcntl, os, time; fcntl.flock(os.open("../h/lock", os.O_RDWR), 2); open("held", "w"); [time.sleep(0.1) for _ in iter(lambda: os.path.exists("go"), True)]' > /dev/null 2>&1 &); sleep 0.5; kill -9 $DAEMON

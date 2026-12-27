@@ -143,9 +143,12 @@ class Window:
     if not self.ear.is_alive(): self.fd = os.close(self.fd) or -1
   def sized(self): fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", self.high, self.wide, *((self.wide * 10, self.high * 20) if self.brand else (0, 0))))
   def size(self, size):
-    self.wide, self.high = map(int, size.split("x"))
+    if [self.wide, self.high] == (new := [*map(int, size.split("x"))]): return
+    self.wide, self.high = new
     self.screen.resize(self.high, self.wide)
+    self.screen.erase_in_display(2)
     self.sized()
+    self.world.until(lambda: sum(bool(row.strip()) for row in self.screen.display) > 1, 5, "it draws nothing in its new size")  # a key before that meets the old one
   def hear(self):
     while True:
       try: got = os.read(self.fd, 65536)

@@ -62,7 +62,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
 - What a play asks of the system has to be so on both: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, where `cat` ends with 1 on both, what `sudo mount` brings belongs to root, and `sqlite3 -readonly` opens no log on macOS, so a count of its rows is 0 there.
 - `ctrl+u` empties a draft. A second `ctrl+c` with nothing typed closes the window.
-- Play a view at 150x60, 70x55 and 70x28: each has faults of its own. After `size` wait until a word of the old width is gone, or the next key meets the window of before. A verdict on time comes from a quiet moment alone: above a load of the number of cores a key took 4 s.
+- Play a view at 150x60, 70x55 and 70x28: each has faults of its own. A verdict on time comes from a quiet moment alone: above a load of the number of cores a key took 4 s.
 
 ## A session in a play
 
