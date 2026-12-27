@@ -7,11 +7,13 @@
 //!
 //! The program says an [`Input`], `{"what": "key", "text": "enter", "at": [0, 0]}`, where `at` counts as `column` and `row` do, from the left and the top, and
 //! `{"shown": true}` once it drew a page, which lets the next one out. A `room` brings the page whole, so who lost a line says it again.
+//! `{"letters": {"a": [7, 8, 10]}}` before a `room` or in its line gives how wide each letter of a font for words is, plain, bold and large, in the unit of `column`. A run of
+//! these has no `wide`, a mark 32768 when it is large, and 2048 stands on each run whose letters are those of code. With no `letters` each sign takes columns.
 //! It passes over each word that it does not know, and so does this side. The end of its lines closes the window.
 
 use crate::link::{Link, tells};
 use bumpalo::Bump;
-use furb_client::{Fault, Here, List, Result, face::{Act, CARET, CLUSTERS, Face, GAP, Input, Page, Room, put}};
+use furb_client::{Fault, Here, List, Result, face::{Act, CARET, CLUSTERS, Cell, Face, GAP, Input, LARGE, Letters, MONO, Page, Room, put}};
 use furb_protocol::{Place, Stands};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -23,6 +25,7 @@ const WHAT: [&str; 17] = ["key", "release", "type", "paste", "focused", "paper",
 #[serde(default)]
 struct Said {
   room: Option<Room>,
+  letters: Option<Letters>,
   shown: bool,
   what: String,
   text: String,
@@ -34,6 +37,7 @@ struct Lines {
   /// Nothing ever comes here. macOS tells of a handle that stands twice in one poll at its last place alone.
   still: (PipeReader, PipeWriter),
   room: Room,
+  letters: Letters,
   /// What came and no step heard yet.
   said: Vec<Said>,
   /// The width and the height of the page of now, and each row with its place.
@@ -60,7 +64,7 @@ fn says(line: &Value) -> Result<()> { Ok(writeln!(io::stdout(), "{line}")?) }
 impl Lines {
   fn begin() -> Result<Self> {
     let from = BufReader::new(File::from(io::stdin().as_fd().try_clone_to_owned()?));
-    let mut all = Self { from, still: io::pipe()?, room: Room::default(), said: Vec::new(), page: <_>::default(), sent: Vec::new(), full: false };
+    let mut all = Self { from, still: io::pipe()?, room: Room::default(), letters: Letters::new(), said: Vec::new(), page: <_>::default(), sent: Vec::new(), full: false };
     says(&json!({"form": 1}))?;
     while all.room.column == 0 {
       if !all.hears()? {
@@ -75,6 +79,9 @@ impl Lines {
     let mut line = String::new();
     let more = self.from.read_line(&mut line)? > 0;
     let mut said: Said = serde_json::from_str(&line).inspect_err(|why| if more { tells(format!("a line of the program that shows this window is lost: {why}")) }).unwrap_or_default();
+    if let Some(letters) = said.letters.take() {
+      self.letters = letters;
+    }
     if let Some(room) = said.room.take().filter(|room| room.column > 0) {
       // The page of another size shows nothing any more: the window brings a new one.
       if (Room { cell: room.cell, ..self.room }) != room {
@@ -106,14 +113,17 @@ impl Lines {
 impl Face for Lines {
   fn room(&self) -> Room { self.room }
 
+  fn letters(&self) -> Option<&Letters> { Some(&self.letters) }
+
   fn shows(&mut self, page: &Page<'_>) -> Result<()> {
+    let letter = |cell: &Cell| cell.style.marks & MONO == 0 && char::from_u32(cell.glyph).is_some_and(|sign| self.letters.contains_key(&sign));
     let rows = page.rows.iter().map(|row| {
       let (cells, mut on) = (page.cells.get(row.from..row.to).unwrap_or_default(), (0, 0));
-      let runs = cells.chunk_by(|one, next| (one.style, one.on) == (next.style, next.on) && if one.glyph == GAP { next.glyph == GAP } else { one.wide == next.wide && one.glyph.max(next.glyph) < GAP }).filter_map(|run| {
+      let runs = cells.chunk_by(|one, next| (one.style, one.on) == (next.style, next.on) && if one.glyph == GAP { next.glyph == GAP } else { letter(one) == letter(next) && (letter(one) || one.wide == next.wide) && one.glyph.max(next.glyph) < GAP }).filter_map(|run| {
         let (one, mut text) = (run.first()?, String::new());
         on = (one.on, on.1 + usize::from(one.on != on.0 && one.on > 0));
         run.iter().filter(|cell| cell.glyph != GAP).for_each(|cell| put(page.signs, &mut text, cell.glyph));
-        let mut said = json!({"text": text, "wide": if one.glyph == GAP { run.iter().map(|cell| usize::from(cell.wide)).sum() } else { usize::from(one.wide) }, "ink": one.style.ink, "paper": one.style.paper, "marks": one.style.marks % (2 * CARET), "on": if one.on > 0 { on.1 } else { 0 }, "one": one.glyph >= CLUSTERS});
+        let mut said = json!({"text": text, "wide": if one.glyph == GAP { run.iter().map(|cell| usize::from(cell.wide)).sum() } else if letter(one) { 0 } else { usize::from(one.wide) }, "ink": one.style.ink, "paper": one.style.paper, "marks": one.style.marks & ((2 * CARET - 1) | MONO | LARGE), "on": if one.on > 0 { on.1 } else { 0 }, "one": one.glyph >= CLUSTERS});
         said.as_object_mut()?.retain(|_, value| *value != 0 && *value != "" && *value != false);
         Some(said)
       });
