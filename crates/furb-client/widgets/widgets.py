@@ -442,7 +442,7 @@ def shrunk(below, s):
   read_ = [a for a in s.talk.log if isinstance(a, Act) and a.took]  # one that was asked before the cut read the past before it
   was, now_ = next((a.took for a in reversed(read_) if a.row < s.row), 0), next((a.took for a in read_ if a.row > s.row), 0)
   if not now_ and fresh_cut() is s and (all_ := filling()[1]).get("Engine"): now_ = round(sum(all_.values()))
-  said_ = f"The past went from {size(was)} to {size(now_)} tokens" if was > now_ > 0 and s.sign != "anew" else s.text
+  said_ = s.text + f", {size(was)} to {size(now_)} tokens" * (was > now_ > 0 and s.sign != "anew")
   return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)))
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_): return column("", row_, box(markdown(whole_of(s, "more")), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)

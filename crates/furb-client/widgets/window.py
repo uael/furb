@@ -260,8 +260,9 @@ def seconds(s):
 def size(n): return f"{n:,.0f}" if n < 1000 else (f"{n / 1000:.1f}" if n < 9950 else f"{n / 1000:.0f}").removesuffix(".0") + "k" if n < 999_500 else f"{n / 1e6:.1f}".removesuffix(".0") + "M"
 def many(n, one): return f"{n:,} {one}" + "s" * (n != 1)
 def tailed(path, most):
-  """A path in so many columns: what is cut is its front, so the name of the file stays."""
-  return path if len(path) <= most else "…" + path[1 - max(most, 2):]
+  """A path in so many columns: what is cut is its front, between two folders, so the name of the file stays."""
+  kept = path[1 - max(most, 2):]
+  return path if len(path) <= most else "…" + kept[max(0, kept.find("/", 0, -1)):]
 def short(value, most=200):
   whole = str(value)
   line = " ".join(whole[:most * 20].split())  # a long text is cut first, since each frame asks
@@ -1042,7 +1043,7 @@ class Talk:
       self.log.append(Said(self, row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=r.get("to") or self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0)))
       if s and s.line["do"] == "say": answered(r["key"], None)
     elif did == "call": self.calls(r)
-    elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "The past was cut, and the agent goes on with what it kept", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0)))
+    elif did == "cut": self.log.append(Said(self, row, at, "", "Began anew by /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0)))
     elif did == "back": self.away.append((r["to"], row)); self.notes(row, at, "Went back, and what stood here since then is no part of the past any more", "back"); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)

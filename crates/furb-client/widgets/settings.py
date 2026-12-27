@@ -19,7 +19,7 @@ def in_words(k, value):
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def ended_(said, most):
   """A value cut to its row. A path or a model tells more by its end."""
-  return short(said, most) if "/" not in said or ", " in said or len(said) <= most else "…" + said[1 - most:]
+  return short(said, most) if "/" not in said or ", " in said else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
   """Change a setting in the file that gives it now, or in his own. It shows at once, and as before when the daemon says no."""

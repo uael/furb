@@ -224,11 +224,12 @@ def by_command(b):
   """The command of a kit by which a program made a call, as /recap: what that runs for itself is nothing that a person knows."""
   a = b.talk.acts.get(b.by)
   return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if any(c["name"] == name for c in commands())), "")
+FROM_ROOT = re.compile(r"""(?<![^\s<>=('"])~?(?:/[\w.@+*%${}-]+)+/?""")  # a path from its root, in a command
 def done_by(command, failed=False):
   """What a command does, and not how it got there."""
   those = parts_of(command)
   if those and (failed or program_of(those[0]) in PREPARES): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])]  # what failed is the last one that is no look at what came
-  return loop_of(command) or (started(those[0]) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
+  return loop_of(command) or (FROM_ROOT.sub(lambda m: tailed(m[0], 26), untemp(started(those[0]))) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
 def worded(b, most=90):
   """A call in the words of a row."""
   verb, thing = sort_of(b)
@@ -296,13 +297,13 @@ def remarks(code_):
     while k and rows[k - 1].lstrip()[:1] == "#" and k not in held_: k -= 1
     if k == n - 1: continue
     while end_ < len(rows) and (end_ + 1 in held_ or rows[end_].strip() and rows[end_].lstrip()[:1] != "#"): end_ += 1
-    made_.append((n, end_, re.split(r"(?<=[.:;?!])\s", " ".join(r.strip().strip("#").strip() for r in rows[k:n - 1]))[0].rstrip(".:; ")))
+    made_.append((n, end_, re.split(r"(?<=[.;?!])\s|(?<=.{24}:)\s", " ".join(r.strip().strip("#").strip() for r in rows[k:n - 1]))[0].rstrip(".:; ")))
   return made_
 TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:"([^"$\n]+)|'([^'\n]+))""")
 def purpose(those, most=60):
   """What some programs were for: the title of their commit, else what the agent wrote over the lines that did something. When not all of it fits the end tells more."""
   for b in reversed([b for a in those for b in a.shown if b.kind == "bash"]):
-    if b.end is not None and not b.error and not b.exit and (m := TITLED.search(b.what)): return short(m[1] or m[2], most)
+    if b.end is not None and not b.error and not b.exit and (m := TITLED.search(b.what)): return short((title := re.sub(r"\A[a-z]+(?:\([^)]*\))?!?: ", "", m[1] or m[2]))[:1].upper() + title[1:], most)
   said = [*dict.fromkeys(words_ for a in those for n, end_, words_ in remarks(a.code) if " " in words_ and any(shown(b) and n <= b.line <= end_ for b in a.acts))]
   made_ = short(said.pop(), most) if said else ""
   while said and len(said[-1]) + len(made_) + 7 <= most: made_ = f"{said.pop()}, then {made_[:1].lower() if made_[1:2].islower() else made_[:1]}{made_[1:]}"
@@ -312,6 +313,9 @@ def purposed(words_, those, room):
   """What the work was for, and behind it in grey the words of its row. A part behind a comma with no room for eight of its signs goes."""
   if for_ := purpose(those, min(100, max(room * 3 // 5, room - 28))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
+  for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
+    if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and " " not in said:
+      words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += len(words_[k][0]) - len(said)
   for k, (said, look_, *on_) in enumerate(words_):
     if made_ and whole_ > room and said[:2] == ", " and at + 10 > room: return [*made_, (" …", "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)

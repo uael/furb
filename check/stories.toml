@@ -1653,14 +1653,14 @@ see It is read
 model pause 3\nanswer("What was so far", [*asks][-1])
 send /compact
 see Choosing what stays
-see The past went from
+see Compacted the context
 gone itself
 gone more line
-press The past went from
+press Compacted the context
 see What was so far
 send After
 see heard: After
-see The past went from'''
+see Compacted the context'''
 opens-the-cut = '''core real 3 | What the model read before a compact can still be listed and opened, and a session says what its last request wrote into the cache
 file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told, sessions\nblue = lambda **line: "a blue door" in str([part["head"] for part in _told("given", _line("context", "main", **line))])\nprint("now", blue(), "before", any(blue(upto=row) for row in range(1, 90)), "wrote", sessions()[0]["written"] > 0)\n
 run print("a blue", "door")
@@ -1688,7 +1688,7 @@ send Hello
 see heard: Hello
 model forget((), "It keeps the plan")\nx = await bash("while [ ! -e go ]; do sleep 0.1; done")
 send Shorten it
-press past was cut
+press Compacted the context
 see It keeps the plan
 $ touch go
 send After
@@ -6761,8 +6761,8 @@ key enter
 see/9 heard: And now
 # A cut of the past: what was before opens from its row
 send /compact
-see/20 ── The past went from
-press The past went from
+see/20 ── Compacted the context
+press Compacted the context
 see What was so far
 press Files
 see Files of main 2 parts
@@ -7566,7 +7566,7 @@ model for n in range(5): print(chr(97 + n) * 30000 + f" row {n}")
 model forget(text="It keeps the plan")\nsay("Shorter")
 send Print much
 see/20 Shorter
-name went from (\d\d)k to \d\.\dk tokens
+name (\d\d)k to \d\.\dk tokens
 key f4
 name ━{18,26}(┿)
 # Everything that the model reads: one key goes to its end, one to its start, and a second press on a kind leads back

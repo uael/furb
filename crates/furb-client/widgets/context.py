@@ -207,8 +207,8 @@ def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, view.talk.state.get("project")
   mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
-  said = [(f"${mine:,.2f}", "dim", "orders /usage"), (" at list price", "faint", "orders /usage")] if mine else [("no price known", "faint")]
-  return text(*said, right=(f"  all sessions ${all_:,.2f}" if wide > 34 else f"  all ${all_:,.2f}", "faint", "orders /usage") if all_ > mine else "", cut=True)
+  own_, right_ = f"${mine:,.2f}" if mine else "no price known", f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
+  return text((own_, "dim" if mine else "faint", "orders /usage"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint", "orders /usage"), right=(right_, "faint", "orders /usage"), cut=True)
 @draws("filling")
 def _(below, wide, whole=False):
   """The context at the side: its share, its bar and what it cost on the last three rows, and above them what fills it while it is open. whole: also while it is folded."""
