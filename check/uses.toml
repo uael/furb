@@ -34,7 +34,7 @@
 "4674 It prints a value to read it" = "story: work-day.hours"
 "2987 It answers a task with a value" = "story: arrives-once.typed"
 "2960 It loads a skill" = "kit: A skill that is on is read"
-"2869 It changes a file by its words or by its lines" = "engine: A write shows what the program does not spell"
+"2869 It changes a file by its words or by its lines" = "story: never-lost.files"
 "2536 It loops over files, commands and tries" = "story: never-lost.kill"
 "2115 It asks what runs, what ended and with which result" = "story: strong-hands.so-far"
 "1956 It runs many calls at once and waits for all" = "engine: A call that somebody awaits is not told"
@@ -54,7 +54,7 @@
 "273 It leaves a watch that runs on beside its replies" = "story: strong-hands.prose"
 "242 It begins with the names of the skills that belong to its repository" = "kit: The list has the skills of the project"
 "224 The code of a skill runs in it" = "kit: A skill that is on is read, its code runs after a yes"
-"222 It stops what no longer serves" = "engine: A second stop ends a program that catches everything"
+"222 It stops what no longer serves" = "story: days.hears"
 "157 It reads a page or searches the web" = "furb-web: A search finds, by the second server"
 "126 It works from a script by the command line" = "story: arrives-once.script"
 

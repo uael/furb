@@ -4,20 +4,20 @@
 [lost]
 "An event and the calls that it made stand on the disk in one step, before anybody is told" = "rust: a_step_stands_whole_and_an_open_call_ends_once"
 "No compact drops an open ask, or the last words of people" = "kit: Of the words of people the newest stay"
-"A write replaces only what its Text was made from, and the loser of two is told" = "engine: A write shows what the program does not spell"
+"A write replaces only what its Text was made from, and the loser of two is told" = "story: never-lost.files"
 "A write through a link goes to the file that it names, and a killed one leaves no hidden copy" = "story: never-lost.whole"
-"Words of a person that are too long for one turn can all be read" = "engine: Words that are too long for a turn stand whole in a name"
+"Words of a person that are too long for one turn can all be read" = "story: days.cuts"
 
 [taken-for-nothing]
-"A fault in what an agent wants to see never takes the result of a call that ran" = "engine: A show that raises is told"
+"A fault in what an agent wants to see never takes the result of a call that ran" = "story: days.reads"
 "A command whose supervisor was killed ends as lost, and never as an empty output" = "story: gets-going.down"
-"A reply that breaks off is told, and what stood whole in it ran once" = "engine: A reply that breaks off is told and asked for again"
+"A reply that breaks off is told, and what stood whole in it ran once" = "story: days.hears"
 "A pipe whose first part fails is told as failed" = "story: never-lost.files"
 
 [stands-still]
 "A stop waits for no disk, no lock and no provider, however much a session has at work" = "shape: stops have a pool of their own, and a reply lets go of the lock of the jobs before it asks a provider"
 "One place asks a model, and an open ask with nothing that runs is asked" = "story: arrives-once.typed"
-"A program that waits for itself, or a ring of them, is told" = "engine: A wait for nothing is told"
+"A program that waits for itself, or a ring of them, is told" = "story: days.hears"
 "A result that nobody awaited wakes the agent" = "story: strong-hands.prose"
 "An agent that gets nowhere asks a person" = "engine: Replies with nothing new end in a question"
 "What waits is no fault: a reply whose model thinks without a word goes on, whatever changes beside it" = "story: never-lost.thought"
@@ -60,7 +60,7 @@
 "A call that cannot begin ends with the reason, also when its log or its thread is refused" = "shape: a job bears its name from its begin, and the fault of a start is the end of that call"
 "A kit that is off leaves no verb, no hook and no job" = "engine: A kit brings verbs and hooks, and takes all back"
 "What an agent began to do for one answer ends with it" = "kit: One that is consulted begins, answers and ends"
-"A second stop ends a program that catches everything" = "engine: A second stop ends a program that catches everything"
+"A second stop ends a program that catches everything" = "story: days.hears"
 "A person is answered beside a reply that runs" = "engine: A person is answered beside a reply"
 
 [outside]

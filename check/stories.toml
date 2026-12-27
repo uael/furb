@@ -6989,3 +6989,218 @@ gone Kits 1 found
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
 send Once more
 see/9 It gives 8'''
+reads = '''dx real 9 | What the agent reads of a day: each failure with its place, also of what it did not wait for, both ends of what is long, and nothing that it did not ask for
+$ seq 1 400 | sed 's/^/plank /' > shed.txt
+# What it awaited stays away, and what it showed comes once
+model a = await bash("echo paid for | tr a-z A-Z")\nsay("First")
+say Begin
+see/9 First
+model await read("shed.txt", span(2, 3))\nsay("Second")
+say Look
+see Second
+model say("Third")
+say Go on
+see Third
+unread PAID FOR
+read shed.txt, 2 of 400 lines @2 plank 2 plank 3
+unread plank 4
+holds/1 test $(grep -o 'plank 3' $(ls ../m/ask* | tail -1) | wc -l) = 1
+# A command that fails raises with both ends of what it wrote, one that takes too long says so
+model bad = bash("seq 1 5000 | sed 's/^/row /'; exit 3")\nawait bad\nsay("Never said")
+model say("Fourth")
+say Break
+see/9 Fourth
+read await bad furb.Refused: $ seq 1 5000 | sed 's/^/row /'; exit 3, exit 3 row 1 row 2 row 3
+read more characters]
+read row 4999 row 5000
+unread row 2500
+model await bash("echo begun | tr a-z A-Z; sleep 30", timeout=1)
+model say("Fifth")
+say Too long
+see/9 Fifth
+read BEGUN
+read exit 124
+read ended after 1 s, its timeout
+# A statement that fails has begun nothing
+model [bash("sleep 1; touch late"), 1 / 0]
+model await bash("sleep 2; touch after")\nsay("Sixth")
+say Divide
+see/9 Sixth
+read [bash("sleep 1; touch late"), 1 / 0] ~~^~~ ZeroDivisionError: division by zero
+holds/1 test -e after && test ! -e late
+# What it did not wait for wakes it when it fails, a command and a task
+model c = bash("echo quite wrong | tr a-z A-Z; exit 4")\nsay("I go on")
+model say("Seventh")
+say Unawaited
+see/9 Seventh
+read exit 4, exit 4 QUITE WRONG
+model async def broken():\n  await asyncio.sleep(0.5)\n  raise ValueError("the pipe is dry".upper())\nx = asyncio.create_task(broken())\nsay("It runs")
+model say("Eighth")
+say Task
+see/9 Eighth
+read THE PIPE IS DRY
+# Of a write it reads what its program does not spell, of a large one both ends, and a wrong show keeps the file
+model await write("b.txt", chr(10).join(["one row", "ab" * 3, ""]))\nawait write("c.txt", chr(10).join(f"beam {n}" for n in range(3000)))\nprint("so")
+model say("Ninth")
+say Write
+see/9 Ninth
+read b.txt, 1 of 2 lines @2 ababab c.txt, 3000 of 3000 lines beam 0 beam 1
+read beam 2998 beam 2999
+unread beam 1500
+model t = await read("b.txt", lambda rows: rows[99])\nprint("it goes on with " + t[:7].upper())
+model say("Tenth")
+say Wrong show
+see Tenth
+read IndexError
+read it goes on with ONE ROW
+model for n in range(6): print(f"{n}" * 39000)
+model say("Eleventh")
+say Print
+see Eleventh
+holds/1 test $(wc -c < $(ls ../m/ask* | tail -1)) -lt 200000'''
+hears = '''dx real 9 | People speak, stop, pause and run beside an agent at work: each word is answered once, what broke off is asked for again, and nobody waits for a reply that never comes
+model await bash("sleep 4.1")\nsay("The roof is done")
+say Paint the roof
+state/9 sleep 4.1
+# He is answered beside the work, and that reads what runs
+model say("The door is red")
+say And the door?
+see The door is red
+read You owe: a person a word. What runs: reply
+read (goes on from line 1), bash
+see/9 The roof is done
+# Two words that come before a reply began have one answer
+model pause 2\nsay("Never")
+model say("Both")
+say One
+wait 0.7
+say Two
+see Both
+read One
+read Two
+unread still thinks
+unread stopped
+# One word costs one reply
+$ ls ../m/ask* | wc -l > ../n
+model say("Once")
+say Just this
+see Once
+wait 1
+holds/1 test $(ls ../m/ask* | wc -l) = $(( $(cat ../n) + 1 ))
+# What his hand ran stands there as his
+run x = 6 * 7
+model say(f"It is {x}")
+say Hand
+see It is 42
+read by the hand of @owner, not yours:
+read x = 6 * 7
+# A program that catches everything ends at the second stop
+model while True:\n  try: await bash("sleep 60.3")\n  except BaseException: pass
+say Loop
+state sleep 60.3
+run stop()
+wait 1
+run stop()
+wait 1
+model say("It ended")
+say After
+see/9 It ended
+# One stop ends any other, and it reads at which line
+model await bash("sleep 60.4")\nsay("Never said")
+say Wait long
+state sleep 60.4
+run stop()
+wait 1
+model say("I see")
+say And so
+see/9 I see
+read stopped at line 1 by run
+model say("Half")\ndone cut: the line broke
+model say("Whole")
+say Cut it
+see/9 Whole
+read # say("Half")
+read cut: the line broke
+model done cut: the line broke
+model done cut: the line broke
+model done cut: the line broke
+model done cut: the line broke
+model done cut: the line broke
+model say("Through")
+say On a bad line
+see/20 Through
+holds/1 ! furb log main | grep 'How do I go on'
+model I think that this is right.
+model say("Now as a program")
+say Prose
+see/9 Now as a program
+read # I think that this is right.
+read SyntaxError: invalid syntax
+model quiet = 1
+model quiet = 2
+model say("Here it is")
+say Speak
+see/9 Here it is
+model await asyncio.Future()
+model say("It went on")
+say Nothing
+see/9 It went on
+read What runs: reply
+read (goes on from line 1)
+run stop()
+wait 1
+# What he pauses stands still, a program and the agent
+model await bash("sleep 1.3")\nawait bash("touch past")\nsay("Past it")
+say Work
+state sleep 1.3
+run pause()
+wait 2.5
+holds/1 test ! -e past
+run resume()
+see/9 Past it
+run pause()
+model say("Not before he says so")
+say While paused
+wait 1
+holds/1 test $(ls ../m/next* | wc -l) = 1
+run resume()
+see/9 Not before he says so
+# What he pressed stands above its program
+do {"do": "run", "code": "y = 1", "did": "He opened the door"}
+model say(f"It is {y}")
+say Pressed
+see/9 It is 1
+read #· He opened the door y = 1'''
+cuts = '''dx real 9 | After a cut the agent knows what it bound and what failed, reads its start once, and a word of any length and form comes to it unchanged
+model kept = {"roof": "blue"}\nbad = bash("echo no way; exit 7")\nw = await asyncio.wait([bad])\nlong = bash("sleep 4; echo all planks | tr a-z A-Z")\ngone = bash("sleep 61")\nstop(gone)\nsay("Bound")
+say Bind
+see/9 Bound
+model forget(text="The roof is mine")
+model try:\n  await bad\nexcept Refused: say(f"The roof is {kept['roof']}, and it still failed")
+say Forget
+see/9 The roof is blue, and it still failed
+read The roof is mine
+read kept = {'roof': 'blue'}
+read What runs: bash
+holds/1 test $(grep -o 'agents: others beside you' $(ls ../m/ask* | tail -1) | wc -l) = 1
+model try:\n  await gone\nexcept asyncio.CancelledError: say("It is stopped still")
+say Is it going?
+see/9 It is stopped still
+model say(await long)
+say And then
+see/9 ALL PLANKS
+$ furb say main "$(printf 'a\047\047\047b\042\042\042c \134n {x} \134')"
+holds/9 furb log main | grep -F "$(printf 'heard: a\047\047\047b\042\042\042c \134n {x} \134')"
+$ furb say main "$(seq 1 20000)" > /dev/null
+run pass
+name (\d+) \S+ said @owner 1 2 3 4 5 6
+model say(f"It ends with {said$1[-5:]}")
+say How long
+see/9 It ends with 20000
+model globals().clear()
+model say("Still here")
+say Clear
+see/9 Still here
+model say(str(await bash("echo works | tr a-z A-Z")))
+say Again
+see/9 WORKS'''
