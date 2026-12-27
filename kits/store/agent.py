@@ -7,8 +7,8 @@ async def install(repository: str):
   one = await _store("asks", repository)
   if not await _agrees(one["said"], "Install it"): return _left(f"{repository} is not installed")
   await _store("install", name := one["name"])
-  await _sets(f"kits.{name}.on", None)  # one that he had turned off before
-  await kit(name)  # or he hears why it cannot run
+  await _default(f"kits.{name}.on")  # one that he had turned off before
+  await _runs(one)
   return f"The kit {name} is on. /uninstall {name} takes it away."
 
 async def upgrade(kit: "kit" = ""):
@@ -17,14 +17,14 @@ async def upgrade(kit: "kit" = ""):
   for one in await _store("news", kit):
     if await _agrees(one["said"], "Take it"):
       told.append(f"{one['name']} runs at {await _store('take', one['name'], one['commit'])} from now on.")
-      await kit(one["name"])
+      await _runs(one)
     else: told.append(f"{one['name']} stays as it is, since the answer was Not now.")
   return " ".join(told) or "Nothing is newer."
 
 async def uninstall(kit: "kit"):
   """Take an installed kit away, with its settings."""
   for one in (await call("furb", {"do": "settings"}))["keys"]:
-    if one["key"].startswith(f"kits.{kit}.") and one.get("file"): await _sets(one["key"], None)
+    if one["key"].startswith(f"kits.{kit}.") and one.get("file"): await _default(one["key"])
   left = await _store("remove", kit)
   return f"The kit {kit} is gone" + (f", and what you changed in it stands in {left}." if left else ".")
 
@@ -46,5 +46,7 @@ def _left(said):
   if hand.get()[:1] == "@": return said  # to him his choice is no fault
   raise Refused(said)
 
-def _sets(key, value): return call("furb", {"do": "set", "name": key, "value": value, "place": "person"})
+async def _runs(one):
+  if one["verbs"]: await kit(one["name"])  # or he hears why it cannot run
+def _default(key): return call("furb", {"do": "set", "name": key, "value": None, "place": "person"})
 async def _agrees(said, act): return await ask(typing.Literal[act, "Not now"], said, "@people") == act

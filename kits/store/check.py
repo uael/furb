@@ -1,4 +1,4 @@
-"""The laws of the kit store on the real git, each with its planted fault. In the folder of furb: PYTHONPATH=check python kits/store/check.py"""
+"""The laws of the kit store on the real git, each with its planted fault."""
 import http.server, json, os, pathlib, shutil, socketserver, subprocess, sys, tempfile, threading
 if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # for the story makes-it-his.store of check/stories.toml it only stands in, in the folder that it names
 here = pathlib.Path(__file__).parent
@@ -54,8 +54,8 @@ def upgrades(w):
   w.go("/upgrade()")
   said = w.asked[-1][2]
   assert "- Hail by a command" in said and "+  bash(" in said and "What it did not before: it runs commands." in said and "bash" not in mine.read_text(), said
-  w.go('="Take it"')
-  assert "bash" in mine.read_text() and "see you" in mine.read_text(), mine.read_text()
+  got = w.go('="Take it"')
+  assert "from now on" in got and "bash" in mine.read_text() and "see you" in mine.read_text(), (got, mine.read_text())
 
 def clashes(w):
   """Where both changed one line nothing moves, and he reads which file"""
@@ -137,7 +137,7 @@ if stands_in:
   threading.Event().wait()
 prove(str(here), {
   installs: [("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None")],
-  upgrades: ('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'),
+  upgrades: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(at)", '== "no"'),
   leaves: ("if not changed(at)", "if True"),

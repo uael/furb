@@ -54,7 +54,7 @@ def files_of(at, commit="HEAD"):
 
 def address(repository): return "https://github.com/" + repository if re.fullmatch(r"[\w.-]+/[\w.-]+", repository) else repository
 def origin(at):
-  """Where a clone came from, as its own file says: on a busy machine each git takes a second to begin."""
+  """Where a clone came from, by its own file, since each git can take a second."""
   try: its = (at / ".git/config").read_text().partition('[remote "origin"]')[2].partition("\n[")[0]
   except OSError: return ""
   return (re.search(r"(?m)^\s*url = (.+)$", its) or ["", ""])[1]
@@ -76,14 +76,14 @@ def asks(repository):
   if "kit.toml" not in files: raise Fault("%s holds no kit of this furb: no kit.toml stands in it" % repository)
   git(COMING / name, "config", "furb.owner", owned(COMING / name))
   what = git(COMING / name, "log", "-1", "--format=%h of %cs by %an")
-  return {"name": name, "said": "**%s** of %s, at %s\n\n%s\n\nIt %s. It runs as you, on this machine." % (says(files["kit.toml"], "title") or name, repository, what, says(files["kit.toml"], "about"), ", ".join(may(files)) or "names nothing outside of the agent")}
+  return {"name": name, "verbs": "agent.py" in files, "said": "**%s** of %s, at %s\n\n%s\n\nIt %s. It runs as you, on this machine." % (says(files["kit.toml"], "title") or name, repository, what, says(files["kit.toml"], "about"), ", ".join(may(files)) or "names nothing outside of the agent")}
 
 def install(name):
   KITS.mkdir(exist_ok=True)
   os.rename(COMING / name, KITS / name)
 
 def clones(name=""):
-  """The kits that came by git. One that is a link is the work of somebody here, and stays as it is."""
+  """The kits that came by git, but for a link, which is the work of somebody here."""
   all_ = [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
   if name and name not in [at.name for at in all_]: raise Fault("no kit %s came from a repository. %s" % (name, "These did: " + ", ".join(at.name for at in all_) if all_ else "None did yet"))
   return [at for at in all_ if name in ("", at.name)]
@@ -94,24 +94,24 @@ def newer(at):
   return git(at, "rev-parse", "FETCH_HEAD") if git(at, "rev-list", "--count", "HEAD..FETCH_HEAD") != "0" else ""
 
 def news(name=""):
-  """For each clone with something newer: what changes in it, for a person to read before any of it runs."""
+  """What changes in each clone with something newer, to read before any of it runs."""
   found = []
   for at in clones(name):
     if not (new := newer(at)): continue
     if git(at, "config", "furb.owner", fails=True) != owned(at): raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
     base = git(at, "merge-base", "HEAD", new)
-    had = may(files_of(at, base))
-    more = [one for one in may(files_of(at, new)) if one not in had]
+    had, files = may(files_of(at, base)), files_of(at, new)
+    more = [one for one in may(files) if one not in had]
     diff = git(at, "diff", base, new, "--", ".", ":!check.py", ":!README.md").split("\n")
-    said = ["**%s** has something newer:" % at.name, "\n".join("- " + row for row in git(at, "log", "--format=%s", base + ".." + new).split("\n")[:20]), "What it did not before: it %s." % ", ".join(more) if more else "It can do no more than before."]
+    said = ["**%s** has something newer:" % at.name, git(at, "log", "-20", "--format=- %s", base + ".." + new), "What it did not before: it %s." % ", ".join(more) if more else "It can do no more than before."]
     said += ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60) + ["What you changed in it stays on top."] * changed(at)
-    found.append({"name": at.name, "commit": new, "said": "\n\n".join(said)})
+    found.append({"name": at.name, "verbs": "agent.py" in files, "commit": new, "said": "\n\n".join(said)})
   return found
 
 def changed(at): return bool(git(at, "status", "--porcelain")) or git(at, "rev-list", "--count", "@{upstream}..HEAD", fails=True) not in ("0", None)
 
 def take(name, commit):
-  """Run the commit that he read, with what he changed on top. Where both changed the same lines, all stays as it was."""
+  """Run the commit that he read, with what he changed on top, or nothing of it."""
   [at] = clones(name)
   if git(at, "status", "--porcelain"): git(at, "add", "-A"); git(at, "commit", "-qm", "What was changed here")
   if git(at, "merge", "-q", "--no-edit", commit, fails=True) is None:
