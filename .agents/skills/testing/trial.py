@@ -12,7 +12,7 @@ Runs a command on a copy of furb, so that no open edit of another breaks it and 
   .. PATH --build -- COMMAND                 builds the Rust of the copy first, once for each state of it. Else it plays target/debug/furb as the tree was built last,
         so HEAD is red for that alone while a text and the Rust that reads it are both open
 """
-import contextlib, hashlib, os, pathlib, shlex, shutil, subprocess, sys, tempfile
+import contextlib, ctypes, hashlib, os, pathlib, shlex, shutil, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "check"))
@@ -50,7 +50,12 @@ def readied(command, to, build=False):
   for one in sorted(at for of in ("crates/*/src/**/*", "crates/*/Cargo.toml", "Cargo.*", "rust-toolchain*", ".cargo/*") for at in to.glob(of) if at.is_file()): made.update(str(one.relative_to(to)).encode() + one.read_bytes())
   kept = ROOT / "target/trials" / made.hexdigest()
   if build and (not kept.exists() or command[0] == "cargo"):
-    subprocess.run(["cp", "-Rc" if sys.platform == "darwin" else "-R", ROOT / "target/debug", to / "target/debug"], stderr=subprocess.DEVNULL)  # a build of another moves its files meanwhile, and cargo makes again what is missing
+    # what a build of another moves meanwhile is missing here, and cargo makes it again
+    if sys.platform == "darwin":
+      for one in (ROOT / "target/debug").glob("*/*"):  # by a call for each file, as cp -c does it, fseventsd fills for good, and by one for all each rename on the disk waits 0.4 s
+        (there := to / one.relative_to(ROOT)).parent.mkdir(parents=True, exist_ok=True)
+        ctypes.CDLL(None).clonefile(bytes(one), bytes(there), 0)
+    else: subprocess.run(["cp", "-R", ROOT / "target/debug", to / "target/debug"], stderr=subprocess.DEVNULL)
     for one in to.glob("crates/**/*.rs"): one.touch()  # or cargo takes the older crates for fresh
     if subprocess.run(["cargo", "build", "-q", "-p", "furb"], cwd=to, env=os.environ | {"CARGO_BUILD_WARNINGS": "warn"}).returncode: sys.exit("It does not build, so nothing is played")
     kept.parent.mkdir(exist_ok=True)
