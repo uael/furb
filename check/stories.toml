@@ -5541,7 +5541,7 @@ see Greet it
 press Greet it
 see greeted from the menu
 file ../h/kits/hi/window.py raise ValueError("no")
-see/20 window.py of hi has an error, so it is off until it changes
+see/20 failed: ValueError: no at line 1 of hi/window.py. /kits turns it off
 gone hi over the input
 send Still here
 see heard: Still here'''
@@ -5755,7 +5755,7 @@ see/30 slow cannot look: ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see/20 it had no end after 10 seconds'''
-groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one that could not be loaded stands above them with the reason
+groups = '''client window 5 | /kits says how many are on, a kit that he turns moves to the other group at once and he with it, in each window, and one with a fault stands above them with the reason
 file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It fails"\n
 file ../h/kits/bad/window.py 1/0\n
 file ../h/kits/worse/kit.toml title = "Worse"\nabout = "It fails"\n
@@ -5770,7 +5770,7 @@ type choose
 see On here Choose
 window 1
 send /kits
-see could not be loaded
+see These failed
 see Bad ZeroDivisionError
 see Worse ZeroDivisionError
 see On here
@@ -6383,7 +6383,7 @@ gone work-day.window
 gone work-day.three'''
 windows = '''dx real 9 | A change after which the window of a kit does not load, or a drawing of it fails, is refused, and names that kit, the line and its last commit
 $ cd $R && $UV check/windows.py --plant
-see furb-loads: window.py of loads has an error
+see furb-loads: window.py of loads failed
 see furb-draws: line 1: program of draws failed
 see exit 0'''
 [days]
@@ -7318,11 +7318,11 @@ see/9 the kit doors is off
 send Again
 see/9 heard: Again
 send /kits doors
-see Off, since they could not be loaded
+see These failed
 see SyntaxError
 $ printf 'def doors():\n  return 8\n' > ../h/kits/doors/agent.py
 window 1
-gone/9 could not be loaded
+gone/9 These failed
 see On here
 key esc esc
 gone Kits 1 found
