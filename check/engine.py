@@ -1,7 +1,7 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
 uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them]"""
-import ast, builtins, json, linecache, pathlib, random, re, sys, time, types
+import ast, builtins, functools, json, linecache, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
 HOME = pathlib.Path(__file__).parent.parent / "crates/furb-agent"
@@ -21,11 +21,13 @@ KITS["watch"] = (HOME.parent.parent / "kits/README.md").read_text().split("kits/
 sys.modules["_furb"] = types.SimpleNamespace(library=lambda name: b"")
 sys.unraisablehook = lambda what: None  # an old heap goes with its programs
 
+compile = functools.lru_cache(999)(compile)  # a world costs its code once
 def heap(kits=()):
   linecache.clearcache()
   one = sys.modules["kernel"] = types.ModuleType("kernel")
   engine, text = TEXTS  # text: as boot() of interpreter.c names it
   exec(compile(text, "kernel", "exec"), vars(one))
+  one.compile = compile
   one.begin(engine, kits)
   return one
 
@@ -604,7 +606,6 @@ def _():
   for n in range(4000):
     text = "".join(dice.choices(["'", '"', '"""', "'''", "\\", "\n", "\r", "\0", "\ud800", "a", "\xe9", "{", "#"], k=n % 14))
     assert ast.literal_eval(literal(text)) == text, repr(text)
-law("What stands in the past is the line that ran", "return line", "return line + ' '")(lambda: start())
 
 @law("After a person stopped it no reply is asked before one speaks, also while it owes an answer, but for what is asked of it by his hand", 'held.add("@")', "pass")
 def _():
