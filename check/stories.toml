@@ -2041,6 +2041,9 @@ see none is blue
 see a green door'''
 
 [arrives-once]
+early = '''engine real 9 | What a script sends right behind the birth of a session, or behind a cut, finds all that the start brings
+$ furb begin two; for n in 1 2; do furb run two 'print("there:", len(machine) > 3)'; furb run two 'forget()'; done > said 2>&1
+holds test $(grep -c 'there: True' said) = 2'''
 no-answer = '''engine real 9 | A script that asks an agent which answers nothing ends with a fault that says so, and waits for nobody
 model say("so")
 model say("so")

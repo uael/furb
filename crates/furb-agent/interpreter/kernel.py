@@ -178,8 +178,8 @@ asyncio.tasks._GatheringFuture.__hash__ = turn
 
 def paused(name):
   """A pause of the agent holds each reply that nobody stopped."""
-  one = furb.running.get(name)
-  return name in furb.held or "" in furb.held and str(name)[:5] == "reply" and not (one and one.cancelling())
+  one = furb.running.get(name)  # a start goes on, since what would resume it waits for its end
+  return name in furb.held - {"first"} or "" in furb.held and str(name)[:5] == "reply" and not (one and one.cancelling())
 
 class Loop(asyncio.BaseEventLoop):
   row, waits, create_future = 0, (), Future  # now comes with the first event

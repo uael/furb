@@ -58,6 +58,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 |---|---|---|
 | What a fresh agent begins with | The Python that furb ran: the face of each kit and each value of its `FIRST` under a name: first what all sessions of the machine have alike, behind the row `# This folder` what the `HERE` of a kit names, and last what is of this agent alone. So nothing stands there without its origin | 92, a ruling. A program of furb that prints it all (60): what it printed was prose, and no name led to it |
 | Who waits for it | A person too, for some milliseconds: he waited for the same looks before | 86. He is asked first (0): then his agent has another past than all others |
+| A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
 
 It stands there for the cache, for the origin of each text and for the form of a reply: with a look, with a solved task and with none, haiku and sonnet took 17 to 24 replies alike. Haiku put its thoughts before the program somewhat more often, so the text of the engine says that a thought is a comment.

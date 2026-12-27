@@ -19,6 +19,7 @@ FIRST = {"known_rules": rules, "late": lambda: 1 / 0}
 """}
 KITS["watch"] = (HOME.parent.parent / "kits/README.md").read_text().split("kits/watch/agent.py`")[1].split("```python\n")[1].split("```")[0]  # as it stands there
 sys.modules["_furb"] = types.SimpleNamespace(library=lambda name: b"")
+time.strftime = lambda form, at=None, real=time.strftime: real(form, at or time.localtime(sys.modules["kernel"].loop.now))  # as the box has it
 sys.unraisablehook = lambda what: None  # an old heap goes with its programs
 
 compile = functools.lru_cache(999)(compile)  # a world costs its code once
@@ -178,7 +179,7 @@ def _():
   w.end(w.last("ask"), None, "He left")
   assert "Refused: He left" in w.past()
 
-@law("A person is answered beside a reply, and what came of it is read at once", "his * 2 or me.reply in new", "his * 2")
+@law("A person is answered beside a reply, and what came of it is read at once", " * 2 or me.reply in new", " * 2")
 def _():
   for begun in "", "a = bash('long')\n":
     w, old = start()
@@ -193,7 +194,7 @@ def _():
   w.say("Then?")
   assert "Now?" in w.read and "Then?" not in w.read
 
-@law("An agent of another project is no person: its word waits for a thought, and nobody owes it one", """his = "'@" in""", 'his = "@" in')
+@law("An agent of another project is no person: its word waits for a thought, and nobody owes it one", """("'@" in str(new)) * 2""", '("@" in str(new)) * 2')
 def _():
   w, old = start()
   w.say("And this?", "main@github.com")
@@ -439,11 +440,14 @@ def _():
 def _():
   w = World()
   w.step("run", "x = 1\n1 / 0\n", "@ada", "He pressed hold")
+  assert "raised" not in str(w.told)
+  w.done()
   [(who, text)] = [one for one in w.rows() if one[0][:11] == "by the hand"]
   assert who[:32] == "by the hand of @ada, not yours: " and text == f"# {who}\n#· He pressed hold\nx = 1\n1 / 0\n" and "1 / 0" not in w.past("program")
   assert "line 2, in <module>\n    1 / 0" in w.past(who[32:]), "line 1 of him is line 1"
   assert ["raised"] in [more for _, _, *more in w.told], w.told
 law("The row at which a program raised says so", '"", "", "raised"', '"", ""')(LAWS[-1][1])
+law("A program by hand finds the names of the start, however early it comes", '"first" in running:', "0:")(LAWS[-1][1])
 
 @law("A command that was ended says why", 'error + ". It wrote:" if error else value[0]', "value[0]")
 def _():
@@ -493,7 +497,7 @@ def walk(seed, moment=-1):
 
 def many(): return [walk(seed) for seed in range(20)]
 law("The past grows only at its end", "me.sent, me.reply = len(transcript)", "me.sent, me.reply = len(transcript) - 1")(many)
-law("The same events make the same agent", "loop.time()", "time.time_ns() % 1e9")(many)
+law("The same events make the same agent", "strftime('%c %z')", "time_ns()")(many)
 law("A person is heard at each moment", "  me.idle += last", "  transcript[:] = [t for t in transcript if 'word 1;' not in t[1]]; me.idle += last")(lambda: [walk(3, moment) for moment in range(40)])
 
 def shows(scene):

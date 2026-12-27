@@ -54,7 +54,7 @@ def read(path,show=None):
 	'The Text of a file or a def, or the names in a folder. You read the lines that show picks, else none.'
 	if(code:=callable(path)and inspect.getsource(path)):path=f"furb://{path.__module__}/{path.__qualname__}"
 	return call('read',path,me.cwd,code,made=Text,show=show)
-def write(path,text=None):'write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file. It fails when somebody changed the same lines.';text=path if text is None else Text(path,text);old,code={*text.disk.split('\n')},source(program.get());return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
+def write(path,text=None):'write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file.';text=path if text is None else Text(path,text);old,code={*text.disk.split('\n')},source(program.get());return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
 def ask(answer_type,message,to=''):'Ask yourself, a person by to="@people" or an agent by to="judge", for an answer_type: str, typing.Literal["a", "b"], {"ok": bool, "why": str}.';return call('ask',to or me.name,typed(answer_type),message)
 def answer(value,id):
 	'End an ask that you owe. What runs goes on.'
@@ -149,20 +149,21 @@ def ask_model():
 			del calls[a.id]
 			if not a.heard and(got:=a.exception()or a.result())is not None:tell(a.id,got,a.program)
 	if me.anew and not running:return send('begin',*pack())
-	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if id[:5]=='reply'and not source(id)+a.rest and loop.time()<a.at+10];his="'@"in str(new)
-	if''in held or'@'in held and not asks.keys()&calls or'first'in''.join(running)or''.join(outside).count('reply')>(his*2 or me.reply in new)or not new and(outside or sleeps()or not{*asks,*running}-held):return
+	new={who for who in news if who.strip('@')not in running};outside={a.id:a for a in calls.values()if a.program and not(a.done()or a.id in asks)};thinks=[id for(id,a)in outside.items()if id[:5]=='reply'and not source(id)+a.rest and loop.time()<a.at+10]
+	if''in held or'@'in held and not asks.keys()&calls or'first'in''.join(running)or''.join(outside).count('reply')>(("'@"in str(new))*2 or me.reply in new)or not new and(outside or sleeps()or not{*asks,*running}-held):return
 	for id in thinks:running[id].cancel()
 	mine={'@'+id for id in running.keys()-thinks};owes="'@"in str(news-asks.keys()-mine);news.intersection_update(mine);me.why=new
 	for a in outside.values():a.program=='reply'and a.cancel()
 	who,last=history[-1];mute=who==me.reply and not source(who)and last[:3]not in'cut too refused stopped';me.idle+=last[:3]!='cut'or .2
 	if mute or me.idle>=4:me.idle=0;program.set('reply');ask(str,f"No model answers: {last}. Try again?"if mute else'My last replies brought nothing new. How do I go on?','@people');return program.set('')
-	loop.create_task(run((a:=call('reply',f"{time.strftime("%c %z",time.localtime(loop.time()))}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a word"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks: stop it if a new word changes its work)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}"))))
+	loop.create_task(run((a:=call('reply',f"{time.strftime("%c %z")}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a word"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks: stop it if a new word changes its work)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}"))))
 	if owes:news.add('@'+a.id)
 	me.sent,me.reply=len(transcript),a.id
 async def run(a,text='',who='',did=''):
 	id=a.program=a.id;program.set(id);hand.set(who);running[id],code,own=asyncio.current_task(),source(id),Sure()if who else None
 	if who:transcript.append([(name:=f"by the hand of {who}, not yours: {id}"),f"# {name}\n"+(did and f"#· {did}\n")+python(text)])
 	try:
+		if'first'in running:await asyncio.wait([running['first']])
 		while(part:=await a.parts.get()):
 			row,line,code=0,code.count('\n'),source(id,code+part)
 			while(newer:=[b for b in calls.values()if b.id[:5]=='reply'and b.at>a.at and not(line or b.done())]):await asyncio.wait(newer)
