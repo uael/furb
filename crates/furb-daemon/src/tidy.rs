@@ -19,14 +19,13 @@ const UNUSED: Duration = Duration::from_hours(7 * 24);
 /// All that lies in a folder, and nothing for one that is not there.
 fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_iter().flatten().filter_map(|one| Some(one.ok()?.path())).collect() }
 
-/// The bytes of a path with all below it, and when somebody used any of it last.
+/// The bytes of a path with all below it, and when somebody used any of it last. A look into a folder is no use of it, and a change of what lies there is one.
 fn weighs(path: &Path) -> (u64, SystemTime) {
-  let own = fs::symlink_metadata(path).map_or((0, SystemTime::UNIX_EPOCH), |one| (one.len(), one.modified().into_iter().chain(one.accessed()).max().unwrap_or(SystemTime::UNIX_EPOCH)));
-  if !path.is_dir() || path.is_symlink() {
-    return own;
-  }
-  // To look into a folder counts as a use of it, so only what lies in it says when that was.
-  inside(path).iter().map(|one| weighs(one)).fold((own.0, SystemTime::UNIX_EPOCH), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
+  let Ok(own) = fs::symlink_metadata(path) else { return (0, SystemTime::UNIX_EPOCH) };
+  let read = own.accessed().ok().filter(|_| !own.is_dir());
+  let last = own.modified().into_iter().chain(read).max().unwrap_or(SystemTime::UNIX_EPOCH);
+  let below = if own.is_dir() { inside(path) } else { Vec::new() };
+  below.iter().map(|one| weighs(one)).fold((own.len(), last), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
 }
 
 fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
@@ -101,8 +100,10 @@ mod tests {
     let own = env::temp_dir().join(format!("furb-tidy-{}", process::id()));
     fs::create_dir_all(own.join("tmp/old")).unwrap();
     fs::write(own.join("tmp/old/a"), "a").unwrap();
+    fs::create_dir_all(own.join("tmp/empty")).unwrap();
     let now = SystemTime::now();
-    assert_eq!(unused(&own, now).unwrap(), [""; 0], "somebody used it");
+    assert_eq!(unused(&own, now).unwrap(), [""; 0], "somebody used them");
+    fs::remove_dir(own.join("tmp/empty")).unwrap();
     let later = now + UNUSED + DAY;
     fs::write(own.join("tmp/new"), "b").unwrap();
     fs::File::options().write(true).open(own.join("tmp/new")).unwrap().set_modified(later).unwrap();
