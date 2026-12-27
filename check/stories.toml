@@ -1415,7 +1415,7 @@ press Which color?
 see It is calm
 see red holds'''
 within = '''choose window 9 | When nobody answers in the time that a question gives him its best holds, and the card says before which one and when
-model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]}, within=8)\nsay("so " + v)
+model v = await choose("Which color?", $WAYS, within=8)\nsay("so " + v)
 open 120x40
 send Go
 see red is taken in
@@ -1437,8 +1437,8 @@ see line 59
 key enter
 see so new'''
 asks-back = '''choose window 9 | When he answers with a question, or with words that name none of the answers, the agent reads them before anything is done with them
-model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
-model v = await choose("It fades. Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
+model v = await choose("Which color?", $WAYS)\nsay("so " + v)
+model v = await choose("It fades. Which color?", $WAYS)\nsay("so " + v)
 model say("I read that first")
 open 120x40
 send Go
@@ -1462,7 +1462,7 @@ wait 1
 key enter
 see so red'''
 read = '''choose window 1 | After his answer the row says that its agent has read it, and opens to all that was asked
-model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
+model v = await choose("Which color?", $WAYS)\nsay("so " + v)
 open 120x40
 send Go
 see recommended
@@ -1476,7 +1476,7 @@ see holds
 send Go on
 read His answer to “Which color?”: blue'''
 off = '''choose window 1 | A question that he puts off is one row above his input, stays on the list, and nobody asks it again until he takes it up
-model q = "color"\nv = await choose(f"Which {q}?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
+model q = "color"\nv = await choose(f"Which {q}?", $WAYS)\nsay("so " + v)
 open 120x40
 send Go
 see Which color?
@@ -1492,7 +1492,7 @@ see recommended
 key enter
 see so red'''
 order = '''choose window 9 | An order that he writes while several questions stand reaches the agent within seconds, and the other questions stay open. An answer that was offered waits for the others
-model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = choose("Which door?", {"left": [60, "It is near"], "right": [55, "It is wide"]})\nsay("so " + " ".join(await asyncio.gather(a, b, c)))
+model a = choose("Which color?", $WAYS)\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = choose("Which door?", {"left": [60, "It is near"], "right": [55, "It is wide"]})\nsay("so " + " ".join(await asyncio.gather(a, b, c)))
 model say("nobody" + " works on")
 open 120x40
 send Go
@@ -2148,7 +2148,7 @@ see two says blue, by myself
 see it ended with 0
 gone no session is named'''
 hangs-afar = '''core real 3 | A command through --at and one of a guest say too that the daemon does not answer
-$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; kill -STOP $(od -An -tu4 -N4 ../h2/lock); $WITHIN 9 furb --at box sessions
+$ $BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; kill -STOP $(od -An -tu4 -N4 ../h2/lock); $WITHIN 9 furb --at box sessions
 see has not answered for 5 seconds
 do {"do": "allow", "who": "@bob", "may": "read"}
 $ d=$DAEMON; kill -STOP $d; FURB_AS=@bob $WITHIN 9 furb sessions; kill -CONT $d
@@ -5785,7 +5785,7 @@ say four
 state/30 /login quill a. a: invalid bearer token
 holds test "$(tr '\n' ' ' < done)" = "one two three "'''
 none = '''choose real 9 | /away begins a task that asks nobody: each choice takes what is recommended, and he reads which ones
-model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
+model v = await choose("Which color?", $WAYS)\nsay("so " + v)
 open 120x40
 send /away Paint the door
 see so red
@@ -5961,12 +5961,12 @@ see there heard: From there?
 $ furb log judge
 see main@other'''
 far = '''core real 9 | An agent that speaks to a session on another machine stands there by its own name and that of its machine, and has no right of a person alone
-$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
+$ $BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; export FURB_SESSION=main FURB_NAME=main; furb --at box say far "From an agent"; furb --at box run far "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; unset FURB_SESSION; furb --at box log far
 see only a person can say that
 see main@
 gone @owner: From an agent'''
 far-window = '''core window 9 | With furb --at he works in his window on a session of another machine, reads why when the link is lost, and goes on once it is back
-$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
+$ $BOX; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb
 open
 send Hello
 see heard: Hello
@@ -5980,7 +5980,7 @@ see/30 heard: Again
 see The session is here again
 holds test $(ls ../h2/sessions | wc -l) = 1 -a ! -e ../h/sessions'''
 far-asks = '''core window 2 | What an agent on another machine asks of a second one there, and that one of him, reaches him in the window that he looks at and the script that began it, also when the link is lost meanwhile
-$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb; ../furb begin far --in "$P"; ../furb begin two --in "$P"
+$ $BOX; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb; ../furb begin far --in "$P"; ../furb begin two --in "$P"
 model a = await ask(str, "Which color?", "two"); [answer("far says " + a, one) for one in [*asks]]
 model q = await ask(typing.Literal["red", "blue"], "Red or blue?", "@people"); [answer(q, one) for one in [*asks]]
 open
@@ -6061,7 +6061,7 @@ see sleep 60
 gone Hi there
 gone pause()'''
 machine = '''core real 9 | He begins and reaches a session on another machine
-$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"
+$ $BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; furb --at box ask far "What is it?"; furb --at nowhere sessions; furb say far "Anybody here?"
 see heard: What is it?
 see no furb answers at nowhere: no machine is named nowhere
 see no session is named "far"'''

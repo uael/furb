@@ -1,6 +1,7 @@
 """github.py: plays stories of the last commit, with your open files, on the machines of the whole run at GitHub, and prints what stood there. Nobody waits for a place there.
 
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
+A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
 With --times each plays so often, as check/times.py does, since a new or a changed one can be red by chance.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, for a change of what all stand on. What main has red already is not yours.
@@ -10,6 +11,8 @@ It pushes one commit to a branch that goes once its run began, and touches neith
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
 import reds
 from reds import REPO, ROOT
+sys.path.append(ROOT + "/.agents/skills/contribute")
+import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
 ALL = "crates/furb-agent/text/engine.py", "crates/furb-agent/interpreter/kernel.py", "kits/providers/agent.py", "kits/providers/ask.py"  # a change of one turned stories of other owners red, and no word of it led to them
@@ -44,8 +47,10 @@ def owes():
   paths = ran("git", "diff", "--cached", "--name-only", "--diff-filter=d", "HEAD").split()
   held = [json.loads(row) for row in PLAYED.read_text().splitlines()] if PLAYED.exists() else []
   now, was = (plays(ran("git", "show", rev + ":check/stories.toml")) if "check/stories.toml" in paths else {} for rev in ("", "HEAD"))
-  new = [name for name, mark in now.items() if mark not in {*was.values()} | {one.get("play") for one in held if one.get("times", 0) > 11}]
+  other = [name for name, mark in now.items() if mark not in was.values()]
+  new = [name for name in other if now[name] not in {one.get("play") for one in held if one.get("times", 0) > 11}]
   own = {path: ran("git", "rev-parse", ":" + path) for path in ALL if path in paths}
+  paths = [one for path in paths for one in ([f"{path}:{name}" for name in other] if other and path == "check/stories.toml" else [path])]
   if new: yield f"--times=12 {' '.join(new)} -- {' '.join(paths)}"
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
@@ -62,7 +67,8 @@ def main(words):
   words = [one for one in words if one[:6] not in ("--mac", "--all", "--time")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if not names and not whole: sys.exit(__doc__)
-  given, paths = paths, paths and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *paths).split()[1::2]  # of a folder what is open in it
+  parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
+  paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
   if idle := [one for one in given if one != "." and not any((path + "/").startswith(one.rstrip("/") + "/") for path in paths)]: sys.exit(f"Nothing is open at {', '.join(idle)}, so the last commit alone would play")
   marks = plays(pathlib.Path(ROOT, "check/stories.toml").read_text() if "check/stories.toml" in paths else ran("git", "show", "HEAD:check/stories.toml"))
   if lost := [one for one in names if "." in one and one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
@@ -77,7 +83,8 @@ def main(words):
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
     ran("git", "read-tree", head, **env)
-    for path, text in [*((one, pathlib.Path(ROOT, one).read_text()) for one in paths if one != prove), (prove, yml)]:
+    for path, name in [*([one, ""] for one in paths if one not in (prove, *dict(parts))), *parts, [prove, ""]]:
+      text = yml if path == prove else commit.mine(path, *commit.lines_of(path, name), {**os.environ, **env}).decode() if name else pathlib.Path(ROOT, path).read_text()
       ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', '--stdin', stdin=text)},{path}", **env)
     own = {path: ran("git", "rev-parse", ":" + path, **env) for path in ALL}
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")
@@ -100,7 +107,7 @@ def main(words):
     return keeps(**{one: time.time() for one in names or ["days"]}, **{} if names else {"all": own}) or print("Each story holds that holds on main")
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
   begin, end = (next((n for n, row in enumerate(rows) if row.startswith(sign)), 0) for sign in ("### ", "### end"))
-  print(*rows[begin:end] if begin else rows[-60:], sep="\n")
+  print(*[row for row in rows[begin:end] if not re.match(r"\d+ holds", row)] if begin else rows[-60:], sep="\n")
   red = {row.split()[1] for row in rows[begin:end] if row.startswith("RED ")}
   for one in {*names} & {*marks} - red if begin else (): keeps(play=marks[one], times=int(times or 1))
   if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
