@@ -32,7 +32,7 @@ change goes to, and 37 commits that repair settings. A person could not say wher
 | What stays a text in `crates/furb-daemon/src/settings.rs` | The type of a setting and its key | 75, as long as no fault comes from it. A type for each closes none that can be met today and takes more lines, counted by hand: some 23 and 8. The place of a value is a type, `Scope`, since that took fewer |
 | For one session | `await call("furb", {"do": "set", "name": key, "value": value, "place": "session"})` writes the `furb.toml` in the folder of the session, which wins over all others | 88. In the log alone (60): a second way to read a value and to name its place |
 | A kit for one session | It stands in any folder, and `kits.<name>.from` in the `furb.toml` of the session names that | 90. In a folder of the project (40): two sessions of one folder wrote over each other |
-| Secrets | Never a value: `{ file = "..." }`, `{ env = "..." }` or `{ keychain = "..." }` | 92 |
+| Secrets | Never a value: `{ file = "..." }`, `{ env = "..." }`, `{ keychain = "..." }` or `{ run = "..." }`, a command that prints it. From a project such a command runs only after his yes to that file, by the digest that stands below | 92 |
 | What furb itself writes | State goes into files and folders of its own in `$FURB_HOME`. `furb.toml` and `kits` there hold only what a person wrote or said | 93 |
 
 ## Trust: what a folder brings
