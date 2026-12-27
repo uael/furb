@@ -30,7 +30,7 @@ class Text(str):
   shown = False  # whether you read just now what show picked of it
   def __new__(cls, path, text="", disk=None, *_):
     self = super().__new__(cls, text)
-    self.path, self.disk = path, text if disk is None else disk
+    self.path, self.disk = path, texts.get(path, "") if disk is None else disk
     return self
   def __repr__(self): return f"{self.path}, {len(self.lines)} lines"
   @property
@@ -106,8 +106,8 @@ def read(path, show=None):
   return call("read", path, me.cwd, code, made=Text, show=show)
 
 def write(path, text=None):
-  """write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file. It is refused when somebody changed the same lines."""
-  text = path if text is None else Text(path, text, texts.get(path, ""))
+  """write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file. It fails when somebody changed the same lines."""
+  text = path if text is None else Text(path, text)
   old, code = {*text.disk.split("\n")}, source(program.get())
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
 
@@ -263,8 +263,8 @@ def receive(kind, *words):
       try:
         if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + shorten(value[1], 8000)  # ok=None gives all of it
         if error: raise Refused(error)
+        if a.made is Text: texts[value[0]] = value[1]  # until a cut
         if a.made: value = a.made(*value)
-        if a.made is Text: texts[value.path] = value.disk  # until a cut
         a.set_result(value)
         if a.show:
           tell(a.program or id, shorten(value.show(a.show), 4000 if "write" in id else 10**9))  # a file made of data costs little

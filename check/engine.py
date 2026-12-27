@@ -231,7 +231,7 @@ def _():
   w.wrote(id, "t.replace('y = 7', '')\n")
   assert "0 times: 'y = 7'. The nearest lines: ['y = 2'" in w.past(id)
   w.say("Again")
-  w.part(id := w.last(), "await write('a.py', 'three')\ntry: await write('b.py', 'four')\nexcept Refused as x: print('so', x)\n")
+  w.part(id := w.last(), "await write(Text('a.py', 'three'))\ntry: await write('b.py', 'four')\nexcept Refused as x: print('so', x)\n")
   w.done("write")
   assert w.file == "three"
   w.done("write")
