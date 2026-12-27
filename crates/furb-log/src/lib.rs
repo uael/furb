@@ -11,7 +11,7 @@
 pub use furb_machine::{Fault, Result};
 
 use furb_machine::{At as _, files::{digest, there}};
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params};
+use rusqlite::{CachedStatement, Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params};
 use serde_json::{Value, json};
 use std::{fs, ops::RangeInclusive, path::{Path, PathBuf}};
 
@@ -152,6 +152,12 @@ impl Log {
   /// What [`Self::record`] was given last for the session.
   pub fn stands(&self) -> Result<Option<String>> { Ok(self.db.query_row("select said from stands", [], |r| r.get(0)).optional()?) }
 
+  /// A question to this log. None sorts: SQLite does that in a file on the disk, with all the words of the rows in it.
+  fn asks(&self, question: &str) -> Result<CachedStatement<'_>> {
+    debug_assert!(!self.db.prepare(&format!("explain query plan {question}"))?.raw_query().mapped(|row| row.get::<_, String>(3)).any(|one| one.is_ok_and(|one| one.ends_with("ORDER BY"))), "it sorts: {question}");
+    Ok(self.db.prepare_cached(question)?)
+  }
+
   /// The row that holds this key.
   pub fn holds(&self, key: &str) -> Result<Option<Entry>> { self.one("key = ?", params![key]) }
 
@@ -209,7 +215,7 @@ impl Log {
   pub fn sent(&self, top: i64) -> Result<Vec<(String, String)>> {
     let mut asked = Vec::new();
     'all: for span in self.line(top)?.into_iter().rev() {
-      let mut look = self.db.prepare_cached(&format!("select {FIELDS} from log where (kind = 'reply' and by is not null or kind = 'begin' and by is null) and row between ? and ? order by row desc"))?;
+      let mut look = self.asks(&format!("select {FIELDS} from log not indexed where (kind = 'reply' and by is not null or kind = 'begin' and by is null) and row between ? and ? order by row desc"))?;
       let mut rows = look.query(params![span.start(), span.end()])?;
       while let Some(row) = rows.next()? {
         let one = self.entry_at(row)?;
@@ -235,7 +241,7 @@ impl Log {
 
   /// At most `most` rows before one, the oldest first, for which `look` gives something. It ends before what `look` counts passes 1 MB.
   pub fn before<T>(&self, before: i64, most: usize, until: i64, mut look: impl FnMut(Entry) -> Option<(T, usize)>) -> Result<(Vec<T>, bool)> {
-    let mut find = self.db.prepare_cached(&format!("select {FIELDS} from log where row < ? order by row desc"))?;
+    let mut find = self.asks(&format!("select {FIELDS} from log where row < ? order by row desc"))?;
     let mut rows = find.query([before])?;
     let (mut got, mut size) = (Vec::new(), 0);
     while let Some(row) = rows.next()? {
@@ -261,7 +267,7 @@ impl Log {
     // A row is JSON, so the words are looked for as JSON writes them, less its quotes. `instr` reads no sign of them as a pattern.
     let (text, written) = (text.to_ascii_lowercase(), serde_json::to_string(text)?.to_ascii_lowercase());
     let written = written.get(1..written.len() - 1).unwrap_or_default();
-    let mut look = self.db.prepare_cached(&format!("select {FIELDS} from log where row < ? and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and (instr(lower(said), ?)
+    let mut look = self.asks(&format!("select {FIELDS} from log not indexed where row < ? and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and (instr(lower(said), ?)
       or exists(select 1 from json_tree(said) as part where part.key = '{APART}' and part.atom in (select sha from text where instr(lower(text), ?)))) order by row desc"))?;
     // The digest of a text can hold them too, and that is no word of anybody.
     let holds = |one: &Result<Entry>| one.as_ref().map_or(true, |one| serde_json::to_string(&one.said).is_ok_and(|said| said.to_ascii_lowercase().contains(written)));
@@ -324,7 +330,7 @@ impl Log {
   fn one(&self, which: &str, by: impl rusqlite::Params) -> Result<Option<Entry>> { Ok(self.all(which, by)?.into_iter().next()) }
 
   fn all(&self, which: &str, by: impl rusqlite::Params) -> Result<Vec<Entry>> {
-    self.db.prepare_cached(&format!("select {FIELDS} from log where {which}"))?.query_and_then(by, |row| self.entry_at(row))?.collect()
+    self.asks(&format!("select {FIELDS} from log where {which}"))?.query_and_then(by, |row| self.entry_at(row))?.collect()
   }
 
   fn entry_at(&self, row: &Row<'_>) -> Result<Entry> {

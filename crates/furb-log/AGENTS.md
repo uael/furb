@@ -21,7 +21,7 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - What the session is and how it stands after a step are the two items of the one row of `stands`, written in the same commit. A copy has none, and who opens it plays its rows (`as_it_was` in `crates/furb-daemon/src/work.rs`). To ask the rows each time had 85, and a table with a place for each field 40, since each `back` and fork fills it anew.
 - A table that is worked out from rows keeps the last row that it counts, and is filled anew when that differs: a copy takes the table along and then deletes rows, so later ones pass that row again (85).
 - What a reply cost is what a provider says: from 0 to a trillion counts, all else is not told, since an error there comes again at each start.
-- `USE TEMP B-TREE` in `explain query plan` says that long texts are sorted on the disk: find the rows first and then the texts by `row in (..)`. `order by row` beside such a term walks the whole log: write `+row`.
+- A question that sorts writes all words of its rows into a file on the disk that nobody sees: one `or` over two kinds did so at each look at the context, 27 MB each time and 1.3 GB in a minute. `asks` in `src/lib.rs` refuses one in each debug build. Walk by row with `not indexed`, or find the rows first and then the texts by `row in (..)`.
 - The keys alone answer `key >= 'a' and key < 'b'` from their index. No index holds `at`, and it costs a seek for each row: find the first row of a time by halves.
 - What is asked again and again asks after the last row that was looked at, and keeps the one number that it needs of a long text.
 - To read the whole past is a seek for each long text: 950 MB took 137 s by reads of 4 KB, and 14 through `mmap_size`, as `Log::reads` sets it.
