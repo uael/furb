@@ -257,7 +257,8 @@ impl Session {
 
   fn stands(&self) -> Stands {
     let stand = &self.stand;
-    let (mut does, mut why, mut on, mut until) = (stand.does(), String::new(), String::new(), None);
+    let (mut does, mut why, mut on, mut until, mut since) = (stand.does(), String::new(), String::new(), None, stand.since);
+    let asked = stand.open.values().find(|one| one.asks_people());
     if let Phase::Halted { why: halted, .. } | Phase::Apart { why: halted, .. } = &self.phase {
       (does, why) = (Does::Halted, halted.clone());
     } else if let Phase::Busy(Some(part)) = self.phase {
@@ -270,6 +271,9 @@ impl Session {
     } else if does == Does::Waits && let Some((row, one)) = stand.waits() {
       why = if one.text.is_empty() { format!("{}{row}", one.kind) } else { head(&one.text, 200) };
       on.clone_from(&one.to);
+      since = one.since;
+    } else if does == Does::Asks && let Some(one) = asked {
+      since = one.since;
     } else if does == Does::Waits {
       // An hour as it stands on the wall of its person, or the program that waits for another one.
       let day = stand.sleeps.and_then(|at| Duration::try_from_secs_f64(at + f64::from(stand.zone)).ok()).map(|at| at.as_secs() / 60 % 1440);
@@ -279,8 +283,8 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), by: self.info.by.clone(), does, why, on, until, since: stand.since, born: self.info.born, last: stand.last,
-      first: stand.first.clone(), said: stand.said.clone(), question: stand.open.values().find(|one| one.asks_people()).map_or_default(|one| one.text.clone()),
+      id: self.info.id.clone(), name: self.info.name.clone(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost,
     }
   }

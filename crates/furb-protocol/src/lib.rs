@@ -406,8 +406,11 @@ pub struct Stands {
   /// When it goes on by itself, as a reply that waits for the limit of an account, or a program that sleeps.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub until: Option<f64>,
-  /// Since when it does that, in seconds since 1970, as each time here.
+  /// Since when it does that, in seconds since 1970, as each time here. Of a wait it is when the call began, or the question, on which it waits.
   pub since: f64,
+  /// When its work began, or its last one, which lasted until [`Self::since`] once it rests: with the last word of a person, or by itself. The time in which it was paused or waited for a person is left out.
+  #[serde(default)]
+  pub began: f64,
   /// When it began.
   pub born: f64,
   /// When its last row came.

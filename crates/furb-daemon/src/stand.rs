@@ -55,6 +55,9 @@ pub(crate) struct Stand {
   pub(crate) cost: f64,
   /// Since when it does what it does.
   pub(crate) since: f64,
+  /// When its last work began, as [`furb_protocol::Stands::began`] says it.
+  #[serde(default)]
+  pub(crate) began: f64,
   /// The seconds by which the clock of the person is ahead of UTC, as its agent knows them.
   pub(crate) zone: i32,
   /// The row of the text that stands for the past which its agent cut, until it begins anew.
@@ -233,7 +236,19 @@ impl Stand {
     }).collect();
     self.hands.retain(|name, _| self.running.contains_key(name) || row_of(name).is_some_and(|row| self.open.contains_key(&row)));
     (self.owes, self.held, self.clock, self.sleeps) = (said.asks.clone(), said.held.clone(), said.clock, said.sleeps);
-    if self.does() != was || self.since == 0.0 {
+    self.times(step, was);
+  }
+
+  /// Keeps since when it does what it does, and when that work began.
+  fn times(&mut self, step: &Step, was: Does) {
+    let (event, does) = (&step.event, self.does());
+    let (works, his) = (|does| matches!(does, Does::Works | Does::Waits), |does| matches!(does, Does::Paused | Does::Asks));
+    if event.kind() == "say" && event.text(1).starts_with('@') && !event.text(1).contains(" to @") || works(does) && !works(was) && !his(was) {
+      self.began = event.at;
+    } else if his(was) && does != was {
+      self.began += event.at - self.since.max(self.began);
+    }
+    if does != was || self.since == 0.0 {
       self.since = event.at;
     }
   }
@@ -283,17 +298,22 @@ impl Stand {
     self.cost += number("usd");
   }
 
-  /// The first call on which it waits. What a kit or the program `first` began by itself is no work of anybody.
-  pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().find(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")) }
+  /// Whether nobody paused a call, or the program that made it.
+  fn goes(&self, row: i64, one: &Open) -> bool { !self.held.iter().any(|name| *name == one.by || *name == format!("{}{row}", one.kind)) }
+
+  /// The first call on which it waits, one that nobody paused before all others. What a kit or the program `first` began by itself is no work of anybody.
+  pub(crate) fn waits(&self) -> Option<(&i64, &Open)> { self.open.iter().filter(|(_, one)| !one.by.is_empty() && !one.by.starts_with("first")).min_by_key(|(row, one)| !self.goes(**row, one)) }
 
   pub(crate) fn does(&self) -> Does {
-    let open = || self.open.values();
+    let writes = || self.open.iter().filter(|(_, one)| one.kind == "reply");
     if self.held.iter().any(String::is_empty) {
       Does::Paused
-    } else if open().any(|one| one.kind == "reply") {
+    } else if writes().any(|(row, one)| self.goes(*row, one)) {
       Does::Works
-    } else if open().any(Open::asks_people) {
+    } else if self.open.values().any(Open::asks_people) {
       Does::Asks
+    } else if self.waits().or_else(|| writes().next()).is_some_and(|(row, one)| !self.goes(*row, one)) {
+      Does::Paused
     } else if self.waits().is_some() || self.running.keys().any(|name| !name.starts_with("first")) {
       Does::Waits
     } else if self.running.keys().any(|name| name != "first") {

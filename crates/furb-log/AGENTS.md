@@ -29,6 +29,7 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - What cannot be read is no empty value: only what is not there counts as none.
 - A save writes the whole memory of an agent into `heap`: 40 of 180 MB took 14 s at GitHub. Before you call a check with large memories red, look at `Dirty` in `/proc/meminfo`.
 - One changed byte in `heap` gives a wrong answer with no fault.
+- No play near them saw a fault that was planted in `line`, `sent` or `find` of `src/lib.rs`: their tests alone hold them.
 
 ## From outside the daemon
 
