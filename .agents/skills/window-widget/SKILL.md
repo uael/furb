@@ -130,5 +130,5 @@ A function of a key that returns nothing took it, and `return False` hands it on
 What a session needs from its start, as a setting, a file of the person by `file ../h/..` or a stand-in on the `PATH`, stands before `open`.
 The daemon outlives `kill window` and keeps its environment, so what a command must see is changed before the first step that speaks, or before `kill daemon`. A play has its own stand-in for `open`: without one the true browser of the person opened.
 What `state()` keeps goes to the daemon a moment later: `wait 0.5` before a `kill window` that it must outlive.
-After `key esc` wait until the view is gone before you type on: an `esc` with a letter right behind it is `alt` and that letter, so the view stays and takes all that follows. From 110 columns on the side stands in the same rows as the talk and the input: a row does not end with the last word of the page.
+From 110 columns on the side stands in the same rows as the talk and the input: a row does not end with the last word of the page.
 Seek what only the wanted state draws, since a program shows its own lines while it is written and while it runs: let the program put its words together, as `printf 'wr%s' ong`. A press takes the first place that fits, also in the talk and in the side. See the check fail once, with the act that it holds taken out.
