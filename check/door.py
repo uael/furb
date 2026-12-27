@@ -39,7 +39,8 @@ def those(at):
   found = []
   for one in pathlib.Path("/proc").glob("[0-9]*"):
     with contextlib.suppress(OSError):
-      if at.encode() in (one / "environ").read_bytes() + (one / "cmdline").read_bytes() + os.fsencode(os.readlink(one / "cwd")): found.append(int(one.name))
+      words = (one / "cmdline").read_bytes()
+      if b"--closes" not in words and at.encode() in (one / "environ").read_bytes() + words + os.fsencode(os.readlink(one / "cwd")): found.append(int(one.name))  # a closer that ended another one, and was then ended itself, left a folder
   return [pid for pid in found if pid != os.getpid()]
 
 def closes(at, maker):
