@@ -1427,7 +1427,7 @@ def hears(said):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # his program begins in the row behind the one that asks for it, which no window gets
       if s.line["do"] != "run" and (s.line["do"] not in ("say", "ask") or not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
     case "given": answered(x["key"], x["value"])
-    case "refused": why = x["why"].rstrip(); answered(x["key"], x.get("printed"), re.sub(r"^(furb\.)?Refused: ", "", why.split("\n")[-1]) if why[:10] == "Traceback " else why)  # of a program that raised its last line is the reason
+    case "refused": why = x["why"].rstrip(); answered(x["key"], x.get("printed") or None, re.sub(r"^(furb\.)?Refused: ", "", why.split("\n")[-1]) if why[:10] == "Traceback " else why)  # of a program that raised its last line is the reason
   emit(kind, x)
 def his(f, *x):
   """Do what a key or a press of his asked for and what could not come at once. It speaks for him."""
