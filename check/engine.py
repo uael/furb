@@ -1,6 +1,6 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
-uv run -q --no-project -p 3.14 --with python-minifier python -B check/engine.py [walks]"""
+uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [walks]"""
 import ast, builtins, json, linecache, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
@@ -447,10 +447,11 @@ def _():
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
-  w, _ = start("def two(x):\n  'Twice.'\n  return x * 2\nclass C: pass\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c = {'at': 2.5}, c\ndef eight(x=N): return t[1](x)\nprint('old')\nlong = bash('long')\n", who="@ada")
+  w, _ = start("def two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, wide = {'at': 2.5}, c, ['wide'] * 999\ndef eight(x=N): return t[1](x)\nprint('old')\nlong = bash('long')\n", who="@ada")
+  asked, w.heap.repr = [], lambda v: asked.append(str(v)) or repr(v)
   w.reply("say('Hi')\nforget([], 'Ada came.')\n")
   w.done()
-  assert "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("names") == "me.name, me.model = 'main', ''\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n", w.past("names")
+  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and w.past("names") == "me.name, me.model = 'main', ''\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 4\nwide: list  # 999 long\ndef eight(x=N):\n    ...\n# These could not cross: C, c, me.c\n", w.past("names")
   one = w.past("first")
   w.say("Go on")
   id = w.last()
@@ -460,6 +461,8 @@ def _():
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and w.past("", w.sent).startswith(one) and [who for who, _ in w.sent].count("names") == 1
+law("A value that answers no question about it is named, and the rest crosses", "except BaseException: rows", "except TypeError: rows")(LAWS[-1][1])
+law("A long value is never asked for its repr, which has no end where parts are shared", "len(data) < 900 and ", "")(LAWS[-1][1])
 
 @law("The image of a start holds the kits, and none that calls or reads me as it loads", '<= {"told", "commands"}', "or 1")
 def _():

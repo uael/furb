@@ -54,23 +54,23 @@ def dump(x):
 def loaded(data): return pickle.loads(base64.b64decode(data))
 
 def pack():
-  """The past and each name, in order, as code and data."""
+  """The past and each name, as code and data."""
   rows = {"me.history": ("transcript[:] = _", [t for t in furb.transcript if furb.me.sent or t[0] not in ("first", "names")])}  # plain, so that a face can read what stays
   for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())]:
     if k[:2] == "__" or k == "_" or isinstance(v, furb.Call) and v.done() and k == v.id: continue
-    mine = getattr(v, "__module__", "") == "__main__" and getattr(v, "__qualname__", "") == k
     at = f"furb://__main__/{k}"  # a def that crossed before: to seek it by its tokens took half of a pack
-    try: rows[k] = ((source(at) if at in repr(getattr(v, "__code__", "")) else inspect.getsource(v)) if mine else f"{k} = {literal(v)}", "") if mine or small(v) else (f"{k} = _", dump(v))
+    try:
+      mine = getattr(v, "__module__", "") == "__main__" and getattr(v, "__qualname__", "") == k
+      rows[k] = ((source(at) if at in repr(getattr(v, "__code__", "")) else inspect.getsource(v)) if mine else f"{k} = {literal(v)}", "") if mine or small(v, data := dump(v)) else (f"{k} = _", data)
     except BaseException: rows[k] = "raise", ""
   return dump({k: vars(furb)[k] for k in ("asks", "news", "held", "calls")}), rows
 
-def small(v):
-  """Whether the line of a value in the past binds it whole."""
-  try: return len(text := repr(v)) < 300 and ast.literal_eval(text) == v
+def small(v, data):  # whether its line binds it whole. A repr has no end where parts are shared
+  try: return len(data) < 900 and len(text := repr(v)) < 300 and ast.literal_eval(text) == v
   except Exception: return False
 
 def unpack(state="", rows={}):
-  """Take it in, for a line of the past on each name of the agent."""
+  """Take it in, for a line on each name."""
   if state: vars(furb).update(loaded(state))
   share()
   told, lost = {}, []
