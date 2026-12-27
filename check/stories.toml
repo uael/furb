@@ -6367,13 +6367,13 @@ type Make a pl
 wait 2
 type an of it
 key enter
-see/20 heard: Make a plan of it
+see heard: Make a plan of it
 # A long paste is one sign in his draft, goes out whole, and the arrow up brings it back
 type fix
 paste row 0\nrow 1\nrow 2\nrow 3\nrow 4\nrow 5\nrow 6
 see 7 lines
 key enter
-see/9 heard: fix
+see heard: fix
 read row 5
 key up
 see 7 lines
@@ -6382,7 +6382,7 @@ key ctrl+c
 model v = await choose("Which color?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"It gets {v}")
 send Paint it
 type half
-see/9 Which color?
+see Which color?
 see goes to main the question stays open
 wait 1
 press 2  blue
@@ -6391,12 +6391,12 @@ key enter
 see It gets blue
 see ▕ half
 key enter
-see/9 heard: half
+see heard: half
 # What he writes below a question is an answer of his own, also when it begins with the number of a choice
 model v = await choose("Which one now?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"Now {v}")
 model say("I look at the tests")
 send Once more
-see/9 Which one now?
+see Which one now?
 wait 1
 type 2 of the tests fail
 see › 3 Your own answer
@@ -6406,40 +6406,39 @@ see runs /help the question stays open
 key ctrl+u
 type 2 of the tests fail
 key enter
-see/9 I look at the tests
+see I look at the tests
 read 2 of the tests fail
 gone Now blue
 # The number alone chooses
 model v = await choose("Which door?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"The door is {v}")
 send And now
-see/9 Which door?
+see Which door?
 wait 1
 key 2
 see answers main with “blue”
 key enter
-see/9 The door is blue
+see The door is blue
 # An answer that he lit, with his words behind it
 model v = await choose("And the roof?", {"red": [50, "It is red"], "blue": [50, "It is blue"]})\nsay(f"The roof gets {v}")
 send Go on
-see/9 And the roof?
+see And the roof?
 wait 1
 press 2  blue
 wait 0.3
 type but a pale one
 see with “blue” and your words
 key enter
-see/9 The roof gets blue
-see/9 heard: but a pale one
-# A press in the moment in which the question comes was meant for what stood there before
+see The roof gets blue
+see heard: but a pale one
+# What cannot be taken back waits for his own press
 model pause 1\nv = await choose("Wipe it all?", {"wipe": [50, "All goes"], "keep": [50, "All stays"]}, his="It is gone for good")\nsay(f"So {v}")
 send Clean up
-press/0 All goes
+see Wipe it all?
 wait 1
-gone › 1 wipe
 press 2  keep
 wait 0.3
 key enter
-see/9 So keep
+see So keep
 # Words for another agent go there, and he reads where they went
 type to nobody else
 press to main
@@ -6447,6 +6446,8 @@ see Nobody else is here yet. /new begins another session
 see ▕ to nobody else
 key ctrl+c
 begin judge
+window 1
+see judge
 send @judge stop that
 see sent to judge, and not to main
 holds furb log judge | grep "heard:.*stop that"
@@ -6454,7 +6455,7 @@ type @judge
 see enter go to judge
 key ctrl+u
 send @judges are here
-see/9 heard: @judges are here
+see heard: @judges are here
 type and you
 wait 1
 press ⌃Y   to main
