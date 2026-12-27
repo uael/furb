@@ -4463,6 +4463,7 @@ rests = '''core real 9 | Agents that nobody uses leave the list by themselves af
 set kits.agents.rest 3
 wait 2
 run await start_agent("two")
+holds furb sessions | grep two
 in two: run await bash('echo x > $TMPDIR/left')\nsay('kept words')
 holds ls ../h/sessions/*/tmp/left
 holds/60 ! furb sessions | grep two
@@ -5929,6 +5930,7 @@ removed = '''core real 9 | Who asks a session that is removed while it computes 
 begin two
 $ (furb run two "sum(1 for _ in range(6 * 10 ** 7))" > ../ran 2>&1 &); sleep 1; (furb ask two "Hello there" > ../said 2>&1 &)
 run print("so", await ask(str, "Anybody?", "two"))
+see two str Anybody?
 do {"do": "remove", "in": "two"}
 holds/30 grep "its session was removed" ../said
 see/20 furb.Refused: its session was removed'''
