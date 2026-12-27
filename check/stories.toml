@@ -2098,7 +2098,7 @@ renamed-behind = '''core real 9 | A script goes on also when the agent that it a
 model got = await ask(str, "Which door?", "two")\nanswer("two says " + got, [*asks][0])
 model await bash("touch ../asked; until [ -e ../named ]; do sleep 0.1; done")\nawait ask(typing.Literal["red", "blue"], "Red or blue?", "@people")
 model answer("blue, by myself", [*asks][0])
-$ furb begin one; furb begin two; (perl -e 'alarm 40; exec @ARGV' furb ask one "What is it?" < /dev/null > ../said 2>&1; echo "it ended with $?" >> ../said) & until [ -e ../asked ]; do sleep 0.1; done; furb run one 'await rename("red door")'; touch ../named; wait; cat ../said
+$ furb begin one; furb begin two; ($WITHIN 40 furb ask one "What is it?" < /dev/null > ../said 2>&1; echo "it ended with $?" >> ../said) & until [ -e ../asked ]; do sleep 0.1; done; furb run one 'await rename("red door")'; touch ../named; wait; cat ../said
 see two asks: Red or blue?
 see two says blue, by myself
 see it ended with 0
@@ -2106,11 +2106,11 @@ gone no session is named'''
 vain-behind = '''core real 9 | A script ends with its reason when an agent that its own one asks brings nothing new, also for a program that it runs itself
 model answer(await consult(str, "Which door?"), [*asks][0])
 $ for n in $(seq 12); do echo 'say("so")' > ../m/next2$n; done
-$ furb begin one; perl -e 'alarm 60; exec @ARGV' furb ask one "What is it?" < /dev/null
+$ furb begin one; $WITHIN 60 furb ask one "What is it?" < /dev/null
 see nobody is there to answer
 see exit 1
 $ for n in $(seq 12); do echo 'say("so")' > ../m/next2$n; done
-$ furb begin two; perl -e 'alarm 60; exec @ARGV' furb run one 'await ask(str, "Which way?", "two")' < /dev/null
+$ furb begin two; $WITHIN 60 furb run one 'await ask(str, "Which way?", "two")' < /dev/null
 see nobody is there to answer
 see exit 1'''
 terminal = '''core real 9 | Who sits at the terminal of a script answers its agent there, by the number of an option or by its words
@@ -2172,7 +2172,7 @@ $ sqlite3 "$FURB_HOME/index" "update session set busy = 9 where name = 'two'"
 kill daemon
 say Again
 see heard: Again
-$ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; perl -e 'alarm 60; exec @ARGV' furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
+$ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; $WITHIN 60 furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
 see two stands aside
 see it ended with 0
 see may open again
@@ -2493,10 +2493,10 @@ say Hello
 see heard: Hello
 $ mkdir ../h2 && cd ../h2 && furb begin away; (furb run away "await bash('sleep 60.7')" > /dev/null 2>&1 &); sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; sleep 60' > ../hang 2>&1 &
 holds/9 test $(uname) = Darwin || grep h2 /proc/mounts
-$ for n in $(seq 9); do PWD=$P/../h2 timeout 60 furb run away "print($n)" > /dev/null 2>&1 & done; sleep 3; timeout 9 furb say main One
+$ for n in $(seq 9); do PWD=$P/../h2 $WITHIN 60 furb run away "print($n)" > /dev/null 2>&1 & done; sleep 3; $WITHIN 9 furb say main One
 holds/20 furb log main | grep 'began say.*heard: One'
 kill daemon
-$ timeout 9 furb say main Two
+$ $WITHIN 9 furb say main Two
 holds/20 furb log main | grep 'began say.*heard: Two''''
 bound = '''core real 9 | What an agent starts has a bound of memory that furb holds
 set memory 1
