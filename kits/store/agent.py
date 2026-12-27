@@ -3,7 +3,7 @@ import json, shlex
 COMMANDS = {"install": "Add a kit by its repository, as owner/furb-name, once you read what it can do", "upgrade": "Take what is newer in the kits that you installed, once you read what changes", "uninstall": "Take an installed kit away", "publish": "Give a kit of yours to others at GitHub"}
 
 async def install(repository: str):
-  """Add a kit, as owner/furb-name or by any address of git, once the person said yes. uael/furb-web searches the web and reads its pages, and uael/furb-browser opens a real browser. /store shows him all."""
+  """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /store shows him all."""
   one = await _store("asks", repository)
   if not await _agrees(one["said"], "Install it"): return _left(f"{repository} is not installed")
   await _store("install", name := one["name"])

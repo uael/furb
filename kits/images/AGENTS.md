@@ -13,7 +13,7 @@
 | A film | At most 64 frames as PNG. It plays twice, and again below the pointer | 86. The animation of the terminal (60): not each one has it. For ever (30): each frame draws the whole page |
 
 - A paste is what the clipboard held at that moment, so `clip()` runs once for it. Whoever asks it again for the same picture takes that of a later paste: one came 211 s after its message, and the agent told that it was lost.
-- The pattern of an image in his words is `_IMAGE` in `agent.py`, and that of the line behind them `IMAGE` in `kits/providers/ask.py`: a change of the line changes both kits.
+- The pattern of an image in his words is `_IMAGE` in `agent.py`, and that of the line behind them `IMAGE` in `kits/providers/ask.py`: a change of the line changes both kits, and `_IMAGE` in `kits/compact/agent.py`.
 - The daemon runs four looks at once, of all kits together, and the next ones wait. A window that refused the next one lost pictures of 24 dropped at once. So only a `why` of `look.py` ends a picture, and any other answer, as none when the kits of a session change, is asked again.
 - A wait counts the seconds of the clock, for all images of a message together. One that counted its rounds took four minutes for half a one at a load of 200.
 - What bounds a list of pictures leaves out what is on its way: of thirty dropped at once the first nine were never taken, and nothing said so.

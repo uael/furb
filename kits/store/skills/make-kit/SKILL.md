@@ -21,10 +21,10 @@ title = "Errands"
 about = "Keeps what you still have to do for a project, and counts it in the foot"
 ```
 
-`agent.py` runs inside each agent, beside its programs. Each def is a verb of the agent, which reads its head and docstring at each start, so keep them short. One that begins with `_` is unshown. `COMMANDS` makes a def a command of people too:
+`agent.py` runs inside each agent, beside its programs. Each def is a verb of the agent. At its start it reads only the line behind `errands:`, so say there when it wants this kit, and in each docstring how to call the verb. One that begins with `_` is unshown. `COMMANDS` makes a def a command of people too:
 
 ```python
-"""errands: what the person still has to do for this project."""
+"""errands: keeps what the person still has to do for this project, when he says so."""
 COMMANDS = {"errand": "Keep something that you have to do"}
 
 async def errand(text: str):
