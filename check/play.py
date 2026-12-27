@@ -254,7 +254,7 @@ class World:
     if what == "link" and self.link_: self.link_.over, self.link_ = True, None  # so nobody begins the daemon again
     with contextlib.suppress(ProcessLookupError): (pid := self.serves()) and os.kill(pid, signal.SIGKILL)
     # It lives for some 40 ms more. A `sqlite3` that closes the index before its end leaves its log there, which the next furb folds in: the file has other bytes then
-    while pid and subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()[:1] not in "Z": pass
+    while pid and re.match("[^Z]|Z.*l", subprocess.run(["ps", "-o", "stat=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()): pass  # on Linux it is a zombie whose threads, by the `l`, still hold its files
   def kills(self, times):
     """The daemon dies so often, each time at a moment of chance."""
     def go():
@@ -266,7 +266,8 @@ class World:
     self.killer.start()
   @functools.cached_property
   def pace(self):
-    """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8 as where twelve plays share a core. Others build and play beside this."""
+    """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8. Others build and play beside this. Who has one core alone shares it with eleven, as `--times` lays them, and in a moment where they rest that start is as quick as ever."""
+    if hasattr(os, "sched_getaffinity") and len(os.sched_getaffinity(0)) == 1: return 8
     begun = time.monotonic()
     subprocess.run([sys.executable, "-Sc", ""])
     return min(8, max(1, (time.monotonic() - begun) / 0.02))
@@ -316,8 +317,9 @@ class World:
           self.face.key(name)
       case "press" | "menu" | "drag" | "point":
         where, since = self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press: {rest}"), time.monotonic()
-        slow = max(1, self.pace / 2)  # so much later a busy machine draws what moves
-        for _ in range(int(60 * slow) * (verb != "drag" and seconds > 0)):  # a person meets what stands still, and what came under his hand takes no press
+        vars(self).pop("pace", None)
+        slow = max(1, self.pace / 2) if seconds else 0  # so much later a busy machine draws what moves, and press/0 has no time to ask
+        for _ in range(int(60 * slow) * (verb != "drag")):  # a person meets what stands still, and what came under his hand takes no press
           if time.monotonic() - since > 0.45 * slow: break
           time.sleep(0.05)
           if (at := self.face.at(rest) or where) != where: where, since = at, time.monotonic()
