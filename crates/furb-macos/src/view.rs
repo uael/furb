@@ -1,19 +1,19 @@
 //! view: a page in a window of the Mac, and what a hand, an input method and a reader of the screen do there.
 use crate::{app, child::{Child, Says}, page::{Face, Kind, Told, decoded}, text::{Fonts, Look, UNIT, color}};
 use objc2::{AnyThread as _, DefinedClass as _, Message as _, MainThreadMarker, MainThreadOnly, define_class, msg_send, rc::Retained, runtime::{AnyObject, NSObjectProtocol, ProtocolObject, Sel}};
-use objc2_app_kit::{NSAccessibility as _, NSAccessibilityElement, NSAppearanceCustomization as _, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSColor, NSCursor, NSDragOperation, NSDraggingDestination, NSDraggingInfo, NSEvent, NSEventModifierFlags as Held, NSFont, NSFontWeightRegular, NSFontWeightSemibold, NSMenuItem, NSPasteboard, NSPasteboardTypeFileURL, NSPasteboardTypeString, NSRequestUserAttentionType, NSTextInputClient, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowDelegate};
+use objc2_app_kit::{NSAccessibility as _, NSAccessibilityElement, NSAppearanceCustomization as _, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSColor, NSCursor, NSDragOperation, NSDraggingDestination, NSDraggingInfo, NSEvent, NSEventModifierFlags as Held, NSEventPhase, NSFont, NSFontWeightRegular, NSFontWeightSemibold, NSMenuItem, NSPasteboard, NSPasteboardTypeFileURL, NSPasteboardTypeString, NSRequestUserAttentionType, NSTextInputClient, NSTrackingArea, NSTrackingAreaOptions, NSView, NSWindowDelegate};
 use objc2_core_foundation::CFRetained;
 use objc2_core_text::CTFont;
 use objc2_foundation::{NSArray, NSAttributedString, NSNotFound, NSNotification, NSPoint, NSRange, NSRect, NSSize, NSString, NSURL};
 use objc2_quartz_core::CALayer;
 use serde_json::{Value, json};
-use std::{cell::{Cell, RefCell}, fmt::Write as _, path::PathBuf, ptr::NonNull};
+use std::{cell::{Cell, RefCell, RefMut}, fmt::Write as _, path::PathBuf, ptr::NonNull, time::Duration};
 
 /// The colors of the face when it is dark and when it is light.
 const DARK: Look = Look { ink: 0x00e8_e6e3, paper: 0x001c_1b1a };
 const LIGHT: Look = Look { ink: 0x0026_2420, paper: 0x00fb_faf8 };
 /// The size of the letters in points until he sets another.
-const SIZE: f64 = 13.0;
+const SIZE: f64 = 12.0;
 /// The keys that have a name, by their numbers.
 pub const KEYS: [(u16, &str); 27] = [
   (36, "enter"), (76, "enter"), (48, "tab"), (53, "esc"), (51, "backspace"), (117, "delete"), (123, "left"), (124, "right"), (125, "down"), (126, "up"),
@@ -28,21 +28,20 @@ pub const HELD: [(Held, &str); 4] = [(Held::Control, "ctrl+"), (Held::Option, "a
 struct Hand {
   /// What he typed since his last key that is no letter, so that the menu of accents can take a letter back. The system counts it in these units.
   typed: Vec<u16>,
-  /// The points that the wheel turned and that made no whole row yet.
-  turned: f64,
+  /// What the wheel turned of a row where nothing glides, and how often it turned.
+  turned: (f64, usize),
   cursor: Retained<NSCursor>,
 }
 
 pub(crate) struct Ivars {
   number: usize,
   program: PathBuf,
+  /// None once it is over, and this view says why. Enter begins another.
   child: RefCell<Option<Child>>,
   face: RefCell<Face>,
   hand: RefCell<Hand>,
   /// The session in it, by its id.
   session: RefCell<String>,
-  /// There is no window behind it, and it says why. Enter begins one.
-  over: Cell<bool>,
   /// How often it began and showed no page.
   tries: Cell<usize>,
   /// He closed it, and it goes once his draft is kept.
@@ -86,11 +85,11 @@ define_class!(
     }
 
     #[unsafe(method(cursorUpdate:))]
-    fn points_at(&self, _event: &NSEvent) { self.ivars().hand.borrow().cursor.set() }
+    fn points_at(&self, _event: &NSEvent) { self.his().cursor.set() }
     #[unsafe(method(mouseMoved:))]
     fn moved(&self, event: &NSEvent) { self.hand("move", event) }
     #[unsafe(method(mouseDown:))]
-    fn pressed(&self, event: &NSEvent) { if self.ivars().over.get() { self.begins() } else { self.hand(if event.modifierFlags().contains(Held::Control) { "menu" } else { "down" }, event) } }
+    fn pressed(&self, event: &NSEvent) { if self.is_over() { self.begins() } else { self.hand(if event.modifierFlags().contains(Held::Control) { "menu" } else { "down" }, event) } }
     #[unsafe(method(mouseDragged:))]
     fn dragged(&self, event: &NSEvent) { self.hand("drag", event) }
     #[unsafe(method(mouseUp:))]
@@ -102,18 +101,20 @@ define_class!(
 
     #[unsafe(method(scrollWheel:))]
     fn scrolls(&self, event: &NSEvent) {
-      let row = self.ivars().face.borrow().fonts.row;
+      let (at, mut face, mut hand) = (self.own(event), self.face(), self.his());
       // A wheel with steps goes three rows for each.
-      let by = event.scrollingDeltaY() * if event.hasPreciseScrollingDeltas() { 1.0 } else { 3.0 * row };
-      let all = self.ivars().hand.borrow().turned + by;
-      self.ivars().hand.borrow_mut().turned = all % row;
-      let rows = (all / row) as i32;
-      if rows != 0 { self.points(if rows > 0 { "wheelup" } else { "wheeldown" }, self.own(event), &rows.abs().to_string()) }
+      let by = event.scrollingDeltaY() * if event.hasPreciseScrollingDeltas() { face.fonts.row.recip() } else { 3.0 };
+      let all = hand.turned.0 + by;
+      let rows = if face.talks(at).is_some() { face.glides(|glide, beside| glide.turns(by, beside)) } else { all.trunc() };
+      hand.turned = (all.fract(), hand.turned.1 + 1);
+      drop((face, hand));
+      if rows != 0.0 { self.points(if rows > 0.0 { "wheelup" } else { "wheeldown" }, at, &rows.abs().to_string()) }
+      if !event.phase().intersects(NSEventPhase::MayBegin | NSEventPhase::Began | NSEventPhase::Changed | NSEventPhase::Stationary) { self.rests(0) }
     }
 
     #[unsafe(method(keyDown:))]
     fn key(&self, event: &NSEvent) {
-      let composes = self.ivars().face.borrow().composed().is_some();
+      let composes = self.face().composed().is_some();
       match named(event).filter(|_| !composes) {
         Some(name) => self.asks_by(&name),
         // What writes a sign goes through the input methods, which can compose it out of several keys.
@@ -153,7 +154,7 @@ define_class!(
     #[unsafe(method(windowDidResignKey:))]
     fn goes(&self, _said: &NSNotification) { self.says("focused", "") }
     #[unsafe(method(windowShouldClose:))]
-    fn closes(&self, _window: &AnyObject) -> bool { self.ivars().over.get() || { self.ends(); false } }
+    fn closes(&self, _window: &AnyObject) -> bool { self.is_over() || { self.ends(); false } }
     #[unsafe(method(windowWillClose:))]
     fn closed(&self, _said: &NSNotification) { app::gone(self.ivars().number) }
   }
@@ -161,41 +162,41 @@ define_class!(
   unsafe impl NSTextInputClient for View {
     #[unsafe(method(insertText:replacementRange:))]
     fn types(&self, text: &AnyObject, over: NSRange) {
-      self.ivars().face.borrow_mut().composes(None);
-      let mut typed = self.ivars().hand.borrow().typed.clone();
+      self.face().composes(None);
+      let mut typed = self.his().typed.clone();
       let gone = typed.split_off(over.location.min(typed.len()));
       for _ in String::from_utf16_lossy(&gone).chars() { self.says("key", "backspace") }
       let text = words(text);
       self.says("type", &text);
       typed.extend(text.encode_utf16());
-      self.ivars().hand.borrow_mut().typed = typed;
+      self.his().typed = typed;
     }
     #[unsafe(method(doCommandBySelector:))]
     fn command(&self, _what: Sel) {}
     #[unsafe(method(setMarkedText:selectedRange:replacementRange:))]
-    fn composes(&self, text: &AnyObject, _chosen: NSRange, _over: NSRange) { self.ivars().face.borrow_mut().composes(Some(words(text)).filter(|text| !text.is_empty())) }
+    fn composes(&self, text: &AnyObject, _chosen: NSRange, _over: NSRange) { self.face().composes(Some(words(text)).filter(|text| !text.is_empty())) }
     #[unsafe(method(unmarkText))]
     fn takes_marked(&self) {
-      let text = self.ivars().face.borrow().composed().map(str::to_owned);
-      self.ivars().face.borrow_mut().composes(None);
+      let text = self.face().composed().map(str::to_owned);
+      self.face().composes(None);
       if let Some(text) = text { self.says("type", &text) }
     }
     #[unsafe(method(selectedRange))]
     fn chosen(&self) -> NSRange { NSRange { location: self.typed(), length: 0 } }
     #[unsafe(method(markedRange))]
-    fn marked(&self) -> NSRange { self.ivars().face.borrow().composed().map_or(NONE, |text| NSRange { location: self.typed(), length: text.encode_utf16().count() }) }
+    fn marked(&self) -> NSRange { self.face().composed().map_or(NONE, |text| NSRange { location: self.typed(), length: text.encode_utf16().count() }) }
     #[unsafe(method(hasMarkedText))]
-    fn has_marked(&self) -> bool { self.ivars().face.borrow().composed().is_some() }
+    fn has_marked(&self) -> bool { self.face().composed().is_some() }
     #[unsafe(method_id(attributedSubstringForProposedRange:actualRange:))]
     fn part(&self, asked: NSRange, _actual: *mut NSRange) -> Option<Retained<NSAttributedString>> {
-      let hand = self.ivars().hand.borrow();
+      let hand = self.his();
       let part = hand.typed.get(asked.location..asked.location.saturating_add(asked.length));
       part.map(|part| NSAttributedString::from_nsstring(&NSString::from_str(&String::from_utf16_lossy(part))))
     }
     #[unsafe(method_id(validAttributesForMarkedText))]
     fn looks(&self) -> Retained<NSArray<NSString>> { NSArray::new() }
     #[unsafe(method(firstRectForCharacterRange:actualRange:))]
-    fn seat(&self, _at: NSRange, _actual: *mut NSRange) -> NSRect { self.on_glass(self.ivars().face.borrow().caret()) }
+    fn seat(&self, _at: NSRange, _actual: *mut NSRange) -> NSRect { self.on_glass(self.face().caret()) }
     #[unsafe(method(characterIndexForPoint:))]
     fn letter(&self, _at: NSPoint) -> usize { NSNotFound as usize }
   }
@@ -236,12 +237,17 @@ fn words(text: &AnyObject) -> String {
   text.downcast_ref::<NSString>().map(ToString::to_string).or_else(|| text.downcast_ref::<NSAttributedString>().map(|text| text.string().to_string())).unwrap_or_default()
 }
 
+/// A file and a text, as a clipboard names them.
+fn kinds() -> [&'static NSString; 2] {
+  // SAFETY: both names stand for as long as the program does.
+  unsafe { [NSPasteboardTypeFileURL, NSPasteboardTypeString] }
+}
+
 /// The paths of files in this clipboard, as a terminal writes them. None when it holds none.
 fn files(board: &NSPasteboard) -> Option<String> {
   let mut paths = String::new();
   for one in &board.pasteboardItems()? {
-    // SAFETY: the name of the kind stands for as long as the program does.
-    let Some(path) = one.stringForType(unsafe { NSPasteboardTypeFileURL }).and_then(|url| NSURL::URLWithString(&url)?.path()) else { continue };
+    let Some(path) = one.stringForType(kinds()[0]).and_then(|url| NSURL::URLWithString(&url)?.path()) else { continue };
     for sign in path.to_string().chars() { write!(paths, "{}{sign}", if sign.is_alphanumeric() || "/._-+,:@%".contains(sign) { "" } else { "\\" }).unwrap_or_default() }
     paths.push(' ');
   }
@@ -258,7 +264,7 @@ fn fonts(size: f64, scale: f64) -> Fonts {
   // SAFETY: both numbers stand for as long as the program does.
   let (plain, bold) = unsafe { (NSFontWeightRegular, NSFontWeightSemibold) };
   let words = |more, weight| NSFont::monospacedDigitSystemFontOfSize_weight(size + more, weight);
-  Fonts::new([NSFont::monospacedSystemFontOfSize_weight(size, plain), NSFont::monospacedSystemFontOfSize_weight(size, bold), words(1.0, plain), words(1.0, bold), words(5.0, bold)].map(|font| {
+  Fonts::new([NSFont::monospacedSystemFontOfSize_weight(size, plain), NSFont::monospacedSystemFontOfSize_weight(size, bold), words(2.0, plain), words(2.0, bold), words(6.0, bold)].map(|font| {
     // SAFETY: an NSFont is a CTFont too: Apple calls the two toll-free bridged, and this one lives until it was counted again.
     unsafe { CFRetained::retain(NonNull::from(&*font).cast::<CTFont>()) }
   }), scale)
@@ -269,38 +275,39 @@ impl View {
   pub(crate) fn new(number: usize, program: PathBuf, session: String, frame: NSRect, main: MainThreadMarker) -> Retained<Self> {
     let whole = CALayer::layer();
     whole.setGeometryFlipped(true);
-    let hand = Hand { typed: Vec::new(), turned: 0.0, cursor: NSCursor::arrowCursor() };
+    let hand = Hand { typed: Vec::new(), turned: (0.0, 0), cursor: NSCursor::arrowCursor() };
     let face = Face::new(fonts(size(), 2.0), DARK, 2.0, whole.clone());
-    let ivars = Ivars { number, program, child: RefCell::new(None), face: RefCell::new(face), hand: RefCell::new(hand), session: RefCell::new(session), over: Cell::new(false), tries: Cell::new(0), ends: Cell::new(false) };
+    let ivars = Ivars { number, program, child: RefCell::new(None), face: RefCell::new(face), hand: RefCell::new(hand), session: RefCell::new(session), tries: Cell::new(0), ends: Cell::new(false) };
     // SAFETY: this is how a view begins.
     let own: Retained<Self> = unsafe { msg_send![super(Self::alloc(main).set_ivars(ivars)), initWithFrame: frame] };
     own.setLayer(Some(&whole));
     own.setWantsLayer(true);
-    // SAFETY: the name of the kind stands for as long as the program does.
-    own.registerForDraggedTypes(&NSArray::from_slice(&[unsafe { NSPasteboardTypeFileURL }]));
+    own.registerForDraggedTypes(&NSArray::from_slice(&kinds()[..1]));
     own.dressed();
     own.begins();
     own
   }
 
-  fn typed(&self) -> usize { self.ivars().hand.borrow().typed.len() }
+  fn face(&self) -> RefMut<'_, Face> { self.ivars().face.borrow_mut() }
+  fn his(&self) -> RefMut<'_, Hand> { self.ivars().hand.borrow_mut() }
+  fn is_over(&self) -> bool { self.ivars().child.borrow().is_none() }
+  fn typed(&self) -> usize { self.his().typed.len() }
   pub(crate) fn number(&self) -> usize { self.ivars().number }
   pub(crate) fn session(&self) -> String { self.ivars().session.borrow().clone() }
 
   fn begins(&self) {
     let (number, tries) = (self.number(), self.ivars().tries.get());
-    self.ivars().over.set(false);
     self.ivars().tries.set(tries + 1);
     let session = if tries == 0 { self.session() } else { String::new() };
-    self.ivars().child.replace(Some(Child::begin(&self.ivars().program, &session, move |said| app::on_screen(number, move |view| view.hears(said)))));
+    self.ivars().child.replace(Some(Child::begin(&self.ivars().program, &session, move |said| app::later(number, Duration::ZERO, move |view| view.hears(said)))));
   }
 
   /// Lets go of the window behind it, which keeps his draft. Then this one closes, or at once when nothing stands behind it.
   pub(crate) fn ends(&self) {
     self.ivars().ends.set(true);
-    if self.ivars().over.get() { return self.shuts() }
+    if self.is_over() { return self.shuts() }
     if let Some(child) = &mut *self.ivars().child.borrow_mut() { child.closes() }
-    app::later(self.number(), Self::shuts);
+    app::later(self.number(), app::ENDS, Self::shuts);
   }
 
   fn shuts(&self) { if let Some(window) = self.window().filter(|_| self.ivars().ends.get()) { window.close() } }
@@ -312,11 +319,10 @@ impl View {
       "super++" | "super+=" => letters(size() + 1.0),
       "super+-" => letters(size() - 1.0),
       "super+0" => letters(SIZE),
-      _ if self.ivars().over.get() => if key == "enter" { self.begins() },
+      _ if self.is_over() => if key == "enter" { self.begins() },
       "super+v" => {
         let board = NSPasteboard::generalPasteboard();
-        // SAFETY: the name of the kind stands for as long as the program does.
-        let text = || board.stringForType(unsafe { NSPasteboardTypeString }).map(|text| text.to_string());
+        let text = || board.stringForType(kinds()[1]).map(|text| text.to_string());
         // With no text in it there can be an image, which the widgets take by that key.
         match files(&board).or_else(text) { Some(text) => self.says("paste", &text), None => self.says("key", "ctrl+v") }
       }
@@ -326,25 +332,36 @@ impl View {
 
   fn say(&self, line: &Value) { if let Some(child) = &*self.ivars().child.borrow() { child.says(line) } }
   fn says(&self, what: &str, text: &str) {
-    if what != "release" { self.ivars().hand.borrow_mut().typed.clear() }
+    if what != "release" { self.his().typed.clear() }
     self.say(&json!({"what": what, "text": text}));
   }
 
   fn own(&self, event: &NSEvent) -> NSPoint { self.convertPoint_fromView(event.locationInWindow(), None) }
   fn hand(&self, what: &str, event: &NSEvent) { self.points(what, self.own(event), "") }
   fn points(&self, what: &str, at: NSPoint, text: &str) {
-    if what == "down" { self.ivars().hand.borrow_mut().typed.clear() }
+    if what == "down" { self.his().typed.clear() }
+    let at = self.face().talks(at).unwrap_or(at);
     let [x, y] = [at.x, at.y].map(|one| (one.max(0.0) * UNIT) as usize);
     self.say(&json!({"what": what, "at": [x, y], "text": text}));
   }
 
+  /// Lets go of the talk, a step for each frame, until he turns it again.
+  fn rests(&self, frames: u8) {
+    let turns = self.his().turned.1;
+    app::later(self.number(), Duration::from_millis(16), move |view| {
+      let goes = || view.face().glides(|glide, _| glide.rests(frames));
+      // A push can follow the end of a touch, and a wheel its last step.
+      if view.his().turned.1 == turns && (frames < 4 || goes()) { view.rests(frames + 1) }
+    });
+  }
+
   fn room(&self) {
-    let (size, face) = (self.bounds().size, self.ivars().face.borrow());
+    let (size, face) = (self.bounds().size, self.face());
     let Fonts { column, row, .. } = face.fonts;
     let units = |points: f64| (points * UNIT) as usize;
     let pixels = |points: f64| (points * 2.0) as u16;
     // Half a row stays free below the last one.
-    self.say(&json!({"room": {"wide": units(size.width), "high": (size.height / row - 0.5) as usize, "column": units(column), "row": units(row), "cell": [pixels(column), pixels(row)]}}));
+    self.say(&json!({"room": {"wide": units(size.width), "high": (size.height / row - 0.5) as usize, "column": units(column), "row": units(row), "cell": [pixels(column), pixels(row)], "beyond": 16}}));
   }
 
   pub(crate) fn dressed(&self) {
@@ -352,7 +369,7 @@ impl View {
     let names = unsafe { [NSAppearanceNameAqua, NSAppearanceNameDarkAqua] };
     let dark = self.effectiveAppearance().bestMatchFromAppearancesWithNames(&NSArray::from_slice(&names)).is_some_and(|name| &*name == names[1]);
     let (look, scale) = (if dark { DARK } else { LIGHT }, self.window().map_or(2.0, |window| window.backingScaleFactor()));
-    self.ivars().face.borrow_mut().dressed(fonts(size(), scale), look, scale);
+    self.face().dressed(fonts(size(), scale), look, scale);
     if let Some(window) = self.window() {
       window.setBackgroundColor(NSColor::colorWithCGColor(&color(look.paper)).as_deref());
     }
@@ -362,14 +379,14 @@ impl View {
   }
 
   /// Says how wide its letters are.
-  fn spells(&self) { self.say(&json!({"letters": self.ivars().face.borrow().fonts.letters})) }
+  fn spells(&self) { self.say(&json!({"letters": self.face().fonts.letters})) }
 
-  fn paper(&self) { let paper = self.ivars().face.borrow().look.paper; self.says("paper", &format!("#{paper:06x}")) }
+  fn paper(&self) { let paper = self.face().look.paper; self.says("paper", &format!("#{paper:06x}")) }
 
   fn hears(&self, said: Says) {
     match said {
       Says::Begins => { self.spells(); self.room() }
-      Says::Shows(page) => { self.ivars().tries.set(0); self.ivars().face.borrow_mut().shows(page); self.say(&json!({"shown": true})) }
+      Says::Shows(page) => { self.ivars().tries.set(0); self.face().shows(page); self.say(&json!({"shown": true})) }
       Says::Does(Value::String(name)) => if name == "asks" { for one in ["releases", "draws"] { self.says(one, "") } self.paper() },
       Says::Does(act) => for (kind, what) in act.as_object().into_iter().flatten() { self.does(kind, what) },
       Says::Ended(_) if self.ivars().ends.get() => self.shuts(),
@@ -382,11 +399,11 @@ impl View {
 
   /// Says in its place why no window stands there.
   fn over(&self, why: &str) {
-    self.ivars().over.set(true);
+    self.ivars().child.replace(None);
     self.ivars().tries.set(0);
     self.tells(&format!("{why}\n\nPress enter or click to begin again."));
   }
-  fn tells(&self, text: &str) { self.ivars().face.borrow_mut().says(text, self.bounds().size.width) }
+  fn tells(&self, text: &str) { self.face().says(text, self.bounds().size.width) }
 
   fn does(&self, kind: &str, what: &Value) {
     let text = what.as_str().unwrap_or_default();
@@ -394,11 +411,11 @@ impl View {
       "title" => if let Some(window) = self.window() { window.setTitle(&NSString::from_str(text)) },
       "opens" => { self.ivars().session.replace(text.to_owned()); app::keeps() }
       "waits" => self.tells(text),
-      "image" => if self.ivars().face.borrow_mut().takes(what) { self.room() },
+      "image" => if self.face().takes(what) { self.room() },
       "pointer" => {
         let cursor = match text { "text" => NSCursor::IBeamCursor(), "pointer" => NSCursor::pointingHandCursor(), _ => NSCursor::arrowCursor() };
         cursor.set();
-        self.ivars().hand.borrow_mut().cursor = cursor;
+        self.his().cursor = cursor;
       }
       "copy" => if let Some(text) = decoded(text) { copies(&String::from_utf8_lossy(&text)) },
       "leaves" if !text.is_empty() => {
@@ -435,13 +452,12 @@ impl View {
       own.setAccessibilityFrame(self.on_glass(place));
       own
     };
-    self.ivars().face.borrow().told().into_iter().map(part).collect()
+    self.face().told().into_iter().map(part).collect()
   }
 }
 
 fn copies(text: &str) {
   let board = NSPasteboard::generalPasteboard();
   board.clearContents();
-  // SAFETY: the name of the kind stands for as long as the program does.
-  board.setString_forType(&NSString::from_str(text), unsafe { NSPasteboardTypeString });
+  board.setString_forType(&NSString::from_str(text), kinds()[1]);
 }

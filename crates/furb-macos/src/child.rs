@@ -16,16 +16,21 @@ pub(crate) const LARGE: u16 = 1 << 15;
 pub(crate) struct Page {
   /// A later one lies over those before it.
   pub(crate) rows: Vec<Row>,
+  /// Where the talk stands: its first row, how many it has and how wide it is. Then how many rows it went down since the page before.
+  #[serde(default)]
+  pub(crate) feed: [f64; 4],
 }
 
 /// One row: new, or the one with the number `was` of the page before.
 #[derive(Default, Deserialize)]
 #[serde(default)]
 pub(crate) struct Row {
-  pub(crate) y: usize,
+  pub(crate) y: isize,
   pub(crate) x: usize,
   pub(crate) was: Option<usize>,
   pub(crate) runs: Vec<Run>,
+  /// It is one of the talk, of which some come too that stand above and below it.
+  pub(crate) feed: bool,
 }
 
 /// Signs beside each other with one look, each `wide`, or with none of it as wide as the letters of words are. A gap has no text.

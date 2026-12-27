@@ -2,8 +2,8 @@
 use block2::RcBlock;
 use objc2::{ClassType as _, MainThreadMarker, MainThreadOnly as _, define_class, msg_send, rc::Retained, runtime::ProtocolObject};
 use furb_macos::{HELD, KEYS, begins};
-use objc2_app_kit::{NSAccessibility as _, NSAccessibilityElement, NSAppearance, NSAppearanceCustomization as _, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSEvent, NSEventType, NSPasteboard, NSWindow};
-use objc2_core_graphics::{CGEvent, CGScrollEventUnit};
+use objc2_app_kit::{NSAccessibility as _, NSAccessibilityElement, NSAppearance, NSAppearanceCustomization as _, NSAppearanceNameAqua, NSAppearanceNameDarkAqua, NSApplication, NSEvent, NSEventType, NSPasteboard, NSScreen, NSWindow};
+use objc2_core_graphics::{CGEvent, CGEventField, CGScrollEventUnit};
 use objc2_foundation::{NSArray, NSNotFound, NSObject, NSPoint, NSRange, NSSize, NSString, NSTimer, NSURL};
 use std::{cell::RefCell, collections::VecDeque, env, process::{self, Command}, time::Instant};
 
@@ -62,9 +62,11 @@ fn plays(window: &NSWindow, what: &str, with: &str) {
       println!("menu {with}: {}", does(Some(&view)) || does(None));
     }
     "press" => println!("press {with}: {}", parts(window).find(|one| one.accessibilityLabel().is_some_and(|label| label.to_string().contains(with))).unwrap().accessibilityPerformPress()),
-    "wheel" => {
-      let turn = CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Line, 1, with.parse().unwrap(), 0, 0);
-      CGEvent::set_location(turn.as_deref(), NSPoint { x: 300.0, y: 900.0 });
+    "glide" => {
+      let turn = CGEvent::new_scroll_wheel_event2(None, CGScrollEventUnit::Pixel, 1, with.parse().unwrap(), 0, 0);
+      // An event with no window has its place on the screen, from the bottom of the first one.
+      CGEvent::set_location(turn.as_deref(), NSPoint { x: 300.0, y: NSScreen::screens(window.mtm()).objectAtIndex(0).frame().size.height - 400.0 });
+      CGEvent::set_integer_value_field(turn.as_deref(), CGEventField::ScrollWheelEventScrollPhase, if with == "0" { 4 } else { 2 });
       view.scrollWheel(&NSEvent::eventWithCGEvent(&turn.unwrap()).unwrap());
     }
     "drop" => {
@@ -74,7 +76,7 @@ fn plays(window: &NSWindow, what: &str, with: &str) {
       let done: bool = unsafe { msg_send![&view, performDragOperation: &*held] };
       println!("drop {with}: {done}");
     }
-    "size" => window.setContentSize(NSSize { width: with.parse().unwrap(), height: 600.0 }),
+    "size" => { let (x, y) = with.split_once('x').unwrap(); window.setContentSize(NSSize { width: x.parse().unwrap(), height: y.parse().unwrap() }); }
     "look" => { let name = unsafe { if with == "light" { NSAppearanceNameAqua } else { NSAppearanceNameDarkAqua } }; window.setAppearance(NSAppearance::appearanceNamed(name).as_deref()) }
     "shot" => println!("shot {with}: {}", Command::new("screencapture").args(["-x", "-o", "-l", &window.windowNumber().to_string(), with]).status().unwrap().success()),
     "tells" => print!("{}", told(window)),
@@ -99,6 +101,6 @@ fn parts(window: &NSWindow) -> impl Iterator<Item = Retained<NSAccessibilityElem
 fn told(window: &NSWindow) -> String {
   parts(window).map(|one| {
     let value: Option<Retained<NSString>> = unsafe { msg_send![&one, accessibilityValue] };
-    format!(" {:?} {:?}\n", one.accessibilityRole().unwrap().to_string(), one.accessibilityLabel().or(value).unwrap_or_default().to_string())
+    format!(" {:?} {:?} {}\n", one.accessibilityRole().unwrap().to_string(), one.accessibilityLabel().or(value).unwrap_or_default().to_string(), one.accessibilityFrame().origin.y)
   }).collect::<Vec<_>>().concat()
 }

@@ -17,7 +17,7 @@ const MENUS: [(&str, &[Entry]); 5] = [
   ("Window", &[("Minimize", c"performMiniaturize:", "m"), ("Zoom", c"performZoom:", "")]),
 ];
 /// How long a window may take to keep his draft once he closed it.
-const ENDS: Duration = Duration::from_secs(3);
+pub(crate) const ENDS: Duration = Duration::from_secs(3);
 
 thread_local! {
   static WINDOWS: RefCell<Vec<(Retained<NSWindow>, Retained<View>)>> = const { RefCell::new(Vec::new()) };
@@ -75,13 +75,10 @@ pub(crate) fn keeps() {
 pub(crate) fn windows() -> Vec<Retained<View>> { WINDOWS.with_borrow(|all| all.iter().map(|(_, view)| view.clone()).collect()) }
 fn found(number: usize) -> Option<Retained<View>> { windows().into_iter().find(|view| view.number() == number) }
 
-/// Runs this with that window, on the thread of the screen, from any other one.
-pub(crate) fn on_screen(number: usize, does: impl FnOnce(&View) + Send + 'static) { DispatchQueue::main().exec_async(move || { if let Some(view) = found(number) { does(&view) } }) }
-
-/// Runs this with that window once its time is over, if it still stands.
-pub(crate) fn later(number: usize, does: fn(&View)) {
+/// Runs this with that window on the thread of the screen, from any one, once its time is over and if it still stands. With no wait each goes behind the one before.
+pub(crate) fn later(number: usize, wait: Duration, does: impl FnOnce(&View) + Send + 'static) {
   // A clock that has no such time gives no wait at all.
-  let at = DispatchTime::try_from(ENDS).unwrap_or(DispatchTime::NOW);
+  let at = DispatchTime::try_from(wait).unwrap_or(DispatchTime::NOW);
   DispatchQueue::main().after(at, move || { if let Some(view) = found(number) { does(&view) } }).unwrap_or_default();
 }
 
