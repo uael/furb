@@ -38,8 +38,8 @@ def git(at, *words, fails=False, **env):
 def ran(*words, **more): return subprocess.run([*map(str, words)], capture_output=True, text=True, **more)
 
 def green():
-  """The newest commit that was green at GitHub, and its run."""
-  got = ran("gh", "api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
+  """The newest commit of main that was green at GitHub, and its run."""
+  got = ran("gh", "api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&branch=main&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
   if got.returncode: sys.exit(f"GitHub gives no answer: {got.stderr.strip()}")
   return got.stdout.split()
 
