@@ -2,7 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     these files go along as they lie open in the tree. It is Linux, and with --mac a Mac, only for what Linux cannot say: the account has five
 With --times each story plays so often, as check/times.py does: so ask for a new or a changed one, which may be red by chance.
-With no Rust among them it takes the program that the newest run built, 1 to 2 minutes, else it builds, 3 to 10. It pushes one commit to a branch of its own that goes
+With no Rust among them, nor in a commit since the newest run that built, it takes the program of that run, 1 to 2 minutes, else it builds, 3 to 10. It pushes one commit to a branch of its own that goes
 once its run began, and touches neither the tree nor its index. Nobody waits for a place here, so take it for each play of over a minute, and for what is red on Linux alone."""
 import os, pathlib, re, subprocess, sys, tempfile, time
 from reds import REPO, ROOT
@@ -41,8 +41,8 @@ def ran(*words, stdin=None, fails=False, **env):
   return got.stdout.strip()
 
 def newest(name):
-  """The newest run that left a file of this name."""
-  return ran("gh", "api", f"repos/{REPO}/actions/artifacts?name={name}&per_page=1", "-q", ".artifacts[0].workflow_run.id")
+  """The newest run of main that left a file of this name, and its commit."""
+  return ran("gh", "api", f"repos/{REPO}/actions/artifacts?name={name}&per_page=20", "-q", '[.artifacts[].workflow_run | select(.head_branch == "tmp")][0] | .id, .head_sha').split()
 
 def main(words):
   system, times = "macOS" if "--mac" in words else "Linux", next((one[8:] for one in words if one[:8] == "--times="), "")
@@ -51,8 +51,9 @@ def main(words):
   if not names: sys.exit(__doc__)
   stories = pathlib.Path(ROOT, "check/stories.toml").read_text()
   if lost := [one for one in names if "." in one and not re.search(r"(?ms)^\[{}\]$(?:(?!^\[).)*?^{}".format(*map(re.escape, one.split(".", 1))), stories)]: sys.exit(f"No story here is named {', '.join(lost)}, so no machine is asked")
-  rust, branch = any(one.endswith((".rs", ".toml")) and one.startswith(("crates/", "Cargo")) for one in paths), f"try-linux-{os.getpid()}"
-  yml = HEAD.replace("BRANCH", branch) + (BUILDS.replace("RUN", newest("interpreter")) if rust else TAKES.replace("RUN", newest(f"furb-{system}")).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "")
+  (made, since), branch = newest(f"furb-{system}"), f"try-linux-{os.getpid()}"
+  rust = any(one.endswith((".rs", ".toml")) and one.startswith(("crates/", "Cargo")) for one in [*paths, *ran("git", "diff", "--name-only", since, "HEAD").split("\n")])
+  yml = HEAD.replace("BRANCH", branch) + (BUILDS.replace("RUN", newest("interpreter")[0]) if rust else TAKES.replace("RUN", made).replace("furb-Linux", f"furb-{system}")) + PLAYS.replace("NAMES", " ".join(names)).replace("TIMES", f"check/times.py {times} python -B " if times else "")
   if system == "macOS": yml = yml.replace("ubuntu-latest", "macos-15")
   head = ran("git", "rev-parse", "HEAD")
   with tempfile.TemporaryDirectory() as at:
