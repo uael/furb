@@ -98,6 +98,6 @@ You cannot read your own text as new. So:
 2. When a model acted wrongly, read in the log of that very session what stood in front of it, up to the row where it went wrong. A small task of our own hides the cause: the same words broke in 0 of 6 runs behind one, and in 2 of 4 behind the real message. Name the sentence that led there, or the one that was missing.
 3. Judge what it did, by the log and the files, and not what it says that it did. Three agents said that an output was hidden, and it stood one line above. The text had misled them, so its words were the fault, and not what they named.
 4. Put the new text in that place and read on as the model would. Could the same program still follow? Does an act follow that nobody asked for? `What was asked for is committed before you wait` brought a commit in 8 of 9 replies where the person had named none, and `A commit that was asked for comes before the wait` in none.
-5. Once it is in use, count in the logs how often the wrong act still comes, beside the days before. When it comes as often, write no louder sentence: let the code do what it asked for, as `write()` takes a file that `cat` printed for read.
+5. Once it is in use, count in the logs how often the wrong act still comes, beside the days before. When it comes as often, write no louder sentence: let the code do what it asked for.
 
 What code can hold is played with the scripted model: that the text comes at its moment, once, and with the real names in it. `check/kit.py KIT` shows what an agent reads of a kit.
