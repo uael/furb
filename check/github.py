@@ -2,7 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often, as check/times.py does, since a new or a changed one can be red by chance.
+With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
@@ -77,7 +77,8 @@ def main(words):
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-15, ubuntu-latest]", "[macos-15]"))
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if not whole:
-    those = PLAYS.replace("NAMES", " ".join(names)).replace("BACK", " ".join(back)).replace("TIMES", f"check/times.py {times} python -B " if times else "").replace("SIDE", "1" if times else "4")
+    often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" else (f"check/times.py {times} python -B " * bool(times), "1" if times else "4")
+    those = PLAYS.replace("NAMES", " ".join(names)).replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side)
     yml = re.sub(r"share: \[.*?\]", "share: [1]", re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}

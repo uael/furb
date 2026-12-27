@@ -6,6 +6,7 @@ time goes by, and is red once furb pays twice for a past that the service still 
   answers INTENTION           the next answer: run COMMAND, says TEXT, begins NAME: BRIEF, copies NAME: BRIEF, returns TEXT, shorter TEXT.
                               ` + ` makes several together, ` then ` one after the other. `cut` or `slow 40 s` before one breaks it off or holds it
                               open, `busy` stands alone
+  fills                       a command brings main 2,000 rows, and it says so
   passes 20 min               the clock moves for furb, its programs and this service, and nobody waits
   grows                       since the last look each request began with all of the one before it, and the service read that again
   anew 2 because rest, account   so many wrote their past again, for these reasons: account, rest, shorter, system, model, changed, lost,

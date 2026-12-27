@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 --with pyte python -B check/play.py work-day.beside [--kills]    each step, and at a fault all that stood there
 
-A play is the lines below the head of a story in check/stories.toml. Each line is a step, and /9 behind its verb gives it 9 seconds in place of 5:
+A play is the lines below the head of a story in check/stories.toml. Each line is a step, and /9 behind its verb gives it 9 seconds in place of 20:
   model CODE            the next reply of the model, with \n between its lines. A line `pause 2`, `thinks why`, `waits why` as one that is held up, or `done cut: why` is no code. With none left it says "heard: " and the words
   open [120x40]         a window of furb in the folder of the project, beside those that are open, and a second to look at it: with open/0 he types at once. `window 1` takes the first one again. `open 120x40 kitty(0.41.1)` is a terminal that draws images, as raw \\x1b_G sees, `open 120x40 light` one with light paper, and `open 120x40 @bob` that of a guest
   type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, and `paste TEXT` and `size 70x28` are there too
@@ -22,7 +22,7 @@ After `kill daemon` the link of the play starts the next one at once. `kill link
 A play of the part `days` is a day of a person, from outside alone: it names no file of furb, so it holds whatever changes inside.
 The steps of the way `wire` stand in the head of check/service.py: what the service of a model answers, what time goes by, and what the cache costs.
 Wait for what shows that it is so, never for a time: a session reads its kits before its first reply, so after `wait 1` on a full machine the second message joins the first, and the play judges something else.
-$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
+$P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $TONE a skill, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
 """
 import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
@@ -30,7 +30,7 @@ import door, service, touched
 root = pathlib.Path(__file__).resolve().parents[1]
 FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "furb").exists() else "target/debug/furb")).absolute()  # beside its texts, where it was installed. Not FURB, which each command of an agent has: that is the furb in which he works
 if FURB.name != "furb": sys.exit(f"{FURB} needs the name furb, by which each play calls it: else that of the PATH answers")
-SHORT = {"WITHIN": "perl -e 'alarm shift; exec @ARGV'", "TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(lsof -t "$FURB_HOME/socket")', "BOX": "mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2", "WAYS": '{"red": [60, "It is bold"], "blue": [55, "It is calm"]}', "ALONE": "mkdir -p ../h2; cp ../h/furb.toml ../h2; export FURB_HOME=$(cd ../h2; pwd)", "COPY": "mkdir ../new; cp -R $R/crates $R/kits ../new; ln -s $R/interpreter ../new/interpreter; export FURB_ROOT=$(cd ../new; pwd)", "PNG": "echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d", "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
+SHORT = {"WITHIN": "perl -e 'alarm shift; exec @ARGV'", "TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(lsof -t "$FURB_HOME/socket")', "BOX": "mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2", "TONE": "---\\nname: tone\\ndescription: How to sound\\n---\\nSay it", "WAYS": '{"red": [60, "It is bold"], "blue": [55, "It is calm"]}', "ALONE": "mkdir -p ../h2; cp ../h/furb.toml ../h2; export FURB_HOME=$(cd ../h2; pwd)", "COPY": "mkdir ../new; cp -R $R/crates $R/kits ../new; ln -s $R/interpreter ../new/interpreter; export FURB_ROOT=$(cd ../new; pwd)", "PNG": "echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d", "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
 DASH = shutil.which("dash")  # the sh of Ubuntu, which knows no {a,b}, so a step is red on a Mac too
 LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")  # what no copy of a kit takes along
 MODEL = r"""
@@ -125,7 +125,7 @@ class Window:
   def __init__(self, world, size="120x40", *how):
     import pyte
     pyte.graphics.TEXT[2] = "+blink"  # half as bright, for which it has no word
-    self.world, (self.wide, self.high), self.rest, self.wrote, self.watch, self.went = world, map(int, size.split("x")), b"", b"", "", []
+    self.world, (self.wide, self.high), self.rest, self.wrote, self.watch, self.went, self.draws = world, map(int, size.split("x")), b"", b"", "", [], threading.Lock()
     self.paper, self.ink = ("f8f8f8", "181818") if "light" in how else ("101010", "d4d4d4")
     self.brand, who = ("".join(one for one in how if one != "light" and (one[0] == "@") == guest) for guest in (False, True))
     self.screen = pyte.Screen(self.wide, self.high)
@@ -144,7 +144,7 @@ class Window:
   def sized(self): fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", self.high, self.wide, *((self.wide * 10, self.high * 20) if self.brand else (0, 0))))
   def size(self, size):
     self.wide, self.high = map(int, size.split("x"))
-    self.screen.resize(self.high, self.wide)
+    with self.draws: self.screen.resize(self.high, self.wide)
     self.sized()
   def hear(self):
     while True:
@@ -160,7 +160,7 @@ class Window:
       if self.brand and re.search(rb"\x1b\[>0?q", data): self.put(f"\x1bP>|{self.brand}\x1b\\")
       try:
         for frame in re.split(rb"(?<=\x1b\[\?2026l)", re.sub(rb"\x1b[\]P_][^\x07\x1b]*(\x07|\x1b\\)|\x1b\[[<>=?][\d;]*[um]", b"", data)):
-          self.stream.feed(frame)
+          with self.draws: self.stream.feed(frame)
           if self.watch and frame[-8:] == b"\x1b[?2026l": self.went.append(next((y for y, row in enumerate(self.screen.display) if self.watch in row), None))
       except Exception as fault: self.world.told.append(f"the screen could not read {data[:80]}: {fault}")
   def put(self, text): os.write(self.fd, text.encode())
@@ -200,6 +200,7 @@ def clears(at):
 
 class World:
   """A person, his home and one project, with nothing of who runs this."""
+  wary = True
   def __init__(self, way="", kits=()):
     self.at = pathlib.Path(door.folder(tempfile.gettempdir() + "/"))
     self.home, self.folder, self.model = self.at / "h", self.at / "p", self.at / "m"
@@ -263,16 +264,20 @@ class World:
     self.killer.start()
   @functools.cached_property
   def pace(self):
-    """How much longer all takes now than on a machine at rest, by the start of a Python. Others build and play beside this."""
+    """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8 as where twelve plays share a core. Others build and play beside this."""
     begun = time.monotonic()
     subprocess.run([sys.executable, "-Sc", ""])
-    return min(4, max(1, (time.monotonic() - begun) / 0.02))
+    return min(8, max(1, (time.monotonic() - begun) / 0.02))
   def until(self, holds, seconds, why):
     end = time.monotonic() + seconds * self.pace
     while not (got := holds()):
+      self.raises()
       if time.monotonic() > end: raise Red(why() if callable(why) else why)
       time.sleep(0.05)  # at 0.02 five plays took three cores to look
     return got
+  def raises(self):
+    """A part of the window that failed is red also where it stood for a moment alone, inside of a long wait."""
+    if self.wary and isinstance(self.face, Window) and (fell := re.search(r"[A-Za-z]\S* of [a-z]\S* failed: .*", self.face.text())): raise Red(f"a part of the window raised: {fell[0]}")
   def asks(self): return [json.loads(one.read_text()) for one in sorted(self.model.glob("ask*.json"))[-1:]]
   def given(self): return " ".join(" ".join(text for _, text in ask["history"]).split()) if (ask := next(iter(self.asks()), None)) else ""
   def clip(self):
@@ -284,7 +289,7 @@ class World:
     verb, _, seconds = verb.partition("/")
     if verb in ("see", "gone", "state"): rest = " ".join(rest.split())  # as the text in which it is sought
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
-    seconds, shows = float(seconds or 5), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
+    seconds, shows = float(seconds or (5 if verb in ("still", "calm", "moves") else 20)), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
     match verb:
       case "model":
         self.programs += 1
@@ -306,7 +311,7 @@ class World:
         for name in rest.split():
           self.face.key(name)
       case "press" | "menu" | "drag" | "point":
-        where, since = self.until(lambda: self.face.at(rest), seconds or 5, f"nothing to press: {rest}"), time.monotonic()
+        where, since = self.until(lambda: self.face.at(rest), seconds or 20, f"nothing to press: {rest}"), time.monotonic()
         for _ in range(60 * (verb != "drag" and seconds > 0)):  # a person meets what stands still, and what came under his hand takes no press
           if time.monotonic() - since > 0.45: break
           time.sleep(0.05)
@@ -382,6 +387,8 @@ class World:
       case "kills": self.kills(int(rest))
       case "service" | "answers" | "passes" | "grows" | "anew" | "spends":
         if why := getattr(self.service, verb)(rest): raise Red(why)
+      case "fills":
+        for one in "answers run seq -f %020g 2000", "answers says It counts 2000 rows.", "say How many rows are there?", "see/20 It counts 2000 rows": self.step(one)
       case "wait": time.sleep(float(rest))
       case _: raise Red(f"no such step: {line}")
   def walk(self, steps, seed):
@@ -441,12 +448,13 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
   """Why it is red, or nothing. FURB_KITS names folders of kits that are on in each play, with a colon between them, and kits those of this one."""
   if story.way == "model": return "only a real model shows it, and no test asks one, since that costs", ""
   world, line = World(story.way, kits), ""
+  world.wary = not any(one[:3] == "see" and "failed" in one for one in story.steps)
   try:
     if kills: world.kills(kills)
     for line in story.steps:
       tell(line)
       world.step(line)
-      if (fell := re.search(r"[A-Za-z]\S* of [a-z]\S* failed: .*", world.face.text() if isinstance(world.face, Window) else "")) and not any(one[:3] == "see" and "failed" in one for one in story.steps): raise Red(f"a part of the window raised: {fell[0]}")
+      world.raises()
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
     shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens: the whole of it cost 20,000 for ten plays
     faults = (world.home / "faults").read_text()[-600:] if (world.home / "faults").exists() else ""

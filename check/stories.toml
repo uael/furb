@@ -42,8 +42,9 @@ see/3 heard: Quick
 see/9 long over'''
 goes-on = '''engine real 1 | What he adds while the agent has thought for long is answered at once, and that thought goes on
 model pause 20\nsay("the long thought")
-say Begin
-wait 14
+say Paint the roof
+read/9 Paint the roof
+wait 11
 say Quick
 see/5 heard: Quick
 see/9 the long thought'''
@@ -439,7 +440,7 @@ press Talk
 see Whose turn it is
 see print("inner note")'''
 alone = '''client window 9 | What furb and its kits tell the agent alone is no row: he sees which file and skills it read, and at its program what woke it
-file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
+file .agents/skills/tone/SKILL.md $TONE softly.\n
 file .agents/skills/look/SKILL.md ---\nname: look\ndescription: How to look\n---\nLook twice.\n
 model tell("agents", "You " + "rest, so end_task()", "reply")\nsay("It is one")
 model v = await bash("echo here")\nsay("It is two")
@@ -730,7 +731,7 @@ send Go
 see/9 Thinking
 see Waiting
 see over
-see Ran sleep 2.1 2s
+name Ran sleep 2.1 (\ds)
 see Done
 send And now
 see/9 Stuck
@@ -1001,8 +1002,9 @@ see/9 over
 $ echo 20 > n
 model await bash("sleep $(cat n)")
 open 100x40
+see/20 over
 send Again
-see/9 usually 2s'''
+name/20 usually (\d+s)'''
 quiet = '''client window 9 | An agent with no result for 20 minutes has a quiet mark with the time since its last one
 model await bash("sleep 40.7")
 set quiet 4
@@ -1097,8 +1099,8 @@ in two: say The blue door
 press two
 see heard: The blue door
 in far: say The red door
-wait 1
 window 1
+see far heard: Th
 key focus
 see While you were away 1 session ended
 see far of shop heard: The red door
@@ -1551,9 +1553,9 @@ kill daemon
 run print("it was", source([text for who, text in history if who == "turn"][0].split(",")[0]))
 see it was quiet = 41'''
 skills = '''engine real 3 | A skill that is on stands after a compact as its file is by then, and one that is off is gone
-file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
+file .agents/skills/tone/SKILL.md $TONE softly.\n
 run await skill("tone")
-file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it loudly.\n
+file .agents/skills/tone/SKILL.md $TONE loudly.\n
 run forget((), "short")
 holds/9 furb log main | grep -F "Say it loudly."
 say Hi
@@ -2312,9 +2314,9 @@ holds/20 for one in ../h/spares/*; do sqlite3 $one "select kind from log where s
 holds/20 grep ran ran
 kill link
 model say(f"owed {'a person a word' in [text for who, text in history if who == 'turn'][-1]}")
-$ rm -rf $TWO; furb run two pass; sleep 4; furb log two; echo it ran $(wc -l < ran) times
-see owed True
-see it ran 1 times'''
+$ rm -rf $TWO; furb run two pass
+holds/20 furb log two | grep "owed True"
+holds test $(wc -l < ran) = 1'''
 refused = '''core real 9 | A log that nobody can read for a moment is no damage: its session waits, and goes on with all that it knew
 begin two
 in two: say Hello
@@ -3012,7 +3014,7 @@ holds grep com/door ../clip'''
 foot = '''client window 2 | The foot says what the pointer rests on before what a press does: the whole path of a file, the address of a link, the date of an hour, and of work when it ran, by which model and why
 file docs/plan.md a
 model await bash("echo one")\nsay("See [the plan](docs/plan.md)")
-open 100x40
+open 160x40
 send Go
 see Done
 wait 1
@@ -3532,11 +3534,11 @@ $ (furb run one 'print("be" + "gun"); await bash("sleep 37")' > ../out 2> ../why
 holds furb log one | grep -q "began.*sleep 37"
 $ furb run one 'stop()'
 holds grep "ended 1 after begun: furb: stopped at line 1" ../end
-$ furb run one 'a = bash("sleep 3" + "8.7")'; furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
+$ furb run one 'a = bash("sleep 3" + "88.7")'; furb run one 'for n in range(10 ** 9): pass' 2> ../why; echo "too long, so $?"; cat ../why
 see/60 too long, so 1
 see it computed for too long with no `await`: give heavy work to python3 by bash()
 wait 1
-holds pgrep -f "^sleep 38[.]7"
+holds pgrep -f "^sleep 388[.]7"
 $ furb run one 'print("Traceback " + "of before")'; echo "a printed one is no fault: $?"
 see a printed one is no fault: 0'''
 code-python = '''kits count 9 | He drives a session from Python in a few lines: one file beside his program asks for a typed value, reads what comes and stops, also while furb begins anew
@@ -3763,7 +3765,7 @@ model await view_image('one.png'); say('done')
 open 120x40 kitty(0.41.1)
 send Look
 see/20 done
-wait 1
+see Done
 press one.png
 raw/20 \x1b_Ga=T'''
 film = '''kits window 9 | A film plays in the talk
@@ -4356,7 +4358,7 @@ model say("in " + await bash("pwd"))
 send Go
 see p/sub'''
 skill = '''engine real 2 | A message with /name or $name of a skill turns it on, with the words after it
-file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
+file .agents/skills/tone/SKILL.md $TONE softly.\n
 say $tone Hello
 read Say it softly.'''
 near = '''client window 2 | Behind @ the file nearest to the root is the first of those with one name, it takes the place of the whole name around the caret, and a path too long for its row keeps the name of its file
@@ -5120,9 +5122,6 @@ one-ask = '''core real 8 | A question of a person or of another agent costs one 
 model made = [answer('red', one) for one in [*asks]] or say('red')
 model made = [answer('red', one) for one in [*asks]] or say('red')
 model made = [answer('red', one) for one in [*asks]] or say('red')
-model made = [answer('red', one) for one in [*asks]] or say('red')
-model made = [answer('red', one) for one in [*asks]] or say('red')
-model made = [answer('red', one) for one in [*asks]] or say('red')
 $ furb begin one; furb begin two; furb ask one "Which door?"; sleep 2; furb say one "And now?"; sleep 2; furb run two 'print("two heard", await ask(str, "And you?", "one"))'; sleep 2; echo "it took $(furb log one | grep -c "began reply") replies"
 see two heard red
 see it took 3 replies'''
@@ -5152,10 +5151,7 @@ $ $UV check/test_bounds.py
 see exit 0'''
 account = '''engine wire 9 | An account that is full in the middle of his work is followed by the next one. That writes the past once, and all after it is read
 service first second
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 grows
 service full first 2 h
 answers run seq -f 'label %g' 900
@@ -5189,10 +5185,7 @@ anew 1 because rest'''
 night = '''engine wire 9 | A long talk that he leaves is made short while the service still holds it, so the morning begins with little
 service first
 set kits.compact.rest 10000
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 grows
 answers shorter The stock has 2000 rows.
 passes 20 min
@@ -5200,10 +5193,7 @@ see/20 The stock has 2000 rows
 grows'''
 shorter = '''engine wire 9 | A past that he makes short is read once more to choose what stays, and only what stays is written
 service first
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 passes 4 min
 answers says There are 5 halls.
 say And halls?
@@ -5236,10 +5226,7 @@ see/20 They are gray
 grows'''
 restart = '''engine wire 9 | A daemon that dies between two words and in the middle of a reply costs nothing twice
 service first
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 kill daemon
 passes 8 min
 answers slow 20 s run seq -f 'label %g' 900
@@ -5272,10 +5259,7 @@ see/40 It counts 2000 rows
 grows'''
 copies = '''engine wire 9 | Two copies of an agent begin with its past, which the service holds already
 service first
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 answers copies second: Count the doors + copies third: Count the windows
 answers returns there are 9
 answers returns there are 9
@@ -5316,13 +5300,10 @@ see/20 There are 9 doors
 spends at most 45000'''
 long-reply = '''engine wire 9 | A reply that is written for longer than the service keeps a past pays for none of it again
 service first
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 answers slow 14 min says There are 90 shelves.
 say And shelves?
-wait 1
+holds/20 furb log main | grep -F 'say("There are 90'
 passes 14 min
 see/60 There are 90 shelves
 answers says There are 9 doors.
@@ -5359,10 +5340,7 @@ spends 3 requests
 grows'''
 newer-furb = '''core wire 9 | A newer furb changes no byte of a past: what the service holds is read by it, what is new in a kit stands behind that, and a newer engine comes with the next short past
 service first
-answers run seq -f %020g 2000
-answers says It counts 2000 rows.
-say How many rows are there?
-see/20 It counts 2000 rows
+fills
 grows
 file go.sh kill $DAEMON\nwhile lsof -t "$FURB_HOME/socket"; do sleep 0.1; done\ncd ../new && FURB_ROOT=$PWD furb sessions\n
 kill link
@@ -5815,7 +5793,7 @@ see/20 not ready: nobody is signed in to ChatGPT
 send chatgpt
 see Sign in'''
 skills = '''engine window 2 | /skills has those that are on with their size and then each other one, found by a word and turned by a key, which moves it to the others
-file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
+file .agents/skills/tone/SKILL.md $TONE softly.\n
 open
 send /skills
 see tone How to sound
@@ -5876,7 +5854,7 @@ see rows 1 False True
 $ sed -i.old 's/ways in/other ways/' ../h/kits/door/agent.py
 holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit door"]), kits["door"]["__doc__"])' | grep 'still 1 door: other ways.''''
 offers = '''engine real 9 | The skills, commands, prompts, plugins and rules that he has in Claude Code and Codex are offered
-file ../u/.claude/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
+file ../u/.claude/skills/tone/SKILL.md $TONE softly.\n
 say $tone Hello
 read Say it softly.'''
 
@@ -6358,8 +6336,8 @@ see holds It opens
 $ sed -i.old 's/is shut/leans/' furb-gate/agent.py && rm furb-gate/*.old && sh gate.sh
 see AssertionError
 see exit 1
-$ python3 -B $T/check/times.py 4 true
-see 0 of 4 red
+$ python3 -B $T/check/times.py 5/5 true
+see 0 of 5 red
 $ python3 -B $T/check/times.py 6 sh -c 'echo "RED it leans"; echo by the wall; exit 1'
 see 4 of 4 red
 once by the wall'''
@@ -7407,14 +7385,14 @@ read You owe: a person a word. What runs: reply
 read (goes on from line 1), bash
 see/9 The roof is done
 # Two words that come before a reply began have one answer
-model pause 2\nsay("Never")
+model pause 4\nsay("Never")
 model say("Both")
-say One
-wait 0.7
-say Two
+say Paint the gate
+read/9 Paint the gate
+say And the fence
 see Both
-read One
-read Two
+read Paint the gate
+read And the fence
 unread still thinks
 unread stopped
 # One word costs one reply
@@ -7509,7 +7487,7 @@ say Pressed
 see/9 It is 1
 read #· He opened the door y = 1'''
 cuts = '''dx real 9 | After a cut the agent knows what it bound and what failed, reads its start once, and a word of any length and form comes to it unchanged
-model kept = {"roof": "blue"}\nbad = bash("echo no way; exit 7")\nw = await asyncio.wait([bad])\nlong = bash("sleep 4; echo all planks | tr a-z A-Z")\ngone = bash("sleep 61")\nstop(gone)\nsay("Bound")
+model kept = {"roof": "blue"}\nbad = bash("echo no way; exit 7")\nw = await asyncio.wait([bad])\nlong = bash("until test -e go; do sleep 0.2; done; echo all planks | tr a-z A-Z")\ngone = bash("sleep 61")\nstop(gone)\nsay("Bound")
 say Bind
 see/9 Bound
 model forget(text="The roof is mine")
@@ -7523,7 +7501,7 @@ holds/1 test $(grep -o 'agents: others beside you' $(ls ../m/ask* | tail -1) | w
 model try:\n  await gone\nexcept asyncio.CancelledError: say("It is stopped still")
 say Is it going?
 see/9 It is stopped still
-model say(await long)
+model say((await asyncio.gather(long, bash("touch go")))[0])
 say And then
 see/9 ALL PLANKS
 $ furb say main "$(printf 'a\047\047\047b\042\042\042c \134n {x} \134')"
@@ -7569,12 +7547,13 @@ type Rex
 key enter
 see/9 It is called Rex
 # What he paused stays so
-model await bash("sleep 1.3")\nawait bash("touch past")\nsay("Past it")
+model await bash("until test -e go; do sleep 0.1; done")\nawait bash("touch past")\nsay("Past it")
 send Work
-see/9 sleep 1.3
+see/9 until test
 send /pause
 see ‖ Paused
 kill daemon
+holds touch go
 wait 3
 holds/1 test ! -e past
 see ‖ Paused
@@ -7582,16 +7561,17 @@ send /resume
 see/9 You resumed the agent
 holds/9 test -e past
 # The whole machine goes down: his draft stands there, the agent knows what it knew, and it reads what was cut
-model kept = 7\nawait bash("sleep 9.2; echo three >> done")\nsay("Never said")
+model kept = 7\nawait bash("echo it >> began; sleep 59.2; echo three >> done")\nsay("Never said")
 model say("The machine went down, I look what is there")
 send Once more
-holds/9 pgrep -f 'sleep 9[.]2'
+holds/20 ls began
 type half a draft
+see half a draft
 wait 1
 kill all
 open 120x50
 see/20 half a draft
-see/30 ✗ Ran sleep 9.2, failed
+see/30 ✗ Ran sleep 59.2, failed
 see the process that kept it was killed from outside
 see The machine went down
 key ctrl+u
@@ -7938,13 +7918,11 @@ gone Done
 model v = await ask(str, "Which one?", "@people")\nsay(f"So {v}")
 send Three
 see/9 Which one?
-wait 6
+wait 12
 type red
 key enter
 see/9 So red
-see Done
-gone/0 Done in 6
-gone/0 Done in 7
+name (Done(?: in \ds)?) /
 model say("It is")\npause 4\nsay("whole now")
 send Four
 see/9 It is
@@ -7983,6 +7961,8 @@ model await bash("echo half of it; sleep 9", timeout=1)
 model say("It took too long")
 send Ten
 see/9 ✗ Ran sleep 9, failed ran out of time
+see It took too long
+see Done
 press Ran sleep 9
 see └ half of it
 see ended after 1 s, its timeout
@@ -7993,7 +7973,7 @@ see/9 ■ Ran sleep 60.6 stopped by main
 model await bash("ls -la .; wc -c a.py check.sh")\nsay("Counted")
 send Twelve
 see/9 ▸ Ran ls -la .
-gone/0 total
+gone total
 model await bash("sh color.sh", ok=None)\nsay("In color")
 send Thirteen
 see/9 exit 1: 1 failed, 11 passed
