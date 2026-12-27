@@ -395,11 +395,14 @@ checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
 name = "furb"
 version = "0.5.0"
 dependencies = [
+ "bumpalo",
  "clap",
+ "furb-client",
  "furb-daemon",
  "furb-machine",
  "furb-protocol",
  "furb-tui",
+ "serde",
  "serde_json",
 ]
 

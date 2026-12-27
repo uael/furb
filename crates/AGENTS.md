@@ -22,7 +22,7 @@ of its own.
 | `furb-daemon` | All sessions of a person on this machine: who may do what in them, what follows from each thing that happens, and each setting and kit |
 | `furb-client` | What each window shares, whatever draws it: the layout of a page, the pointer over it, the link to its session, and the trait `Face` |
 | `furb-tui` | The terminal as a face |
-| `furb` | The commands of the program |
+| `furb` | The commands of the program, and the window as lines for an app, in `crates/furb/src/page.rs` |
 
 - Where two crates would need each other, the lower one takes a value: a job gets the program of its supervisor, and the window the place of its daemon (84 to 88). One more crate for the words that both use (50 to 66) has no subject of its own.
 - One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed. Where a caller reacts, the case has a

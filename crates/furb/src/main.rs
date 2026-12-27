@@ -6,6 +6,7 @@ use furb_machine::{At as _, Fault, Result, job};
 use furb_protocol::{Did, Does, Page, Place, Stands, What, at, join};
 use serde_json::{Value, json};
 mod link;
+mod page;
 use link::{Link, tells};
 use std::{env, ffi::OsString, fmt::Display, fs, io::{self, IsTerminal as _, Read as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
 
@@ -129,6 +130,13 @@ enum Command {
   Repair,
   /// Pass on what a face says by stdin and what it hears by stdout. `furb --at` runs this on the other machine.
   Link,
+  /// Show a window in another program, which draws its pages and says what the person does. The head of `src/page.rs` has its lines.
+  #[command(hide = true)]
+  Page {
+    /// The session, by its name or its id.
+    #[arg(default_value = "")]
+    name: String,
+  },
   /// Serve all sessions of this person. Each other command begins it when none serves.
   #[command(hide = true)]
   Serve,
@@ -215,6 +223,7 @@ fn does(furb: Furb) -> Result<()> {
   match command {
     Command::Link => return passes(),
     Command::Serve => return furb_daemon::serve(Place::found()?),
+    Command::Page { name } => return page::open(&Place::found()?, name),
     Command::Repair => {
       for line in furb_daemon::repair(Place::found()?)? {
         says(line);
@@ -283,7 +292,7 @@ fn does(furb: Furb) -> Result<()> {
       let all: Vec<Stands> = serde_json::from_value(link.asks("", What::Sessions { folder: None, ended: false })?)?;
       says(format!("furb serves {} sessions", all.len()));
     }
-    Command::Link | Command::Serve | Command::Keep { .. } => {}
+    Command::Link | Command::Page { .. } | Command::Serve | Command::Keep { .. } => {}
   }
   Ok(())
 }

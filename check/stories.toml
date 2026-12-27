@@ -3441,6 +3441,17 @@ tasks = '''dx model 9 | It solves as many real tasks as Claude Code and Pi, with
 cache = '''engine model 9 | A long reply or a long test does not make him pay for the past again: 95 of 100 of the input come from the cache'''
 
 [any-client]
+page = '''core real 5 | An app shows furb with no terminal, as on his phone: it draws each page that it gets and says what he types and presses. A cut line, another size and a newer furb cost him nothing
+file app.py import json, subprocess\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nrows, forms, size = [], [], [800]\ndef say(**line): print(json.dumps(line), file=app.stdin, flush=True)\ndef room(): say(room=dict(wide=size[0], high=30, column=10, row=20))\ndef until(word):\n  while line := json.loads(app.stdout.readline()):\n    if "form" in line: forms.append(1); room()\n    if "page" in line:\n      page = line["page"]\n      rows[:] = [(rows[row["was"]] if "was" in row else row["runs"]) for row in page["rows"]]\n      say(shown=True)\n      if word in chr(10).join("".join(run.get("text", " ") for run in row) for row in rows): return page["wide"], sum("was" in row for row in page["rows"])\ndef types(text): say(what="type", text=text); say(what="key", text="enter")\nuntil("heard: Hello"); types("Paint the cafe" + chr(769))\nwide, kept = until("heard: Paint the caf"); print("some rows stay", wide == 800 and kept > 9)\nruns, places = [run for row in rows for run in row], {}\nfor n, row in enumerate(rows):\n  for run in row: places[n, run.get("on")] = places.get((n, run.get("on")), "") + run.get("text", " ")\nprint("signs", {run["text"] for run in runs if run.get("one")} == {"e" + chr(769)}, "presses", sorted({text.strip() for (n, on), text in places.items() if on}))\nsize[0] = 400; room(); print("a room brings all", until("heard: Paint the caf"))\nprint("no JSON", file=app.stdin, flush=True); types("/reload")\nwhile len(forms) < 2: until("")\nuntil("heard: Paint the caf"); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
+say Hello
+see heard: Hello
+$ python3 app.py
+see some rows stay True
+see signs True presses
+see '/ commands'
+see '@ files'
+see a room brings all (400, 0)
+see it ends 0 furb: a line of the program that shows this window is lost'''
 draft = '''core window 9 | What he began to write in one client stands in the next one within a second, and nobody else reads it
 open
 type begun in one
