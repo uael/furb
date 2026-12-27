@@ -65,7 +65,7 @@ Take the first row that can see it.
 | What happens in this walk? | `walk(seed)` in `check/engine.py` plays one by its number, and `w.log` holds each event with its calls: print it there |
 | What does the real program do when ...? | `check/look.py 'open' 'send Hello' look`: the steps of `check/play.py` on the real program, with no story. `'png /tmp/a.png'` keeps an image, and `past` prints what the model read |
 | What did this session do, and what does it wait for? | `furb log NAME` |
-| Does my change hold on the logs of a living session? | Copy `heap` first and then `log`, by `backup()` of sqlite3, into the folder of that session below `sessions/` of a `FURB_HOME` of its own. Start its daemon by `sandbox-exec` with no network, no signal and no write outside: else the open commands of these agents run a second time |
+| Does my change hold on the logs of a living session? | Copy `heap` first and then `log`, by `backup()` of sqlite3, into the folder of that session below `sessions/` of a `FURB_HOME` of its own. Start its daemon by `sandbox-exec` with no network, no signal, no write outside and, behind the rule that allows its folder, `(deny file-write* (regex #"/sessions/[^/]+/jobs/"))`: each command needs a folder there, so else the open ones of these agents run a second time |
 
 `trial.py` and `mutants.py` stand in `.agents/skills/testing/`, and each says its words when you call it with none. They work on a copy, so nobody who shares your tree is disturbed, and the copy goes with its command.
 Let `check/wall.py` build, or join a build to its checks by `&&`: with `;` eight scenarios held on the program from before the change.
