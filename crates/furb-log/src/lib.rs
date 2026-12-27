@@ -11,7 +11,7 @@
 pub use furb_machine::{Fault, Result};
 
 use furb_machine::{At as _, files::{digest, there}};
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params, types::Type};
+use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params};
 use serde_json::{Value, json};
 use std::{fs, ops::RangeInclusive, path::{Path, PathBuf}};
 
@@ -31,7 +31,7 @@ const COMMITS: &str = "pragma journal_mode = wal; pragma synchronous = normal; p
 
 const FIELDS: &str = "row, at, cause, key, by, line, said";
 
-/// A text of a row `begin` that has more letters than this stands apart, and the row names it. What crossed into two memories as it was stands there once.
+/// A text of more bytes stands apart, and each row that says it names it. Rows are read so, and written so in a row `begin` alone for now.
 const LONG: usize = 1000;
 
 /// What names such a text. No name of an agent holds a space.
@@ -140,8 +140,8 @@ impl Log {
       let mut put = to.prepare_cached("insert into log(row, at, cause, key, by, line, kind, said) values(?, ?, ?, ?, ?, ?, ?, ?)")?;
       for step in steps {
         for one in [&step.event].into_iter().chain(&step.calls) {
-          let said = if one.kind() == "begin" { serde_json::to_string(&one.said.iter().map(|word| apart(word, &to)).collect::<Result<Vec<_>>>()?)? } else { serde_json::to_string(&one.said)? };
-          put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), said])?;
+          let said = if one.kind() == "begin" { one.said.iter().map(|word| apart(word, &to)).collect::<Result<Vec<_>>>()? } else { one.said.clone() };
+          put.execute(params![one.row, one.at, one.cause, one.key, one.by, one.line, one.kind(), serde_json::to_string(&said)?])?;
         }
       }
       to.prepare_cached("insert or replace into stands(one, said) values(1, ?)")?.execute([stands])?;
@@ -172,12 +172,8 @@ impl Log {
 
   /// The row `born` of the memory that the agent had at a row.
   pub fn born(&self, top: i64) -> Result<Option<Entry>> {
-    for span in self.line(top)?.into_iter().rev() {
-      if let Some(one) = self.one("kind = 'born' and by is null and row between ? and ? order by row desc limit 1", params![span.start(), span.end()])? {
-        return Ok(Some(one));
-      }
-    }
-    Ok(None)
+    let last = |span: RangeInclusive<i64>| self.one("kind = 'born' and by is null and row between ? and ? order by row desc limit 1", params![span.start(), span.end()]);
+    self.line(top)?.into_iter().rev().find_map(|span| last(span).transpose()).transpose()
   }
 
   /// Which rows are the past of the agent as it was after a row, the oldest first. It is one span until the agent goes back.
@@ -205,17 +201,7 @@ impl Log {
   /// The calls that came of an event.
   pub fn calls(&self, event: i64) -> Result<Vec<Entry>> {
     // A step has its rows behind its event, so the first event after it ends the look.
-    let mut look = self.db.prepare_cached(&format!("select {FIELDS} from log where row > ? order by row"))?;
-    let mut rows = look.query([event])?;
-    let mut calls = Vec::new();
-    while let Some(row) = rows.next()? {
-      let one = entry(row)?;
-      if one.by.is_none() {
-        break;
-      }
-      calls.push(one);
-    }
-    Ok(calls)
+    self.all("row > ?1 and row < coalesce((select row from log where row > ?1 and by is null order by row limit 1), ?2) order by row", params![event, i64::MAX])
   }
 
   /// What the model reads as it stands at the row `top`, a name and a text for each part: all that its last request sent, or after a cut what stayed of that
@@ -226,7 +212,7 @@ impl Log {
       let mut look = self.db.prepare_cached(&format!("select {FIELDS} from log where (kind = 'reply' and by is not null or kind = 'begin' and by is null) and row between ? and ? order by row desc"))?;
       let mut rows = look.query(params![span.start(), span.end()])?;
       while let Some(row) = rows.next()? {
-        let one = entry(row)?;
+        let one = self.entry_at(row)?;
         if one.kind() == "begin" {
           let Some(past) = one.said.get(2).and_then(|names| names.get(PAST)?.get(1)).filter(|_| asked.is_empty()) else { continue };
           let begins = self.all("kind = 'told' and by = 'first' and row between ? and ? order by row", params![one.row, span.end()])?;
@@ -253,7 +239,7 @@ impl Log {
     let mut rows = find.query([before])?;
     let (mut got, mut size) = (Vec::new(), 0);
     while let Some(row) = rows.next()? {
-      let entry = entry(row)?;
+      let entry = self.entry_at(row)?;
       if (got.len() >= most || size > 1 << 20) && entry.row < until {
         got.reverse();
         return Ok((got, false));
@@ -273,9 +259,13 @@ impl Log {
   /// The last rows before one that hold a text in any case, the newest first.
   pub fn find(&self, text: &str, before: i64, most: usize) -> Result<Vec<Entry>> {
     // A row is JSON, so the words are looked for as JSON writes them, less its quotes. `instr` reads no sign of them as a pattern.
-    let written = serde_json::to_string(text)?;
-    let most = i64::try_from(most).unwrap_or(i64::MAX);
-    self.all("row < ?1 and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and instr(lower(said), lower(substr(?2, 2, length(?2) - 2))) order by row desc limit ?3", params![before, written, most])
+    let (text, written) = (text.to_ascii_lowercase(), serde_json::to_string(text)?.to_ascii_lowercase());
+    let written = written.get(1..written.len() - 1).unwrap_or_default();
+    let mut look = self.db.prepare_cached(&format!("select {FIELDS} from log where row < ? and kind in ('say', 'wrote', 'done', 'told', 'ask', 'bash') and (instr(lower(said), ?)
+      or exists(select 1 from json_tree(said) as part where part.key = '{APART}' and part.atom in (select sha from text where instr(lower(text), ?)))) order by row desc"))?;
+    // The digest of a text can hold them too, and that is no word of anybody.
+    let holds = |one: &Result<Entry>| one.as_ref().map_or(true, |one| serde_json::to_string(&one.said).is_ok_and(|said| said.to_ascii_lowercase().contains(written)));
+    look.query_and_then(params![before, written, text], |row| self.entry_at(row))?.filter(holds).take(most).collect()
   }
 
   /// The last words of somebody to the agent, the newest first.
@@ -291,7 +281,7 @@ impl Log {
     self.db.query_row("select text from text where sha = ?", [sha], |r| r.get(0)).optional()?.ok_or_else(|| Fault(format!("{} lacks the text {sha}", self.path.display())))
   }
 
-  /// The words of a row `begin` with each text that stands apart. All else gives such a row as written, since nobody reads what crossed.
+  /// The words of a row with each text that stands apart. All else gives them so, but for a row `begin`, since nobody reads what crossed.
   pub fn whole(&self, said: Vec<Value>) -> Result<Vec<Value>> {
     said.into_iter().map(|word| Ok(match word {
       Value::Array(all) => self.whole(all)?.into(),
@@ -299,7 +289,7 @@ impl Log {
         Some(sha) => self.text(sha)?.into(),
         None => {
           let (names, all): (Vec<_>, Vec<_>) = all.into_iter().unzip();
-          Value::Object(names.into_iter().zip(self.whole(all)?).collect())
+          Value::Object(names.into_iter().map(own).zip(self.whole(all)?).collect())
         }
       },
       word => word,
@@ -331,12 +321,16 @@ impl Log {
     Ok(db.execute_batch(include_str!("follow.sql"))?)
   }
 
-  fn one(&self, which: &str, by: impl rusqlite::Params) -> Result<Option<Entry>> {
-    Ok(self.db.prepare_cached(&format!("select {FIELDS} from log where {which}"))?.query_row(by, entry).optional()?)
-  }
+  fn one(&self, which: &str, by: impl rusqlite::Params) -> Result<Option<Entry>> { Ok(self.all(which, by)?.into_iter().next()) }
 
   fn all(&self, which: &str, by: impl rusqlite::Params) -> Result<Vec<Entry>> {
-    Ok(self.db.prepare_cached(&format!("select {FIELDS} from log where {which}"))?.query_map(by, entry)?.collect::<rusqlite::Result<_>>()?)
+    self.db.prepare_cached(&format!("select {FIELDS} from log where {which}"))?.query_and_then(by, |row| self.entry_at(row))?.collect()
+  }
+
+  fn entry_at(&self, row: &Row<'_>) -> Result<Entry> {
+    let said: Vec<Value> = serde_json::from_str(row.get_ref(6)?.as_str()?)?;
+    let said = if said.first().is_some_and(|kind| kind == "begin") { said } else { self.whole(said)? };
+    Ok(Entry { row: row.get(0)?, at: row.get(1)?, cause: row.get(2)?, key: row.get(3)?, by: row.get(4)?, line: row.get(5)?, said })
   }
 }
 
@@ -367,13 +361,15 @@ fn apart(word: &Value, to: &Connection) -> Result<Value> {
   Ok(match word {
     Value::String(text) if text.len() > LONG => json!({ APART: keep(to, text)? }),
     Value::Array(all) => all.iter().map(|one| apart(one, to)).collect::<Result<_>>()?,
-    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((name.clone(), apart(one, to)?))).collect::<Result<_>>()?),
+    Value::Object(all) => Value::Object(all.iter().map(|(name, one)| Ok((format!("{name}{}", if name.starts_with(APART) { " " } else { "" }), apart(one, to)?))).collect::<Result<_>>()?),
     word => word.clone(),
   })
 }
 
-fn entry(row: &Row<'_>) -> rusqlite::Result<Entry> {
-  let said: String = row.get(6)?;
-  let said = serde_json::from_str(&said).map_err(|why| rusqlite::Error::FromSqlConversionFailure(6, Type::Text, Box::new(why)))?;
-  Ok(Entry { row: row.get(0)?, at: row.get(1)?, cause: row.get(2)?, key: row.get(3)?, by: row.get(4)?, line: row.get(5)?, said })
+/// A name of an agent that begins as [`APART`] was written with one space more, so none is taken for it.
+fn own(mut name: String) -> String {
+  if name.starts_with(APART) {
+    name.pop();
+  }
+  name
 }
