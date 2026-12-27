@@ -74,6 +74,7 @@ def main(words):
     for _ in range(40):
       if run := ran("gh", "run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId"): break
       time.sleep(3)
+    else: sys.exit(f"GitHub began no run within two minutes. `git remote get-url origin` has to name {REPO}, and here it names {ran('git', 'remote', 'get-url', 'origin')}")
   finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit, so who is killed as he waits leaves no branch
   while ran("gh", "api", f"repos/{REPO}/actions/runs/{run}", "-q", ".status", fails=True) != "completed": time.sleep(15)  # `gh run watch` asks four things each time, and all agents here share 5,000 an hour
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
