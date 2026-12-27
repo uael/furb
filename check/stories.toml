@@ -4877,7 +4877,7 @@ run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[
 see last: the very end
 see its two ends: all of it stands in'''
 flood = '''core real 8 | A command that writes hundreds of megabytes ends as soon as its program does, and who runs it hears its end
-$ furb begin one; furb run one 'pass'; s=$(date +%s); furb run one 'x = await bash("head -c 300000000 /dev/zero"); print("got", len(x))' 2>&1; test $(($(date +%s) - s)) -le 4 && echo soon
+$ furb begin one; furb run one 'x = await bash("head -c 300000000 /dev/zero; date +%s > over"); print("got", len(x))' 2>&1; test $(($(date +%s) - $(cat over))) -le 4 && echo soon
 see got 1048
 see soon
 gone furb: '''
