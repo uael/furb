@@ -465,7 +465,7 @@ pub struct State {
   pub read: i64,
   /// The rows of its own words and calls that another session has not read yet.
   pub unread: Vec<i64>,
-  /// The row of each [`Did::Cut`] from which its agent began anew, and when it did.
+  /// The row of each [`Did::Cut`] and when it was, the last one once its agent began anew from it.
   pub cuts: Vec<(i64, f64)>,
 }
 

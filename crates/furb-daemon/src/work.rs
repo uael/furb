@@ -200,7 +200,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
         body = opened(on, body.log)?;
         body.room = usize::MAX;
         // Its past was cut, and to hand over all that it holds takes more than a step may. So it stays where it is, and this event comes again.
-        let again = mem::take(&mut stand.past) > 0 && !stays;
+        let again = stand.closes() && !stays;
         if again || stays {
           let why = format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}");
           ahead(queue, [Came::set("me.anew = False"), Came::tells(&why)].into_iter().chain(again.then_some(came)).collect());
@@ -261,7 +261,7 @@ fn used(used: &Value) -> Option<String> {
   (read > 0).then(|| format!("me.used, me.window = {read}, {}", tokens(Some(used), "reads")))
 }
 
-/// An event as the agent hears it. The row of the text of a cut stands in the log alone.
+/// An event as the agent hears it. In an older log a `begin` has one word more.
 fn heard(said: &[Value]) -> &[Value] { said.get(..3).filter(|said| said.first().is_some_and(|kind| kind == "begin")).unwrap_or(said) }
 
 /// A call as the engine says it: its kind, the program with its line, and its words.
@@ -326,10 +326,8 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         let (path, text) = (json!(call.text(1)), json!(call.text(2)));
         next.extend([Came::set(format!("define({path}, {text}, names)")), Came::new(json!(["done", name, [path, text], null]))]);
       }
-      "begin" if next.is_empty() => { // what ended in this step comes first: he could not take it along, and asks again behind it
-        let begin = call.said.iter().cloned().chain([stand.past.into()]).collect();
-        next.extend(beginning((site, info, step.event.at), &body.log, stand, begin)?);
-      }
+      // What ended in this step comes first: he could not take it along, and asks again behind it.
+      "begin" if next.is_empty() => next.extend(beginning((site, info, step.event.at), &body.log, stand, call.said.clone())?),
       _ => {}
     }
   }

@@ -63,9 +63,11 @@ pub(crate) struct Stand {
   pub(crate) began: f64,
   /// The seconds by which the clock of the person is ahead of UTC, as its agent knows them.
   pub(crate) zone: i32,
-  /// The row of the text that stands for the past which its agent cut, until it begins anew.
+  /// The row of the text that stands for the past which its agent cut last.
   pub(crate) past: i64,
-  /// The row of the text that stands for each past which it cut, and when it began anew from there.
+  /// When it did, until it begins anew.
+  pub(crate) cut: Option<f64>,
+  /// Both of each cut before that.
   pub(crate) cuts: Vec<(i64, f64)>,
   /// What other sessions said and no reply has read yet: the id of who said it, and the row that it has there.
   pub(crate) words: BTreeSet<(String, i64)>,
@@ -188,17 +190,16 @@ impl Stand {
           }
         }
       }
-      "begin" => {
-        let past = mem::take(&mut self.past);
-        self.cuts.extend((past > 0).then_some((past, event.at)));
-      }
+      "begin" => _ = self.closes(),
       _ => {}
     }
     for call in &step.calls {
       match call.kind() {
         "commands" => self.commands = call.row,
-        "told" if call.text(1) == "past" => {
-          self.past = call.row;
+        // What a start tells is a note of a kit, and no cut.
+        "told" if call.text(1) == "past" && event.kind() != "begin" => {
+          self.closes();
+          (self.past, self.cut) = (call.row, Some(call.at));
           if call.said.get(3) == Some(&Value::Bool(true)) {
             self.said = None; // /clear leaves no question of before, and a compact keeps the words
           }
@@ -302,6 +303,13 @@ impl Stand {
     }
     self.window = if count("reads") > 0 { count("reads") } else { self.window };
     self.cost += number("usd");
+  }
+
+  /// Whether a cut was open, which is over now.
+  pub(crate) fn closes(&mut self) -> bool {
+    let last = self.cut.take().map(|at| (self.past, at));
+    self.cuts.extend(last);
+    last.is_some()
   }
 
   /// Whether nobody paused a call, or the program that made it.

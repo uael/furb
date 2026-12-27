@@ -1682,27 +1682,18 @@ see What was so far
 send After
 see heard: After
 see Compacted the context'''
-opens-the-cut = '''core real 3 | What the model read before a compact can still be listed and opened, and a session says what its last request wrote into the cache
-file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told, sessions\nblue = lambda **line: "a blue door" in str([part["head"] for part in _told("given", _line("context", "main", **line))])\nprint("now", blue(), "before", any(blue(upto=row) for row in range(1, 90)), "wrote", sessions()[0]["written"] > 0)\n
-run print("a blue", "door")
-say Hello
-see heard: Hello
-run forget((), "short")
-say Again
-see heard: Again
-$ python3 cut.py
-see now False before True wrote True'''
-shows-the-cut = '''core real 3 | Right after a cut the context lists what stayed, which is what the next request sends, and no more what the last one sent
-file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told\nparts = _told("given", _line("context", "main"))\nprint((sum(part["name"] == "furb" for part in parts), *[sum(text in part["head"] for part in parts) for text in ("skills: texts", "'Remember it'", "a blue door", "'What stays'")]))\n
+opens-the-cut = '''core real 6 | After a cut the context lists what stayed, which is what the next request sends. What the model read before can still be opened, each cut has its own time, and a session says what its last request wrote into the cache
+file cut.py import sys\nsys.path.append("$T/clients")\nfrom furb import _line, _told, sessions\nparts = lambda **line: _told("given", _line("context", "main", **line))\nnow, blue = parts(), "a blue door"\nprint((sum(part["name"] == "furb" for part in now), *[sum(text in part["head"] for part in now) for text in ("skills: texts", "'Remember it'", blue, "'What stays'")]), any(blue in part["head"] for row in range(1, 90) for part in parts(upto=row)), sessions()[0]["written"] > 0)\n
 run print("a blue", "door")
 say Remember it
 see heard: Remember it
 holds python3 cut.py | grep "(1, 1, 1, 1, 0)"
-run forget((), "What stays")
-holds/9 python3 cut.py | grep "(1, 1, 1, 0, 1)"
+run forget((), "short")\nawait bash("sleep 1")\nforget((), "What stays")\nawait bash("sleep 1")
+holds/9 python3 cut.py | grep "(1, 1, 1, 0, 1) True"
+holds sqlite3 ../h/sessions/*/log "select count(*) from log, stands s, json_each(s.said, '$[1].cuts') c where row = c.value ->> 0 and abs(at - (c.value ->> 1)) < .1" | grep 2
 say Again
 see heard: Again
-holds python3 cut.py | grep "(1, 1, 1, 0, 1)"'''
+holds python3 cut.py | grep "(1, 1, 1, 0, 1) True True"'''
 kept = '''client window 3 | Each cut shows at once what it kept, also while its program goes on, and the past that it closed can still be read
 open
 send Hello
