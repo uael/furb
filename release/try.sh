@@ -1,19 +1,16 @@
 #!/bin/sh
 # Installs furb as a stranger does, in a home of its own: an older one, this one over it while a session is open, a damaged one, and takes it away again.
-#   release/try.sh [DIR]    DIR is a release of release/make.py. With none it makes one from target/debug/furb
+#   release/try.sh [DIR]    DIR is a release of release/make.py. With none, as in first-minutes.install, it makes one from target/debug/furb
 set -eu
-root=$(cd "$(dirname "$0")/.." && pwd); 
+root=$(cd "$(dirname "$0")/.." && pwd)
 at=$(mktemp -d /tmp/fi.XXXXXX 2> /dev/null || mktemp -d "${TMPDIR:?}/fi.XXXXXX"); at=$(cd "${at:?}" && pwd -P)  # one after the other: `cd ""` stays where it is, and the end takes this folder away
 his() { env -i HOME="$at/h" PATH=/usr/bin:/bin:/usr/sbin:/sbin SHELL=/bin/sh TERM=dumb LANG=C.UTF-8 sh -c "cd ~/p; $1" 2>&1; }
 trap 'his "~/.local/bin/furb restart" > /dev/null || :; rm -rf "$at"' EXIT
-wants() { said=$(his "$1" || :); case $said in *"$2"*) echo "holds: $3" ;; *) echo "RED: $3. Wanted '$2' and got: $said"; exit 1 ;; esac; }
+. "$root/release/shared.sh"
 
 mkdir -p "$at/h/p"
-case $(uname -sm) in "Darwin arm64") target=aarch64-apple-darwin ;; *) target=$(uname -m | sed 's/arm64/aarch64/')-unknown-linux-musl ;; esac
 if [ $# = 0 ]; then
-  mkdir -p "$at/parts/$target/interpreter"; cp "${FURB_PLAYED:-$root/target/debug/furb}" "$at/parts/$target/furb"
-  brings=${FURB_INTERPRETER:-$HOME/.cache/furb/interpreter}; cp "$brings/interpreter.wasm" "$brings/library.json" "$at/parts/$target/interpreter"
-  python3 -B "$root/release/make.py" join "$at/parts" "$at/new" "file://$at/new"
+  parts; python3 -B "$root/release/make.py" join "$at/parts" "$at/new" "file://$at/new"
 else mkdir "$at/new"; cp "$1"/* "$at/new"; sed "s|^FROM='[^']*'|FROM='file://$at/new'|" "$1/install.sh" > "$at/new/install.sh"; fi
 old=$(git -C "$root" log --first-parent --format=%h --abbrev=9 -1 --skip 3)
 sed "s/ NEW='[^']*'/ NEW='0.0.1-$old'/" "$at/new/install.sh" > "$at/new/old.sh"

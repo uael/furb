@@ -5,16 +5,15 @@ set -eu
 [ -n "${DOOR:-}" ] || { echo "It installs into \$HOME: run it behind check/door.py" >&2; exit 1; }
 root=$(cd "$(dirname "$0")/.." && pwd) at=$HOME/at; tree=$at/tree k=$at/furb-k furb=$HOME/.local/bin/furb
 unset FURB_HOME FURB_ROOT; export PATH="$at/bin:$PATH"
-wants() { said=$(cd "$at" && sh -c "$1" 2>&1 || :); case $said in *"$2"*) echo "holds: $3" ;; *) echo "RED: $3. Wanted '$2' and got: $said"; exit 1 ;; esac; }
+his() { cd "$at" && sh -c "$1" 2>&1; }
+. "$root/release/shared.sh"
 commits() { echo "$2" >> "$1/README.md"; git -C "$1" add -A; git -C "$1" commit -qm "$2"; }
 packs() { python3 -B "$tree/release/make.py" join "$at/parts" "$at/run$1" "file://$at/run$1" > /dev/null; git -C "$tree" log -1 --format="%H $1"; }
 
 mkdir -p "$at/bin" "$k" "$HOME/.furb/home/kits"
 git config --global user.name a; git config --global user.email a@b.c; git config --global url."$tree".insteadOf https://github.com/uael/furb2.git
 git clone -q --shared "$root" "$tree"; cp "$root"/release/*.* "$tree/release"; commits "$tree" "What lies open"
-case $(uname -sm) in "Darwin arm64") target=aarch64-apple-darwin ;; *) target=$(uname -m | sed 's/arm64/aarch64/')-unknown-linux-musl ;; esac
-mkdir -p "$at/parts/$target/interpreter"; cp "${FURB_PLAYED:-$root/target/debug/furb}" "$at/parts/$target/furb"
-cp "$root/interpreter/interpreter.wasm" "$root/interpreter/library.json" "$at/parts/$target/interpreter"
+parts
 printf '%s\n' '#!/bin/sh' "cd $at" 'case "$*" in *status=success*) cat green ;; api*) cat newest 2> /dev/null || cat green ;; *) cp -R "run$3" tree/target/ready/out ;; esac' > "$at/bin/gh"; chmod +x "$at/bin/gh"
 git -C "$k" init -q; echo 'description = "A kit"' > "$k/kit.toml"; echo '"""k: a kit."""' > "$k/agent.py"; : > "$k/check.py"; commits "$k" "A kit"; git clone -q "$k" "$HOME/.furb/home/kits/k"
 ready="uv run -q --no-project -p 3.14 --with pyte python -B $tree/release/ready.py"

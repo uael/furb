@@ -86,13 +86,8 @@ pub enum Stopped {
   Raised(String),
 }
 
-/// Compiles the interpreter in `folder` for the machine `target`, such as `aarch64-unknown-linux-gnu`, and puts the result beside it.
-///
-/// A release does this once, so that the first start on such a machine need not compile for seconds.
-pub fn compile(folder: &Path, target: &str) -> Result<(), Fault> { host::compile(folder, target) }
-
 impl Interpreter {
-  /// Takes the interpreter in `folder`, already compiled when [`compile`] ran there. Else it compiles it, and keeps the result in `cache` for the next start.
+  /// Takes the interpreter in `folder`, with the compiled form that a release has beside it. With none it compiles for seconds, and keeps the form in `cache`.
   pub fn new(folder: &Path, cache: &Path) -> Result<Self, Fault> { host::Interpreter::new(folder, cache).map(Self) }
 
   /// The same interpreter with another limit for each step and each start of a sandbox, counted in its instructions.

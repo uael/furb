@@ -465,6 +465,7 @@ def stills():
   (still / ".git").write_text(f"gitdir: {root}/.git")
   (still / "interpreter").unlink(missing_ok=True)
   shutil.copytree(CACHE / "interpreter", still / "interpreter", ignore=lambda _, names: {*names} - {"interpreter.wasm", "library.json"})  # where a release has it
+  for one in (CACHE / "made").glob("*.cwasm"): shutil.copy2(one, still / "interpreter")  # and what is compiled beside it
   (still / "target/debug").mkdir(parents=True)
   FURB = pathlib.Path(shutil.copy2(FURB, still / "target/debug/furb"))
   os.environ |= {"FURB_PLAYED": str(FURB), "STILL": str(still)}

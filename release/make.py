@@ -2,7 +2,7 @@
 
 release/make.py part TARGET OUT      what a machine of that system alone can make: the program, with the interpreter beside it
 release/make.py join PARTS OUT [AT]  the release from the parts, PARTS/<target>/. AT is where its files will lie. With none they lie at GitHub, and the notices of all that furb is made from go into each archive"""
-import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile
+import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TOOLS = ["kit", "engine", "play", "look"]  # what proves a kit where furb is installed, and each file beside them that one of them imports
@@ -23,6 +23,9 @@ def part(target, out):
   (out / "interpreter").mkdir(parents=True)
   shutil.copy2(built / "furb", out)
   for name in ("interpreter.wasm", "library.json"): shutil.copy2(pathlib.Path.home() / ".cache/furb/interpreter" / name, out / "interpreter")
+  with tempfile.TemporaryDirectory() as at:  # and its compiled form, or each first start makes it, for seconds and on a full machine for a minute
+    ran(out / "furb", "repair", HOME=at, FURB_HOME=f"{at}/h", FURB_ROOT=str(ROOT), FURB_INTERPRETER=str(out / "interpreter"))
+    shutil.copy2(*pathlib.Path(at).rglob("*.cwasm"), out / "interpreter")
   if mac:
     at, icon = out / "furb.app/Contents", (ROOT / "crates/furb-macos/furb.png").read_bytes()
     for name in ("MacOS", "Resources"): (at / name).mkdir(parents=True)

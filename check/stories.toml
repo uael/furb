@@ -3944,13 +3944,14 @@ key end
 see The bottom
 gone more lines'''
 turned-early = '''client window 9 | What a window says before furb is there stands after each turn of the phone, and counts the seconds
-$ rm -rf "$HOME/.cache/furb/made"
+$ mkdir ../i; mv "$FURB_ROOT"/interpreter/*.cwasm ../i; rm -rf "$HOME/.cache/furb/made"
 open/0 70x55
 see/20 Getting furb ready
 size 70x20
 see Getting furb ready
 see 2s
-see/120 What shall we do'''
+see/120 What shall we do
+$ mv ../i/* "$FURB_ROOT"/interpreter'''
 stays = '''client window 9 | An answer that is written behind a command stands from its beginning, and stays there when the command and the reply end
 model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("""The top of it\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24""")
 open 70x20

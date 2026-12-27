@@ -5,7 +5,7 @@ use furb_machine::{At as _, Fault, Result, files::{FRONT, Kept, Kind, digest, ke
 use foldhash::quality::FixedState;
 use memmap2::Mmap;
 use rustix::mm::{MapFlags, ProtFlags, mmap};
-use std::{fs::{self, File}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, path::{Path, PathBuf}, sync::Arc};
+use std::{env::consts::ARCH, fs::{self, File}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, path::{Path, PathBuf}, sync::Arc};
 use wasmtime::{Config, Engine, InstancePre, Module, Store, StoreLimitsBuilder};
 
 /// A step that computes longer than this is cut. It is a count and no clock, so a cut comes at the same place each time.
@@ -29,17 +29,24 @@ pub(crate) struct Interpreter {
   library: Arc<Library>,
   /// What tells this interpreter from another one. A snapshot loads only in the interpreter that made it.
   pub(crate) name: String,
-  /// Where a memory stands that holds the modules of a kernel and nothing else: beside the interpreter in a release, else in the cache.
-  imports: [PathBuf; 2],
+  /// Where a memory stands that holds the modules of a kernel and nothing else.
+  imports: PathBuf,
   pub(crate) fuel: u64,
 }
 
-/// How the interpreter is compiled, here or for another machine.
-fn config() -> Config {
+/// How the interpreter is compiled: for each processor of this kind, since a release brings what its own machine made.
+fn config() -> Result<Config> {
   let mut config = Config::new();
+  // By the name of this very build: wasmtime refuses each other one, also gnu for musl.
+  let system = cfg_select! {
+    target_os = "macos" => "apple-darwin",
+    target_env = "musl" => "unknown-linux-musl",
+    _ => "unknown-linux-gnu",
+  };
+  config.target(&format!("{ARCH}-{system}")).map_err(interpreter)?;
   config.consume_fuel(true).cranelift_nan_canonicalization(true).wasm_relaxed_simd(false);
   config.max_wasm_stack(STACK).async_stack_size(STACK + (8 << 20));
-  config
+  Ok(config)
 }
 
 /// A file of the interpreter as it stands on the disk, while the process lives. A buffer that was read and freed stayed with the process on
@@ -51,23 +58,6 @@ fn stands(path: &Path) -> Result<&'static [u8]> {
   #[expect(unsafe_code, reason = "no safe call maps a file, and read they take 12 MB of each process for good")]
   let bytes = unsafe { Mmap::map(&file) }.at(path)?;
   Ok(Box::leak(Box::new(bytes)))
-}
-
-/// The interpreter of a folder, with the name that its bytes give. What is compiled from it bears that name, so none is taken for another.
-fn found(folder: &Path) -> Result<(&'static [u8], String)> {
-  let bytes = stands(&folder.join("interpreter.wasm"))?;
-  Ok((bytes, digest(bytes).chars().take(12).collect()))
-}
-
-fn compiled(engine: &Engine, bytes: &[u8], path: &Path) -> Result<()> {
-  replace(path, &engine.precompile_module(bytes).map_err(interpreter)?).at(path)
-}
-
-pub(crate) fn compile(folder: &Path, target: &str) -> Result<()> {
-  let mut config = config();
-  config.target(target).map_err(interpreter)?;
-  let (bytes, name) = found(folder)?;
-  compiled(&Engine::new(&config).map_err(interpreter)?, bytes, &folder.join(name).with_extension("cwasm"))
 }
 
 /// A digest of 32 MB took a window 40 ms of its start, and nobody has to be kept from making another memory of the same print: who can
@@ -86,23 +76,29 @@ impl Interpreter {
   /// Of several at once one compiles and the others wait: each did it for itself, and of 17 daemons on four cores none was heard for a
   /// minute. They take turns at the interpreter, since a write takes that of the cache.
   pub(crate) fn new(folder: &Path, cache: &Path) -> Result<Self> {
-    let engine = Engine::new(&config()).map_err(interpreter)?;
-    let (bytes, name) = found(folder)?;
+    let engine = Engine::new(&config()?).map_err(interpreter)?;
+    let bytes = stands(&folder.join("interpreter.wasm"))?;
+    // What is made from it bears the name that its bytes give, so none is taken for that of another one.
+    let name: String = digest(bytes).chars().take(12).collect();
     // Another wasmtime or another setting has a file of its own, so two versions of furb do not compile in turn.
     let fits = BuildHasherDefault::<DefaultHasher>::default().hash_one(engine.precompile_compatibility_hash());
-    let kept = cache.join(format!("{name}.{fits:x}.cwasm"));
-    // SAFETY: `compile` or the lines below wrote this file, which wasmtime refuses of another version, target or setting. It stands beside
-    // the program or in the cache of its user, so who can change it can change the program itself, and furb puts a new file in place and changes none.
+    let [shipped, kept] = [folder, cache].map(|at| at.join(format!("{name}.{fits:x}.cwasm")));
+    // SAFETY: The lines below wrote this file, here or where the release was made, and wasmtime refuses it of another version, target or
+    // setting. It stands beside the program or in the cache of its user, so who can change it can change the program itself, and furb puts a
+    // new file in place and changes none.
     #[expect(unsafe_code, reason = "a compiled module loads by no safe call, and in memory of its own it takes 18 MB of each process")]
     let load = |path: &Path| unsafe { Module::deserialize_file(&engine, path) };
-    let module = load(&folder.join(&name).with_extension("cwasm")).or_else(|_| load(&kept)).or_else(|_| {
+    let module = load(&shipped).or_else(|_| load(&kept)).or_else(|_| {
       fs::create_dir_all(cache).at(cache)?;
       let _turn = File::open(folder.join("interpreter.wasm")).and_then(|turn| turn.lock().map(|()| turn)).at(folder)?;
-      load(&kept).or_else(|_| compiled(&engine, bytes, &kept).and_then(|()| load(&kept).map_err(interpreter)))
+      load(&kept).or_else(|_| {
+        replace(&kept, &engine.precompile_module(bytes).map_err(interpreter)?).at(&kept)?;
+        load(&kept).map_err(interpreter)
+      })
     })?;
     let library = Arc::new(Library::new(stands(&folder.join("library.json"))?));
     let pre = linker(&engine).map_err(interpreter)?.instantiate_pre(&module).map_err(interpreter)?;
-    Ok(Self { engine, pre, library, name, imports: [folder.to_owned(), cache.join("imports")], fuel: FUEL })
+    Ok(Self { engine, pre, library, name, imports: cache.join("imports"), fuel: FUEL })
   }
 
   async fn fresh(&self) -> Result<Sandbox> {
@@ -122,11 +118,10 @@ impl Interpreter {
     let texts = serde_json::to_string(&(kernel, engine, kits)).map_err(interpreter)?;
     let imports = kernel.lines().filter(|line| line.starts_with("import ") || line.starts_with("from ")).chain([IMPORTS]).collect::<Vec<_>>().join("\n");
     // With the version in its name furbs of two versions do not take the place from each other at each start.
-    let name = format!("{}.{}.{}", digest(imports.as_bytes()), self.name, SNAPSHOT.version);
-    let [shipped, path] = self.imports.each_ref().map(|folder| folder.join(&name));
+    let path = self.imports.join(format!("{}.{}.{}", digest(imports.as_bytes()), self.name, SNAPSHOT.version));
     let bare = serde_json::to_string(&(&imports, "", [(); 0])).map_err(interpreter)?;
     let make = async || took(self.fresh().await?, "boot", &bare).await;
-    took(self.stood(if shipped.exists() { &shipped } else { &path }, 0, make).await?, "step", &texts).await
+    took(self.stood(&path, 0, make).await?, "step", &texts).await
   }
 
   /// A sandbox whose memory is the text of a file. It is mapped, so none is read before the agent looks there, and a page becomes its own

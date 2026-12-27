@@ -26,7 +26,7 @@ gone neither"""
 PLAYS = """import concurrent.futures, play, sys
 those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1:2] if one]
 twice = lambda one: play.play(one) and play.play(one)
-with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [twice(those[0]), *pool.map(twice, those[1:])]  # the first one compiles the interpreter for all
+with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
 sys.exit("\\n".join("\\n".join([f"RED {one.name}", *why]) for one, why in zip(those, whys) if why) or 0)"""
 
 def git(at, *words, fails=False, **env):

@@ -38,7 +38,13 @@ impl Furb {
     for text in TEXTS {
       below(root.join(text), text.into(), &mut all)?;
     }
-    all.extend(["interpreter.wasm", "library.json"].map(|name| (interpreter.join(name), Path::new("interpreter").join(name))));
+    // Also what is compiled from it, or the way back would wait for that. In a tree archives lie beside it, which are none of furb.
+    for one in fs::read_dir(interpreter).at(interpreter)? {
+      let name = PathBuf::from(one?.file_name());
+      if name.extension().is_some_and(|end| end == "wasm" || end == "json" || end == "cwasm") {
+        all.push((interpreter.join(&name), Path::new("interpreter").join(name)));
+      }
+    }
     let mark: Vec<String> = all.iter().map(|(from, to)| format!("{} {:?}", to.display(), stamp(from))).collect();
     Ok(Self { mark: digest(mark.join("\n").as_bytes()), all })
   }
@@ -81,10 +87,11 @@ mod tests {
 
   #[test]
   fn only_a_furb_that_served_is_kept() -> Result<()> {
-    let home = env::temp_dir().join(format!("furb-before-{}", process::id()));
-    let root = home.join("root");
+    let at = env::temp_dir().join(format!("furb-before-{}", process::id()));
+    let (home, root) = (at.join("home"), at.join("root"));
+    fs::create_dir_all(&home)?;
     let (program, interpreter) = (root.join("furb"), root.join("interpreter"));
-    for path in TEXTS.into_iter().chain(["furb", "interpreter/interpreter.wasm", "interpreter/library.json"]) {
+    for path in TEXTS.into_iter().chain(["furb", "interpreter/interpreter.wasm", "interpreter/made.cwasm"]) {
       let path = root.join(path);
       fs::create_dir_all(path.parent().unwrap_or(&root))?;
       fs::write(&path, "one")?;
@@ -101,8 +108,10 @@ mod tests {
     keep(third)?;
     let kept = |name: &str| fs::read_to_string(home.join("before").join(name));
     assert!(kept("furb")? == "newer" && kept(TEXTS[0])? == "one", "it is not the one that served");
+    assert_eq!(kept("interpreter/made.cwasm")?, "one", "the way back compiles for seconds");
     fs::remove_dir_all(&home)?;
     assert!(keep(stands()?).is_err() && !home.exists(), "a home that somebody deleted is there again");
+    fs::remove_dir_all(&at)?;
     Ok(())
   }
 }
