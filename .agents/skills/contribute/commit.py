@@ -1,7 +1,7 @@
 """commit.py 'TITLE' PATH[:FROM-TO | :NAME] ..: commits these open files on the last commit, and of a file with lines only the open changes that touch FROM to TO as it stands now,
 or with a name those of this function, class or value of a Python file, or of a story, as check/stories.toml:sessions.folds: its lines move while others write.
 
-What others have open stays open, and so does what they have in the index. The hook judges it as each other commit, and when somebody else commits meanwhile it begins again."""
+What others have open stays open, and so does what they have in the index. The hooks judge it as each other commit, and when somebody else commits meanwhile it begins again."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile
 
 def git(*words, fails=False, **more):
@@ -39,7 +39,7 @@ def main():
   if len(sys.argv) < 3: sys.exit(__doc__)
   title, those = sys.argv[1], [re.fullmatch(r"(.+?)(?::(?:(\d+)-(\d+)|([A-Za-z_][\w.-]*)))?", one).groups() for one in sys.argv[2:]]
   os.chdir(git("rev-parse", "--show-toplevel"))
-  hook = pathlib.Path(git("config", "--default", "check/hooks", "core.hooksPath")) / "pre-commit"
+  hooks = pathlib.Path(git("config", "--default", "check/hooks", "core.hooksPath"))
   for _ in range(9):
     with tempfile.TemporaryDirectory() as folder:
       env, head = os.environ | {"GIT_INDEX_FILE": folder + "/index"}, git("rev-parse", "HEAD")
@@ -50,7 +50,9 @@ def main():
         mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, int(first), int(last), env))
         git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)
       if (tree := git("write-tree", env=env)) == git("rev-parse", head + "^{tree}"): sys.exit("nothing of this is open")
-      if hook.exists() and (got := subprocess.run([hook], env=env)).returncode: sys.exit(got.returncode)
+      (message := pathlib.Path(folder, "message")).write_text(title + "\n")
+      for hook in [hooks / "pre-commit"], [hooks / "commit-msg", message]:
+        if hook[0].exists() and (got := subprocess.run(hook, env=env)).returncode: sys.exit(got.returncode)
       new = git("commit-tree", tree, "-p", head, "-m", title)
     if not git("update-ref", "-m", f"commit: {title}", "HEAD", new, head, fails=True).returncode:
       git("reset", "-q", "--", *{path for path, *_ in those}, fails=True)  # the shared index alone: it ends with 1 when something else is open
