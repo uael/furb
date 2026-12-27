@@ -1,7 +1,5 @@
 # check: what plays the stories, and the bounds
 
-A name behind `old:` is a file of the furb before this one, kept for its worked example: `git show 852188e4a:PATH` prints it.
-
 Load `testing` before you write a play or a law, `repair` before you repair a red, `design-work` before you change when one runs or what a commit waits for. The head of each program here says its words, and `check/play.py` each step of a play.
 
 ## The loop is the product
@@ -70,7 +68,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 
 ## A session in a play
 
-- An end that nobody awaits, each `print` and each word of another agent ask a scripted model again: let its words act once for each message and else do nothing. Two replies that bring nothing end in a question to the people.
+- An end that nobody awaits, each `print` and each word of another agent ask a scripted model again: let its words act once for each message and else do nothing. Three replies with nothing new end in a question to people.
 - Behind a step `$` each `see` and `gone` reads the output of that command alone, however long it waits: what a session says later is `holds/20 furb log main | grep -E 'began say.*WORDS'`, which finds the word and not the code that says it. `furb run` in a step `$` stays until its program ended: put `>/dev/null 2>&1 &` behind one that shall go on. `main` is born with the first word: before `say Hello` and its `see` each `furb run main` finds no session. Each session has run a command of its own by then, so `jobs/bash*` names two folders and a test on the first bytes of both holds at once: take the newest, `ls -t .. | head -1`. And `say(TEXT, TO)` takes one text, so build it before.
 - One reply is for all that an agent owes. So a scripted model that answers only the newest ask leaves the others open for ever, and one that answers a kit in a form that the kit no longer takes asks on without end: the play says only that a wait never held, `furb log NAME` says why.
 - What a program awaits is sought by a text that the command does not hold, as `echo a red door | tr a-z A-Z`, since the program stands in the log and in the window too, and by no word that a kit or a skill tells at a start, such as `made` or `over`: such a play goes on before any reply. It sees no file but by a call: `await bash("while [ ! -e go ]; do sleep 0.1; done")` holds it open until the step `$ touch go`.
