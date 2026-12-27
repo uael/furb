@@ -2674,12 +2674,12 @@ in two: run for one in range(2): bash("python3 eat.py", ok=None)
 holds/30 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c "together held.*setting memory_all") = 2
 holds/20 test $(cat ../h/sessions/*/jobs/bash*/out | grep -c whole) = 2'''
 away = '''core real 9 | What leaves its command keeps the bound of memory too, also once that command is over
-file away.py import subprocess\nsubprocess.Popen(["python3", "-c", "x = b'1' * (1200 << 20); __import__('time').sleep(77.5)"], start_new_session=True)
+file away.py import os, subprocess\nsubprocess.Popen(["python3", "-c", "import os, sys, time; any(time.sleep(0.1) for _ in iter(lambda: os.getppid() == int(sys.argv[1]), False)); x = b'1' * (1200 << 20); time.sleep(77.5)", str(os.getpid())], start_new_session=True)
 set memory 1
 run print(await bash("python3 away.py > /dev/null 2>&1"))
-see/9 still runs after its end
-see/20 GB of memory
-holds/9 ! pgrep -f "[s]leep.77.5"'''
+see still runs after its end
+see GB of memory
+holds ! pgrep -f "[s]leep.77.5"'''
 left = '''core real 9 | What a command leaves running is told by its name, keeps the bound of memory, and its end for that is told too
 set memory 1
 run print(await bash("(sleep 3; python3 -c 'import time; open(\"began\", \"w\"); x = b\"1\" * (1200 << 20); time.sleep(77.4)') > /dev/null 2>&1 & echo begun"))
