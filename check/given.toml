@@ -17,15 +17,15 @@ why = "The owner of furb gave 5,000 lines more so that the best of the window be
 
 [texts]
 tokens = -79300
-why = "An agent reads the pages and skills, so they are to become shorter and not longer: they hold 207,200 tokens"
+why = "An agent reads the pages and skills, so they are to become shorter and not longer"
 
 [proofs]
 tokens = 42800
 why = "The plays of the stories: days of work, how a maker fails, each state of the window, how a command ends. Beside them the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [macos]
-tokens = 22000
-why = "The app on the Mac, by a word of the owner of furb. It came with 14,120 tokens, and the film of the first page left the texts for it"
+tokens = 21490
+why = "The app on the Mac: the owner of furb gave 22,000, and 510 of them are at the reserve, for what installs it"
 
 [daemon]
 tokens = 9200
