@@ -215,7 +215,7 @@ class World:
   def goes_on(self, reply, *rows): self.history += [["program reply1", reply.text], *(rows or [["@ada", "On"]]), ["turn", str(len(self.history))]]
   def asked(self, who=""):
     try:
-      with open(self.at + "/asked") as file: return [one for one in map(json.loads, file) if who in ("", one["who"])]
+      with open(self.at + "/asked") as file: return fcntl.flock(file, fcntl.LOCK_SH) or [one for one in map(json.loads, file) if who in ("", one["who"])]
     except OSError: return []
   def runs(self, *words, said=""):
     try: got = subprocess.run([sys.executable, "-B", self.kit + "/ask.py", *words], input=json.dumps({"settings": self.settings}) + "\n" + said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=40)
@@ -309,7 +309,7 @@ def full(world):
   more = [w.ask(name).comes("until") for name in "bcd"]
   save(w.known, dict(load(w.known), tried=0))  # a minute later
   time.sleep(1.5)
-  holds(len(w.asked()) == 2, "asked: ", len(w.asked()))
+  holds(len(w.asked()) == 2, len(w.asked()))
   for one in [first, *more]: one.until(lambda one: one.last("until") < time.time() + 1900)
   first.until(lambda _: save(w.known, {}) or all(one.last("done") is not None for one in [first, *more]))  # a limit that comes late is lifted too
   [one.done() for one in [first, *more]]
@@ -415,7 +415,7 @@ def one_out(world):
   w = world(a=OUT * 4, b="")
   holds("b goes on with" in w.done().waits, "nobody says why b answers")
   once, later = len(w.asked("a")), w.done("b")  # a maker that renews a sign-in asks twice
-  holds(not later.waits and len(w.asked("a")) == once, "it is asked again:", len(w.asked("a")), later.rows)
+  holds(not later.waits and len(w.asked("a")) == once, "it is asked again:", later.rows)
   save(w.known, dict(load(w.known), lacks={name: at - 1800 for name, at in load(w.known)["lacks"].items()}))
   later = w.done("c")
   holds(not later.waits and len(w.asked("a")) == 2 * once and later.by == "b", later.rows)
@@ -853,7 +853,7 @@ def login(world):
 
 
 # Each breaks one place, and the play of that name has to see it.
-FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the law that has to see it
+FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the law
   "common.py": {
     "limit": [('full=dict(known.get("full")', 'x=dict(known.get("full")')],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
