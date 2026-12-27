@@ -7125,6 +7125,19 @@ gone Search settings
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
 send With my number
 see/9 It gives 9
+# What a row of its window draws shows at his press, before furb has answered
+$ printf 'own = state("sorts", up=False)\n@draws("talk")\ndef _(below, s): return column(below(), text("last first" if own.up else "first first", on="sorts"))\n@press("sorts")\ndef _(_): own.up = not own.up\n' > ../h/kits/doors/window.py
+window 1
+see/20 first first
+wait 3
+$ kill -STOP $DAEMON
+window 1
+press first first
+see/2 last first
+$ kill -CONT $DAEMON; rm ../h/kits/doors/window.py
+window 1
+gone/20 last first
+wait 3
 # Its code is torn, and the work goes on: he reads why, and sees it come back once it is mended
 $ printf 'def doors():\n  return 1 +* 2\n' > ../h/kits/doors/agent.py
 window 1
