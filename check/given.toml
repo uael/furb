@@ -3,25 +3,25 @@
 # A why says what the size holds today, so a new weighing takes the place of its words and adds none: `git log -p check/given.toml` tells how it came.
 [models]
 tokens = 16100
-why = "One program asks every model: 30,590 tokens where three had 149,000. The rest is the view of the accounts, what all agents share in the cache, each way in which a service or an account fails, and the laws that hold them"
+why = "One program asks every model. The rest is the view of the accounts, what all agents share in the cache, how a service or an account fails, and the laws that hold them"
 
 [engine]
 tokens = 23450
 lines = 727
-why = "The four kits that make an agent had 151,000 tokens and have 29,900 with engine.min.py, which is made from engine.py. 2,200 are the half of kits/README.md on the window, which comes from tui. The rest are the past as Python that really ran, the cut of a past, what agents share at their beginning, the rules of a folder, the interpreter and the laws that hold them"
+why = "The four kits that make an agent, with engine.min.py, which is made from engine.py, and 2,200 for the half of kits/README.md on the window, which comes from tui. The rest are the past as Python that really ran, its cut, what agents share at their beginning, the rules of a folder, the interpreter and their laws"
 
 [tui]
 tokens = 70450
 lines = 3153
-why = "The window was written anew in 6,412 lines where the one before had 17,079 with the views of its kits, and it lost much of what made the person like it. He gave 5,000 lines more so that the best of both comes back. A line of it is some 20 tokens. What is not needed for that goes back to the reserve. Its half of kits/README.md counts at engine"
+why = "The owner of furb gave 5,000 lines more so that the best of the window before comes back, and what is not needed for that goes back to the reserve. Its half of kits/README.md counts at engine"
 
 [texts]
 tokens = -79300
-why = "An agent reads the pages and skills, so they are to become shorter and not longer: they hold 207,100 tokens. What they gave went to the proofs, the models, the app on the Mac and the reserve"
+why = "An agent reads the pages and skills, so they are to become shorter and not longer: they hold 207,200 tokens"
 
 [proofs]
 tokens = 42800
-why = "The stories grew by their plays, which nobody had written before: the days of work, each way in which a maker fails, the points of the providers, each state of the window, and how a command ends or was stopped. Beside them stand the laws of the engine, the test of the bounds, the command that says in half a minute what an open change breaks, and the door: no play and no check reaches a file, a process or a Rex outside of its own folder, and all that it began is gone after a KILL."
+why = "The plays of the stories: days of work, how a maker fails, each state of the window, how a command ends. Beside them the laws of the engine, the test of the bounds, the quick check, and the door, which keeps each play in a folder of its own"
 
 [macos]
 tokens = 22000
@@ -30,10 +30,10 @@ why = "The app on the Mac, by a word of the owner of furb. It came with 14,120 t
 [daemon]
 tokens = 9200
 lines = 1000
-why = "125 laws of the furb before this one had nothing here that held them, and their repairs stand in the crates: on whose right each running thing stands, how much of a request went into the cache, the past from before a compact, who answers a question at a terminal, and the door by which a kit outside is a maker of models"
+why = "What 125 laws of the furb before this one held stands in the crates: on whose right each running thing stands, how much of a request went into the cache, the past from before a compact, and who answers a question at a terminal"
 
 [sizes]
 engine = 4790
 kernel = 3130
 start = 6000
-why = "start is all that an agent holds before the first word, from the first request of a fresh home with the kits that are on by default. The owner of furb gave 6,000 for all of it, so start never goes above that. Each line of the past is the Python that ran, which the engine writes, runs and sends as one text, and the kernel gives a value back from it: that is what both hold beside the repairs that hold off tokens paid twice and a word that is lost"
+why = "start is all that an agent holds before the first word, in a fresh home with the kits that are on by default. The owner of furb gave 6,000 for all of it, so start never goes above that. Each line of the past is Python that the engine writes, runs and sends as one text, and the kernel gives a value back from it"
