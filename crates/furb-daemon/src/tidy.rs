@@ -13,8 +13,9 @@ const BYTES: u64 = 256 << 20;
 /// So many memories from which an agent begins stay, one for each choice of kits with their settings: 20 MB each, and one that is lacking is made in a second.
 const STARTS: usize = 16;
 const DAY: Duration = Duration::from_hours(24);
-/// What nobody used for so long goes, a day after its agent heard of it.
+/// What nobody used for so long goes, a day after its agent heard of it. Of what holds a GB or more he hears at once, and it goes sooner.
 const UNUSED: Duration = Duration::from_hours(7 * 24);
+const LARGE: Duration = Duration::from_hours(3 * 24);
 
 /// All that lies in a folder, and nothing for one that is not there.
 fn inside(folder: &Path) -> Vec<PathBuf> { fs::read_dir(folder).into_iter().flatten().filter_map(|one| Some(one.ok()?.path())).collect() }
@@ -60,10 +61,16 @@ fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
   let told: BTreeMap<String, SystemTime> = fs::read(&list).ok().and_then(|text| serde_json::from_slice(&text).ok()).unwrap_or_default();
   let mut going = BTreeMap::new();
   let since = |at: SystemTime| now.duration_since(at).unwrap_or_default();
-  for path in inside(&own.join("tmp")).into_iter().filter(|path| since(weighs(path).1) > UNUSED) {
-    let name = path.file_name().map_or_default(|name| name.to_string_lossy().into_owned());
-    let at = told.get(&name).copied().unwrap_or(now);
-    if since(at) >= DAY { goes(&path)?; } else { going.insert(name, at); }
+  for path in inside(&own.join("tmp")) {
+    let (bytes, used) = weighs(&path);
+    let (name, size) = (path.file_name().map_or_default(OsStr::to_string_lossy), (bytes >> 30).checked_ilog2());
+    // By another name each time it is four times as large, so he hears of it again.
+    let name = size.map_or_else(|| name.to_string(), |size| format!("{name} (over {} GB)", 1 << (size & !1)));
+    let over = since(used) > size.map_or(UNUSED, |_| LARGE);
+    if over || size.is_some() {
+      let at = told.get(&name).copied().unwrap_or(now);
+      if over && since(at) >= DAY { goes(&path)?; } else { going.insert(name, at); }
+    }
   }
   if going != told {
     replace(&list, &serde_json::to_vec(&going)?).at(&list)?;
@@ -89,7 +96,7 @@ pub(crate) fn cache(folder: &Path, interpreter: &str) -> Result<()> {
 #[cfg(test)]
 #[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
 mod tests {
-  use super::{DAY, STARTS, UNUSED, cache, unused};
+  use super::{DAY, LARGE, STARTS, UNUSED, cache, unused};
   use std::{env, fs, process, time::SystemTime};
 
   #[test]
@@ -109,6 +116,16 @@ mod tests {
     assert!(own.join("tmp/old/a").exists());
     assert_eq!(unused(&own, later + DAY).unwrap(), [""; 0]);
     assert!(!own.join("tmp/old").exists() && own.join("tmp/new").exists());
+    let large = fs::File::create(own.join("tmp/large")).unwrap();
+    for (size, name) in [(3, "large (over 1 GB)"), (5, "large (over 4 GB)")] {
+      large.set_len(size << 30).unwrap();
+      large.set_modified(later).unwrap();
+      assert_eq!(unused(&own, later).unwrap(), [name], "he hears at once of what is large, and again");
+    }
+    assert_eq!(unused(&own, later + LARGE).unwrap(), [""; 0]);
+    assert!(own.join("tmp/large").exists(), "it goes before its time");
+    unused(&own, later + LARGE + DAY).unwrap();
+    assert!(!own.join("tmp/large").exists() && own.join("tmp/new").exists());
     fs::remove_dir_all(own).unwrap();
   }
 

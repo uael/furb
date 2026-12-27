@@ -309,7 +309,7 @@ impl Shell {
           match tidy::session(&site, &info, &stand, over) {
             Ok(new) if new.is_empty() => {}
             Ok(new) => {
-              let text = format!("Nobody used these in your $TMPDIR for 7 days, so they go tomorrow: {}. `touch` what you still need", new.join(", "));
+              let text = format!("These in your $TMPDIR are large, or nobody used them for 7 days: {}. Delete what you need no more. What nobody changes goes by itself, so `touch` what you only read", new.join(", "));
               say(Happened::Came { id: info.id.clone(), came: work::Came::tells(&text) });
             }
             Err(why) => note(&format!("what {} left could not be taken away: {why}", info.id)),
