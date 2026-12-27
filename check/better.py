@@ -22,7 +22,7 @@ class Seen(play.World):
     for log in self.home.glob("sessions/*/log"):
       here.used += [one["used"] for one in tokens.replies(str(log))]
       db = sqlite3.connect(f"file:{log}?mode=ro", uri=True, timeout=20)
-      here.faults += sum(said.count("Traceback (most") > 0 for said, in db.execute("select said from log where kind = 'told' and json_extract(said, '$[1]') like 'reply%'"))
+      here.faults += sum("Traceback (most" in str(tokens.whole(db, said)) for said, in db.execute("select said from log where kind = 'told' and json_extract(said, '$[1]') like 'reply%'"))
     super().end()
 
 play.World = Seen

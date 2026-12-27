@@ -15,14 +15,19 @@ ENOUGH, LEAST, LIFE = 0.95, 20, 300  # of the input from the cache, replies that
 def size(used): return used["read"] + used["written"] + used["new"]
 
 
+def whole(db, said):
+  """The words of a row. A long text stands apart from it, once for all rows that say it."""
+  return json.loads(re.sub(r'{"the text":"(\w{64})"}', lambda one: json.dumps(*db.execute("select text from text where sha = ?", one.groups()).fetchone()), said))
+
+
 def replies(log):
   """Each reply of a session that ended: when it was asked, what it used, its past as (name, length), what is new in that, and why it paid again. A session at rest holds no shared memory, so it opens as a file that nobody changes."""
   for how in "mode=ro", "immutable=1":
-    try: rows = sqlite3.connect("file:%s?%s" % (log, how), uri=True, timeout=9).execute("select row, at, kind, said from log where kind = 'reply' or kind = 'done' and substr(said, 1, 14) = '[\"done\",\"reply' order by row").fetchall()
+    try: rows = (db := sqlite3.connect("file:%s?%s" % (log, how), uri=True, timeout=9)).execute("select row, at, kind, said from log where kind = 'reply' or kind = 'done' and substr(said, 1, 14) = '[\"done\",\"reply' order by row").fetchall()
     except sqlite3.OperationalError: continue
     asked, past, last = {}, [], None
     for row, at, kind, said in rows:
-      said = json.loads(said)
+      said = whole(db, said)
       if kind == "reply":
         new = [(name, len(text)) for name, text in said[3]]
         cut, past = said[2] < len(past), past[:said[2]] + new
