@@ -1,6 +1,6 @@
 //! The furb of before: a copy of all with which this one serves, for the day on which a newer one does not start. `furb_protocol::join` starts it then.
 
-use furb_machine::{Fault, Result, files::{digest, there}};
+use furb_machine::{At as _, Result, files::{digest, there}};
 use std::{fs, path::{Path, PathBuf}, time::SystemTime};
 
 /// What furb runs with, below its folder.
@@ -9,12 +9,12 @@ const TEXTS: [&str; 4] = ["crates/furb-agent/text", "crates/furb-agent/interpret
 /// Which file stands at a path, by its size and its time, so a build that takes its place is seen.
 pub(crate) fn stamp(path: &Path) -> Option<(u64, SystemTime)> { fs::metadata(path).ok().and_then(|one| Some((one.len(), one.modified().ok()?))) }
 
-/// Each file at or below a path, with its place in the copy.
-fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)>) -> Result<()> {
+/// Each file at or below a path, with its place in the copy. What git keeps there is none of it, nor what Python makes.
+pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)>) -> Result<()> {
   if from.is_dir() {
-    for one in fs::read_dir(&from).map_err(Fault::at(&from))? {
+    for one in fs::read_dir(&from).at(&from)? {
       let name = one?.file_name();
-      if name != "__pycache__" {
+      if !name.as_encoded_bytes().starts_with(b".") && name != "__pycache__" {
         below(from.join(&name), to.join(&name), all)?;
       }
     }
@@ -55,23 +55,23 @@ pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path
   if fs::read_to_string(before.join("mark")).is_ok_and(|was| was == mark) || other() {
     return Ok(());
   }
-  there(fs::remove_dir_all(&new)).map_err(Fault::at(&new))?;
+  there(fs::remove_dir_all(&new)).at(&new)?;
   for (from, to) in all {
     let to = new.join(to);
     if let Some(folder) = to.parent() {
-      fs::create_dir_all(folder).map_err(Fault::at(folder))?;
+      fs::create_dir_all(folder).at(folder)?;
     }
-    fs::copy(&from, &to).map_err(Fault::at(&from))?;
+    fs::copy(&from, &to).at(&from)?;
   }
   // It can land while this copies.
   if other() {
-    return fs::remove_dir_all(&new).map_err(Fault::at(&new));
+    return fs::remove_dir_all(&new).at(&new);
   }
-  fs::write(new.join("mark"), &mark).map_err(Fault::at(&new))?;
-  there(fs::remove_dir_all(&old)).map_err(Fault::at(&old))?;
-  there(fs::rename(&before, &old)).map_err(Fault::at(&before))?;
-  fs::rename(&new, &before).map_err(Fault::at(&new))?;
-  there(fs::remove_dir_all(&old)).map(drop).map_err(Fault::at(&old))
+  fs::write(new.join("mark"), &mark).at(&new)?;
+  there(fs::remove_dir_all(&old)).at(&old)?;
+  there(fs::rename(&before, &old)).at(&before)?;
+  fs::rename(&new, &before).at(&new)?;
+  there(fs::remove_dir_all(&old)).map(drop).at(&old)
 }
 
 #[cfg(test)]
@@ -100,6 +100,6 @@ mod tests {
     keeps(&home, &root, &program, &interpreter, third)?;
     let kept = |name: &str| fs::read_to_string(home.join("before").join(name));
     assert_eq!((kept("furb")?, kept(TEXTS[0])?), ("a newer one".to_owned(), "one".to_owned()));
-    fs::remove_dir_all(&own).map_err(Fault::at(&own))
+    fs::remove_dir_all(&own).at(&own)
   }
 }

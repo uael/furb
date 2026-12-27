@@ -2,7 +2,7 @@
 
 use crate::{pool::held, site::{Info, Site}, stand::Stand};
 use furb_log::row_of;
-use furb_machine::{Fault, Result, files::{replace, there}, job};
+use furb_machine::{At as _, Result, files::{replace, there}, job};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}, time::{Duration, SystemTime}};
 
 /// So many ended calls of a session keep their whole output, the newest first.
@@ -29,7 +29,7 @@ fn weighs(path: &Path) -> (u64, SystemTime) {
   inside(path).iter().map(|one| weighs(one)).fold((own.0, SystemTime::UNIX_EPOCH), |(bytes, last), one| (bytes + one.0, last.max(one.1)))
 }
 
-fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).map_err(Fault::at(path)) }
+fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
 
 /// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log alone stays, from which all else can come back.
 pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
@@ -43,7 +43,7 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
     for (n, (_, job)) in jobs.iter().enumerate() {
       bytes += weighs(job).0;
       if over || n >= CALLS || n >= LAST && bytes > BYTES {
-        job::hold(job, false).and_then(|()| job::clear(job)).map_err(Fault::at(job))?;
+        job::hold(job, false).and_then(|()| job::clear(job)).at(job)?;
       }
     }
   }
@@ -71,14 +71,14 @@ fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
     }
   }
   if going != told {
-    replace(&list, &serde_json::to_vec(&going)?).map_err(Fault::at(&list))?;
+    replace(&list, &serde_json::to_vec(&going)?).at(&list)?;
   }
   Ok(new)
 }
 
 /// Takes away what can be made again and nobody used for two weeks, and of the memories of a start all but the newest.
 pub(crate) fn cache(folder: &Path, interpreter: &str) -> Result<()> {
-  let mut all: Vec<(SystemTime, PathBuf)> = inside(folder).into_iter().filter(|path| path.is_file()).map(|path| (weighs(&path).1, path)).collect();
+  let mut all: Vec<(SystemTime, PathBuf)> = inside(folder).into_iter().map(|path| (weighs(&path).1, path)).collect();
   all.sort_by(|one, other| other.cmp(one));
   let mut starts = 0;
   for (last, path) in all {

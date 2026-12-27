@@ -1,11 +1,11 @@
 //! What a kit does outside of any agent: its functions in `look.py`, its program for a window, and the models that its program knows.
 
-use crate::{looks::Of, note, pool::held, settings::{Joined, secret}, site::{Info, Site}};
+use crate::{looks::Of, note, pool::held, settings::{Joined, each, secret, text}, site::{Info, Site}};
 use furb_machine::{Fault, Result, now};
 use furb_protocol::{Account, Kit, Model};
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs, io::{Read, Write as _}, os::unix::process::CommandExt as _, path::Path, process::{Command, Stdio}, sync::{mpsc::{self, Receiver}}, thread, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet}, fs, io::{Read, Write as _}, os::unix::process::CommandExt as _, path::Path, process::{Command, Stdio}, sync::{mpsc::{self, Receiver}}, thread, time::{Duration, Instant}};
 
 /// Calls a function of the `look.py` in a folder. What this prints itself goes before the last line, so it does no harm.
 const LOOK: &str = "import json, sys; folder, name, words = json.load(sys.stdin); sys.path.insert(0, folder); import look; print('\\n' + json.dumps(getattr(look, name)(*words)))";
@@ -24,6 +24,9 @@ pub(crate) struct Offers {
 impl Offers {
   /// The model that a word names, with its effort or without.
   pub(crate) fn model(&self, word: &str) -> Option<&Model> { self.models.iter().find(|one| word.strip_prefix(one.name.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))) }
+
+  /// The names that stand for a model.
+  pub(crate) fn all<'a>(&'a self, joined: &'a Joined) -> BTreeSet<&'a str> { joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(self.names.keys().map(String::as_str)).collect() }
 
   /// What a word means as a model: that for which a name stands by the settings, or else by the kits, and of a list the first one that somebody answers now.
   /// An effort behind the name counts before the one that it stands for. Any other word is a model itself.
@@ -95,11 +98,12 @@ fn reason(told: &str) -> String {
 }
 
 impl Site {
-  /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works. When it is late, a window gets null, as before its first
-  /// answer, and asks again: a busy machine is no fault to show. An agent reads it as one, since it goes on with what it got.
-  pub(crate) fn look(&self, Of { info, cwd, agent, .. }: &Of, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
+  /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works, and for an agent that of the copy that it loaded. When it is
+  /// late, a window gets null, as before its first answer, and asks again: a busy machine is no fault to show. An agent reads it as one, since it goes on with what it got.
+  pub(crate) fn look(&self, Of { info, cwd, agent, mark, .. }: &Of, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
     let (counts, most) = (self.counts(info), Duration::from_secs(10));
-    let (folder, _) = counts.kits.get(kit).ok_or_else(|| Fault(format!("no kit is named {kit}")))?;
+    let (folder, _) = counts.kit(kit)?;
+    let folder = &mark.as_ref().and_then(|mark| self.copy(mark, kit)).unwrap_or_else(|| folder.clone());
     if !folder.join("look.py").exists() {
       return Err(Fault(format!("the kit {kit} has no look.py")));
     }
@@ -118,12 +122,11 @@ impl Site {
     for info in [&Info::default()].into_iter().chain(sessions) {
       let counts = self.counts(info);
       for (name, (folder, kit)) in &counts.kits {
-        let text = |key: &str| kit.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
         let on = counts.on(name);
         // No window has to know a key, so none gets one.
         let shown = || {
           let mut all = counts.joined.kit(name, kit);
-          for (key, one) in kit.get("settings").and_then(Value::as_object).into_iter().flatten().filter(|(_, one)| secret(one.get("type").and_then(Value::as_str).unwrap_or_default(), one.get("fields").unwrap_or(&Value::Null))) {
+          for (key, one) in each(kit, "settings").filter(|(_, one)| secret(&text(one, "type"), &one["fields"])) {
             all.as_object_mut().and_then(|all| all.insert(key.clone(), one.get("default").cloned().unwrap_or(Value::Null)));
           }
           all
@@ -133,7 +136,7 @@ impl Site {
           (one.on, one.settings) = (true, shown());
         } else if old.is_none() {
           let window = fs::read_to_string(folder.join("window.py")).unwrap_or_default();
-          all.push(Kit { name: name.clone(), title: text("title"), about: text("about"), on, window, settings: shown(), folder: folder.clone() });
+          all.push(Kit { name: name.clone(), title: text(kit, "title"), about: text(kit, "about"), on, window, settings: shown(), folder: folder.clone() });
         }
       }
     }
@@ -184,20 +187,19 @@ impl Site {
 
 /// Takes in what one program offers, as `kits/PROVIDER.md` says it.
 fn offered(all: &mut Offers, name: &str, kit: &Value, told: &Value) {
-  let text = |of: &Value, key: &str| of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
   let rest = kit.get("provider").and_then(|one| one.get("models")).and_then(Value::as_array).is_some_and(|all| all.iter().any(|one| one == "*"));
   if rest || all.first.is_empty() {
     all.first = text(told, "first");
   }
-  for (name, model) in told.get("names").and_then(Value::as_object).into_iter().flatten() {
+  for (name, model) in each(told, "names") {
     all.names.entry(name.clone()).or_insert_with(|| model.as_str().unwrap_or_default().to_owned());
   }
-  for (model, one) in told.get("models").and_then(Value::as_object).into_iter().flatten() {
+  for (model, one) in each(told, "models") {
     let words = |key: &str| Some(one.get(key)?.as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect());
     all.models.push(Model { name: model.clone(), kit: name.to_owned(), efforts: words("efforts").unwrap_or_default(), takes: words("takes"), window: one.get("reads").and_then(Value::as_u64).unwrap_or(0), version: text(one, "model"), by: text(one, "by"), why: text(one, "why") });
   }
   for one in told.get("accounts").and_then(Value::as_array).into_iter().flatten() {
-    let limits = one.get("limits").and_then(Value::as_object).into_iter().flatten().map(|(limit, both)| (limit.clone(), both.get(0).and_then(Value::as_f64).unwrap_or(0.0), both.get(1).and_then(Value::as_f64))).collect();
+    let limits = each(one, "limits").map(|(limit, both)| (limit.clone(), both.get(0).and_then(Value::as_f64).unwrap_or(0.0), both.get(1).and_then(Value::as_f64))).collect();
     all.accounts.push(Account { name: text(one, "name"), of: text(one, "of"), who: text(one, "who"), until: one.get("until").and_then(Value::as_f64), kit: name.to_owned(), limits, why: text(one, "why") });
   }
 }

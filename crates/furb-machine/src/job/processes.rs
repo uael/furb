@@ -52,8 +52,6 @@ impl Leader {
   }
 }
 
-pub(crate) fn children() -> impl Iterator<Item = Pid> { all().into_iter().filter(|one| one.parent == getpid().as_raw_pid()).map(|one| one.id) }
-
 pub(crate) fn sign(lock: &File) -> io::Result<()> {
   let own = Leader::of(getpid());
   let mut words = [0; 12];

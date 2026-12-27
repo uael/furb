@@ -66,7 +66,6 @@ mod folder;
 pub(crate) mod processes;
 mod supervisor;
 mod output;
-mod reap;
 mod together;
 
 /// What a job runs.
@@ -230,12 +229,6 @@ pub struct Peak {
 
 /// What the command of a job held at most, or nothing when nobody saw it hold more than 0.27 GB.
 pub fn peak(folder: &Path) -> Option<Peak> { folder::peak(folder) }
-
-/// Takes the end of each child that this process had before `exec` put another program into its place, now or once it comes.
-///
-/// The system keeps the place of a child that ended until its parent asks, and the new program holds no handle of it. Call it before
-/// this process starts a child: it would take the end of that one too, and who waits for it would get an error.
-pub fn reap() -> io::Result<()> { reap::reap() }
 
 /// The whole life of a supervisor. The program of [`Supervisor`] calls it when it is started with `keep <folder>`, and ends when it returns. It
 /// needs a runtime of compio.

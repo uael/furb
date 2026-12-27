@@ -1,6 +1,6 @@
 //! The settings: four files that join key by key, the later one before the one above it.
 
-use furb_machine::{Fault, Result, files::{replace, there}};
+use furb_machine::{At as _, Fault, Result, files::{replace, there}};
 use furb_protocol::Setting;
 use serde_json::{Map, Value, json};
 use std::{collections::BTreeMap, fs, path::{Path, PathBuf}};
@@ -28,14 +28,13 @@ pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
   });
   let mut all = own.to_vec();
   for (name, (folder, kit)) in kits {
-    let text = |of: &Value, key: &str| of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
     let whole = Setting { key: format!("kits.{name}.on"), title: text(kit, "title"), value: true.into(), default: true.into(), about: text(kit, "about"), kind: "yes or no".to_owned(), words: json!({}), fields: Value::Null, file: None };
     let from = Setting { key: format!("kits.{name}.from"), title: "Its folder".to_owned(), value: json!(folder), default: Value::Null, about: String::new(), kind: "text".to_owned(), ..whole.clone() };
     let default = json!(starts_shown(kit));
     let about = "An agent reads all that this kit gives it as it begins, and else one line of it until it needs more".to_owned();
     let shown = Setting { key: format!("kits.{name}.shown"), title: "Show its verbs from the start".to_owned(), value: default.clone(), default, about, ..whole.clone() };
     all.extend([whole, from]);
-    for (key, one) in kit.get("settings").and_then(Value::as_object).into_iter().flatten() {
+    for (key, one) in each(kit, "settings") {
       let default = one.get("default").cloned().unwrap_or(Value::Null);
       all.push(Setting { key: format!("kits.{name}.{key}"), title: text(one, "title"), value: default.clone(), default, about: text(one, "about"), kind: text(one, "type"), words: one.get("words").cloned().unwrap_or_else(|| json!({})), fields: one.get("fields").cloned().unwrap_or(Value::Null), file: None });
     }
@@ -48,7 +47,7 @@ pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
 fn starts_shown(kit: &Value) -> bool { kit.get("shown").and_then(Value::as_bool).unwrap_or(false) }
 
 /// Whether a setting can hold a key or a token, itself or in one of its fields.
-pub(crate) fn secret(kind: &str, fields: &Value) -> bool { kind == "secret" || fields.as_object().is_some_and(|all| all.values().any(|one| one.get("type").is_some_and(|kind| kind == "secret"))) }
+pub(crate) fn secret(kind: &str, fields: &Value) -> bool { kind == "secret" || fields.as_object().is_some_and(|all| all.values().any(|one| one["type"] == "secret")) }
 
 /// Whether a value is of a type.
 fn fits(kind: &str, value: &Value) -> bool {
@@ -99,9 +98,9 @@ pub(crate) fn set(path: &Path, setting: &Setting, new: &Value) -> Result<String>
   if let Some(why) = refuses(setting, new).filter(|_| !new.is_null()) {
     return Err(Fault(why));
   }
-  let text = there(fs::read_to_string(path)).map_err(Fault::at(path))?.unwrap_or_default();
+  let text = there(fs::read_to_string(path)).at(path)?.unwrap_or_default();
   whole(path, &text)?;
-  let mut file: DocumentMut = text.parse().map_err(Fault::at(path))?;
+  let mut file: DocumentMut = text.parse().at(path)?;
   let mut table: &mut dyn TableLike = file.as_table_mut();
   let (tables, last) = setting.key.rsplit_once('.').unwrap_or(("", &setting.key));
   for part in tables.split('.').filter(|part| !part.is_empty()) {
@@ -111,10 +110,10 @@ pub(crate) fn set(path: &Path, setting: &Setting, new: &Value) -> Result<String>
   }
   if new.is_null() { drop(table.remove(last)) } else { drop(table.insert(last, value(toml(new)))) }
   if let Some(folder) = path.parent() {
-    fs::create_dir_all(folder).map_err(Fault::at(folder))?;
+    fs::create_dir_all(folder).at(folder)?;
   }
   let text = file.to_string();
-  replace(path, text.as_bytes()).map_err(Fault::at(path))?;
+  replace(path, text.as_bytes()).at(path)?;
   Ok(text)
 }
 
@@ -170,11 +169,12 @@ fn flat(table: &dyn TableLike, before: &str, path: &Path, text: &str, all: &mut 
 
 /// A part of a TOML file as a plain value.
 fn plain(item: &Item) -> Value {
+  let named = |table: &dyn TableLike| Value::Object(table.iter().map(|(key, one)| (key.to_owned(), plain(one))).collect());
   if let Some(table) = item.as_table_like() {
-    return Value::Object(table.iter().map(|(key, one)| (key.to_owned(), plain(one))).collect());
+    return named(table);
   }
   if let Some(all) = item.as_array_of_tables() {
-    return all.iter().map(|table| Value::Object(table.iter().map(|(key, one)| (key.to_owned(), plain(one))).collect())).collect();
+    return all.iter().map(|table| named(table)).collect();
   }
   match item.as_value() {
     Some(toml_edit::Value::String(text)) => Value::String(text.value().clone()),
@@ -237,7 +237,7 @@ impl Joined {
   /// What a kit reads: its own table, over the defaults that its `kit.toml` names.
   pub(crate) fn kit(&self, name: &str, kit: &Value) -> Value {
     let mut given = Map::from_iter([("shown".to_owned(), starts_shown(kit).into())]);
-    for (key, one) in kit.get("settings").and_then(Value::as_object).into_iter().flatten() {
+    for (key, one) in each(kit, "settings") {
       given.insert(key.clone(), one.get("default").cloned().unwrap_or(Value::Null));
     }
     let head = format!("kits.{name}.");
@@ -275,3 +275,9 @@ pub(crate) fn python(value: &Value) -> String {
     _ => value.to_string(),
   }
 }
+
+/// The text under a key of this, or an empty one.
+pub(crate) fn text(of: &Value, key: &str) -> String { of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned() }
+
+/// What stands under a key of this, by name.
+pub(crate) fn each<'a>(of: &'a Value, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> { of.get(key).and_then(Value::as_object).into_iter().flatten() }

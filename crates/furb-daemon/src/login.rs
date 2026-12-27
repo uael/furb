@@ -1,6 +1,6 @@
 //! A sign-in at a provider. The program of a kit does it, as `kits/PROVIDER.md` says, and nothing that the person types stays here.
 
-use crate::{pool::held, core::{Happened, Whom}, looks, site::{Asks, Info, Site}};
+use crate::{pool::held, core::{Happened, Whom}, looks, settings::{each, text}, site::{Asks, Info, Site}};
 use furb_machine::{Fault, Result};
 use furb_protocol::{Scope, Told};
 use serde_json::{Value, json};
@@ -37,8 +37,8 @@ impl Logins {
     let mut end = Err(Fault("the sign-in ended with no word".to_owned()));
     for line in BufReader::new(takes).lines() {
       let said: Value = serde_json::from_str(&line?)?;
-      let text = |name: &str| said.get(name).and_then(Value::as_str).unwrap_or_default().to_owned();
-      for (setting, value) in said.get("set").and_then(Value::as_object).into_iter().flatten() {
+      let text = |name: &str| text(&said, name);
+      for (setting, value) in each(&said, "set") {
         looks::set(site, &info, &format!("kits.{kit}.{setting}"), value, Scope::Person)?;
         say(Happened::Due);
       }

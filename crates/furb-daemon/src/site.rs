@@ -1,14 +1,14 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand};
+use crate::{before::below, pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
-use furb_machine::{Fault, Result, files::{self, Places, digest, there}, job::{self, Supervisor}};
-use furb_protocol::{Home, May, Model, Setting};
+use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job::{self, Supervisor}};
+use furb_protocol::{Home, May, Model, Place, Setting};
 use rusqlite::{Connection, OptionalExtension as _, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs, os::unix::fs::{DirEntryExt as _, MetadataExt as _}, mem, path::{Path, PathBuf}, process::Command, sync::{Mutex, MutexGuard, OnceLock, atomic::{AtomicU8, AtomicU64, Ordering}}, time::{Duration, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Mutex, MutexGuard, OnceLock, atomic::{AtomicU8, AtomicU64, Ordering}}, time::{Duration, SystemTime}};
 use trash::Error;
 #[cfg(not(target_os = "macos"))]
 use trash::delete;
@@ -94,6 +94,9 @@ pub(crate) struct Site {
   pub(crate) interpreter: Interpreter,
   /// What can be made again.
   pub(crate) cache: PathBuf,
+  /// The copies of kits, each by its digest. All homes share them by one path, so those that begin with the same kits share a snapshot.
+  pub(crate) used: PathBuf,
+  marks: Mutex<Marks>,
   index: Mutex<Index>,
   /// What each file of settings said when it was whole last.
   whole: Mutex<BTreeMap<PathBuf, String>>,
@@ -117,13 +120,14 @@ pub(crate) struct Site {
 }
 
 impl Site {
-  pub(crate) fn new(home: Home, root: PathBuf, program: PathBuf, (interpreter, cache): (&Path, PathBuf)) -> Result<Self> {
-    ["sessions", "projects"].iter().try_for_each(|name| fs::create_dir_all(home.0.join(name))).map_err(Fault::at(&home.0))?;
+  pub(crate) fn new(Place { home, root, program, interpreter, cache }: Place) -> Result<Self> {
+    ["sessions", "projects"].iter().try_for_each(|name| fs::create_dir_all(home.0.join(name))).at(&home.0)?;
     let (index, fault) = Index::open(&home.0)?;
     let whole = Mutex::new(index.notes(WHOLE)?.into_iter().filter_map(|(path, text)| Some((path.into(), text.as_str()?.to_owned()))).collect());
     let (index, faults) = (Mutex::new(index), Mutex::new((Vec::from_iter(fault), false)));
-    let interpreter = Interpreter::new(interpreter, &cache)?;
-    Ok(Self { home, own: root, program, interpreter, cache, index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults })
+    let (interpreter, used) = (Interpreter::new(&interpreter, &cache)?, cache.with_file_name("kits-1"));
+    let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
+    Ok(Self { home, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults })
   }
 
   /// The folder of a session: its log, its jobs, what is temporary.
@@ -138,7 +142,7 @@ impl Site {
       return Err(Fault(format!("Its second copy stands in {}, as the setting `spare` says, and that folder is not there. It opens once the folder is back or the setting names another one", away.display())));
     }
     let copy = folder.join(id);
-    if there(fs::metadata(&copy)).map_err(Fault::at(&copy))?.is_none() || furb_log::damage(&copy)?.is_some() {
+    if there(fs::metadata(&copy)).at(&copy)?.is_none() || furb_log::damage(&copy)?.is_some() {
       return Ok(None);
     }
     let log = Log::reads(&copy)?;
@@ -157,11 +161,11 @@ impl Site {
       self.index().note(SPARE, &away.to_string_lossy(), &Value::Bool(true))?;
       folder = away;
     }
-    fs::create_dir_all(&folder).map_err(Fault::at(&folder))?;
+    fs::create_dir_all(&folder).at(&folder)?;
     let spare = folder.join(id);
     // Only a damaged one goes. One that cannot be read now can be the last whole one tomorrow.
-    if there(fs::metadata(&spare)).map_err(Fault::at(&spare))?.is_some() && Log::open(&spare).is_err() && furb_log::damage(&spare)?.is_some() {
-      fs::remove_file(&spare).map_err(Fault::at(&spare))?;
+    if there(fs::metadata(&spare)).at(&spare)?.is_some() && Log::open(&spare).is_err() && furb_log::damage(&spare)?.is_some() {
+      fs::remove_file(&spare).at(&spare)?;
     }
     Log::open(&spare)?.follow(&log)
   }
@@ -185,10 +189,10 @@ impl Site {
       info.folder = self.folder(&info.id).join("no-folder");
       // It is a project of its own, whatever lies above it.
       let own = info.folder.join(".furb");
-      fs::create_dir_all(&own).map_err(Fault::at(&own))?;
+      fs::create_dir_all(&own).at(&own)?;
     }
     // One folder has one name, also behind a link.
-    info.folder = fs::canonicalize(&info.folder).map_err(Fault::at(&info.folder))?;
+    info.folder = fs::canonicalize(&info.folder).at(&info.folder)?;
     let (id, folder) = self.index().project(&info.folder)?;
     info.project = id;
     if info.model.is_empty() {
@@ -202,9 +206,9 @@ impl Site {
         None => log.last()?,
       };
       let own = self.folder(&info.id);
-      fs::create_dir_all(&own).map_err(Fault::at(&own))?;
+      fs::create_dir_all(&own).at(&own)?;
       // What its source set for itself alone holds for it too.
-      there(fs::copy(self.folder(&of).join("furb.toml"), own.join("furb.toml"))).map_err(Fault::at(&own))?;
+      there(fs::copy(self.folder(&of).join("furb.toml"), own.join("furb.toml"))).at(&own)?;
       log.copy(&own.join("log"), log.calls(row)?.last().map_or(row, |call| call.row))?;
     }
     Ok(folder)
@@ -226,17 +230,17 @@ impl Site {
   /// Ends all that runs for a session, and puts its files into the trash of the system.
   pub(crate) fn remove(&self, info: &Info) -> Result<()> {
     let own = self.folder(&info.id);
-    job::stop_all(&own.join("jobs"), &Supervisor(self.program()?)).map_err(Fault::at(&own))?;
+    job::stop_all(&own.join("jobs"), &Supervisor(self.program()?)).at(&own)?;
     // Under this name no start of the daemon takes it for a session, and he knows it in his trash.
     let gone = own.with_file_name(format!("furb {} {}{GONE}", info.name.replace('/', "-"), info.id));
     let _alone = held(&self.copies);
     if own.exists() {
-      fs::rename(&own, &gone).map_err(Fault::at(&own))?;
+      fs::rename(&own, &gone).at(&own)?;
     }
     self.index().remove(&info.id)?;
     for name in ["", "-wal", "-shm"] {
       let spare = self.spare(&format!("{}{name}", info.id));
-      there(fs::remove_file(&spare)).map_err(Fault::at(&spare))?;
+      there(fs::remove_file(&spare)).at(&spare)?;
     }
     self.sweep()
   }
@@ -244,7 +248,7 @@ impl Site {
   /// Brings each session that was removed into the trash, also when a kill came between.
   pub(crate) fn sweep(&self) -> Result<()> {
     let all = self.home.0.join("sessions");
-    for one in fs::read_dir(&all).map_err(Fault::at(&all))? {
+    for one in fs::read_dir(&all).at(&all)? {
       let path = one?.path();
       if let Some(name) = path.file_name().and_then(|name| name.to_str()).and_then(|name| name.strip_suffix(GONE)) {
         self.index().remove(name.rsplit(' ').next().unwrap_or(name))?;
@@ -266,7 +270,7 @@ impl Site {
   /// The kernel and the engine as they stand on the disk now.
   pub(crate) fn texts(&self) -> Result<[String; 2]> {
     let root = self.root();
-    let text = |path: &str| fs::read_to_string(root.join(path)).map_err(Fault::at(root.join(path)));
+    let text = |path: &str| fs::read_to_string(root.join(path)).at(root.join(path));
     Ok([text("crates/furb-agent/interpreter/kernel.py")?, text(ENGINE)?])
   }
 
@@ -330,7 +334,7 @@ impl Site {
   /// Says yes to what a project brings, as it stands now, or takes that back.
   pub(crate) fn trust(&self, info: &Info, yes: bool) -> Result<()> {
     let file = top(&info.folder).join(".furb/furb.toml");
-    let text = there(fs::read_to_string(&file)).map_err(Fault::at(&file))?.filter(|_| yes);
+    let text = there(fs::read_to_string(&file)).at(&file)?.filter(|_| yes);
     text.as_deref().map_or(Ok(()), |text| settings::whole(&file, text))?;
     let brought = text.map_or(Value::Null, |text| Value::String(Self::brought(&file, &text)));
     self.index().note(TRUST, &file.to_string_lossy(), &brought)
@@ -380,14 +384,54 @@ impl Site {
     match (counts.broken.get(name), counts.joined.keys.get(&format!("kits.{name}.on")).and_then(|said| said.last())) {
       (Some(why), _) => Err(Fault(why.clone())),
       (None, Some((_, path, line))) if counts.kits.contains_key(name) && !counts.on(name) => Err(Fault(format!("{name} is off, as {}:{line} says. Only a person turns it on", path.display()))),
-      _ => counts.load(name, &self.root()),
+      _ => self.load(&counts, name),
     }
   }
 
   /// What loads each kit that is on in a session, and the model that the settings name. A kit that cannot be read is left out, and the settings name it.
   pub(crate) fn kits_on(&self, info: &Info) -> (Vec<Load>, String) {
-    let (counts, root) = (self.counts(info), self.root());
-    (counts.kits.keys().filter(|name| counts.on(name)).filter_map(|name| counts.load(name, &root).ok()).collect(), counts.model())
+    let counts = self.counts(info);
+    (counts.kits.keys().filter(|name| counts.on(name)).filter_map(|name| self.load(&counts, name).ok()).collect(), counts.model())
+  }
+
+  fn load(&self, counts: &Counts, name: &str) -> Result<Load> {
+    let (folder, kit) = counts.kit(name)?;
+    let (mark, settings) = (self.keeps(name, folder)?, settings::python(&counts.given(name, kit)));
+    let copy = self.used.join(&mark).join(name);
+    let code = fs::read_to_string(copy.join("agent.py")).at(folder.join("agent.py"))?;
+    Ok(Load { name: name.to_owned(), code, mark: [mark, digest(settings.as_bytes())], settings, folder: copy, ours: folder.starts_with(self.root().join("kits")) })
+  }
+
+  /// Keeps a kit as it stands now, and gives the digest of all its files. An agent works with the copy that it loaded, so its `agent.py` and what that calls
+  /// are of one version, whatever takes the place of the kit.
+  fn keeps(&self, name: &str, folder: &Path) -> Result<String> {
+    let (version, mut marks) = (self.version(), held(&self.marks));
+    if let Some((_, mark, _)) = marks.get(folder).filter(|(of, ..)| *of == version) {
+      return Ok(mark.clone());
+    }
+    let mut files = Vec::new();
+    below(folder.to_owned(), PathBuf::new(), &mut files)?;
+    files.sort();
+    // One that goes at this moment, as that of an editor, is none of it.
+    let texts: Vec<_> = files.iter().filter_map(|(from, to)| Some((to, fs::read(from).ok()?))).collect();
+    let mark = digest(&texts.iter().flat_map(|(to, text)| format!("{} {}\n", to.display(), digest(text)).into_bytes()).collect::<Vec<_>>());
+    for (to, text) in texts {
+      let to = self.used.join(&mark).join(name).join(to);
+      // Another home can write it at this moment, and the power can go before the disk has it.
+      if fs::read(&to).ok().as_ref() != Some(&text) {
+        let new = to.with_extension(process::id().to_string());
+        fs::create_dir_all(new.parent().unwrap_or(&new)).and_then(|()| fs::write(&new, text)).and_then(|()| fs::set_permissions(&new, Permissions::from_mode(0o755))).and_then(|()| fs::rename(&new, &to)).at(&to)?;
+      }
+    }
+    marks.insert(folder.to_owned(), (version, mark.clone(), files.into_iter().map(|(from, _)| from).collect()));
+    Ok(mark)
+  }
+
+  /// The copy of a kit that an agent has, while it stands. One that none asks for goes after two weeks.
+  pub(crate) fn copy(&self, mark: &str, name: &str) -> Option<PathBuf> {
+    let copy = self.used.join(mark).join(name);
+    fs::File::open(copy.join("agent.py")).and_then(|one| one.set_modified(SystemTime::now())).ok()?;
+    Some(copy)
   }
 
   /// How many agents may work at once, as the person says it.
@@ -395,7 +439,7 @@ impl Site {
     let joined = self.counts(&Info::default()).joined;
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     let offers = self.offered();
-    let names = joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(offers.names.keys().map(String::as_str)).map(|name| (name.to_owned(), offers.named(&joined, name))).collect();
+    let names = offers.all(&joined).into_iter().map(|name| (name.to_owned(), offers.named(&joined, name))).collect();
     Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names, full: false }
   }
 
@@ -537,6 +581,7 @@ impl Site {
       let maker = kit.get("provider").and_then(|one| one.get("maker")?.as_str());
       files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
     }
+    files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
     // A kit that somebody puts there or takes away changes the time of its folder.
     files.insert(self.home.0.join("kits"));
     let mut seen = held(&self.seen);
@@ -557,8 +602,7 @@ impl Site {
   /// Each model that somebody can name in a session: first the names that stand for another one, then those that the kits offer.
   pub(crate) fn models(&self, info: &Info) -> Vec<Model> {
     let (offers, joined) = (self.offers(), self.counts(info).joined);
-    let all: BTreeSet<&str> = joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(offers.names.keys().map(String::as_str)).collect();
-    let named = all.into_iter().map(|name| {
+    let named = offers.all(&joined).into_iter().map(|name| {
       let version = offers.named(&joined, name);
       Model { name: name.to_owned(), ..offers.model(&version).cloned().map_or_default(|one| Model { version, ..one }) }
     });
@@ -672,33 +716,31 @@ impl Counts {
 
   pub(crate) fn off(&self, name: &str) -> bool { self.joined.get(&format!("kits.{name}.on")).and_then(|on| on.as_bool()) == Some(false) }
 
-  fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
+  pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> { self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", ")))) }
 
-  fn load(&self, name: &str, root: &Path) -> Result<Load> {
-    let (folder, kit) = self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", "))))?;
-    let code = fs::read_to_string(folder.join("agent.py")).map_err(Fault::at(folder.join("agent.py")))?;
-    Ok(Load { name: name.to_owned(), code, settings: settings::python(&self.given(name, kit)), folder: folder.clone(), ours: folder.starts_with(root.join("kits")) })
-  }
+  fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 }
+
+/// The digest of the kit in each folder, with the version for which it holds, and its files.
+type Marks = BTreeMap<PathBuf, (u64, String, Vec<PathBuf>)>;
 
 /// What loads a kit in an agent.
 pub(crate) struct Load {
   pub(crate) name: String,
   code: String,
+  /// The digests of all its files and of its settings, by which an agent knows that it has them.
+  pub(crate) mark: [String; 2],
   settings: String,
-  folder: PathBuf,
+  pub(crate) folder: PathBuf,
   /// Whether furb brings it, so it is made for the engine that stands beside it.
   pub(crate) ours: bool,
 }
 
 impl Load {
-  /// The digests of its text and of its settings, by which an agent knows that it has them.
-  pub(crate) fn mark(&self) -> [String; 2] { [digest(self.code.as_bytes()), digest(self.settings.as_bytes())] }
-
   /// The line that loads it whole.
   pub(crate) fn whole(&self) -> String { self.line(&json!(self.code).to_string(), &self.settings) }
 
-  /// The line that gives other settings to the text that an agent has. One that a newer text knows no more stays for it.
+  /// The line that gives other settings to the copy that an agent has. One that a newer text knows no more stays for it.
   pub(crate) fn given(&self) -> String {
     let name = json!(self.name);
     self.line(&format!("''.join(__import__('linecache').getlines({name}))"), &format!("kits[{name}]['settings'] | {}", self.settings))
@@ -750,14 +792,14 @@ impl Index {
       Err(why) if furb_log::damage(&path)?.is_none() => return Err(why),
       Err(why) => {
         let aside = home.join(format!("index.damaged{:.0}", furb_machine::now()));
-        fs::rename(&path, &aside).map_err(Fault::at(&path))?;
-        ["index-wal", "index-shm"].iter().try_for_each(|name| there(fs::remove_file(home.join(name))).map(drop)).map_err(Fault::at(home))?;
+        fs::rename(&path, &aside).at(&path)?;
+        ["index-wal", "index-shm"].iter().try_for_each(|name| there(fs::remove_file(home.join(name))).map(drop)).at(home)?;
         (Self::at(&path)?, Some(format!("{why}. The old one is {}", aside.display())))
       }
     };
     let Some(why) = why else { return Ok((index, None)) };
     let mut many = 0;
-    for one in fs::read_dir(&all).map_err(Fault::at(&all))? {
+    for one in fs::read_dir(&all).at(&all)? {
       many += usize::from(index.takes(&one?.path().join("log"))?);
     }
     many += index.finds(home)?;

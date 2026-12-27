@@ -25,11 +25,12 @@
 "The clock of an agent that rests moves, and nothing asks for the same moment twice" = "year"
 
 [older-and-newer]
-"Only a furb that served is kept as the way back, and none takes its place before it served for an hour" = "rust: only_a_furb_that_served_is_kept"
+"Only a furb that served is kept as the way back" = "rust: only_a_furb_that_served_is_kept"
 "A copy is created before it hears what came sooner" = "shape: opens() in work.rs puts its creation in front of all that waits"
 "What crosses into a new memory is there, and what cannot is named" = "engine: What is bound and what is unread crosses into the next heap"
 "A newer engine that cannot take the state of a session leaves the session as it was" = ""
 "What was compiled from one interpreter never runs for another one" = "shape: its file bears the name of its bytes and of the settings of the compiler"
+"All files of a kit that an open session uses are of one version" = "story: never-lost.newer"
 
 [twice]
 "A reply that comes while the disk is full comes whole, and is asked and paid once" = "kit: What comes while the disk is full comes whole and once"

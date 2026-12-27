@@ -2,6 +2,7 @@
 
 use crate::{paths::paths, settings::{secret, set as write}, site::{Counts, Info, Site}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
+use furb_machine::At as _;
 use furb_machine::files::digest;
 use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Settings, Spoken, Told, What};
 use serde_json::{Value, json};
@@ -37,6 +38,8 @@ pub(crate) struct Of {
   pub(crate) first: bool,
   /// Whether an agent asks, and no face.
   pub(crate) agent: bool,
+  /// The digest of the kit that it asks, as it loaded that.
+  pub(crate) mark: Option<String>,
   /// Who asks.
   pub(crate) who: String,
   /// Whether that is somebody else than the owner of this machine: he finds the files of the project alone, and no key.
@@ -58,7 +61,6 @@ pub(crate) fn look(site: &Site, line: &Line, of: &Of) -> Told {
 
 fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
   let Of { info, cwd, row: top, .. } = of;
-  let find = |log: &Log, call: i64| log.entry(call).ok().flatten();
   // A file is named from the folder of the session, wherever its agent stands, and a folder for /cd from where it stands.
   let from = if matches!(line.what, What::Paths { folders: false, .. }) { &info.folder } else { cwd };
   match &line.what {
@@ -69,12 +71,12 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     // A line that came again: what its first try brought stands in the log.
     What::Whole { row } => {
       let log = log(site, info)?;
-      let row = log.entry(*row)?.and_then(|one| view::row(&one, true, |call| find(&log, call))).ok_or_else(|| Fault(format!("no row {row}")))?;
+      let row = log.entry(*row)?.and_then(|one| view::row(&one, true, &log)).ok_or_else(|| Fault(format!("no row {row}")))?;
       Ok(json!(row))
     }
     What::Find { text, before, most } => {
       let log = log(site, info)?;
-      let mut rows: Vec<Row> = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().filter_map(|one| view::row(one, false, |call| find(&log, call))).collect();
+      let mut rows: Vec<Row> = log.find(text, before.unwrap_or(i64::MAX), *most)?.iter().filter_map(|one| view::row(one, false, &log)).collect();
       rows.reverse();
       Ok(json!(Page { session: info.id.clone(), rows, first: false }))
     }
@@ -100,11 +102,11 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     What::Paths { word, folders } => Ok(json!(paths(&site.places(info), from, word, *folders))),
     What::Bytes { path, known } => {
       let file = site.places(info).real(&cwd.to_string_lossy(), path);
-      let bytes = fs::metadata(&file).map_err(Fault::at(&file))?.len();
+      let bytes = fs::metadata(&file).at(&file)?.len();
       if bytes > BYTES {
         return Err(Fault(format!("{path} has {} MB, and a face takes 4", bytes >> 20)));
       }
-      let all = fs::read(&file).map_err(Fault::at(&file))?;
+      let all = fs::read(&file).at(&file)?;
       let sha = digest(&all);
       Ok(json!(Bytes { data: (sha != *known).then(|| base64(&all)), sha }))
     }

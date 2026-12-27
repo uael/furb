@@ -6,7 +6,7 @@
 use crate::{looks, site::{Info, Load, Site}, stand::Stand, tidy, view};
 use furb_agent::{Sandbox, Said, Start};
 use furb_log::{Entry, Fault, Log, Result, Step};
-use furb_machine::{files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
+use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
 use furb_protocol::{Row, Scope};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -117,7 +117,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
     let old = body.log.entry(body.born)?.is_some_and(|born| site.texts().is_ok_and(|texts| texts.map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)]));
-    loads(site, info, &mut stand, now, old).into_iter().rev().for_each(|came| queue.push_front(came));
+    ahead(queue, loads(site, info, &mut stand, now, old));
   }
   while let Some(mut came) = queue.pop_front() {
     // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
@@ -200,7 +200,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
     site.index().stands(info, &gives.stand, true)?;
     let folder = site.folder(&info.id);
     if let Some(lost) = Lost::of(&folder) && body.log.holds(&lost.key)?.is_some() {
-      fs::remove_file(Lost::path(&folder)).map_err(Fault::at(&folder))?;
+      fs::remove_file(Lost::path(&folder)).at(&folder)?;
     }
   }
   Ok(body)
@@ -220,7 +220,7 @@ fn goes_back(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, queue: &mu
       let event = Entry { row, at: on.now, cause: row, key: came.key, by: None, line: None, said: vec!["back".into(), to.into()] };
       gives.back = true;
       commit(on.info, &mut body, gives, &mut vec![Step { event, calls: Vec::new() }], &stand, &mut Vec::new())?;
-      ends.into_iter().rev().for_each(|came| queue.push_front(came));
+      ahead(queue, ends);
       // Who has to take more back than the talk, as the files of a kit, hears from where: all since the first of these rows is undone.
       queue.push_front(Came::new(json!(["went", to, row])));
       Ok(body)
@@ -259,8 +259,7 @@ fn commit(info: &Info, body: &mut Body, gives: &mut Stepped, steps: &mut Vec<Ste
     if let Some(key) = &step.event.key {
       gives.kept.push((key.clone(), step.event.row, false));
     }
-    let log = &body.log;
-    gives.rows.extend([&step.event].into_iter().chain(&step.calls).filter_map(|one| view::row(one, false, |call| log.entry(call).ok().flatten())));
+    gives.rows.extend([&step.event].into_iter().chain(&step.calls).filter_map(|one| view::row(one, false, &body.log)));
     gives.commands = step.calls.iter().rfind(|call| call.kind() == "commands").and_then(|call| call.said.get(1).cloned()).or(gives.commands.take());
     gives.todo.extend(step.calls.into_iter().filter(|call| stand.outbox.contains(&call.row)));
   }
@@ -282,7 +281,7 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
       "kit" => {
         let told = match wanted(site, info, call.text(1)) {
           Ok(load) => {
-            stand.loaded.insert(call.text(1).to_owned(), load.mark());
+            stand.loaded.insert(call.text(1).to_owned(), load.mark.clone());
             next.push(Came::set(load.whole()));
             json!(["done", name, format!("{} is on", call.text(1)), null])
           }
@@ -301,7 +300,7 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
       _ => {}
     }
   }
-  next.into_iter().rev().for_each(|came| queue.push_front(came));
+  ahead(queue, next);
   Ok(())
 }
 
@@ -315,8 +314,11 @@ fn wanted(site: &Site, info: &Info, name: &str) -> Result<Load> {
   site.kit(info, name)
 }
 
+/// Puts these before all that waits.
+fn ahead(queue: &mut VecDeque<Came>, all: Vec<Came>) { all.into_iter().rev().for_each(|came| queue.push_front(came)); }
+
 /// What brings the kits of a session to what stands on the disk: those that are new or changed, and those that went. While its engine or kernel is an `old` one
-/// it gets no newer text of what furb brings, which was made for the newer ones: all of them come together as it begins anew.
+/// it keeps its copy of what furb brings, since a newer one was made for the newer ones: all of them come together as it begins anew.
 fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Vec<Came> {
   let (on, model) = site.kits_on(info);
   let zone = zone(now);
@@ -333,17 +335,16 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Ve
     }
     stand.chosen = model;
   }
-  for one in on {
-    let [mut code, settings] = one.mark();
-    let line = match stand.loaded.get(&one.name) {
-      Some([has, given]) if *has == code || old && one.ours => {
-        has.clone_into(&mut code);
-        (*given != settings).then(|| one.given())
+  for mut one in on {
+    let line = match stand.loaded.get(&one.name).and_then(|[mark, given]| Some((mark, given, site.copy(mark, &one.name)?))) {
+      Some((mark, given, copy)) if *mark == one.mark[0] || old && one.ours => {
+        (one.mark[0], one.folder) = (mark.clone(), copy);
+        (*given != one.mark[1]).then(|| one.given())
       }
       _ => Some(one.whole()),
     };
     all.extend(line.map(Came::set));
-    stand.loaded.insert(one.name, [code, settings]);
+    stand.loaded.insert(one.name, one.mark);
   }
   all
 }
@@ -399,7 +400,7 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   let On { site, info, .. } = on;
   let folder = site.folder(&info.id);
   // Nothing else makes them, so who still works for a session that a person removed brings none of it back.
-  [folder.join("tmp"), folder.join("jobs"), folder.join("writes"), site.private(&info.project)].iter().try_for_each(|one| fs::create_dir_all(one).map_err(Fault::at(one)))?;
+  [folder.join("tmp"), folder.join("jobs"), folder.join("writes"), site.private(&info.project)].iter().try_for_each(|one| fs::create_dir_all(one).at(one))?;
   site.index().opens(&info.id)?;
   let known = gives.stand.row;
   let loses = |gives: &mut Stepped, why: &str| {
@@ -474,11 +475,11 @@ pub(crate) fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
       None => format!("Your log could not be read: {why}. It had no second copy, so you begin anew and remember nothing of before. Files, other agents and people do: ask before you do something again."),
     };
     let notice = Lost { key: format!("lost {at}"), row: (known.max(last) / JUMP + 1) * JUMP, text: format!("{text} What is left of the old one lies in {}", aside.display()) };
-    replace(&Lost::path(&folder), &serde_json::to_vec(&notice)?).map_err(Fault::at(&folder))?;
+    replace(&Lost::path(&folder), &serde_json::to_vec(&notice)?).at(&folder)?;
   }
-  fs::create_dir_all(&aside).map_err(Fault::at(&aside))?;
+  fs::create_dir_all(&aside).at(&aside)?;
   for name in ["log", "log-wal", "log-shm", "heap"] {
-    there(fs::rename(folder.join(name), aside.join(name))).map_err(Fault::at(&folder))?;
+    there(fs::rename(folder.join(name), aside.join(name))).at(&folder)?;
   }
   // Nobody would hear of these any more.
   for one in fs::read_dir(folder.join("jobs")).into_iter().flatten() {
@@ -489,9 +490,9 @@ pub(crate) fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
   }
   if back.is_some() {
     let new = folder.join("log.new");
-    there(fs::remove_file(&new)).map_err(Fault::at(&new))?;
+    there(fs::remove_file(&new)).at(&new)?;
     Log::open(&new)?.follow(&copy)?;
-    fs::rename(&new, folder.join("log")).map_err(Fault::at(&new))?;
+    fs::rename(&new, folder.join("log")).at(&new)?;
   }
   Ok(())
 }
@@ -535,7 +536,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   queue.retain(|came| came.key.is_some() || !matches!(came.kind(), "born" | "set" | "begin"));
   let first = beginning((site, info, now), &log, &mut gives.stand, &[])?;
   let sandbox = fresh(site, &log, &first.first().map_or_default(|born| born.said.clone()))?;
-  first.into_iter().rev().for_each(|came| queue.push_front(came));
+  ahead(queue, first);
   Ok(Body { sandbox, log, born: 1, spent: 0, opened: 0, now: 0.0, version })
 }
 
@@ -642,7 +643,7 @@ pub(crate) fn rest(site: &Site, info: &Info, body: Body, stand: &Stand) -> Resul
   if body.spent > WORTH {
     let note = format!("{} {} {} {}", body.born, body.log.past(stand.row)?.1.last().map_or(0, |one| one.row), site.interpreter.name(), furb_agent::print(body.sandbox.memory()));
     let heap = site.folder(&info.id).join("heap");
-    keep(&heap, HEAP, &note, body.sandbox.memory()).map_err(Fault::at(&heap))?;
+    keep(&heap, HEAP, &note, body.sandbox.memory()).at(&heap)?;
   }
   // Its log closes after that, so who finds it closed finds all that it left.
   site.index().stands(info, stand, !stand.rests())?;

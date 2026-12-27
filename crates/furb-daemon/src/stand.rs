@@ -1,5 +1,6 @@
 //! How a session stands, worked out from its rows alone. It is kept with each step, so a start asks no log for it.
 
+use crate::settings::text;
 use furb_agent::Said;
 use furb_log::{Entry, Step, row_of};
 use furb_protocol::{Asked, Does, Runs, Spoken};
@@ -222,14 +223,13 @@ impl Stand {
         }
       }
     }
-    if let Some(me) = said.me.as_object() {
-      let text = |key: &str| me.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
-      let was = mem::replace(&mut self.name, text("name"));
+    if said.me.is_object() {
+      let was = mem::replace(&mut self.name, text(&said.me, "name"));
       if was != self.name {
         self.was.push(was);
         self.was.retain(|one| !one.is_empty() && *one != self.name);
       }
-      (self.model, self.cwd) = (text("model"), text("cwd"));
+      (self.model, self.cwd) = (text(&said.me, "model"), text(&said.me, "cwd"));
     }
     self.running = said.running.iter().map(|name| {
       let begun = row_of(name).and_then(|row| self.open.get(&row)).map(|one| one.since);

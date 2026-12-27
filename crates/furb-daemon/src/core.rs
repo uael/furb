@@ -558,8 +558,7 @@ impl Core {
         self.acts.push(Act::Offers);
         let followed = self.sessions.values().filter(|one| !one.faces.is_empty()).map(|one| Act::Settings(one.info.clone()));
         self.acts.extend(followed);
-        let watched: Vec<String> = self.sessions.iter().filter(|(_, one)| one.watched()).map(|(id, _)| id.clone()).collect();
-        for id in watched {
+        for id in self.those(Session::watched) {
           self.renews(&id, false);
           self.steps(&id, true);
         }
@@ -706,9 +705,10 @@ impl Core {
     }
   }
 
+  fn those(&self, which: impl Fn(&Session) -> bool) -> Vec<String> { self.sessions.iter().filter(|(_, one)| which(one)).map(|(id, _)| id.clone()).collect() }
+
   fn tick(&mut self, now: f64) {
-    let due: Vec<String> = self.sessions.iter().filter(|(_, one)| one.next().is_some_and(|at| at <= now)).map(|(id, _)| id.clone()).collect();
-    for id in due {
+    for id in self.those(|one| one.next().is_some_and(|at| at <= now)) {
       let Some(one) = self.sessions.get_mut(&id) else { continue };
       if matches!(one.phase, Phase::Apart { .. }) {
         one.phase = Phase::Away;
@@ -941,6 +941,8 @@ impl Core {
       }
     }
   }
+
+  fn took(&mut self, whom: &Whom, key: String) { self.tell(whom, Told::Kept { key, row: 0 }); }
 
   fn tell(&mut self, whom: &Whom, told: Told) {
     match whom {
@@ -1315,7 +1317,7 @@ impl Core {
         if let (Some(one), Whom::Face(face)) = (self.sessions.get_mut(&own()?), whom) {
           one.faces.remove(face);
         }
-        self.tell(whom, Told::Kept { key, row: 0 });
+        self.took(whom, key);
       }
       What::Say { text, about } => {
         // Words that begin with the name of a person who has a right here are for him, and no agent answers them.
@@ -1377,7 +1379,7 @@ impl Core {
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
         // A window sends the name of its place each time that it begins, and a kit that hears the new one sends it back: 107 times in ten seconds, once.
         if one.info.name == name {
-          self.tell(whom, Told::Kept { key, row: 0 });
+          self.took(whom, key);
           return Ok(());
         }
         one.info.name.clone_from(&name);
@@ -1400,7 +1402,7 @@ impl Core {
           self.acts.push(Act::Tell { face: *face, told: Told::Notes([(name.clone(), value.clone())].into()) });
         }
         self.acts.push(Act::Note { who: person, name, value });
-        self.tell(whom, Told::Kept { key, row: 0 });
+        self.took(whom, key);
       }
       What::Allow { who, may, project: here } => {
         let project = if here { project } else { String::new() };
@@ -1409,7 +1411,7 @@ impl Core {
         self.people.retain(|(name, of, _)| (name, of) != (&who, &project));
         self.people.push((who.clone(), project.clone(), may));
         // A lost right acts at once, also on what he looks at.
-        let blind: Vec<String> = self.sessions.iter().filter(|(_, one)| self.right(&who, &one.info.project).is_none()).map(|(id, _)| id.clone()).collect();
+        let blind = self.those(|one| self.right(&who, &one.info.project).is_none());
         for (face, _) in self.faces.iter().filter(|(_, one)| one.who == who) {
           for id in &blind {
             self.sessions.get_mut(id).map(|one| one.faces.remove(face));
@@ -1424,21 +1426,20 @@ impl Core {
         }
         self.acts.push(Act::Allow { who, project, may });
         self.ends();
-        self.tell(whom, Told::Kept { key, row: 0 });
+        self.took(whom, key);
       }
       What::Login { service, name } => self.acts.push(Act::Login { face: signs()?, key, service, name }),
       What::Types { of, text } => self.acts.push(Act::Types { face: signs()?, key, of, text }),
-      What::As { .. } => self.tell(whom, Told::Kept { key, row: 0 }),
+      What::As { .. } => self.took(whom, key),
       What::Restart => {
-        self.tell(whom, Told::Kept { key, row: 0 });
+        self.took(whom, key);
         self.acts.push(Act::End);
       }
       What::Here => {
         if let Whom::Face(id) = whom && let Some(face) = self.faces.get_mut(id) {
           face.here = now;
           // What he looks at is awake when his next word comes.
-          let looks: Vec<String> = self.sessions.iter().filter(|(_, one)| one.faces.contains_key(id) && !one.info.ended).map(|(id, _)| id.clone()).collect();
-          for id in looks {
+          for id in self.those(|one| one.faces.contains_key(id) && !one.info.ended) {
             match self.sessions.get_mut(&id).map(|one| &mut one.phase) {
               Some(Phase::Ready { until, .. }) => *until = now + HERE,
               Some(Phase::Away) => self.steps(&id, true),
@@ -1464,6 +1465,9 @@ impl Core {
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
           (of.info, of.cwd, of.row) = (one.info.clone(), one.real(&self.roots, "."), one.stand.row);
           of.first |= !one.faces.is_empty();
+          if let What::Look { kit, .. } = &line.what && of.agent {
+            of.mark = one.stand.loaded.get(kit).map(|[mark, _]| mark.clone());
+          }
           if matches!(line.what, What::Sent { .. }) {
             let mut near: Vec<&Session> = self.sessions.values().filter(|one| one.info.project == project).collect();
             near.sort_by(|one, other| other.stand.at.total_cmp(&one.stand.at));

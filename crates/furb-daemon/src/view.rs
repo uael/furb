@@ -35,8 +35,9 @@ fn failed(text: &str) -> Failed {
   Failed { line, why: text.lines().rfind(|line| !line.trim().is_empty() && !line.starts_with(' ')).unwrap_or_default().to_owned() }
 }
 
-/// One row for a face, or nothing for what no face draws. With `whole` no text is cut. `call` finds the call of an end.
-pub(crate) fn row(entry: &Entry, whole: bool, call: impl Fn(i64) -> Option<Entry>) -> Option<Row> {
+/// One row for a face, or nothing for what no face draws. With `whole` no text is cut.
+pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
+  let call = |row: i64| log.entry(row).ok().flatten();
   let most = if whole { usize::MAX } else { MOST };
   let mut left = 0;
   let owned = |at: usize| entry.text(at).to_owned();
@@ -120,7 +121,7 @@ fn differ(old: &str, new: &str) -> (u64, u64) {
 /// A page of a log for a face: at most `most` rows before one, down to `until` in any case.
 pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(Vec<Row>, bool)> {
   log.before(before, most, until, |entry| {
-    let row = row(&entry, false, |call| log.entry(call).ok().flatten())?;
+    let row = row(&entry, false, log)?;
     let size = entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum();
     Some((row, size))
   })

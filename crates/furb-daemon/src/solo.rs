@@ -17,9 +17,8 @@ pub struct Solo {
 impl Solo {
   /// The session with this id in the home of a place. The first event opens its log, or lets it be born.
   pub fn new(place: Place, id: &str, model: &str, folder: PathBuf) -> Result<Self> {
-    let Place { home, root, program, interpreter, cache } = place;
     let info = Info { id: id.to_owned(), name: "main".to_owned(), model: model.to_owned(), folder, ..Info::default() };
-    Ok(Self { site: Site::new(home, root, program, (&interpreter, cache))?, info, stand: Stand::default(), body: None })
+    Ok(Self { site: Site::new(place)?, info, stand: Stand::default(), body: None })
   }
 
   /// Lets it hear one event at a time, and tells the rows that came of it, how it stands and why it could not.

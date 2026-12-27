@@ -21,8 +21,18 @@ pub struct Fault(pub String);
 pub type Result<T, E = Fault> = result::Result<T, E>;
 
 impl Fault {
-  /// Says where an error came about, such as `fs::read(&path).map_err(Fault::at(&path))` or `map_err(Fault::at("the terminal"))`.
+  /// Says where an error came about, such as `map_err(Fault::at("the terminal"))`. For that of a result there is [`At`].
   pub fn at<E: fmt::Display>(place: impl AsRef<Path>) -> impl Fn(E) -> Self { base::at(place) }
+}
+
+/// Says where the error of a result came about, such as `fs::read(&path).at(&path)?`.
+pub trait At<T> {
+  /// The same result, with this place before what went wrong.
+  fn at(self, place: impl AsRef<Path>) -> Result<T>;
+}
+
+impl<T, E: fmt::Display> At<T> for Result<T, E> {
+  fn at(self, place: impl AsRef<Path>) -> Result<T> { self.map_err(Fault::at(place)) }
 }
 
 impl<E: Error + 'static> From<E> for Fault {

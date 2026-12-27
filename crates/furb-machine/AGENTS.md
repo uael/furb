@@ -39,7 +39,3 @@ No text of someone else is ever removed: it goes back to its place, or gets the 
 - **A line that asks for nothing known** is refused with what is wrong in it, and an unknown field beside a known one costs nothing (88; silence 10).
 - **Who may read**: the home has the mode 0700. `sessions` alone had 90 and the whole home 55, since a person can name any folder as his home.
 - **A log of another program** is refused by its `application_id` before anything is written into it (90).
-
-## The children of a daemon that becomes another build
-
-A new build comes as a new process now, and the supervisors get another parent. While it came by `exec` it kept them as children and held no handle of them: 550 dead ones stood after three hours. `job::reap` is the first thing that a daemon does: it takes what is dead, and one thread waits for each that lives (88; the id in the claim 65: it misses who ends between two looks). `waitpid(None, ..)` of rustix asks for the group of the caller alone, `wait` for any child.

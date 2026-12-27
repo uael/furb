@@ -14,7 +14,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - A question to the log at each event, and a look at a file for each job and client in each round, cost with all of them. Ask after the events that can change the answer, by an index. What a session tells of itself stands in `Stand`, which `hears` in `src/stand.rs` moves on with each step. A new field there needs a default, since a session that stands already has none.
 - An error that goes up by `?` out of a look or a help for later ends the daemon, and the next one at the next look: `note` it and go on.
 - A face has 16 MB unread at most (`UNREAD` in `src/faces.rs`), and is then cut off, and what `furb run` began ends with its link. So what grows by itself, as the output of a command, goes to it by its last bytes alone (`SHOWN` in `src/jobs.rs`). A page of the past is a look on another thread. macOS gives a socket 8 KB at a time.
-- A session has no Python until something comes to it, and none again after `STAYS`, also while its reply or command is open, but while somebody looks at it (`What::Here`), so who must know what it has wakes it. A changed setting or kit reaches it as it wakes, or within a second while it is at work or looked at (`watched` in `src/core.rs`).
+- A session has no Python until something comes to it, and none again after `STAYS`, also while its reply or command is open, but while somebody looks at it (`What::Here`), so who must know what it has wakes it. A changed setting or kit reaches it as it wakes, or within a second while it is at work or looked at (`watched` in `src/core.rs`). A kit of furb that changed together with the engine waits until its past is cut, and until then all its files stay those that the agent loaded.
 - What must count for a word is known before it is queued, as `later` holds the lines for a copy until its log was read. Two calls that change one thing end in the order in which they were said.
 - Who judges an agent after a wait asks first whether it still lives.
 - What a session needs to wake is read on the thread of its step (`opened` in `src/work.rs`), and what grows with its past tells how far it is.
@@ -24,7 +24,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 ## What was decided
 
-- What an agent was given names no build, or each new one gives it all kits again (`mark` of `Load` in `src/site.rs`). All that begin with the same kits share one first snapshot (90).
+- An agent works with a copy of each kit as it loaded it, in `kits-1` of the cache by the digest of all its files (`keeps` in `src/site.rs`; 90; the newest kit at once on an older engine 55, the folder of the older install 64: the next one deletes it). No build is named there, and the path is one for all homes, so all that begin with the same kits share one first snapshot (90).
 - A face gets the last rows of the session that it opens (88). A thread reads them up to where the question stood (92; on the loop 60), and what comes meanwhile waits in `faces` of that session, so none is lost or twice.
 - What the list tells of a session goes out only when it changed (92), so what it is to tell anew stands in `Stands`.
 - The daemon asks the login shell for its PATH once, on a thread of its own at its start, since that can take a second (`path` in `src/site.rs`). To ask it only with no `TERM` had 84, always 70.
@@ -41,7 +41,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The words of a person open an agent that ended, and it plays its past (88, 72). An agent, a question and a command open nothing.
 - What an agent asks of furb is a line as that of a face, by `Whom::Call` (88).
 - A way back opens the old moment first and stops what came later once that stands (92).
-- Kept at a cut of code: a second supervisor for a command whose own was killed (80).
 - Behind `@` `src/paths.rs` asks git for the files at each question. A list in memory with `nucleo-matcher` had 88, so weigh it again when that is slow in a large repository.
 
 ## Settings and trust

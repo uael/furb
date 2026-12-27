@@ -7,7 +7,7 @@
 //! calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
 use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::Pool, site::Site, work::Stepped};
-use furb_machine::{Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};
+use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
 use serde_json::json;
@@ -43,21 +43,20 @@ const LOOKS: f64 = 20.0;
 
 /// Serves until [`furb_protocol::What::Restart`] or a kill. It gives nothing back when another daemon serves this home already.
 pub fn serve(place: Place) -> Result<()> {
-  let Place { home, root, program, interpreter, cache } = place;
-  fs::create_dir_all(&home.0).map_err(Fault::at(&home.0))?;
-  fs::set_permissions(&home.0, fs::Permissions::from_mode(0o700)).map_err(Fault::at(&home.0))?;
-  let Some(lock) = held(&home.lock()).map_err(Fault::at(home.lock()))? else { return Ok(()) };
+  let Place { home, root, program, interpreter, .. } = place.clone();
+  fs::create_dir_all(&home.0).at(&home.0)?;
+  fs::set_permissions(&home.0, fs::Permissions::from_mode(0o700)).at(&home.0)?;
+  let Some(lock) = held(&home.lock()).at(home.lock())? else { return Ok(()) };
   sign(&lock)?;
   let (own, at) = (lock.metadata()?, home.lock());
   // The terminal in which somebody began it can close, and the shell of `Site::path` has to have none.
   let _own = setsid();
   goes_first();
   opens_many()?;
-  job::reap()?;
   let owner = format!("@{}", env::var("USER").unwrap_or_else(|_| "owner".to_owned()));
-  let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root: root.clone(), home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
+  let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
   let (socket, was) = (home.socket(), before::stamp(&program));
-  let site = Arc::new(Site::new(home, root, program, (&interpreter, cache))?);
+  let site = Arc::new(Site::new(place)?);
   site.sweep()?;
   if let Some(why) = env::var("FURB_WHY").ok().filter(|why| !why.is_empty()) {
     site.tells(format!("The furb of now does not start: {why}. So the one of before serves, until `furb restart` tries the other one again"));
@@ -70,8 +69,8 @@ pub fn serve(place: Place) -> Result<()> {
   let seen = site.watch(&[], &projects);
   let mut core = Core::new(hello, sessions, projects, people, seen, site.real_roots());
   // The old socket goes once this one can serve, and nobody else can: the lock says so.
-  there(fs::remove_file(&socket)).map_err(Fault::at(&socket))?;
-  let listener = UnixListener::bind(&socket).map_err(Fault::at(&socket))?;
+  there(fs::remove_file(&socket)).at(&socket)?;
+  let listener = UnixListener::bind(&socket).at(&socket)?;
   let (says, hears) = mpsc::channel::<Happened>();
   let (joins, joined) = mpsc::channel();
   thread::Builder::new().name("door".to_owned()).spawn({
@@ -88,7 +87,7 @@ pub fn serve(place: Place) -> Result<()> {
     move || {
       let serves = before::Furb::stands(&site.own, &site.program, &interpreter);
       thread::sleep(GOOD);
-      if let Err(why) = tidy::cache(&site.cache, site.interpreter.name()) {
+      if let Err(why) = [&site.cache, &site.used].into_iter().try_for_each(|folder| tidy::cache(folder, site.interpreter.name())) {
         note(&format!("what is old in the cache could not be taken away: {why}"));
       }
       // The one that stands there has served, and a fault of a newer one can show late.
@@ -149,24 +148,24 @@ pub fn serve(place: Place) -> Result<()> {
 
 /// Repairs what can keep furb from starting, and gives a line for each thing that it did. It ends the daemon, and what that began goes on.
 pub fn repair(place: Place) -> Result<Vec<String>> {
-  let Place { home, root, program, interpreter, cache } = place;
+  let Place { home, cache, .. } = place.clone();
   let mut told = Vec::new();
-  let Some((lock, ended)) = takes(&home.lock(), ENDS).map_err(Fault::at(home.lock()))? else {
+  let Some((lock, ended)) = takes(&home.lock(), ENDS).at(home.lock())? else {
     return Err(Fault(format!("the daemon that runs did not end within {} seconds, as one that waits for its disk. Nothing was changed. Look whether the disk of {} answers, and repair again", ENDS.as_secs(), home.0.display())));
   };
   if ended {
     told.push("The daemon that ran was ended. Commands and replies go on".to_owned());
   }
   // What furb compiled once it can compile again.
-  there(fs::remove_dir_all(&cache)).map_err(Fault::at(&cache))?;
-  let site = Site::new(home, root, program, (&interpreter, cache))?;
+  there(fs::remove_dir_all(&cache)).at(&cache)?;
+  let site = Site::new(place)?;
   let found = site.index().finds(&site.home.0)?;
   if found > 0 {
     told.push(format!("{found} that stood only as a second copy are back in the list"));
   }
   let known: BTreeMap<String, i64> = site.all()?.into_iter().map(|(info, stand, _)| (info.id, stand.row)).collect();
   let folders = site.home.0.join("sessions");
-  for one in fs::read_dir(&folders).map_err(Fault::at(&folders))? {
+  for one in fs::read_dir(&folders).at(&folders)? {
     let path = one?.path();
     let Some(id) = path.file_name().and_then(|name| name.to_str()).filter(|name| !name.contains(' ')) else { continue };
     let log = path.join("log");
@@ -178,7 +177,7 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
       }),
       Err(why) => told.push(format!("Nobody can read the log of {id} now, so it stays as it is: {why}")),
     }
-    there(fs::remove_file(path.join("heap"))).map_err(Fault::at(&path))?;
+    there(fs::remove_file(path.join("heap"))).at(&path)?;
   }
   let again = site.index().forgives()?;
   if again > 0 {
