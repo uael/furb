@@ -209,6 +209,8 @@ class Instead(Sheet):
 @press("instead", tip="click to take another answer")
 def others(name): show_view("Instead", title="What holds instead?", of=name)
 
+@draws("usable")
+def _(below, name): return below() and (name != "later" or bool(questions() or one("Later").stands())) and (name != "decisions" or any(map(led, view.talk.acts.values())))
 @draws("gave ask")
 def _(below, b):
   """What was taken, and by how much it led. After an answer of his: whether its agent has read it."""

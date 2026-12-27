@@ -1,4 +1,4 @@
-"""stops: what stops other sessions of this project, once for each cause, over the input: whom and since when, and one press to another model for all of them."""
+"""stops: what stops other sessions of this project, once for each cause, over the input, with one press to another model for all of them."""
 
 def causes():
   """Why no reply of a session comes, with those that it stops. What stops the one in view alone stands in its talk."""

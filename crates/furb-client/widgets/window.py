@@ -262,6 +262,10 @@ def short(value, most=200):
   whole = str(value)
   line = " ".join(whole[:most * 20].split())  # a long text is cut first, since each frame asks
   return line if len(line) <= most and len(whole) <= most * 20 else line[:most - 1] + "…"
+def phrase(about):
+  """What a command or a skill is for, in a list: its first few words, and of a skill all but those with which each begins."""
+  if m := re.match(r"Use (?:when|before)(?: you)? (.)(.*)", about.replace("**", ""), re.S): return m[1].upper() + m[2]
+  return re.split(r"[,:.;] ", about)[0]
 def unmarked(said):
   """A part of a text for one row, with no signs of its Markdown."""
   return re.sub(r"(?m)^\s*(?:#{1,6}\s+|(?:```|~~~).*$|>\s?)+|!?\[([^\]\n]+)\]\([^)\n]*\)|[`*]+", lambda m: m[1] or "", said)
@@ -547,7 +551,7 @@ class Program:
     me.count += 1  # a name comes once, or the end of an old one would be taken for that of a new one
     self.name, self.kit, self.heard = f"{kit} {file} {me.count}", kit, heard
     beside_it[self.name] = self
-    do("start", self.name, ["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}", *map(str, words)])
+    do("start", self.name, [*["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file), *map(str, words)])
   def say(self, **line): do("give", self.name, line)
   def end(self): do("give", self.name)
 
@@ -623,14 +627,24 @@ def copy(text):
   do("act", {"copy": base64.b64encode(text.encode()).decode()})
   notice(f"copied {len(text):,} character{'s' * (len(text) != 1)}: {short(text[:999].strip().split(chr(10))[0], 40)}", "", 3)
 def notice(said, style="dim", stay=8, of=""):
-  """Say something to this person alone, for some seconds. A newer word of the same cause takes its place, and is_past(of) ends it with its cause."""
+  """Say something to this person alone, for some seconds. A newer word of the same cause takes its place, and is_past(of) ends it."""
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of]]
 def keeps_notices(fits): notices[:] = filter(fits, notices)
 def is_past(of): keeps_notices(lambda n: n[3] != of)
 def setting(key_, usual_=None):
   """What a setting is now, or what it is where nobody says one."""
   return next((k["value"] for k in me.settings if k["key"] == key_), usual_)
-def do(kind, *x): out.append([kind, *(map(opened, x) if kind == "open" else x), None, None][:3])
+OPENER = """case $1 in http*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; *) [ -e "$1" ] || { echo "there is no $1" >&2; exit 1; };; esac
+[ "$(uname)" = Darwin ] && by=open || by=xdg-open; $by "$1" >/dev/null 2>&1 || { echo "nothing here opens $1" >&2; exit 1; }"""  # BROWSER goes first: a terminal that he uses from elsewhere names one there that opens it where he sits
+def do(kind, *x):
+  """Ask the window for an act. "open" brings an address, or a file of this machine, up beside it, and says so or why not."""
+  if kind != "open": return out.append([kind, *x, None, None][:3])
+  what = opened(x[0])
+  if me.at and what[:4] != "http": return notice(f"{what} stands on {me.at}, and only what is on this machine opens here", "bad")
+  def told(_): each.why and (notice(each.why, "bad", 30, "open"), each.why[:7] == "nothing" and copy(what))
+  each = Program("", told, "/bin/sh", "-c", OPENER, "", what)
+  each.ends = True  # it can live as long as a browser, and holds no newer furb back
+  notice(f"{tailed(homed(what), 50)} opens beside this window", of="open")
 def again(wait):
   """Draw again after so many seconds."""
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
@@ -797,7 +811,7 @@ def item(name, left, right="", does=(), below=None, find="", said=""):
   return types.SimpleNamespace(said=said, name=name, called=called_, left=pieces(left), right=pieces(right), does=[*does], below=below, find=f"{name} {find} {''.join(p[0] for p in pieces(left))}".lower())
 class Sheet(Page):
   """A list in the place of the talk: rows() gives its items. The arrows move, letters find, enter does the first thing of a row."""
-  over, first, hint, lines, tells, reads = False, 0, "Type to find", 28, 2, False  # reads: a press only opens what stands below a row. over: it lies over the talk. first: its first row there. hint: what its field asks for. lines: so many of its rows show at most. tells: so many rows below its field stay free for what the lit row says
+  over, first, hint, lines, tells, reads = False, 0, "Type to find", 28, 2, False  # reads: a press only opens what stands below a row. over: it lies over the talk, from the row first. hint: what its field asks for. lines: its rows at most. tells: the rows below its field for what the lit row says
   at, sought, empty, field, heads, opens, seen, places = "", "", "Nothing here", None, 1, 0, None, None  # places: under which heading each row stands, and since when, if it came there while he looked. heads: the rows of its head(). opens: the row where he stands first, -1 for the last. seen: its rows until a key that can change them
   def rows(self): return []
   def asks(self, said, then, text=None, those=(), pick=0, hidden=False):
@@ -836,7 +850,7 @@ class Sheet(Page):
     share, own = 1 - (me.now - (self.places.get(i.name) or (0, -9))[1]) / 1.2, "mark" if on_ else ""
     if share <= 0 or "accent" not in me.theme or not setting("motion", True): return own
     again(0)
-    return "on:" + mix(me.theme[own or ("fill" if self.over else "quiet")][3:], me.theme["accent"], 0.3 * share)
+    return f"{own} on:" + mix(me.theme[own or ("fill" if self.over else "quiet")][3:], me.theme["accent"], 0.3 * share)
   def moves(self, by, turns=False):
     """To a row that many further, and with turns from the last one to the first."""
     if each := self.here(): those = [i.name for i in self.seen if i.name]; to = those.index(each.name) + by; self.at = those[to % len(those) if turns else max(0, min(to, len(those) - 1))]
@@ -871,7 +885,7 @@ class Sheet(Page):
   def none_(self, **how): return text((f"nothing holds “{self.sought}”" if self.sought else self.empty, "dim"), **how)
   def under(self, each): return each and (each.below() if callable(each.below) else each.below) or []
   def lies(self, those, each):
-    """What a list over the talk shows, on one plate that grows up from the input: its title and the way out, its rows, a line, the field in which he types, and what is said of the lit row."""
+    """A list over the talk, on one plate that grows up from the input: its title, its rows, the field in which he types, and what is said of the lit row."""
     lines = []
     for i in those: lines += [None] * (not i.name and bool(lines)) + [i]
     room_ = within() - 6
@@ -1191,7 +1205,7 @@ def note(name, value):
   me.notes[name] = value
   send("note", "", name=name, value=value)
 def run(code, to=None, then=None, says="", **values):
-  """Run a program in the session, in the name of this person. Each {name} of values becomes that value as Python writes it, and a tuple a command line with each word quoted, so no text of somebody else is ever code: run("await bash({line})", line=("git", "switch", branch)). then(value, why) hears its end. says tells in words what he did, as says="Pause “Read news”", and stands in the talk in place of the program."""
+  """Run a program in the session, in the name of this person. Each {name} of values stands there as Python writes it, and a tuple as a command line with each word quoted, so no text of somebody else is code: run("await bash({line})", line=("git", "switch", branch)). then(value, why) hears its end. says="Pause “Read news”" stands in the talk in place of the program."""
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):

@@ -9,7 +9,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `in NAME: say Hi` or `run` speaks in it, and `set NAME VALUE` is a setting of the person
   $ COMMAND             in a shell of that folder. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
   see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
-  still/3 TEXT, reads   in each frame of three seconds the text stands there and goes one way alone, or each letter has a contrast of 3 to its paper
+  still/3 TEXT, reads   in each frame of three seconds the text stands there and goes one way alone, or each letter has a contrast of 3 to its paper, and by `reads 4.5 TEXT` of 4.5 in the rows with TEXT
   moves/3, calm/3 TEXT  its letters change their colors within three seconds, or never do
   unlike TEXT | TEXT    both stand there, and begin in two colors
   raw REGEX, clip TEXT  the window wrote it, as \\x1b\\[\\?1049l, or it lies in the clipboard, by OSC 52 or pbcopy
@@ -169,11 +169,11 @@ class Window:
   def at(self, text):
     for y, row in enumerate(self.screen.display, 1):
       if text in (row := row.replace("\u00a0", " ")): return row.index(text) + 1 + len(text) // 2, y
-  def faint(self, least):
+  def faint(self, least, of):
     """The first letters whose contrast to their paper is less, as WCAG counts it."""
     def light(color): return sum(share * (one / 12.92 if one <= 0.04045 else ((one + 0.055) / 1.055) ** 2.4) for share, one in zip((0.2126, 0.7152, 0.0722), (int(color[n:n + 2], 16) / 255 for n in (0, 2, 4))))
     for y, row in enumerate(self.screen.display):
-      for x, cell in ((x, self.screen.buffer[y][x]) for x in range(self.wide)):
+      for x, cell in ((x, self.screen.buffer[y][x]) for x in range(self.wide * (of in row))):
         pair = self.ink if cell.fg == "default" else cell.fg, self.paper if cell.bg == "default" else cell.bg
         if cell.data.isalnum() and (one := [light(color) + 0.05 for color in pair]) and max(one) / min(one) < least: return f"{pair[0]} on {pair[1]} has {max(one) / min(one):.2f}: {row[x:x + 40]}"
   def text(self): return "\n".join(row.rstrip() for row in self.screen.display)
@@ -359,7 +359,7 @@ class World:
         one, two = rest.split(" | ")
         self.until(lambda: ink(one) and ink(two) and ink(one) != ink(two), seconds, f"one of them is not there, or both look alike: {rest}")
       case "reads":
-        if bad := self.face.faint(float(rest or 3)): raise Red(f"too faint to read: {bad}")
+        if bad := self.face.faint(float(rest.split()[0] if rest else 3), rest.partition(" ")[2]): raise Red(f"too faint to read: {bad}")
       case "name": self.names.append(self.until(lambda: re.search(rest, shows()), seconds, f"nothing is named {rest}")[1])
       case "read": self.until(lambda: rest in self.given(), seconds, f"the model never reads: {rest}")
       case "unread":

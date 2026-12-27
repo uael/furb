@@ -284,7 +284,7 @@ def summed(those, most=90):
 
 @functools.lru_cache(300)
 def remarks(code_):
-  """The words that an agent wrote right above its lines, each with the lines that they speak of: to the next words or the next empty line, or to the end of a longer statement."""
+  """The words that an agent wrote right above its lines, each with the lines of which they speak: to the next words, the next empty line or the end of the statement."""
   try: parts = [*ast.walk(ast.parse(code_))]
   except (SyntaxError, ValueError): return ()
   ends_ = {s.lineno: s.end_lineno for s in parts if isinstance(s, ast.stmt)}
@@ -308,7 +308,7 @@ def purpose(those, most=60):
   return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
-  """The words of a row with what the work was for before them, and then these small and in grey. A part behind a comma that has no room for eight of its signs goes."""
+  """What the work was for, and behind it in grey the words of its row. A part behind a comma with no room for eight of its signs goes."""
   if for_ := purpose(those, min(70, max(24, room * 3 // 5))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
   for k, (said, look_, *on_) in enumerate(words_):
@@ -427,7 +427,7 @@ def because(a):
   return text(*[("began after ", "faint"), (some(came), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some(still_), "dim"), lead="  ") if came or still_ else None
 @draws("program")
 def program(below, a):
-  """A program: one row once it ended, that a press opens, and while it runs its lines with what came of each. A model that failed so many times before it wrote a word is one row."""
+  """A program: one row once it ended, and while it runs its lines with what came of each. So many tries of a model with no word are one row."""
   if a.error and not a.code: return column("", text((f"{(a.words or ['the model'])[0]} did not answer{f' {a.times} times' * (a.times > 1)}: {plain(a.error)}" if not stopped(a) else f"{halted_by(a)} before it wrote", "dim" if stopped(a) else "bad"), *[("  another model", "accent", "view model")] * (not stopped(a)), lead=icon("stopped" if stopped(a) else "failed"), most=6, left=2))
   if a.end is None and a.wrote is None: return show("writes", a)
   if not a.code: return None
@@ -623,15 +623,16 @@ def lost(below, a, under):
   return made_
 @draws("spread")
 def spread(below, a):
-  """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it, below what comes before it in the program."""
+  """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it."""
   if a.end is not None: return [a]
   code_, texts_ = spoken(a.code)
   lines_, above_, below_, stood = code_.split("\n"), [], [], False
   for t in unsaid(a, texts_):
     if not t[2].strip() or a.wrote is not None and not will_say(a, t): continue
     if stands_half(a, t): stood = True; continue
-    waits_ = never_sure(a, t)
-    (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, t[2].partition("…")[0].rstrip() if waits_ else t[2], by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_in(a, t)))
+    waits_, said_ = never_sure(a, t), t[2]
+    if waits_ and "…" in said_ and not (said_ := re.match(r"(?s)(?:.*(?:(?<!\d)[.!?](?=\s)|\n))?", said_.partition("…")[0])[0].rstrip()): continue  # no sentence stands there without its end
+    (below_ if "".join(lines_[:a.code.count("\n", 0, t[0])]).strip() else above_).append(Said(a.talk, a.row, a.at, a.talk.name, said_, by=a.name, own=True, writes=True, quiet=waits_ and "waits" or t[3] == "quiet", key=key_in(a, t)))
   return [*above_, *[a] * bool(a.wrote is not None or code_.strip() or not (stood or above_ + below_)), *below_]
 def reasons(why):
   """Why no reply comes, as pieces, in which each command that he can give is a press."""

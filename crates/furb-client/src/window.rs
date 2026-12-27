@@ -4,7 +4,7 @@ mod draw;
 mod hand;
 mod link;
 
-use crate::{Fault, Here, Result, face::{Act, Face, HANDED, Room, SECRET}, tree::Tree};
+use crate::{Fault, Here, Result, face::{Act, Face, HANDED, Room}, tree::Tree};
 use bumpalo::Bump;
 use draw::Painter;
 use furb_agent::{Interpreter, Sandbox, Start, Stopped};
@@ -16,7 +16,7 @@ use rustix::{event::{PollFd, PollFlags, Timespec, poll}, fs::fsync, io::Errno};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json, value::RawValue};
 use sha2::{Digest as _, Sha256};
-use std::{env, ffi::OsStr, fs::{self, File}, io::{ErrorKind, Write as _}, iter, mem, os::unix::process::CommandExt as _, path::{Path, PathBuf}, process::{self, Command, Stdio}, sync::mpsc::{self, RecvTimeoutError}, thread, time::{Duration, Instant, SystemTime}};
+use std::{env, ffi::OsStr, fs::{self, File}, io::{ErrorKind, Write as _}, iter, mem, os::unix::process::CommandExt as _, path::{Path, PathBuf}, process::{self, Command}, sync::mpsc::{self, RecvTimeoutError}, thread, time::{Duration, Instant, SystemTime}};
 
 /// The longest wait. The clock of a wait stands still while the machine sleeps, so what is due is looked up again.
 const LOOK: f64 = 10.0;
@@ -201,10 +201,6 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     Goes::Out(_) | Goes::On => Ok(()),
   }
 }
-
-/// Opens a thing by the program with which this machine does so. An address goes to the one that `BROWSER` names first, since a terminal that he uses
-/// from elsewhere names one there that opens it where he sits.
-const OPENS: &str = r#"case $1 in http*) [ "$BROWSER" ] && "$BROWSER" "$1" && exit;; esac; exec "$0" "$1""#;
 
 impl Window<'_> {
   /// What a new sandbox hears first. Its name is in the key of each line that it sends, and two lines with one key count once.
@@ -409,7 +405,6 @@ impl Window<'_> {
       "session" => text()?.clone_into(&mut self.session),
       "theme" => self.painter.dress(Tree::of(one, arena)?),
       "act" => self.face.does(serde_json::from_str(one)?)?,
-      "open" => self.opens(text()?)?,
       "becomes" => self.becomes(serde_json::from_str(one)?)?,
       "editor" => self.edits(text()?)?,
       "start" => self.link.starts(text()?, &serde_json::from_str::<Vec<String>>(more)?)?,
@@ -419,22 +414,6 @@ impl Window<'_> {
       "quit" => self.goes = Goes::Out(text()?.to_owned()),
       _ => return Err(Fault("nothing here has that name".to_owned())),
     }
-    Ok(())
-  }
-
-  /// Opens what a person pressed: an address, or a file of this machine.
-  fn opens(&mut self, what: &str) -> Result<()> {
-    let web = what.starts_with("https://") || what.starts_with("http://");
-    if let Some(at) = at().filter(|_| !web) {
-      return self.next.add(&("note", format!("{what} stands on {at}, and only what is on this machine opens here")));
-    }
-    if !web && !Path::new(what).exists() {
-      return self.next.add(&("note", format!("there is no {what}")));
-    }
-    let by = if cfg!(target_os = "macos") { "open" } else { "xdg-open" };
-    let mut child = Command::new("/bin/sh").args(["-c", OPENS, by, what]).env_remove(SECRET).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).process_group(0).spawn().map_err(Fault::at("/bin/sh"))?;
-    // Somebody has to take its end, however long it lives.
-    thread::spawn(move || child.wait());
     Ok(())
   }
 

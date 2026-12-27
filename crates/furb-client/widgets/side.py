@@ -139,7 +139,7 @@ def pointed():
     else: again(0.3 - me.now + aside.left)
   return aside.id
 def session_row(s, wide, names, deep=0, title="", many=0):
-  """A session: how it stands, its name, what it does and for how long. All that they do begins in one column. title: the project, for one that is alone there."""
+  """A session: how it stands, its name, what it does and for how long. title: the project, for one that is alone there."""
   here, id, ago_ = s["id"] == view.id, s["id"], aged(s)
   lead = sign(s)
   if title and lead[0] == "  ": lead = mark_of(title, top_of(s))
@@ -303,7 +303,7 @@ def _(below):
   if left_(context, accounts_) < 9: accounts_ = None
   return column(show("sessions", inner, left_(context, accounts_, work_) - 3), work_, column(grow=True), accounts_, context, w=wide, **INSET, on="tell side")
 class Beside(Sheet):
-  """The same column over the page, for a window with no room beside it: the sessions, and one key apart what is used up. A letter that he types finds a session."""
+  """The same column over the page, for a window with no room beside it: the sessions, and one key apart what is used up."""
   over, about = True, "Sessions"
   def nodes(self):
     """The rows on which he can stand, by the word of their press."""

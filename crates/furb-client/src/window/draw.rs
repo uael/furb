@@ -57,6 +57,8 @@ type Rows<'a> = List<'a, Line<'a>>;
 #[derive(Default)]
 pub(crate) struct Painter {
   theme: HashMap<String, Style>,
+  /// Each ink as it is on the row where he stands, which the theme calls `mark NAME`.
+  stood: HashMap<u32, u32>,
   clusters: Signs,
   /// The names that a press can have. The number of each is its place here, which it keeps in the next frame, and no name is the first, by 0.
   names: Signs,
@@ -288,6 +290,7 @@ impl Painter {
     self.theme.clear();
     let looks: Vec<_> = theme.table().iter().map(|(name, said)| ((*name).to_owned(), self.look(said.text()))).collect();
     self.theme.extend(looks);
+    self.stood = self.theme.iter().filter_map(|(name, look)| Some((self.theme.get(name.strip_prefix("mark ")?)?.ink, look.ink))).collect();
     self.news.clear();
   }
 
@@ -766,13 +769,16 @@ impl<'a> Frame<'_, 'a> {
       lines = self.fit(lines, most, opts.get("tail").yes());
     }
     self.beside(&mut lines, (&before, &after), inner);
-    let (fill, on) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()));
+    let (fill, on, stands) = (self.painter.look(opts.get("fill").text()), place(&mut self.painter.names, opts.get("on").text()), opts.get("fill").text().starts_with("mark"));
     for line in lines.iter_mut().filter(|_| fill != Style::default() || on > 0) {
       if fill != Style::default() {
         self.pad(line, wide);
       }
       for cell in line {
         (cell.style, cell.on) = (fill.with(cell.style), if cell.on == 0 { on } else { cell.on });
+        if stands && let Some(ink) = self.painter.stood.get(&cell.style.ink) {
+          cell.style.ink = *ink;
+        }
       }
     }
     lines

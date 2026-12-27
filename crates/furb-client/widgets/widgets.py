@@ -13,7 +13,7 @@ def seen_on(color, paper, least):
   return made
 @draws("inks")
 def inks(below, dark):
-  """What each look is mixed from: the color of a text, and the hues. A kit can give others, and all are made to be read on the paper."""
+  """What each look is mixed from. A kit can give others, and all are made to be read on the paper."""
   return dict(ink="#e8e6e3", accent="#e0935a", you="#86a8e0", good="#74b3b0", bad="#e8757c", warn="#ddb35f", keyword="#b7a0cf", string="#8db9b1", number="#cfb088", call="#9fb6d0", rose="#d09aa4", link="#8fb4c6") if dark else \
     dict(ink="#1f1d1b", accent="#b5551d", you="#2c5fb3", good="#1d6d70", bad="#bf2f3a", warn="#8a5d00", keyword="#70508f", string="#27655f", number="#7d5620", call="#3a5878", rose="#96404f", link="#2a5f78")
 @functools.lru_cache(4)
@@ -26,7 +26,7 @@ def looks_on(paper, inks_):
   stands_ = "on:" + mix(paper, hues["accent"], 0.3)  # where he stands in a list, and what a press does: warm, since grey on grey is hard to see
   hues = {k: seen_on(v, panel, 4.5) for k, v in hues.items()}
   tint = lambda k, share: "on:" + mix(paper, hues[k], share)
-  return hues | {"dim": seen_on(mix(paper, ink, 0.62), panel, 4.5), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#fff1e2" if dark else "#2b1204",
+  return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.5), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#fff1e2" if dark else "#2b1204",
     "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
     "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": tint("accent", 0.13),
     "float": "on:" + mix(paper, ink, 0.15 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": mix(paper, ink, 0.82) + " on:" + mix(paper, ink, 0.08), "link": hues["link"] + " under"}

@@ -1,4 +1,4 @@
-"""input: what this person writes, the question over it that waits for him, and the keys below. In his draft one sign stands for each thing that he pasted, dropped or named, so the caret passes it as one letter and one backspace takes it."""
+"""input: what this person writes, the question over it that waits for him, and the keys below. In his draft one sign stands for each thing that he pasted, dropped or named, so the caret passes it as one letter."""
 
 draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="", born=0, turn=0)
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
@@ -201,8 +201,6 @@ def changed_():
   """The three files that the agent of this session changed last."""
   return [inside(a.what) for a in sorted((a for a in view.talk.acts.values() if a.kind == "write" and a.end is not None and not a.error), key=lambda a: -a.row)][:3]
 def rows_(): return max(3, min(8, me.height // 2 - (9 if is_first() else 4)))  # of the list over the input: eight, so that the talk stays in sight
-def phrase(about): return re.split(r"[,:.;] ", about)[0]  # what a command does, in a list: its first few words. All of it stands in /help
-
 def word():
   """What he writes now that can be completed: a sign or a word of a command, its letters so far, and where they begin."""
   if draft.python: return None
@@ -246,9 +244,9 @@ def found(whole_=False):
   same = lambda w: w[0].lower() == low and w[1][:11] != "session of "  # of a name that two have he says which
   if whole_: return any(map(same, those))
   got = [w for w in {(w[0], w[1]): w for w in those}.values() if low in (w[0] + w[1] * of_rows).lower() and not same(w)]
-  got.sort(key=lambda w: (not w[0].lower().startswith(low), not w[0].rpartition("/")[2].lower().startswith(low), not re.search(rf"\b{re.escape(low)}", w[0].lower())))
+  file_, at_ = lambda w: w[0].lower().rstrip("/").rpartition("/")[2], {}
+  got.sort(key=lambda w: (not file_(w).startswith(low), not w[0].lower().startswith(low), not re.search(rf"\b{re.escape(low)}", w[0].lower())))
   if sign == "@" and low:  # of all with one name the one nearest to the root is the first
-    file_, at_ = lambda w: w[0].rstrip("/").rpartition("/")[2], {}
     for w in got: at_.setdefault(file_(w), len(at_))
     got.sort(key=lambda w: (at_[file_(w)], w[0].count("/")))
   if sign == "/" and low: n = len(got) * (low not in OLDER); got[n:n] = [[now_, f"/{was} is this one here"] for was, now_ in OLDER.items() if was.startswith(low) and command_of(now_) and now_ not in [low, *(g[0] for g in got)]][:2]
@@ -316,15 +314,15 @@ def listed(below):
   lo = max(0, min(at - 3, len(got) - fit))
   long_ = sorted(len(w[0]) for w in got)  # the few longest of many names are cut, so that the words of all others have their room
   wide = min(long_[-1 if len(got) <= 8 or long_[-1] <= 24 else len(got) * 3 // 4] + 4, me.width // 2)
-  says = lambda about: phrase(about) if sign == "/" else about.replace("**", "")
+  says = lambda about: phrase(about) if sign == "/" or about[:4] == "Use " else about.replace("**", "")
   def drawn_(n, name, about, *id_):
     on_ = n == at and lit_ >= 0
     o = {"fill": "mark" if on_ else "", "on": f"take {name}" + f" {about}" * (about[:11] == "session of ")}
     if kind := sort(about):
       told_ = f"{about}, {HOW.get(does(stands[id_[0]]) if id_[0] in stands else '', 'idle')}" if kind == "agent" and id_ else ""
-      return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - len(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "" if on_ else "dim"), w=len(told_)), text(" ", w=2), **o)
+      return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - len(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "dim"), w=len(told_)), text(" ", w=2), **o)
     look_, key_ = "rose " * (sign == "$") + "bold" * on_, (key_for(name) or (command_of(name) or {"kit": "skill"}).get("kit", "furb") * bool(low)) if sign == "/" else ""
-    return row(text(" ", w=2), text((sign, look_), *lettered(tailed(name, wide - 2 - len(sign)), low, look_, look_), w=wide - 2, cut=True), text(" ", w=2), text((says(about), "" if on_ else "dim"), grow=True, cut=True), *[text((f"  {key_}", "" if on_ else "faint"), w=len(key_) + 2)] * bool(key_), text(" ", w=2), **o)
+    return row(text(" ", w=2), text((sign, look_), *lettered(tailed(name, wide - 2 - len(sign)), low, look_, look_), w=wide - 2, cut=True), text(" ", w=2), text((says(about), "dim"), grow=True, cut=True), *[text((f"  {key_}", "faint"), w=len(key_) + 2)] * bool(key_), text(" ", w=2), **o)
   cut_ = lambda w: not sort(w[1]) and len(says(w[1])) > room_ - wide
   all_, seen_ = says(got[at][1]), got[lo:lo + fit]
   held_ = (named_so.rows if low else fit + 1) * unsure()  # the names that still come move no row
@@ -691,7 +689,7 @@ def typed(below):
   if q and not draft.python:
     those, open_ = picks(q), does_ not in ("answer", "words")
     which = ", ".join(str(those[n].get("label") or told(those[n]["value"])) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if n >= 0) if draft.text and does_ == "answer" else ""
-    under = text(("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with {short(which, 24)}{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
+    under = text(("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint"), right=quiet(), cut=True)
   else: goes_ = [] if draft.python else goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, at[min(draft.caret, len(at) - 1)] if keys.on != "Search" else 1 << 30, hint=hint, rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if asked_here() else "accent"))
 def goes_out(name, to):
@@ -777,7 +775,7 @@ def stands_on(below):
 
 TIME = re.compile(r" (\d[\w ]*)?")
 def hints(those, stands_=(), all_=False):
-  """The keys that do something now, as many as fit, each a button too. The last one is the way out, and always stands. all_ gives a second row for the rest."""
+  """The keys that do something now, as many as fit, each a button too, and always the last, the way out. all_ gives a second row for the rest."""
   size = lambda k: len(keyed(k[0])) + len(k[1]) + 4
   parted = [p for each in pieces(list(stands_)) for p in ([("  ", "")] * (len(each) > 2) + [(each[0].strip() if len(each) > 2 else each[0], *each[1:])])]  # what is a button of its own has room before it
   time_ = next((p[0] for p in parted if p[1] == "faint" and TIME.fullmatch(p[0])), " " * 9)  # it has a place, so no key moves as its number grows
@@ -903,8 +901,8 @@ def held_now():
   return those
 @command
 def resume(name: "held" = ""):
-  """Go on after a pause: the agent, or one thing that you paused."""
-  if not (held_ := held_now()): return notice("nothing is paused here", "warn")
+  """Go on after a pause: the agent, or one thing that you paused. With nothing paused it opens your sessions."""
+  if not (held_ := held_now()): return show_view("Sessions")
   name = name or min(held_, key=bool)
   run(f"resume({name and repr(name)})")
 @key("ctrl+z")

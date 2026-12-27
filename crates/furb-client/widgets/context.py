@@ -1,4 +1,4 @@
-"""context: what the model reads: how full it is as a bar at the side, what fills it, and each part whole, in the place of the talk and in the order of its reading."""
+"""context: what the model reads: its share as a bar at the side, what fills it, and each part whole in place of the talk."""
 
 KINDS = {  # each kind of what the model reads, in the order in which it stands there, with its ink and what it is
   "Instructions": ("dim", "how to work in furb"),
@@ -166,19 +166,19 @@ def by_file(those):
   for p in those: got.setdefault((p.kind, p.title) if p.kind == "Files" else p.at, []).append(p)
   return [types.SimpleNamespace(**{**vars(ps[0]), "tokens": sum(p.tokens for p in ps), "how": f"  {len(ps)} times" * (len(ps) > 1)}) for ps in got.values()]
 def panel(wide):
-  """What fills the context, by kind in the order in which it is read, or by what came from the cache. It grows upwards, so no row moves under the pointer."""
+  """What fills the context, by kind in the order in which it is read, or by what came from the cache."""
   s, v, (those, all_) = view.talk.state, one("Context"), filling()
   used, whole_, here = sum(all_.values()), most_(), v.stands()
   cuts_, past_ = s.get("cuts") or [], past_of()
-  right = lambda n, on_=False: [(size(n and max(1, n)), "" if on_ else "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
+  right = lambda n: [(size(n and max(1, n)), "dim"), (f"{n / whole_:>7.1%}" if whole_ else "", "faint")]
   line = lambda said, on_, name, right, *more, lead="  ": text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
   rows = []
   if here and breadth():
     largest = once(("largest", v.kind), lambda: sorted(sorted(by_file(p for p in those if v.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6], key=lambda p: p.at))  # in the order in which they are read, as all else here
-    rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[line(tailed(p.title, wide - 10) if "/" in p.title else p.first if p.kind == "Results" and p.first else p.title, p.at == v.part, f"reading {p.at}", right(p.tokens, p.at == v.part)[0]) for p in largest], ""]
+    rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[line(tailed(p.title, wide - 10) if "/" in p.title else p.first if p.kind == "Results" and p.first else p.title, p.at == v.part, f"reading {p.at}", right(p.tokens)[0]) for p in largest], ""]
   if cuts_:
     first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the one that is open is always among them
-    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "" if row_ == past_ else "faint") if (n_ := sum(each["size"] for each in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
+    rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := sum(each["size"] for each in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
   way = lambda name: (f"  {name}  ", "bold tab" if past_ or reads.by == name else "dim", f"by {name}")
   rows += [text(way("Kind"), *[way("Cache")] * (not past_)), ""]
   if past_ or reads.by == "Kind":
@@ -186,7 +186,7 @@ def panel(wide):
     rows += [text((f"as it stood {hours_of(past_)}", "dim") if past_ else (short(s.get("model") or "no model", wide), "dim", "view model"))]
     for kind, n in {"Everything": used, **all_}.items():
       on_, many_ = here and (v.kind or "Everything" * (v.part is None)) == kind, count_(kind)
-      rows.append(line(kind, on_, f"kind {kind}", [right(n, on_)[0], (f" of {size(whole_)}", "faint")] if whole_ and kind == "Everything" else right(n, on_), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS.get(kind, ["dim"])[0])))
+      rows.append(line(kind, on_, f"kind {kind}", [right(n)[0], (f" of {size(whole_)}", "faint")] if whole_ and kind == "Everything" else right(n), (f"  {many_}" * bool(many_), "faint"), lead=icon("swatch", KINDS.get(kind, ["dim"])[0])))
     if whole_: rows.append(text("Free", lead=icon("swatch", "line"), right=right(max(0, whole_ - used)), cut=True))
   else:
     paid = [text(kind, lead=icon("swatch", CACHE[kind][0]), right=[(size(n), "dim"), (f"{n / (used or 1):>7.1%}", "faint")], cut=True, on=f"paid {kind}") for kind, n in paid_by().items() if n >= 1]

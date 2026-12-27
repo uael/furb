@@ -380,14 +380,14 @@ see 1 failed, 2 passed
 gone [0m
 see fatal: cannot
 gone Run the tests'''
-not-said = '''client window 9 | What an agent says behind a command that still runs stands dim and says so, with no hole for what it does not know yet, until it is said
-model r = await bash("sleep 3; echo ready")\nsay(f"The command ended and printed {r}")
+not-said = '''client window 9 | What an agent says behind a command that still runs stands dim and says so, with no sentence whose end it does not know yet, until it is said
+model r = await bash("sleep 3; echo ready")\nsay(f"The command ended. It printed {r}")
 open 120x40
 send Go
 see A draft, said once
-see The command ended and printed
-gone printed …
-see/20 The command ended and printed ready
+see The command ended.
+gone It printed
+see/20 The command ended. It printed ready
 gone A draft'''
 unasked = '''engine window 9 | When no model could be asked he reads why, and each answer of his is one more try
 model done no such account
@@ -1205,7 +1205,7 @@ see A command for those
 wait 1
 press 2  cli
 type but keep it tiny
-see with cli and your words
+see with “cli” and your words
 press Submit
 see/9 so cli
 see/9 then but keep it tiny
@@ -1262,7 +1262,7 @@ send Go
 see Which door?
 wait 1
 type 2
-see with green
+see with “green”
 key enter
 see so green
 send Again
@@ -2946,6 +2946,23 @@ wait 1
 press 7 lines
 see three
 see five'''
+opens-beside = '''client window 4 | A press on a link or a file says that it opens beside the window. What is not there, and an address that nothing here opens, say so, and that address is copied
+file notes.md Hello\n
+model say("See [the site](https://example.com/door), [the notes](notes.md) and [the plan](plan.md)")
+open 120x40
+send Go
+see the plan
+press the site
+see https://example.com/door opens beside this window
+holds grep example.com/door ../opened
+press the plan
+see there is no
+press the notes
+see notes.md opens beside
+$ printf '#!/bin/sh\nexit 3\n' > ../open; cp ../open ../xdg-open
+press the site
+see nothing here opens https://example.com/door
+clip https://example.com/door'''
 foot = '''client window 2 | The foot says what the pointer rests on before what a press does: the whole path of a file, the address of a link, the date of an hour, and of work when it ran, by which model and why
 file docs/plan.md a
 model await bash("echo one")\nsay("See [the plan](docs/plan.md)")
@@ -3051,7 +3068,8 @@ palette = '''client window 2 | One key opens the list of all that he can do, and
 open
 key ctrl+p
 type conte
-see /context
+see Find “conte”
+reads 4.5 /context
 key enter
 see Everything'''
 
@@ -4124,9 +4142,34 @@ type @loo
 press session of Recipes
 key enter
 see heard: ◇ loop is it done?'''
+offers = '''client window 3 | ctrl+p offers to stop only what runs, to go on only after a pause, and to put off or take back only a question that was there. /resume with nothing paused opens the sessions
+open 120x50
+key ctrl+p
+see Pause the work
+gone Stop what runs
+gone Go on after a pause
+gone Put the question off
+gone What was decided
+key esc
+model await bash("sleep 60")
+send Go
+see sleep 60
+send /pause
+see Paused
+key ctrl+p
+see Stop what runs
+see Go on after a pause
+gone Pause the work
+key esc
+send /resume
+gone Paused
+send /resume
+see Sessions 1'''
 slash = '''client window 2 | / opens the commands by kit, $ the skills and @ files, folders and agents, the best first with the letters lit, hidden files and other folders too
 file sub/other-file.txt a\n
-file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
+file near/a.py a\n
+file src/near.py a\n
+file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: Use before you say how it sounds\n---\nSay it softly.\n
 open
 type /
 see /model
@@ -4136,8 +4179,11 @@ key ctrl+u
 type @other
 see other-file.txt
 key ctrl+u
+type @near
+see src/near.py ≡ near/a.py
+key ctrl+u
 type $to
-see tone How to sound
+see tone Say how it sounds
 key tab
 see $tone
 key ctrl+u
@@ -6120,7 +6166,7 @@ see/9 Which color?
 see goes to main the question stays open
 wait 1
 press 2  blue
-see answers main with blue, your message stays here
+see answers main with “blue”, your message stays here
 key enter
 see It gets blue
 see ▕ half
@@ -6149,7 +6195,7 @@ send And now
 see/9 Which door?
 wait 1
 key 2
-see answers main with blue
+see answers main with “blue”
 key enter
 see/9 The door is blue
 # An answer that he lit, with his words behind it
@@ -6160,7 +6206,7 @@ wait 1
 press 2  blue
 wait 0.3
 type but a pale one
-see with blue and your words
+see with “blue” and your words
 key enter
 see/9 The roof gets blue
 see/9 heard: but a pale one

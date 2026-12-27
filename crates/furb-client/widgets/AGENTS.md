@@ -25,7 +25,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - A list over the input lies over each `notice()`: what he must read while it is open stands in the list.
 - A `@draws` that raises gives what stood below it and says so in one line. What shall not stand is left out before `show()`.
 - `[words(x)] * bool(x)` works `words(x)` out also when nothing is there: write `[words(x)] if x else []`. `check/hands.py` refuses the form with `x[0]`.
-- What has a name is drawn by `named()`, the one door for the sign and the ink of its kind, wherever it stands. The row where he stands has `fill="mark"`, the one warm ground, and a mode that is on has `tab`.
+- What has a name is drawn by `named()`, the one door for the sign and the ink of its kind, wherever it stands. The row where he stands has `fill="mark"`, the one warm ground, on which the painter takes each ink from `mark NAME` of `theme()`: so a row says `dim` there as elsewhere, and no widget asks whether it is lit. A mode that is on has `tab`.
 - A piece of a row has two parts or three: `for s, look_, *on_ in pieces(x)`. One with no press gives it to the row below it. `short()` takes the blanks in front away.
 - `text(right=.., w=9)` with nothing at its left cut `effort` to `effo`. A word that ends at the right edge stands behind a text with `grow=True`, in the `w` that `measured()` gives it. A `column(grow=True)` that parts two things keeps three rows for itself: who fills the height of the window leaves it these.
 - A row that is one choice gets a `fill`, and lights whole. A ground that takes a press and has named rows in it gives them `on="tell NAME"`.

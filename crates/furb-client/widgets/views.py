@@ -244,7 +244,7 @@ class Model(Finds):
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 2
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), ""), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "" if lit else "dim")], bar_, self.does(m, now), said=told_))
+      made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), ""), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_))
     return made
   def bar(self, m, lit, now, room_):
     """How much a model can think: each level a button while it is lit, else the one that it has."""
@@ -374,11 +374,12 @@ def help_(words_=""):
 key("f1")(help_)
 @draws("deeds")
 def deeds(below):
-  """All that he can do now, as its group, its name in plain words, what it does, its command, all that is said of it, its key and how it stands."""
+  """All that he can do now, each a deed()."""
   made = [deed(f"Answer {q.talk.name}", lambda q=q: goes_to(q.talk.id), about=short(unmarked(q.text)), group="Waits for you", says="open") for q in questions()]
   stands_, own_ = dict(zip(("model", "effort"), model_now())), {name for sort, name in doors if sort == "command"}
   every = sorted(all_commands(), key=lambda c: (c["name"] not in own_, FIRST.index(c["name"]) if c["name"] in FIRST else 99, c.get("kit") or "furb", c["name"]))
   for c in every:
+    if show("usable", c["name"]) is False: continue
     made.append(deed(phrase(c["about"]), lambda c=c: begins_command(c, "Palette"), f"/{c['name']}", c["about"], key_for(c["name"]), "Here" if c["name"] in own_ else "More", stands_.get(c["name"], ""), edits=c["words"] and (lambda c=c: show_view("Words", of=c, was="Palette"))))  # tab asks for the words that it can do without
     if c["name"] == "cd": made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
   made.append(deed("Write in your own editor", lambda: do("editor", whole()), about="Opens your message in $EDITOR, and takes it back once you save and close", key="⌃G"))
@@ -386,6 +387,10 @@ def deeds(below):
   others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if s["id"] != view.id and s["does"] != "ended"]
   at = next((n for n, each in enumerate(made) if each.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
+@draws("usable")
+def usable(below, name):
+  """Whether a command would do something now. A kit says it of its own."""
+  return at_work() if name == "stop" else bool(held_now()) if name == "resume" else name != "pause" or not is_held("")
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
   """One thing that he can do, as a row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key=key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
@@ -402,6 +407,7 @@ def fits_word(word_, each):
 class Palette(Finds):
   """All that he can do, found by a few letters: enter or a press does the thing."""
   title, over, hint = "Go to", True, "Search commands, sessions and settings"
+  def arrives(self, those): self.places = {}  # its heads come from his letters, so no row moves
   def found(self):
     every, said = show("deeds") or [], self.sought.strip()
     if not said:
@@ -430,18 +436,16 @@ class Palette(Finds):
     """Each thing as a row, under the head of its group: what it does, its command and its key in columns."""
     room_, made, group = within() - 4, [], None
     slashes = min(20 if room_ >= 86 else 15, max((len(each.slash) for each in those), default=0) + 2)
-    at = self.at if self.at in [each.slash or each.name for each in those] else those[0].slash or those[0].name if those else ""
     for each in those:
-      lit = (each.slash or each.name) == at
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))
       sign_ = 2 * bool(each.sign)
       wide = (44 if room_ >= 86 and each.slash else room_ - slashes * bool(each.slash) - 11) - 2 - sign_  # with no command its value takes that room
       now_ = short(each.now, max(6, wide - len(each.name) - 2)) if each.now else ""
-      name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "" if lit else "dim")] * bool(now_)
+      name_ = lettered(short(each.name, wide - (len(now_) + 2) * bool(now_)), each.lit, "", "") + [(f"  {now_}", "dim")] * bool(now_)
       slash_ = each.slash + " " * (slashes - len(each.slash))
-      left = [*([each.sign] if each.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), ""), (slash_, "" if lit else "faint")] if room_ >= 86 and each.slash else [])]
+      left = [*([each.sign] if each.sign else []), *name_, *([(" " * max(1, 42 - sign_ - measured(name_)), ""), (slash_, "faint")] if room_ >= 86 and each.slash else [])]
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
-      made.append(item(each.slash or each.name, left, [*[(slash_, "" if lit else "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "" if lit else "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
+      made.append(item(each.slash or each.name, left, [*[(slash_, "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
     return made
 THINKS = {"default": "As much as the model takes by itself", "none": "Answers at once with no thought", "minimal": "Hardly thinks, answers soonest", "low": "Thinks little, answers soon", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks all it can, slowest of all"}
 class Words(Sheet):

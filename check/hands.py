@@ -267,7 +267,7 @@ def enter_gives(hand):
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
   h.types("half"); one = h.asks("Which one?", *two, free=True); h.rests()
   h.sees("the question stays open", no=["Submit"]); assert "send" in h.foot and not h.lit(), h.page
-  h.press("blue"); h.sees("with blue, your message stays here", "Submit"); assert h.lit() == f"answer main {one} 2" and "answer" in h.foot, h.page
+  h.press("blue"); h.sees("with “blue”, your message stays here", "Submit"); assert h.lit() == f"answer main {one} 2" and "answer" in h.foot, h.page
   h.types("x"); h.sees("the question stays open"); assert not h.lit(), h.page
   h.key("backspace", "enter"); assert h.gave("answer") == "blue" and h.draft == "half" and not h.of("say"), h.said
   h.key("ctrl+c"); one = h.asks("And now?", *two, free=True); h.rests(); assert h.lit() == f"answer main {one} 1", h.page
@@ -280,7 +280,7 @@ def words_go_along(hand):
   """An answer that he lit stays lit as he writes on, and his words go right behind it, but for an order and words for another session. Where nobody can undo it his words, also a path, are an answer of their own."""
   h = hand(); two = [{"value": one, "label": one, "said": f"It is {one}"} for one in ("red", "blue")]
   one = h.asks("Which one?", *two, free=True); h.rests(); h.press("blue"); h.types("but tiny")
-  h.sees("with blue and your words"); assert h.lit() == f"answer main {one} 2", h.page
+  h.sees("with “blue” and your words"); assert h.lit() == f"answer main {one} 2", h.page
   h.key("enter"); assert h.gave("answer") == "blue" and (h.of("say")[-1]["text"], h.of("say")[-1]["about"]) == ("but tiny", "Which one? blue") and not h.draft, h.said
   one = h.asks("And now?", *two, free=True); h.rests(); h.press("It is blue"); h.types("/help"); h.sees("the question stays open"); assert not h.lit(), h.page
   h.key("ctrl+c"); h.stands("far"); h.knows(); h.types("@far go on"); h.key("enter"); assert len(h.of("answer")) == 1, h.said
@@ -398,7 +398,7 @@ def grey(hand):
   one = h.begins("run", "away('forever')", "@ada", ""); h.writes(one, "away('forever')"); h.makes("told", name=one, text="No", fault={"line": 1, "why": "Refused: nobody is there"}); h.tells(); h.ends(one)
   h.key("ctrl+u"); h.types("/away "); h.key("esc"); h.rests(); assert h.own["rest"]() == "for now", h.own["rest"]()
 
-@law((WORK, "elif not is_prose(said) or len(said) < 60: continue", "elif True: continue"), (WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_ = never_sure(a, t)", "waits_ = True"), (WORK, "bool(texts_) and", "0 and"))
+@law((WORK, "elif not is_prose(said) or len(said) < 60: continue", "elif True: continue"), (WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_, said_ = never_sure(a, t)", "waits_, said_ = True"), (WORK, "bool(texts_) and", "0 and"))
 def comes(hand):
   """A long text that a program builds and says afterwards comes as the words that it is, quietly, and as the answer once its say() stands there. A file of code comes as code."""
   h = hand(); one = h.begins("reply"); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
@@ -661,16 +661,16 @@ def runs_once(hand):
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.types("/allow "); h.key("enter"); assert h.draft == "/allow bob " and len(ran()) == many, h.draft
   h.key("down", "down", "enter"); assert h.draft == "/allow bob github:" and len(ran()) == many, h.draft
   h.key("ctrl+c"); h.types("/allow bob "); h.key("enter"); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", ""), ran()
-@law((TIPS, "return in_one(when(float(at))", "return in_one(clock(float(at))"), (WINDOW, "path, stands_off() or rooted()", "path, ''"), (WINDOW, '*(map(opened, x) if kind == "open" else x)', "*x"), (INPUT, "tip=lambda url: f\"{homed(opened(url))}   ", "tip=lambda url: f\""), (TIPS, "because_of(b) if wrong(b) or failing(b) else", ""), (TIPS, "why[2]).strip() if why", "why[2]).strip() if 0"), (PARTS, "first_of(paste_of(rest))", "''"), (TIPS, "if room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "if 0"), (TIPS, 'known.get("by") and', "0 and"))
+@law((TIPS, "return in_one(when(float(at))", "return in_one(clock(float(at))"), (WINDOW, "path, stands_off() or rooted()", "path, ''"), (WINDOW, "what = opened(x[0])", "what = x[0]"), (INPUT, "tip=lambda url: f\"{homed(opened(url))}   ", "tip=lambda url: f\""), (TIPS, "because_of(b) if wrong(b) or failing(b) else", ""), (TIPS, "why[2]).strip() if why", "why[2]).strip() if 0"), (PARTS, "first_of(paste_of(rest))", "''"), (TIPS, "if room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "if 0"), (TIPS, 'known.get("by") and', "0 and"))
 def tells(hand):
   """What the pointer rests on says in the foot what it is, then what a press does: a file its whole path, a link its address, an hour its date, work when it ran, by whom and why, a line what came of it, a paste its first line, the model who pays."""
-  h = hand(); h.gives["models"][0]["version"] = "Opus 9"
+  h = hand(); h.gives["models"][0]["version"] = "Opus 9"; opens = lambda: [did[2][-1] for did in h.did if did[0] == "start"]
   def foot(name): h.step(["rest", name, 1, 1]); said = h.foot.strip(); h.step(["rest", "", 0, 0]); return said
   h.says('See [the plan](docs/plan.md) and https://example.com/a/door\n\n<pasted lines="3">\nTraceback of it\nb\nc\n</pasted>', who="@ada")
   one = h.begins("reply", "opus/high"); h.writes(one, "# Prove it\nr = await bash('sh test.sh')"); h.ends(h.bash("sh test.sh", one, 2), value="1 failed\nsee above", code=1); h.ends(one); h.rests(5)
   assert foot(h.finds("the plan")).startswith("~/room/docs/plan.md   click to open it"), foot(h.finds("the plan"))
-  h.press("the plan"); assert ["open", "/home/ada/room/docs/plan.md", None] in h.did, h.did
-  h.own["presses"]("file ~/a b.py:12"); h.own["presses"]("link https://example.com/a:8"); h.rests(); assert [one[1] for one in h.did if one[0] == "open"][1:] == ["/home/ada/a b.py", "https://example.com/a:8"], h.did
+  h.press("the plan"); assert opens() == ["/home/ada/room/docs/plan.md"], h.did
+  h.own["presses"]("file ~/a b.py:12"); h.own["presses"]("link https://example.com/a:8"); h.rests(); assert opens()[1:] == ["/home/ada/a b.py", "https://example.com/a:8"], h.did
   assert foot("link https://example.com/a/door") == "https://example.com/a/door   click to open it", foot("link https://example.com/a/door")
   hour = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("tell when")); assert re.search(r"\d\d:\d\d:\d\d   \d+s ago", foot(hour)), foot(hour)
   assert re.search(r"opus/high   \d\d:\d\d:\d\d.*began after you said “See the plan", foot(f"open {one}|")), foot(f"open {one}|")
@@ -745,10 +745,10 @@ def chips(hand):
   h.step(["rest", f"caret {at('≡')}", 1, 1]); h.shows("line 0   click to turn it back into text")
   h.step(["rest", f"caret {at('@kid')}", 1, 1]); h.shows("click to go there")
   h.step(["rest", "caret 2", 1, 1]); h.shows(no=["click to"])
-  hits(at("image-1"), 2); assert "open" not in [did[0] for did in h.did], h.did
+  hits(at("image-1"), 2); assert "start" not in [did[0] for did in h.did], h.did
   h.step(["caret", at("image-1"), "down"]); h.step(["menu", f"caret {at('image-1')}", 5, 5]); h.sees("Copy its path", "Take it out")
-  hits(at("image-1")); assert "Copy its path" not in h.page and "open" not in [did[0] for did in h.did] and h.draft == whole_, h.did
-  hits(at("image-1")); assert ["open", "/tmp/door.png"] in [[*did[:2]] for did in h.did], h.did
+  hits(at("image-1")); assert "Copy its path" not in h.page and "start" not in [did[0] for did in h.did] and h.draft == whole_, h.did
+  hits(at("image-1")); assert "/tmp/door.png" in [did[2][-1] for did in h.did if did[0] == "start"], h.did
   h.step(["menu", f"caret {at('image-1')}", 5, 5]); h.press("Take it out"); assert "door.png" not in h.draft and " and now, @kid" in h.draft, h.draft
   hits(h.own["laid_out"]()[0].index("$review")); assert h.draft.endswith("@kid and $ it"), h.draft
   hits(at("≡")); assert "<pasted" not in h.draft and "line 8 and now" in h.draft, h.draft
@@ -1115,7 +1115,7 @@ def says_what_it_means(hand):
 def reaches_own_words(hand):
   """The arrows go on through a card with his own words standing there, which stay, and tab answers a question of another session with what he wrote."""
   h = hand(); two = [{"value": one, "label": one} for one in ("red", "blue")]; h.stands("apps")
-  h.asks("Which one?", *two, free=True, to="apps"); h.knows(1); h.key("up"); h.types("green"); h.key("up"); h.shows("with blue"); assert h.draft == "green", h.page
+  h.asks("Which one?", *two, free=True, to="apps"); h.knows(1); h.key("up"); h.types("green"); h.key("up"); h.shows("with “blue”"); assert h.draft == "green", h.page
   h.key("down", "enter"); assert h.gave("answer") == "green", h.said
   h.asks("Which door?", *two, free=True, to="apps"); h.knows(20); h.types("oak"); h.key("tab"); h.rests(); h.key("enter"); assert h.gave("answer") == "oak" and not h.of("say"), h.said
 
