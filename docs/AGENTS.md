@@ -1,11 +1,11 @@
 # docs: what a person can do with furb, and where it goes
 
-`product` owns these pages, and weighs what comes next over all owners: each has his next items from it, by their names and unasked. Load the skill `stories` before you change what is wanted: `check/stories.toml` is the one list of it, its head and `check/wall.py` say the rest.
+`product` owns these pages, and weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
 
 | You | Do |
 |---|---|
-| hear a person say what he wants or what is wrong | begin when it is yours. Then `await ask(str, "<what it means, in one or two sentences>", "product")`, unless a story says it already |
-| look for work | what is red in your part, by `check/wall.py OWNER --red`, then what `product` gave you, in its order. When nothing is left, tell it so. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
+| hear a person say what he wants or what is wrong | list it by `task()`, with `to=` when the part is that of another owner, and begin when it is yours. `product` weighs it |
+| look for work | what is red in your part, by `check/wall.py OWNER --red`, then the first of yours in `open_tasks`. When nothing is left, tell `product`. Play it before you build, by `check/play.py NAME`: nine of ten were built already |
 | have shown a line | give it its play, and play that name once. Fill one with no play first |
 | cannot make a line hold | say why, and what can hold in its place, to `product` |
 | want to take a line, or a power that one names, away | ask `product` first, also when nobody uses it yet: each line stands for words of a person |
@@ -24,7 +24,7 @@
 ## Hold the direction until all criteria hold
 
 - What is red, then what he meets first, and nothing new of later.
-- Play a criterion at GitHub first: `gh workflow run prove.yml`. 1,000 kills took three minutes there on four machines. What is red there and holds here can be a race of the program: `dx` says. What needs a session of his or macOS stays here.
+- Play a criterion at GitHub first: `gh workflow run prove.yml`. 1,000 kills took three minutes there on four machines. What needs a session of his or macOS stays here.
 - A judge of images gets the names of the files by code that fails at none.
 - A check that only reads files plays on what is committed and never in the tree, which holds the open edits of others: `git clone -q --shared . $TMPDIR/docs-try`, copy your files in, play it there, and delete it.
 - The candidate is one commit, and what judges it plays at GitHub by its hash, so nobody holds still for it (85; a stop of all commits before the end 30).

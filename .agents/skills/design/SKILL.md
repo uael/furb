@@ -54,8 +54,8 @@ How to write the thing stands in the skill of its craft, such as `rust`, `window
 3. Take each thing in it against each event: made, changed, turned off, failed half way, copied, two at once, restarted, replayed, gone back,
    grown too big. Each case with no answer is one more question.
 4. List every way, with doing nothing. Weigh each from 0 to 100 on the criteria, on what is simple, on how long it takes to run and to bring in each later
-   change, and on how many classes of bugs it leaves possible. A way that breaks a criterion has 0. When two are close, the one that leaves fewer classes of bugs wins, and a probe of an hour goes before
-   the code that rests on it.
+   change, and on how many classes of bugs it leaves possible. A way that breaks a criterion has 0. Take the best one of 70 or more once it is the only one or leads by 20. Where none does, a probe of an hour goes first,
+   and what it leaves close a person decides, by `choose()`.
    When two wishes pull against each other, such as "never stop" and "always the newest", look first for the design that gives both. When there is
    none, put both before who asked, with what each costs, before you build either.
    When something seems to block, name what exactly needs it, and look for the way that does not, before anybody waits or asks.
@@ -71,7 +71,7 @@ For one that many will call let three agents design it at once, each under anoth
 
 When a person asks for a fresh view or a rethink, whoever decides opens the sources again and reads them whole himself: the code, the decisions, what people said of it. A summary of an earlier turn, his own after a compaction too, and the report of another agent tell only where to look, since each holds the view that is in doubt.
 
-A second repair for one cause, or a part that grew by a third since anyone read it whole, says that the decision behind it is wrong, and each change
+A part that grew by a third since anyone read it whole says that the decision behind it is wrong, and each change
 built on it pays again. Let a reader who made none of it say what it must do, and compare that with what stands. Then write it again from nothing:
 list each power, each law and each case that it has, write the contract, then the body, and play each old case on the new one before the old one goes.
 No stand-in takes the place of what was asked: what cannot stand yet says so among the open lines and at its place in the window.
@@ -151,6 +151,6 @@ A law is held at the first of these steps that can hold it:
 | An agent is asked when it owes, and never twice for the same | The random walks of `check/engine.py`, and its law `Replies with nothing new end in a question` | 4 |
 | A saved memory equals its events | `check/year.py --disk` kills an agent each ten days and plays it on from its log, and the law `The same events make the same agent` of `check/engine.py` | 4 |
 | A newer engine reaches an agent at a compact, and names what could not cross | The law `What is bound and what is unread crosses into the next heap` of `check/engine.py` | 4 |
-| A command runs once, and its stop reaches it | Kills at random moments by `check/wall.py --kills`, and each order that once broke it in the tests of `crates/furb-machine` | 5 |
+| A command runs once, and its stop reaches it | `check/wall.py --kills`, and the tests of `crates/furb-machine` | 5 |
 | A loss of power loses no committed event | A full sync of each commit. No check cuts the power, so this rests on SQLite and the disk | none |
 
