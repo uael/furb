@@ -3,7 +3,7 @@
 //! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then the log takes all of
 //! it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
-use crate::{looks, note, site::{Info, Load, Site}, stand::Stand, tidy, view};
+use crate::{looks, note, site::{Info, Site}, stand::Stand, tidy, view};
 use furb_agent::{Sandbox, Said, Start};
 use furb_log::{Entry, Fault, Log, Result, Step};
 use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
@@ -63,6 +63,12 @@ pub(crate) struct Body {
 }
 
 impl Body {
+  /// Whether its engine or kernel is another one than furb has by now: it keeps both until its past is cut.
+  fn old(&self, site: &Site) -> Result<bool> {
+    let born = self.log.entry(self.born)?;
+    Ok(born.is_some_and(|born| site.texts().is_ok_and(|texts| texts.map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)])))
+  }
+
   fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: room(&sandbox), sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
 
   /// What a program took for a moment goes with its memory once none runs: the next one has the same past, names and commands.
@@ -135,8 +141,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
   // One that is born now hears it at its next step, since nothing can come before `born`.
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
-    let old = body.log.entry(body.born)?.is_some_and(|born| site.texts().is_ok_and(|texts| texts.map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)]));
-    ahead(queue, loads(site, info, &mut stand, now, old));
+    ahead(queue, loads(site, info, &mut stand, now, body.old(site)?));
   }
   while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&stand)) {
     // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
@@ -303,10 +308,11 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         next.push(Came::new(json!(["done", call.text(1), call.said.get(2), call.said.get(3)])));
       }
       "kit" => {
-        let told = match wanted(site, info, call.text(1)) {
-          Ok(load) => {
-            stand.loaded.insert(call.text(1).to_owned(), load.mark.clone());
-            next.push(Came::set(load.whole()));
+        let told = match shows(site, info, call.text(1)) {
+          Ok(_) => {
+            let old = body.old(site)?;
+            stand.loaded.retain(|one, _| old || one != call.text(1)); // whole, so one that failed says why again
+            next.extend(loads(site, info, stand, step.event.at, old));
             json!(["done", name, format!("{} is on", call.text(1)), null])
           }
           Err(_) if site.counts(info).bare(call.text(1)) => json!(["done", name, format!("{} is on. It has no verbs", call.text(1)), null]),
@@ -329,14 +335,10 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
   Ok(())
 }
 
-/// What loads a kit that an agent asked for. Its verbs are shown in that session from then on, and this load says so already.
-fn wanted(site: &Site, info: &Info, name: &str) -> Result<Load> {
+/// Shows the verbs of a kit that an agent asked for, in its session and from now on.
+fn shows(site: &Site, info: &Info, name: &str) -> Result<Value> {
   site.kit(info, name)?;
-  let key = format!("kits.{name}.shown");
-  if !looks::settings(site, info).keys.iter().any(|one| one.key == key && one.value == true) {
-    looks::set(site, info, &key, &true.into(), Scope::Session)?;
-  }
-  site.kit(info, name)
+  looks::set(site, info, &format!("kits.{name}.shown"), &true.into(), Scope::Session)
 }
 
 /// Puts these before all that waits.
