@@ -1,6 +1,7 @@
 """One real run of furb as docs/window.svg: records its window and draws each row for the time that it stood there, so the film is text and stays sharp.
 
 LENDS=docs FURB_ACCOUNTS=<a furb.toml with an account and a model> uv run -q --no-project -p 3.14 --with pyte python -B docs/film.py FOLDER 120x32 'what a person says' [OUT.svg]
+It asks a real model, so each film needs the yes of who pays. Its words leave no question open, else the model asks and the film never ends.
 It plays on a copy of FOLDER behind the door of check/door.py, which lets it write into docs alone. FURB_PLAYED names another furb than that of the last build."""
 import collections, functools, html, pathlib, shutil, sys, time
 root = pathlib.Path(__file__).resolve().parents[1]

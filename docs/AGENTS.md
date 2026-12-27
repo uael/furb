@@ -18,7 +18,7 @@
 - Two bare readers who use other harnesses say what they do not believe. They leave at a number that differs from its table and at a claim with no figure. Check each sentence on a measure or another harness.
 - The first screen says what furb is not: no tool calls, no code mode inside of a call, and an agent that extends itself while it runs, each by one real run and never by an adjective.
 - Look up "the first", "the only" and "no other" before they stand there, in the words that a rival would use of himself: a claim to be the first agent with no tool calls fell in one search. What holds is the exact form that nobody else has, with "we know of no other".
-- The film is one real run, drawn by `film.py` as text in `window.svg` (92; a script of ours 45, since nobody believed it). The command demo of the kit starters plays one for a person too. Make it anew once a week at most: each stays in the history for ever.
+- The film is one real run, drawn by `film.py` as text in `window.svg` (92; a script of ours 45, since nobody believed it). The command demo of the kit starters plays one for a person too. It asks a real model, so a new one needs the yes of who pays, once a week at most: each stays in the history for ever.
 - **License**: AGPL-3.0-only, with `LICENSE-KITS` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
 
 ## Hold the direction until all criteria hold
@@ -33,7 +33,7 @@
 - A wish that became a rule of a skill is half done: ask in the same go which of them the product does not follow yet, with the place that has to change, and give these to builders at once. Of 243 rules of one night 91 were so.
 - A large reading: one fresh agent of the best model reads whole, on a clone, and writes each find as a record: the exact words, the line of code or text that refutes them, who acts wrongly, the new words, a weight. Code checks that each quote stands once, and applies what you take. Hold twenty against the code yourself: when more than one is weak, a second reader of another maker judges all.
 - After you put a question to a person, look at its card in his own window by `rex capture`: one with a table hid all its answers, and he met it before you did.
-- Before a candidate fresh readers go over what was committed since the last review, one for each part, with leave to change nothing. Play then for real each way to a model that `README.md` names, by a free or the cheapest one: two of three had met only a stand-in, and a small task on each took a minute.
+- Before a candidate fresh readers go over what was committed since the last review, one for each part, with leave to change nothing. Each way to a model that `README.md` names is played with the stand-in for its service, and no check asks a real model. What only the service itself can show is told as not proven, before the release.
 
 ## Where furb goes
 
