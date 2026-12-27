@@ -177,7 +177,7 @@ mod tests {
   #[test]
   fn a_job_that_several_make_at_once_stands_for_each_of_them() {
     let own = env::temp_dir().join(format!("furb-makes-{}", process::id()));
-    let makes = |folder: &Path| make(folder, &Spec { program: Vec::new(), cwd: own.clone(), env: Vec::new(), timeout: None, memory: None, together: None, apart: false, tells: Vec::new() }, &[]);
+    let makes = |folder: &Path| make(folder, &Spec { cwd: own.clone(), ..Spec::default() }, &[]);
     fs::create_dir_all(&own).unwrap();
     for n in 0..50 {
       let folder = own.join(format!("bash{n}"));

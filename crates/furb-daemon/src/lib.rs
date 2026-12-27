@@ -64,7 +64,7 @@ pub fn serve(place: Place) -> Result<()> {
   }
   let sessions = site.all()?;
   let (projects, people) = {
-    let index = site.index()?;
+    let index = site.index();
     (index.projects()?, index.people()?)
   };
   let seen = site.watch(&[], &projects);
@@ -105,25 +105,21 @@ pub fn serve(place: Place) -> Result<()> {
   let (mut mouths, mut newer) = (BTreeMap::<u64, Mouth>::new(), None);
   loop {
     for act in core.acts() {
-      match act {
-        Act::Tell { face, told } => {
-          mouths.extend(joined.try_iter());
-          if let Some(mouth) = mouths.get(&face) {
-            mouth.say(&told);
-          }
-        }
-        Act::Notes { face, who } => {
-          let notes = shell.site.index()?.notes(&who)?;
-          mouths.extend(joined.try_iter());
-          if let Some(mouth) = mouths.get(&face) {
-            mouth.say(&Told::Notes(notes));
-          }
-        }
+      let (face, told) = match act {
+        Act::Tell { face, told } => (face, told),
+        Act::Notes { face, who } => (face, Told::Notes(shell.site.index().notes(&who)?)),
         Act::End => return Ok(()),
-        // One that finds no room on the disk, or no thread, fails alone.
-        act => if let Err(why) = shell.does(act) {
-          shell.site.tells(format!("One thing failed that furb had to do, and all else goes on: {why}"));
-        },
+        act => {
+          // One that finds no room on the disk, or no thread, fails alone.
+          if let Err(why) = shell.does(act) {
+            shell.site.tells(format!("One thing failed that furb had to do, and all else goes on: {why}"));
+          }
+          continue;
+        }
+      };
+      mouths.extend(joined.try_iter());
+      if let Some(mouth) = mouths.get(&face) {
+        mouth.say(&told);
       }
     }
     // Nobody can reach a daemon whose home was deleted. The supervisor of each command ends it by the same sign.
@@ -164,7 +160,7 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   // What furb compiled once it can compile again.
   there(fs::remove_dir_all(&cache)).map_err(Fault::at(&cache))?;
   let site = Site::new(home, root, program, (&interpreter, cache))?;
-  let found = site.index()?.finds(&site.home.0)?;
+  let found = site.index().finds(&site.home.0)?;
   if found > 0 {
     told.push(format!("{found} that stood only as a second copy are back in the list"));
   }
@@ -184,7 +180,7 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
     }
     there(fs::remove_file(path.join("heap"))).map_err(Fault::at(&path))?;
   }
-  let again = site.index()?.forgives()?;
+  let again = site.index().forgives()?;
   if again > 0 {
     told.push(format!("{again} that stood aside may open again"));
   }
@@ -235,13 +231,12 @@ impl Shell {
     let (site, says) = (Arc::clone(&self.site), self.says.clone());
     // With no loop left nobody hears it, and the next daemon asks the log.
     let say = move |happened| drop(says.send(happened));
-    if looks::reads(&act) {
-      let pool = if matches!(&act, Act::Offers) || matches!(&act, Act::Look { line, .. } if matches!(line.what, What::Models | What::Look { .. })) { &self.asks } else { &self.reads };
-      let (of, first) = if let Act::Look { of, .. } = &act { (of.info.id.clone(), of.first) } else { (String::new(), false) };
-      pool.does(&of, first, move || looks(&site, act, &say));
-      return Ok(());
-    }
     match act {
+      act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers) => {
+        let pool = if matches!(&act, Act::Offers) || matches!(&act, Act::Look { line, .. } if matches!(line.what, What::Models | What::Look { .. })) { &self.asks } else { &self.reads };
+        let (of, first) = if let Act::Look { of, .. } = &act { (of.info.id.clone(), of.first) } else { (String::new(), false) };
+        pool.does(&of, first, move || looks(&site, act, &say));
+      }
       Act::First { id, opens } => {
         self.steps.hurries(&id);
         if opens {
@@ -319,10 +314,10 @@ impl Shell {
           }
         });
       }
-      Act::Put(info) => site.index()?.put(&info)?,
-      Act::Note { who, name, value } => site.index()?.note(&who, &name, &value)?,
-      Act::Allow { who, project, may } => site.index()?.allow(&who, &project, may)?,
-      Act::Tell { .. } | Act::End | Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Notes { .. } | Act::Settings(_) | Act::Offers => {}
+      Act::Put(info) => site.index().put(&info)?,
+      Act::Note { who, name, value } => site.index().note(&who, &name, &value)?,
+      Act::Allow { who, project, may } => site.index().allow(&who, &project, may)?,
+      Act::Tell { .. } | Act::Notes { .. } | Act::End => {}
     }
     Ok(())
   }
@@ -357,7 +352,7 @@ fn looks(site: &Site, act: Act, say: &impl Fn(Happened)) {
         say(Happened::Watched(Box::new(seen)));
       }
     }
-    Act::Settings(info) => say(Happened::Settings { id: info.id.clone(), settings: looks::settings(site, &info) }),
+    Act::Settings(info) => say(Happened::Follows { id: info.id.clone(), told: Told::Settings(Box::new(looks::settings(site, &info))) }),
     Act::Offers => say(Happened::Accounts(site.renewed(0.0).accounts)),
     _ => {}
   }

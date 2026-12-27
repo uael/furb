@@ -22,7 +22,7 @@ pub(crate) struct Job {
 /// So often a program that asks a model begins again when it is gone with no word.
 const TRIES: usize = 3;
 
-/// So many bytes of what a running command wrote before a face looked does it get.
+/// So many bytes at most does a face get of what a running command wrote before it looked, and of what came between two looks: a face shows the last of it alone.
 const SHOWN: u64 = 16_000;
 
 /// What the running commands of a session wrote last, which no row holds.
@@ -47,7 +47,7 @@ pub(crate) fn stop(site: &Site, id: &str, name: &str, anew: Option<&str>) -> io:
     return Ok(());
   }
   let (folder, _alone) = (place(site, id, name), held(&site.jobs));
-  job::make(&folder, &Spec { program: vec!["true".to_owned()], cwd: site.home.0.clone(), env: Vec::new(), timeout: None, memory: None, together: None, apart: false, tells: Vec::new() }, &[])?;
+  job::make(&folder, &Spec { program: vec!["true".to_owned()], cwd: site.home.0.clone(), ..Spec::default() }, &[])?;
   match anew {
     Some(model) => fs::write(folder.join(ANEW), model)?,
     None => drop(there(fs::remove_file(folder.join(ANEW)))?),
@@ -65,6 +65,8 @@ impl Job {
   fn say(&self, came: Value) { self.tell(Happened::Came { id: self.info.id.clone(), came: Came::new(came) }); }
 
   fn tell(&self, happened: Happened) { drop(self.says.send(happened)); }
+
+  fn grows(&self, name: &str, thinks: bool, from: u64, text: String) { self.tell(Happened::Follows { id: self.info.id.clone(), told: Told::Grows { session: self.info.id.clone(), name: name.to_owned(), thinks, from, text } }); }
 
   fn run(&self) {
     let name = &self.name;
@@ -95,25 +97,28 @@ impl Job {
     env.push(("FURB_CALL".to_owned(), call.name()));
     let spec = Spec { program, cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false, tells: vec!["say".to_owned(), self.info.id.clone()] };
     job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())]).map_err(Fault::at(&folder))?;
-    let mut tail = None;
-    let mut from = None;
-    let end = self.watch(&folder, Duration::from_millis(200), || {
-      let path = folder.join("out");
-      tail = tail.take().or_else(|| Tail::open(&path));
-      let Some(tail) = tail.as_mut() else { return true };
-      tail.look();
-      let from = from.get_or_insert_with(|| tail.last(SHOWN));
-      while let Some((text, next)) = tail.more(*from) {
-        self.tell(Happened::Grows { id: self.info.id.clone(), name: call.name(), thinks: false, from: *from, text });
-        *from = next;
+    let mut from = 0;
+    let end = self.watch(&folder, Duration::from_millis(200), |tail| {
+      from = from.max(tail.last(SHOWN));
+      while let Some((text, next)) = tail.more(from) {
+        self.grows(&call.name(), false, from, text);
+        from = next;
       }
       true
     })?;
     Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder))
   }
 
-  /// Runs a job to its end, and looks again and again at what it writes, until `look` says that this is enough.
-  fn watch(&self, folder: &Path, every: Duration, mut look: impl FnMut() -> bool) -> Result<Option<End>> {
+  /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough.
+  fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
+    let (path, mut tail) = (folder.join("out"), None);
+    let mut look = || {
+      tail = tail.take().or_else(|| Tail::open(&path));
+      tail.as_mut().is_none_or(|tail| {
+        tail.look();
+        hears(tail)
+      })
+    };
     let supervisor = Supervisor(self.site.program()?);
     Runtime::new()?.block_on(async {
       let run = job::run(folder, &supervisor).fuse();
@@ -190,13 +195,13 @@ impl Job {
   fn reply(&self, call: &Entry, log: &Log) -> Result<Option<Vec<Value>>> {
     let (name, mut model, mut tries) = (call.name(), self.model.clone(), 0);
     let folder = place(&self.site, &self.info.id, &name);
-    if !self.answered(&folder, &name, &model) {
-      return Ok(None);
-    }
-    self.asks(call, log, &folder, &model)?;
     // After a start of the daemon the program may have written more than its agent heard.
     let heard = log.wrote(&name)?.len();
     loop {
+      if !self.answered(&folder, &name, &model) {
+        return Ok(None);
+      }
+      self.asks(call, log, &folder, &model)?;
       let (Writes { at, used, done, .. }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
         let version = |key: &str| used.get(key).and_then(Value::as_str);
@@ -220,10 +225,6 @@ impl Job {
       job::clear(&folder).map_err(Fault::at(&folder))?;
       // Now a stop makes the folder itself. It waits for no provider, and one can take 20 s.
       drop(alone);
-      if !self.answered(&folder, &name, &model) {
-        return Ok(None);
-      }
-      self.asks(call, log, &folder, &model)?;
       self.tell(Happened::Stuck { id: self.info.id.clone(), name: name.clone(), stuck: None });
     }
   }
@@ -237,18 +238,14 @@ impl Job {
 
   /// Hears what the program of a reply writes, to the line `done` or to its end. Once its kit is turned off nobody hears more of it.
   fn writes(&self, name: &str, folder: &Path, model: &str, mut heard: usize) -> Result<(Writes, Option<End>)> {
-    let (mut all, mut from, mut tail, mut rest, mut version, mut off) = (Writes::default(), 0, None, String::new(), self.site.version(), false);
-    let end = self.watch(folder, Duration::from_millis(30), || {
+    let (mut all, mut from, mut rest, mut version, mut off) = (Writes::default(), 0, String::new(), self.site.version(), false);
+    let end = self.watch(folder, Duration::from_millis(30), |tail| {
       if mem::replace(&mut version, self.site.version()) != version && self.turned_off(folder) {
         off = stop(&self.site, &self.info.id, name, Some(model)).is_ok();
       }
       if off {
         return true;
       }
-      let path = folder.join("out");
-      tail = tail.take().or_else(|| Tail::open(&path));
-      let Some(tail) = tail.as_mut() else { return true };
-      tail.look();
       let (mut text, mut thinks) = (String::new(), String::new());
       while let Some((more, next)) = tail.more(from) {
         from = next;
@@ -272,8 +269,9 @@ impl Job {
         all.done = said.get("done").and_then(Value::as_str).map(str::to_owned).or(all.done.take());
       }
       if !thinks.is_empty() {
-        self.tell(Happened::Grows { id: self.info.id.clone(), name: name.to_owned(), thinks: true, from: all.thought, text: thinks.clone() });
+        let from = all.thought;
         all.thought += thinks.len() as u64;
+        self.grows(name, true, from, thinks);
       }
       if !text.is_empty() {
         self.say(json!(["wrote", name, text]));
@@ -305,9 +303,9 @@ trap '[ "$?$_w" = "1$BASH_COMMAND" ] && case $_w in grep\ *|egrep\ *|rg\ *|pgrep
 
 /// A search that finds nothing ends with 1, and that is no failure. Then the shell gives 230 and how many parts of its pipe ended with 1, and each has to be a
 /// search: in `pytest | grep FAILED` the other one is what failed.
-fn unfound(command: &str, code: i32, out: &str) -> bool {
+fn unfound(command: &str, code: i32) -> bool {
   let searches = command.split(|sign: char| !sign.is_alphanumeric()).filter(|word| ["grep", "egrep", "rg", "pgrep"].contains(word)).count();
-  out.trim().is_empty() && usize::try_from(code - 230).is_ok_and(|ones| ones > 0 && ones <= searches)
+  usize::try_from(code - 230).is_ok_and(|ones| ones > 0 && ones <= searches)
 }
 
 /// What a call says that somebody stopped. Who did stands behind it.
@@ -340,7 +338,7 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
   };
   let own = why.is_empty();
   let takes = || call.said.get(5).is_none_or(|ok| ok.as_array().is_none_or(|ok| ok.iter().any(|one| one.as_i64() == Some(i64::from(code)))));
-  let fails = !own || !takes() && code != 141 && !unfound(command, is, &out);
+  let fails = !own || !takes() && code != 141 && !unfound(command, is);
   let head: String = command.chars().take(80).collect();
   let exit = if own && code != 0 { format!(", exit {code}") } else { String::new() };
   let whole = if cut { format!(", its two ends: all of it stands in {}", place.display()) } else { String::new() };
@@ -367,8 +365,8 @@ mod tests {
       assert_eq!(says(goes_on), (Some(0), "on\n".to_owned()), "{goes_on}");
     }
     assert_eq!(says("(echo on; exit 3) | cat"), (Some(3), "on\n".to_owned()), "a pipe whose first part fails");
-    let empty = |command: &str| super::unfound(command, says(command).0.unwrap(), &says(command).1);
-    for none in ["grep x /dev/null", "true && grep 'x|y' /dev/null", "grep x /dev/null | grep -v y", "yes | head -1 | grep x", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null"] {
+    let empty = |command: &str| super::unfound(command, says(command).0.unwrap());
+    for none in ["grep x /dev/null", "echo on; grep x /dev/null", "true && grep 'x|y' /dev/null", "grep x /dev/null | grep -v y", "yes | head -1 | grep x", "for one in 1; do rg x /dev/null || grep x /dev/null; done 2>/dev/null"] {
       assert!(empty(none), "{none}");
     }
     for fails in ["false && grep x /dev/null", "false | grep x", "(exit 2) | grep x", "grep x /dev/null; exit 1", "grep x /dev/null; false", "grep x /nowhere 2>/dev/null"] {

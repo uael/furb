@@ -129,7 +129,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       continue;
     }
     // What ended is over: a job that was stopped can still say something.
-    if matches!(came.kind(), "done" | "wrote") && !furb_log::row_of(came.text(1)).is_some_and(|row| stand.open.contains_key(&row)) {
+    if matches!(came.kind(), "done" | "wrote") && stand.named(came.text(1)).is_none() {
       gives.kept.extend(came.key.map(|key| (key, 0, true)));
       continue;
     }
@@ -197,7 +197,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
   }
   commit(info, &mut body, gives, &mut steps, &stand, &mut taken).inspect_err(|_| taken.drain(..).rev().for_each(|came| queue.push_front(came)))?;
   if anew {
-    site.index()?.opened(info, &gives.stand)?;
+    site.index().stands(info, &gives.stand, true)?;
     let folder = site.folder(&info.id);
     if let Some(lost) = Lost::of(&folder) && body.log.holds(&lost.key)?.is_some() {
       fs::remove_file(Lost::path(&folder)).map_err(Fault::at(&folder))?;
@@ -275,7 +275,7 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
     match call.kind() {
       "run" => next.extend([Came::new(json!(["wrote", name, call.text(1)])), Came::new(json!(["done", name, null, null]))]),
       "ask" if call.text(1) == stand.name => next.push(Came::new(json!(["say", name, call.text(3), call.text(2)]))),
-      "answer" if furb_log::row_of(call.text(1)).is_some_and(|row| stand.open.contains_key(&row) && call.text(1) == format!("ask{row}")) => {
+      "answer" if stand.named(call.text(1)).is_some() => {
         stand.outbox.remove(&call.row);
         next.push(Came::new(json!(["done", call.text(1), call.said.get(2), call.said.get(3)])));
       }
@@ -400,7 +400,7 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   let folder = site.folder(&info.id);
   // Nothing else makes them, so who still works for a session that a person removed brings none of it back.
   [folder.join("tmp"), folder.join("jobs"), folder.join("writes"), site.private(&info.project)].iter().try_for_each(|one| fs::create_dir_all(one).map_err(Fault::at(one)))?;
-  site.index()?.opens(&info.id)?;
+  site.index().opens(&info.id)?;
   let known = gives.stand.row;
   let loses = |gives: &mut Stepped, why: &str| {
     gives.stand = Stand { name: info.name.clone(), model: info.model.clone(), ..Stand::default() };
@@ -511,8 +511,8 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     gives.commands = log.entry(gives.stand.commands)?.and_then(|one| one.said.get(1).cloned());
     return opened(on, log);
   }
-  if log.last()? > 0 {
-    let last = log.last()?;
+  let last = log.last()?;
+  if last > 0 {
     let (body, stand, _) = as_it_was(on, log, last)?;
     if stands.is_some() {
       // Another build wrote how it stood, in words that this one does not know.
@@ -522,7 +522,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     let of = &info.by;
     // It hears what it is before what came sooner, and nothing of that asks for a reply: it has nothing to do yet. Its chance is its own.
     let by = if of.starts_with('@') { of } else { &stand.name };
-    queue.push_front(Came::set(format!("tell('furb', {})", json!(format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)))));
+    queue.push_front(Came::tells(&format!("You are {}, a copy of {} from here on, made by {by}. What ran there goes on there", info.name, stand.name)));
     for (row, open) in stand.open.iter().rev() {
       queue.push_front(Came::new(json!(["done", format!("{}{row}", open.kind), null, format!("it runs in {} alone, of which you are a copy", stand.name)])));
     }
@@ -645,7 +645,7 @@ pub(crate) fn rest(site: &Site, info: &Info, body: Body, stand: &Stand) -> Resul
     keep(&heap, HEAP, &note, body.sandbox.memory()).map_err(Fault::at(&heap))?;
   }
   // Its log closes after that, so who finds it closed finds all that it left.
-  site.index()?.rests(info, stand)?;
+  site.index().stands(info, stand, !stand.rests())?;
   drop(body);
   Ok(())
 }

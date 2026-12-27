@@ -144,7 +144,7 @@ impl Site {
     let log = Log::reads(&copy)?;
     log.entry(log.last()?)
   }
-  fn made(&self, folder: &Path) -> Result<bool> { Ok(self.index()?.notes(SPARE)?.contains_key(&*folder.to_string_lossy())) }
+  fn made(&self, folder: &Path) -> Result<bool> { Ok(self.index().notes(SPARE)?.contains_key(&*folder.to_string_lossy())) }
   /// Brings the second copy of a session up to its log.
   pub(crate) fn spares(&self, id: &str) -> Result<()> {
     let (_alone, log) = (held(&self.copies), self.folder(id).join("log"));
@@ -154,7 +154,7 @@ impl Site {
     let (mut folder, away) = spares(&self.home.0);
     // The named one is made once. When it is gone later its disk is, and the copies stand beside the sessions until it is back.
     if let Some(away) = away && !self.made(&away)? && fs::create_dir(&away).is_ok() {
-      self.index()?.note(SPARE, &away.to_string_lossy(), &Value::Bool(true))?;
+      self.index().note(SPARE, &away.to_string_lossy(), &Value::Bool(true))?;
       folder = away;
     }
     fs::create_dir_all(&folder).map_err(Fault::at(&folder))?;
@@ -177,8 +177,7 @@ impl Site {
   }
   /// What the daemon holds for a project.
   pub(crate) fn private(&self, project: &str) -> PathBuf { self.home.0.join("projects").join(project) }
-  #[expect(clippy::unnecessary_wraps, reason = "who asks writes there")]
-  pub(crate) fn index(&self) -> Result<MutexGuard<'_, Index>> { Ok(held(&self.index)) }
+  pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
 
   /// Finds the project of a new session, its model, and its past when it is a copy: that of another one up to the step of a row.
   pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>)>) -> Result<PathBuf> {
@@ -190,7 +189,7 @@ impl Site {
     }
     // One folder has one name, also behind a link.
     info.folder = fs::canonicalize(&info.folder).map_err(Fault::at(&info.folder))?;
-    let (id, folder) = self.index()?.project(&info.folder)?;
+    let (id, folder) = self.index().project(&info.folder)?;
     info.project = id;
     if info.model.is_empty() {
       let chosen = self.counts(info).model();
@@ -213,7 +212,7 @@ impl Site {
 
   /// Each session with how it stood last, and how often in a row the daemon opened it. For one that was at work its log says so: above 0 with no row, it is not to be read.
   pub(crate) fn all(&self) -> Result<Vec<(Info, Stand, u32)>> {
-    let mut all = self.index()?.all()?;
+    let mut all = self.index().all()?;
     for (info, stand, opens) in &mut all {
       if *opens > 0 {
         let said = || Some(serde_json::from_str::<(Info, _)>(&Log::reads(&self.folder(&info.id).join("log")).ok()?.stands().ok()??).ok()?.1);
@@ -234,7 +233,7 @@ impl Site {
     if own.exists() {
       fs::rename(&own, &gone).map_err(Fault::at(&own))?;
     }
-    self.index()?.remove(&info.id)?;
+    self.index().remove(&info.id)?;
     for name in ["", "-wal", "-shm"] {
       let spare = self.spare(&format!("{}{name}", info.id));
       there(fs::remove_file(&spare)).map_err(Fault::at(&spare))?;
@@ -248,7 +247,7 @@ impl Site {
     for one in fs::read_dir(&all).map_err(Fault::at(&all))? {
       let path = one?.path();
       if let Some(name) = path.file_name().and_then(|name| name.to_str()).and_then(|name| name.strip_suffix(GONE)) {
-        self.index()?.remove(name.rsplit(' ').next().unwrap_or(name))?;
+        self.index().remove(name.rsplit(' ').next().unwrap_or(name))?;
         trash(&path).map_err(|why| Fault(format!("{} did not go into the trash: {why}", path.display())))?;
       }
     }
@@ -300,7 +299,7 @@ impl Site {
   /// Keeps what a file of settings says while it is whole, also for a start of the daemon.
   pub(crate) fn holds(&self, path: &Path, text: &str) {
     held(&self.whole).insert(path.to_owned(), text.to_owned());
-    if let Err(why) = self.index().and_then(|index| index.note(WHOLE, &path.to_string_lossy(), &json!(text))) {
+    if let Err(why) = self.index().note(WHOLE, &path.to_string_lossy(), &json!(text)) {
       self.tells(format!("what {} says could not be kept: {why}", path.display()));
     }
   }
@@ -318,7 +317,7 @@ impl Site {
 
   /// Whether he said yes to what a project brings, as it stands now. One that sets nothing needs none.
   fn trusted(&self, file: &Path, text: &str) -> bool {
-    let yes = self.index().and_then(|index| index.notes(TRUST)).ok().and_then(|mut all| all.remove(&*file.to_string_lossy()));
+    let yes = self.index().notes(TRUST).ok().and_then(|mut all| all.remove(&*file.to_string_lossy()));
     yes == Some(Value::String(Self::brought(file, text))) || settings::joined([(file.to_owned(), text.to_owned())]).keys.is_empty()
   }
 
@@ -334,7 +333,7 @@ impl Site {
     let text = there(fs::read_to_string(&file)).map_err(Fault::at(&file))?.filter(|_| yes);
     text.as_deref().map_or(Ok(()), |text| settings::whole(&file, text))?;
     let brought = text.map_or(Value::Null, |text| Value::String(Self::brought(&file, &text)));
-    self.index()?.note(TRUST, &file.to_string_lossy(), &brought)
+    self.index().note(TRUST, &file.to_string_lossy(), &brought)
   }
 
   /// What counts for a session: the four files joined, and each kit that there is. A line that says nothing counts as not there.
@@ -378,12 +377,9 @@ impl Site {
   /// The line that loads a kit in an agent.
   pub(crate) fn kit(&self, info: &Info, name: &str) -> Result<Load> {
     let counts = self.counts(info);
-    if !counts.kits.contains_key(name) {
-      return Err(Fault(format!("no kit is named {name}. There are {}", counts.kits.keys().cloned().collect::<Vec<_>>().join(", "))));
-    }
     match (counts.broken.get(name), counts.joined.keys.get(&format!("kits.{name}.on")).and_then(|said| said.last())) {
       (Some(why), _) => Err(Fault(why.clone())),
-      (None, Some((_, path, line))) if !counts.on(name) => Err(Fault(format!("{name} is off, as {}:{line} says. Only a person turns it on", path.display()))),
+      (None, Some((_, path, line))) if counts.kits.contains_key(name) && !counts.on(name) => Err(Fault(format!("{name} is off, as {}:{line} says. Only a person turns it on", path.display()))),
       _ => counts.load(name, &self.root()),
     }
   }
@@ -519,16 +515,16 @@ impl Site {
 
   /// Where the folder of a project lies by now, when it has another name beside its old one.
   fn moved(&self, id: &str, folder: &Path) -> Result<Option<PathBuf>> {
-    let (was, now) = (self.index()?.notes(PLACE)?.remove(id), mark(folder));
+    let (was, now) = (self.index().notes(PLACE)?.remove(id), mark(folder));
     if was == now {
       return Ok(None);
     }
     let beside = |was: &Value| fs::read_dir(folder.parent()?).ok()?.filter_map(|one| one.ok().filter(|one| was.get(0).and_then(Value::as_u64) == Some(one.ino())).map(|one| one.path())).find(|path| mark(path).as_ref() == Some(was));
     let new = was.as_ref().and_then(beside);
     match (&new, now) {
-      (Some(new), _) => self.index()?.moves(id, new)?,
+      (Some(new), _) => self.index().moves(id, new)?,
       // It was made anew, as by a clone.
-      (None, Some(now)) => self.index()?.note(PLACE, id, &now)?,
+      (None, Some(now)) => self.index().note(PLACE, id, &now)?,
       (None, None) => {}
     }
     Ok(new)
@@ -679,7 +675,7 @@ impl Counts {
   fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 
   fn load(&self, name: &str, root: &Path) -> Result<Load> {
-    let (folder, kit) = self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}")))?;
+    let (folder, kit) = self.kits.get(name).ok_or_else(|| Fault(format!("no kit is named {name}. There are {}", self.kits.keys().cloned().collect::<Vec<_>>().join(", "))))?;
     let code = fs::read_to_string(folder.join("agent.py")).map_err(Fault::at(folder.join("agent.py")))?;
     Ok(Load { name: name.to_owned(), code, settings: settings::python(&self.given(name, kit)), folder: folder.clone(), ours: folder.starts_with(root.join("kits")) })
   }
@@ -845,18 +841,12 @@ impl Index {
     Ok(())
   }
 
-  /// It is open, and at work. Its row stands here too, for the day on which its log is gone.
-  pub(crate) fn opened(&self, info: &Info, stand: &Stand) -> Result<()> {
-    self.0.prepare_cached("update session set busy = 1, stand = ? where id = ?")?.execute(params![serde_json::to_string(stand)?, info.id])?;
-    Ok(())
-  }
-
   /// Each session that stands aside or waits may open again.
   pub(crate) fn forgives(&self) -> Result<usize> { Ok(self.0.execute("update session set busy = 1 where busy > ?", [TWICE])?) }
 
-  /// Keeps how a session stands as its Python is let go.
-  pub(crate) fn rests(&self, info: &Info, stand: &Stand) -> Result<()> {
-    self.0.prepare_cached("update session set busy = ?, stand = ? where id = ?")?.execute(params![!stand.rests(), serde_json::to_string(stand)?, info.id])?;
+  /// Keeps how a session stands as it opened, for the day on which its log is gone, and as its Python is let go. A start looks into the log of a `busy` one.
+  pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {
+    self.0.prepare_cached("update session set busy = ?, stand = ? where id = ?")?.execute(params![busy, serde_json::to_string(stand)?, info.id])?;
     Ok(())
   }
 
@@ -867,8 +857,7 @@ impl Index {
       let info = Info { id: r.get(0)?, name: r.get(1)?, model: r.get(2)?, project: r.get(3)?, folder: r.get::<_, String>(4)?.into(), by: r.get(5)?, born: r.get(6)?, ended: r.get(7)? };
       let stand = r.get::<_, Option<String>>(8)?.and_then(|text| serde_json::from_str(&text).ok());
       let busy = r.get::<_, u32>(9)?.max(u32::from(stand.is_none()));
-      let stand = stand.unwrap_or_else(|| Stand { name: info.name.clone(), model: info.model.clone(), ..Stand::default() });
-      Ok((info, stand, busy))
+      Ok((info, stand.unwrap_or_default(), busy))
     })?;
     Ok(rows.collect::<rusqlite::Result<_>>()?)
   }

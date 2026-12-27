@@ -1,6 +1,6 @@
 //! What a face asks for that only the disk knows. Each look has a thread, and the loop goes on meanwhile.
 
-use crate::{core::Act, paths::paths, settings::{secret, set as write}, site::{Counts, Info, Site}, stand::line as first, view};
+use crate::{paths::paths, settings::{secret, set as write}, site::{Counts, Info, Site}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::files::digest;
 use furb_protocol::{Bytes, Line, Page, Part, Row, Scope, Settings, Spoken, Told, What};
@@ -16,9 +16,8 @@ fn log(site: &Site, info: &Info) -> Result<Log> { Log::reads(&site.folder(&info.
 pub(crate) fn opened(site: &Site, info: &Info, after: Option<i64>, most: usize, row: i64, commands: i64) -> (Page, Option<Value>) {
   let read = || -> Result<_> {
     let log = log(site, info)?;
-    let from = after.map_or(i64::MAX, |after| after + 1);
-    let (rows, first) = view::page(&log, row + 1, if after.is_some() { 0 } else { most }, if after.is_some() { from } else { i64::MAX })?;
-    let rows: Vec<Row> = rows.into_iter().filter(|row| after.is_none_or(|after| row.row > after)).collect();
+    let (most, until) = after.map_or((most, i64::MAX), |after| (0, after + 1));
+    let (rows, first) = view::page(&log, row + 1, most, until)?;
     Ok((Page { session: info.id.clone(), rows, first: first && after.is_none() }, log.entry(commands)?.and_then(|one| one.said.get(1).cloned())))
   };
   // A session that is being born has no log yet.
@@ -191,6 +190,3 @@ pub(crate) fn recall(site: &Site, info: &Info, key: &str, row: i64) -> Result<Op
   }
   Ok(Some(if why.is_empty() { given(json!(printed)) } else { Told::Refused { key: key.to_owned(), why: why.to_owned(), printed } }))
 }
-
-/// Whether an act is one that waits for the disk alone.
-pub(crate) const fn reads(act: &Act) -> bool { matches!(act, Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Offers | Act::Settings(_)) }

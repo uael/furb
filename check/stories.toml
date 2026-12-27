@@ -2096,7 +2096,7 @@ see/20 No word from a
 see/20 so it is
 see it ended with 0'''
 search = '''core real 8 | A search that finds nothing is no fault, and what failed before it in the same line is told
-model await bash("echo a | grep b")\nprint("no", "fault")\nawait bash("false | grep FAILED")
+model await bash("echo a; echo a | grep b")\nprint("no", "fault")\nawait bash("false | grep FAILED")
 say Go
 holds/9 furb log main | grep "no fault"
 holds/9 furb log main | grep -F "$ false | grep FAILED, exit 1"'''
@@ -4564,6 +4564,11 @@ its-end = '''core real 9 | The last line of a long output is what the command wr
 run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1]); print(out.path)
 see last: the very end
 see its two ends: all of it stands in'''
+flood = '''core real 8 | A command that writes hundreds of megabytes ends as soon as its program does, and who runs it hears its end
+$ furb begin one; furb run one 'pass'; s=$(date +%s); furb run one 'x = await bash("head -c 300000000 /dev/zero"); print("got", len(x))' 2>&1; test $(($(date +%s) - s)) -le 4 && echo soon
+see got 1048
+see soon
+gone furb: '''
 held = '''core real 9 | A command whose supervisor went down with the machine says how much memory it had held
 say Hello
 see heard: Hello

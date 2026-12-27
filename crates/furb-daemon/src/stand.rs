@@ -7,11 +7,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem};
 
-/// The kinds of calls that are over as they are said. What others hear of them stands in [`Stand::outbox`] until they have it.
-const SAID: [&str; 5] = ["say", "answer", "stop", "pause", "resume"];
-/// Those that change nothing outside.
-const TOLD: [&str; 4] = ["told", "commands", "fault", "begin"];
-
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Stand {
   pub(crate) row: i64,
@@ -65,7 +60,7 @@ pub(crate) struct Stand {
   /// Each row at which it began anew with a shorter past, and when.
   pub(crate) cuts: Vec<(i64, f64)>,
   /// What other sessions said and no reply has read yet: the id of who said it, and the row that it has there.
-  pub(crate) words: Vec<(String, i64)>,
+  pub(crate) words: BTreeSet<(String, i64)>,
   /// How many seconds its last long commands took, by their words.
   pub(crate) took: Vec<(String, Vec<f64>)>,
 }
@@ -102,33 +97,19 @@ pub(crate) fn line(text: &str, most: usize) -> String { text.trim().lines().next
 
 impl Open {
   fn new(call: &Entry) -> Self {
-    let (text, to) = match call.kind() {
-      "ask" => (call.text(3), call.text(1)),
-      _ => (call.text(1), ""),
-    };
-    let whole = call.kind() == "ask";
-    let form = match call.kind() {
-      // Another agent reads the type as it was written, and a face as data.
-      "ask" if !call.text(1).starts_with('@') => json!({"type": call.text(2)}),
-      "ask" => call.said.get(4).filter(|form| form.is_object()).cloned().unwrap_or_else(|| form(call.text(2))),
-      "furb" => call.said.get(1).cloned().unwrap_or_default(),
-      "look" => json!({"do": "look", "kit": call.text(1), "name": call.text(2), "words": call.said.get(3)}),
-      _ => Value::Null,
-    };
-    Self {
-      kind: call.kind().to_owned(),
-      by: call.by.clone().unwrap_or_default(),
-      line: call.line,
-      since: call.at,
-      text: if whole { text.to_owned() } else { head(text, 200) },
-      to: to.to_owned(),
-      form,
-      began: false,
-      waits: false,
-      whose: String::new(),
-      stopped: String::new(),
-      first: false,
-      limit: (call.kind() == "bash").then(|| call.said.get(3).and_then(Value::as_f64)).flatten(),
+    let one = Self { kind: call.kind().to_owned(), by: call.by.clone().unwrap_or_default(), line: call.line, since: call.at, text: head(call.text(1), 200), ..Self::default() };
+    match call.kind() {
+      "ask" => Self {
+        text: call.text(3).to_owned(),
+        to: call.text(1).to_owned(),
+        // Another agent reads the type as it was written, and a face as data.
+        form: if call.text(1).starts_with('@') { call.said.get(4).filter(|form| form.is_object()).cloned().unwrap_or_else(|| form(call.text(2))) } else { json!({"type": call.text(2)}) },
+        ..one
+      },
+      "bash" => Self { limit: call.said.get(3).and_then(Value::as_f64), ..one },
+      "furb" => Self { form: call.said.get(1).cloned().unwrap_or_default(), ..one },
+      "look" => Self { form: json!({"do": "look", "kit": call.text(1), "name": call.text(2), "words": call.said.get(3)}), ..one },
+      _ => one,
     }
   }
 
@@ -166,19 +147,22 @@ impl Stand {
       self.last = event.at;
     }
     self.row = step.calls.last().unwrap_or(event).row;
-    if event.kind() == "say" && event.text(1) != "furb" && !event.text(1).contains(" to @") {
-      self.spoke = (event.key.as_deref().and_then(|key| key.split(' ').next()).unwrap_or_default().to_owned(), event.row);
+    if event.kind() == "say" {
+      let (from, row) = event.key.as_deref().map_or_default(|key| key.split_once(' ').unwrap_or((key, "")));
+      if event.text(1) != "furb" && !event.text(1).contains(" to @") {
+        self.spoke = (from.to_owned(), event.row);
+      }
+      self.asked.extend(event.key.clone().filter(|_| event.said.len() > 3).map(|key| (event.text(1).to_owned(), key)));
+      self.words.extend(row.parse().ok().map(|row| (from.to_owned(), row)));
     }
     match event.kind() {
       "say" if event.text(1).starts_with('@') => {
-        self.asked.extend(event.key.clone().filter(|_| event.said.len() > 3).map(|key| (event.text(1).to_owned(), key)));
         let who = event.text(1).split([' ', '.']).next().unwrap_or_default();
         if self.first.is_empty() {
           self.first = line(event.text(2), 200);
         }
         self.speaks(who, event.text(2), event.at);
       }
-      "say" if event.said.len() > 3 => self.asked.extend(event.key.clone().map(|key| (event.text(1).to_owned(), key))),
       "wrote" => {
         if let Some(open) = self.named(event.text(1)).and_then(|row| self.open.get_mut(&row)) {
           open.began = true;
@@ -199,9 +183,6 @@ impl Stand {
       }
       _ => {}
     }
-    if event.kind() == "say" && let Some((from, row)) = event.key.as_deref().and_then(|key| key.split_once(' ')) && let Ok(row) = row.parse() {
-      self.words.push((from.to_owned(), row));
-    }
     for call in &step.calls {
       match call.kind() {
         "commands" => self.commands = call.row,
@@ -215,7 +196,8 @@ impl Stand {
           let name = self.name.clone();
           self.speaks(&name, call.text(3), call.at);
         }
-        kind if SAID.contains(&kind) => {
+        // These are over as they are said.
+        kind @ ("say" | "answer" | "stop" | "pause" | "resume") => {
           if kind == "pause" && let Some(open) = row_of(call.text(1)).filter(|row| *row > event.row).and_then(|row| self.open.get_mut(&row)) {
             open.waits = true;
           }
@@ -224,7 +206,7 @@ impl Stand {
           }
           self.outbox.insert(call.row);
         }
-        kind if TOLD.contains(&kind) => {}
+        "told" | "fault" | "begin" => {}
         kind => {
           let mut open = Open::new(call);
           if kind == "reply" {
@@ -331,10 +313,9 @@ impl Stand {
 
   /// Each call that is open, and each program whose text is whole and that still runs.
   pub(crate) fn runs(&self) -> Vec<Runs> {
-    let quiet = Runs { name: String::new(), by: String::new(), since: 0.0, line: None, text: String::new(), to: String::new(), limit: None, usual: None, stuck: None };
-    let calls = self.open.iter().map(|(row, one)| Runs { name: format!("{}{row}", one.kind), by: one.by.clone(), since: one.since, line: one.line, text: head(&one.text, 200), to: one.to.clone(), limit: one.limit, usual: self.usual(&one.text), ..quiet.clone() });
+    let calls = self.open.iter().map(|(row, one)| Runs { name: format!("{}{row}", one.kind), by: one.by.clone(), since: one.since, line: one.line, text: head(&one.text, 200), to: one.to.clone(), limit: one.limit, usual: self.usual(&one.text), ..Runs::default() });
     let programs = self.running.iter().filter(|(name, _)| row_of(name).is_some_and(|row| !self.open.contains_key(&row)));
-    let mut all: Vec<Runs> = calls.chain(programs.map(|(name, since)| Runs { name: name.clone(), since: *since, ..quiet.clone() })).collect();
+    let mut all: Vec<Runs> = calls.chain(programs.map(|(name, since)| Runs { name: name.clone(), since: *since, ..Runs::default() })).collect();
     all.sort_by(|one, other| one.since.total_cmp(&other.since));
     all
   }

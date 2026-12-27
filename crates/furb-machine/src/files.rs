@@ -38,7 +38,7 @@ mod written;
 pub type Outcome<T> = Result<T, String>;
 
 /// Where a path of an agent can begin.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Places {
   /// The folder of the session. A path with no other beginning is under it.
   pub folder: PathBuf,

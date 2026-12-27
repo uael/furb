@@ -274,7 +274,8 @@ pub enum Told {
     /// Whether it is what the model thinks, and no part of its program.
     #[serde(default)]
     thinks: bool,
-    /// How many bytes of it came before this text. When that is less than a face has, what it has is replaced from there.
+    /// How many bytes of it came before this text. When that is less than a face has, what it has is replaced from there, and when it is more, a command wrote
+    /// faster than a face can read, and what came between stands in its end alone.
     from: u64,
     /// What it wrote.
     text: String,
@@ -340,7 +341,7 @@ impl Told {
 }
 
 /// Whom the daemon takes the face for, and what it is.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Hello {
   /// The person, as `@ada`.
   pub you: String,
@@ -527,7 +528,7 @@ pub struct Word {
 }
 
 /// Something that runs, or that waits for its end.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Runs {
   /// Its name, as `bash12`. The letters are its kind.
   pub name: String,
@@ -793,7 +794,7 @@ pub struct Model {
 }
 
 /// An account with a provider. They come in the order in which they serve.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Account {
   /// Its name.
   pub name: String,
@@ -813,7 +814,7 @@ pub struct Account {
 }
 
 /// A kit, as a face needs it.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kit {
   /// Its name.
   pub name: String,
@@ -845,7 +846,7 @@ pub enum May {
 }
 
 /// Somebody who has a right here.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Person {
   /// His name, as `@bob`.
   pub name: String,

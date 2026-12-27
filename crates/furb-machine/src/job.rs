@@ -70,7 +70,7 @@ mod reap;
 mod together;
 
 /// What a job runs.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Spec {
   /// The program and its arguments. No shell reads them.
   pub program: Vec<String>,
