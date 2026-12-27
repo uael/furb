@@ -5572,6 +5572,8 @@ do {"do": "allow", "who": "@bob", "may": "speak"}
 $ furb begin two; FURB_AS=@bob furb say main "Hello from bob"; FURB_SESSION=two furb say main "Hello from two"
 holds/20 furb log main | grep "@bob: Hello from bob"
 holds/20 furb log main | grep "two: Hello from two"
+$ (seq -f '{"key": "%g", "by": "two", "in": "main", "do": "say", "text": "early"}' 99; sleep 1) | furb link > /dev/null; furb run two 'say("In its own name", "main")'
+holds/20 furb log main | grep "two: In its own name"
 holds/20 furb log main | grep "heard: Hello from bob"
 $ FURB_AS=@bob furb say main "@owner are you there?"
 holds/20 furb log main | grep "@bob to @owner: @owner are you there"

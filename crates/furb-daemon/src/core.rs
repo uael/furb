@@ -1297,8 +1297,10 @@ impl Core {
       return Ok(());
     }
     let key = line.key.clone();
-    // A name can go to another session, and an id never does.
-    let full = format!("{} {key}", if near.is_empty() { &person } else { &near });
+    // A name can go to another session, and an id never does. The words of an agent bear their row there, and its calls their name. A script beside it that takes
+    // such a key gets a space before it, or the word of the agent would count as said.
+    let taken = !near.is_empty() && !matches!(whom, Whom::Call(..)) && ["", "ask", "furb"].contains(&key.trim_end_matches(|sign: char| sign.is_ascii_digit()));
+    let full = format!("{} {}{key}", if near.is_empty() { &person } else { &near }, if taken { " " } else { "" });
     let own = || session.clone().ok_or_else(|| "say which session, by `in`".to_owned());
     let signs = || if let Whom::Face(face) = whom { Ok(*face) } else { Err("a person signs in, by /login or `furb login`".to_owned()) };
     match line.what {

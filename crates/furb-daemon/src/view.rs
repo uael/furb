@@ -68,7 +68,7 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
       Did::Call { name: entry.name(), kind: kind.to_owned(), by: by.clone(), line: entry.line, words: words.iter().map(|word| short(word, &mut left, most)).collect() }
     }
   };
-  Some(Row { row: entry.row, at: entry.at, cause: entry.cause, key: entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or_default(|(_, key)| key.to_owned()), did, left })
+  Some(Row { row: entry.row, at: entry.at, cause: entry.cause, key: entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or_default(|(_, key)| key.trim_start().to_owned()), did, left })
 }
 
 fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Did {
