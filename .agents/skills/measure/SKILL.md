@@ -100,7 +100,7 @@ For memory, on macOS `footprint <pid>` and never RSS, which misses the compresse
 - A text that is shorter and teaches less costs a wrong turn. Take away what changes no decision, and keep each fact that does.
 
 ### Where agents use furb badly
-Begin with their short programs in the log of a real session, above all several in a row for one task: most often they are one longer program that nobody wrote. Let counts choose what you read, and judge from the programs with what they printed. It ends in a change of a text or of a verb.
+Begin with their short programs in the log of a real session, above all several in a row for one task: most often they are one longer program that nobody wrote. Count what a reply did by the calls behind it in the log, never by its code: a def of its own, such as `edit_()`, hides a write or a test, and 361 of 510 replies passed for looks. Let counts choose what you read, and judge from the programs with what they printed. It ends in a change of a text or of a verb.
 
 ### The bench against other harnesses
 It is a repository of its own, `../furb-bench`, whose `AGENTS.md` says how a round is played, how many tasks it takes and when two harnesses may be compared.
