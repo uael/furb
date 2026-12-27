@@ -4538,7 +4538,7 @@ model I think that four is right
 model I think that five is right
 model I think that six is right
 say Go
-see/60 My last replies brought nothing new for "Go". How do I go on?
+see/60 My last replies brought nothing new. How do I go on?
 unread five is right'''
 twice = '''engine real 3 | What an agent has read already is named to it and not given again, so its past stays small
 $ seq 1000 1400 > long.txt
