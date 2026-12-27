@@ -175,6 +175,7 @@ Put the same moment of another program beside yours: the first screen, a long an
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Open such a window behind all others, and leave it open for the next run. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.
 
 Open each pair at full size. For each say who wins, by which detail, and what you do about it.
+Then let ten readers of several makers choose, each by one pair of the same session with every name covered, ours first for every second one: which would you work in all day, why, what does the other do better, and what is the worst fault of each, with its place and its size? What three of them name is the next change, and one that names what the image does not show counts for nothing. Ask two at a time, since `start_agent` refuses more, and one that answered still counts for a moment.
 
 ## Before you say that it is right
 

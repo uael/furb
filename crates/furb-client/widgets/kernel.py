@@ -1,4 +1,4 @@
-"""The kernel of a window: it hears the events of a moment in one step, and gives back what the person does and the widgets that he sees."""
+"""The kernel of a window. It hears the events of one moment in one step, and gives back what the person does and the tree of widgets that he sees. It names no widget."""
 import _furb, ast, base64, collections, difflib, functools, gc, importlib.machinery, importlib.util, itertools, json, re, sys, time, traceback, types
 
 class Library:

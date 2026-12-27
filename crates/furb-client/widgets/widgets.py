@@ -29,7 +29,7 @@ def looks_on(paper, inks_):
   return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.5), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#fff1e2" if dark else "#2b1204",
     "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
     "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": tint("accent", 0.13),
-    "float": "on:" + mix(paper, ink, 0.15 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": "mono " + mix(paper, ink, 0.82) + " on:" + mix(paper, ink, 0.08), "link": hues["link"] + " under"}
+    "float": "on:" + mix(paper, ink, 0.14 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": "mono " + mix(paper, ink, 0.82) + " on:" + mix(paper, ink, 0.08), "link": hues["link"] + " under"}
 
 @draws("theme")
 def theme(below):
@@ -50,7 +50,7 @@ def halts():
   return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
 def screen(below):
-  """The page. Over the input stand the views that the facts bring, as the card of a question. What is lifted lies over the rows before it, so nothing moves."""
+  """The page. What stands over the input are the views that stand by the facts, as the card of a question. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
   told_ = [told_of(*each[:3]) for each in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
@@ -58,15 +58,15 @@ def screen(below):
   floats = drawn_(*(v for v in those if v.floats))
   whole_ = next((v for v in reversed(those) if v.room), None) or next((under for v in those if v.floats and (under := one(v.was)) and under.room), None)
   middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
+  air = [""] * (me.height >= 24 and not me.letters)  # what he reads, what he types and what the keys do stand apart, as round plates do with none
   if middle_ and not getattr(whole_, "over", False):
-    under_ = [paged(show("list"), lift=True), paged(show("input")), *[""] * (me.height >= 24)] if whole_.writes else []
+    under_ = [paged(show("list"), lift=True), paged(show("input")), *air] if whole_.writes else []
     return column(paged(show("top")), paged(show("asks in a row", questions()[0])) if questions() else "", middle_, paged(column(*(told_ or [""]), *floats)), *under_, paged(show("foot")))
   over_ = drawn_(*(v for v in those if not v.room and not v.floats))
   if not middle_ and is_first(): return opening(over_, told_, floats)
   far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
   sight.over = None if middle_ else told_
   told_ = paged(told_, lift=True) if told_ else None
-  air = [""] * (me.height >= 24)  # what he reads, what he types and what the keys do stand apart
   return column(far(paged(show("top"))), "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
     far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
 
@@ -117,7 +117,7 @@ def top(below):
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
   room_ = within() - 14 - measured(back) - len(me.at + name) - measured(pieces(why)) - min(len(off) + 6, 30) * bool(off)
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_).rpartition("/")
-  return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), right=why, cut=True)
+  return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), lead="  " * bool(me.letters), right=why, cut=True)
 press("orders", tip="click to do it", acts=True)(lambda line: order(line))
 press("newer", tip="click to take the newer furb. What runs goes on")(lambda _: reload())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))
@@ -166,7 +166,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with empty rows for what is far from the screen, since each key lays out the whole page. Between low and high, counted from its end, it stands as it is. What was never laid out is named in all its levels, to learn their heights at once."""
+  """A tall widget with empty rows for what is far from the screen, since each key lays out the whole page. Between low and high, counted from its end, it stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -182,6 +182,11 @@ def afar(node, name, low, high, parts):
       made.append(column(each if tall and tall <= 3 * me.height else afar(each, key_, low - most, high - least, parts), named=key_))
     least, most = least + (tall or 0), most + (1 << 60 if tall is None else tall)
   return [kind, how, made[::-1]]
+
+def row_at(rows, n):
+  """A row of the page, with no empty one above it under a round plate of a person."""
+  node, said_ = drawn_row(rows[n]), rows[n - 1] if n else None
+  return [*node[:2], node[2][1:]] if me.letters and node and is_a("talk", said_) and said_.who[:1] == "@" and node[0] == "c" and node[2][:1] == nodes([""]) else node
 
 @draws("room")
 def room(below):
@@ -204,7 +209,7 @@ def room(below):
     place.skip -= sum(me.laid.get(k, 1) for k in was[:was.index(to)]) if to in was else 0
     place.key = to
   place.skip = max(place.skip, 0) * bool(place.key)
-  first, news.live, from_ = first_row(rows), True, []
+  first, news.live, from_ = first_row(rows) * (not sight.hit), True, []  # what he found goes before what is new
   if not first and top_ and top_[0] in keys: first, *from_ = top_
   sight.place = (place.key, place.skip) if still_ and not first else None
   at, skip, hold = keys.index(first or place.key) if first or place.key else len(rows) - 1, place.skip * (not first), sight.hold
@@ -218,10 +223,10 @@ def room(below):
   made, left, parts = [], me.height * 3 // 2 + skip, {}
   low, high = (-1 << 60, 1 << 60) if first or sight.seek or sight.to or sight.hold else (skip - me.height, skip + 2 * me.height)  # what he goes to, seeks or opens can stand anywhere
   unknown_ = [n for n in range(min(at + 1, keys.index(news.start) if news.start in keys else at + 1), len(rows)) if keys[n] not in me.laid]
-  far = [[keys[n], with_line(keys[n], drawn_row(rows[n]) or "")] for n in [*unknown_, *(n for n in range(at + 1, len(rows)) if keys[n] in me.laid and isinstance(rows[n], Act))][:120]]  # how much stands below, and above it of what is new
+  far = [[keys[n], with_line(keys[n], row_at(rows, n) or "")] for n in [*unknown_, *(n for n in range(at + 1, len(rows)) if keys[n] in me.laid and isinstance(rows[n], Act))][:120]]  # how much stands below, and above it of what is new
   if unknown_[120:]: again(0.05)
   while at >= 0 and left > 0:
-    if node := drawn_row(rows[at]):
+    if node := row_at(rows, at):
       node, tall_ = lit_row(keys[at], node), me.laid.get(keys[at])
       if not tall_ or tall_ > 3 * me.height: node = afar(node, f"part {keys[at]}", low, high, parts)
       made.append([keys[at], with_line(keys[at], node)])

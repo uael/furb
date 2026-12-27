@@ -37,7 +37,7 @@ FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
 ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as the Python that it is: what stands before its words, also the name that it gives them, the quotes, and they
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
 def told_as(name, head):
-  """The kind of a part, as a person would say it, what it did and the language of the words of its row: None for Python to its end, as a program."""
+  """Of what kind a part is, under a name that a person would say, what it did and in which language the words of its row are: None for Python to its end, as a program."""
   first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
   if name == "first" and (of_ := re.match(r'"""([\w-]+):', head)) or first == "kit": return "Engine", f"The kit {of_[1] if name == 'first' else name[4:]}", "", None
   if name == "first":  # what a kit bound at the start: a name, or one thing in it
@@ -223,9 +223,9 @@ def _(below, wide, whole=False):
 
 ROWS, MOST = 60, 40  # a long part that is open alone is cut into pieces of so many rows, and among others only so many of its rows show
 class Context(Page):
-  """What the model reads, all of it, one kind or one part. Only the parts near the screen are asked for and drawn. What he sends brings the talk back."""
+  """What the model reads, all of it, one kind or one part. Only the parts near the screen are asked for and drawn. He goes on writing below it, and what he sends brings the talk back."""
   writes, finds = True, False  # finds: what he types is what he seeks here
-  kind, sought, part, at, hid, low, came, past = "", "", None, 0, 0, False, (), 0  # past: the row at which the past that he reads ended, or 0. at: the item at the top of the screen, with hid of its rows above it. low: he went to the end. came: where he stood before he opened one part
+  kind, sought, part, at, hid, low, came, past = "", "", None, 0, 0, False, (), 0  # past: the row at which the past ended that he reads, or 0 for that of now. at: the item at the top of the screen, and hid how many of its rows are above it. low: he went to the end. came: where he stood before he opened one part
   def those(self):
     all_ = parts_read()
     if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind == "Files" == all_[self.part].kind and p.title == all_[self.part].title]
@@ -241,7 +241,7 @@ class Context(Page):
   def items(self):
     """What the page is made of, each as its key and what draws it."""
     those, alone_, made_ = self.those(), self.part is not None, []
-    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within()))))
+    if not breadth() and not alone_: made_.append((f"panel {reads.by}{self.kind}", lambda: column(*panel(within())[:-1], costs(within()), "")))  # its price too, where no side has it
     if self.kind == "Files" and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
     for p in those[-8:]: said_of(p)  # the end is here before he goes there
     for n, p in enumerate(those):
@@ -266,9 +266,9 @@ class Context(Page):
     """The same once its text is there: its Python, with the number of each line."""
     alone_, rows = self.part is not None, inked(p.texts, p.lang)
     lo = k * ROWS
-    hi = lo + (ROWS if alone_ else MOST)
+    hi = lo + ROWS if alone_ else MOST if len(rows) > MOST + 3 else len(rows)  # no row says that one more follows
     more_ = [text((f"{many(len(rows) - hi, 'more line')}", "accent"), lead="  ", on=f"reading {p.at}")] if not alone_ and len(rows) > hi else []
-    return column(*head, *[text(*inks_, lead=(f"{n:>5}  ", "faint aside"), fill="quiet") for n, inks_ in enumerate(rows[lo:hi], lo + 1)], *more_, *[""] * (hi >= len(rows) or not alone_))
+    return column(*head, *[text(*inks_, lead=(f"{n:>5}  ", "faint aside"), fill="quiet", inset=2) for n, inks_ in enumerate(rows[lo:hi], lo + 1)], *more_, *[""] * (hi >= len(rows) or not alone_))
   def head(self):
     those = self.those()
     name = those[0].title if self.part is not None and those else self.kind or "Everything"

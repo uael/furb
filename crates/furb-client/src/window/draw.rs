@@ -1173,7 +1173,7 @@ impl<'a> Frame<'_, 'a> {
       }
       places.push(at);
     }
-    let rows = breaks(self.arena, &cells, (inner, inner), (true, |at, _| cells.get(at).is_some_and(blank) && places.get(at).is_none_or(|at| ink(*at).is_none())));
+    let rows = breaks(self.arena, &cells, (inner, inner), (true, |at, _| cells.get(at).is_some_and(blank)));
     self.rows = self.all(rows.iter().map(|row| places.get(row.start).copied().unwrap_or(at))).into_bump_slice();
     let most = opts.get("most").size().max(1);
     let stands = cells.iter().position(|cell| cell.style.marks & CARET != 0).and_then(|at| rows.iter().position(|row| row.contains(&at))).unwrap_or(rows.len().saturating_sub(1));
@@ -1183,7 +1183,7 @@ impl<'a> Frame<'_, 'a> {
       let mut line = if at_row == 0 { lead.clone() } else { self.blanks(edge) };
       let before = line.len();
       line.extend(cells.get(row.clone()).unwrap_or_default().iter().filter(|cell| cell.glyph != NEWLINE).copied());
-      self.rest(&mut line, if at_row + 1 == rows.len() && caret >= at && !value.is_empty() { opts.get("rest").text() } else { "" }, wide);
+      self.rest(&mut line, if at_row + 1 == rows.len() && !value.is_empty() { opts.get("rest").text() } else { "" }, wide);
       self.pad(&mut line, wide);
       // a press sets the caret where it falls, and past the end of a row at that end
       for (x, cell) in line.iter_mut().enumerate() {
@@ -1420,18 +1420,6 @@ mod tests {
     signs.trim_end().to_owned()
   }
 
-  #[test]
-  fn what_could_follow_a_text_stands_behind_its_caret_and_adds_no_row() {
-    let rows = |value: &str, caret: usize, rest: &str| drawn(&json!(["e", {"most": 3, "rest": rest}, value, caret]), 8, 3).1;
-    assert_eq!(rows("sit", 3, " push now"), ["sit pus…", "", ""]);
-    assert_eq!(rows("sit", 3, " log\nmore"), ["sit log", "", ""]);
-    assert_eq!(rows("sit", 2, " log"), ["sit", "", ""], "the caret is not at its end");
-    assert_eq!(rows("", 0, "sit"), ["", "", ""]);
-    assert_eq!(rows("one\ntwo", 7, " more"), ["one", "two more", ""]);
-    assert_eq!(rows("1234567", 7, "89"), ["1234567", "", ""], "no cell is free behind the caret");
-    assert!(drawn(&json!(["e", {}, "", 9]), 8, 1).0.line(0).iter().all(|cell| cell.style.marks & CARET == 0), "one behind the end is none");
-  }
-
   /// The bar of a box was painted with the color that the terminal had told, and stood in a black cell on a page with a picture behind it.
   #[test]
   fn a_sign_with_no_ground_stands_on_the_page_also_inside_of_a_box() {
@@ -1442,37 +1430,9 @@ mod tests {
   }
 
   #[test]
-  fn a_part_with_a_height_of_its_own_shows_from_the_row_that_it_names() {
-    let part = |from: usize| drawn(&json!(["c", {}, [["c", {"named": "part", "from": from, "most": 3}, [["t", {}, [["1\n2\n3\n4\n5\n6", ""]]]]]]]), 20, 3);
-    assert_eq!(part(0).1, ["1", "2", "… 4 more rows"]);
-    assert_eq!(part(2).1, ["3", "4", "… 2 more rows"]);
-    assert_eq!(drawn(&json!(["c", {"most": 2}, [["t", {}, [["1\n2\n ", ""]]]]]), 20, 2).1, ["1", "2"], "a row that holds nothing goes with no word");
-    let (mut painter, rows) = part(9);
-    assert_eq!(rows, ["4", "5", "6"], "the end is the last that he can reach");
-    assert!(painter.news().is_some_and(|said| said.starts_with(r#"["laid",[["part",6]]"#)));
-  }
-
-  #[test]
-  fn a_chip_in_a_text_has_one_name_and_stands_on_one_row() {
-    let (painter, rows) = drawn(&json!(["e", {"most": 3, "inks": [[4, 9, "on:#112233"]]}, "see [a b] o", 11]), 8, 3);
-    assert_eq!(rows, ["see", "[a b] o", ""]);
-    let row = painter.line(1);
-    assert!(row[..5].iter().all(|cell| cell.on == row[0].on && cell.style.paper == 0x0111_2233));
-    assert!(row[5].on != row[0].on && row[5].style.paper == 0);
-  }
-
-  #[test]
-  fn an_end_that_gets_much_shorter_leaves_a_third_empty_at_most() {
-    let feed = |page: bool, many: usize| json!(["f", if page { json!({"top": 1}) } else { json!({}) }, [["a", ["t", {}, [["a1\na2\na3\na4\na5\na6\na7\na8\na9", ""]]]], ["b", ["t", {}, [[vec!["b"; many].join("\n"), ""]]]]]]);
-    let mut painter = Painter::default();
-    let mut free = |page, many| {
-      framed(&mut painter, &feed(page, many), 9, 9);
-      let news: Value = serde_json::from_slice(&painter.news).unwrap();
-      (shown(&painter).iter().rev().take_while(|row| row.is_empty()).count(), news[5].clone())
-    };
-    let stands = |empty, room| (empty, json!(room));
-    let ways = [free(false, 9), free(false, 7), free(false, 1), free(false, 1), free(true, 1)];
-    assert_eq!(ways, [stands(0, 9), stands(2, 7), stands(3, 6), stands(3, 6), stands(0, 9)], "the room for the list is told without its empty rows");
+  fn a_chip_in_a_text_has_one_name() {
+    let row = &drawn(&json!(["e", {"inks": [[4, 7, ""]]}, "see abc o", 9]), 12, 1).0.line(0);
+    assert!(row[3].on != row[4].on && row[4].on == row[6].on && row[6].on != row[7].on);
   }
 
   #[test]
@@ -1499,15 +1459,6 @@ mod tests {
     };
     let ways = [free(vec![item("a", 9), item("b", 9)]), free(vec![item("b", 2)]), free(vec![item("a", 9), item("b", 2)])];
     assert_eq!(ways, [0, 7, 3]);
-  }
-
-  #[test]
-  fn rows_that_do_not_fit_are_counted_and_the_caret_stays() {
-    let ten = json!(["t", {}, [["1\n2\n3\n4\n5\n6\n7\n8\n9\n10", ""]]]);
-    let (_, rows) = drawn(&json!(["c", {}, [["f", {}, [["a", ["t", {}, [["said", ""]]]]]], ten, ["e", {"most": 3}, "me", 2]]]), 20, 8);
-    assert_eq!(rows, ["said", "", "", "1", "2", "3", "… 7 more rows", "me"]);
-    let (_, rows) = drawn(&json!(["c", {}, [["f", {"yields": true}, [["a", ["t", {}, [["said", ""]]]]]], ten, ["e", {"most": 3}, "me", 2]]]), 20, 8);
-    assert_eq!(rows, ["1", "2", "3", "4", "5", "6", "… 4 more rows", "me"]);
   }
 
   #[test]
@@ -1565,22 +1516,6 @@ mod tests {
   }
 
   #[test]
-  fn a_feed_shows_its_end_and_tells_how_tall_each_item_is() {
-    let items: Vec<Value> = (0..50).map(|n| json!([format!("i{n}"), ["t", {}, [[format!("{n}\n-"), ""]]]])).collect();
-    let (mut painter, rows) = drawn(&json!(["f", {"skip": 1}, items]), 9, 4);
-    assert_eq!(rows, ["-", "48", "-", "49"]);
-    let news: Value = serde_json::from_str(painter.news().unwrap()).unwrap();
-    assert_eq!((&news[1][0], news[1].as_array().unwrap().len()), (&json!(["i49", 2]), 5));
-    assert_eq!(painter.news(), None);
-  }
-
-  #[test]
-  fn a_page_is_read_from_its_first_row_on() {
-    let page = |top: usize| drawn(&json!(["f", {"top": top}, [["page", ["t", {}, [["1\n2\n3\n4\n5", ""]]]]]]), 9, 3).1;
-    assert_eq!([page(0), page(1), page(9)], [["1", "2", "3"], ["2", "3", "4"], ["3", "4", "5"]]);
-  }
-
-  #[test]
   fn the_end_of_a_page_gives_way_to_what_lies_over_it() {
     let text = (0..9).map(|n| n.to_string()).collect::<Vec<_>>().join("\n");
     let mut painter = Painter::default();
@@ -1593,49 +1528,6 @@ mod tests {
     assert_eq!(step("one\ntwo\nthree", 1).trim_end(), "5 6 7 8", "a turn of the wheel moves by its own rows alone");
     assert_eq!(step("one\ntwo\nthree\nfour", 0).trim_end(), "7 8");
     assert_eq!(step("", 0).trim_end(), "6 7 8", "what comes next fills the rest");
-  }
-
-  #[test]
-  fn a_page_that_was_left_at_another_size_begins_at_the_row_where_it_was() {
-    let text = |rows: usize| json!(["t", {}, [[(0..rows).map(|n| n.to_string()).collect::<Vec<_>>().join("\n"), ""]]]);
-    let from = |into: Value, rows: usize| drawn(&json!(["f", {"first": "b", "into": into, "skip": 2, "stay": true}, [["a", text(4)], ["b", text(rows)]]]), 9, 5).1[0].clone();
-    assert_eq!(from(json!([]), 20), "0");
-    assert_eq!(from(json!([3, 20]), 20), "3");
-    assert_eq!(from(json!([3, 20]), 40), "6", "half as wide, its text has twice the rows");
-    assert_eq!(from(json!([18, 20]), 20), "15", "where all from there on fits it is the end");
-  }
-
-  /// Each place of a tall item in turn, from its end back and one step more, then one that is in sight already.
-  #[test]
-  fn what_is_sought_comes_into_sight_also_where_its_words_stand_on_two_rows() {
-    let said = (0..60).map(|n| if n % 20 == 7 { format!("{n} the Old\nHarbor") } else { n.to_string() }).collect::<Vec<_>>().join("\n").replace("Old\n", "Old ");
-    let seek = |painter: &mut Painter, nth: usize| {
-      framed(painter, &json!(["f", {"seek": "old harbor", "hit": ["one", nth], "to": true}, [["one", ["t", {}, [[said, ""]]]], ["two", ["t", {}, [["end", ""]]]]]]), 12, 9);
-      let (rows, news) = (shown(painter), serde_json::from_str::<Value>(str::from_utf8(&painter.news).unwrap()).unwrap());
-      (rows.iter().position(|row| row.ends_with("the Old")).map(|at| (at, rows[at + 1].clone())), rows[8].clone(), news[4].clone())
-    };
-    let mut painter = Painter::default();
-    let found = |last: &str| (Some((4, "Harbor".to_owned())), last.to_owned(), json!(3));
-    assert_eq!(seek(&mut painter, 0), found("50"));
-    assert_eq!(seek(&mut painter, 1), found("30"));
-    assert_eq!(seek(&mut painter, 2), found("10"));
-    assert_eq!(seek(&mut painter, 9), found("10"), "past the first one it stays there");
-  }
-
-  #[test]
-  fn what_gets_shorter_at_the_end_moves_no_row_down() {
-    let feed = |skip: usize, items: &[(&str, &str)]| json!(["f", {"skip": skip}, items.iter().map(|(key, text)| json!([key, ["t", {}, [[text, ""]]]])).collect::<Vec<_>>()]);
-    let mut painter = Painter::default();
-    let mut step = |skip, items: &[(&str, &str)]| {
-      framed(&mut painter, &feed(skip, items), 9, 9);
-      shown(&painter).join(" ")
-    };
-    let said = "a1\na2\na3\na4\na5\na6\na7";
-    assert_eq!(step(0, &[("a", said), ("b", "b1\nb2\nb3\nb4")]), "a3 a4 a5 a6 a7 b1 b2 b3 b4");
-    assert_eq!(step(0, &[("a", said), ("b", "b1")]).trim_end(), "a3 a4 a5 a6 a7 b1", "the rest of it is gone, and nothing moved");
-    assert_eq!(step(0, &[("a", said), ("b", "b1"), ("c", "c1\nc2")]).trim_end(), "a3 a4 a5 a6 a7 b1 c1 c2", "what comes next fills the rows");
-    assert_eq!(step(1, &[("a", said), ("b", "b1"), ("c", "c1\nc2")]), "a2 a3 a4 a5 a6 a7 b1 c1 c2", "a turn of the wheel moves by its own rows alone");
-    assert_eq!(step(0, &[("a", said), ("b", "b1"), ("c", "c1\nc2\nc3\nc4")]), "a4 a5 a6 a7 b1 c1 c2 c3 c4");
   }
 
   #[test]

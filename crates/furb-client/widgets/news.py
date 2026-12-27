@@ -10,7 +10,7 @@ def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
 new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands
 def unseen():
-  """The rows of the page from the first one that came since he saw its end. What he wrote himself is not new, and what runs only once it speaks."""
+  """The rows of the page from the first one that came since he saw its end. What he wrote himself is not new, and what runs only once it speaks: the foot tells of it."""
   if not place.seen: return []
   rows, last = settled()[0], last_rows()
   if new_from.rows is not rows or new_from.by != (place.seen, news.past): new_from.rows, new_from.by, new_from.at = rows, (place.seen, news.past), first_new(rows)
@@ -38,7 +38,7 @@ def hidden_lines():
   return n
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: work that ended above them since is none that he missed
 def ahead():
-  """What he has not seen, its rows without air, and whether it begins 1 below what he sees or -1 above it. It begins with up to three rows of air."""
+  """What he has not seen, how many rows it has without air, and whether it begins 1 below what he sees or -1 above it. It begins with up to three rows of air."""
   those = unseen()
   tall_, below_ = [n for each in those if (n := me.laid.get(key_of(each)))], under()  # what no frame has measured yet counts with the next one
   been = not those or starts(those) == news.past or starts(those) == place.met and (sum(tall_) > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again
@@ -47,7 +47,7 @@ def ahead():
 def to_end():
   """To the newest row, which he follows from here on."""
   place.key, place.skip = "", 0
-  news.past = next((key_of(each) for each in reversed(page()) if says_it(each)), "")
+  news.past, news.opens = next((key_of(each) for each in reversed(page()) if says_it(each)), ""), False
   sees(page())
   place.seen = place.seen or 1  # of a session that has no row yet he saw all, and what comes next is new
 def sees(those):
@@ -73,7 +73,7 @@ key("ctrl+end")(to_new)
 press("new", tip=lambda _: f"click to go {leads_to()}")(lambda _: to_new())
 
 def first_row(rows):
-  """The row with which the page begins: that to which he goes, and of words taller than the screen the first."""
+  """The row with which the page begins: that to which he goes, and of words that are taller than the screen the first, so he reads them from their beginning."""
   looked()
   if (those := unseen()) and news.start != key_of(those[0]):
     news.start = key_of(those[0])

@@ -1360,6 +1360,7 @@ open 70x24
 send Go
 see 1 way 0
 see Submit
+see … 14 more rows
 see 3 more answers
 wait 1
 press more rows
@@ -1506,13 +1507,14 @@ send stop all agents now
 see/9 nobody works on
 see Which door?'''
 numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words
-model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = ask(str, "How many?", "@people")\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
-model a = choose("Which door?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("then " + " ".join(await asyncio.gather(a, b)))
+model a = choose("Which color?", $WAYS)\nb = ask(str, "How many?", "@people")\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
+model a = choose("Which door?", $WAYS)\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("then " + " ".join(await asyncio.gather(a, b)))
 open 120x40
 send Go
 see 3 Now?
 send 1. the second 2. neither, leave 3 of it 3. yes
 see so blue neither, leave 3 of it True
+see You answered blue, neither, leave 3 of it, yes
 send On
 see 2 How many?
 send 1 blue, 2 one
@@ -3458,6 +3460,13 @@ open
 type begun in one
 open
 see/2 begun in one'''
+letters = '''client real 5 | In letters made for reading a page is as wide as lines are read best, his message and the input end at the same places, and the answer stands close under his message
+file app.py import json, subprocess\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nletters, rows = {chr(n): [5, 6, 9] for n in range(32, 127)}, []\ndef say(**line): print(json.dumps(line), file=app.stdin, flush=True)\ndef words(runs): return "".join(run.get("text", " ") for run in runs)\ndef until(word):\n  while line := json.loads(app.stdout.readline()):\n    if "form" in line: say(letters=letters, room=dict(wide=1500, high=40, column=10, row=20))\n    if "page" in line:\n      had = rows[:]\n      rows[:] = [(row.get("y", 0), had[row["was"]][1] if "was" in row else row["runs"]) for row in line["page"]["rows"]]\n      say(shown=True)\n      if any(word in words(runs) for _, runs in rows): return\ndef found(word): return next((y, runs) for y, runs in rows if word in words(runs))\ndef ends(runs):\n  x, on = 0, []\n  for run in runs:\n    text = run.get("text", "")\n    wide = run["wide"] * max(len(text), 1) if "wide" in run else sum(letters[sign][run.get("marks", 0) & 1] for sign in text)\n    if run.get("paper"): on += [x, x + wide]\n    x += wide\n  return on[0], on[-1]\nuntil("heard: Hello")\n(at, his), (under, _), (_, own) = found("Hello"), found("heard: Hello"), found("Message main")\nprint("one width", ends(his) == ends(own), (ends(his)[1] - ends(his)[0]) // 10)\nprint("close under his message", under == at + 2)\napp.stdin.close(); app.wait(9)
+say Hello
+see heard: Hello
+$ python3 app.py
+see one width True 96
+see close under his message True'''
 words = '''core real 9 | The command line has the same acts as words, and one command opens a client, speaks with a session and starts the daemon
 $ furb begin one && furb say one Hello
 holds/20 furb log one | grep "heard: Hello"
@@ -3849,6 +3858,7 @@ see/2 heard: Hello'''
 [finds-again]
 searches = '''client window 2 | /find searches a long talk, shows the place, and comes back to the end
 model r = """row\n""" * 3000\nsay(r + "the p" + "in" + r)
+model await bash("while [ ! -e go ]; do sleep 0.1; done")\nr = "row " * 17 + "the first late" + " word " + "".join(f"goes on {n}" + chr(10) * 2 for n in range(60)) + "the last late" + " word"\nsay(r)
 open
 send A needle
 see row
@@ -3858,7 +3868,21 @@ see the pinrow
 key esc
 gone esc close
 send /find needle
-see 1 of 1'''
+see 1 of 1
+key esc
+# What comes while he seeks it is found too
+send Go on
+see Running
+send /find late word
+see no match for
+$ touch go
+window 1
+see/9 the last late word
+see 1 of 2
+key enter
+see the first late word
+see 2 of 2
+gone the last late word'''
 first-line = '''client window 2 | He reads a long answer from its first line: the page stops there, says how much more stands below, and the key end leads to the newest row
 model say("""The top\n""" + """row\n""" * 90 + "The bottom")
 open
@@ -3890,6 +3914,7 @@ see The top of it
 see more lines'''
 any-size = '''client window 6 | A page opens with the row that stood at its top when he left it, whatever size the window has now
 model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay((chr(10) * 2).join(f"Paragraph {n} begins. " + "word " * 60 for n in range(14)))
+model say("It ends here")
 open 70x55
 send Go
 see/20 Running
@@ -3908,10 +3933,23 @@ see Paragraph 4 begins
 gone Paragraph 2 begins
 wait 0.5
 kill window
-open 70x55
+open 140x30
 see Paragraph 4 begins
 gone Paragraph 2 begins
-see more lines'''
+see more lines
+send And then
+see/9 It ends here
+kill window
+open 70x28
+see It ends here
+wheel up 1
+gone It ends here
+gone Paragraph 9 begins
+wait 0.5
+kill window
+open 70x57
+see It ends here
+see Paragraph 8 begins'''
 new-below = '''client window 2 | While he reads further up, one row over the input says how much came below, a press leads to where it begins, and the next one to its end
 model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
 model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("The top of two" + "".join(f"{chr(10)}{n}. a line of two" for n in range(1, 41)) + chr(10) + "The end of two")
@@ -3967,11 +4005,13 @@ open 70x28
 see The end of two
 wait 1
 gone more lines'''
-new-far = '''client window 2 | When hundreds of rows came while he was away, the page begins where they begin, and says how many of them stand below
-open 120x40
+new-far = '''client window 2 | When hundreds of rows came while he was away, the page begins where they begin, and says how many of them stand below. The first answer that he waits for is no such row
+open 120x60
+wait 1
 send Go
 see/20 heard: Go
 wait 1
+gone new ──
 kill window
 run for i in range(700): say(f"Row {i} of a long day")
 holds/60 furb log main | grep "Row 699 of"
@@ -4241,12 +4281,25 @@ open
 type /begin
 see /new'''
 chips = '''client window 2 | What he names keeps its sign and its color until it is sent and after, a file with a blank is one thing, and files that he drops become a chip each
-open
+$ echo a > 'the plan.md'
+open 60x30
 type @a.p
 see a.py
 key tab
 send  please
-read a.py please'''
+read a.py please
+type Please look at each of these words before @plan
+see plan.md
+key tab
+see before ▕ ≡the plan.md
+type  and @a.p
+see a.py
+key tab
+see ≡the plan.md and ≡a.py
+type  and then tell me what it leaves out of all that we said before today
+size 60x10
+see said before today
+gone more rows'''
 order = '''engine real 2 | The model gets words, files and images in the order in which he put them
 say Compare [image $P/one.png] with $P/a.py and then [image $P/two.png]
 read Compare [image $P/one.png] with $P/a.py and then [image $P/two.png]'''
@@ -4314,14 +4367,30 @@ key right
 send  again
 see/9 heard: look at @here.md now again'''
 grey = '''client window 2 | A line that he wrote before, here or in the project, comes back in grey as he begins it, and one key takes it, also after a restart
-open
-send A long line to keep
+open 60x30
+send A long line to keep, which is wider than the window in which he types
 see heard: A long line to keep
-type A lo
-wait 1
+send /clear
+gone heard: A long line
+type A x
+see ▕ A x ▕ ▕ Prompt
+key backspace
+type lo
+see ▕ A long line to keep, which is wider than the window…
+see → accept
 key right
+see ▕ in which he types
 send  more
-see heard: A long line to keep more'''
+see/9 in which he types more
+key ctrl+y
+type print(6 * 7)
+key enter
+see 42
+type print(6 / 0)
+key enter
+see ZeroDivisionError
+type print(6
+see print(6 * 7) ▕ ▕ Prompt'''
 up = '''client window 2 | The key up goes through what he wrote, with words in the input only through what holds them, and down leads back to the draft
 open
 send One
@@ -8035,7 +8104,7 @@ see/9 heard: play the wall
 send paint
 see/9 heard: paint
 type pl
-see ▕ play the wall
+see ▕ play the wall ▕ ▕ Prompt
 see → accept
 key ctrl+u
 key ctrl+y
@@ -8046,7 +8115,7 @@ type print(6 / 0)
 key enter
 see/9 ZeroDivisionError
 type print(6
-see ▕ print(6 * 7)'''
+see ▕ print(6 * 7) ▕ ▕ Prompt'''
 link = '''dx window 3 | His link hangs, is gone and comes back while he writes: what he sent goes out once and in his order, his draft stays, and a new window opens where words came last
 open 150x50
 send Hello
