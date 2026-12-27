@@ -2,7 +2,7 @@
 
 python3 -B check/door.py COMMAND ..    a script of your own, whatever it does. What imports play, kit or trial goes behind the door by itself
 
-A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, and a signal to one. `target/` stands open to `cargo` and to what imports play, kit or trial. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
+A run has one folder, /tmp/fd*, for its HOME and its TMPDIR. Of the home of the person it reads LENT there, and of his environment it has TAKES. On a Mac the system refuses all else: a write or a delete outside of that folder and of WRITES, a socket of another program, as that of his furb or his Rex, a signal to one, his clipboard and his screen. `target/` stands open to `cargo` and to what imports play, kit or trial. `LENDS=PATH:PATH` in front of the command names what this one run may change too.
 What it refused says `log show --last 1m --predicate 'eventMessage CONTAINS "deny(1)"'`. No program begins a sandbox of its own in there, so Chrome needs `--no-sandbox`.
 Once the command has ended, by a KILL too, all that it began ends, in whatever session it runs, and the folder goes."""
 import contextlib, ctypes, os, pathlib, random, re, shutil, subprocess, sys, tempfile, time
@@ -26,8 +26,8 @@ def behind(at, *command, lends=()):
 (allow file-write-create file-write-data {images})
 (deny network-outbound (subpath "/"))(allow network-outbound {own} (literal "/private/var/run/mDNSResponder"))
 (deny signal)(allow signal (target same-sandbox))
-(deny appleevent-send)(deny process-exec (literal "/usr/bin/open") (literal "/bin/launchctl"))(allow process-exec (literal "/bin/ps") (literal "/usr/bin/sandbox-exec") (with no-sandbox))
-(deny mach-lookup (global-name "{os.path.basename(at)}") (global-name-regex #"^com[.]apple[.]audio[.](audiohald|coreaudiod)$"))""", *command
+(deny appleevent-send)(deny process-exec (literal "/usr/bin/open") (literal "/bin/launchctl") (literal "/usr/bin/pbcopy") (literal "/usr/bin/pbpaste") (literal "/usr/sbin/screencapture"))(allow process-exec (literal "/bin/ps") (literal "/usr/bin/sandbox-exec") (with no-sandbox))
+(deny mach-lookup (global-name "{os.path.basename(at)}") (global-name-regex #"^com[.]apple[.](audio[.](audiohald|coreaudiod)$|windowserver)"))""", *command
 
 def those(at):
   """All that still runs behind this door: a Mac says which process may not ask for its name, and Linux what a process was given."""
