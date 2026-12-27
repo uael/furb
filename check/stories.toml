@@ -1836,7 +1836,7 @@ once w06'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 say Hello
 see heard: Hello
-file links.py import itertools, subprocess as s\nold, new = [s.Popen(["furb", "link"], stdin=s.PIPE, stdout=s.PIPE, text=True) for _ in "12"]\ndef says(link, *those):\n  print(*those, '{"key": "read", "do": "sessions"}', sep=chr(10), file=link.stdin, flush=True)\n  return next(one for one in link.stdout if '"key":"read"' in one or '"key":"word"' in one)\nword = '{"key": "word", "in": "main", "do": "say", "text": "a red door"}'\nsays(old, '{"key": "busy", "in": "main", "do": "run", "code": "sum(i * i for i in range(4_000_000))"}')\nfirst = says(new, word)\nsays(old, word, word.replace("word", "last").replace("a red", "the last"))\nprint(next(one for one in itertools.chain([first], new.stdout) if '"key":"word"' in one))\n
+file links.py import itertools, subprocess as s\ndef says(link, *those):\n  print(*those, '{"key": "read", "do": "sessions"}', sep=chr(10), file=link.stdin, flush=True)\n  return next(one for one in link.stdout if '"key":"read"' in one or '"key":"word"' in one)\nold, new = [link for _ in "12" if says(link := s.Popen(["furb", "link"], stdin=s.PIPE, stdout=s.PIPE, text=True))]\nword = '{"key": "word", "in": "main", "do": "say", "text": "a red door"}'\nsays(old, '{"key": "busy", "in": "main", "do": "run", "code": "sum(i * i for i in range(4_000_000))"}')\nfirst = says(new, word)\nsays(old, word, word.replace("word", "last").replace("a red", "the last"))\nprint(next(one for one in itertools.chain([first], new.stdout) if '"key":"word"' in one))\n
 $ python3 links.py
 see {"kept":{"key":"word"
 say Go on
