@@ -12,7 +12,7 @@ What counts is the time from a saved file to its verdict. When all waited for on
 | anything that git holds | `check/bounds.py`, as the hook does | 2.6 s | 3 s |
 | a kit | its `check.py`: the laws that the open diff touches, by `check/touched.py` | 0.5 s, 47 s with one in the window, where all of `tasks` took 142 | 10 s |
 | a widget or a view, on the 40 newest sessions and with the kits of this home | `check/lives.py` | 25 s, 15 of processor | 30 s |
-| the engine | `check/engine.py 300` | 12 s | 10 s |
+| the engine | `check/engine.py 300` | 7 s, at a load of 40 | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s, at a load of 75 | 30 s |
 | single stories, at GitHub with the open files | `check/github.py` | 45 s, and some minutes with changed Rust | 60 s |
 | all | `check/wall.py`, at GitHub after a push, and `check/reds.py COMMIT` waits for it | 30 to 45 minutes here, under 5 there on both systems | 5 minutes there |
@@ -26,13 +26,11 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 
 ## Write one
 
-- Each check has a control that must fail, planted at each run, and prints by what it saw it. Read that once: a second play in one home got another name for its session, and so each planted fault seemed to be seen.
 - A fault that a session met gets the smallest play that shows it, in `check/stories.toml` or in the `check.py` of its kit, and its cause a line in `check/laws.toml`. What a person types or presses has a play in the window: a run through the socket says nothing of the window.
 - It starts what it needs with a `stdin` of its own. What ends a play in a `finally` raises nothing itself.
 - A program here that no story and no job of `prove.yml` names breaks unseen, and what it guards after it. The commit that did it is found in two minutes: play the check of now on copies that hold the one folder, such as `widgets`, of an older commit.
 - **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front of its command.** Its `HOME` and its `$TMPDIR` are one new folder, short enough for the path of a socket, a Mac refuses it each write, delete, signal and local socket outside, but lets the network through, and at its end all that it began ends and the folder goes, so it cleans up nothing. What imports `play`, `kit` or `trial` goes behind that door by itself.
 - Who works at this machine keeps his pointer, his keys and the front of his screen. A program in `$TMPDIR` has no name of the standard library, or the next import takes it.
-- `python3` by hand is that of macOS, 3.9 with another SQLite: play what a person runs with it by `/usr/bin/python3` too.
 
 ## What makes a verdict wrong
 
@@ -47,7 +45,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - A play looks every 0.05 s, by the clock. So `see/0.1` is red on a slow machine for what takes 40 ms at rest: judge a cost by its processor, as `check/smooth.py` does. What his own word waits for is bounded by `$ furb say main Now > said 2>&1 &` and `holds/3 furb log main | grep 'heard: Now'`. furb has as many threads as the machine has cores, so a wait behind them shows at GitHub, on 4, and never on a large machine.
 - A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. The scripted model says the same again to the same ask, as after a kill, so what ends a limit there is an act of the play: `$ rm ../m/took*`. A short state is written down by the stand-in that makes it, or lasts until it was looked at, and never for a count of seconds.
 - A planted fault names the state in which it acts, lasts as long as the check looks, and has folders of its own: a good one beside it else mends what it leaves. One that needs a race makes what the race leaves, and one that is slow waits by the clock and computes nothing. One that is the `window.py` of a kit has the doors of a kit alone, and a name of the widgets raises there: look for `failed` on its page.
-- A new or changed play goes twelve times beside others before its commit, by `check/github.py --times=12`, and the law of a kit by `check/times.py 12`. One that holds alone and fails beside others can be a fault of the window, or of what plays share: a terminal, a port, a `pkill -f` whose words fit another play.
+- A play that holds alone and fails beside others can be a fault of the window, or of what plays share: a terminal, a port, a `pkill -f` whose words fit another play.
 - After a change of what a helper gives play each check that `git grep` names, and plant numbers of the size of real ones. After a change of words look for the old ones: `git grep -lF 'the text' -- check kits`, and in each `../furb-*/check.py`, which reads the words of a row too.
 
 ## The window in a play
@@ -75,7 +73,6 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - Two lines on one link are answered in any order, and lines on several links get their rows in any order: send what must come after once the answer to the first, or its row, is here.
 - What a new daemon reads comes some seconds late at a load: try with `holds` until it is so, and rest for no count of seconds.
 - When a link closes, wait some seconds for the end of the process, and say its signal and its memory. End one by `shutdown`: on Linux `close` tells nobody while a thread still reads there.
-- What runs on after its session holds the end of a play: end it in a `finally`.
 
 ## How a play does harm
 

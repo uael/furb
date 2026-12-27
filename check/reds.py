@@ -18,7 +18,7 @@ def gh(*words):
     if not got.returncode: return got.stdout.decode(errors="replace")
     time.sleep(rest)
 
-def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
+def pushes(status, limit=30): return json.loads(gh("run", "list", "-R", REPO, "--workflow", "prove.yml", "--event", "push", "--branch", "main", *status, "--limit", limit, "--json", "databaseId,conclusion,headSha,url,status,startedAt,updatedAt"))
 
 def reds(log, where):
   """The rows `9 core comes-back.build: why` of check/wall.py. A run that is red with none of them broke before its plays, and that is for dx."""
