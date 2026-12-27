@@ -596,7 +596,7 @@ def moves(step):
 
 def sign_at(n): return max(k for k, x in enumerate(laid_out()[2]) if x <= n)
 def at_place(at_):
-  """The thing of the draft at a place of its drawn words, or the skill or session that he named there with letters: where it begins and ends, its kind, and what it holds."""
+  """The thing of the draft at a place of its drawn words, or the skill or session named there: where it begins and ends, its kind and what it holds."""
   to = sign_at(int(at_))
   if t := thing_at(draft.text[to:to + 1] or " "): return to, to + 1, t[0], t[2] if t[0] == "session" else t[1]
   return next(((*m.span(), "skill" if m[0][0] == "$" else "session", m[0][1:]) for m in named_in(draft.text) if m.start() <= to < m.end()), None)
@@ -863,7 +863,7 @@ def pause(name: "run" = ""):
   run(f"pause({name and repr(name)})")
 def held_now(): return held_of(in_view())
 def held_of(s):
-  """What he paused in a session, once all that he sent has come: `""` is all of it. A mode of a kit stands in `held` too, with no number."""
+  """What he paused in a session, once all that he sent has come: `""` is all of it. A mode of a kit stands in `held` too."""
   those = [name for name in (talks[s["id"]].state.get("held", ()) if s.get("id") in talks else ()) if not name or name[-1].isdigit()]
   for one in unsent() if s.get("id") == view.id else ():
     if one.sort in ("pause", "resume"): those = [each for each in those if each not in (one.names or [""])] + (one.names or [""]) * (one.sort == "pause")

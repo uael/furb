@@ -6497,7 +6497,7 @@ key esc
 # What failed is red until it went on
 model await bash("sh test.sh; cat nowhere")
 model r = 0\nawait bash("cat nowhere .", ok=None)
-model x = 1\ny = zed
+model x = 1\ny = zed\nx = 2\npause 1\nx = 3
 model say("Three went wrong")
 send Look around
 see/9 Three went wrong
@@ -6618,7 +6618,7 @@ file src/cart.py def total(items):\n  return 3\n
 file src/tax.py def tax(price):\n  return 7\n
 $ seq 400 >> src/tax.py
 open 150x60
-model for n in range(3): print(await read("src/cart.py", span()))\nprint(await read("src/tax.py", span()))\nprint(await bash("echo 12 passed"))
+model for n in range(3): print(await read("src/cart.py", span()))\nprint(await read("src/tax.py", span()))\nprint(await bash("seq 1200"))
 model say("I read them")
 send Read all
 see/9 I read them
@@ -6650,7 +6650,7 @@ gone return 3
 key esc
 see Files of main 2 parts
 key esc esc
-see ▸ Read 2 files, ran echo 12 passed
+see ▸ Read cart.py, tax.py, ran seq
 # He writes on below it, and what he sends brings the talk back
 key f4
 type And now
@@ -6669,7 +6669,8 @@ see → later one
 key right
 gone Files of main until
 key esc esc
-see ▸ Read 2 files, ran echo 12 passed
+press Read cart.py, tax.py, ran seq
+see bash("seq 1200")) 1,200 lines
 # He begins anew, and one step back leads to what stood there
 send /clear
 see What shall we do in p?

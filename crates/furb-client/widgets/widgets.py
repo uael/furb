@@ -50,7 +50,7 @@ def halts():
   return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
 def screen(below):
-  """The page. What stands over the input are the views that stand by the facts, as the card of a question. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
+  """The page. Over the input stand the views that the facts bring, as the card of a question. What is lifted lies over the rows before it, so nothing moves."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
   told_ = [told_of(*each[:3]) for each in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
@@ -453,7 +453,7 @@ def controlled(below, s):
   """What a stop, a pause or a resume did, who said so, and what follows from it."""
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of = s.talk.acts.get(s.by), s.talk.acts.get(s.text)
-  if of and not of.by and of.kind not in ("reply", "run"): return None  # what furb asked for itself
+  if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in ("reply", "run"): return None  # one of before this page, or what furb asked for itself
   way_ = hasattr(s, "got")  # it is on its way
   his = by and by.kind == "run" and not for_itself(by) or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came

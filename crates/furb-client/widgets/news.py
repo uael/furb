@@ -10,7 +10,7 @@ def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
 new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands
 def unseen():
-  """The rows of the page from the first one that came since he saw its end. What he wrote himself is not new, and what runs only once it speaks: the foot tells of it."""
+  """The rows of the page from the first one that came since he saw its end. What he wrote himself is not new, and what runs only once it speaks."""
   if not place.seen: return []
   rows, last = settled()[0], last_rows()
   if new_from.rows is not rows or new_from.by != (place.seen, news.past): new_from.rows, new_from.by, new_from.at = rows, (place.seen, news.past), first_new(rows)

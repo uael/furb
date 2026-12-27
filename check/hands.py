@@ -144,7 +144,7 @@ class Hand:
     self.state(to, does="works", since=self.now, began=self.now if self.sessions[to]["does"] == "rests" else self.sessions[to]["began"], runs=[*self.sessions[to]["runs"], {"name": f"{kind}{row}", "by": by, "since": self.now, "line": line, "text": text or str([*words, ""][0])[:200], "to": "", "limit": None, "usual": None, "stuck": None}])
     return f"{kind}{row}"
   def ends(self, one, value=None, to="main", **words):
-    self.makes("ended", to, **{"name": one, "error": "", "value": value, "code": None, "fails": bool(words.get("error")), "stopped": "", "lines": 0, "gone": 0, "who": "", **words})
+    self.makes("ended", to, **{"name": one, "error": "", "value": value, "code": None, "fails": bool(words.get("error")), "stopped": "", "lines": len(value.split("\n")) if one[:4] == "bash" and isinstance(value, str) else 0, "gone": 0, "who": "", **words})
     self.tells(to)
     left = [run for run in self.sessions[to]["runs"] if run["name"] != one]
     self.state(to, runs=left, **({"does": "works"} if left else {"does": "rests", "since": self.now}), asks=[ask for ask in self.sessions[to]["asks"] if ask["name"] != one])
@@ -1020,7 +1020,7 @@ def twice_esc(hand):
   h.types("Hel"); h.key("esc", "esc"); h.sees(no=["again to go back"]); assert went() == 1, h.page
   h.state(read=0); h.sends("Go"); h.key("esc", "esc"); assert h.said[-1]["code"] == "stop()", h.said
 
-@law((VIEWS, " and not (v.reads and i.below)", ""), (WINDOW, "bool(self.fault or not self.said)", "1"), (WINDOW, 's.to.replace("@people", "")', "s.to"), (WORK, " or a.did", ""))
+@law((VIEWS, " and not (v.reads and i.below)", ""), (WINDOW, "self.last * (not self.said)", "self.last"), (WINDOW, 's.to.replace("@people", "")', "s.to"), (WORK, " or a.did", ""))
 def reads_first(hand):
   """Where a row of a list has something to read each press opens that alone, and enter acts. What that ran stands in the talk in his words, with no code, and below it what it says."""
   h = hand(); h.brings(doors='class Doors(Sheet):\n  reads = True\n  def rows(self): return [item(name, f"{name} door", does=[("enter", "open it", lambda name=name: run("opens({it})", it=name, says=f"Open the {name} door"))], below=[text(f"It {is_}")]) for name, is_ in (("red", "is shut"), ("blue", "sticks"))]\n@command\ndef doors():\n  """The doors"""\n  show_view("Doors")')

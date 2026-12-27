@@ -7,7 +7,7 @@ def breadth():
   """How wide the side is, or 0 when the window has no room for it or he hid it."""
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and me.notes.get("side") is not False else 0
 def bar(parts, wide, of=1.0):
-  """Shares of one whole as a line, each as (share, look), and what is left. A cell looks as the share at its middle, so many small ones make it no longer."""
+  """Shares of one whole as a line, each as (share, look), and what is left. A cell takes the look at its middle, so many small ones fit."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
   all_ = ends[-1] if ends else 0
   full = min(wide, max(round(all_ / (of or 1) * wide), int(all_ > 0)))
@@ -37,7 +37,7 @@ def below_of(s, deep=1):
   return [x for each in sorted((k for k in stands.values() if k["by"] == s["id"] and awake(k)), key=lambda k: -k.get("born", 0)) for x in ((each, deep), *(below_of(each, deep + 1) if deep < 9 else ()))]
 def pinned(): return me.notes.get("pins") or []
 def places():
-  """The sessions that people began, by the name of his group or by project. Each keeps its place while it works, asks or is read: what is new comes first, below what he pinned."""
+  """The sessions that people began, by his group or by project. Each keeps its place: what is new comes first, below what he pinned."""
   groups, pins, got = me.notes.get("groups") or {}, pinned(), {}
   for s in sorted((s for s in stands.values() if awake(s) and begun(s) is s), key=lambda s: (s["id"] not in pins, -s.get("born", 0))): got.setdefault(groups.get(s["id"]) or s["project"], []).append(s)
   return dict(sorted(got.items(), key=lambda each: (each[0] == each[1][0]["project"], -max(s.get("born", 0) for s in each[1]))))
@@ -261,7 +261,7 @@ def _(rows):
 # What changed, what the accounts have left, and the whole column.
 
 def is_work(path):
-  """Whether a file is work of his: all in the project, and outside of it what is neither in a temporary folder nor in the home of furb, as the page of an owner."""
+  """Whether a file is work of his: all in the project, and outside of it what lies in no temporary folder and not in the home of furb."""
   return path.startswith(rooted().rstrip("/") + "/") or not (TEMPS.match(path) or re.search(r"/projects/[0-9a-f]{12}/", path))
 def written_(): return [a for a in view.talk.acts.values() if a.kind == "write" and a.end and not a.error and a.words and is_work(file_of(a))]
 @draws("altered")

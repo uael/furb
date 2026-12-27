@@ -86,7 +86,7 @@ def mix(one, two, share):
   a, b = ([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (one, two))
   return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 def shine(word, look_="ember"):
-  """A word that says what goes on, with the light of the page over it. The window draws it by itself, thirty times a second, and leads it from one such word to the next."""
+  """A word that says what goes on, with a light that the window draws by itself, thirty times a second, and leads from one such word to the next."""
   each_second()
   return [(word, f"{look_} glow")]
 def spaced(*x): return [("  ", ""), *x]
@@ -256,7 +256,7 @@ def seconds(s):
   if s < 60: return f"{s:.0f}s"
   return f"{s // 60:.0f}m {s % 60:02.0f}s" if s < 3600 else f"{s // 3600:.0f}h {s % 3600 // 60:02.0f}m"
 def size(n): return f"{n:,.0f}" if n < 1000 else (f"{n / 1000:.1f}" if n < 9950 else f"{n / 1000:.0f}").removesuffix(".0") + "k" if n < 999_500 else f"{n / 1e6:.1f}".removesuffix(".0") + "M"
-def many(n, one): return f"{n} {one}" + "s" * (n != 1)
+def many(n, one): return f"{n:,} {one}" + "s" * (n != 1)
 def tailed(path, most):
   """A path in so many columns: what is cut is its front, so the name of the file stays."""
   return path if len(path) <= most else "…" + path[1 - max(most, 2):]
@@ -520,7 +520,7 @@ def load(name, code, **given):
 FAILED = object()
 loaded = {}  # what each kit was loaded from
 def takes_kit(name, code, settings):
-  """Load a kit when its code or its settings changed, and at no other line of the daemon. The programs that it ran beside the window end then, since its new code begins its own."""
+  """Load a kit when its code or its settings changed, and at no other line. The programs that it ran beside the window end then: its new code begins its own."""
   if loaded.get(name) == [code, settings]: return
   loaded[name] = [code, settings]
   for each in [p for p in beside_it.values() if p.kit == name]: each.end(); del beside_it[each.name]
@@ -980,7 +980,7 @@ class Act:
   end = wrote = value = fault = exit = left = None
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
-  times = 1  # so many replies that failed before a word, as one row
+  times = 1  # so many replies with no word, as one row
   known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: the tokens that a reply read. known: the letters of its code in rows. upto: the bytes of its output here, the first since heard. last: the row of its end. cut: what is left out of its words, as left is of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
@@ -1001,7 +1001,7 @@ class Act:
   @property
   def lasted(self): return (self.end or me.now) - self.at - self.stood
   @property
-  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.last * bool(self.fault or not self.said), self.row, *[b.last for b in self.acts if b.kind != "furb"])
+  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.fault["row"] if self.fault else self.last * (not self.said), self.row, *[b.last for b in self.acts if b.kind != "furb"])
 class Said:
   """What somebody said, or one line that tells what happened."""
   sort, about, to, ask, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False  # why: what cut it. writes: its agent still writes it. quiet: and says it to nobody yet
@@ -1057,7 +1057,7 @@ class Talk:
       self.notes(row, at, f"{f'The kit {by_}' if by_ else 'furb'} failed: {short(said.strip().rpartition(chr(10))[2], 160)}", "failed", more=said, left=left)
     elif name[:6] == "skill ": self.notes(row, at, f"Read the skill {name[6:]}", "came", more=said, left=left, names=(name[6:],))
     elif name == "furb" and (of_ := re.match(r"You are (\S+), a copy of (\S+) from here on", said)): self.notes(row, at, f"From here on this is {of_[1]}, a copy of {of_[2]}", "next")
-    elif "/" in name: self.notes(row, at, f"{inside(name)} changed" if said[:11] == "It changed:" else f"Read {inside(name)}", "came", more=said, left=left)
+    elif "/" in name: self.notes(row, at, f"Read {'what changed in ' * (said[:11] == 'It changed:')}{'/'.join(inside(name).split('/')[-2:])}", "came", more=said, left=left)
     else: self.log.append(Said(self, row, at, name, said, sort="told"))
   def calls(self, r):
     kind, w, row, at, by = r["kind"], r["words"], r["row"], r["at"], r["by"]
@@ -1103,7 +1103,7 @@ class Talk:
       case "told":
         a.printed += r["text"] + "\n"
         a.halted = a.halted or r["text"][:7] == "stopped"
-        if r.get("fault"): a.fault = {**r["fault"], "cause": r["cause"]}
+        if r.get("fault"): a.fault = {**r, **r["fault"]}
       case "ended": a.ends[r["row"]] = r; self.over(a)
   def again(self, a, more=1):
     """The half that the network cut gives its place to the answer that says it again, once that one is longer."""
@@ -1113,6 +1113,7 @@ class Talk:
   def over(self, a):
     """How it ended, by the last of its ends that is part of the past."""
     r = a.ends[max(filter(self.past, a.ends), default=max(a.ends))]
+    if r.get("stopped") == a.name and not a.halted: r = {**r, "stopped": "", "error": "", "fails": False}  # furb let go of an answer whose program raised, or that new words met before its first
     a.error, a.value, a.exit, a.lines, a.gone, a.cause, a.last = r.get("error", ""), r["value"], r["code"], r.get("lines", 0), r.get("gone", 0), r["cause"], r["row"]
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or r.get("error", "")[:28] == "cut: the agent went back to " or len(a.ends) < 2 and a.halted
     a.took = r.get("read", 0)
@@ -1512,7 +1513,7 @@ def receive(kind, *x):
   me.acting = False
 
 def not_yet():
-  """Whether the first page waits for the session that he named, 0.6 s at most. The terminal keeps what stood there, so a new window shows no page that is not his."""
+  """Whether the first page waits for the session that he named, 0.6 s at most, while the terminal keeps what stood there."""
   return not me.began or me.now < me.held and not me.drawn and not (view.talk.come and view.talk.state)
 def draw():
   """The page as a tree, or None when nothing changed that must show now: what others write shows five times a second."""
