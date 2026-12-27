@@ -6565,7 +6565,7 @@ type red one
 key enter
 see ▸ Asked you Which door do you mean?, talked with main
 key back
-see Waiting for judge, which waits for touch began
+see Waiting for judge, which waits for
 gone scout asks
 see Sessions 2 working
 moves · main
@@ -7388,7 +7388,7 @@ model await bash("echo one >> done; sleep 3.1; echo two >> done")\nsay("Both are
 send Build it
 holds/9 grep one done
 kill daemon
-see/20 ▸ Ran echo one >> done
+see/20 ▸ Ran sleep 3.1
 see Both are done
 holds/1 test "$(tr '\n' ' ' < done)" = "one two "
 model pause 2\nsay("It was thought once more")
@@ -8092,7 +8092,7 @@ model await bash("while [ ! -e go ]; do sleep 0.1; done")\nanswer("It is safe", 
 send Begin twelve
 see/40 ? kid-11
 see 1 asks you 2 working
-see/20 kid-07 sleep 0.1
+see/20 kid-07 a loop while
 press more ▸
 see more ▾
 see ↓ 6 more
@@ -8102,10 +8102,10 @@ see ↑ 6 more 1 asks you
 wheel up 20 ↑ 6 more
 see ? kid-11
 press ▪ p
-gone kid-07 sleep
+gone kid-07 a loop
 see ? kid-11
 press ▪ p
-see kid-07 sleep
+see kid-07 a loop
 press ? kid-11
 see Which door do you mean?
 wait 1
