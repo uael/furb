@@ -5,7 +5,7 @@ use furb_machine::{Fault, Result, now};
 use furb_protocol::{Account, Kit, Model};
 use rustix::process::{Pid, Signal, kill_process_group};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, fs, io::{Read, Write as _}, os::unix::process::CommandExt as _, path::Path, process::{Command, Stdio}, sync::{mpsc::{self, Receiver}}, thread, time::{Duration, Instant}};
+use std::{collections::BTreeMap, fs, io::{Read, Write as _}, os::unix::process::CommandExt as _, path::Path, process::{Command, Stdio}, sync::{mpsc::{self, Receiver}}, thread, time::{Duration, Instant}};
 
 /// Calls a function of the `look.py` in a folder. What this prints itself goes before the last line, so it does no harm.
 const LOOK: &str = "import json, sys; folder, name, words = json.load(sys.stdin); sys.path.insert(0, folder); import look; print('\\n' + json.dumps(getattr(look, name)(*words)))";
@@ -28,8 +28,8 @@ impl Offers {
   /// Whether an account can answer for a model that falls to `*`. While none is known nobody can say.
   pub(crate) fn serves(&self, model: &str) -> bool { self.accounts.is_empty() || self.model(model).is_some() || self.accounts.iter().any(|one| model.split('/').next() == Some(&one.of)) }
 
-  /// The names that stand for a model.
-  pub(crate) fn all<'a>(&'a self, joined: &'a Joined) -> BTreeSet<&'a str> { joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(self.names.keys().map(String::as_str)).collect() }
+  /// The names that stand for a model, each with that.
+  pub(crate) fn all(&self, joined: &Joined) -> BTreeMap<String, String> { joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(self.names.keys().map(String::as_str)).map(|name| (name.to_owned(), self.named(joined, name))).collect() }
 
   /// What a word means as a model: that for which a name stands by the settings, or else by the kits, and of a list the first one that somebody answers now.
   /// An effort behind the name counts before the one that it stands for. Any other word is a model itself.

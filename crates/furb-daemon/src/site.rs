@@ -489,8 +489,7 @@ impl Site {
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    let names = offers.all(&joined).into_iter().map(|name| (name.to_owned(), offers.named(&joined, name))).collect();
-    Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names, full: false }
+    Limits { most: joined.get("agents.most").and_then(|most| most.as_u64()).unwrap_or(0), models, names: offers.all(&joined), full: false }
   }
 
   /// The share of the memory of the machine that a command of a session may hold, or nothing when it may take all.
@@ -659,10 +658,7 @@ impl Site {
   /// Each model that somebody can name in a session: first the names that stand for another one, then those that the kits offer.
   pub(crate) fn models(&self, info: &Info) -> Vec<Model> {
     let (offers, joined) = (self.offers(), self.counts(info).joined);
-    let named = offers.all(&joined).into_iter().map(|name| {
-      let version = offers.named(&joined, name);
-      Model { name: name.to_owned(), ..offers.model(&version).cloned().map_or_default(|one| Model { version, ..one }) }
-    });
+    let named = offers.all(&joined).into_iter().map(|(name, version)| Model { name, ..offers.model(&version).cloned().map_or_default(|one| Model { version, ..one }) });
     named.chain(offers.models.iter().cloned()).collect()
   }
 
