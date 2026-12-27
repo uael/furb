@@ -84,8 +84,9 @@ def main(words):
     env = {"GIT_INDEX_FILE": at + "/index"}
     ran("git", "read-tree", head, **env)
     for one in [one for one in paths if not pathlib.Path(ROOT, one).exists()]: ran("git", "update-index", "--force-remove", one, **env); paths.remove(one)
-    for path, name in [*([one, ""] for one in paths if one not in (prove, *dict(parts))), *parts, [prove, ""]]:
-      text = yml if path == prove else commit.mine(path, *commit.lines_of(path, name), {**os.environ, **env}).decode() if name else pathlib.Path(ROOT, path).read_text()
+    for path in {*paths, prove}:
+      spans = [commit.lines_of(path, name) for one, name in parts if one == path]
+      text = yml if path == prove else commit.mine(path, spans, {**os.environ, **env}).decode() if spans else pathlib.Path(ROOT, path).read_text()
       ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', '--stdin', stdin=text)},{path}", **env)
     own = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")

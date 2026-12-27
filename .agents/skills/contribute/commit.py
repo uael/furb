@@ -9,15 +9,15 @@ def git(*words, fails=False, **more):
   if got.returncode and not fails: sys.exit((got.stderr or got.stdout).decode(errors="replace") or f"git {' '.join(words)} ended with {got.returncode}")
   return got if fails else got.stdout.decode().strip()
 
-def mine(path, first, last, env):
-  """The file as the last commit has it and the lines of it that were named before, with the open changes that touch these lines."""
+def mine(path, spans, env):
+  """The file as the last commit has it, with the open changes that touch one of these spans of lines. All at once: two stories that touch are one change."""
   old = subprocess.run(["git", "show", f":{path}"], capture_output=True, check=True, env=env).stdout.decode().splitlines(True)
-  new, out, took = pathlib.Path(path).read_text().splitlines(True), [], 0
+  new, out, idle = pathlib.Path(path).read_text().splitlines(True), [], {*spans}
   for what, a, b, c, d in difflib.SequenceMatcher(None, old, new, False).get_opcodes():
-    is_mine = what != "equal" and (c < last and d >= first if d > c else first - 1 <= c <= last)
-    out += new[c:d] if is_mine else old[a:b]
-    took += is_mine
-  if not took: sys.exit(f"{path} has no open change at the lines {first} to {last}")
+    hit = {(first, last) for first, last in spans if what != "equal" and (c < last and d >= first if d > c else first - 1 <= c <= last)}
+    out += new[c:d] if hit else old[a:b]
+    idle -= hit
+  if idle: sys.exit(f"{path} has no open change at the lines {', '.join(f'{first} to {last}' for first, last in sorted(idle))}")
   return "".join(out).encode()
 
 def lines_of(path, name):
@@ -44,10 +44,10 @@ def main():
     with tempfile.TemporaryDirectory() as folder:
       env, head = os.environ | {"GIT_INDEX_FILE": folder + "/index"}, git("rev-parse", "HEAD")
       git("read-tree", head, env=env)
-      for path, first, last, name in those:
-        if name: first, last = lines_of(path, name)
-        if first is None: git("add", "-A", "--", path, env=env); continue
-        mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, int(first), int(last), env))
+      for path in dict.fromkeys(path for path, *_ in those):
+        spans = [lines_of(path, name) if name else first and (int(first), int(last)) for one, first, last, name in those if one == path]
+        if None in spans: git("add", "-A", "--", path, env=env); continue
+        mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, spans, env))
         git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)
       if (tree := git("write-tree", env=env)) == git("rev-parse", head + "^{tree}"): sys.exit("nothing of this is open")
       (message := pathlib.Path(folder, "message")).write_text(title + "\n")
