@@ -30,7 +30,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 | Whether a planted fault was seen for its own reason | Print what the law read, with the fault in a copy. A step waits 5 s for its words, so at a high load a play can break at a step before the fault, and proves nothing: `see/20 WORDS` gives it time |
 
 - What a time limit ends behind `| tail` shows nothing at all, and `python` keeps what it printed: write to a file with `PYTHONUNBUFFERED=1`, and read the end of that file. A play that never ends says where it waits by `faulthandler.dump_traceback_later(100, exit=True)` in a script that imports `check` and plays its one law.
-- Build a next step in a copy, `$TMPDIR/w/NAME`, so that the tree holds no half edit: `check/kit.py` and `prove` take the folder of a kit wherever it lies, so its `check.py` calls `prove` with its own folder, as above: with "kits/NAME" there a copy proves the tree.
+- Build a next step in a copy, so that the tree holds no half edit: `$TMPDIR/w/furb-NAME`, since `look()` asks for the kit by its NAME. `check/kit.py` and `prove` take that folder, so its `check.py` calls `prove` with its own, as above: with "kits/NAME" there a copy proves the tree.
 
 ## A law
 
