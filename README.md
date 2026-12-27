@@ -115,7 +115,7 @@ furb
 `/login` connects a model: ChatGPT, OpenRouter or any service that speaks the format of OpenAI, by a subscription or by a key. A model of Ollama, LM Studio or llama.cpp on this machine is in the list by itself.
 
 > [!NOTE]
-> Claude comes by a kit of its own, [furb-subscription](https://github.com/uael/furb-subscription), which uses the official `claude` program. We do not know whether [the terms of Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allow that for a subscription, and they could restrict your account.
+> Claude comes by a kit of its own, [furb-subscription](https://github.com/uael/furb-subscription), which uses the official `claude` program. Where that is on your machine, the first screen and `/login` offer the kit by one press. We do not know whether [the terms of Anthropic](https://code.claude.com/docs/en/legal-and-compliance) allow that for a subscription, and they could restrict your account.
 
 Without a window, in a script or in CI:
 
