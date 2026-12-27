@@ -53,7 +53,7 @@ def credential(account, refused=None):
 
 
 def trades(path, client=None, nonce="", **fields):
-  """Put what OpenAI gives for a code, or for what renews a sign-in, into its file. That serves once, so it has its room on the disk before OpenAI is asked: one that could not be kept signed a person out for good."""
+  """Put what OpenAI gives for a code, or for what renews a sign-in, into its file. That serves once, so it has its room on the disk before OpenAI is asked."""
   part = "%s.%d" % (os.path.realpath(path), os.getpid())
   url, more = ("/api/accounts/oauth/token", {"client_id": client, "resource": OPEN}) if client else ("/oauth/token", {"client_id": CLIENT})
   os.makedirs(os.path.dirname(part), mode=0o700, exist_ok=True)
@@ -84,7 +84,7 @@ def base(held): return held.get("url") or OPEN if "client" in held else API + "/
 
 
 def begin(t, held=None):
-  """All agents with the same instructions share one session, since OpenAI looks for its cache there alone. The system text is the first message: in the field `instructions` gpt-6.3-astra read none of it from the cache."""
+  """All agents with the same instructions share one session, since OpenAI looks for its cache there alone. The system text is the first message, since the field `instructions` is not cached."""
   t.held, t.beside_it, session = held or credential(t.account, getattr(t.way, "refused", None)), "", hashlib.sha256(t.system.encode()).hexdigest()[:32]
   said = [name for _, read in t.turns for name, _ in read if name[:1] == "@"]
   if t.held.get("client") and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself, or take another model by /model" % (said[-1], HIM))

@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
 import hashlib, json, os, re, threading, time, urllib.parse, urllib.request
-from common import LOST, Fault, by_page, got, keyed, listed, lists, parted, refusal, secret, stream
+from common import LOST, Fault, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, stream
 
 KEEPS = 0
 # The address of each, the variable of its key, and the page where a person makes one, as its own documents say. Here stand those whose address models.dev does not know: /login finds all others there.
@@ -19,6 +19,8 @@ minimax https://api.minimax.io/v1 MINIMAX_API_KEY platform.minimax.io/console/ke
 vercel https://ai-gateway.vercel.sh/v1 AI_GATEWAY_API_KEY vercel.com/dashboard/ai-gateway
 cohere https://api.cohere.ai/compatibility/v1 COHERE_API_KEY dashboard.cohere.com/api-keys
 perplexity https://api.perplexity.ai PERPLEXITY_API_KEY console.perplexity.ai/project/keys
+azure https://$RESOURCE.openai.azure.com/openai/v1 - ai.azure.com
+amazon-bedrock https://bedrock-mantle.$REGION.api.aws/v1 - console.aws.amazon.com/bedrock
 """.strip().splitlines())}
 NONSENSE = (*LOST, ValueError, KeyError, TypeError, AttributeError, IndexError)  # what a port with no server of models comes to
 LEAST = 16384  # tokens that an agent needs to begin and to go on
@@ -44,7 +46,7 @@ def where(account, settings, name=""):
   """The address of a service and its key. The key of a variable goes to its own service alone."""
   given, (url, variable, _) = account.given, SERVICES.get(account.of) or ("", "", "")
   if account.of == "local" and not given.get("url"): return loaded(name, settings) + "/v1", ""
-  if not given.get("url") and not url: raise Fault("person", "nobody knows where %s is. /login %s looks for it" % (account.of, account.of))
+  if not given.get("url") and (not url or "$" in url): raise Fault("person", "nobody knows where %s is. /login %s looks for it" % (account.of, account.of))
   try: key = secret(given["key"]) if "key" in given else secret({"env": variable}) if not given.get("url") else ""
   except Fault as no: raise Fault("person", "%s has no key: %s. /login %s" % (account.name, no, account.of))
   return (given.get("url") or url).rstrip("/"), key
@@ -221,13 +223,15 @@ def models(account, settings):
 
 
 def login(name, account, settings):
-  """By a key. OpenRouter gives one on its page, and models.dev knows the address of a service that furb does not."""
+  """By a key. OpenRouter gives one on its page, and a service that furb does not know has its address at models.dev, or he names it."""
   given, service = dict(account.given), account.of
   if service == "openrouter":
     page = lambda back, state, challenge: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": back, "code_challenge": challenge, "code_challenge_method": "S256", "key_label": "furb"})
     words, proof, _ = by_page(page)
     return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": words["code"], "code_verifier": proof, "code_challenge_method": "S256"})["key"])
-  if service in SERVICES or given.get("url"): return keyed(given, (SERVICES.get(service) or ["", "", ""])[2])
-  one = provider(service)
-  if not re.fullmatch(r"https://[^${}\s]+", one.get("api") or ""): raise Fault("person", "models.dev knows no address of %s. Any service that speaks as OpenAI does goes into kits.providers.accounts with its url" % service)
-  return keyed(dict(given, url=one["api"]), re.sub("^https://", "", one.get("doc") or ""))
+  url, _, page = SERVICES.get(service) or ("", "", "")
+  if not given.get("url") and (not url or "$" in url):
+    one = {} if url else provider(service)
+    url, page = url or one.get("api") or "", page or re.sub("^https://", "", one.get("doc") or "")
+    given["url"] = url if re.fullmatch(r"https://[^$\s]+", url) else answers("The address of %s, such as %s" % (service, url or "https://$HOST/v1"))
+  return keyed(given, page)

@@ -817,6 +817,8 @@ def login(world):
   holds("no such key" in said[-1]["done"] and not any("set" in one for one in said), said)
   said = w.runs("login", "desk", "a", said="sk-secret\n")
   holds(said[-1]["done"] == "" and any("set" in one for one in said) and "sk-secret" not in json.dumps(said), said)
+  said = w.runs("login", "azure", said=w.url + "/v1\nsk-secret\n")
+  holds("$RESOURCE" in said[0].get("asks", "") and w.url in str(said[-2:]), said)
   said = w.runs("login", "openrouter", said="123456\n")
   holds(sum("asks" in one for one in said) == 2, "nobody says that the digits of a mail are no address:", said)
 
@@ -897,6 +899,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "by_responses": [('details.get("cache_write_tokens")', "0"), ('"marks" not in t.way.without', "False")],
   },
   "openai.py": {
+    "login": [(r"[^$\s]+", ".*")],
     "hangs": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
     "local": [('+ ["local"]', "+ []")],
@@ -928,7 +931,7 @@ def planted(name, file, old, new):
   with open(path, "w") as out: out.write(text.replace(old, new))
   try:
     compile(text.replace(old, new), file, "exec")  # every law sees what does not even begin, so it proves none
-    return "that place is gone: " + old if text.count(old) != 1 else None if any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in PLAYS if one.startswith(name + ".")) else "nobody saw it: " + old  # what only breaks the program proves nothing
+    return "that place is gone: " + old if text.count(old) != 1 else None if any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in PLAYS if one.startswith(name + ".")) else "nobody saw it: " + old
   except SyntaxError as no: return "%s: %s" % (no, new)
   finally: shutil.rmtree(at)
 

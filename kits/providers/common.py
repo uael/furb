@@ -149,7 +149,7 @@ class Account:
   def __init__(self, of, given):
     self.of, self.given, self.name = of, given, given["name"]
     self.path, self.held = stands("accounts", "%s %s" % (of, self.name))[:-5], {}
-    self.out = 0, 0, ""  # how often this reply found nobody signed in, when, and why. No other one hears of it: one process that could not reach the login once stopped them all
+    self.out = 0, 0, ""  # how often this reply found nobody signed in, when, and why. No other one hears of it
 
   def known(self): return dict(load(self.path + ".json"), **self.held)
   def changes(self): return changes(self.path + ".json", self.held)
@@ -160,7 +160,7 @@ class Account:
     return max(full.get("all", 0), full.get(name, 0))
 
   def ready(self, name, pause):
-    """Whether it can be asked now. At its limit it is tried again after `pause`, since a person can lift that, and a refusal is free."""
+    """Whether it can be asked now. At its limit it is tried again after `pause`, which costs nothing."""
     known, now, (times, at, _) = self.known(), time.time(), self.out
     if times and at > known.get("signed", 0) and now < at + min(600, 2 ** times) or known.get("shut", 0) > now: return False
     return self.ends(name) <= now or now - known.get("tried", 0) >= pause
@@ -202,7 +202,7 @@ class Account:
   def free(self): return [end for end in self.known().get("free") or () if end > time.time()]
 
   def lost(self):
-    """When what it still holds is lost: its week ends, or a free reset, which helps only one that is used up. A limit of hours is lost over and over, so its account comes first and the others fill its gaps. A key loses nothing and is billed, so it comes last."""
+    """When what it still holds is lost: its week ends, or a free reset once it is used up. One with a limit of hours comes first, and a key, which is billed, last."""
     limits = self.known().get("limits")
     weekly = limits and not self.free() and not any(name.endswith(" h") for name in limits)
     return "key" in self.given, bool(weekly), min([self.known().get("resets") or 0, *self.free()])
@@ -217,7 +217,7 @@ def stream(t, request, heads=lambda headers: None):
 
 
 def parted(read):
-  """What a model reads, as what its program gave, and what somebody said. These models take a result as data: gpt-6-luna went on as before in 8 of 8 tries when a person changed the plan there."""
+  """What a model reads, as what its program gave, and what somebody said, since these models take a result as data."""
   data = [row for row in read if re.fullmatch(r"(?:reply|run|bash|read|write|kit|look|furb)\d+|first|names|turn|past|kit .*", row[0])]
   return data, [row for row in read if row not in data]
 

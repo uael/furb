@@ -132,7 +132,7 @@ class Try:
   def stays(self, place): return time.time() - touched(place) < (self.maker.KEEPS or 3600)
 
   def waits(self):
-    """Of agents that begin alike and find nothing in the cache, one writes what they share, and the others ask once it was heard. Nobody waits while no answer comes."""
+    """Of agents that begin alike and find nothing in the cache, one writes what they share, and the others ask once it was heard."""
     waited = False
     while not self.warm() and (place := next((one for one in self.shared if not self.stays(one)), None)):
       os.makedirs(os.path.dirname(place), mode=0o700, exist_ok=True)
@@ -388,7 +388,7 @@ def main():
   settings, agent = ask["settings"], stands("agents", ask["agent"])
   brings(settings)
   with changes(agent, {}) as known: kept, known["ask"] = known.pop("kept", 0), START
-  all_, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10  # a person who lifted a limit says something, and that begins a new reply
+  all_, tries, before, lost, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", 10
   while True:
     way, soonest = pick(all_, settings, ask, soonest), 60
     if not way:
