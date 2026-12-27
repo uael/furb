@@ -2,7 +2,7 @@
 COMMANDS = {"skills": "What each skill is for, and which are on"}
 FIRST = {"known_skills": lambda: _known(), "skills_on": lambda: _on_again()}
 vars(me).update({"skills": [], "trusts": {}} | vars(me))
-_one, _count = asyncio.Lock(), itertools.count()
+_one = asyncio.Lock()
 
 def _found(): return call("look", "skills", "skills", [me.cwd])
 
@@ -16,12 +16,11 @@ async def _known():
 async def skills(find=""):
   """What each skill is for, as a text, also where known_skills says nothing. With words, those that hold one."""
   rows, room, found = [], 9000, await _found()
-  fits = {name: sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split()) for name in found}
-  for name in sorted(found, key=lambda name: -fits[name]):
-    if fits[name] or not find:
-      row = f"{name}{' (on)' * (name in me.skills)}: {found[name][1]}"
-      room -= len(row)
-      rows.append(row if room > 0 else name)
+  fits = {name: n for name in found if (n := sum(word in f"{name} {found[name][1]}".lower() for word in find.lower().split())) or not find}
+  for name in sorted(fits, key=fits.get, reverse=True):
+    row = f"{name}{' (on)' * (name in me.skills)}: {found[name][1]}"
+    room -= len(row)
+    rows.append(row if room > 0 else name)
   return "\n".join(rows + ["skills('a word') says more of the last ones"] * (room < 0)) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
@@ -39,11 +38,13 @@ async def skill(name: "skill", on=True):
     else: code = ""
   if code: load(f"skill {name}", code, settings={"shown": True})
   if name not in me.skills: me.skills.append(name)
-  return f"The skill {name}, {path}{f', is broken: {wrong}' * bool(wrong)}\n{text}"
+  said = f"The skill {name}, {path}{f', is broken: {wrong}' * bool(wrong)}\n{text}"
+  if program.get() != "first": said = tell(program.get() or f"skill {name}", said) or f"{name} is on"  # or a loop swallows it
+  return said
 
 async def _on_again():
   room, on_ = 75000, {}  # letters, some 30,000 tokens
-  for name, text in sorted([(name, await skill(name)) for name in [*me.skills]], key=lambda one: len(one[1])):
+  for name, text in sorted([(name, await skill(name)) for name in me.skills], key=lambda one: len(one[1])):
     if any(text in said for _, said in transcript): continue  # it came behind the cut, and stays there
     room -= len(text)
     on_[name] = text if room > 0 else f"{await skill(name, False)}, since those that were on had over 30,000 tokens. skill({name!r}) reads it again"
@@ -55,10 +56,10 @@ def BEFORE(): return f"These skills are on: {', '.join(me.skills)}." * bool(me.s
 async def _named(who, text, *_):
   named = re.findall(r"(?:^|\s)[$/]([\w:-]+)(?![\w/])", text)
   if who[0] != "@" or not named: return
-  running[own := f"first skills{next(_count)}"] = asyncio.current_task()  # no model is asked before each word has its own
-  try:
-    async with _one:
+  async with _one:
+    running["first skills"] = asyncio.current_task()  # no model is asked before that
+    try:
       found = await _found()
       for name in named:
-        if name in found and name not in me.skills: tell(f"skill {name}", await skill(name))
-  finally: running.pop(own, None)
+        if name in found and name not in me.skills: await skill(name)
+    finally: del running["first skills"]

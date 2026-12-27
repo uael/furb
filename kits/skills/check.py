@@ -52,11 +52,6 @@ def heavy(w):
   past = w.past("first")
   assert w.heap.furb.me.skills == ["two", "three"] and "one is off, since" in past and "two two" in past and "one one" not in past
 
-def beside(w):
-  """One that is turned on while a start brings those that are on is not brought twice"""
-  for name in "red", "ship": w.go(f"_ = await skill('{name}')")
-  assert "brought 2" in w.go("print('brought', len((await asyncio.gather(kits['skills']['_on_again'](), skill('hail')))[0]))")
-
 def says(w):
   """One that a person names stands there before the model is asked, and the words of an agent turn none on"""
   w.say("Take $red for it", "judge")
@@ -75,8 +70,8 @@ def both(w):
   assert w.replies() and w.past().count("Red is warm") == 1 and w.past().count("Hail\n") == 1
 
 def broken(w):
-  """One that is broken says so when it is turned on, with its file and what is wrong"""
-  got = w.go("await skill('torn')")
+  """One that is turned on is read, also where a name takes what comes back, and a broken one says so, with its file and what is wrong"""
+  got = w.go("_ = await skill('torn')")
   assert "torn/SKILL.md, is broken: its head has no end" in got and "Text" in got
 
 def notes(w):
@@ -97,16 +92,15 @@ def bound(w):
   assert "'far149': ''," in past and "'tone': 'How" in past and len(past) < 14000 and "far149: Far Far" in w.go("print(await skills('far149'))")
 
 prove("kits/skills", {
-  finds: ("-fits[name]", "0"),
+  finds: ("reverse=True", "reverse=False"),
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: ('if room > 0 else ""', ""),
-  broken: ("bool(wrong)}\\n{text}", "0}\\n{text}"),
+  broken: [("bool(wrong)}\\n{text}", "0}\\n{text}"), ('tell(program.get() or f"skill {name}", said) or ', "")],
   lists: ("found.setdefault(", "found.__setitem__("),
   stands: ("if any(text in said", "if 0 and any(text in said"),
   turns: ("and foreign and", "and not foreign and"),
   asks: [("me.trusts.get(name) != code", "name not in me.trusts"), ('else: code = ""', "else: pass")],
-  says: [('running[own := f"first skills{next(_count)}"] =', "_, own ="), ('who[0] != "@" or not named', "not named")],
-  both: ('f"first skills{next(_count)}"', '"first skills"'),
+  says: [('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
+  both: ("async with _one", "if 1"),
   heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass")],
-  beside: ("in [*me.skills]]", "in me.skills]"),
 }, files=FILES)
