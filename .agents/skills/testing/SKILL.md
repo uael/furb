@@ -55,7 +55,7 @@ Take the first row that can see it.
 | You ask | Run |
 | --- | --- |
 | May this be committed? | Once the checks of your part hold: `check/wall.py OWNER`, the `check.py` of a kit as `kits/README.md` says, `python3 -B check/door.py cargo test -p furb-log` for Rust, `check/play.py PART.STORY` for one story. The hook judges bounds, TOML, `cargo check`, and `.github/workflows/prove.yml` plays the whole once it is pushed |
-| What does the tree break as it stands? | `check/wall.py OWNER`, with the open edits of the others too. `--red` plays only what was red in the last one. All of it plays at GitHub, and `check/reds.py COMMIT` waits for that |
+| What does the tree break as it stands? | `check/wall.py OWNER`, with the open edits of the others too. `--red` plays only what was red in the last one. All of it plays at GitHub after a push, and its owner hears what was red |
 | Does this one hold? | `check/play.py PART.STORY`, several side by side. It plays `target/debug/furb` as it was built last: build first, and play nothing when the build fails |
 | Does it hold with my files on main, whatever others have open? | `trial.py <path>.. -- <command>`, and `--and <command>` plays one more beside it. Without a word before `--` it takes all that is open. With Rust among these files: `--build` |
 | Does my case fail without my repair? | `trial.py <path>.. --without <file> -- <command>`, with `--build` when the repair is in Rust |
