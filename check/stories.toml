@@ -1846,8 +1846,9 @@ see heard: Hello
 $ lsof -t "$FURB_HOME/socket" | head -1 > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
 see the same daemon
 $ mkdir -p ~/.local/bin ~/.furb/home; for n in 1 2; do at=~/.local/share/furb/$n; mkdir -p $at; cp "$(command -v furb)" $at; ln -s $R/crates $R/kits ${FURB_INTERPRETER:-$R/interpreter} $at; done; ln -s ~/.local/share/furb/2/furb ~/.local/bin/furb
-$ export FURB_HOME=~/.furb/home; FURB_ROOT=$R ../other sessions; ps -o command= -p $(lsof -t ~/.furb/home/socket); FURB_ROOT=$R ~/.local/bin/furb link < /dev/null | grep -o 'furb/[12]"'
+$ export FURB_HOME=~/.furb/home; FURB_ROOT=$R FURB_NAME=its-job TMPDIR=$FURB_HOME/its-job ../other sessions; ps -o command= -p $(lsof -t ~/.furb/home/socket); ps eww -o command= -p $(lsof -t ~/.furb/home/socket) | grep -q its-job || echo it takes nothing of a job; FURB_ROOT=$R ~/.local/bin/furb link < /dev/null | grep -o 'furb/[12]"'
 see .local/bin/furb serve
+see it takes nothing of a job
 see furb/2"
 $ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb FURB_ROOT=~/.local/share/furb/1; pid=$(lsof -t $FURB_HOME/socket); kill $pid; for n in $(seq 99); do kill -0 $pid 2> /dev/null || break; sleep 0.1; done; $FURB serve > /dev/null 2>&1 & for n in $(seq 99); do sleep 0.1; lsof -t $FURB_HOME/socket > /dev/null && break; done; $FURB link < /dev/null | grep -o 'furb/[12]"'
 see furb/2"'''
