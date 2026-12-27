@@ -15,7 +15,7 @@ What counts is the time from a saved file to its verdict. On 26 December 2026, a
 | the engine | `check/engine.py 300` | 7 s, at a load of 40 | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s, at a load of 75 | 30 s |
 | single stories, at GitHub with the open files | `check/github.py` | 65 s for five, and 88 s with changed Rust | 60 s |
-| every story with the open files, for the engine, the kernel or what asks a model | `check/github.py --all` | 244 s | 300 s |
+| every story with the open files, for the window, the engine, the kernel or what asks a model | `check/github.py --all` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | 30 to 45 minutes here, under 5 there on both systems | 5 minutes there |
 
 - **When the seconds of a check are far above those of its processor, it waits for something: find what.**
@@ -28,7 +28,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 ## Write one
 
 - A fault that a person met becomes a scene of a day in `[days]` of `check/stories.toml`, by keys, words, files and a kill alone. One that only an agent or a kit shows gets the smallest play, there or in the `check.py` of its kit. `check/hands.py` and `check/engine.py` take what no play can show, and lose a law once a play sees each of its faults.
-- The hook lets a new or changed play in once `check/github.py --times=12` was green on it, a change of the window once `days` was, and one of the engine, the kernel or what asks a model once `--all` was: else two of three runs on `main` are red, by a play that no machine there had seen or by a story of another owner.
+- The hook lets a new or changed play in once `check/github.py --times=12` was green on it, and a change of the window, the engine, the kernel or what asks a model once `--all` was: else two of three runs on `main` are red, by a play that no machine there had seen or by a story of another owner.
 - It starts what it needs with a `stdin` of its own. What ends a play in a `finally` raises nothing itself.
 - A program here that no story and no job of `prove.yml` names breaks unseen, and what it guards after it. The commit that did it is found in two minutes: play the check of now on copies that hold the one folder, such as `widgets`, of an older commit.
 - **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front of its command.** Its `HOME` and its `$TMPDIR` are one new folder, short enough for the path of a socket, a Mac refuses it each write, delete, signal, local socket and login outside, but lets the network through, and at its end all that it began ends and the folder goes, so it cleans up nothing. What imports `play`, `kit` or `trial` goes behind that door by itself.

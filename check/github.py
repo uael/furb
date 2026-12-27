@@ -55,7 +55,7 @@ def owes():
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
     since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
-    if not any(one.get("days", 0) > since for one in held): yield f"days -- {' '.join(paths)}"
+    if not any(one.get("whole", 0) > since for one in held): yield f"--all -- {' '.join(paths)}"  # its words stand in stories of each owner, and of four that fell in a day the days saw two
 
 def fell(run):
   """The names of what is red in a run."""
@@ -104,7 +104,8 @@ def main(words):
       reds.shown({"databaseId": run})
       mine = fell(run) - fell(next(one for one in reds.pushes([]) if one["conclusion"] in ("failure", "success"))["databaseId"])
       if mine or how != "failure": sys.exit(f"{how}. Red here and not on main: {', '.join(sorted(mine))}")
-    return keeps(**{one: time.time() for one in names or ["days"]}, **{} if names else {"all": own}) or print("Each story holds that holds on main")
+    names or keeps(whole=time.time(), all=own)
+    return print("Each story holds that holds on main")
   rows = [row.split("\t", 2)[-1][29:] for row in ran("gh", "run", "view", run, "-R", REPO, "--log").split("\n")]
   begin, end = (next((n for n, row in enumerate(rows) if row.startswith(sign)), 0) for sign in ("### ", "### end"))
   print(*[row for row in rows[begin:end] if not re.match(r"\d+ holds", row)] if begin else rows[-60:], sep="\n")
