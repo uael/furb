@@ -1,7 +1,7 @@
 """lives: the page of real sessions, by the widgets alone, in seconds and with no window. Their rows hold what no made-up session thinks of.
 
 uv run -q --no-project -p 3.14 python -B check/lives.py [WORD ..]    the MANY that spoke last in $FURB_HOME, or those whose name holds a word
-Each run first plants a widget that raises and one that computes too long, and names both.
+When all hold it plants a widget that raises, there and in the context, and one that computes too long, and names each.
 
 It asks for rows alone, so no session wakes and nothing counts as read. release/ready.py plays it before a new furb comes to this person."""
 import json, os, pathlib, socket, sys, time
@@ -51,13 +51,13 @@ def main():
   those = sorted(those, key=lambda one: -one["last"])[:MANY]
   pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS}, {"do": "context", "in": one["id"]}) for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
   if not pages: nothing("none is there")
-  seen = {name: lives(max(pages, key=lambda page: len(page[0]["rows"])), change) for name, change in PLANTS.items()}
-  if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
-  print(*(f"A planted fault is seen: {why}" for why in seen.values()), sep="\n")
-  LONG.clear()
   kits = [str(one.parent) for one in sorted(hands.ROOT.glob("kits/*/window.py"))]
   red = [f"RED {one['name']}: {why}" for one, page in zip(those, pages) if (why := lives(page, (), kits))]
   print("\n".join([*red, f"{len(pages)} real sessions of up to {max(len(page['rows']) for page, _ in pages)} rows, {len(red)} red, the longest step {max(LONG):.3f} s"]))
-  sys.exit(bool(red))
+  if red: sys.exit(1)
+  longest, fullest = max(pages, key=lambda page: len(page[0]["rows"])), max(pages, key=lambda page: len(page[1] or ()))
+  seen = {name: lives(fullest if name == "in his context" else longest, change) for name, change in PLANTS.items() if fullest[1] or name != "in his context"}  # a new session holds no context
+  if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
+  print(*(f"A planted fault is seen: {why}" for why in seen.values()), sep="\n")
 
 if __name__ == "__main__": main()
