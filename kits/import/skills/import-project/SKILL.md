@@ -6,7 +6,7 @@ description: Use when /import asks what furb can bring in from a project.
 You change no file of the project. This lays a change before the person in `/import`, where he takes it, leaves it or takes it back:
 
 ```python
-await propose_import("Its title", "why", files={"path": "its whole text"}, sets={"kits.guard.on": True})
+await propose_import("Its title", "why", files={"path": "its whole text"}, sets={"kits.store.on": True})
 ```
 
 A path stands below `.agents/skills/` or `.furb/kits/`, and a setting that is a list or a table gets yours added. Rules and servers stand there by themselves.

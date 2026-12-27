@@ -29,7 +29,7 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 |---|---|---|
 | `{"text": "x = 1\n"}` | the next whole lines of the program | `["wrote", id, text]` |
 | `{"thinks": "First"}` | the next words of a thought, or `""` for one with no words | shows them to people, and to no model |
-| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. `down` beside it is one moment for all replies that wait for the same cause, and `"turn": true` says that nothing is wrong yet, as while a model thinks without a word: a script waits on. `""` says that the wait is over | shows the last one until another line comes |
+| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it that furb goes on by itself and when, or that it waits for him: then `why` begins with the command that he presses, as `/login codex a. `. `"turn": true` beside it says that nothing is wrong yet, as while a model thinks without a word: a script waits on. `""` says that the wait is over | shows the last one until another line comes |
 | `{"used": {..}}` | what it cost so far. The last one counts, also of a reply that was stopped | keeps it |
 | `{"done": ""}` | the program is whole | `["done", id, used, null]` |
 | `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |
@@ -90,6 +90,6 @@ maker = "quill.py"        # the file. Its name is that of the service, as in `of
 models = ["quill-*"]      # the names that it answers. With no `/` in any of them they are called as they stand here, else `quill/<name>`
 ```
 
-The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply waits, says which kit does not begin and why, and goes on once the file is mended. While `models` is off your kit is off too.
+The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply waits, says which kit does not begin and why, and goes on once the file is mended. While `providers` is off, yours is too.
 
 The `check.py` of such a kit adds its small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, and writes a stand-in for its service. Then each play there that is not of one maker is played on yours. https://github.com/uael/furb-subscription does so.
