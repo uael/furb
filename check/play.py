@@ -29,6 +29,7 @@ root = pathlib.Path(__file__).resolve().parents[1]
 FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "furb").exists() else "target/debug/furb")).absolute()  # beside its texts, where it was installed. Not FURB, which each command of an agent has: that is the furb in which he works
 if FURB.name != "furb": sys.exit(f"{FURB} needs the name furb, by which each play calls it: else that of the PATH answers")
 SHORT = {"TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(lsof -t "$FURB_HOME/socket")', "PNG": "echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d", "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
+DASH = shutil.which("dash")  # the sh of Ubuntu, which knows no {a,b}, so a step is red on a Mac too
 LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")  # what no copy of a kit takes along
 MODEL = r"""
 import json, pathlib, re, time, zlib
@@ -317,14 +318,14 @@ class World:
         words = json.loads(rest) if verb == "do" else {"do": verb, {"say": "text", "run": "code"}[verb]: rest.replace("\\n", "\n")}
         self.link.ask(**words)
       case "$":
-        got = subprocess.run(rest, shell=True, cwd=self.folder, env=self.env, capture_output=True, text=True, errors="replace", timeout=400)
+        got = subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, capture_output=True, text=True, errors="replace", timeout=400)
         wrote = f"{got.stdout}{got.stderr}\nexit {got.returncode}"
         self.face = type("Shell", (), {"text": lambda _: wrote, "now": lambda _: wrote, "once": lambda _, text: wrote.count(text)})()
       case "try": self.step(f"$ python3 -B $R/kits/providers/check.py {rest}")
       case "holds":
         ran = []
         def holds():
-          ran[:] = [subprocess.run(rest, shell=True, cwd=self.folder, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60)]
+          ran[:] = [subprocess.run(rest, shell=True, executable=DASH, cwd=self.folder, env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", timeout=60)]
           return not ran[0].returncode
         try: self.until(holds, seconds, f"it never holds: {rest}")
         except Red:
