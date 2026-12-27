@@ -47,7 +47,7 @@ That is one reply. The program waits for three agents, collects what they say an
 - **Work begins before the reply ends.** The tests run while the model still writes what to do with their result.
 - **Everything is a value in one language**: the output of a command, the answer of another agent as a `bool` or a list, what you chose when it asked you. The model puts an `if` or a loop around them where others need another round. It helps most when a job has many similar parts.
 - **Variables and functions stay.** The memory of its Python lies in a file. So what the model bound an hour ago is there tomorrow, and a program that waits for a command goes on after a restart of furb. A check kills furb at random moments in the middle of such work, and fails when a command ran twice or a result is lost.
-- **You can read all of it.** What a model reads at its start is [the source of the engine](crates/furb-agent/text/engine.py) that runs its replies, without its comments, and a few lines for each kit. With Claude Sonnet the first request of a new session has 7,500 tokens. Your own `AGENTS.md` and skills come on top, and the window shows what each part takes.
+- **You can read all of it.** What a model reads at its start is [the source of the engine](crates/furb-agent/text/engine.py) that runs its replies, without its comments, and a few lines for each kit. The first request of a new session has some 6,000 tokens, counted with `o200k_base`. Your own `AGENTS.md` and skills come on top, and the window shows what each part takes.
 
 That a model acts better in code than in JSON is not our idea: [CodeAct](https://arxiv.org/abs/2402.01030) showed it in 2024.
 
@@ -67,7 +67,7 @@ def top(below):
   return row(column(below(), grow=True), text(("  " + said, ink), w=wide, cut=True))
 ```
 
-A kit is there in all your projects, and `/kits` turns each one on or off. More kits stand in repositories of their own, such as a browser, your voice and git: `/store` lists them, and Enter installs one. The models, the agents and the skills of furb are kits too, which you can read or replace. When one fails, a line in the window says so, and all else goes on.
+A kit is there in all your projects, and `/kits` turns each one on or off. More kits stand in repositories of their own, such as a browser, your voice and git: `/store` lists them, and Enter installs one. A kit runs as your user too, so install only what you trust. The models, the agents and the skills of furb are kits too, which you can read or replace. When one fails, a line in the window says so, and all else goes on.
 
 ## Measured
 
@@ -82,7 +82,7 @@ Ten feature requests in ten open source repositories, from [DeepSWE](https://git
 | GPT-6.3 Astra | furb | 8 of 10 | $1.56 | 50 | 10.7 |
 | | Codex | 8 of 10 | $1.55 | 43 | 8.4 |
 
-Ten tasks are too few to say which one solves more. These are builds of December 2026, before the core of furb was written anew and made smaller. The same tasks were not played on the new one yet.
+Ten tasks are too few to say which one solves more, and the logs of these runs are not public. These are builds of December 2026, before the core of furb was written anew and made smaller. The same tasks were not played on the new one yet.
 
 ## What a session survives
 
@@ -94,7 +94,7 @@ Ten tasks are too few to say which one solves more. These are builds of December
 | furb is killed, or updated while it works | Commands keep running, and the session takes them up again |
 | The machine goes down | What was said, the variables and each finished result are kept. The agent hears which command was cut, and none begins again by itself |
 | The log of a session is damaged | It goes on from a second copy, about a minute old at most, and says what it no longer knows. The damaged one stays beside it |
-| The context fills up | The agent puts what it learned into the `AGENTS.md` or the skill where the next one looks, then chooses what to keep. Its variables stay |
+| The context fills up | The agent chooses what of it stays, and the rest goes. Its variables stay |
 
 ## Install
 
@@ -130,7 +130,7 @@ git diff | furb ask review "Review this change. Reply with only the worst proble
 
 `furb --at my-server` opens your sessions on another machine over `ssh`, where furb has to be installed too.
 
-**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, skills and commands work unchanged. Hooks and permission rules are not read, so your deny rules do not hold here.
+**You come from Claude Code?** Your `CLAUDE.md`, `AGENTS.md`, skills and commands are read from where they stand. What is not read: `.claude/CLAUDE.md`, `.claude/rules`, the `$ARGUMENTS` of a command, hooks and permission rules. So your deny rules do not hold here.
 
 ## Read on
 
@@ -142,6 +142,6 @@ git diff | furb ask review "Review this change. Reply with only the worst proble
 | know why it is made so | [The decisions](docs/design.md) |
 | work on furb itself | [AGENTS.md](AGENTS.md), for people and for models |
 
-furb sends no telemetry: what leaves your machine goes to the model that you chose, or is sent by a command or a kit that you use.
+furb sends no telemetry. What leaves your machine goes to the model that you chose, such as your `AGENTS.md`, files that it reads and what commands print, or is sent by a command or a kit that you use.
 
 It is open source under [AGPL-3.0](LICENSE): use it at work, change it, host it for yourself, and what you write with it is yours. If you give a changed furb to others, or let them use it over a network, you publish your changes. A kit that you write can have [any license](LICENSE-KITS).

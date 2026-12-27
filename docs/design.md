@@ -35,7 +35,7 @@ What holds, its weight out of 100, and the strongest other way with what spoke a
 | And a bad one? | The build before stays. A new one first opens copies of real sessions, and a small starter begins the older one when it does not serve (88) | Only the kill (40): one bad build stops every session, also of those who would repair it |
 | What holds a team together? | The project: a folder with an id and a private file beside the logs. Each session belongs to one, and no agent stands above another (88) | Sessions alone (45): rights, settings and a word to all have no home |
 | Who may do what? | The daemon asks one question for each line: may this one do this here. With no list the owner alone may. The kit `invite` only writes that list (88) | Rights in a kit (45): it runs in the memory of an agent, which can change it |
-| Where do settings stand? | Four files that join key by key: the person, the project, what is private of the project, the session. A kit checks its own values (84) | Types, trust and digests in Rust (55): 35,000 tokens |
+| Where do settings stand? | Four files that join key by key: the person, the project, what is private of the project, the session. The type of a value is checked there, and what else it must be by its kit (84) | All that a kit asks of its values in Rust (55): 35,000 tokens |
 | What goes, and when? | Each kind has a bound, and all have one. Words of people and the past as text stay for ever (86) | Nothing goes by itself (15): the sessions filled a disk with 229 GB |
 
 ## The window
@@ -45,7 +45,7 @@ What holds, its weight out of 100, and the strongest other way with what spoke a
 | What is it made of? | Widgets in Python in a sandbox of their own, laid out and drawn by Rust (88) | All in Rust (48): no kit and no agent could change it |
 | How is a view written? | One class for each view, in a stack. The top one has the keys, and the painter holds the place where a person reads (86) | Functions that wrap others (35): 41 of 248 faults that were read |
 | Who says how an agent stands? | The session. The window shows it (88) | The window works it out from the log once more (30): 19 faults |
-| Where do other faces begin? | Below the layout: a terminal, a Mac and a phone draw the same page (88) | Views for each face (20) |
+| Where do other faces begin? | Below the layout: each face draws the same page, today the terminal alone (88) | Views for each face (20) |
 | What may a change of it cost? | No user story. A detail may go when it costs much code (92) | Equal pictures of each view (45): they bring the old code back |
 
 ## Kits and models

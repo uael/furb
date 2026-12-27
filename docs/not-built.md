@@ -25,14 +25,14 @@ Read the part of a kit before you build more of it. Each decision was held by a 
 | One question with a type: `keep`, `know`, and a field for each kit that asks something, such as `skills_off` | 88. A sentence with no field (62): a model answers what the type asks. A question for each kit (60): each reads the whole past again |
 | What a kit gives as work, such as lessons, is awaited first, while the past is whole. Then the question, then the cut | 90. The choice first (40): what is learned changes the texts that were chosen |
 | Other work waits meanwhile, and only a person is answered | 92. In turns with it (30): a model read four more files, and the past that had to shrink doubled |
-| Of the names that programs bound the newest that were kept stand with their use, 6,000 characters, older ones by name | 90. All with their use (45): one agent began with 17,700 characters of them |
+| What the names of programs take after a cut is bound by characters, 6,000, and not by the newest 60 with their line | 90. All with their use (45): one agent began with 17,700 characters of them |
 | `start` binds the whole first request. When it is over: less stays word for word, then the heaviest skills go off by name, then of long asks the two ends stay. It is filled to 90 %, since a size is estimated until the model counts it. What kits say behind each cut took 3,000 to 10,000 tokens: measure it once, and leave it free the next time | 88. Only to tell it (40): nobody follows a notice. To drop its own agent files too (20) |
 
 ## memory
 
 | Decision | Weight, and the strongest other |
 |---|---|
-| Of a folder below, a look names the files with rules in one line, and the first change there brings them. A change is a write, or a command that begins with `sed -i`, `mv`, `rm` and their like or sends its output there. Of another project all come | 86. At the first look (45): a third of a past was of folders where nothing changed. Those of the folders between too (70): 2,700 tokens for one line of a check |
+| Of a folder below, a look names the files with rules in one line, and a command that begins with `sed -i`, `mv`, `rm` and their like or sends its output there brings them, as the first `write()` does now. Of another project all come | 86. At the first look (45): a third of a past was of folders where nothing changed. Those of the folders between too (70): 2,700 tokens for one line of a check |
 | A step in a folder is a read, a write, or a command that names it by a path, by `cd` or `-C`, or as a package. A program that it runs by its path is none | 90. Read and write alone (40) |
 | The setting `without` names files that no agent reads, since they speak to another program | 88. A CLAUDE.md that takes in AGENTS.md is always one (60): in one of three real projects it holds rules for all |
 | The setting `also` names the rules that another program reads, some 20 tokens each, and `/import` proposes it | 86. A copy (55): two homes. Each name of other programs by itself (50): eight files more in each look |
@@ -51,7 +51,7 @@ Read the part of a kit before you build more of it. Each decision was held by a 
 | A look names the digest of each head that it holds and gets those alone that changed | 90. All (20): 287 kB for one skill that changed, 20 times in five minutes |
 | What asks git or reads plugins runs only where something needs it | 90. At each start (30): 3 s on a busy machine, and each first reply waited |
 | The places are looked at once as an agent begins, and a second after the last of several kits that come. A look holds a reply for two seconds at most, but to its end while a skill that a message names is on its way | 90. At each kit (15): sixteen looks in each of 36 agents held the word of a person for minutes |
-| The code of a skill of a project runs once a person said yes to its very text, asked for all of them at the start of the first agent | 95. Only when one is turned on (70): he is asked in the middle of the work. To run it unasked (0): a cloned repository ran a command |
+| A person is asked for the code of all skills of a project at the start of the first agent | 95. As each one is turned on, which stands now (70): he is asked in the middle of the work. To run it unasked (0): a cloned repository ran a command |
 | The setting `without` leaves skills out by name, where `*` fits any part | 84. To lower them in the list (40): a model still loads one by its name |
 
 ## remote: a node of its own

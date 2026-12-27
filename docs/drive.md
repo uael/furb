@@ -15,7 +15,7 @@ furb end review
 
 `furb ask` waits for the answer and prints it alone, `furb say` returns once the session has the words, and `-` stands for stdin. The exit code is 0 when it was done. Otherwise stderr says why. A person who opens that session in the window sees each word.
 
-`furb sessions --json` lists the sessions of this machine, and `furb log review --json` prints the past of one, a row in each line. `furb --help` has the rest.
+`furb sessions --json` lists the sessions of this machine, and `furb log review --json` the last 200 rows of one, each in a line, or more by `--last 5000`. `furb --help` has the rest.
 
 ## From Python, TypeScript or Rust
 
