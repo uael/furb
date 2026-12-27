@@ -644,11 +644,7 @@ impl Core {
   }
 
   /// Says something to every face.
-  fn tells(&mut self, told: &Told) {
-    for face in self.faces.keys() {
-      self.acts.push(Act::Tell { face: *face, told: told.clone() });
-    }
-  }
+  fn tells(&mut self, told: &Told) { self.acts.extend(self.faces.keys().map(|face| Act::Tell { face: *face, told: told.clone() })); }
 
   /// Each one who has a right here.
   fn everybody(&self, now: f64) -> Vec<Person> {
@@ -1051,9 +1047,8 @@ impl Core {
     for (name, asked) in stand.asked {
       self.answers(&format!("{id} stop {name}"), &asked, Value::Null, "its session was removed");
     }
-    for face in self.faces.iter().filter(|(face, one)| faces.contains_key(face) || one.list.as_ref().is_some_and(|list| list.is_empty() || *list == info.project)).map(|(face, _)| *face) {
-      self.acts.push(Act::Tell { face, told: Told::Removed(info.id.clone()) });
-    }
+    let looks = self.faces.iter().filter(|(face, one)| faces.contains_key(face) || one.list.as_ref().is_some_and(|list| list.is_empty() || *list == info.project));
+    self.acts.extend(looks.map(|(face, _)| Act::Tell { face: *face, told: Told::Removed(info.id.clone()) }));
     // What it began belongs from here on to who began it, so no agent loses the person for whom it works.
     for one in self.sessions.values_mut().filter(|one| one.info.by == info.id) {
       one.info.by.clone_from(&info.by);
@@ -1369,9 +1364,8 @@ impl Core {
         self.speaks(&id, whom, key, full, json!(["run", "_ = [a.cancel() for a in [*calls.values()] if not a.program and a.id[:4] == 'bash']\nstop()", "furb", format!("{who} put this session away")]), false, false);
       }
       What::Note { name, value } => {
-        for (face, _) in self.faces.iter().filter(|(face, one)| one.who == person && Whom::Face(**face) != *whom) {
-          self.acts.push(Act::Tell { face: *face, told: Told::Notes([(name.clone(), value.clone())].into()) });
-        }
+        let others = self.faces.iter().filter(|(face, one)| one.who == person && Whom::Face(**face) != *whom);
+        self.acts.extend(others.map(|(face, _)| Act::Tell { face: *face, told: Told::Notes([(name.clone(), value.clone())].into()) }));
         self.acts.push(Act::Note { who: person, name, value });
         self.took(whom, key);
       }

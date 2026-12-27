@@ -24,7 +24,7 @@ pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::BTreeMap, env, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
+use std::{collections::BTreeMap, env, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
 
 /// One line of a face.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -980,7 +980,7 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
   if let Some(who) = env::var("FURB_AS").ok().filter(|who| !who.is_empty()) {
     mouth.say(&Line { key: key(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;
     loop {
-      match ears.hear()? {
+      match ears.hear() {
         Some(Told::Kept { .. }) => break,
         Some(Told::Refused { why, .. }) => return Err(Fault(why)),
         Some(_) => {}
@@ -1068,19 +1068,13 @@ impl Mouth {
 
 impl Ears {
   /// Waits for the next line. It gives nothing once the daemon is gone, and passes over a line that this build does not know.
-  pub fn hear(&mut self) -> io::Result<Option<Told>> {
-    while let Some(line) = self.line()? {
-      if let Ok(told) = serde_json::from_str(&line) {
-        return Ok(Some(told));
-      }
-    }
-    Ok(None)
-  }
+  pub fn hear(&mut self) -> Option<Told> { iter::from_fn(|| self.line()).find_map(|line| serde_json::from_str(&line).ok()) }
 
-  /// The next line as the daemon wrote it, or nothing once the daemon is gone. One that a kill cut is none.
-  pub fn line(&mut self) -> io::Result<Option<String>> {
+  /// The next line as the daemon wrote it, or nothing once the daemon is gone, which Linux can tell as a fault. One that a kill cut is none.
+  pub fn line(&mut self) -> Option<String> {
     let mut line = String::new();
-    Ok(self.0.read_line(&mut line).map(|_| line.ends_with('\n'))?.then_some(line))
+    self.0.read_line(&mut line).ok()?;
+    line.ends_with('\n').then_some(line)
   }
 }
 

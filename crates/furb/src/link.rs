@@ -52,7 +52,7 @@ fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth>
     linked.recv()
   })??;
   thread::spawn(move || {
-    while let Ok(Some(told)) = ears.hear() && says.send(Comes::Told(told)).is_ok() {}
+    while let Some(told) = ears.hear() && says.send(Comes::Told(told)).is_ok() {}
     says.send(Comes::Gone)
   });
   Ok(mouth)

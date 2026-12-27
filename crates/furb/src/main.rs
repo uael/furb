@@ -179,7 +179,7 @@ fn passes() -> Result<()> {
     while said.next().is_some_and(|line| line.is_ok_and(|line| mouth.text(&line).is_ok())) {}
     mouth.rests()
   });
-  while let Some(line) = ears.line()? {
+  while let Some(line) = ears.line() {
     says(line.trim_end());
   }
   Ok(())

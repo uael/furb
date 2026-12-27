@@ -2012,9 +2012,9 @@ see heard: Hello
 file says cp ../h/lock ../was; furb link < in | (echo '{"key": "b", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["main", null]}' >&3; grep -m1 '{"given"' && seq -f '{"key": "%g", "in": "two", "do": "say", "text": "a word"}' 5 >&3) 3> in || rm ../was
 $ mkfifo in; sh says
 holds/30 test $(furb log two | grep -c "@owner: a word") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
-half-line = '''core real 9 | A line that a kill cuts in its middle reaches no program that listens, so none fails at it
+half-line = '''core real 9 | A kill of furb fails no program that listens: a line cut in its middle never comes, and one that furb never read is no fault
 say Hello
-$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '{"key": "k", "in": "main", "do": "bytes", "path": "big", "known": ""}'; done; sleep 3) | furb link | (sleep 2; kill -9 $DAEMON; cat) | python3 -c 'import json, sys; [json.loads(line) for line in sys.stdin]'
+$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '{"key": "k", "in": "main", "do": "bytes", "path": "big", "known": ""}'; done; sleep 2; kill -STOP $DAEMON; echo {}; sleep 1; kill -9 $DAEMON) | furb link 2>&1 | (sleep 4; cat) | python3 -c 'import json, sys; [json.loads(line) for line in sys.stdin]'
 see exit 0'''
 thought = '''core real 9 | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
 file ../own/think.py import pathlib, time\ndef reply(ask):\n  yield {"waits": "No word for 30 seconds", "until": time.time() + 60, "turn": True}\n  with open(pathlib.Path(__file__).parent / "asked", "a") as one: one.write("once ")\n  yield 12\n  yield "say('it thought ' + 'to its end')\\n"\n

@@ -168,13 +168,12 @@ fn holds(place: &Place, says: &Says) {
         if !says.say(Heard::Linked((gives, ended))) {
           return;
         }
-        loop {
-          match ears.line() {
-            Ok(Some(line)) => if !says.say(Heard::Told(line)) { return },
-            Ok(None) => break String::new(),
-            Err(why) => break why.to_string(),
+        while let Some(line) = ears.line() {
+          if !says.say(Heard::Told(line)) {
+            return;
           }
         }
+        String::new()
       }
     };
     if !says.say(Heard::Lost(why)) {
