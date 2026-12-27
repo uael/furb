@@ -5,8 +5,9 @@
 //! when it is the one with this number of the page before. A run is `{text, wide, ink, paper, marks, on}`: `wide` is that of each sign, a gap has no text and is so wide in all, a
 //! sign of several characters stands alone as `one`, `marks` add up as those of a style, `on` counts the places of this row where a press does something, and what is 0 is left out.
 //!
-//! The program says an [`Input`], `{"what": "key", "text": "enter", "at": [0, 0]}`, and `{"shown": true}` once it drew a page, which lets the next one out. A
-//! `room` brings the page whole, so who lost a line says it again. It passes over each word that it does not know, and so does this side. The end of its lines closes the window.
+//! The program says an [`Input`], `{"what": "key", "text": "enter", "at": [0, 0]}`, where `at` counts as `column` and `row` do, from the left and the top, and
+//! `{"shown": true}` once it drew a page, which lets the next one out. A `room` brings the page whole, so who lost a line says it again.
+//! It passes over each word that it does not know, and so does this side. The end of its lines closes the window.
 
 use crate::link::{Link, tells};
 use bumpalo::Bump;
