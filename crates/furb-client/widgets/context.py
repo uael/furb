@@ -47,10 +47,10 @@ def told_as(name, head):
     return "Skills" if "skill" in what else "Engine", "Its own names" if what[:3] == "me." else (what.strip() or head[2:]).replace("_", " ").capitalize(), "", None
   if first in ("skill", "skills"): return "Skills", f"The skill {name[6:]}", "", "md"
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Talk", f"{by_[1]} ran", "", None
-  if first == "program": return "Talk", "Program", at(name[8:]), None
+  if first == "program" or name[:8] == "you ran ": return "Talk", "Program", at(name[8:]), None
   if re.match(r"[^/]*@", first) or re.sub(r"\.ask\d+$", "", first) in [s["name"] for s in stands.values()]: return "Talk", first, "", "md"  # somebody, one of another project as core@~/shop, or his question
   if name in ("turn", "past", "names"): return "Talk", {"turn": "Whose turn it is", "past": "Summary of the earlier past", "names": "Its own names"}[name], "", "md" if name == "past" else None
-  if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", "Output of a program", at(first), "")
+  if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "Engine", name, "", None
 def python_row(who, said):
@@ -67,8 +67,14 @@ def inked(texts_, lang):
     made_ += [[[each[0][:2000], *each[1:]] for each in line] for line in by_line(inks_)]  # each a list, so a path stands there as it was written
   return made_
 
-def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=False, first=""):
-  return types.SimpleNamespace(first=first, kind=kind, title=title, how=how, lang=lang, said=said, texts=(said,), size=size_ or len(said or ""), nums=[*nums], name=name, late=late, tokens=0.0, at=0)
+def output_of(name, first=""):
+  """What an output is called: by the command that wrote most of it, else by what its program did, or by its first line where that program is not here."""
+  a = view.talk.acts.get(name)
+  ran_ = [b for b in a.acts if b.kind == "bash" and b.lines] if a else []
+  those = [max(ran_, key=lambda b: b.lines)] if ran_ else [] if not a else a.shown if a.kind in ("reply", "run") else [a]
+  return "".join(each[0] for each in summed(those)) if those else first or "Output of a program"
+def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=False):
+  return types.SimpleNamespace(kind=kind, title=title, how=how, lang=lang, said=said, texts=(said,), size=size_ or len(said or ""), nums=[*nums], name=name, late=late, tokens=0.0, at=0)
 def said_of(p):
   """All that a part says, or None while a piece of it is on its way."""
   if p.said is None:
@@ -94,6 +100,7 @@ def parts_read():
       if own_: made_.append(part_of("Instructions", "How to work in furb", "", None, '"""%s"""' % ast.literal_eval(own_) if own_[:1] in "'\"" else own_))
       made_.append(part_of("Engine", "The engine", "", None, text_at(*at_).partition("\n")[2] if own_ else None, size_ - len(own_), [at_]))
       continue
+    if name == "first" and (kept_ := re.match(r"history\.append\(\[(['\"])(.*?)\1, ", head)): name = kept_[2]  # it stayed through a cut
     if re.fullmatch(r"\w+ = \{\}", head): empty_ = [at_]; continue  # it stands with the first thing that comes into it
     kind, title, how, lang = told_as(name, head)
     last = made_[-1] if made_ and made_[-1].name == name else None
@@ -101,12 +108,12 @@ def parts_read():
     if kind == "Files" and name in view.talk.acts:
       acts_ = [b.kind for b in view.talk.acts[name].acts if b.kind in ("read", "write") and b.what.endswith(title)]
       how = ("  changed" if "write" in acts_[met[name, title]:met[name, title] + 1] else "  read") + how; met[name, title] += 1
-    made_.append(part_of(kind, title, how, lang, None, size_, [*empty_, at_], name, first=says_in(head).partition("\n")[0])); empty_ = []
+    made_.append(part_of(kind, title, how, lang, None, size_, [*empty_, at_], name)); empty_ = []
   used, whole_ = 0 if cut_ else s.get("used", 0), sum(p.size for p in made_)
   if used and whole_: known.rate = used / whole_
   for x in view.talk.log if not past_ else ():
     if x.row <= (cut_.row if cut_ else s.get("read", 0)): continue
-    if isinstance(x, Act): made_ += [part_of("Talk", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", "Output of a program", f"  {clock(x.at)}", "", python_row(x.name, x.printed.rstrip()), late=True)] * bool(x.printed)
+    if isinstance(x, Act): made_ += [part_of("Talk", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", python_row(x.name, x.printed.rstrip()), late=True)] * bool(x.printed)
     elif x.sort == "talk" and not x.own: made_.append(part_of("Talk", x.who, "", "md", python_row(x.who, x.text), late=True))
   for n, p in enumerate(made_): p.at, p.tokens = n, p.size * (used / whole_ if used and whole_ and not past_ else known.rate)  # all of them together are what the panel says
   known.got, known.of, known.parts = got, of, made_
@@ -160,10 +167,11 @@ def _(below):
 
 # The panel: what fills the context, above its bar at the side, or as the head of the page where the window has no side.
 
+FILED = "Files", "Memory files"
 def by_file(those):
   """The same with each file once, where it was first read, however often it was read or changed."""
   got = {}
-  for p in those: got.setdefault((p.kind, p.title) if p.kind == "Files" else p.at, []).append(p)
+  for p in those: got.setdefault((p.kind, p.title) if p.kind in FILED else p.at, []).append(p)
   return [types.SimpleNamespace(**{**vars(ps[0]), "tokens": sum(p.tokens for p in ps), "how": f"  {len(ps)} times" * (len(ps) > 1)}) for ps in got.values()]
 def panel(wide):
   """What fills the context, by kind in the order in which it is read, or by what came from the cache."""
@@ -174,8 +182,8 @@ def panel(wide):
   line = lambda said, on_, name, right, *more, lead="  ": text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
   rows = []
   if here and breadth():
-    largest = once(("largest", v.kind), lambda: sorted(sorted(by_file(p for p in those if v.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6], key=lambda p: p.at))  # in the order in which they are read, as all else here
-    rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[line(tailed(p.title, wide - 10) if "/" in p.title else p.first if p.kind == "Results" and p.first else p.title, p.at == v.part, f"reading {p.at}", right(p.tokens)[0]) for p in largest], ""]
+    largest = once(("largest", v.kind), lambda: sorted(by_file(p for p in those if v.kind in ("", p.kind) and not p.late), key=lambda p: -p.tokens)[:6])
+    rows += [text(("Largest" + f" in {v.kind}" * bool(v.kind), "dim")), *[line(tailed(p.title, wide - 10) if "/" in p.title and p.kind != "Results" else p.title, p.at == v.part, f"reading {p.at}", right(p.tokens)[0]) for p in largest], ""]
   if cuts_:
     first = max(0, min([len(cuts_) - 5, *[n for n, (row_, _) in enumerate(cuts_) if row_ == past_]]))  # the one that is open is always among them
     rows += [text(("Earlier contexts", "dim"), right=(str(len(cuts_)), "faint")), *[text((f"until {clock(at)}", "bold" if row_ == past_ else "dim"), lead="  ", right=(size(n_), "faint") if (n_ := sum(each["size"] for each in given("context", 1 << 30, **up_to(row_)) or []) * known.rate) else "", cut=True, fill="mark" if row_ == past_ else "", on=f"past {row_}") for n, (row_, at) in [*enumerate(cuts_)][first:first + 5]], ""]
@@ -228,7 +236,7 @@ class Context(Page):
   kind, sought, part, at, hid, low, came, past = "", "", None, 0, 0, False, (), 0  # past: the row at which the past ended that he reads, or 0 for that of now. at: the item at the top of the screen, and hid how many of its rows are above it. low: he went to the end. came: where he stood before he opened one part
   def those(self):
     all_ = parts_read()
-    if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind == "Files" == all_[self.part].kind and p.title == all_[self.part].title]
+    if self.part is not None and self.part < len(all_): return [p for p in all_ if p.at == self.part or p.kind in FILED and (p.kind, p.title) == (all_[self.part].kind, all_[self.part].title)]
     some = [p for p in all_ if self.kind in ("", p.kind)]
     words_, self.waits = self.sought.lower().split(), 0
     if words_:
@@ -253,7 +261,7 @@ class Context(Page):
     return made_
   def next(self):
     all_ = parts_read()
-    return next((p for p in all_[self.part + 1:] if self.kind in ("", p.kind) and (p.kind != "Files" or p.title != all_[self.part].title)), None) if self.part is not None else None
+    return next((p for p in all_[self.part + 1:] if self.kind in ("", p.kind) and (p.kind not in FILED or p.title != all_[self.part].title)), None) if self.part is not None else None
   def head_of(self, p): return text((p.title, "bold"), (p.how, "dim"), lead=icon("swatch", KINDS[p.kind][0]), right=(f"  {size(max(1, p.tokens))}", "dim"), cut=True, on=f"reading {p.at}")
   def drawn(self, p, k, late):
     said, alone_ = said_of(p), self.part is not None

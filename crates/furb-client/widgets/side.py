@@ -319,16 +319,16 @@ def _(below, wide):
   those.sort(key=lambda each: each[0] != own)
   if not those: return None
   first = min(max(len(name) for name, *_ in those), wide // 3)
-  over = 2 + max((len(clock(most[2])) for _, most, _ in those if most and most[2]), default=-2)  # when it opens again
-  if wide - first - 8 - over < 5: over = 0
-  line = wide - first - 8 - over
-  opens_ = lambda most: clock(most[2]) if most and most[2] and (over or most[1] > 0.8) else ""
+  ends_ = lambda most, hour: [(f"  {clock(most[2])}" if hour and most[2] else "", "faint"), (f"{min(most[1], 1):>6.0%}", "warn" if most[1] > 0.8 else "dim")]  # when it opens again, and its share
+  line_ = lambda hours: wide - first - 2 - max((broad(ends_(most, hours)) for _, most, _ in those if most), default=0)
+  both = line_(True) >= 5
+  opens_ = lambda most: most and most[2] and (both or most[1] > 0.8)
   def left_(most, says):
-    if not most: return says
-    share, hour = most[1], opens_(most)  # without room for both the hour stands in place of the bar
-    line_ = [*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line), (hour.rjust(over), "faint")] if over or not hour else [(hour.rjust(line), "faint")]
-    return text(*line_, right=(f"{min(share, 1):>6.0%}", "warn" if share > 0.8 else "dim"), cut=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), left_(most, says)) for name, most, says in those], "")
+    if not most: return [says]
+    share, hour = most[1], opens_(most)
+    line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
+    return text(*bar([(share, "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], line), w=line), text(*ends_(most, hour), end="right", grow=True)
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(most) for _, most, _ in those) else "used", "faint")), *[row(text((short(name, first), "" if own in (None, name) else "dim"), w=first + 2), *left_(most, says)) for name, most, says in those], "")
 @draws("side")
 def _(below):
   """What stands at the right of a wide window: the list has the rows that the others leave."""

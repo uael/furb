@@ -944,7 +944,7 @@ see part-0.md
 menu part-0.md
 see Copy its path'''
 one-row = '''client window 2 | All work between two answers is one row that says what it was for, and one that failed leads to the program that went on
-model # Prove it\nawait bash("sh test.sh")
+model # Prove `it`\nawait bash("sh test.sh")
 model say("It fails")
 model # Write the test first\nawait write("test.sh", "echo 12 passed")\nawait bash("sh test.sh")
 model say("It holds")
@@ -6733,11 +6733,11 @@ see ■ Files 2
 see ■ Results
 press Results
 see Results of main 1 part
-see Output of a program
+see Ran seq 1200
 see 1 history.append(['reply
 press Files
 see Files of main 2 parts
-name Largest in Files src/cart.py (\d+) src/tax.py
+name Largest in Files src/tax.py (\S+) src/cart.py
 key ctrl+f
 type price
 see Files of main 1 part
@@ -7567,7 +7567,7 @@ model for n in range(5): print(chr(97 + n) * 30000 + f" row {n}")
 model forget(text="It keeps the plan")\nsay("Shorter")
 send Print much
 see/20 Shorter
-name (\d\d)k to \d\.\dk tokens
+name (\d\d)k to about \d\.\dk tokens
 key f4
 name ━{18,26}(┿)
 # Everything that the model reads: one key goes to its end, one to its start, and a second press on a kind leads back
@@ -7600,6 +7600,7 @@ key end
 see history.append(['past', 'It keeps the door'])
 gone It keeps the plan
 key esc esc
+name (\d\d)k to \d\.\dk tokens
 # He begins anew while something runs: at once nothing of before stands there, but what that says
 model pause 2\nawait bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("It ran on")
 send Run on

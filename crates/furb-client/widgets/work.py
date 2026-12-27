@@ -69,7 +69,7 @@ def gave(b, wide):
       return [(says[:end_], "warn"), (says[end_:], "faint" if b.exit and not end_ else "dim")]
     case "read": return many(b.lines, "line"), "dim"
     case "write": return [(f"+{b.lines}", "good"), (f" −{b.gone}" * bool(b.gone), "bad")]
-    case "ask": return short(told(b.value), wide), "dim"
+    case "ask": return short(unmarked(told(b.value)), wide), "dim"
   return "", "dim"
 
 @functools.lru_cache(100)
@@ -298,7 +298,7 @@ def remarks(code_):
     while k and rows[k - 1].lstrip()[:1] == "#" and k not in held_: k -= 1
     if k == n - 1: continue
     while end_ < len(rows) and (end_ + 1 in held_ or rows[end_].strip() and rows[end_].lstrip()[:1] != "#"): end_ += 1
-    made_.append((n, end_, re.split(r"(?<=[.;?!])\s|(?<=.{24}:)\s", " ".join(r.strip().strip("#").strip() for r in rows[k:n - 1]))[0].rstrip(".:; ")))
+    made_.append((n, end_, re.split(r"(?<=[.;?!])\s|(?<=.{24}:)\s", unmarked(" ".join(r.strip().strip("#").strip() for r in rows[k:n - 1])))[0].rstrip(".:; ")))
   return made_
 TITLED = re.compile(r"""\bgit\b[^\n;|]*?\bcommit\b[^\n;|]*?\s(?:-\w*m|--message)[ =]?(?:"([^"$\n]+)|'([^'\n]+))""")
 def purpose(those, most=60):
@@ -311,14 +311,15 @@ def purpose(those, most=60):
   return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
-  """What the work was for, and behind it in grey the words of its row. A part behind a comma with no room for eight of its signs goes."""
-  if for_ := purpose(those, min(100, max(room * 3 // 5, room - 28))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
+  """What the work was for, and behind it in grey the words of its row, of which the first name stays whole. A part behind a comma with no room for eight of its signs goes, and so does a count that has none."""
+  name_ = re.split(", | and ", "".join(p[0] for p in words_[:2]))[0]
+  if for_ := purpose(those, min(100, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_))))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
     if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and " " not in said:
       words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += len(words_[k][0]) - len(said)
   for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:2] == ", " and at + 10 > room: return [*made_, (" …", "faint")]
+    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else len(said) + 2) > room: return [*made_, (" …" * (not "".join(p[0] for p in made_).endswith("…")), "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += len(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z)(?=[a-z0-9])(?![\w.~-]*/)(?=[^{}<>=]*$).*(?:\b\d[\d,.]* [a-z]{3,}|\b(?:ok|done|pass(?:ed|es)?|holds?|failed|clean|up to date|nothing|none|success\w*|finished|landed|no [a-z]{3,})\b)")
