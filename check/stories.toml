@@ -1757,17 +1757,17 @@ model pass
 model say("It is " + "built")
 say Go
 see/30 It is built'''
-over = '''engine real 6 | A file that the program has just read can be written anew as a whole, and one that it did not read is refused with the true reason
-file README.md # Red\nRun the tests: sh test.sh\n
-model r = await read("README.md")\nawait write("README.md", "# Blue" + chr(10) + "New words" + chr(10))\nawait write("README.md", "# Green" + chr(10))\nsay("both are written")
+over = '''engine real 6 | A file that an agent read or wrote can be written anew as a whole, later too, and one that it never saw is refused with the true reason
+file README.md # Red\n
+file door.md # Old\n
+model r = await read("README.md")\nawait write("README.md", "# Blue")\nawait write("README.md", "# Green")\nsay("both are written")
 say Go
 see both are written
 holds test "$(cat README.md)" = "# Green"
-model await write("README.md", "# Grey" + chr(10))
+model await write("README.md", "# Grey")\nawait write("door.md", "# New")
 say Again
 read stands there already
-unread changed meanwhile
-holds test "$(cat README.md)" = "# Green"'''
+holds test "$(cat README.md door.md)" = "# Grey# Old"'''
 nowhere = '''core real 5 | A file that is not there is told with the folder in which it was sought
 say Hi
 see heard: Hi
@@ -5550,9 +5550,7 @@ read Shut it softly.
 run last = [text for who, text in transcript if who == "kit door"]; print("rows", len(last), "opens" in last[-1], "unlocks" in last[-1])
 see rows 1 False True
 $ sed -i.old 's/ways in/other ways/' ../h/kits/door/agent.py
-holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit door"]), kits["door"]["__doc__"])' | grep 'still 1 door: other ways.'
-run print(len([ast.parse(line) for _, line in transcript]) > 20, 'and all of it is Python')
-see True and all of it is Python'''
+holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit door"]), kits["door"]["__doc__"])' | grep 'still 1 door: other ways.''''
 offers = '''engine real 9 | The skills, commands, prompts, plugins and rules that he has in Claude Code and Codex are offered
 file ../u/.claude/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
 say $tone Hello

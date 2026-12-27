@@ -20,7 +20,7 @@ class Me(types.SimpleNamespace):
 
 me = Me(zone=0, sent=0, idle=0, anew=0, about="this", reply="")  # about: what was asked last. zone: seconds ahead of UTC
 transcript, history, seen = [], [], set()  # transcript: each line that ran, as [name, line], of which the model has the first me.sent. history: what these lines put there. seen: each text that ever came
-calls, asks, running, kits, more_kits = {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
+calls, asks, running, kits, more_kits, texts = {}, {}, {}, {}, {}, {}  # by name: what is open outside, the type of each answer that you owe, your programs
 news, held, hooks = set(), set(), collections.defaultdict(list)  # the names in history that wake you, as @reply12 when a person awaits its word, and of what is paused, with "" for you and "@" until a person speaks
 program, hand = contextvars.ContextVar("program", default=""), contextvars.ContextVar("hand", default="")  # which program runs, and whose it is: "@ada", another session or "furb", and "" for your own
 
@@ -107,8 +107,7 @@ def read(path, show=None):
 
 def write(path, text=None):
   """write(text) puts a changed Text in place, also that of a def, and write(path, text) makes a file. It is refused when somebody changed the same lines."""
-  known = {t.path: t.disk for a in calls.values() if isinstance(t := a._result, Text)}
-  text = path if text is None else Text(path, text, known.get(path, ""))
+  text = path if text is None else Text(path, text, texts.get(path, ""))
   old, code = {*text.disk.split("\n")}, source(program.get())
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
 
@@ -265,6 +264,7 @@ def receive(kind, *words):
         if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + shorten(value[1], 8000)  # ok=None gives all of it
         if error: raise Refused(error)
         if a.made: value = a.made(*value)
+        if a.made is Text: texts[value.path] = value.disk  # until a cut
         a.set_result(value)
         if a.show:
           tell(a.program or id, value.show(a.show))

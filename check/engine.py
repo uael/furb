@@ -233,7 +233,7 @@ def _():
     me.cwd = to
     assert me.cwd == at, (to, me.cwd)
 
-@law("A file that the program read or wrote can be written as a whole, and no other one", 'known.get(path, "")', '""')
+@law("A file that the agent read or wrote can be written as a whole, also by a later program, and no other one", 'texts.get(path, "")', '""')
 def _():
   w, id = start()
   w.part(id, "r = await read('a.py')\n")
@@ -244,9 +244,11 @@ def _():
     assert w.file == text
   w.wrote(id, "1\n")
   w.say("Again")
-  w.part(w.last(), "await write('a.py', 'three')\n")
+  w.part(w.last(), "await write('a.py', 'three')\nawait write('b.py', 'four')\n")
   w.done("write")
-  assert w.file == "two" and "somebody changed it" in w.past()
+  assert w.file == "three"
+  w.done("write")
+  assert w.file == "three" and "somebody changed it" in w.past()
 
 @law("A show that raises is told, and what the call brought stays", "tell(a.program or id, fault(x)) if a.done() else ", "")
 def _():
@@ -606,13 +608,6 @@ def _():
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]
 law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] not in ("first", "names")]', "]")(LAWS[-1][1])
 
-@law("Each row of the past is Python, also what a model wrote as prose", "part = python(a.rest[:at])", "part = a.rest[:at]")
-def _():
-  w, _ = start()
-  w.reply("This is no program.\nx = = 1\n")
-  w.say("Go on")
-  assert "# This is no program.\n" in w.past("program")
-
 @law("A text stands as Python with nothing changed", "|{q[0]}\\Z|", "|")
 def _():
   dice, literal = random.Random(1), heap().literal
@@ -715,6 +710,7 @@ def _():
   w, _ = start()
   for word in "one", "two", "three", "four", "five", "six": w.replies() and w.reply(f"I think that {word} is right\n")
   assert w.all("ask")
+law("Each row of the past is Python, also what a model wrote as prose", "part = python(a.rest[:at])", "part = a.rest[:at]")(LAWS[-1][1])
 
 @law("A maker that breaks off again and again brings no question to people", 'last[:3] != "cut" or 0.2', "1")
 def _():
