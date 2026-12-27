@@ -13,7 +13,7 @@
 import copy, sys
 sys.dont_write_bytecode = True
 import base64, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, os, queue, re, socket, threading, time, tokenize, types, urllib.error
-import chatgpt, openai
+import anthropic, chatgpt, openai
 from common import HOME, LOST, Account, Fault, changes, far, listed, load, save, say, seat, stands, tidy, touched
 
 FINAL = "too long", "too much", "refused"  # what the same ask would only meet again
@@ -57,7 +57,7 @@ def maker(service):
       def fails(*_, why="the kit %s does not begin (%s: %s)" % (one["kit"], type(no).__name__, no)): raise Fault("person", why)
       made = types.SimpleNamespace(KEEPS=0, accounts=lambda service, _: [{"name": service}], begin=fails, models=fails, login=fails)
     made.OWN, MAKERS[service] = one["settings"], made
-  return MAKERS.get(service, chatgpt if service in ("codex", "chatgpt") else openai)
+  return MAKERS.get(service, {"codex": chatgpt, "chatgpt": chatgpt, "anthropic": anthropic}.get(service, openai))
 
 
 def accounts(service, settings):
@@ -497,7 +497,7 @@ def login(service, name=""):
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
   try:
     given = maker(service).login(name, Account(service, known), settings)
-    found = maker(service) is not openai or openai.looks(Account(service, given), settings)  # a key that is refused is no sign-in
+    found = maker(service) not in (openai, anthropic) or openai.looks(Account(service, given), settings)  # a key that is refused is no sign-in
   except (Fault, *LOST) as no: return say(done=str(no if isinstance(no, Fault) else far(service, no)))
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})

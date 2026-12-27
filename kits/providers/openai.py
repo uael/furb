@@ -7,6 +7,7 @@ KEEPS = 0
 SERVICES = {name: more for name, *more in map(str.split, """
 openrouter https://openrouter.ai/api/v1 OPENROUTER_API_KEY openrouter.ai/settings/keys
 openai https://api.openai.com/v1 OPENAI_API_KEY platform.openai.com/api-keys
+anthropic https://api.anthropic.com/v1 ANTHROPIC_API_KEY console.anthropic.com/settings/keys
 gemini https://generativelanguage.googleapis.com/v1beta/openai GEMINI_API_KEY aistudio.google.com/apikey
 groq https://api.groq.com/openai/v1 GROQ_API_KEY console.groq.com/keys
 xai https://api.grok.com/v1 XAI_API_KEY console.x.ai/team/default/api-keys
@@ -173,7 +174,7 @@ def refuses(t, status, body, headers):
   no = refusal(status, body, headers)
   if t.hears and status in (400, 404, 422) and no.kind in ("refused", "person") and not re.search("image|policy", body):
     return t.way.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.way.without), "responses"))
-  for what, words in ("effort", "reasoning_effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"), ("tool", "tool"):
+  for what, words in ("effort", "effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"), ("tool", "tool"):
     if status in (400, 404, 422) and what not in t.way.without and re.search(words, body): return t.way.without.add(what)
   if no.kind != "person" or status not in (400, 401, 404): return no
   return Fault("person", "%s answers: %s" % (where(t.account, t.settings, t.name)[0], no) if status == 404 else "%s. /login %s" % (no, t.way.service))
@@ -193,14 +194,14 @@ def priced(one):
 
 def most(one):
   """How much a model reads, by the word that its service has for it."""
-  return next((one[word] for word in ("context_length", "max_model_len", "context_window", "max_context_length", "context_size") if one.get(word)), None) or (one.get("meta") or {}).get("n_ctx")
+  return next((one[word] for word in ("context_length", "max_input_tokens", "max_model_len", "context_window", "max_context_length", "context_size") if one.get(word)), None) or (one.get("meta") or {}).get("n_ctx")
 
 
 def looks(account, settings):
   """What a service has, once a day. Its own word goes before that of models.dev."""
   url, key = where(account, settings)
-  said, known = {}, {}
-  try: said = got(url + "/models", heads={"Authorization": "Bearer " + key} if key else {})
+  claude, said, known = account.of == "anthropic", {}, {}
+  try: said = got(url + "/models" + "?limit=1000" * claude, heads=dict({"Authorization": "Bearer " + key} if key else {}, **{"anthropic-version": "2026-10-21"} if claude else {}))
   except OSError as no:
     if getattr(no, "code", 0) != 404: raise  # it has no list, so he names a model himself
   if (account.of in SERVICES or url.startswith("https://")) and account.of != "openrouter":

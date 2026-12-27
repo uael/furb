@@ -91,18 +91,19 @@ class Service(http.server.BaseHTTPRequestHandler):
   def do_GET(self):
     if self.path[:6] == "/late/": time.sleep(1)
     plan = {"models": [{"slug": one, "visibility": "list", "context_window": 1000, "input_modalities": ["text"] if "terra" in one else None} for one in ("gpt-6-sol", "gpt-6-luna", "gpt-6-terra")]}
-    known = {"/v1/models": dict(plan, data=[{"id": "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
+    known = {"/v1/models": dict(plan, data=[{"id": "claude-haiku-5-5" if self.headers["anthropic-version"] and "limit" in self.path else "m", "context_length": 32000, "architecture": {"input_modalities": ["image"]}}]), "/backend-api/wham/rate-limit-reset-credits": {"credits": []}, "/backend-api/codex/models": plan,
       "/api.json": {"openai": {"env": ["OPENAI_API_KEY"], "models": {"m": {"reasoning_options": [{"type": "toggle"}, {"type": "effort", "values": ["low", "max"]}]}}}}}.get(self.path.partition("?")[0].replace("/late", ""))
     if "wrong" in (self.headers["Authorization"] or ""): return self.gives(401, {"error": {"message": "no such key"}})
     self.gives(200 if known else 404, known)
   def do_POST(self):
     self.body = self.rfile.read(int(self.headers["Content-Length"]))
-    if self.path not in ("/oauth/token", "/api/accounts/oauth/token", "/v1/chat/completions", "/v1/responses", "/backend-api/codex/responses"): return self.gives(404, None)
+    if self.path not in ("/oauth/token", "/api/accounts/oauth/token", "/v1/chat/completions", "/v1/messages", "/v1/responses", "/backend-api/codex/responses"): return self.gives(404, None)
     if self.path[-6:] != "/token":
-      if self.path == "/v1/responses" and not self.headers["session_id"]: return self.gives(404, None)  # its cache needs it
+      if {"/v1/responses": "session_id", "/v1/messages": "anthropic-version"}.get(self.path, "Host") not in self.headers: return self.gives(404, None)  # the cache of the first needs it
       self.body, plays, who = json.loads(self.body), self.plays, self.headers["chatgpt-account-id"]
       if self.path[-10:] == "/responses": self.__class__ = ChatGPT
-      return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], (self.body.get("input") or self.body["messages"]) + [self.body.get("reasoning") or self.body.get("reasoning_effort"), self.body.get("tools")], self.body["model"])
+      if self.path[-9:] == "/messages": self.__class__ = Claude
+      return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], [{"role": "system", "content": self.body.get("system")}] + (self.body.get("input") or self.body["messages"]) + [self.body.get("reasoning") or self.body.get("reasoning_effort") or self.body.get("output_config"), self.body.get("tools") or self.body.get("thinking")], self.body["model"])
     if self.path != "/oauth/token":
       asks = dict(urllib.parse.parse_qsl(self.body.decode()))
       with open(self.plays + "/traded", "a") as file: file.write(json.dumps(asks) + "\n")
@@ -150,6 +151,22 @@ class ChatGPT(Service):
   def end(self, _): self.tell(type="response.completed", response={"usage": {"input_tokens": sum(self.used), "input_tokens_details": {"cached_tokens": self.used[0], "cache_write_tokens": self.used[1] * (self.path == "/v1/responses")}, "output_tokens": 9}})
 
 
+class Claude(Service):
+  """The form Messages of Anthropic."""
+  def begins(self, read, new):
+    super().begins(read, new)
+    self.tell(type="message_start", message={"model": self.body["model"], "usage": {"cache_read_input_tokens": read, "cache_creation_input_tokens": new}})
+  def block(self, kind, **deltas):
+    self.tell(type="content_block_start", content_block={"type": kind, kind: ""})
+    for word, words in deltas.items(): self.tell(type="content_block_delta", delta={"type": word + "_delta", word: words})
+    self.tell(type="content_block_stop")
+  def text(self, words): self.block("text", text=words)
+  def thinks(self, words): self.block("thinking", signature=words)
+  def refused(self, _): self.ends("refusal")
+  def end(self, _): self.ends("end_turn")
+  def ends(self, why): self.tell(type="message_delta", delta={"stop_reason": why}, usage={"output_tokens": 9})
+
+
 def signs(claims): return "x.%s.x" % base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
 
 
@@ -162,7 +179,7 @@ def service(plays):
   return "http://127.0.0.1:%d" % server.server_address[1]
 
 
-SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "chatgpt": ("chatgpt/gpt-6-luna", "chatgpt/x"), "desk": ("desk/m", "desk/n"), "openai": ("openai/gpt-6-luna", "openai/x")}  # by the service: a small model and another one
+SMALL = {"quill": ("quill-small", "quill-large"), "codex": ("codex/gpt-6-luna", "codex/x"), "chatgpt": ("chatgpt/gpt-6-luna", "chatgpt/x"), "desk": ("desk/m", "desk/n"), "openai": ("openai/gpt-6-luna", "openai/x"), "anthropic": ("anthropic/claude-haiku-5-5", "anthropic/x")}  # by the service: a small model and another one
 MAKER = os.path.join(os.path.dirname(os.path.dirname(KIT)), "check", "maker")
 BROUGHT = {"quill": lambda plays: {"kit": "maker", "path": MAKER + "/quill.py", "models": ["quill*"], "settings": {"plays": plays}}}  # what furb tells of a maker that another kit brings
 
@@ -248,7 +265,7 @@ class Reply:
 
 
 PLAYS = {}
-ALL, OUT = ("quill", "codex", "desk"), "status 401 invalid bearer token\n"
+ALL, OUT = ("quill", "codex", "desk", "anthropic"), "status 401 invalid bearer token\n"
 def play(*makers):
   """A play goes through each of these makers, and its worlds end with it."""
   return lambda f: PLAYS.update({f.__name__ + "." + maker: (f, maker) for maker in makers or ("quill",)}) or f
@@ -487,7 +504,7 @@ def missed(world):
   lost("rest")
 
 
-@play("quill", "codex", "chatgpt", "desk", "openai")
+@play(*ALL, "chatgpt", "openai")
 def cache(world):
   """Each reply reads all that stood before from the cache, with its thoughts and with an image."""
   w = world(a="\n".join("thinks one%d | thinks two%d | text x = \"é%d\"\\n" % (n, n, n) for n in range(6)))
@@ -497,7 +514,7 @@ def cache(world):
     one = w.done()
     used = one.last("used")
     holds(one.text == 'x = "é%d"\n' % n, one.text)
-    holds(w.of not in BROUGHT or 280 < used["lasts"] <= 300, "nobody is told when the cache ends:", used)
+    holds(w.of not in (*BROUGHT, "anthropic") or 280 < used["lasts"] <= 300, "nobody is told when the cache ends:", used)
     holds(used["read"] >= 0.99 * before, n, used, "and the one before had", before)  # a share of the whole says nothing: most of that is the system text
     before = whole(used)
     w.goes_on(one, ["read7", "[image one.png]"] if n == 2 else ["reply1", "129"], ["@ada", "On" if n < 2 else "Again\n[image one.png]\n[image one.png]"])
@@ -751,6 +768,17 @@ def by_responses(world):
   holds("There are: low, max" in w.ask(model="openai/m/high").comes("waits").waits, "nobody says its efforts")
 
 
+@play("anthropic")
+def by_messages(world):
+  """By a key of Anthropic a model thinks with its effort, and one that takes no thinking or no effort goes on without it. All that new agents share is marked for the cache."""
+  w = world(a="status 400 adaptive thinking is not supported on this model\ntext x\\n\nstatus 400 This model does not support the effort parameter.\ntext y\\n\n")
+  w.history[:0] = [["first", one] for one in ("A", "# Here", "B")]
+  for text in "x\n", "y\n": holds(w.done(model="anthropic/claude-haiku-5-5/high").text == text, "it does not go on to", text)
+  asked, high, thinks = [one["body"] for one in w.asked()], {"effort": "high"}, {"type": "adaptive"}
+  holds([one[-2:] for one in asked] == [[high, thinks], [high, None], [high, thinks], [None, thinks]], "not its effort, or asked twice:", [one[-2:] for one in asked])
+  holds(str(asked[0]).count("cache_control") == 4, "what new agents share is paid anew")
+
+
 @play("quill", "desk")
 def at_once(world):
   w = world(a="pause 1 | text x\\n\n" * 2)
@@ -779,9 +807,9 @@ def models(world):
   holds("of-a-newer-furb" not in said["models"], "a name that this furb cannot ask is offered:", said)
   holds(w.of != "codex" or said["first"] == "codex/gpt-6-luna/low", "the model that he had set in Codex is not the first:", said["first"])
   rows = {one["name"]: one for one in said["accounts"]}
-  small = SMALL[w.of][0] if w.of != "desk" else None
-  holds(said["models"][small or "desk/m"]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
-  holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small or "desk/m"]["by"] == "b" and said["names"].get("cheap") == small, said)
+  small = SMALL[w.of][0]
+  holds(said["models"][small]["takes"] == ["image"] and (w.of != "codex" or said["models"]["codex/gpt-6-terra"]["takes"] == ["text"]), "what it takes:", said)
+  holds(rows["a"]["until"] and "limit" in rows["a"]["why"] and not rows["b"]["why"] and said["models"][small]["by"] == "b" and said["names"].get("cheap") == (small if w.of in ("quill", "codex") else None), said)
 
 
 @play("chatgpt")
@@ -897,6 +925,10 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
     "by_responses": [('details.get("cache_write_tokens")', "0"), ('"marks" not in t.way.without', "False")],
+  },
+  "anthropic.py": {
+    "cache": [('{"thinking", "signature"}', '{"thinking"}')],
+    "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "effort" not in t.way.without', "t.effort"), ('t.effort and "thought" not in t.way.without', "t.effort"), (', **MARK)]', ")]")],
   },
   "openai.py": {
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) != 404', '"code", 0)')],

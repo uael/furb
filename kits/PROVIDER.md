@@ -72,7 +72,7 @@ For a service with an API of its own a kit brings one file, its maker, which onl
 ```toml
 [provider]
 with = "providers"           # the kit whose program asks
-maker = "quill.py"        # the file, by the name of its service, as in `/login quill`. As codex.py, chatgpt.py or openai.py it takes the place of the one here
+maker = "quill.py"        # the file, by the name of its service, as in `/login quill`. As codex.py, chatgpt.py, openai.py or anthropic.py it takes the place of the one here
 models = ["quill-*"]      # the names that it answers. With no `/` in any of them they are called as they stand here, else `quill/<name>`
 ```
 
