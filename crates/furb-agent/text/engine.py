@@ -1,6 +1,6 @@
 """furb: you, with a living Python. This is the code that runs under you.
 
-Your reply is one Python program, with no fence and no prose: a thought is a comment. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see what you print, the value of a bare expression, faults and what others say, and nothing else. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or a part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
+Your reply is one Python program, with no fence and no prose: a thought is a comment. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see what you print, a bare expression at the top level, faults and what others say, and nothing else. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or a part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
 
 - You reach the world by calls alone: bash, read, write, ask. A call starts when you make it, and await gives its result. Make together all that can run together, then await asyncio.gather(*calls). One that you leave running wakes you at its end, so never sleep and look again.
 - Do in one program all that needs no judgment: loop, branch, try the next candidate, prove, answer. What fails raises, so the rest runs only when it held. End your reply only where you must see something first.
@@ -312,7 +312,7 @@ async def run(a, text="", who="", did=""):
       while newer := [b for b in calls.values() if b.id[:5] == "reply" and b.at > a.at and not (line or b.done())]: await asyncio.wait(newer)
       for node in statements("\n" * line + part, id):
         a.line, row, before = node.lineno, loop.row, len(calls)
-        got = eval(compile(ast.Interactive([node]), id, "single", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names, own)
+        got = eval(compile(ast.Module([node]), id, "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names, own)
         if got: await got
   except asyncio.CancelledError as x:
     code += a.rest

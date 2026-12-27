@@ -2,7 +2,7 @@
 
 What holds for each provider of models stands in the skill `design-providers`, with its weights, and the contract in `kits/PROVIDER.md`. `ask.py` holds accounts, limits, waits, cuts and the cache, `common.py` what the makers share, and `chatgpt.py`, `openai.py` and what another kit brings only translate.
 
-- `python3 -B kits/providers/check.py` plays what makers do wrong, with a stand-in for each, in half a minute: the whole once before you commit, else a play by its name, as `check.py keeps`. `--plant` plays each planted fault, and is red when nobody saw one. `check/stories.toml` names the plays that show a story, so one wrong case leaves the others green.
+- `python3 -B kits/providers/check.py` plays what makers do wrong, with a stand-in for each, in half a minute: the whole once before you commit, else a play by its name, as `check.py keeps`. `--plant` plays each planted fault, and is red when nobody saw one. It moves no clock, so after a change of a time in `ask.py` play the stories with a step `passes` too, as worth-it.long-reply.
 - A new case waits for a file or a line that shows the step. What keeps the past of the ask before warm asks on beside it, so a play that counts requests begins with a `world` of its own. Play it in a copy where the maker and its stand-in begin 0 to 4 s late: that showed in a minute what GitHub broke by chance.
 - These programs run on the `python3` of macOS, 3.9, with nothing installed, so they use no `match`.
 - Each furb of a person shares the files below `$FURB_HOME/providers`, that of a newer build too. So a new form gets a file of a new name.

@@ -4575,6 +4575,13 @@ model await bash("cat long.txt", show=span())
 say Go
 read/30 401 of 401 lines
 read/30 It stands in reply'''
+shows-alone = '''engine real 9 | A value that a loop leaves standing stays out of what the model reads, and one that stands alone is there
+model for one in "xz": one * 9\n"w" * 9\nsay("All " + "gone")
+say Go
+see All gone
+say More
+read/20 wwwwwwwww
+unread xxxxxxxxx'''
 part-printed = '''engine real 9 | When it prints a file of which it just read a part, that part comes once and the rest stays out
 $ seq -f line%g 1000 1400 > long.txt
 model print(await read("long.txt", span(40, 42)))\nprint(await bash("cat long.txt", show=span(1, 2)))

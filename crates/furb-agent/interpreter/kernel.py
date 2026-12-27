@@ -121,9 +121,9 @@ def shown(node):
   return node
 
 def share():
-  """Where Python looks for each name that a program or a kit does not bind."""
+  """Where Python looks for a name that no program or kit binds."""
   verbs.clear()
-  verbs.update(vars(builtins) | vars(furb) | {"call": own, "came ": came})  # with a space no program can bind it
+  verbs.update(vars(builtins) | vars(furb) | {"call": own, "shows ": shows})  # with a space no program can bind it
   for kit in furb.kits.values():
     kit["below"] = {**verbs}
     verbs.update(kit)
@@ -158,11 +158,13 @@ def written(a, text):
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
+async def shows(value): isinstance(value := await came(value), furb.Call | None) or furb.tell(furb.program.get(), value)
+
 def statements(text, id):
-  """Its statements, each bare coroutine awaited."""
+  """Its statements, each bare value at the top shown."""
   for node in ast.parse(text, id).body:
     names["__builtins__"] = verbs  # an agent that clears its names took it too
-    if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("came "), [node.value]))
+    if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("shows "), [node.value]))
     yield ast.fix_missing_locations(node)
 
 def turn(self):
@@ -220,7 +222,6 @@ def begin(engine, kits=(), *_):
   furb = sys.modules["furb"] = types.ModuleType("furb")
   define("furb", engine, vars(furb))
   own = furb.call
-  sys.displayhook = lambda value: isinstance(value, (furb.Call, types.NoneType)) or furb.tell(furb.program.get(), value)
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises
   assert {json.loads(one)[0] for one in out} <= {"told", "commands"}  # a call would have no row
