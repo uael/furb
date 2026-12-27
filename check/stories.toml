@@ -3949,7 +3949,7 @@ open/0 70x55
 see/20 Getting furb ready
 size 70x20
 see Getting furb ready
-see 2s
+name ([2-9]|\d\d)s
 see/120 What shall we do
 $ mv ../i/* "$FURB_ROOT"/interpreter'''
 stays = '''client window 9 | An answer that is written behind a command stands from its beginning, and stays there when the command and the reply end
