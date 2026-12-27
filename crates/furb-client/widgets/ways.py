@@ -50,7 +50,7 @@ press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}
 
 leapt = types.SimpleNamespace(key="", on="", until=0.0)
 def leaps(key_, on=""):
-  """To a row of the talk, as from a note or a list: it stands at the top and is lit for four seconds, and back leads to where he read. on is the press of the thing in it that he sought."""
+  """To a row of the talk, as from a note: it stands at the top, lit for four seconds, and back leads to where he read. on is the press of the thing in it that he sought."""
   view.was.append(stood(at=(place.key, place.skip)))
   view.ahead.clear()
   news.first, leapt.key, leapt.on, leapt.until = key_, key_, on, me.now + 4

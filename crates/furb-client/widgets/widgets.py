@@ -50,7 +50,7 @@ def halts():
   return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
 def screen(below):
-  """The page. What stands over the input are the views that stand by the facts, such as the card of a question. What is lifted lies over the rows before it, so nothing moves when it comes or goes."""
+  """The page. What stands over the input are the views that stand by the facts, as the card of a question. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
   told_ = [told_of(*one_[:3]) for one_ in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
@@ -132,7 +132,7 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
 
 # The place where he reads.
-place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began once he saw it, with how many rows it had, and where the screen began at that key and skip: another size has another last row
+place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees and how many of its own are below, or no key at the end, the row up to which he saw all, where what is new began with how many rows it had, and where the screen began at that key and skip: another size has another last row
 sight = types.SimpleNamespace(place=None, hold="", opened="", came=(), drawn={}, folds={}, last="", keys=[], ends=True, seek=None, hit=None, to=False, none="", left=0.0, parts={}, over=None)  # hold: the row that he pressed. over: what lies over the end of the page
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: /name with its words where it is one command, and what a press of his ran in the words of that press."""
@@ -166,9 +166,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with what stands far from the screen as so many empty rows, since each key writes and lays out all that a page holds.
-
-  low and high: between which of its rows, counted from its end, all has to stand as it is. A height counts for the very part that was laid out, and one that is not known makes no other part look further away. What has none yet is named in all its levels, so one page learns them all."""
+  """A tall widget with what stands far from the screen as so many empty rows, since each key lays out all that a page holds. low and high: between which of its rows, counted from its end, all stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -258,7 +256,7 @@ def begins_at():
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # after how many seconds it looks again, how many things of a session stand here, and how many sessions where he was
 @on("rows", "sessions")
 def lets_go_of(*_):
-  """Let go of what is out of sight long before the memory of this window is full, since it stands open for weeks, beside a hundred agents. What he goes back to comes again from the daemon."""
+  """Let go of what is long out of sight before the memory of this window is full, since it stands open for weeks beside a hundred agents. It comes again from the daemon."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(one_.id for those in (view.was, view.ahead) for one_ in those[-lets.sessions:])}

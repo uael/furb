@@ -1,7 +1,7 @@
 """tips: what the foot says of the thing under the pointer: first what it is and how it stands, and behind it what a press does."""
 
 def tipped(said):
-  """The words of a tip as pieces. What the thing is stands in full ink. Where both have no room a path stands alone, as whole as it can, and of other words the end goes."""
+  """The words of a tip as pieces. What the thing is stands in full ink. Where both have no room a path stands alone, as whole as it can, and other words lose their end."""
   fact, _, does = said.rpartition("   click to ")
   if not fact: return [(said, "dim")]
   room_ = me.width - 2 * edge() - 4 - (measured(pieces(show("standing"))) + 3) * (holder().name == "Input" and at_work())

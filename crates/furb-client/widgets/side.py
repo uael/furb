@@ -1,13 +1,13 @@
 """side: what stands beside the talk: his sessions under their projects, what changed here, what each account has left and how full the context is. In a narrow window ctrl+b lays the same column over the page."""
 
-aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, said={})  # the first row of the list, the session for which it was turned last, how many rows stand below, whether each file has a row, the first of these, the session under the pointer with when it left, and when he wrote last to which
+aside = types.SimpleNamespace(first=0, seen="", under=0, files=False, file=0, id="", left=0.0, said={})  # the first row of the list, for which session it was turned last, how many rows stand below, whether each file has a row, the first of these, the session under the pointer, when it left, and when he wrote last to which
 TINTS = "you", "keyword", "call", "rose", "number", "good"
 
 def breadth():
   """How wide the side is, or 0 when the window has no room for it or he hid it."""
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and me.notes.get("side") is not False else 0
 def bar(parts, wide, of=1.0):
-  """Shares of one whole as a line, each as (share, look), and what is left of it. A cell looks as the share at its middle, so many small ones make it no longer."""
+  """Shares of one whole as a line, each as (share, look), and what is left. A cell looks as the share at its middle, so many small ones make it no longer."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
   all_ = ends[-1] if ends else 0
   full = min(wide, max(round(all_ / (of or 1) * wide), int(all_ > 0)))
@@ -237,8 +237,10 @@ def _(rows):
 
 KEPT = re.compile(r"/projects/[0-9a-f]{12}/")  # what furb keeps for a project in its own home, as the page of an owner, is no work of his
 @draws("altered")
-def _(below):
-  """The files that this session wrote, by their whole paths, the last one first, as {path: (lines that came, lines that went)}. A kit that knows git gives all that no commit has yet, and so also what a command changed."""
+def _(below): return wrote_here()
+@still
+def wrote_here():
+  """The files that this session wrote, the last one first, as {whole path: (lines that came, lines that went)}. A kit that knows git gives all that no commit has yet."""
   files_ = {}
   for a in view.talk.acts.values():
     if a.kind != "write" or not a.end or a.error or not a.words or KEPT.search(file_of(a)): continue

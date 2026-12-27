@@ -36,7 +36,7 @@ FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
 ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as the Python that it is: what stands before its words, also the name that it gives them, the quotes, and they
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of its Python
 def told_as(name, head):
-  """Of what kind a part is, under a name that a person would say, what it did and in which language the words of its row are. None is Python to its end, as a program and what furb itself binds or says."""
+  """Of what kind a part is, under a name that a person would say, what it did and in which language the words of its row are: None for Python to its end, as a program."""
   first, at = name.split(" ")[0], lambda one_: f"  {clock(view.talk.acts[one_].at)}" if one_ in view.talk.acts else ""
   if name == "first" and (of_ := re.match(r'"""([\w-]+):', head)) or first == "kit": return "Engine", f"The kit {of_[1] if name == 'first' else name[4:]}", "", None
   if name == "first":  # what a kit bound at the start: a name, or one thing in it

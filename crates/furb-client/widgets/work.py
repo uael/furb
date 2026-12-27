@@ -360,13 +360,13 @@ def said_lines(code):
   return frozenset(n for node in says for n in range(node.lineno, node.end_lineno + 1)), quiet
 @draws("empty")
 def empty(below, a):
-  """Whether what ended did nothing that a person can see: a program that only said words, or only waited, or a control of his whose own row tells it, or what a kit asks him or tells the agent."""
+  """Whether what ended did nothing that a person can see: a program that only said words or waited, a control of his whose own row tells it, or what a kit asks him or tells the agent."""
   if a.kind == "run": return (for_itself(a) or bool(re.fullmatch(r"(if '' in held: )?(stop|pause|resume|tell)\(.*\)", a.code.strip()))) and not a.fault
   return not any(map(shown, a.acts)) and not a.fault and (not a.code or said_lines(a.code)[1] or stopped(a)) and not wrong(a)
 
 @draws("programs")
 def ran(below, those):
-  """A stretch of work with no words to him between its steps: one row, and a press opens it to each of them. those holds each Act of it, and each Said that stands between them."""
+  """A stretch of work with no words to him between its steps, each an Act or a Said: one row, and a press opens it to each of them."""
   acts_ = [a for a in those if isinstance(a, Act)]
   if len(those) == 1 and not acts_: return show(those[0].sort, those[0])
   if len(those) == 1 or acts_ and unwritten(acts_[-1]): acts_[-1].times = len(acts_); return show("program", acts_[-1])
@@ -542,7 +542,7 @@ def is_prose(said):
   return bool(full) and len(re.findall(r"[=(){};<>$|\\]", said)) < len(said) / 40 and len(said.split()) >= 3.5 * len(full)
 @functools.lru_cache(20)
 def texts_of(code_):
-  """The texts in a program that a person can read while it comes, each with where it begins and ends there: "said" is what a say() holds, "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
+  """The texts in a program that a person can read while it comes, each with its begin and its end there: "said" of a say(), "named" what one says by its name, "quiet" a long text of words before that, and "waits" one of which too little is there."""
   made_, at = [], 0
   while m := OPENS.search(code_, at):
     at, said, open_, one_, listed = m.end(), "", True, None, "[" in m[0] or m["join"]
@@ -586,7 +586,7 @@ def will_say(a, t):
   return a.code[t[0]] not in " \t" if t[3] == "said" else t[3] == "named" and re.search(rf"(?m)^(?:await )?say\([^\n]*\b{t[4]}\b", a.code[t[1]:])
 @draws("spread")
 def spread(below, a):
-  """The rows of a program that is written or runs. Each text in it that a person can read has one of its own from its first letter on, so it stays where it stands once the log has it. What comes before it in the program stands above it."""
+  """The rows of a program that is written or runs. Each text in it for a person has one of its own from its first letter on, and keeps its place once the log has it. What comes before it in the program stands above it."""
   if a.end is not None: return None
   code_, texts_ = spoken(a.code)
   lines_, above_, below_ = code_.split("\n"), [], []

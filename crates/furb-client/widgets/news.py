@@ -40,7 +40,7 @@ def hidden_lines():
   return n
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: work that ended above them since is none that he missed
 def ahead():
-  """What he has not seen, how many rows of it there are with no air between them, and whether it begins where he has not been: 1 below what he sees, -1 above it. It begins with up to three rows of air."""
+  """What he has not seen, how many rows of it there are without air, and whether it begins 1 below what he sees or -1 above it. It begins with up to three rows of air."""
   those = unseen()
   tall_, below_ = [n for one_ in those if (n := me.laid.get(key_of(one_)))], under()  # what no frame has measured yet counts with the next one
   been = not those or starts(those) == news.past or starts(those) == place.met and (sum(tall_) > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again

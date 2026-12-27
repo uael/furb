@@ -185,12 +185,11 @@ def model_now(named=None):
   name = max((m["name"] for m in given("models", 60) or [] if whole_ == m["name"] or whole_.startswith(m["name"] + "/")), key=len, default=whole_)
   return name, whole_[len(name) + 1:]
 def known_now():
-  """All that is known of the model of the session. It is asked for at each key, and with the key of a service there are hundreds of models: so one way through the list, and no other place seeks in it."""
+  """All that is known of the model of the session. Each key asks for it, and with the key of a service there are hundreds of models, so no other place seeks in the list."""
   name, _ = model_now()
   return next((m for m in given("models", 60) or [] if m["name"] == name), {})
 def takes_model(name, level="", those=(), new=False):
-  """The next reply takes it, and one that has said nothing yet begins anew with it. After one that failed the agent goes on with it at once. those are other sessions that take it in place of this one.
-  New sessions take it too when he says so by new, or while he has set none for them: else each of them, and each agent, begins with one that he never chose."""
+  """The next reply takes it, and after one that failed the agent goes on with it at once. those: other sessions that take it in place of this one. New sessions take it too when he says so by new, or while he has set none for them: else each of them begins with one that he never chose."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
   if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in given("models", 60) or [] if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
   for id in those or [view.id]: run("me.model = {name}", id, says=f"/model {whole_}", name=whole_)
@@ -381,7 +380,7 @@ def deeds(below):
   at = next((n for n, one_ in enumerate(made) if one_.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
-  """One thing that he can do, as the list of ctrl+p shows it. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
+  """One thing that he can do, as a row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key=key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
 def fits_word(word_, one_):
   """How well a word that he typed fits a thing, 0 for best, with the places in its name that fit. None when it does not."""

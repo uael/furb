@@ -200,7 +200,7 @@ def rank_of(name):
   return used.used[:3].index(name) if name in used.used[:3] else 3 + FIRST.index(name) if name in FIRST else 99
 named_so = types.SimpleNamespace(of="", got=[], rows=0, at=0, word=None, seen=[], since=0)  # the last answer for a name behind @, how many rows its list had when, and the rows that he sees for which word since when
 def files_for(low):
-  """What is named like the word behind @. Until the answer for his last letter comes, what still fits of the one before stands, so the list stays open under his finger and no key changes what it does."""
+  """What is named like the word behind @. Until the answer for his last letter comes, what still fits of the one before stands, so the list stays open under his finger."""
   if (got := given("paths", word=low, folders=False)) is None: return [path for path in named_so.got if not low or places_of(low, path)] if named_so.of == view.id else []
   named_so.of, named_so.got = view.id, got
   return got
@@ -648,7 +648,7 @@ def typed(below):
   else: goes_ = [] if draft.python else goes_out(name); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet() or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
   return column(plate(column(edit(shown_, at[min(draft.caret, len(at) - 1)], hint=hint, rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark), *["", under] * (me.height >= 16)), "fill", edge="bar", style="line" if not me.focused else "keyword" if draft.python else "warn" if asked_here() else "accent"))
 def goes_out(name):
-  """Who reads what he types, its model and how much that thinks. Each is a press away from another. Where they do not all fit, the account goes first and then the name of the session is cut, and never the model or how much it thinks."""
+  """Who reads what he types, its model and how much that thinks, each a press away from another. Where they do not all fit, the account goes first and then the name of the session is cut."""
   to, (model, level) = addressed(draft.text)[0] if draft.text[:1] == "@" else None, model_now()
   elsewhere_ = to and to["id"] != view.id
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(efforts())
@@ -680,7 +680,7 @@ def quiet():
 
 @still
 def stretch():
-  """When the work of this view began, when it ended or None, and how that was: "Done", "Stopped" or "Failed". It is its programs with less than two seconds between them and no stop. The time in which it waited for him is not counted."""
+  """When the work of this view began, when it ended or None, and how: "Done", "Stopped" or "Failed". It is its programs with less than two seconds between them and no stop, without the time in which it waited for him."""
   those = sorted([a for a in view.talk.log if isinstance(a, Act) and stays(a)], key=lambda a: (-(a.end or me.now), -a.at))  # what ends last can have begun first
   halted_ = lambda a: a.halted or a.kind == "run" and a.code[:5] == "stop("
   if not those: return None, None, ""
@@ -723,7 +723,7 @@ def standing(below):
 
 TIME = re.compile(r" (\d[\w ]*)?")
 def hints(those, stands_=(), all_=False):
-  """The keys that do something now, as many as fit, each a button too. The last one is the way out, and always stands. all_ gives those that do not fit a second row."""
+  """The keys that do something now, as many as fit, each a button too. The last one is the way out, and always stands. all_ gives a second row for the rest."""
   size = lambda k: len(keyed(k[0])) + len(k[1]) + 4
   parted = [p for one_ in pieces(list(stands_)) for p in ([("  ", "")] * (len(one_) > 2) + [(one_[0].strip() if len(one_) > 2 else one_[0], *one_[1:])])]  # what is a button of its own has room before it
   time_ = next((p[0] for p in parted if p[1] == "faint" and TIME.fullmatch(p[0])), " " * 9)  # it has a place, so no key moves as its number grows
@@ -736,7 +736,7 @@ def hints(those, stands_=(), all_=False):
   return row(text(*left, w=measured(left), cut=True), *[text((keyed(name), ""), (f" {what}   ", "dim"), on=on_[0] if on_ else f"key {name}") for name, what, *on_ in [*shown_, *ends]], text(""))
 @draws("hints")
 def offered(below):
-  """What stands in the foot while the input has the keys, as (key, what it does) or with a press of its own behind them. What a kit adds comes last, and goes first where no room is."""
+  """What stands in the foot while the input has the keys, as (key, what it does), or with a press of its own behind them. What a kit adds comes last, and goes first."""
   if got := found(): return [*[("enter", "select" if takes_it() else "run" if draft.python else "send")] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
