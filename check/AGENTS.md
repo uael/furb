@@ -18,9 +18,9 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 | every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early | `check/github.py --all` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | under 5 minutes | 5 minutes |
 
-- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits for something: find what. The files that it writes count too: 661 copies took 60 s with 5 of processor, and links to their folders 5 s.
+- **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits for something: find what. The files that it writes count too: 661 copies took 60 s, and links to their folders 5 s.
 - **A slow check can show a slow product.** Profile it before you play less of it.
-- **Change the tool here whose seconds times its runs of a day are the most.** Play the new one beside the old one on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged: 12 of 52 repairs of a tool in two days ended a green for something else. A program that no story and no job of `prove.yml` names breaks unseen.
+- **Change the tool here whose seconds times its runs of a day are the most.** Play the new one beside the old one on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen.
 
 ## Write one
 
@@ -33,7 +33,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 
 - A fault in a copy of an hour ago can be gone: play it on the last commit, and read `git diff` of the file that you blame, before you tell its owner. After the repair of a stand-in take each number anew that it gave.
 - A word also stands in its opposite: `"landed" in said` took `not landed`. Compare the exit code or the whole first word.
-- Time breaks a bound by the load. Give each step 20 s to come at all, judge a cost by its processor, as `check/smooth.py` does, or hold the quickest of several to the same step without what is judged, played right before. A play looks every 0.05 s, so `see/0.1` is red on a slow machine for what takes 40 ms. A wait behind the threads of furb, as many as there are cores, shows at GitHub, on 4, and never on a large machine.
+- Time breaks a bound by the load, and one machine of GitHub is twice as slow as another, so no number of this machine sets a bound. Give each step 20 s to come at all, judge a cost by its processor, as `check/smooth.py` does, or hold the quickest of several to the same step without what is judged, played right before. A play looks every 0.05 s, so `see/0.1` is red on a slow machine for what takes 40 ms. A wait behind the threads of furb, as many as there are cores, shows at GitHub, on 4, and never on a large machine.
 - What comes first: compare the places of both in what was read, never whether the second is there yet.
 - A `see` or a `gone` that holds before the act has ended goes by at once: wait first for what that act alone shows, which no list, docstring or name of a model held before. To see that something never comes, wait first for what stands beside it.
 - In a `real` play `see` leaves out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False.
