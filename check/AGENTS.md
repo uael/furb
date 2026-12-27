@@ -4,7 +4,7 @@ Load `testing` before you write a play or a law, `repair` before you repair a re
 
 ## The loop is the product
 
-What counts is the time from a saved file to its verdict. When all waited for one check of everything it took a minute, whatever had changed, and with a verdict for each part some seconds. On 26 December 2026, at a load of 25:
+What counts is the time from a saved file to its verdict. On 26 December 2026, at a load of 25:
 
 | Changed | Ask | It took | Bound |
 |---|---|---|---|
@@ -17,7 +17,7 @@ What counts is the time from a saved file to its verdict. When all waited for on
 | single stories, at GitHub with the open files | `check/github.py` | 65 s for five, and 88 s with changed Rust | 60 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | 30 to 45 minutes here, under 5 there on both systems | 5 minutes there |
 
-- **When the seconds of a check are far above those of its processor, it waits for something: find what.** One check waited 59 s for looks at files that come twice a second, since its client left unread bytes in a socket, and took 6 s of processor.
+- **When the seconds of a check are far above those of its processor, it waits for something: find what.**
 - **Beside many agents the bound is the processor, and then the files that are written**: a folder of 661 copies, written and deleted, took 60 s with 5 of processor, and links to the folders 5 s. Count both for each step of what all wait for, the player too: when the tenth play in one process costs more than the first, something of the others still runs.
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time.
 - **A slow check can show a slow product.** Profile it before you play less of it: a quarter of the walks was the signature of each verb, read anew at each event, and the engine did the same for each agent.
@@ -41,7 +41,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - A `see` or a `gone` that holds before the act has ended goes by at once: wait first for what that act alone shows, and for no name that the state always holds, as that of the model. In a `real` play they leave out the code of a reply, and `gone` also what a program printed: let that print `"x" in y`, and `see` False. In the window both stand there.
 - To see that something never comes, wait first for what stands beside it, and never for the good state that follows.
 - A play looks every 0.05 s, by the clock. So `see/0.1` is red on a slow machine for what takes 40 ms at rest: judge a cost by its processor, as `check/smooth.py` does. What his own word waits for is bounded by `$ furb say main Now > said 2>&1 &` and `holds/3 furb log main | grep 'heard: Now'`. furb has as many threads as the machine has cores, so a wait behind them shows at GitHub, on 4, and never on a large machine.
-- A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. The scripted model says the same again to the same ask, as after a kill, so what ends a limit there is an act of the play: `$ rm ../m/took*`. A short state is written down by the stand-in that makes it, or lasts until it was looked at, and never for a count of seconds.
+- A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. With no step left the scripted model says `heard: WORDS`, also when a reply that was stopped begins anew, so where that can be the play takes both: `name/20 (ITS WORDS|heard: HIS)`. It says the same again to the same ask, as after a kill, so what ends a limit there is an act of the play: `$ rm ../m/took*`. A short state is written down by the stand-in that makes it, or lasts until it was looked at, and never for a count of seconds.
 - A planted fault names the state in which it acts, lasts as long as the check looks, and has folders of its own: a good one beside it else mends what it leaves. One that needs a race makes what the race leaves, and one that is slow waits by the clock and computes nothing. One that is the `window.py` of a kit has the doors of a kit alone, and a name of the widgets raises there: look for `failed` on its page.
 - A play that holds alone and fails beside others can be a fault of the window, or of what plays share: a terminal, a port, a `pkill -f` whose words fit another play.
 - After a change of what a helper gives play each check that `git grep` names, and plant numbers of the size of real ones. After a change of words look for the old ones: `git grep -lF 'the text' -- check kits`, and in each `../furb-*/check.py`, which reads the words of a row too.
@@ -60,7 +60,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
 - What a play asks of the system has to be so on both: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, where `cat` ends with 1 on both, what `sudo mount` brings belongs to root, and `sqlite3 -readonly` opens no log on macOS, so a count of its rows is 0 there.
 - `ctrl+u` empties a draft. A second `ctrl+c` with nothing typed closes the window.
-- Play a view at 150x60, 70x55 and 70x28: each has faults of its own. A verdict on time comes from a quiet moment alone: above a load of the number of cores a key took 4 s.
+- Play a view at 150x60, 70x55 and 70x28: each has faults of its own. After `size` wait until a word of the old width is gone, or the next key meets the window of before. A verdict on time comes from a quiet moment alone: above a load of the number of cores a key took 4 s.
 
 ## A session in a play
 
@@ -69,7 +69,7 @@ To change a tool here, take first what costs most over a day: the seconds of a r
 - One reply is for all that an agent owes. So a scripted model that answers only the newest ask leaves the others open for ever, and one that answers a kit in a form that the kit no longer takes asks on without end: the play says only that a wait never held, `furb log NAME` says why.
 - What a program awaits is sought by a text that the command does not hold, as `echo a red door | tr a-z A-Z`, since the program stands in the log and in the window too, and by no word that a kit or a skill tells at a start, such as `made` or `over`: such a play goes on before any reply. It sees no file but by a call: `await bash("while [ ! -e go ]; do sleep 0.1; done")` holds it open until the step `$ touch go`.
 - Two lines on one link are answered in any order, and lines on several links get their rows in any order: send what must come after once the answer to the first, or its row, is here.
-- What a new daemon reads comes some seconds late at a load: try with `holds` until it is so, and rest for no count of seconds.
+- What a new daemon reads comes some seconds late at a load: try with `holds` until it is so, and rest for no count of seconds. A loop of the shell that waits has an end, as `for n in $(seq 99)`: one without it held up each push for 14 minutes, since a start no longer wrote its word.
 
 ## How a play does harm
 
