@@ -886,7 +886,7 @@ class Sheet(Page):
       steps = lambda by: setattr(f, "pick", (f.pick + by) % len(f.those))
       return [("enter", "take it" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "leave it", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
-    return [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), ("pageup", "", lambda: self.moves(-9)), ("pagedown", "", lambda: self.moves(9)), ("home", "", lambda: self.moves(-1 << 20)), ("end", "", lambda: self.moves(1 << 20)),
+    return [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
       *self.closing("all" if self.sought else "close" if self.over else "back")]
   def type(self, name, said):
     if not self.field: self.sought = edit_by(self.sought, len(self.sought), name, said)[0]
@@ -1294,6 +1294,7 @@ def settled():
 def last_rows(): return [x for one_ in settled()[2] for x in isinstance(one_, Act) and show("spread", one_) or [one_]]  # with each word that came since
 def page(): return [*settled()[0], *last_rows()]
 def key_of(one_): return one_[0].key if isinstance(one_, list) else one_.key
+def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in (row_ if isinstance(row_, list) else [row_]))), None)
 def page_keys(): return [*settled()[1], *map(key_of, last_rows())]
 
 # What a person writes behind a slash.

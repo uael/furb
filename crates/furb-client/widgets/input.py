@@ -155,8 +155,9 @@ def values(w, low):
   """What a word of a command can be, each as [what he writes, what it is]."""
   if w.get("choices"): return [[str(one_), ""] for one_ in w["choices"]]
   match kind := w.get("type", "").strip("'\""):
-    case "run": return [[a.name, worded(a, 60) if shown(a) else "a program"] for a in reversed(running()) if shown(a) or a.kind == "reply"]
-    case "held": return [[name, ""] for name in held_now() if name]
+    case "run" | "held":
+      those = held_now() if kind == "held" else [a.name for a in reversed(running()) if shown(a) or a.kind == "reply"]
+      return [[name, worded(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if s["id"] != view.id]
     case "path" | "folder": return [[path, "folder" if path[-1:] == "/" else "file"] for path in given("paths", word=low, folders=kind == "folder") or []]
     case "model": return [[m["name"], about_model(m)] for m in given("models", 60) or []]
@@ -217,7 +218,7 @@ def found(whole_=False):
   """What this word can become, each as [name, what it is], the best first. whole_ says instead whether it is such a name already."""
   if hand.shut or not (at := word()): return []
   sign, low, _ = at
-  low = low.lower()
+  low, of_rows = low.lower(), False
   if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (rank_of(c["name"]) if not low else 99, c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
   elif sign == "@":
     those, paths = callable_(), [[path, "folder" if path[-1:] == "/" else "file"] for path in files_for(at[1])]
@@ -225,10 +226,10 @@ def found(whole_=False):
     few = len(those) if low or hand.whom else 0  # of a bare @ the files are seen first, but when he asked for whom
     those = [*those[:few], *paths, *those[few:]]
   elif sign == "$": those = show("skills") or []
-  else: those = values(sign, at[1])
+  else: those, of_rows = values(sign, at[1]), sign.get("type") in ("run", "held")
   same = lambda w: w[0].lower() == low and w[1][:11] != "session of "  # of a name that two have he says which
   if whole_: return any(map(same, those))
-  got = [w for w in {(w[0], w[1]): w for w in those}.values() if low in w[0].lower() and not same(w)]
+  got = [w for w in {(w[0], w[1]): w for w in those}.values() if low in (w[0] + w[1] * of_rows).lower() and not same(w)]
   got.sort(key=lambda w: (not w[0].lower().startswith(low), not w[0].rpartition("/")[2].lower().startswith(low), not re.search(rf"\b{re.escape(low)}", w[0].lower())))
   if sign == "@" and low:  # of all with one name the one nearest to the root is the first
     file_, at_ = lambda w: w[0].rstrip("/").rpartition("/")[2], {}
@@ -496,8 +497,8 @@ def why_not(line):
     return (f"no command is named /{name}" + f". Did you mean /{near_}?" * bool(near_)) if commands() else ""  # those of the session are not here yet
   if needs := as_call(c, rest)[1]: return lacks_(c, needs)
   for w, said_ in zip(c["words"], rest.split()):
-    names_ = [one_ for one_, _ in values(w, "")] if w.get("choices") or w.get("type") == "effort" else []
-    if names_ and said_ not in (*names_, "yes", "no", "on", "off") and "=" not in said_: return f"{said_} is no {w['name']}: {', '.join(names_)}"
+    names_ = dict(values(w, "")) if w.get("choices") or w.get("type") in ("effort", "run", "held") else []
+    if names_ and said_ not in (*names_, "yes", "no", "on", "off") and "=" not in said_: return f"{said_} is no {w['name']}: {', '.join(' '.join(one_).strip() for one_ in names_.items())}"
 def runs_it():
   """Run the Python of the draft. What is not whole yet gets a new line, as at any prompt of Python."""
   said = whole()
@@ -900,9 +901,9 @@ class Closing(View):
     if not those: return closes()  # the work ended while he thought about it, so nothing is left to ask
     head = text(("Before this window closes: ", "bold"), (", ".join(called(s) for s in those[:4]) + f" and {len(those) - 4} more" * (len(those) > 4), ""), (" still work" + "s" * (len(those) == 1), "dim"), cut=True)
     return column(plate(column(head, "", *[text((f"{n + 1}  ", "faint"), (what, "bold" if n == self.pick else ""), fill="mark" if n == self.pick else "", on=f"closes {n}") for n, (what, _) in enumerate(self.ways)]), "quiet", edge="bar", style="warn"), "")
+  def moves(self, by): self.pick = (self.pick + by) % 3
   def keys(self):
-    steps = lambda by: setattr(self, "pick", (self.pick + by) % 3)
-    return [("enter", "close", lambda: closes(self.ways[self.pick][1])), ("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1)), *[(str(n + 1), "", lambda code_=code_: closes(code_)) for n, (_, code_) in enumerate(self.ways)],
+    return [("enter", "close", lambda: closes(self.ways[self.pick][1])), *self.turning(up=-1, down=1), *[(str(n + 1), "", lambda code_=code_: closes(code_)) for n, (_, code_) in enumerate(self.ways)],
       ("ctrl+c", "", closes), ("ctrl+d", "", closes), ("esc", "stay", lambda: setattr(keys, "on", ""))]
 press("closes", tip="click to close the window so")(lambda n: closes(Closing.ways[int(n)][1]))
 def closes(code_=""):

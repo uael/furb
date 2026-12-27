@@ -54,14 +54,14 @@ def screen(below):
   news.live = False  # until the talk is drawn: what the painter says of another page tells nothing of the place in it
   told_ = [told_of(*one_[:3]) for one_ in [*notices, *[[said, "warn", float(n)] for n, said in enumerate((is_off(), halts())) if said]]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
-  floats = [node for v in those if v.floats for node in [guarded(v.kit, v.name, v.draw)] if node is not FAILED]
+  drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
+  floats = drawn_(*(v for v in those if v.floats))
   whole_ = next((v for v in reversed(those) if v.room), None) or next((under for v in those if v.floats and (under := one(v.was)) and under.room), None)
-  middle_ = guarded(whole_.kit, whole_.name, whole_.draw) if whole_ else None
-  if middle_ is FAILED: middle_ = None
+  middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
   if middle_ and not getattr(whole_, "over", False):
     under_ = [paged(show("list"), lift=True), paged(show("input")), *[""] * (me.height >= 24)] if whole_.writes else []
     return column(paged(show("top")), paged(show("asks in a row", questions()[0])) if questions() else "", middle_, paged(column(*(told_ or [""]), *floats)), *under_, paged(show("foot")))
-  over_ = [node for v in those if not v.room and not v.floats for node in [guarded(v.kit, v.name, v.draw)] if node and node is not FAILED]
+  over_ = drawn_(*(v for v in those if not v.room and not v.floats))
   if not middle_ and is_first(): return opening(over_, told_, floats)
   far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
   sight.over = None if middle_ else told_
@@ -444,8 +444,9 @@ def more_of(s, row_): return column("", row_, box(markdown(whole_of(s, "more")),
 @draws("note")
 def noted(below, s):
   """One line of what furb did, and what stands behind it."""
-  if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), left=2, inset=2, on=s.on))
-  return more_of(s, text((s.text, "dim"), lead=icon(s.sign), right=icon(" open" if folds.get(f"more {s.key}") else " folded"), cut=True, left=2, inset=2, on=f"more {s.key}"))
+  row_ = lambda **how: text((s.text, "dim"), lead=icon(s.sign), left=2, inset=2, **how)
+  if not s.more: return column("", row_(on=s.on))
+  return more_of(s, row_(right=icon(" open" if folds.get(f"more {s.key}") else " folded"), cut=True, on=f"more {s.key}"))
 
 @draws("stop", "pause", "resume")
 def controlled(below, s):

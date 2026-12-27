@@ -24,7 +24,8 @@ def of_work(name):
     came = because_of(b) if wrong(b) or failing(b) else b.value if b.kind == "bash" else ""
     first = next((one_.strip() for one_ in plain(str(came or "")[:4000]).split("\n") if one_.strip()), "")
     return in_one(when(those[0].at), seconds(long_) if long_ >= 1 else "", f"exit {b.exit}" if b.kind == "bash" and b.exit is not None and first[:5] != "exit " else "", short(first, 120), folds_it(name))
-  those = [x for x in next((row_ for row_ in page() if isinstance(row_, list) and any(s.key == own for s in row_)), [a]) if isinstance(x, Act)] if name[:4] == "run " else [a]
+  row_ = on_page(own) if name[:4] == "run " else a
+  those = [x for x in row_ if isinstance(x, Act)] if isinstance(row_, list) else [a]
   first, why = those[0], because(those[0])
   took = max([x.end or me.now for x in those] + [b.end or me.now for x in those for b in x.acts]) - first.at
   model_ = (a.words or [""])[0] if a.kind == "reply" else "you" if a.who == me.who else a.who

@@ -343,8 +343,7 @@ def leads_on(a): return [(f"  {word_}", "dim", f"leads {key_}") for key_, word_ 
 @press("leads", tip="click to go to the program that did it")
 def leads(name):
   """Go to a program of the page, and open it there."""
-  row_ = next((r for r in page() if any(s.key == name for s in (r if isinstance(r, list) else [r]))), None)
-  if not row_: return
+  if not (row_ := on_page(name)): return
   if isinstance(row_, list) and row_[1:]: folds[f"run {key_of(row_)}"] = True
   folds[f"{name}|"] = True
   leaps(key_of(row_), f"open {name}|")
@@ -400,7 +399,7 @@ def opens_it(name):
   """Open or close a run of programs, a program, one of its lines or a call, and keep its row under the pointer."""
   own, _, in_ = name.removeprefix("run ").partition("|")
   if in_.isdigit(): folds.setdefault(name, alone(view.talk.acts[own])); folds[f"{own}|"] = True  # a program opened itself while it ran, and with a line of it opened it stays so
-  holds(next((key_of(row_) for row_ in page() if any(s.key == own for s in (row_ if isinstance(row_, list) else [row_]))), own), name)
+  holds(key_of(row_) if (row_ := on_page(own)) else own, name)
 def alone(a):
   """Whether a program did one thing and ended, so that its line stands open with no press."""
   those = [b for b in a.acts if shown(b)]
@@ -462,11 +461,14 @@ def program(below, a):
   if not open_: return column("", box(column(head, text((f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit else bad[1], "dim" if passed(a) else "bad"), lead="  ", most=6) if bad else text((long_, "dim" if passed(a) else "warn"), lead="  ", most=6) if long_ else None), edge="none", pad=2))
   return column("", plate(column(head, because(a) if folds.get(f"{a.key}|") else None, *lines_of(a, those, runs_, bad, folds.get(f"{a.key}|") or not runs_))))
 def is_held(name): return name in view.talk.state.get("held", [])
+def steered(name, runs_):
+  """What a press does with it, and with which names."""
+  return "resume" if is_held(name) else "pause", " ".join([name, *[b.name for b in runs_ if b.kind == "bash"]])
 def controls(name, runs_=()):
   """The two presses at the row of what runs. A pause holds the program, and each command of it that runs stands still."""
   if me.may != "command": return []
-  way = "resume" if is_held(name) else "pause"
-  return [("  ", ""), (way, "faint", " ".join([way, name, *[b.name for b in runs_ if b.kind == "bash"]])), *stopping(f"stop {name}", ends_with(name))]
+  way, those = steered(name, runs_)
+  return [("  ", ""), (way, "faint", f"{way} {those}"), *stopping(f"stop {name}", ends_with(name))]
 def thing_of(b, most=24):
   """Whom it asks or what it runs, by name."""
   return ("the question" if helper(b)[:1] == "@" else name_of(helper(b))) if b.kind == "ask" else short(worded(b, most).partition(" ")[2], most)
@@ -684,8 +686,8 @@ def _(at_):
     "session": lambda: [(f"@{next((called(s) for s in stands.values() if what in (s['id'], s['name'])), what)}", None), does("go there")]}.get(kind, lambda: [(tailed(what, 40), None), *of_file(what)[:2]])
   return [*own(), ("take it out", lambda: change(lo, hi + draft.text[hi:hi + 1].isspace()))]
 def of_running(name, runs_):
-  way = "resume" if is_held(name) else "pause"
-  return [(f"{way} it", lambda: doors["press", way][0][1](" ".join([name, *[b.name for b in runs_ if b.kind == "bash"]]))), ("stop it", lambda: run(f"stop({name})", name=name))] if me.may == "command" and runs_ else []
+  way, those = steered(name, runs_)
+  return [(f"{way} it", lambda: doors["press", way][0][1](those)), ("stop it", lambda: run(f"stop({name})", name=name))] if me.may == "command" and runs_ else []
 @menu("open")
 def _(name):
   """On some work, a program, one of its lines or a call: open it, take what it holds, and hold or stop what runs."""
