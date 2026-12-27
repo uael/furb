@@ -424,14 +424,15 @@ def stopped_agent(hand):
   h.tells(last=2); h.ends(asked, error="it was stopped", stopped="@ada"); h.done(one, error="it was stopped", stopped="@ada")
   h.sees("stopped judge  Open"); assert h.finds("Open judge to go on from there") == "goes judge", h.page
 
-@law((WORK, 'f"open {name}|")', '"")'), (WORK, r'"\A[a-z]+(', '"9('), (WORK, "(over_ := whole_ - room) > 0", "(over_ := 0)"), (WORK, "room - 5 - len(name_)", "room"))
+@law((WORK, 'f"open {name}|")', '"")'), (WORK, r'"\A[a-z]+(', '"9('), (WORK, "(over_ := whole_ - room) > 0", "(over_ := 0)"), (WORK, "room - 5 - len(name_)", "room"), (WORK, 'box(closer(node), edge="none", left=2)', 'box(node, edge="none", left=2)'))
 def one_row(hand):
-  """All work between two answers is one row: what it was for, then what ran, and what its last command said. One that failed leads to the program that went on."""
+  """All work between two answers is one row: what it was for, then what ran, and what its last command said. One that failed leads to the program that went on, which opens with as much air above it as below."""
   h = hand()
   def works(program_, run, ok=None, **ended):
     one = h.replies(program_); h.ends(h.begins("bash", run, "", 600, ".", ok, by=one, line=2), **ended); h.done(one)
   works("r = 0\nr = await bash('ls nowhere')", "ls nowhere", [0], fails=True, value="no such folder", code=1); works("r = 0\nr = await bash('ls nowhere .')", "ls nowhere .", value="a.py", code=0); h.says("It is here")
   h.press("Ran ls", 0); h.rests(); h.deaf = True; h.press("retried"); h.sees("'ls nowhere .'"); h.deaf = False; h.rests(); assert h.lit() == h.finds("ls nowhere ."), (h.lit(), h.page)
+  assert h.page[h.page.rindex("retried"):h.page.rindex("Ran ls")].count("\n") == 2, h.page
   works("# Build it\nr = await bash('make')", "make", value=""); works("# Try it\nr = await bash('make test')", "make test", value="7 passed")
   h.sees("Build it, then try it   ran make, make test", "7 passed")
   works("# Put it in\nr = await bash('git')", "git commit -m 'fix: the price holds the tax'", value=""); assert "The price holds the tax   ran make, make test and git commit" in h.page.replace("make test, git", "make test and git"), h.page
@@ -451,14 +452,14 @@ def sum_stays(hand):
   """What all sessions of a project cost counts those that ended before this window began."""
   h = hand(wide=150); h.sessions["old"] = h.sessions["main"] | {"id": "old", "cost": 2.5}; h.own["put_away"].clear(); h.own["knows_costs"](""); h.shows("$2.50")
 
-@law((WORK, "if stopped(b): return halted_by(b)", "if stopped(b): return 'stopped'"), (WORK, 'who = by.who if by and by.kind == "run" and by.who else', "who ="), (WORK, "in_inks(rows[-most:])], why_)", "in_inks(rows[-most:])])"), (WORK, "not (each.exit or each.fails)", "not each.exit"), (WORK, 'else b.last == a.fault["cause"]', "else 0"))
+@law((WORK, "if stopped(b): return halted_by(b)", "if stopped(b): return 'stopped'"), (WORK, 'who = by.who if by and by.kind == "run" and by.who else', "who ="), (WORK, "in_inks(rows[-most:])], why_)", "in_inks(rows[-most:])])"), (WORK, "not (each.exit or each.fails)", "not each.exit"), (WORK, 'else b.last == a.fault["cause"]', "else 0"), (WORK, r're.sub(r"\A\s*\n", "", said.replace("\r\n", "\n"))', "said"))
 def ends_so(hand):
   """A command that failed shows its output as one that went well does, with the reason below it where furb ended it. One that was stopped says by whom: him, another one or its own agent."""
   def works(h, **ended):
     one = h.replies("await bash('make')"); two = h.begins("bash", "make", "", 600, ".", [0], by=one, line=1); h.ends(two, **ended); h.rows["main"][-1]["cause"] = h.row
     said = ended.get("error") or str(ended.get("value") or "It wrote nothing"); h.makes("told", name=one, text=said, fault={"line": 1, "why": f"furb.Refused: {said}".rpartition("\n")[2]}); h.rows["main"][-1]["cause"] = h.row - 1; h.tells(); h.done(one); return one
-  h = hand(); one = works(h, value="first of it\nerror: no rule", code=2, fails=True); h.sees(no=["first of it"]); assert h.finds("exit 2: error: no rule", look=True) == "bad", h.page
-  h.press("Ran make"); h.rests(); assert "bad" not in h.finds("first of it", look=True) and h.page.count("no rule") == 2, h.page
+  h = hand(); one = works(h, value="\n\nfirst of it\nerror: no rule", code=2, fails=True); h.sees(no=["first of it"]); assert h.finds("exit 2: error: no rule", look=True) == "bad", h.page
+  h.press("Ran make"); h.rests(); assert "bad" not in h.finds("first of it", look=True) and h.page.count("no rule") == 2 and "└  first" in h.page, h.page
   h = hand(); works(h, value="", code=3, fails=True); h.sees(no=["wrote nothing"]); assert h.page.count("exit 3") == 1, h.page
   h = hand(); works(h, value="a long file", error="it was ended, since it wrote more than 1 GB"); h.sees("it was ended, since")
   h.press("Ran make"); h.rests(); assert h.page.index("a long file") < h.page.rindex("more than 1 GB"), h.page

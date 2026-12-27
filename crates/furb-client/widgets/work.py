@@ -145,7 +145,7 @@ def turned(hue, bold, codes):
         del codes[:len(those) + 1]
         if each == 38 and those: hue = nearest_ink(*those) if len(those) == 3 else numbered_ink(those[0])
   return hue, bold
-def rows_of(said): return said.replace("\r\n", "\n").rstrip().split("\n")
+def rows_of(said): return re.sub(r"\A\s*\n", "", said.replace("\r\n", "\n")).rstrip().split("\n")
 def in_inks(rows, base=""):
   """Some rows of what a command wrote, each as pieces in the colors that it gave them."""
   hue, bold, made_ = None, False, []
@@ -398,7 +398,7 @@ def ran(below, those):
   right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), ("".join(f"  {halted_by(b)}" for b in calls_[-1:] if stopped(b)), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
   sign = "  " if open_ else icon("failed", "dim") if bad and not inside_ else icon("folded")
   head = text(*purposed([*words_, *with_], acts_, within() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
-  return column("", box(head, edge="none", pad=2), *[box(node if folds.get(f"{a.key}|") or folds.get(f"more {a.key}") else closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
+  return column("", box(head, edge="none", pad=2), *[box(closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
 def closer(node): return column(*node[2][1:]) if node and node[0] == "c" and node[2] and node[2][0] == text("") else node  # rows of one list need no air between them
 def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
 @press("open", tip=lambda name: of_work(name))
