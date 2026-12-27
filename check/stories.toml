@@ -6876,7 +6876,7 @@ see/9 ✗ Failed at line 1 SyntaxError: invalid syntax
 see/9 Mended
 model await bash("sleep 60")
 send Sleep
-see/9 for sleep
+name/9 Waiting (\d)s for sleep
 key esc
 see Press esc again to stop the work
 key esc
@@ -7698,7 +7698,7 @@ see/9 It went well
 see/9 Done in
 model await bash("sleep 60.5")\nsay("Never")
 send Two
-see/9 for sleep 60.5
+name/9 Waiting (\d)s for sleep 60.5
 key esc esc
 see/9 Stopped after
 see stopped by you
