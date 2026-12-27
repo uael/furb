@@ -143,9 +143,15 @@ def typed_as(code_, did=""):
   try: words_ = [as_word(x) for x in node.args] + [f"{k.arg}={as_word(k.value)}" for k in node.keywords]
   except ValueError: return code_
   return " ".join([f"/{node.func.id}", *words_])
+def controls_of(key_, s):
+  """A stop, a pause or a resume that is on its way, in the words that it will have: he never wrote its code."""
+  acts_ = [re.fullmatch(r"(stop|pause|resume)\((?:'([^']*)')?\)", one_) for one_ in s.line.get("code", "").strip().split("; ")]
+  if not all(acts_): return None
+  names = [one_[2] for one_ in acts_ if one_[2]]
+  return Said(view.talk, key_, s.at, me.who, names[0] if len(names) == 1 else "", sort=acts_[0][1], by=key_, names=under_it(*names) if acts_[0][1] == "stop" else names, got=s.got)
 def unsent():
   """What he sent and no row holds yet, as it will stand there."""
-  return [Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and s.row not in view.talk.here]
+  return [controls_of(key_, s) or Said(view.talk, key_, s.at, me.who, s.line.get("text") or typed_as(s.line.get("code", ""), s.line.get("did")), plain=s.line["do"] == "run" and (s.line.get("did") or "/")[0] == "/", got=s.got) for key_, s in sent.items() if s.line["do"] in ("say", "ask", "run") and s.line.get("in") == view.id and s.row not in view.talk.here]
 
 def drawn_row(one):
   """A row as the last frame had it, while no word came and it asks for no frame of its own, as all does that time changes."""
@@ -439,12 +445,14 @@ def controlled(below, s):
   by, of = s.talk.acts.get(s.by), s.talk.acts.get(s.text)
   if of and not of.by and of.kind not in ("reply", "run"): return None  # what furb asked for itself
   his = by and by.kind == "run" and not for_itself(by)
+  way_ = hasattr(s, "got")  # it is on its way
+  his = his or way_
   if of and s.sort != "stop" and not his: return None  # a kit that holds one call for a moment, as until its rules came
-  who = "You" if by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
-  ended = [b for b in map(s.talk.acts.get, s.names) if s.sort == "stop" and b and b.by and stopped(b)]
+  who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
+  ended = [b for b in map(s.talk.acts.get, s.names) if s.sort == "stop" and b and b.by and (way_ or stopped(b))]
   of_ = ended if s.sort == "stop" else [b for b in map(s.talk.acts.get, s.names) if b and b.by]
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or "all that ran" if s.sort == "stop" else "the agent")
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"
   agent = next((helper(b) for b in ended if b.kind == "ask" and any(t["name"] == helper(b) for t in stands.values())), "")  # it keeps its past
   if agent: then = f"  Open {agent} to go on from there"
-  return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=[(clock(s.at), "faint")], left=2, inset=2))
+  return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=show("marks", s) if way_ else [(clock(s.at), "faint")], left=2, inset=2))
