@@ -11,7 +11,7 @@ ROOT, HOME, MAC = pathlib.Path(__file__).resolve().parents[1], pathlib.Path.home
 TAKES = r"PATH|USER|LOGNAME|TERM|LANG|LC_\w+|CI|SDKROOT|CPATH|LIBRARY_PATH|VIRTUAL_ENV|(CARGO|RUST|UV|PYTHON|GITHUB|RUNNER|TIKTOKEN)\w*|GH_TOKEN|GIT_INDEX_FILE|ALL_LAWS|CLAIMS|WALL|STILL|FURB_KITS|FURB_PLAYED|FURB_ACCOUNTS"
 KIND = "fd"  # how the name of each folder of a run begins
 WRITES = ".cache/uv", ".cache/furb/made", ".cache/furb/kits-1", ".cache/furb/interpreter/cache", ".cache/furb-voice", ".cargo/registry", ".cargo/git", ".npm"
-LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", ".Trash", *WRITES
+LENT = ".cache/furb/interpreter", ".cache/furb-tiktoken", ".local/share/uv", ".local/share/mise", ".config/mise", "Library/Caches/ms-playwright", *WRITES
 CLEARS = """for one in "$0"/*/h2; do [ ! -d "$one" ] || hdiutil detach -force "$one" || sudo -n umount "$one"; done
 find "$0/.cache/furb/made/" -type f -mtime +2 -delete; chmod -R u+w "$0"; rm -rf "$0" """  # a play had shut a folder or made a disk, and each text of a day leaves 18 MB
 
@@ -23,7 +23,7 @@ def behind(at, *command, lends=()):
   images = " ".join(rf'(regex #"^{re.escape(os.path.realpath(one))}/.*\.(png|gif|mp4|svg)$")' for one in ("/tmp", tempfile.gettempdir()))
   return "/usr/bin/sandbox-exec", "-p", f"""(version 1)(allow default)
 (deny file-write*)(allow file-write* {own} (subpath "/dev") (regex #"^/private/(tmp/diff[.][^/]+$|var/folders/.*/(xcrun_db|T/(TemporaryItems/NSIRD_|com[.]google[.]Chrome[.]|[.]?[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-F]+-[0-9A-Za-z-]+$)))"))
-(allow file-write-create file-write-data {images})(allow file-write* (regex #"^{re.escape(str(HOME))}/[.]Trash/furb [^/]+[.]gone"))
+(allow file-write-create file-write-data {images})
 (deny network-outbound (subpath "/"))(allow network-outbound {own} (literal "/private/var/run/mDNSResponder"))
 (deny signal)(allow signal (target same-sandbox))
 (deny appleevent-send)(deny process-exec (literal "/usr/bin/open") (literal "/bin/launchctl"))(allow process-exec (literal "/bin/ps") (literal "/usr/bin/sandbox-exec") (with no-sandbox))
