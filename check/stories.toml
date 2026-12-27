@@ -2581,7 +2581,7 @@ see it is 42
 holds/1 test $(ps -o rss= -p $DAEMON) -lt 300000'''
 disk = '''core real 9 | What agents leave on the disk has a bound and goes by itself, and who lives is told before
 begin two
-in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old; touch -t 202001010000 $TMPDIR/old/a') for _ in range(80)])
+in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old; touch -t 202001010000 $TMPDIR/old/a $TMPDIR/old') for _ in range(80)])
 holds test $(ls -d $TWO/jobs/bash* | wc -l) -gt 64 && ! furb sessions | grep -E "two +works"
 kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
