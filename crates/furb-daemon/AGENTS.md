@@ -8,6 +8,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - Between what the log keeps and what acts on it a kill can come. For each new effect name what stands then and what the next start makes of it, and play it by `check/play.py NAME --kills`. A restart cuts the threads as a kill does. What stands in memory alone, such as `inbox`, a start has to find again.
 - A line of a face can come again hours late. What it changes outside of a log is the same when it is done twice, or notes its key in the same file and step, also when it changed nothing.
 - `begins` in `src/core.rs` and `run` in `src/jobs.rs` answer each kind of call. Play each new kind once on the real program: `check/kit.py` plays a kit well with one that nobody answers.
+- A call that is open over a restart begins again as it was asked: what it needs beside its words, as the kit whose text asked it, stands with it in `Open`, and is never taken from what the session has by then.
 - An agent keeps the text of furb with which it began, and a value is told once: the case in the engine lands before an event gets a new word. A closed set of words is an enum.
 - The words of a call in the log are its kind and what the engine gave, by their place. Take them by a pattern or a name for each place.
 - Each folder in `sessions` of the home is one session, by its id, so nothing else stands there. `bash41` is a name in every session: name what stands outside by the path of its job.
@@ -31,7 +32,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once. By `exec` between two steps (93 when it was weighed) took some 30 repairs.
 - The one to go back to is a copy of the last that served for 10 s (`GOOD` in `src/lib.rs`, `src/before.rs`). One that is 1 to 2 hours old, whatever came since, had 88 and the last one 60: weigh it again when builds come often.
 - Before it reaches a person, a newer furb is packed and played by `release/ready.py` (90; without 60). What fails in the one before too is the fault of the event (86).
-- `held` of `furb-machine` gives nobody a lock whose last signer lives, since an `exec` lets go of it (90; a wait in who looks 45).
+- The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings that file along, and it names the daemon of the first one (90; the place of the file in the sign too 70: an older daemon has none).
 - Who deletes a furb leaves each folder that a `build.json` or a `.build` names: `clear` in `land.py`, `sweep` in `install.sh`. With none before, the failed step is undone. A landing of texts alone keeps the build (92).
 - A kit that fails as it is loaded is off for that session, and its agent reads why (`blame` in `src/work.rs`), so one bad text stops no other session.
 - Of a new text an agent reads the lines that changed, as a turn, so the cache holds (90). A new field of what stays needs a value on its class, since `__init__` runs no second time (82).
@@ -63,7 +64,6 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 - `off` acts on what runs (90; a check at the start of a reply alone 30): a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
 - Before you tighten what a kind of setting takes, read the `about` of each setting of that kind: a value with a meaning of its own, such as -1 for never, stands there in words alone, and a look at the defaults missed two.
 - Each setting has a `title` for a person beside its key (90, other names for the keys 30: they break each file that stands). One hand writes the titles of all kits, since they must agree.
-- `cargo clippy` stops at the first file with faults. So when the type of a function changes, search each call of it in all files of the crate before the first run.
 
 What a cloned folder brings is as if it were absent until the person said yes to it.
 

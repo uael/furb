@@ -4,7 +4,7 @@
 //! |---|---|
 //! | `job.json` | The `Spec` |
 //! | `lock` | Whoever holds its lock is the supervisor, so a free lock says that none lives |
-//! | `claim` | A supervisor began: its id, then that of the command and its birth. A folder without this file never ran anything |
+//! | `claim` | A supervisor began: its id, then that of the command and its birth, and which file it is. A folder without this file never ran anything |
 //! | `alive` | Each process of the command holds its lock, unless it closed what it inherited. So one that is held says that a part of it runs |
 //! | `stop` | The job must end. It is empty |
 //! | `supervisor` | What a supervisor wrote to stderr |
@@ -25,8 +25,10 @@ const SUPERVISORS: u8 = 5;
 pub(crate) const SUPERVISOR: u64 = 0;
 pub(crate) const GROUP: u64 = 4;
 pub(crate) const BORN: u64 = 8;
-/// The most memory that the command held, and that of the machine, 8 bytes each. A claim ends before it until that is much.
+/// The most memory that the command held, and that of the machine, 8 bytes each. They are 0 until that is much.
 pub(crate) const PEAK: u64 = 16;
+/// The number of the file itself on its disk, which no copy has.
+pub(crate) const OWN: u64 = 32;
 
 /// Whether something still runs of a command that ended, in its group or elsewhere. One of another user shows no mark, and one of macOS none either.
 pub(crate) fn left(folder: &Path) -> io::Result<bool> {
@@ -70,7 +72,7 @@ pub(crate) async fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, S
 pub(crate) fn peak(folder: &Path) -> Option<Peak> {
   let (claim, mut held, mut machine) = (File::open(folder.join("claim")).ok()?, [0; 8], [0; 8]);
   claim.read_exact_at(&mut held, PEAK).and_then(|()| claim.read_exact_at(&mut machine, PEAK + 8)).ok()?;
-  Some(Peak { held: gb(u64::from_le_bytes(held)), machine: gb(u64::from_le_bytes(machine)) })
+  (held != [0; 8]).then(|| Peak { held: gb(u64::from_le_bytes(held)), machine: gb(u64::from_le_bytes(machine)) })
 }
 
 fn stands(folder: &Path) -> bool { folder.join("job.json").exists() }

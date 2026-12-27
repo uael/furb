@@ -1,6 +1,6 @@
 //! The supervisor: the whole life of the process that runs one command and writes down how it ended.
 
-use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, PEAK, SUPERVISOR, halts, left, open, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
+use crate::{files::{replace, room, there}, goes_first, held, job::{End, How, Spec, folder::{BORN, GROUP, OWN, PEAK, SUPERVISOR, halts, left, open, settle}, processes::{Kin, Leader, MARK, Weight}, together::Together}};
 use compio::{process::{Child, Command}, runtime::{JoinHandle, spawn_blocking}, time::{sleep, timeout}};
 use futures_util::{FutureExt as _, select_biased};
 use rustix::{io::{Errno, FdFlags, fcntl_setfd}, process::{Signal, kill_process_group, setsid}};
@@ -36,6 +36,9 @@ pub(crate) async fn keep(folder: &Path) -> io::Result<()> {
   let began = folder.join("claim").exists();
   let claim = fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(folder.join("claim"))?;
   roomy(|| claim.write_all_at(&process::id().to_le_bytes(), SUPERVISOR)).await?;
+  if !began {
+    roomy(|| claim.write_all_at(&claim.metadata()?.ino().to_le_bytes(), OWN)).await?;
+  }
   let spec: Spec = serde_json::from_slice(&fs::read(folder.join("job.json"))?)?;
   let end = if began {
     adopted(folder, &claim, &spec).await?

@@ -333,7 +333,7 @@ fn judged(call: &Entry, end: End, folder: &Path) -> Vec<Value> {
     How::Full => "it was ended, since it wrote more than 1 GB or left the disk with no room. Let it write less".to_owned(),
     How::Memory => "it was ended for the memory that it held, as its last line says. Let it do less at once".to_owned(),
     // After the machine went down its peak says whether its memory can have been the cause.
-    How::Lost => format!("the process that kept it was killed from outside, so nobody has its exit code. It runs no more. Look what of it was done before you run it again{}", job::peak(folder).map_or_default(|peak| format!(". It had held {:.1} of the {:.0} GB of this machine at most", peak.held, peak.machine))),
+    How::Lost => format!("the process that kept it was killed from outside, so nobody has its exit code. It runs no more, unless this FURB_HOME is a copy of another one, for which it runs on. Look what of it was done before you run it again{}", job::peak(folder).map_or_default(|peak| format!(". It had held {:.1} of the {:.0} GB of this machine at most", peak.held, peak.machine))),
     How::Stopped => STOPPED.to_owned(),
   };
   let own = why.is_empty();

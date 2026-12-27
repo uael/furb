@@ -1,8 +1,8 @@
 //! What the system tells of processes and of its memory.
 
-use crate::base::opened;
+use crate::{base::opened, job::folder::OWN};
 use rustix::process::{Pid, Signal, getpgid, getpid, kill_process};
-use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::FileExt as _}, path::Path, sync::{OnceLock, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::Path, sync::{OnceLock, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 use system::{all, bears, held, machine, may_bear, process, ran};
 
 /// A process as the system shows it while it lives. Its number goes to another one later, but never with the same birth.
@@ -32,8 +32,12 @@ impl Leader {
 
   /// The one whose id stands in a file at `place`, with its birth behind it, or nothing as long as nobody wrote it.
   pub(crate) fn read(file: &File, place: u64) -> Option<Self> {
-    let (mut id, mut born) = ([0; 4], [0; 8]);
+    let (mut id, mut born, mut own) = ([0; 4], [0; 8], [0; 8]);
     file.read_exact_at(&mut id, place).ok()?;
+    // In a copy of a home a claim still names the command of the first one, which nobody may stop or judge from there.
+    if file.read_exact_at(&mut own, OWN).is_ok() && file.metadata().ok()?.ino() != u64::from_le_bytes(own) {
+      return None;
+    }
     // After a kill a claim can end before the birth.
     let born = file.read_exact_at(&mut born, place + 4).map_or(0, |()| u64::from_le_bytes(born));
     Some(Self { id: Pid::from_raw(i32::from_le_bytes(id))?, born })
@@ -71,23 +75,15 @@ pub(crate) fn takes(path: &Path, within: Duration) -> io::Result<Option<(File, b
   let (file, until) = (opened(path)?, Instant::now() + within);
   let (row, (says, hears)) = (file.try_clone()?, mpsc::channel());
   thread::Builder::new().name("lock".to_owned()).spawn(move || says.send(row.lock()))?;
-  let (mut has, mut ended) = (false, false);
-  loop {
-    let holder = signer(&file);
-    if has && holder.is_none() {
-      return Ok(Some((file, ended)));
+  let mut ended = false;
+  while Instant::now() < until {
+    if let Ok(got) = hears.recv_timeout(Duration::from_millis(20)) {
+      return got.map(|()| Some((file, ended)));
     }
-    if Instant::now() > until {
-      return Ok(None);
-    }
-    ended |= holder.is_some_and(|one| kill_process(one.id, Signal::KILL).is_ok());
-    if has {
-      thread::sleep(Duration::from_millis(20));
-    } else if let Ok(got) = hears.recv_timeout(Duration::from_millis(20)) {
-      got?;
-      has = true;
-    }
+    // Only now does somebody hold it. A free one can name the daemon of another home, from which this one was copied.
+    ended |= signer(&file).is_some_and(|one| kill_process(one.id, Signal::KILL).is_ok());
   }
+  Ok(None)
 }
 
 /// So many looks at most find all of a command that starts processes while it is halted, and so many in a row that found nothing new end them.

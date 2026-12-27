@@ -110,7 +110,7 @@ pub enum How {
   Stopped = 2,
   /// It could not be started. `out` says why, and with [`Spec::apart`] `err`.
   Failed = 3,
-  /// Its supervisor was killed, so nobody has its exit code, or it never began. It runs no more.
+  /// Its supervisor was killed, so nobody has its exit code, or it never began. It runs no more, or for the folder of which this one is a copy.
   Lost = 4,
   /// It wrote more than 1 GiB to `out` and `err`, or it left the disk with no room, and was ended. Both files are then cut to their first 16 MiB.
   Full = 5,

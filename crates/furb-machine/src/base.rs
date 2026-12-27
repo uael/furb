@@ -1,5 +1,5 @@
 //! What [`crate`] offers beside its two parts: a fault, words for a person, the clock and a lock.
-use crate::{Fault, job::processes::signer};
+use crate::Fault;
 use rustix::process::{Resource, Rlimit, getrlimit, setrlimit};
 use std::{any::type_name, error::Error, fmt, fs::{self, File, TryLockError}, io, mem::MaybeUninit, path::Path, time::{SystemTime, UNIX_EPOCH}};
 
@@ -70,8 +70,7 @@ pub(crate) fn opened(path: &Path) -> io::Result<File> { fs::OpenOptions::new().r
 pub(crate) fn held(path: &Path) -> io::Result<Option<File>> {
   let file = opened(path)?;
   match file.try_lock() {
-    // A process that becomes another program lets go of its lock until that one takes it, however long that lasts.
-    Ok(()) => Ok(signer(&file).is_none().then_some(file)),
+    Ok(()) => Ok(Some(file)),
     Err(TryLockError::WouldBlock) => Ok(None),
     Err(TryLockError::Error(why)) => Err(why),
   }
