@@ -47,7 +47,7 @@ def failing(b):
   """Whether the exit code of a command is a fault. ok= of its program names those that are none, and ok=None takes each, so then only a check counts that stayed red."""
   return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and still_red(b))
 
-TOTAL = re.compile(r"\s*[\d.,\s]+ total\Z")
+TOTAL = re.compile(r"[\d.,\s]+ total\Z")
 def gave(b, wide):
   """What came of a call, for the right end of its row: (text, look), or some of them."""
   if made_ := show(f"gave {b.kind}", b): return made_
