@@ -5847,6 +5847,18 @@ holds/20 pgrep -f "[s]leep 4325"
 do {"do": "name", "name": "other"}
 run stop(gone.id)
 holds/20 ! pgrep -f "[s]leep 4325"'''
+in-hand = '''core real 9 | Who takes back a question ends no work that the other agent had in hand when it came
+begin two
+model await bash("while [ ! -e go ]; do sleep 0.1; done")\nsay("push" + "ed")
+in two: say Go
+holds/20 pgrep -f "[w]hile . ! -e go"
+model await bash("sleep 4319")
+run gone = ask(str, "How long?", "two")
+holds/20 pgrep -f "[s]leep 4319"
+run stop(gone.id)
+holds/20 furb log two | grep 'stop("main.ask'
+$ touch go
+holds/20 furb log two | grep pushed'''
 asleep = '''core real 9 | A session that he put away works on for an agent that asks it, by its clock too, and stays away
 begin two
 do {"do": "end", "in": "two"}
