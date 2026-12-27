@@ -46,8 +46,7 @@ def retire(name):
   if name in me.began: me.began.remove(name)
   return _furb("end", name)
 
-def give(who, **values):
-  """Bind functions and plain values there: give("judge", weigh=weigh, cases=cases)."""
+def give(who, **values):  # the skill programs tells it
   return _furb("run", who, code="\n".join(inspect.getsource(v) if inspect.isfunction(v) else f"{k} = {v!r}" for k, v in values.items()) + "\n")
 
 def step():  # by a person, who lets one reply go while his agent is paused
@@ -91,8 +90,7 @@ async def pause_others(on=True):
   if not on: me.paused = [one for one, x in zip(those, got) if isinstance(x, Exception)]
   return "\n".join(f"{name}: {x if isinstance(x, Exception) else 'paused' if on else 'goes on'}" for name, x in zip(those.values(), got))
 
-async def btw(question: str):
-  """Answer a person aside, by a copy of you."""
+async def btw(question: str):  # by a person alone
   transcript[me.sent:] = [t for t in transcript[me.sent:] if program.get() not in t[0]]
   say(await consult(str, question, fork()), "@people")
 
