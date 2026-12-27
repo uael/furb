@@ -5736,10 +5736,10 @@ see/20 heard: Hello
 read @bob has no right here any more'''
 login = '''core real 9 | A person is his login alone, however many windows he has, and an agent acts under the name of its person
 do {"do": "allow", "who": "@bob", "may": "command"}
-file two.py import sys\nsys.path.append("$T/clients")\nfrom furb import _hears, _line, _told\nboth = [_hears(_line("here")) for _ in "12"]\nfor one in both: next(one)\nprint(next(said for kind, what in both[0] if kind == "people" and "('@bob', 2)" in (said := str([(one["name"], one["faces"]) for one in what]))))\n_told("kept", _line("note", name="draft.x", value="half"))\nnext(what for _, what in both[0] if "half" in str(what))\nprint("the other window has it too")\n
-$ FURB_AS=@bob python3 two.py; FURB_AS=@bob furb begin his; FURB_AS=@bob furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"; furb sessions --json
+file two.py import sys\nsys.path.append("$T/clients")\nfrom furb import _hears, _line, _told\nboth = [_hears(_line("here")) for _ in "12"]\nfor one in both: next(one)\nprint(next(said for kind, what in both[0] if kind == "people" and "('@bob', 2)" in (said := str([(one["name"], one["faces"]) for one in what]))))\n_told("kept", _line("note", name="draft.x", value="half"))\nnext(what for _, what in both[0] if "half" in str(what))\n_told("kept", _line("here"))\nprint("both have it")\n
+$ export FURB_AS=@bob; python3 two.py; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"; unset FURB_AS; furb sessions --json
 see ('@bob', 2)
-see the other window has it too
+see both have it
 see True
 see "by":"@bob"'''
 guest = '''client window 9 | A guest who may only read is refused each word, question, command and stop, and his window says so

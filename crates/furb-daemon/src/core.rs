@@ -1451,6 +1451,7 @@ impl Core {
             }
           }
         }
+        self.took(whom, key);
       }
       What::Back { row } => self.speaks(&own()?, whom, key, full, json!(["back", row]), false, false),
       What::Remove => {
