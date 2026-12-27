@@ -567,7 +567,7 @@ pub struct Page {
   /// The session.
   #[serde(rename = "in")]
   pub session: String,
-  /// The rows. A page ends before 1 MB.
+  /// The rows. A page ends before 1 MB, but for all that came `after` a row.
   pub rows: Vec<Row>,
   /// Whether nothing stands before the first of them.
   pub first: bool,

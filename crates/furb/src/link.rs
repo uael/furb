@@ -128,7 +128,7 @@ impl Link {
                 return Ok(json!(row));
               }
               waits.row = row;
-              next.push(to(&line.session, What::Open { after: Some(row), most: 0 }));
+              next.push(to(&line.session, What::Open { after: None, most: 0 }));
             }
             Told::Signs { key, open, says, asks } if key == line.key => {
               if !open.is_empty() {

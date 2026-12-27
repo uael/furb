@@ -22,6 +22,9 @@ struct Line {
   came: Condvar,
 }
 
+/// Does it on a thread of its own.
+pub(crate) fn apart<T: Send + 'static>(name: &str, does: impl FnOnce() -> T + Send + 'static) -> io::Result<()> { thread::Builder::new().name(name.to_owned()).spawn(does).map(drop) }
+
 #[derive(Clone)]
 pub(crate) struct Pool(Arc<Line>);
 
@@ -31,7 +34,7 @@ impl Pool {
     let line = Arc::<Line>::default();
     for n in 0..many + more {
       let line = Arc::clone(&line);
-      thread::Builder::new().name(name.to_owned()).spawn(move || -> ! {
+      apart(name, move || -> ! {
         loop {
           // One piece that falls takes no thread along: a stop has one alone. Its words are in `faults`.
           drop(catch_unwind(AssertUnwindSafe(line.next(n >= many))));

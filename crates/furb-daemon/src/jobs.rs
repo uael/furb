@@ -1,11 +1,11 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{pool::held, core::{Goes, Happened}, site::{Asks, Info, Site}, work::Came};
+use crate::{pool::{apart, held}, core::{Goes, Happened}, site::{Asks, Info, Site}, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Supervisor, Tail}};
 use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
-use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, time::Duration};
 
 /// One call at work.
 pub(crate) struct Job {
@@ -57,8 +57,7 @@ pub(crate) fn stop(site: &Site, id: &str, name: &str, anew: Option<&str>) -> io:
 const ANEW: &str = "anew";
 
 impl Job {
-  /// Does it on a thread of its own.
-  pub(crate) fn start(self) -> io::Result<()> { thread::Builder::new().name("job".to_owned()).stack_size(1 << 20).spawn(move || self.run()).map(drop) }
+  pub(crate) fn start(self) -> io::Result<()> { apart("job", move || self.run()) }
 
   fn say(&self, came: Value) { self.tell(Happened::Came { id: self.info.id.clone(), came: Came::new(came) }); }
 
@@ -110,7 +109,7 @@ impl Job {
   /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough.
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
     let (supervisor, place, (says, ends)) = (Supervisor(self.site.program()?), folder.to_owned(), mpsc::channel());
-    thread::Builder::new().spawn(move || drop(says.send(job::run(&place, &supervisor))))?;
+    apart("waits", move || says.send(job::run(&place, &supervisor)))?;
     let (path, mut tail) = (folder.join("out"), None);
     loop {
       let end = ends.recv_timeout(every);

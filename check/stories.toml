@@ -2009,10 +2009,9 @@ see first words'''
 closes = '''core real 9 | What a client says before he closes is heard to its end, also by a session that still opens
 say Hello
 see heard: Hello
-file five.py import json, os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nfile = link.makefile("rw")\nsays = lambda **line: print(json.dumps(line), file=file, flush=True)\nsays(key="b", do="begin", name="two", folder=os.getcwd(), copy=["main", None])\nnext(line for line in file if '{"given"' in line)\n[says(key=str(n), do="say", text=f"word {n}", **{"in": "two"}) for n in range(5)]\n
-file says cp ../h/lock ../was; python3 five.py || rm ../was
-$ sh says
-holds/30 test $(furb log two | grep -c "@owner: word [0-4]") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
+file says cp ../h/lock ../was; furb link < in | (echo '{"key": "b", "do": "begin", "name": "two", "folder": "'$PWD'", "copy": ["main", null]}' >&3; grep -m1 '{"given"' && seq -f '{"key": "%g", "in": "two", "do": "say", "text": "a word"}' 5 >&3) 3> in || rm ../was
+$ mkfifo in; sh says
+holds/30 test $(furb log two | grep -c "@owner: a word") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
 half-line = '''core real 9 | A line that a kill cuts in its middle reaches no program that listens, so none fails at it
 say Hello
 $ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '{"key": "k", "in": "main", "do": "bytes", "path": "big", "known": ""}'; done; sleep 3) | furb link | (sleep 2; kill -9 $DAEMON; cat) | python3 -c 'import json, sys; [json.loads(line) for line in sys.stdin]'
@@ -2074,9 +2073,10 @@ $ furb begin one; furb ask one "What is it?" < /dev/null
 see nobody is there to answer
 see exit 1
 holds test $(furb log one | grep -c "began reply") -lt 6'''
-pipe = '''core real 7 | A long text by a pipe arrives whole, and who waits for an answer gets it however often the daemon begins anew
-$ python3 -c "print('a' * 200000, 'the', 'end')" > long; furb begin one && furb ask one - < long
-see the end'''
+slow = '''core real 7 | Who was away while much came gets all of it, however slow his line is
+$ furb begin one; furb run one 'for n in range(2200): say("x" * 8000)'; mkfifo in
+$ furb link < in | (read hello; echo '{"key": "a", "in": "one", "do": "open", "after": 1}' >&3; furb run one 'say("the end")'; grep -q "the end" && echo all of it) 3> in
+see all of it'''
 typed = '''core real 9 | An agent that asks another one gets the type that it asked for: the other one reads it, and a value of another type is refused to him
 begin judge
 model got = await ask(bool, "Is the door cheap?", "judge"); say(f"it is {got!r}")
@@ -3498,11 +3498,10 @@ see heard: Hello
 $ python3 app.py
 see one width True 96
 see close under his message True'''
-words = '''core real 9 | The command line has the same acts as words, and one command opens a client, speaks with a session and starts the daemon
-$ furb begin one && furb say one Hello
-holds/20 furb log one | grep "heard: Hello"
-$ furb ask one "What is it?"
-see heard: What is it?'''
+words = '''core real 7 | The command line has the same acts as words: it begins a session and the daemon, speaks with it, also in a long text by a pipe, and brings the answer however often the daemon begins anew
+$ python3 -c "print('a' * 200000, 'the', 'end')" > long; furb begin one && furb say one Hello && furb ask one - < long
+see the end
+holds furb log one | grep "heard: Hello"'''
 log-rest = '''core real 9 | Who prints the last rows of a session reads that others stand before them, also where a search takes the rows
 say Hello
 see heard: Hello
@@ -5955,8 +5954,7 @@ $ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
 see @bob may not do that here
 gone ranran
 do {"do": "allow", "who": "@bob", "may": "command"}
-file raw.py import os, socket\nlink = socket.socket(socket.AF_UNIX)\nlink.connect(os.environ["FURB_HOME"] + "/socket")\nlink.sendall(b'{"key": "1", "do": "fly"}' + bytes([10]))\nprint(next(line for line in link.makefile() if "refused" in line))\n
-$ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; python3 raw.py
+$ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; (echo '{"key": "1", "do": "fly"}'; sleep 1) | furb link
 see 42
 see @bob may not do that here
 see this line says nothing that furb knows'''

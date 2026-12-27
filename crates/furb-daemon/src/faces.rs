@@ -1,11 +1,14 @@
 //! The links to the faces: one thread reads what each says, and one writes what it is told.
 
-use crate::{core::{Happened, Whom}, site::shared};
+use crate::{core::{Happened, Whom}, pool::apart, site::shared};
 use furb_protocol::{Line, Told, What};
-use std::{env, fs, io::{BufRead as _, BufReader, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread};
+use std::{env, fs, io::{BufRead as _, BufReader, Write as _}, mem, net::Shutdown, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}};
 
 /// A face that leaves so many bytes unread is cut off. It comes back after the last row that it has.
 const UNREAD: usize = 16 << 20;
+
+/// What a line counts of them. All that came while a face was away is one line, for which a slow network needs its time.
+fn counts(line: &[u8]) -> usize { line.len().min(1 << 20) }
 
 /// The way to one face.
 pub(crate) struct Mouth {
@@ -18,7 +21,7 @@ impl Mouth {
   pub(crate) fn say(&self, told: &Told) {
     let Ok(mut line) = serde_json::to_vec(told) else { return };
     line.push(b'\n');
-    if self.unread.fetch_add(line.len(), Ordering::Relaxed) > UNREAD {
+    if self.unread.fetch_add(counts(&line), Ordering::Relaxed) > UNREAD {
       drop(self.link.shutdown(Shutdown::Both));
     }
     drop(self.lines.send(line));
@@ -30,8 +33,7 @@ pub(crate) fn listen(socket: &UnixListener, owner: &str, says: &Sender<Happened>
   for (face, link) in (1..).zip(socket.incoming()) {
     let Ok(link) = link else { continue };
     let (who, says, joins) = (owner.to_owned(), says.clone(), joins.clone());
-    let served = thread::Builder::new().name("face".to_owned()).stack_size(1 << 20).spawn(move || serve(face, link, who, &says, &joins));
-    drop(served);
+    drop(apart("face", move || serve(face, link, who, &says, &joins)));
   }
 }
 
@@ -40,12 +42,12 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
   let (lines, rest) = mpsc::channel::<Vec<u8>>();
   let unread = Arc::new(AtomicUsize::new(0));
   let left = Arc::clone(&unread);
-  let writes = thread::Builder::new().name("tells".to_owned()).stack_size(1 << 20).spawn(move || {
+  let writes = apart("tells", move || {
     for line in rest {
       if out.write_all(&line).is_err() {
         break;
       }
-      left.fetch_sub(line.len(), Ordering::Relaxed);
+      left.fetch_sub(counts(&line), Ordering::Relaxed);
     }
   });
   if writes.is_err() || joins.send((face, Mouth { lines, unread, link: own })).is_err() {
@@ -72,7 +74,7 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
         }
       }
       Err(why) => {
-        let key = serde_json::from_slice::<serde_json::Value>(&line).ok().and_then(|line| Some(line.get("key")?.as_str()?.to_owned())).unwrap_or_default();
+        let key = serde_json::from_slice::<serde_json::Value>(&line).map_or_default(|line| line.get("key").and_then(|key| key.as_str()).unwrap_or_default().to_owned());
         drop(says.send(Happened::Answered { whom: Whom::Face(face), told: Told::refused(key, format!("this line says nothing that furb knows: {why}")) }));
       }
     }

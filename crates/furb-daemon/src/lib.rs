@@ -6,7 +6,7 @@
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work, and begins its open
 //! calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
-use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::Pool, site::Site, work::Stepped};
+use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::Site, work::Stepped};
 use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
@@ -74,16 +74,16 @@ pub fn serve(place: Place) -> Result<()> {
   let listener = UnixListener::bind(&socket).at(&socket)?;
   let (says, hears) = mpsc::channel::<Happened>();
   let (joins, joined) = mpsc::channel();
-  thread::Builder::new().name("door".to_owned()).spawn({
+  apart("door", {
     let says = says.clone();
     move || faces::listen(&listener, &owner, &says, &joins)
   })?;
   // The shell of the person can take a second to say its folders, so it is asked before the first command waits for that.
-  thread::Builder::new().name("path".to_owned()).spawn({
+  apart("path", {
     let site = Arc::clone(&site);
     move || site.path().len()
   })?;
-  thread::Builder::new().name("before".to_owned()).spawn({
+  apart("before", {
     let site = Arc::clone(&site);
     move || {
       let serves = before::Furb::stands(&site.own, &site.program, &interpreter);
@@ -269,12 +269,12 @@ impl Shell {
         }
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
-      Act::Remove { info, whom, key } => drop(thread::Builder::new().name("remove".to_owned()).spawn(move || {
+      Act::Remove { info, whom, key } => apart("remove", move || {
         say(Happened::Answered { whom, told: match site.remove(&info) {
           Ok(()) => Told::Kept { key, row: 0 },
           Err(why) => Told::refused(key, why.0),
         } });
-      })?),
+      })?,
       Act::Hold { id, name, on } => {
         let steps = self.steps.clone();
         self.marks(id, name, "paused or resumed", move |site, id, name| {
@@ -293,7 +293,7 @@ impl Shell {
       }
       Act::Login { face, key, service, name } => {
         let logins = Arc::clone(&self.logins);
-        thread::Builder::new().name("login".to_owned()).spawn(move || logins.runs(&site, &(face, key), (&service, &name), &say))?;
+        apart("login", move || logins.runs(&site, &(face, key), (&service, &name), &say))?;
       }
       Act::Types { face, key, of, text } => say(self.logins.types((face, key), &of, &text)),
       Act::Spare(id) => {
