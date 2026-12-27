@@ -100,6 +100,7 @@ let Some(lock) = held(&path)? else { return Ok(()) };
 - A message has a longest length, and its reader stops there, not after he took the memory. A line above it ends its connection. `faces.rs` still lacks that bound: its `read_until` takes a line of any length.
 - A refusal carries the key of what it refuses, so the client knows which of his asks it was.
 - A write that ends by its timeout can leave half a line on the link, and the next one then reads as its end. So such a link is cut, and what was to be said goes whole over a new one.
+- What a cut ends between two parts looks whole to its reader, as a tar between two files does to each `tar`. So a mark comes last, and what lacks it is taken away.
 - To end a write that waits on a peer who reads nothing, shut both sides of the link down. The write side alone wakes the writer on macOS, and on Linux he waits for ever.
 - Bound tries within a span of time, as `rust-waits` says. Counted over its whole life, a link of days ends at its fifth short fault.
 - An answer can be lost, so a client sends the same key again. What the log does then says `rust-state`.

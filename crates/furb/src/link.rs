@@ -32,10 +32,21 @@ pub(crate) struct Link {
   types: bool,
 }
 
-fn joined(place: &Place, says: &Sender<Comes>) -> Result<Mouth> {
+/// Joins the daemon, and tries for as long as `again` says when that fails.
+fn joined(place: &Place, says: &Sender<Comes>, again: Duration) -> Result<Mouth> {
   let ((links, linked), place, says) = (mpsc::channel(), place.clone(), says.clone());
   // The daemon of another machine, and that of a guest, speak before there is a link, which one that hangs never does.
-  thread::spawn(move || links.send(join(&place.home, &place.program)));
+  thread::spawn(move || {
+    let (begun, mut got) = (Instant::now(), join(&place.home, &place.program));
+    if let Err(why) = &got && !again.is_zero() {
+      tells(format!("{why}. It tries on for {} minutes", again.as_secs() / 60));
+    }
+    while got.is_err() && begun.elapsed() < again {
+      thread::sleep(TICK);
+      got = join(&place.home, &place.program);
+    }
+    links.send(got)
+  });
   let (mouth, mut ears) = linked.recv_timeout(TICK).or_else(|_| {
     tells(HANGS);
     linked.recv()
@@ -65,7 +76,7 @@ fn rewrites(text: &str) {
 impl Link {
   pub(crate) fn new() -> Result<Self> {
     let (place, comes) = (Place::found()?, mpsc::channel());
-    Ok(Self { mouth: joined(&place, &comes.0)?, place, comes, types: false })
+    Ok(Self { mouth: joined(&place, &comes.0, Duration::ZERO)?, place, comes, types: false })
   }
 
   /// Hears from now on what a person types. The end of stdin is one empty line.
@@ -143,7 +154,7 @@ impl Link {
           },
           Err(_) if matches!(line.what, What::Restart) && at().is_none() => {
             drop(takes(&self.place.home.lock(), TICK)?);
-            self.mouth = joined(&self.place, &self.comes.0)?;
+            self.mouth = joined(&self.place, &self.comes.0, Duration::ZERO)?;
             return Ok(Value::Null);
           }
           Err(_) if !heard => {
@@ -162,7 +173,8 @@ impl Link {
           rewrites(&format!("furb: {} s: {}", began.elapsed().as_secs(), waits.work()));
         }
       }
-      self.mouth = joined(&self.place, &self.comes.0)?;
+      // Another machine is out of reach for a while, as when one of the two slept, and its agents work on.
+      self.mouth = joined(&self.place, &self.comes.0, at().map_or(Duration::ZERO, |_| VAIN))?;
       (waits.all, waits.open, waits.seen) = Default::default();
     }
   }

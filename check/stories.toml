@@ -5848,6 +5848,25 @@ window 1
 see/30 heard: Again
 see The session is here again
 holds test $(ls ../h2/sessions | wc -l) = 1 -a ! -e ../h/sessions'''
+far-asks = '''core window 2 | What an agent on another machine asks of a second one there, and that one of him, reaches him in the window that he looks at and the script that began it, also when the link is lost meanwhile
+$ mkdir -p ../h2 ../u/bin; cp $T/check/ssh ../u/bin; cp ../h/furb.toml ../h2; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb; ../furb begin far --in "$P"; ../furb begin two --in "$P"
+model a = await ask(str, "Which color?", "two"); [answer("far says " + a, one) for one in [*asks]]
+model q = await ask(typing.Literal["red", "blue"], "Red or blue?", "@people"); [answer(q, one) for one in [*asks]]
+open
+$ (../furb ask far Go > ../got 2>&1 &)
+window 1
+see/20 Red or blue?
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links)
+window 1
+see/9 no machine is named box
+$ rm ../u/bin/cut
+window 1
+see/30 The session is here again
+press blue
+see answers two
+wait 1
+press 2  blue
+holds/9 grep 'far says blue' ../got'''
 names = '''core real 9 | A name means a session of the project in whose folder he types it, and one of another project is named with its folder behind an @
 say Hello
 see heard: Hello
