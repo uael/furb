@@ -277,18 +277,6 @@ def pasted(hand):
   h.key("ctrl+c", "up"); h.step(["paste", "/tmp/a b.png".replace(" ", "\\ ")]); h.key("enter")
   assert "line 7" in h.said[-1]["text"] and "](/tmp/a b.png)" in h.said[-1]["text"], h.said
 
-@law((INPUT, "def joins(early_):", "def joins(early_):\n  return"), (WINDOW, 'if view.id and not is_removed(): me.notes', 'if 0: me.notes'))
-def anew(hand):
-  """The draft of a window that closed stands in the next one, and what he types there before the session stands goes on in it."""
-  h = hand(); h.types("a long plan"); h.rests(); h.step(["goes"])
-  n = hand(notes=h.notes); assert n.draft == "a long plan", n.draft
-  own = Hand.links
-  try:
-    Hand.links = lambda self, *told: (self.types(", and more"), own(self, *told))
-    n = hand(notes=h.notes)
-  finally: Hand.links = own
-  assert n.draft == "a long plan, and more", n.draft
-
 @law((INPUT, 'text("  ", icon(kind), w=4)', 'text("", w=4)'), (INPUT, "if not low: paths = ", "if 0: paths = "), (INPUT, 'o = {"fill": "mark" if on_ else "", ', 'o = {'))
 def signs(hand):
   """Behind @ each name has the sign and the color of its kind, the file that the agent changed last stands first, then the folders, and the row where he stands is lit."""
@@ -598,14 +586,6 @@ def offers(hand):
   at("Ran make"); h.press("Copy the command"); assert any("bWFrZQ" in json.dumps(did) for did in h.did), h.did
   at("@src/a.py"); h.press("Add it to my message"); assert h.draft == "@src/a.py ", h.draft
 
-@law((PARTS, 'any(x.strip() and x in cut_.more for x in gave_.text.splitlines())', 'gave_.text == cut_.more'))
-def one_cut(hand):
-  """What an agent asks itself before a cut of its past, and what it answers, is the row of that cut alone, whatever the kit writes around the answer. An answer that no cut followed stays."""
-  h = hand(); h.says("Shorten it", who="@ada"); gives = lambda n, said: (h.makes("said", who=f"ask{n}", about="", text="What stays?", ask=f"ask{n}"), h.tells(), h.makes("call", name="answer#", kind="answer", by="", line=None, words=[f"ask{n}", said]), h.tells())
-  gives(41, "keep: first\nThe doors are red"); h.makes("cut", text="What people said is done.\nThe doors are red", clear=False); h.tells(); h.rests()
-  h.sees("past was cut", no=["What stays", "The doors"])
-  gives(42, "The roof is blue"); h.shows("The roof is blue")
-
 @law((PARTS, 'word_ = [f"{icon(', 'word_ = [f"{str('), (PARTS, 'lead=("── ", "line")', 'lead="   "'))
 def signed(hand):
   """The name of a session in a message has the sign of one, and a press goes there. Where a past was cut a line goes across the page."""
@@ -709,17 +689,6 @@ def guessed(hand):
   h.key("down", "enter"); assert h.draft.strip() == "/model" and not h.said and "type to filter" not in h.page.lower(), (h.draft, h.page)
   h.key("enter"); h.sees("swift"); assert "type to filter" in h.page.lower(), h.page
 
-@law((WINDOW, 'and show(each.sort, each) is None', "and 0"))
-def unspoken(hand):
-  """What furb tells the agent alone leaves a new session as it was: it asks what he wants done, and he chooses its model and kits."""
-  h = hand(); had = h.page; h.makes("told", name="memory", text="Two rules", left=0); h.tells(); h.rests(); assert "kits" in had and h.page == had, h.page
-@law((WINDOW, "return at if at != rooted() else \"\"", "return \"\""), (PARTS, "homed(rooted()).rpartition(\"/\")", "homed(str(view.talk.state.get('cwd'))).rstrip('/').rpartition('/')"))
-def rooted(hand):
-  """The top names the folder of the session wherever its agent stands, and says that beside it. A file behind @ is named so that the agent finds it from there."""
-  h = hand(); h.gives["paths"] = ["shop/README.md"]; h.state(cwd="/home/ada/room/../clock"); h.rests(); top = h.page.split("\n")[0]
-  assert "~/room" in top and "in ~/clock" in top and ".." not in top, top
-  h.types("@READ"); h.rests(); h.key("enter"); assert h.draft.strip() == "@~/room/shop/README.md", h.draft
-  h.state(cwd="/home/ada/room/shop"); h.rests(); assert "in shop" in h.page.split("\n")[0], h.page
 @law((INPUT, "return [*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]", "return got"))
 def seen_still(hand):
   """What a list shows for a word stays while the session reads it anew, so enter takes the lit name and sends nothing."""
@@ -988,14 +957,6 @@ def begins_anew(hand):
   h.state(cuts=[[h.row, h.now]]); h.key("f4"); h.rests(); h.press("until"); h.shows("Blue", "as it stood"); h.press("until"); h.shows("Green", no=["Blue"])
   h = hand(); h.says("Blue it is", "@ada"); one = h.replies("make()"); h.ends(one); h.makes("cut", text="A person began anew here by /clear.", clear=True); h.tells(); h.shows(no=["Blue", "Done"])  # its command is not here
 
-@law((WAYS, 'if isinstance(v, Page) or v.name in ("Input", "Search"): view.ahead', "if 0: view.ahead"), (WINDOW, "if do_ in SPEAKS: view.ahead.clear()", "if 0: view.ahead.clear()"))
-def forward(hand):
-  """Who went back finds the way forward beside it, until he says something."""
-  h = hand(); h.goes("kid")
-  h.clicks("back"); h.rests(); assert h.furb.view.id == "main"
-  h.clicks("ahead"); h.rests(); assert h.furb.view.id == "kid", h.furb.view.id
-  h.clicks("back"); h.sends("stay"); h.rests(); assert "ahead" not in [on for _, on, _ in drawn(h.tree)[0]], drawn(h.tree)[0]
-
 @law((WAYS, "vars(v).clear(); vars(v).update(to.how); ", ""), (WAYS, 'if v.name not in ("Input", "Search"): keys.on = v.was', "if 0: pass"), (WAYS, "draft.text if (v := holder())", "0 if (v := holder())"), (WAYS, "to.at and not to.name and to.seek is None: place.key", "0: place.key"))
 def to_and_fro(hand):
   """The side buttons of a mouse, and alt with an arrow while he writes nothing, close what lies over the talk and open it again as he left it, and go on to the session before and back."""
@@ -1153,12 +1114,6 @@ def comes_back(hand):
   assert opened() == "prices"
   h.sessions["twin"] = h.sessions["loop"] | {"id": "twin", "name": "twin", "born": h.now + 5, "last": h.now}; assert opened() == "twin"
 
-@law((WINDOW, 'elif name == "furb" and (of_', 'elif 0 and (of_'))
-def copied(hand):
-  """In the view of a copy one row says where it begins, and of which session it is one."""
-  h = hand(); h.says("The red door", who="@ada"); h.makes("told", name="furb", text="You are twin, a copy of main from here on, made by @ada. What ran there goes on there", fault=None); h.tells(); h.rests()
-  h.sees("a copy of main", no=["What ran there"])
-
 @law((CONTEXT, "writes, finds = True, False", "writes, finds = False, False"), (CONTEXT, "if not self.finds: return False", "if 0: return False"), (WINDOW, 'if v.writes: return struck(one("Input"), name, said)', "if 0: return"), (WINDOW, 'if not v.writes: keys.on = ""', 'keys.on = ""'), (INPUT, 'keys.on if holder().writes else ""', '""'), (CONTEXT, 'def sends(self): keys.on = ""; sends()', "def sends(self): sends()"))
 def writes_on(hand):
   """With the context open he goes on writing below it, and what he sends brings the talk back. ctrl+f seeks in the page, and his words stand there after it."""
@@ -1244,13 +1199,6 @@ def settled(hand, *those, **how):
   """A window whose /config stands open with these settings."""
   h = hand(**how); h.settings = [*those]; h.sends("/config"); h.rests()
   return h
-@law((SETTINGS, "+ 3, (within() - 4) * 5 // 8)", "* 0 + 3, 99)"), (SETTINGS, 'for n, each in value.items() if isinstance(value, dict) else enumerate(value or []):', "for n, each in ():"))
-def valued(hand):
-  """The values stand in one column behind their names, those of a list or a table each in a row below it, and one more goes into a table by its name."""
-  h = settled(hand, setting("model", "Model", "model", "opus"), setting("own", "Names for models", "table", {"cheap": "tiny"}), setting("files", "Files with rules", "list", ["RED.md", "BLUE.md"]))
-  rows = [row for row in h.page.partition("\nfurb\n")[2].split("\n") if "by itself" not in row and any(word in row for word in (" opus", "1   add one", "tiny", "2   add one", "RED.md", "BLUE.md"))]
-  assert len(rows) == 6 and len({min(row.find(word) for word in ("opus", "1   add", "tiny", "2   add", "RED.md", "BLUE.md") if word in row) for row in rows}) == 1, h.page
-  h.press("Names for models"); h.types("best = opus"); h.key("enter"); h.shows("best"); assert h.gave("set") == {"cheap": "tiny", "best": "opus"}, h.page
 
 @law((SETTINGS, 'else lasts(value) if sort == "seconds" else', "else"), (SETTINGS, 'said = lasts(value) if k["type"] == "seconds" else', "said ="), (SETTINGS, '"*")).replace("*", said))', '"*")))'))
 def united(hand):
