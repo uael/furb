@@ -90,6 +90,7 @@ def begin(t):
     t.hears = chatgpt.hear
     return (yield from chatgpt.begin(t, {"access": key, "client": "", "url": url}))
   router, claude, without = t.way.service == "openrouter", t.name.startswith("anthropic/"), t.way.without
+  if not router: yield b""  # a server of his own can think with no sign
   calls = not claude and "tool" not in without  # Claude writes a program as text, and refuses a forced call while it thinks
   parts = lambda rows: [{"type": "text", "text": one} if isinstance(one, str) else {"type": "image_url", "image_url": {"url": "data:image/%s;base64,%s" % one}} for one in t.pieces(rows)]
   said = [{"role": "system", "content": [{"type": "text", "text": t.system}] if claude else t.system}]

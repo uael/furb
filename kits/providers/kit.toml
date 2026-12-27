@@ -48,7 +48,7 @@ type = "seconds"
 default = 30
 
 [settings.stall]
-title = "Ask again if no first word comes for"
+title = "Ask again if a thought is silent for"
 type = "seconds"
 default = 600
 

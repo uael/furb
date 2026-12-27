@@ -255,7 +255,7 @@ def here():
 
 
 def patient(t):
-  """Each line that comes. A silence is told, and is a fault once nothing at all came for `stall`, or no word for six times as long: a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
+  """Each line that comes. A silence is told, and is a fault once nothing at all came for `stall`, at the start for 4 times `quiet`, or no word for 6 times `stall`: a thought that nobody shows looks the same. A silent link is dead too once here() says something else."""
   box, told, quiet, stall = queue.Queue(), False, t.settings["quiet"], t.settings["stall"]
 
   def pump():
@@ -266,17 +266,17 @@ def patient(t):
     except Exception as no: box.put(no)
   threading.Thread(target=pump, daemon=True).start()
   came = t.spoke = time.time()
-  t.stall = stall
+  t.stall, sign = stall, 4 * quiet
   try:
     while True:
-      end = min(came + t.stall, t.spoke + 6 * stall)
+      end = min(came + min(t.stall, sign), t.spoke + 6 * stall)
       if time.time() >= came + quiet: told = not tells("No word from %s for %d seconds. /ask_again" % (t.account.name, quiet), end, turn=True)
       elif told: told = tells("")
       try: line = box.get(timeout=max(0.01, min(0.2 if told else 1, end - time.time())))
       except queue.Empty:
         if time.time() >= end or told and here() != t.at: raise Fault("hangs", "no word for %d seconds" % (time.time() - t.spoke))
         continue
-      came = time.time()
+      came, sign = time.time(), stall
       if line is None: return
       if isinstance(line, Exception): raise line
       if line.startswith(b"{"): yield line
@@ -302,7 +302,7 @@ def listen(t, program):
         if ended: break
         if what == "text":
           tells("")
-          t.stall = min(t.stall, 2 * t.settings["quiet"])  # of 11,206 replies none was silent here for over 30 s
+          t.stall = min(t.stall, 2 * t.settings["quiet"])
           program.add(value)
         elif what == "thinks": say(thinks=value)
         elif what == "thought": t.thought.append(value)
