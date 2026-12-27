@@ -3497,11 +3497,11 @@ see/20 taken
 key down d
 gone/20 taken'''
 install = '''knowledge real 9 | One command installs it from a release on a Mac or on Linux, and says what changed
-$/120 sh $R/release/try.sh
+$/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
 see his sessions stay, and nothing else'''
 follows = '''knowledge real 9 | A commit that is green at GitHub comes into his furb by itself, a red one does not, and one that cannot come says why
-$/240 sh $R/release/follows.sh
+$/240 FURB_PLAYED=$(command -v furb) sh $R/release/follows.sh
 see a green commit comes, and says what is new
 see a red commit does not come
 see with no answer from GitHub nothing changes'''
