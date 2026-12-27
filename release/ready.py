@@ -38,7 +38,7 @@ def git(at, *words, fails=False, **env):
 def ran(*words, **more): return subprocess.run([*map(str, words)], capture_output=True, text=True, **more)
 
 def green():
-  """The newest commit that was green at GitHub, and its run: one of the 5,000 questions of an hour."""
+  """The newest commit that was green at GitHub, and its run."""
   got = ran("gh", "api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
   if got.returncode: sys.exit(f"GitHub gives no answer: {got.stderr.strip()}")
   return got.stdout.split()
@@ -64,9 +64,13 @@ def unpacks(out, to):
   with tarfile.open(out / f"furb-{TARGET}.tar.gz") as tar: tar.extractall(to)
   return to
 
+def tried(at, still, *words, **env):
+  """A check of `at` on a packed furb."""
+  return ran(*words, cwd=at, env=os.environ | {"PYTHONPATH": str(at / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)} | env)
+
 def plays(at, still, old="", first=FIRST):
   """Why FIRST or OVER is red on a packed furb, by the stories of `at`."""
-  got = ran(sys.executable, "-B", "-c", PLAYS, OVER.replace("OLD", str(old)) if old else "", *first, cwd=at, env=os.environ | {"PYTHONPATH": str(at / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)})
+  got = tried(at, still, sys.executable, "-B", "-c", PLAYS, OVER.replace("OLD", str(old)) if old else "", *first)
   return got.returncode and got.stderr[-9000:]
 
 def packed(run, now):
@@ -75,7 +79,7 @@ def packed(run, now):
   if page.returncode: return (page.stdout + page.stderr).strip()[-3000:]
   print(page.stdout.strip()[-3000:], flush=True)
   shutil.rmtree(OUT, ignore_errors=True); shutil.rmtree(READY / "parts", ignore_errors=True)
-  make = "nice", "-n", "10", sys.executable, "-B", AT / "release/make.py"
+  make = "nice", sys.executable, "-B", AT / "release/make.py"
   for words in [(*make, "part", TARGET, READY / "parts" / TARGET), (*make, "join", READY / "parts", OUT, f"file://{OUT}")] if OPEN else [("gh", "run", "download", run, "-R", REPO, "-n", "packed", "-D", OUT)]:
     if (made := ran(*words)).returncode: return made.stderr.strip()[-3000:]
   script = OUT / "install.sh"
@@ -93,7 +97,7 @@ def holds(kit, still):
   """A kit as it is committed, where no session reads it, and why it cannot come."""
   new = READY / f"furb-{kit}"
   if all(one.endswith(".md") for one in (git(new, "diff", "--name-only", git(KITS / kit, "rev-parse", "HEAD"), "HEAD", fails=True) or "?").split()): return ""  # a page alone changes nothing that runs
-  got = ran("nice", "-n", "10", "uv", "run", "-q", "--no-project", "-p", "3.14", "--with", "pyte", "--with", "python-minifier", new / "check.py", cwd=AT, env=os.environ | {"PYTHONPATH": str(AT / "check"), "FURB_ROOT": str(still), "FURB_PLAYED": str(still / "furb"), "STILL": str(still), "ALL_LAWS": "1"})
+  got = tried(AT, still, *"nice uv run -q --no-project -p 3.14 --with pyte --with python-minifier".split(), new / "check.py", FURB_ROOT=str(still), ALL_LAWS="1")
   return got.returncode and (got.stderr + got.stdout).strip()[-2000:]
 
 def main():
