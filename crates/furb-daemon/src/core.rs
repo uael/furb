@@ -6,7 +6,7 @@ use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
 use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Row, Stands, State, Stuck, Told, What, Word};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}};
+use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::Duration};
 
 /// A session that hears nothing for so many seconds lets its Python go, unless somebody looks at it.
 const STAYS: f64 = 10.0;
@@ -278,6 +278,11 @@ impl Session {
     } else if does == Does::Waits && let Some((row, one)) = stand.waits() {
       why = if one.text.is_empty() { format!("{}{row}", one.kind) } else { head(&one.text, 200) };
       on.clone_from(&one.to);
+    } else if does == Does::Waits {
+      // An hour as it stands on the wall of its person, or the program that waits for another one.
+      let day = stand.sleeps.and_then(|at| Duration::try_from_secs_f64(at + f64::from(stand.zone)).ok()).map(|at| at.as_secs() / 60 % 1440);
+      why = day.map_or_else(|| stand.running.keys().find(|name| *name != "first").cloned().unwrap_or_default(), |at| format!("{:02}:{:02}", at / 60, at % 60));
+      until = stand.sleeps;
     } else if does == Does::Works && let Some(one) = self.calls.values().find_map(Goes::stuck) {
       (why, until) = (one.why.clone(), one.until);
     }

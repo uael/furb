@@ -28,6 +28,7 @@ pub(crate) struct Stand {
   pub(crate) owes: Vec<String>,
   pub(crate) held: Vec<String>,
   pub(crate) clock: Option<f64>,
+  pub(crate) sleeps: Option<f64>,
   /// Each call that waits for its end, by its row.
   pub(crate) open: BTreeMap<i64, Open>,
   /// The rows of what others have still to hear.
@@ -236,7 +237,7 @@ impl Stand {
       (name.clone(), self.running.get(name).copied().or(begun).unwrap_or(event.at))
     }).collect();
     self.hands.retain(|name, _| self.running.contains_key(name) || row_of(name).is_some_and(|row| self.open.contains_key(&row)));
-    (self.owes, self.held, self.clock) = (said.asks.clone(), said.held.clone(), said.clock);
+    (self.owes, self.held, self.clock, self.sleeps) = (said.asks.clone(), said.held.clone(), said.clock, said.sleeps);
     if self.does() != was || self.since == 0.0 {
       self.since = event.at;
     }

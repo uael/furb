@@ -404,7 +404,7 @@ pub struct Stands {
   /// The session on whose answer it waits, as it named that one.
   #[serde(default, skip_serializing_if = "String::is_empty")]
   pub on: String,
-  /// When it goes on by itself, while a reply of it waits for that, as for the limit of an account.
+  /// When it goes on by itself, as a reply that waits for the limit of an account, or a program that sleeps.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub until: Option<f64>,
   /// Since when it does that, in seconds since 1970, as each time here.

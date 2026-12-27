@@ -19,7 +19,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - What must count for a word is known before it is queued, as `later` holds the lines for a copy until its log was read. Two calls that change one thing end in the order in which they were said.
 - Who judges an agent after a wait asks first whether it still lives.
 - What a session needs to wake is read on the thread of its step (`opened` in `src/work.rs`), and what grows with its past tells how far it is.
-- `clock` of a `Stand` says nothing of a person's work, since a kit sets one too. What his words began and only sleeps has no open call either.
+- `clock` of a `Stand` says nothing of a person's work, since a kit sets one too: `sleeps` is that of a program. What his words began and only sleeps has no open call either.
 - What comes due for a session by itself stands in `next` of `Session` in `src/core.rs`: the loop sleeps by it and `tick` acts by it, so both change together. One that comes due and on which `tick` may not act makes the loop turn for ever and hear nothing.
 - The ask of a person is no open call of the agent. It stands in `asked` of its `Stand`, so a stop and an end look there too.
 

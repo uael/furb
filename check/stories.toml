@@ -713,7 +713,9 @@ names = '''core real 7 | Each request that waits names what it waits for, since 
 model await bash("sleep 63.1")
 say Go
 state waits
-state sleep 63.1'''
+state sleep 63.1
+$ furb begin two; furb run two 'await asyncio.sleep(4000)' > /dev/null 2>&1 &
+holds furb sessions | grep -E '^two +waits: [0-9:]{5} ''''
 word = '''client window 1 | When nothing moves the window says in one word which it is, at rest, waiting, thinking, stuck or gone, and since when
 model pause 2\nawait bash("sleep 2.1")\nsay("over")
 model waits the host is busy\npause 2\nsay("two")

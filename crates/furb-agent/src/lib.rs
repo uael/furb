@@ -61,6 +61,9 @@ pub struct Said {
   pub lines: Vec<Option<u32>>,
   /// When its next timer is due, in seconds since 1970.
   pub clock: Option<f64>,
+  /// When the first of its programs that sleep goes on. The timer of a kit is none.
+  #[serde(default)]
+  pub sleeps: Option<f64>,
   /// The programs that run.
   pub running: Vec<String>,
   /// The asks that it owes.
