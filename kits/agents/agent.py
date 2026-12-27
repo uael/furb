@@ -16,27 +16,30 @@ async def models(find=""):
 
 async def _machine(): return (await bash("uname -srm")).strip()
 
+_new = []  # those that just begin, which no list has yet
+
 async def start_agent(name, model="", first="", copy=False):
   """Begin an agent, for its name: await ask(str, brief, await start_agent("judge", "cheap")). first is a program that runs there before: "del transcript[:-2]" leaves a judge no rules, skills or kits. It stays until retire(name)."""
-  if len(me.began) >= settings["most"] or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin here. Ask or retire one of {me.began}, or do it yourself")
-  me.began.append(name)
-  try:
-    got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
-    me.began.append(got["name"])
-    try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first}\n", did=f"began {got['name']}")
-    except Refused as x:
-      retire(got["name"])
-      raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None
-    return got["name"]
-  finally: me.began.remove(name)
+  if len(me.began + _new) >= settings["most"]:
+    me.began = [*dict.fromkeys(one["name"] for one in await _furb("sessions") if one["name"] in me.began)]
+  if len(me.began + _new) >= settings["most"] or me.deep >= settings["deep"]: raise Refused(f"No more agents may begin here. Ask or retire one of {me.began}, or do it yourself")
+  _new.append(name)
+  try: got = await _furb("begin", folder=me.cwd, name=name, model=model, copy=[me.name, None] if copy else None)
+  finally: _new.remove(name)
+  me.began.append(got["name"])
+  try: await _furb("run", got["name"], code=f"me.name, me.by, me.deep, me.began = {got['name']!r}, {me.name!r}, {me.deep + 1}, []\n{first}\n", did=f"began {got['name']}")
+  except Refused as x:
+    retire(got["name"])
+    raise Refused(f"{got['name']} ended again, since its first program failed:\n{x}") from None
+  return got["name"]
 
 async def fork(name="", model="", first=""):
   """Begin a copy of you, for its name."""
-  return await start_agent(name or f"{me.name}-{len(me.began) + 2}", model, first, True)
+  return await start_agent(name or me.name + "-copy", model, first, True)
 
 async def consult(answer_type, message, who=""):
   """The answer of one agent, which ends then: a new one, or who, such as fork()."""
-  who = await who if inspect.iscoroutine(who) else who or await start_agent(f"{me.name}-asks-{len(me.began) + 2}")
+  who = await who if inspect.iscoroutine(who) else who or await start_agent(me.name + "-asks")
   of = vars(me).get("of")  # the one of which this is a copy, and no name, since that can change meanwhile
   try: return await ask(answer_type, message, who)
   finally: vars(me).get("of") == of and retire(who)  # a copy stops this program of its source, who still waits
@@ -46,10 +49,10 @@ def retire(name):
   if name in me.began: me.began.remove(name)
   return _furb("end", name)
 
-def give(who, **values):  # the skill programs tells it
+def give(who, **values):
   return _furb("run", who, code="\n".join(inspect.getsource(v) if inspect.isfunction(v) else f"{k} = {v!r}" for k, v in values.items()) + "\n")
 
-def step():  # by a person: one reply goes while his agent is paused
+def step():
   resume()
   loop.call_later(1, pause)
 
@@ -57,7 +60,7 @@ def _ago(at):
   n = max(0, loop.time() - at) / 60
   return f"{n:.0f} min" if n < 90 else f"{n / 60:.0f} h" if n < 2880 else f"{n / 1440:.0f} days"
 
-def _told(rows): return "\n".join(f"{one['name']} {one['does']}{f" ({one['why'][:80]})" if one.get('why') else ''} for {_ago(one['since'])}{', begun by ' * bool(one['by']) + one['by']}, {one['model']}, ${one['cost']:.2f}: {one.get('question') or (one.get('said') or {}).get('text') or one.get('first', '')}" for one in rows)
+def _told(rows): return "\n".join(f"{one['name']} {one['does']}{f" ({one['why'][:80]})" * bool(one['why'])} for {_ago(one['since'])}, begun by {one['by']}, {one['model']}, ${one['cost']:.2f}: {one['question'] or (one['said'] or {}).get('text') or one['first']}" for one in rows)
 
 async def agents(find=""):
   """Who works in this project. With words of a work, who has it, in every project."""
@@ -87,7 +90,7 @@ async def pause_others(on=True):  # in each project. It wakes only those that it
   if not on: me.paused = [one for one, x in zip(those, got) if isinstance(x, Exception)]
   return "\n".join(f"{name}: {x if isinstance(x, Exception) else 'paused' if on else 'goes on'}" for name, x in zip(those.values(), got))
 
-async def btw(question: str):  # by a person alone
+async def btw(question: str):
   transcript[me.sent:] = [t for t in transcript[me.sent:] if program.get() not in t[0]]
   say(await consult(str, question, fork()), "@people")
 

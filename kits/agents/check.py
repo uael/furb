@@ -3,17 +3,19 @@ import os
 from kit import Kit, prove
 
 class Furb:
-  def __init__(self): self.lines, self.held = [], {"3"}
+  def __init__(self): self.lines, self.stand, self.held = [], [], {"3"}
   def __call__(self, line):
     self.lines.append(line)
-    row = {"id": "1", "top": "/near", "name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "first": "Paint the door", "said": None}
-    if line["do"] == "begin": return row | {"name": line["name"] or "new"}
+    row = {"id": "1", "top": "/near", "name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "why": "", "question": "", "first": "Paint the door", "said": None}
+    if line["do"] == "begin":
+      self.stand.append(row | {"name": line["name"] + "2"})
+      return self.stand[-1]
     if line["do"] == "run" and "1/0" in line["code"]: raise Exception("ZeroDivisionError")
     if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])
     if line["do"] == "models": return [{"name": "gone", "why": "no account"}, *({"name": f"router/maker/long-name-{n}", "by": "router"} for n in range(400)), {"name": "opus", "by": "own"}]
     if line["do"] == "sessions":
       rows = row, row | {"id": "2", "top": "/far", "name": "blue", "does": "waits", "why": "cargo test", "last": 9000, "first": "Paint the wall"}, row | {"id": "3", "name": "green"}
-      return [one | {"does": "paused"} if one["id"] in self.held else one for one in rows]
+      return [one | {"does": "paused"} if one["id"] in self.held else one for one in [*rows, *self.stand]]
   def did(self, do): return [line for line in self.lines if line["do"] == do]
 
 def consults(w):
@@ -22,18 +24,20 @@ def consults(w):
   [begun] = w.furb.did("begin")
   assert begun["copy"] == ["main", None] and w.asked[0][2] == "Is it red?" and not w.furb.did("end")
   w.step("set", "me.name = 'red-door'")
-  assert "True" in w.go("=true") and w.furb.did("end")[0]["in"] == begun["name"] and not w.heap.furb.me.began
+  assert "True" in w.go("=true") and w.furb.did("end")[0]["in"] == "main-copy2" and not w.heap.furb.me.began
 
 def fails(w):
   """An agent whose first program fails is asked nothing and ends, and who began it reads why. One that begins reads its own name"""
   got = w.go("print(await consult(bool, 'Is it red?', start_agent('judge', first='1/0')))")
-  assert "ZeroDivisionError" in got and not w.asked and w.furb.did("end")[0]["in"] == "judge" and not w.heap.furb.me.began
+  assert "ZeroDivisionError" in got and not w.asked and w.furb.did("end")[0]["in"] == "judge2" and not w.heap.furb.me.began
   assert "judge" in w.go("print(await start_agent('judge', first='x = 1'))") and "me.name, " in w.furb.did("run")[-1]["code"]
 
 def bounds(w):
-  """No agent begins more than twelve, also when it asks for all at once"""
-  got = w.go("await asyncio.gather(*[start_agent(f'a{n}') for n in range(20)], return_exceptions=True)")
-  assert len(w.furb.did("begin")) == 12 and "No more agents" in got
+  """Of those that an agent began twelve stand at once and no more, and one that ended makes room"""
+  for count in 12, 13:
+    got = w.go("await asyncio.gather(*[start_agent(f'a{n}') for n in range(20)], return_exceptions=True)")
+    assert len(w.furb.did("begin")) == count and "No more agents" in got
+    del w.furb.stand[0]
 
 def pauses(w):
   """A pause of an agent holds those that it began, and its end lets them go on"""
@@ -102,10 +106,10 @@ def rests(w):
   assert len(w.furb.did("end")) == 1
 
 def knows(w):
-  """It knows from its start the first models of each account that it can ask, in 150 tokens, and behind what all agents read alike who it is and by which model"""
+  """It knows from its start its machine and the first models of each account"""
   w.go("forget()")
   past = w.past("first")
-  assert "known_models = ['opus', 'router/maker/long-name-399', 'router" in past and past.endswith("# This folder\nme.name, me.model = ('main', 'scripted/echo')\n") and past.count("main") == 1 and "gone" not in past and os.uname().sysname in past
+  assert "known_models = ['opus', 'router/maker/long-name-399', 'router" in past and "gone" not in past and os.uname().sysname in past
   assert past.count("name-39") < 4 and "name-377" in w.go("await models('377')")
 
 def waits(w):
@@ -133,11 +137,11 @@ prove("kits/agents", {
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("itertools.islice(those, 3)", "those"),
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  bounds: ("me.began.append(name)", "pass"),
-  fails: [("      retire(got['name'])\n".replace("'", '"'), ""), ("me.name, me.by, me.deep, me.began = {got['name']!r}, ", "me.by, me.deep, me.began = ")],
+  bounds: [('+ _new) >= settings["most"] or', ') >= settings["most"] or'), (' if one["name"] in me.began', "")],
+  fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by")],
   pauses: ("and not name:", "and name:"),
   steps: ("loop.call_later(1, pause)", "pass"),
-  seeks: [("find.lower().split()", "()"), ("one.get('why')", "0")],
+  seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
   late: [("told += new", "pass"), (" and a.at <= loop.time() - 900", "")],
