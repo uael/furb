@@ -333,7 +333,7 @@ class Beside(Sheet):
   def wheel(self, rows): aside.first += 1 if rows > 0 else -1; self.at = ""
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning(up=-1, down=1)] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing()]
+    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), ("tab", other.lower(), lambda: setattr(self, "about", other)), *self.closing()]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
   def ends(self): keys.on = ""

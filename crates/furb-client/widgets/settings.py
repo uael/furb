@@ -20,12 +20,13 @@ def in_words(k, value):
 def ended_(said, most):
   """A value cut to its row. A path or a model tells more by its end."""
   return short(said, most) if "/" not in said or ", " in said or len(said) <= most else "…" + said[1 - most:]
+def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
   """Change a setting in the file that gives it now, or in his own. It shows at once, and as before when the daemon says no."""
   was, k["value"] = k["value"], k.get("default") if value is None else value
   def comes(got, why):
     if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30)
-    form.drafts = {name: v for name, v in form.drafts.items() if name != k["key"]}
+    undrafts(k["key"])
     k.update(got or {"value": value}); me.did = me.now
     holds_()
   path = (k.get("file") or [""])[0]
@@ -167,7 +168,7 @@ class Form(Values):
     those = super().keys()
     if not self.field: those = [("esc", "all" if self.sought else "back", self.ends) if one_[0] == "esc" else one_ for one_ in those]
     if self.field or form.of not in form.drafts: return those
-    return [*those[:1], ("ctrl+s", "save", lambda: sets(self.k(), self.whole())), ("ctrl+z", "as it was", lambda: (setattr(form, "path", []), setattr(form, "drafts", {name: v for name, v in form.drafts.items() if name != form.of}))), *those[1:]]
+    return [*those[:1], ("ctrl+s", "save", lambda: sets(self.k(), self.whole())), ("ctrl+z", "as it was", lambda: (setattr(form, "path", []), undrafts(form.of))), *those[1:]]
   def ends(self):
     if self.sought: self.sought = ""
     elif form.path: self.at, form.path = str(form.path[-1]), form.path[:-1]

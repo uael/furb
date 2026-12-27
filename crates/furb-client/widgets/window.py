@@ -769,7 +769,7 @@ class View:
     return False
   def closing(self, word="close"): return [("esc", word, self.ends), ("ctrl+c", "", self.ends)]
   def wheel(self, rows): return False
-  def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in by.items()]
+  def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in (by or {"up": -1, "down": 1}).items()]
 def way_out(*more):
   """The right end of the head of a page: what it tells there, and the press that closes it as esc does."""
   return [*more, ("      esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
@@ -1026,6 +1026,7 @@ class Talk:
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
+  def latest(self, sort, fits): return next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == sort and fits(s)), None)
   def notes(self, row, at, text, sign, **more): self.log.append(Said(self, row, at, "", text, sort="note", sign=sign, **more))
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent is for it alone. He reads what failed, and which files and skills it read. A kit whose words are for him too draws them, by draws("told")."""
@@ -1050,7 +1051,7 @@ class Talk:
       return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r.get("left", 0)))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS:  # one act of his is one row, whatever it ends
-      had = next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == kind and s.cause == r["cause"]), None)
+      had = self.latest(kind, lambda s: s.cause == r["cause"])
       if not had: return self.log.append(Said(self, row, at, "", w[0] if w else "", sort=kind, cause=r["cause"], by=by, names=w[:1]))
       if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name
       return
@@ -1091,7 +1092,7 @@ class Talk:
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or r.get("error", "")[:28] == "cut: the agent went back to " or len(a.ends) < 2 and a.halted
     a.took = r.get("read", 0)
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
-    if had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == "stop" and a.name in s.names), None): had.place = r["row"] + 0.5  # it stands below what it ended
+    if had := self.latest("stop", lambda s: a.name in s.names): had.place = r["row"] + 0.5  # it stands below what it ended
     if a.kind in ("reply", "run"): a.wrote = r["at"]
     else:
       a.end = r["at"]

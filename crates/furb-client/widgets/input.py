@@ -371,7 +371,7 @@ def answers(q, value, said=""):
     if why and whole() == said: draft.asked = q.key
   send("answer", q.talk.id, comes, name=q.name, value=value)
   choice.of = ""
-  if q.talk.id != view.id: notice(f"answered {q.talk.name}")
+  to_end() if q.talk.id == view.id else notice(f"answered {q.talk.name}")
 def refuses(q): send("answer", q.talk.id, name=q.name, refused="he gave no answer")
 
 class Question(View):
@@ -472,7 +472,7 @@ def sends(took=False):
   if draft.asked and draft.asked not in [one_.key for one_ in questions()[:1]] and said[0] != "/":  # somebody answered first, so his words mean something else now
     draft.asked = ""
     return notice(f"The question for which you wrote this is over. {keyed('enter')} again {'answers the one that waits now' if q else f'sends it to {view.talk.name}'}", "warn")
-  if emit("says", said): keeps(said); return empties()  # a kit had a use for it, as one message for several questions
+  if emit("says", said): keeps(said); to_end(); return empties()  # a kit had a use for it, as one message for several questions
   slash = an_order(said)
   if slash and (why := why_not(said)):  # and his words stay
     if said == slash[0] and command_of(slash[1]): fills(f"{said} ")
@@ -919,7 +919,7 @@ class Closing(View):
     return column(plate(column(head, "", *[text((f"{n + 1}  ", "faint"), (what, "bold" if n == self.pick else ""), fill="mark" if n == self.pick else "", on=f"closes {n}") for n, (what, _) in enumerate(self.ways)]), "quiet", edge="bar", style="warn"), "")
   def moves(self, by): self.pick = (self.pick + by) % 3
   def keys(self):
-    return [("enter", "close", lambda: closes(self.ways[self.pick][1])), *self.turning(up=-1, down=1), *[(str(n + 1), "", lambda code_=code_: closes(code_)) for n, (_, code_) in enumerate(self.ways)],
+    return [("enter", "close", lambda: closes(self.ways[self.pick][1])), *self.turning(), *[(str(n + 1), "", lambda code_=code_: closes(code_)) for n, (_, code_) in enumerate(self.ways)],
       ("ctrl+c", "", closes), ("ctrl+d", "", closes), ("esc", "stay", lambda: setattr(keys, "on", ""))]
 press("closes", tip="click to close the window so")(lambda n: closes(Closing.ways[int(n)][1]))
 def closes(code_=""):

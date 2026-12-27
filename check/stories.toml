@@ -1106,6 +1106,16 @@ model await ask(str, "Which color?", "@people")
 in blue moon: say Go
 window 1
 see/2 Which color?'''
+answered = '''client window 5 | When he answers a question while the page stands further up, it goes to its end, as after a message
+model say(chr(10).join(f"Line {n} of it" for n in range(60)))\nawait bash("sleep 3")\nsay("so " + await ask(typing.Literal["red", "blue"], "Which color?", "@people"))
+open 100x30
+send Go
+see/9 Line 9 of it
+see/9 Which color?
+gone Line 59
+wait 1
+press 2  blue
+see so blue'''
 since = '''engine real 9 | He asks by /recap what happened since a moment, here or on the whole machine, and gets a few rows
 begin two
 in two: say The red door
