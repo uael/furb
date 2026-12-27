@@ -4863,7 +4863,7 @@ loops = '''engine real 9 | A reply that writes the same statement again and agai
 try home "a=text $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
 say Go
 holds/20 furb log main | grep 'the same again and again'
-$ furb log main | grep 'say.* late'
+$ furb log main | grep 'began say.* late'
 see exit 1'''
 limit = '''engine count 9 | He names what goes on while a model is at its limit, the first that is open again comes back by itself, and /agents says which limit and until when
 try fallback models
