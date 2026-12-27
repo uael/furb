@@ -21,7 +21,7 @@ AREAS = {  # tokens of all files with their tests, lines that ship, and whose fi
   "models": (30_000, 0, r"kits/(providers|claude|codex|openai)/|kits/PROVIDER\.md$"),
   "tui": (130_000, 7_500, r"crates/furb-(client|tui)/|kits/[^/]+/window\.py$"),
   "engine": (25_000, 450, r"crates/furb-agent/(text/|interpreter/|needs\.md$|check\.py$)|kits/(agents|compact|memory|skills)/|kits/README\.md$"),
-  "apps": (0, 2_300, r"apps/|crates/furb-macos/"),
+  "apps": (0, 2_300, r"apps/"),
   "daemon": (160_000, 9_000, r"crates/|Cargo\.|\.cargo/|rust"),
 }
 OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives one more, in its kit.toml: size = { tokens = 12000, why = ".." }
