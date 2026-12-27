@@ -3,7 +3,7 @@
 //! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then the log takes all of
 //! it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
-use crate::{looks, site::{Info, Load, Site}, stand::Stand, tidy, view};
+use crate::{looks, note, site::{Info, Load, Site}, stand::Stand, tidy, view};
 use furb_agent::{Sandbox, Said, Start};
 use furb_log::{Entry, Fault, Log, Result, Step};
 use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, job, now, zone};
@@ -632,6 +632,10 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   let said = body.sandbox.step(event.at, row, heard(&event.said)).map_err(|why| Fault(format!("row {row} of its past does not play: {why}")))?;
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
+  }
+  // A newer interpreter can spell a word otherwise, and that alone stops nobody.
+  if let Some((was, _)) = calls.iter().zip(&said.calls).find(|(was, now)| was.said.get(1..) != now.get(2..)) {
+    note(&format!("{} of {} plays with other words than it was", was.name(), body.log.path().display()));
   }
   body.spent += body.sandbox.spent();
   body.now = event.at.max(body.now);
