@@ -161,7 +161,7 @@ def values(w, low):
       return [[name, thing_of(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if s["id"] != view.id]
     case "path" | "folder": return as_files(given("paths", word=low, folders=kind == "folder") or [])
-    case "model": return [[m["name"], about_model(m)] for m in given("models", 60) or []]
+    case "model": return [[m["name"], about_model(m)] for m in models()]
     case "effort": return [[one_, ""] for one_ in efforts()]
     case "kit": return [[k["name"], k["about"]] for k in me.kits.values()]
   return [pair for kit_, f, _ in doors.get(("completes", kind), []) for got in [guarded(kit_, kind, f, low)] if got and got is not FAILED for pair in got]

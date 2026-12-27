@@ -184,16 +184,17 @@ def _():
 def model_now(named=None):
   """The model of the session, and how much it thinks. The name of a model can hold a slash itself."""
   whole_ = view.talk.state.get("model", "") if named is None else named
-  name = max((m["name"] for m in given("models", 60) or [] if whole_ == m["name"] or whole_.startswith(m["name"] + "/")), key=len, default=whole_)
+  name = max((m["name"] for m in models() if whole_ == m["name"] or whole_.startswith(m["name"] + "/")), key=len, default=whole_)
   return name, whole_[len(name) + 1:]
+def models(): return given("models", 60) or []
 def known_now():
   """All that is known of the model of the session. Each key asks for it, and with the key of a service there are hundreds of models, so no other place seeks in the list."""
   name, _ = model_now()
-  return next((m for m in given("models", 60) or [] if m["name"] == name), {})
+  return next((m for m in models() if m["name"] == name), {})
 def takes_model(name, level="", those=(), new=False, says=""):
   """The next reply takes it, and after one that failed the agent goes on with it at once. those: other sessions that take it in place of this one. New sessions take it too when he says so by new, or while he has set none for them: else each of them begins with one that he never chose."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
-  if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in given("models", 60) or [] if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
+  if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
   keys.on = ""
   if those: return notice(f"{many(len(those), 'session')} now {'asks' if len(those) == 1 else 'ask'} {name}")
@@ -218,7 +219,7 @@ class Model(Finds):
     those = ["", *m["efforts"]]
     self.levels = {**self.levels, m["name"]: those[max(0, min(those.index(self.level(m)) + by, len(those) - 1))]}
   def found(self):
-    those, now, parts = given("models", 60) or [], model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
+    those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ "))
     those = [*those, *({**a, "efforts": [], "window": 0} for a in me.accounts if a.get("why") and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": [], "window": 0})  # one that he wrote by hand
     of_ = lambda m: "More models" if m.get("why") else (m["name"].split("/")[0] if "/" in m["name"] else m["kit"] or "yours").capitalize()

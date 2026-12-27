@@ -103,6 +103,7 @@ def row(*x, **o):
   """Widgets side by side: one with w=20 is that wide, one with grow=True takes the rest, as also in a column."""
   return ["r", o, nodes(x)]
 INSET = {"left": 2, "inset": 2}
+BARE = {**INSET, "edge": "none"}
 def box(x, title=None, foot=None, edge="round", style="", pad=0, **o):
   """A frame around a widget: edge is round, bar, level or none, and pad is the air inside of all but the first. The rows of a level one with pad=1 go from edge to edge."""
   side = lambda sign, on="": [[sign, style + on + " aside"]]  # ▕ touches the plate, where ┃ lets the page show between
@@ -425,7 +426,7 @@ def part(at, shown, head, body, wide=0, deep=0):
   key = f"part {me.drawing} {at} {head}"
   open_ = shown != state("folds").get(key, False)
   row_ = text(*inline(head), lead=icon("open" if open_ else "folded"), cut=True, on=key)
-  return column(row_, box(markdown(body, wide, "", deep), edge="none", **INSET)) if open_ else row_
+  return column(row_, box(markdown(body, wide, "", deep), **BARE)) if open_ else row_
 def quoted(head, hue, body, wide=0, deep=0):  # a note has a head and its hue. Each level has a bar of its own
   inside = column(*[text((head, f"bold {hue}".strip()))] * bool(head), markdown(body, wide, "" if head else "dim", deep))
   return ["b", {"before": [["▎ ", (hue or ("dim" if head else "faint")) + " aside"]]}, inside]
@@ -630,7 +631,8 @@ def copy(text):
 def notice(said, style="dim", stay=8, of=""):
   """Say something to this person alone, for some seconds. A newer word of the same cause takes its place, and is_past(of) ends it with its cause."""
   notices[:] = [n for n in notices if n[0] != said and (not of or n[3] != of)][-3:] + [[said, style, me.now + stay, of]]
-def is_past(of): notices[:] = [n for n in notices if n[3] != of]
+def keeps_notices(fits): notices[:] = filter(fits, notices)
+def is_past(of): keeps_notices(lambda n: n[3] != of)
 def setting(key_, usual_=None):
   """What a setting is now, or what it is where nobody says one."""
   return next((k["value"] for k in me.settings if k["key"] == key_), usual_)
@@ -1372,7 +1374,7 @@ def hears(said):
       me.settings, me.wrong = x["keys"], x["wrong"]
       if had := seen.get(json.dumps(["settings", view.id, {}])): had["got"] = x
       stands_ = {f"{file}:{line} counts as not there: {why}" for file, line, why in me.wrong}
-      notices[:] = [n for n in notices if n[0] in stands_ or " counts as not there: " not in n[0]]  # he repaired it
+      keeps_notices(lambda n: n[0] in stands_ or " counts as not there: " not in n[0])  # he repaired it
     case "people": me.people, me.may = x, next((p["may"] for p in x if p["name"] == me.who), me.may)
     case "accounts":
       me.accounts = x
@@ -1383,7 +1385,7 @@ def hears(said):
     case "newer": me.newer = x
     case "removed":
       stands.pop(x, None); talks.pop(x, None); view.was[:], view.ahead[:] = ([one_ for one_ in those if one_.id != x] for those in (view.was, view.ahead))
-      if x == view.id: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or send("sessions", "", then=listed_, folder=None, ended=False)
+      if x == view.id: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
     case "notice": notice(x, "warn", 30)
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # his program begins in the row behind the one that asks for it, which no window gets
@@ -1417,8 +1419,9 @@ def links():
     if s.line["do"] not in ("open", "sessions"): do("send", s.line)
     else: sent.pop(s.line["key"])
   for id in talks: follows(id)
-  send("sessions", "", then=listed_, folder=None, ended=False)
+  asks_all()
   if me.opens and not view.id: send("open", me.opens, after=None, most=200, then=lambda got, why: why and do("quit", why))
+def asks_all(): send("sessions", "", then=listed_, folder=None, ended=False)
 def listed_(got, why):
   """The sessions are here. A window with no name takes the one that he had last in this folder, else that of somebody else, and begins one where none is."""
   lists(got or [])
@@ -1480,7 +1483,7 @@ def draw():
   waits()
   if not_yet(): return again(me.held - me.now)
   if me.near != me.now and me.now < me.drawn + 0.2 and not me.dirty: me.due = min(me.due or 1e300, me.drawn + 0.2); return None
-  notices[:] = [n for n in notices if n[2] > me.now]
+  keeps_notices(lambda n: n[2] > me.now)
   if me.bare > me.now: again(me.bare - me.now)
   elif me.bare: me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)

@@ -74,7 +74,7 @@ class Values(Sheet):
     return made[:-1] if made and not made[-1].name else made
   def asks_for(self, said, k, sort, value, then):
     """Ask for a value of that type: one of those that it can be, or a word of his."""
-    those = [m["name"] + "/" * bool(e) + e for m in given("models", 60) or [] for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
+    those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(one_, in_words({**k, "type": sort}, one_)) for one_ in those], pick=those.index(value) if value in those else 0)
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
 class Config(Values):

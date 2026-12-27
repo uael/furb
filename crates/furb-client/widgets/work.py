@@ -8,8 +8,8 @@ WHOLE = 400  # rows of an output that he opened
 VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran", "command"), "read": ("Read", "file"), "write": ("Changed", "file"), "ask": ("Asked", "question"), "kit": ("Loaded", "kit"), "look": ("Used", "kit")}
 
 def fault_in(a):
-  """The fault that ended a program, as its line and its reason, or None. What was stopped is no fault."""
-  if not a.fault or a.halted or (by := ended_by(a)) and by.halted: return None
+  """The fault that ended a program, as its line and its reason, or None. What was stopped is no fault, and no words that he gave in place of a choice."""
+  if not a.fault or a.halted or (by := ended_by(a)) and by.halted or any(b.kind == "ask" and told(b.value).split("\n")[-1] == a.fault["why"] for b in a.acts): return None
   return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else REFUSED.sub("", a.fault["why"])
 REFUSED = re.compile(r"\A(furb\.)?Refused: |[.:] It wrote:$")
 def ended_by(a):
@@ -646,7 +646,7 @@ def writes(below, a):
   if not code_.strip():
     if (a.acts or texts_) and not waits_ and a.lasted < 1: return None
     waits_ = stuck and [text(*held_up(stuck), lead="  ", right=[(f"  {seconds(int(me.now - dry_since(a)))}", "dim"), *stopping(f"stop {a.name}", ends_with(a.name))], most=6)]
-    return column("", box(column(*waits_ or [head("Writing" if waits_ or a.code.strip() else "Thinking")]), edge="none", **INSET))
+    return column("", box(column(*waits_ or [head("Writing" if waits_ or a.code.strip() else "Thinking")]), **BARE))
   rows = [(n, r) for n, r in enumerate(by_line(python.__wrapped__(code_)) if len(code_) < 20000 else [], 1) if r and "".join(p[0] for p in r).strip()]
   at = {b.line: b for b in a.shown}
   shown_ = []
@@ -670,7 +670,7 @@ def commanded(below, a):
   if body and not head: body[0][1]["right"] = pieces(right or [])
   said, more_ = beyond(plain(a.printed).strip(), a.key)
   if bad: out_ = text((bad[1], "bad"), lead=icon("failed"), **INSET)
-  else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), edge="none", **INSET) if said else None
+  else: out_ = box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE) if said else None
   return column("", plate(column(head, *body), "fill", edge="bar", style="you" if mine else "dim"), *[row_of(a, b, within() - 12) for b in busy], *[""] * bool(out_), out_)
 
 # What the second button offers on a thing: its name first, then each act.

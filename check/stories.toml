@@ -1433,9 +1433,10 @@ key pagedown pagedown pagedown pagedown pagedown pagedown
 see line 59
 key enter
 see so new'''
-asks-back = '''choose window 9 | When he answers with a question he gets a reply, and the first question comes back with what he missed
-model try: v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nexcept Refused as why: print(why)
+asks-back = '''choose window 9 | When he answers with a question, or with words that name none of the answers, the agent reads them before anything is done with them
+model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
 model v = await choose("It fades. Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nsay("so " + v)
+model say("I read that first")
 open 120x40
 send Go
 see Which color?
@@ -1443,8 +1444,11 @@ wait 1
 send Does it fade?
 see It fades. Which color?
 wait 1
-send blue
-see so blue'''
+send neither, ask Ada
+see I read that first
+see You answered neither, ask Ada
+gone so neither
+gone failed'''
 equal = '''choose window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\nsay("so " + v)
 open 120x40
@@ -1485,23 +1489,19 @@ see so red'''
 order = '''choose window 9 | An order that he writes while several questions stand reaches the agent within seconds, and the other questions stay open. An answer that was offered waits for the others
 model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = choose("Which door?", {"left": [60, "It is near"], "right": [55, "It is wide"]})\nsay("so " + " ".join(await asyncio.gather(a, b, c)))
 model say("nobody" + " works on")
-model say("too" + " early")
 open 120x40
 send Go
 see 3 Which door?
 wait 1
+send 1
+gone/5 nobody works on
+see 3 Which door?
+wait 1
 send stop all agents now
 see/9 nobody works on
-see Which door?
-wait 1
-send 1
-gone/5 too early
-see Which door?
-wait 1
-send 1
-see so stop all agents now one left'''
+see Which door?'''
 numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words
-model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
+model a = choose("Which color?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = ask(str, "How many?", "@people")\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
 model a = choose("Which door?", {"red": [60, "It is bold"], "blue": [55, "It is calm"]})\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nsay("then " + " ".join(await asyncio.gather(a, b)))
 open 120x40
 send Go
