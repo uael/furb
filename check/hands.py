@@ -452,7 +452,7 @@ def one_row(hand):
   h.sees("Build it, then try it   ran make, make test", "7 passed")
   works("# Put it in\nr = await bash('git')", "git commit -m 'The price holds the tax'", value=""); assert "The price holds the tax   ran make, make test and git commit" in h.page.replace("make test, git", "make test and git"), h.page
 
-@law((WINDOW, 'if getattr(x, "held", "") == r["name"]', "if 0"), (WINDOW, 'me.now - r["since"] >= 2', "1"), (WINDOW, r"^(/[\w -]+|", "^(/.*?|"))
+@law((WINDOW, 'if getattr(x, "held", "") == r["name"]', "if 0"), (WINDOW, 'me.now - r["since"] >= 2', "1"), (WINDOW, r"^/[\w -]+\.", r"^/.*?\."))
 def held_once(hand):
   """What had held a reply up is said once and whole, and only where he waited for it."""
   h = hand(); h.begins("reply"); run = h.sessions["main"]["runs"][0]

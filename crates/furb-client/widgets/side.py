@@ -131,7 +131,7 @@ def aged(s):
   return ("now" if how == "rests" else f"{int(past)}s" if past >= 1 else "") if past < 60 else f"{past // 60:.0f}m" if past < 3600 else f"{past // 3600:.0f}h" if past < 86400 else f"{past // 86400:.0f}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
 def counted(those):
-  """How many ask him, work and are held, for the head of a list. One that waits for its own command works, since he has nothing to do there."""
+  """How many ask him, work and are held, for the head of a list. One that waits for its own command works."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
   new = sum(map(unread, those))
   some = lambda *of: sum(does(s) in of for s in those)

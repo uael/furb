@@ -5535,10 +5535,15 @@ see 3 levels
 see 20 points of 100
 type shrink a past above
 see 250k tokens
-key enter backspace backspace backspace backspace backspace backspace
+key enter ctrl+u
+type many
+key enter
+see it takes a number
+key ctrl+u
 type 90k
 key enter
 see 90k tokens
+gone it takes a number
 holds grep -q 90000 "$FURB_HOME/furb.toml"'''
 hums = '''core real 9 | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
 file ../h/kits/hums/kit.toml title = "Hums"\nabout = "It hums"\n
@@ -7002,8 +7007,9 @@ try home 'a=limit 3600\ntext say("a again")\ntext say("a once more")\nstatus 401
 open 150x60
 send Go
 see/9 b goes on
-see It went on after
-see What had held it: a: at its limit until
+see b goes on with
+see a: at its limit until
+gone It went on after
 see Accounts resets used
 see 100%
 send More

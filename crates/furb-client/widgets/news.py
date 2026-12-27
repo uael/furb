@@ -73,7 +73,7 @@ key("ctrl+end")(to_new)
 press("new", tip=lambda _: f"click to go {leads_to()}")(lambda _: to_new())
 
 def first_row(rows):
-  """The row with which the page begins: that to which he goes, and of words that are taller than the screen the first, so he reads them from their beginning."""
+  """The row with which the page begins: that to which he goes, and of words taller than the screen the first."""
   looked()
   if (those := unseen()) and news.start != key_of(those[0]):
     news.start = key_of(those[0])

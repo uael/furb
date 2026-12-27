@@ -328,7 +328,7 @@ def outcome(those):
   said = re.sub(r"\A=+ | =+\Z| in [\d.]+ ?m?s\b", "", said)  # its time stands beside it
   return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else []
 def mended(a):
-  """The program that went on after this one failed, with a word for it. After a command that failed only one that runs a command does: words to a person repair nothing."""
+  """The program that went on after this one failed, with a word for it. After a command that failed only one that runs a command does."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or failing(b) or bool(b.exit) and bool(checks(b)))  # also a check that is green by now
   if not fault_in(a) and not any(map(red_, a.acts)): return None
   tried_ = lambda p, bad=False: {" ".join(bared(plain(b.what)).split()[:2]) for b in p.acts if b.kind == "bash" and (not bad or red_(b))}
@@ -389,7 +389,7 @@ def ran(below, those):
   notes_ = [s.text for s in those if is_a("note", s)]
   if notes_ and (calls_ or with_): with_ += [lowers([(each, "dim")], ", ")[0] for each in notes_[:2]] + [(f" and {len(notes_) - 2} more", "dim")] * (len(notes_) > 2)
   words_ = summed(calls_) or ([] if with_ else [(notes_[0] + f" and {len(notes_) - 1} more" * bool(notes_[1:]), "dim")] if notes_ else [(f"{'Failed' if all(map(fault_in, acts_)) else 'Computed'} {len(acts_)} times", "dim")])
-  right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), (next((f"  {halted_by(b)}" for b in calls_ if stopped(b)), ""), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
+  right = [("  ", ""), *([] if open_ else outcome(calls_)), *(for_him(calls_[0]) if len(calls_) == 1 and not open_ else []), ("".join(f"  {halted_by(b)}" for b in calls_[-1:] if stopped(b)), "dim"), *(leads_on(bad[0]) if bad and not inside_ else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
   sign = "  " if open_ else icon("failed", "dim") if bad and not inside_ else icon("folded")
   head = text(*purposed([*words_, *with_], acts_, within() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
   return column("", box(head, edge="none", pad=2), *[box(node if folds.get(f"{a.key}|") or folds.get(f"more {a.key}") else closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
@@ -532,7 +532,7 @@ def lines_of(a, those, runs_, bad, whole):
   if before < len(rows) and not whole and any(rows[before:]): gap(len(rows) - before)
   return made_
 def lately(b):
-  """The last three rows that a command wrote which still runs. One that ends at once, or right behind its first word, shows none of them, or the page would jump."""
+  """The last three rows that a running command wrote. One that ends right behind its first word shows none, or the page would jump."""
   if (early_ := max(QUICK - b.lasted, b.heard + 0.25 - me.now)) > 0: again(early_); return []
   rows = [r for r in rows_of(b.out[-3000:]) if plain(r).strip()][-3:] if b.kind == "bash" and b.end is None else []
   return [text(*r, lead=("     " if k else "  └  ", "faint aside"), role="code", cut=True) for k, r in enumerate(in_inks(rows, "dim"))]
@@ -628,7 +628,7 @@ def lost(below, a, under):
   return made_
 @draws("spread")
 def spread(below, a):
-  """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it."""
+  """The rows of a program that is written or runs. Each text in it for a person has its own from its first letter on."""
   if a.end is not None: return [a]
   code_, texts_ = spoken(a.code)
   lines_, above_, below_, stood = code_.split("\n"), [], [], False

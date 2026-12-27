@@ -823,7 +823,8 @@ class Sheet(Page):
   def takes(self, n=None):
     f, self.field = self.field, None
     try: f.then(f.those[f.pick if n is None else n][0] if f.those else f.text)
-    except ValueError as why: self.field = f; return notice(f"not taken: {why}", "bad", 20)
+    except ValueError as why: self.field = f; return notice(f"not taken: {why}", "bad", 20, "taken")
+    is_past("taken")
     if dialogs.pop(f.name, None) is not None: me.dirty = True
   def leaves(self): self.field = None
   def drawn_field(self):
@@ -1166,7 +1167,7 @@ class Talk:
     for r in was.get("runs", ()):  # what held a reply up, and holds it no more
       went = r["name"] in runs or (a := self.acts.get(r["name"])) and a.code and not a.error  # it can be over already
       if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck") and (r["stuck"].get("turn") or me.now - r["since"] >= 2):  # where another account steps in he has to read which one is out
-        said = f"It went on after {seconds(me.now - r['since'])}. What had held it: " + re.sub(r"^(/[\w -]+|\S+ goes on with .*?)\. | /\w+$", "", r["stuck"]["why"])
+        said = r["stuck"]["why"] if r["stuck"].get("turn") else f"It went on after {seconds(me.now - r['since'])}. What had held it: " + re.sub(r"^/[\w -]+\. | /\w+$", "", r["stuck"]["why"])
         if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text = said  # it was held up again since then
         else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"]))
     for name, r in runs.items():
@@ -1212,7 +1213,7 @@ def run(code, to=None, then=None, says="", **values):
   written = lambda v: repr(" ".join("'" + str(w).replace("'", "'\\''") + "'" for w in v) if isinstance(v, tuple) else v)
   send("run", to, then, did=" ".join(says.split()), code=re.sub(r"\{(\w+)\}", lambda m: written(values[m[1]]) if m[1] in values else m[0], code))
 def given(do_, every=10, **words_):
-  """What the daemon answers to a line that reads, or None before its first answer. While it shows it is asked again so many seconds after that, so a slow one has its rest too."""
+  """What the daemon answers to a line that reads, or None before its first answer. While it shows it is asked again so many seconds after that."""
   had = seen.setdefault(json.dumps([do_, view.id, words_]), {"at": -99, "took": 0, "of": words_.get("kit"), "got": None, "way": False, "why": ""})
   had["used"] = me.now
   def takes(got, why):

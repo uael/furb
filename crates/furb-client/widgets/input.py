@@ -224,7 +224,7 @@ def rank_of(name):
 named_so = types.SimpleNamespace(of="", got=[], rows=0, at=0, word=None, seen=[], since=0)  # the last answer for a name behind @, how many rows its list had when, and the rows that he sees for which word since when
 def as_files(paths): return [[path, "folder" if path[-1:] == "/" else "file"] for path in paths]
 def files_for(low):
-  """What is named like the word behind @. Until the answer for his last letter comes, what still fits of the one before stands, so the list stays open under his finger."""
+  """What is named like the word behind @. Until the answer for his last letter comes, what still fits of the one before stands."""
   if (got := given("paths", word=low, folders=False)) is None: return [path for path in named_so.got if not low or places_of(low, path)] if named_so.of == view.id else []
   named_so.of, named_so.got = view.id, got
   return got
@@ -391,8 +391,9 @@ def meant(q, said):
 def answers(q, value, said=""):
   """Give a value to a question. One that the session refuses comes back into the input, with the reason."""
   def comes(got, why):
-    if why: notice(f"not taken: {why}", "bad", 60); draft.text or fills(said)
+    if why: notice(f"not taken: {why}", "bad", 60, "taken"); draft.text or fills(said)
     if why and whole() == said: draft.asked = q.key
+  is_past("taken")
   send("answer", q.talk.id, comes, name=q.name, value=value)
   choice.of = ""
   to_end() if q.talk.id == view.id else notice(f"answered {q.talk.name}")
@@ -505,7 +506,7 @@ def sends(took=False):
   if q and does_ == "answer": return chosen(q)
   if q:
     try: value = meant(q, said)
-    except ValueError as why: return notice(f"not taken: {why}", "bad", 60)
+    except ValueError as why: return notice(f"not taken: {why}", "bad", 60, "taken")
     if value: keeps(said); empties(); return answers(q, value[0], said)
   keeps(said)
   empties()
@@ -756,7 +757,7 @@ def hints(those, stands_=(), all_=False):
   return row(text(*left, w=measured(left), cut=True), *[text((keyed(name), ""), (f" {what}   ", "dim"), on=on_[0] if on_ else f"key {name}") for name, what, *on_ in [*shown_, *ends]], text(""))
 @draws("hints")
 def offered(below):
-  """What stands in the foot while the input has the keys, as (key, what it does), and a press of its own. What a kit adds comes last, and goes first."""
+  """The foot while the input has the keys, as (key, what it does, a press of its own). Without room what stands last goes first."""
   if got := found(): return [*[("enter", "select" if takes_it() else "run" if draft.python else "send")] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]

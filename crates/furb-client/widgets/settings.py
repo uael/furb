@@ -25,7 +25,8 @@ def sets(k, value, place="", holds_=lambda: None):
   """Change a setting in the file that gives it now, or in his own. It shows at once, and as before when the daemon says no."""
   was, k["value"] = k["value"], k.get("default") if value is None else value
   def comes(got, why):
-    if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30)
+    if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])
+    is_past(k["key"])
     undrafts(k["key"])
     k.update(got or {"value": value}); me.did = me.now
     holds_()
