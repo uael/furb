@@ -43,12 +43,12 @@ Beside what runs stand these files:
 | `AGENTS.md` | what only who changes the kit needs: its decisions with their weights, and its traps |
 | `README.md` | of a kit in a repository of its own, for a stranger: first what it does for him, then how it is installed, then what it needs and sets, last how `check.py` is played |
 
-A kit is on as soon as it is there, until a person turns it off: no field says so. One in `kits/` with `shown = true` costs each agent its verbs at each start and after each compact, so only what most work uses stands there. What needs an account, a server or a habit stands in a repository of its own, and is on for who installs it.
+A kit is on as soon as it is there, until a person turns it off: no field says so. One in `kits/` with `shown = true` costs each agent its verbs at each start and after each compact, so only what most work uses stands there. What needs an account, a server or a habit stands in a repository of its own.
 A setting is for what two people want differently. What one right value answers is a constant.
 
 ## 3. The verb and its docstring
 
-The agent reads the docstring of `agent.py`, and the head and docstring of each def and class that has one. That text is all the teaching that your verb gets, and nothing that the agent needs stands in a comment beside it.
+What an agent reads of a kit says `kits/README.md`. It is all the teaching that your verb gets, and nothing that the agent needs stands in a comment beside it.
 
 ```python
 # bad: it says what the code does, and no agent knows when to call it

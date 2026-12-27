@@ -5,8 +5,6 @@ description: Use before you write, play or repair the check.py of a kit of furb,
 
 # The scenes of a kit
 
-A name behind `old:` is a file of the furb before this one, kept for its worked example: `git show 852188e4a:PATH` prints it.
-
 What a check is for stands in the skill `testing`, and how the first `check.py` of a kit is written in `kits/README.md`. This one says how those of a kit are played, and what fooled who wrote them.
 
 A law is a function with one sentence in the present. `kit.prove` plays it on the kit as it stands, where it must hold, and on a copy in which `new` stands for `old`, where it must break:
@@ -63,9 +61,9 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - The first line of the window names the session by the first message, so `once` counts those words there too: say something else first.
 - What moves by the clock, such as a film or a notice, lasts longer than a slow machine takes to look: frames of 0.2 s had ended before the scene saw the second one, at GitHub too, and it held once they stayed 0.5 s. A wait for its end grows with it.
 - A step loses a blank at its end, so `key space` types one. With none left a model of a play says `heard: ` and the words. One that raised is asked again, so give it a next reply.
-- What a person changes in a kit while it runs is played from the kit with an older text of its command first, as `server` in `old:kits/voice/check.py`.
+- What a person changes in a kit while it runs is played from the kit with an older text of its command first, as `server` in `852188e4a:kits/voice/check.py`.
 - After one `child.stdout.readline()` read the rest by `child.stdout.read()`: `communicate()` loses the lines that came in the same moment as the first.
-- A stand-in of a server ends by itself: `python3` with no argument reads its stdin for ever. What holds much, such as a model of 2 GB or a simulator of 11, ends when its play is killed too, where no `finally` runs: give it a pipe as stdin that nobody writes to, and let it end at the end of that, as `leaves` in `old:kits/voice/fake_hearing.py`. One that closes a socket on bytes that it never read takes away what it had sent: let it end its side by `shutdown(SHUT_WR)` and stay.
+- A stand-in of a server ends by itself: `python3` with no argument reads its stdin for ever. What holds much, such as a model of 2 GB or a simulator of 11, ends when its play is killed too, where no `finally` runs: give it a pipe as stdin that nobody writes to, and let it end at the end of that, as `leaves` in `852188e4a:kits/voice/fake_hearing.py`. One that closes a socket on bytes that it never read takes away what it had sent: let it end its side by `shutdown(SHUT_WR)` and stay.
 - What a kit really sent stands in the log: `furb log NAME`.
 - A probe by hand in a new `FURB_HOME` with no `furb.toml` asks a real model by the login of this machine, as soon as its agent has something to answer: one word cost two replies. Set the model to a script there, as `World` of `check/play.py` does.
 
@@ -74,7 +72,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - `BLIND` says that the law holds with the fault too. First ask whether the law comes to that code at all: put a `raise` there.
 - A law that stands in no table is played by nobody, and its fault neither. A second `def` with the name of one further up replaces it: search `def NAME(` before you name one.
 - One that plants by a text that was written anew plants nothing. `prove` and `one.py` say so. When you plant by `replace` yourself, look for the old words first.
-- A second way that comes after some seconds, such as a timer, hides a planted fault: the law then has to bound the time, as `renames` in `old:kits/acp/try_editor.py`. So does a helper that presses a key again for a busy machine: let it act at the words of that one state alone, as `sends` in `lost` of `old:kits/dictation/try.py`.
+- A second way that comes after some seconds, such as a timer, hides a planted fault: the law then has to bound the time, as `renames` in `852188e4a:kits/acp/try_editor.py`. So does a helper that presses a key again for a busy machine: let it act at the words of that one state alone, as `sends` in `lost` of `852188e4a:kits/dictation/try.py`.
 - Two ways that mend one fault hide the planted fault of each other: assert what a person sees in between too.
 - A def that you put before another by `replace("def x(", ..)` lands between it and its decorator. Put it before the line of the decorator.
 - A stand-in that answers in another form than the real one hides what it should show: one gave an ask as a list, where the session gives a table, and hid four faults.
