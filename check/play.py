@@ -28,7 +28,7 @@ import door, service, touched
 root = pathlib.Path(__file__).resolve().parents[1]
 FURB = pathlib.Path(os.environ.get("FURB_PLAYED") or root / ("furb" if (root / "furb").exists() else "target/debug/furb")).absolute()  # beside its texts, where it was installed. Not FURB, which each command of an agent has: that is the furb in which he works
 if FURB.name != "furb": sys.exit(f"{FURB} needs the name furb, by which each play calls it: else that of the PATH answers")
-SHORT = {"TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(lsof -t "$FURB_HOME/socket")', "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
+SHORT = {"TWO": """../h/sessions/$(sqlite3 ../h/index "select id from session where name = 'two'")""", "DAEMON": '$(lsof -t "$FURB_HOME/socket")', "PNG": "echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d", "UV": "uv run -q --no-project -p 3.14 --with pyte --with python-minifier --with tiktoken python -B"}
 LEFT = shutil.ignore_patterns(".git", "node_modules", "target", ".build", ".venv")  # what no copy of a kit takes along
 MODEL = r"""
 import json, pathlib, re, time, zlib
@@ -439,6 +439,18 @@ def tells(name, says, why="", as_="RED"):
   """Says how a story of a kit stands, in the one form that the wall counts: `holds: NAME | WORDS`, or RED, BLIND or `not played:` with why below it."""
   print(f"{as_ if why else 'holds:'} {name} | {says}" + f"\n{why}" * bool(why), flush=True)
 
+def stills():
+  """Plays what stands now, whatever others write or build meanwhile."""
+  global FURB
+  if "STILL" in os.environ: return
+  shutil.copytree(root, still := pathlib.Path(tempfile.mkdtemp(prefix="fw"), "furb"), symlinks=True, ignore=shutil.ignore_patterns("target", ".git"))
+  (still / ".git").write_text(f"gitdir: {root}/.git")
+  (still / "interpreter").unlink(missing_ok=True)
+  shutil.copytree(CACHE / "interpreter", still / "interpreter", ignore=lambda _, names: {*names} - {"interpreter.wasm", "library.json"})  # where a release has it
+  (still / "target/debug").mkdir(parents=True)
+  FURB = pathlib.Path(shutil.copy2(FURB, still / "target/debug/furb"))
+  os.environ |= {"FURB_PLAYED": str(FURB), "STILL": str(still)}
+
 def prove(kit, laws):
   """The stories of a kit that only the real furb shows: {name: (`KIT way hour | words` and its steps, (old, new))}. Each is green as the kit stands, and red once old is new in a copy of it. check/touched.py says which are played, and the end is exit 1 when one fell."""
   def law(name):
@@ -452,6 +464,7 @@ def prove(kit, laws):
         for one in there: one.write_text(one.read_text().replace(old, new))
         if not play(story, kits=[copy]): why, as_ = f"it is green with {new!r} for {old!r} too", "BLIND"
     return name, story.says, why, as_
+  stills()
   those = touched.chosen(kit, {name: (text, faults) for name, (text, *faults) in laws.items()})
   with concurrent.futures.ThreadPoolExecutor(3) as pool: bad = [one[0] for one in pool.map(law, those) if tells(*one) or one[2] and one[3] != "not played:"]
   if bad: sys.exit(1)
@@ -459,6 +472,7 @@ def prove(kit, laws):
 if __name__ == "__main__":
   asked, all_, bad = [one for one in sys.argv[1:] if one[0] != "-"], stories(), 0
   if "FURB_PLAYED" in os.environ: print("played on", FURB)
+  stills()
   for word in asked or [""]:
     if not (those := [one for one in all_ if one.name.startswith(word)] if word else []): sys.exit(f"no story is named {word!r}. Near it: {', '.join(difflib.get_close_matches(word, [one.name for one in all_], 5, 0.3))}")
     for story in those:

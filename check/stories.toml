@@ -3564,7 +3564,7 @@ gone .furb'''
 
 [more-than-words]
 images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, and the model sees it behind them
-$ echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > one.png; for n in two three four; do cp one.png $n.png; done; printf '#!/bin/sh\ncat %s\n' $P/one.png > ../wl-paste; printf '#!/bin/sh\nexec /usr/bin/osascript "$@" furb-play\n' > ../osascript; chmod +x ../wl-paste ../osascript
+$ $PNG > one.png; for n in two three four; do cp one.png $n.png; done; printf '#!/bin/sh\ncat %s\n' $P/one.png > ../wl-paste; printf '#!/bin/sh\nexec /usr/bin/osascript "$@" furb-play\n' > ../osascript; chmod +x ../wl-paste ../osascript
 $ test ! -x /usr/bin/osascript || /usr/bin/osascript -l JavaScript -e "ObjC.import('AppKit'); const b = $.NSPasteboard.pasteboardWithName('furb-play'); b.clearContents; b.setDataForType($.NSData.dataWithContentsOfFile('$P/one.png'), 'public.png')"
 file ../u/.profile export PATH="$P/..:$PATH"\n
 open 120x40 kitty(0.41.1)
@@ -3602,7 +3602,7 @@ key enter
 see ⊡ image-1.png
 gone sees no images'''
 looks = '''kits window 9 | He sees what the agent looked at
-$ echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > one.png
+$ $PNG > one.png
 model await view_image('one.png'); say('done')
 open 120x40 kitty(0.41.1)
 send Look
@@ -3612,14 +3612,14 @@ press one.png
 raw/20 \x1b_Ga=T'''
 film = '''kits window 9 | A film plays in the talk
 $ echo R0lGODlhAQABAIAAAP8AAAAA/yH5BAAZAAAALAAAAAABAAEAAAICRAEAIfkEABkAAAAsAAAAAAEAAQAAAgJMAQA7 | base64 -d > two.gif
-$ test -x /usr/bin/osascript || { echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > 1.png; echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC | base64 -d > 2.png; printf '#!/bin/sh\necho 0.25\n' > ../ffprobe; printf '#!/bin/sh\nfor to; do :; done\ncp %s/[12].png "$(dirname "$to")"\n' $P > ../ffmpeg; chmod +x ../ff*; }
+$ test -x /usr/bin/osascript || { $PNG > 1.png; echo iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC | base64 -d > 2.png; printf '#!/bin/sh\necho 0.25\n' > ../ffprobe; printf '#!/bin/sh\nfor to; do :; done\ncp %s/[12].png "$(dirname "$to")"\n' $P > ../ffmpeg; chmod +x ../ff*; }
 file ../u/.profile export PATH="$P/..:$PATH"\n
 model say('![two.gif](two.gif)')
 open 120x40 kitty(0.41.1)
 send Show it
 raw/20 (?s)\x1b_Ga=T[^;]*i=(\d+),.*\x1b_Ga=T[^;]*i=(?!\1)'''
 dropped = '''kits window 2 | An image that a terminal hands over as a path, in quotes or with its blanks marked, shows above his words, and the model sees it
-$ mkdir "a b" && echo iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAIAAAACUFjqAAAAEklEQVR4nGP8z4APMOGVHbHSAEEsAROxCnMTAAAAAElFTkSuQmCC | base64 -d > "a b/one two.png" && cp "a b/one two.png" "a b/three four.png"
+$ mkdir "a b" && $PNG > "a b/one two.png" && cp "a b/one two.png" "a b/three four.png"
 open 120x40 kitty(0.41.1)
 wait 1
 paste '$P/a b/one two.png'

@@ -125,15 +125,8 @@ def main():
     print(f"{len(plays) - len(blind)} plays are red on a furb with nobody in it", *(f"{one.hour} {one.who} {one.name}: BLIND, it is green on a furb with nobody in it" for one in plays if one.name in blind), sep="\n")
     sys.exit(bool(blind))
   kept.parent.mkdir(exist_ok=True)
+  if built: play.stills()
   still = pathlib.Path(tempfile.mkdtemp(prefix="fw"))
-  if built:  # the program and its texts as they stand now, whatever others write or build meanwhile
-    shutil.copytree(play.root, still, symlinks=True, ignore=shutil.ignore_patterns("target", ".git"), dirs_exist_ok=True)
-    (still / ".git").write_text(f"gitdir: {play.root}/.git")
-    (still / "interpreter").unlink(missing_ok=True)
-    shutil.copytree(pathlib.Path.home() / ".cache/furb/interpreter", still / "interpreter", ignore=lambda _, names: {*names} - {"interpreter.wasm", "library.json"})  # where a release has it
-    (still / "target/debug").mkdir(parents=True)
-    play.FURB = pathlib.Path(shutil.copy2(play.FURB, still / "target/debug/furb"))
-    os.environ |= {"FURB_PLAYED": str(play.FURB), "STILL": str(still)}
   copies = {kit: pathlib.Path(shutil.copytree(kit, still / kit.name, symlinks=True, ignore=play.LEFT)) for kit in (play.beside() if kits else ())}  # all of them, since one may use what stands beside it
   kits = [copies[kit] for kit in kits]
   ready = play.Story("ready", "dx real 1 | A new interpreter is compiled once\nsay Hello\nsee/150 heard: Hello")
