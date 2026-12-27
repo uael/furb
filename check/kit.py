@@ -101,7 +101,9 @@ def prove(kits, laws, **words):
   those = touched.chosen(kits.split()[0], {law.__name__: (inspect.getsource(law), plants) for law, plants in laws.items()})
   for law, plants in laws.items():
     if law.__name__ not in those: continue
-    law(Kit(*kits.split(), **words))
+    w = Kit(*kits.split(), **words)
+    try: law(w)
+    except Exception: print(w.past()[-6000:], flush=True); raise
     unseen = blind
     for plant in plants:
       try: law(Kit(*kits.split(), plant=plant, **words))

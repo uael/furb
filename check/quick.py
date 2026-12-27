@@ -60,7 +60,8 @@ def planned(files, to):
   if {*newer} & {*rust}: left.append("each story, since target/debug/furb is older than this Rust: play again after `cargo build`")
   else:
     near = [one for one in nearest(stories, diff, files) if one not in ours and not any(map(LONG.search, one.steps))]
-    those += [(one.name, python + ["check/play.py", one.name]) for one in [*ours, *near[:8]]]
+    start = ["worth-it.start"] * (engine or any(re.fullmatch(r"kits/[^/]+/(agent\.py|kit\.toml)", one) for one in files))  # each change of a start can break it, and as a long one it never comes among the nearest
+    those += [(name, python + ["check/play.py", name]) for name in dict.fromkeys([one.name for one in ours] + start + [one.name for one in near[:8]])]
     left.append(f"{len(stories) - len(ours) - 8} other stories")
     if newer: left.append(f"what a red story means while target/debug/furb is older than {newer[0]}: `cargo build`, then once more")
   return those, left + ["the planted faults of the laws"] * bool(guard or engine) + ["`python3 -B check/door.py cargo test`"] * bool(rust)
