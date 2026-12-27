@@ -3,7 +3,7 @@
 
 use clap::{Args, Parser, Subcommand};
 use compio::runtime::Runtime;
-use furb_machine::{Fault, Result, job};
+use furb_machine::{At as _, Fault, Result, job};
 use furb_protocol::{Did, Does, Page, Place, Stands, What, at, join};
 use serde_json::{Value, json};
 mod link;
@@ -159,7 +159,7 @@ impl Link {
   }
 }
 
-fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_owned()) } else { fs::canonicalize(folder).map_err(Fault::at(folder)) } }
+fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_owned()) } else { fs::canonicalize(folder).at(folder) } }
 
 /// Is a face for somebody whose furb runs elsewhere, until he or the daemon ends it.
 fn passes() -> Result<()> {
@@ -201,7 +201,7 @@ fn main() {
 
 fn does(furb: Furb) -> Result<()> {
   // From here on both stand in the environment, so a window that begins anew keeps them.
-  let home = furb.home.map(|folder| path::absolute(&folder).map_err(Fault::at(&folder))).transpose()?;
+  let home = furb.home.map(|folder| path::absolute(&folder).at(&folder)).transpose()?;
   let mut named = vec![("FURB_HOME", home.map(PathBuf::into_os_string)), ("FURB_AT", furb.at.map(OsString::from))];
   named.retain(|(name, value)| value.is_some() && env::var_os(name) != *value);
   if !named.is_empty() {
@@ -220,7 +220,7 @@ fn does(furb: Furb) -> Result<()> {
         says(line);
       }
     }
-    Command::Keep { folder } => return Runtime::new()?.block_on(job::keep(&folder)).map_err(Fault::at(&folder)),
+    Command::Keep { folder } => return Runtime::new()?.block_on(job::keep(&folder)).at(&folder),
     _ => {}
   }
   let mut link = Link::new()?;
@@ -228,7 +228,7 @@ fn does(furb: Furb) -> Result<()> {
     Command::Begin { name, folder, no_folder, model, words: file, paused } => {
       let first = match &file {
         Some(file) if file.as_os_str() == "-" => Some(words(&["-".to_owned()])?),
-        Some(file) => Some(fs::read_to_string(file).map_err(Fault::at(file))?),
+        Some(file) => Some(fs::read_to_string(file).at(file)?),
         None => None,
       };
       let one: Stands = serde_json::from_value(link.asks("", What::Begin { folder: if no_folder { PathBuf::new() } else { whole(&folder)? }, name, model, copy: None })?)?;

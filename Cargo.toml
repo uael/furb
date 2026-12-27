@@ -26,7 +26,7 @@ futures-util = { version = "0.3", default-features = false, features = ["std"] }
 libc = "0.2"
 memmap2 = "0.9"
 rustix = { version = "1", features = ["process"] }
-sha2 = "0.11"
+sha2 = "0.10"
 similar = { version = "3", default-features = false }
 # Polling alone, on Linux too: Docker refuses io_uring by default, and macOS has none, so one driver is all that runs.
 foldhash = { version = "0.2", default-features = false }

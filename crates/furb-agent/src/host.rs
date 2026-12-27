@@ -1,7 +1,7 @@
 //! The compiled interpreter: how it is made, and how a sandbox is made from it.
 
 use crate::{Start, exports::{Host, Library, linker}, fault::interpreter, sandbox::Sandbox};
-use furb_machine::{Fault, Result, files::{FRONT, Kept, Kind, digest, keep, kept, replace}};
+use furb_machine::{At as _, Fault, Result, files::{FRONT, Kept, Kind, digest, keep, kept, replace}};
 use foldhash::quality::FixedState;
 use memmap2::Mmap;
 use rustix::mm::{MapFlags, ProtFlags, mmap};
@@ -45,11 +45,11 @@ fn config() -> Config {
 /// A file of the interpreter as it stands on the disk, for as long as the process lives. A buffer that was read and freed stayed with the process on
 /// macOS: 44 MB for each daemon and each window.
 fn stands(path: &Path) -> Result<&'static [u8]> {
-  let file = File::open(path).map_err(Fault::at(path))?;
+  let file = File::open(path).at(path)?;
   // SAFETY: Who builds or installs an interpreter puts a new file in the place of the old one and changes none, so these
   // bytes stay as they are.
   #[expect(unsafe_code, reason = "no safe call maps a file, and read they take 12 MB of each process for good")]
-  let bytes = unsafe { Mmap::map(&file) }.map_err(Fault::at(path))?;
+  let bytes = unsafe { Mmap::map(&file) }.at(path)?;
   Ok(Box::leak(Box::new(bytes)))
 }
 
@@ -60,7 +60,7 @@ fn found(folder: &Path) -> Result<(&'static [u8], String)> {
 }
 
 fn compiled(engine: &Engine, bytes: &[u8], path: &Path) -> Result<()> {
-  replace(path, &engine.precompile_module(bytes).map_err(interpreter)?).map_err(Fault::at(path))
+  replace(path, &engine.precompile_module(bytes).map_err(interpreter)?).at(path)
 }
 
 /// Compile the interpreter of a folder for another machine, beside it, so a first start there compiles nothing.
@@ -97,8 +97,8 @@ impl Interpreter {
     #[expect(unsafe_code, reason = "a compiled module loads by no safe call, and in memory of its own it takes 18 MB of each process")]
     let load = |path: &Path| unsafe { Module::deserialize_file(&engine, path) };
     let module = load(&folder.join(&name).with_extension("cwasm")).or_else(|_| load(&kept)).or_else(|_| {
-      fs::create_dir_all(cache).map_err(Fault::at(cache))?;
-      let _turn = File::open(folder.join("interpreter.wasm")).and_then(|turn| turn.lock().map(|()| turn)).map_err(Fault::at(folder))?;
+      fs::create_dir_all(cache).at(cache)?;
+      let _turn = File::open(folder.join("interpreter.wasm")).and_then(|turn| turn.lock().map(|()| turn)).at(folder)?;
       load(&kept).or_else(|_| compiled(&engine, bytes, &kept).and_then(|()| load(&kept).map_err(interpreter)))
     })?;
     let library = Arc::new(Library::new(stands(&folder.join("library.json"))?));
@@ -162,14 +162,14 @@ impl Interpreter {
       return Ok(sandbox);
     }
     let fresh = make().await?;
-    fs::create_dir_all(path.parent().unwrap_or(path)).and_then(|()| keep(path, SNAPSHOT, &print(fresh.memory()), fresh.memory())).map_err(Fault::at(path))?;
+    fs::create_dir_all(path.parent().unwrap_or(path)).and_then(|()| keep(path, SNAPSHOT, &print(fresh.memory()), fresh.memory())).at(path)?;
     drop(fresh);
     self.load(path, chance).await?.ok_or_else(|| interpreter("a snapshot changed as soon as it was made"))
   }
 
   /// A sandbox from the snapshot of a file, or nothing when no snapshot stands there whole. Its note is the print of the memory.
   async fn load(&self, path: &Path, chance: i64) -> Result<Option<Sandbox>> {
-    let Some(file) = kept(path, SNAPSHOT).map_err(Fault::at(path))?.filter(|file| file.size() <= MOST) else { return Ok(None) };
+    let Some(file) = kept(path, SNAPSHOT).at(path)?.filter(|file| file.size() <= MOST) else { return Ok(None) };
     let sandbox = self.mapped(&file, chance).await?;
     let whole = sandbox.memory().get(..file.size()).is_some_and(|memory| print(memory) == file.note());
     Ok(whole.then_some(sandbox))

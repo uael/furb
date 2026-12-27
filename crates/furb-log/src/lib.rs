@@ -10,7 +10,7 @@
 
 pub use furb_machine::{Fault, Result};
 
-use furb_machine::files::{digest, there};
+use furb_machine::{At as _, files::{digest, there}};
 use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params, types::Type};
 use serde_json::{Value, json};
 use std::{fs, ops::RangeInclusive, path::{Path, PathBuf}};
@@ -113,7 +113,7 @@ impl Log {
   /// Opens a log beside the one who writes there, to read alone. It never waits for him. Where nothing stands yet, as before the first step of a session, it is
   /// an empty one.
   pub fn reads(path: &Path) -> Result<Self> {
-    let beside = there(fs::metadata(path)).map_err(Fault::at(path))?.map(|_| Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)).transpose()?;
+    let beside = there(fs::metadata(path)).at(path)?.map(|_| Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)).transpose()?;
     let new = beside.as_ref().map_or(Ok(true), |db| begins(db, "Begin a new session in its place"))?;
     let Some(db) = beside.filter(|_| !new) else {
       let db = Connection::open_in_memory()?;
@@ -310,7 +310,7 @@ impl Log {
   /// it does not say how it stands: who opens it plays it.
   pub fn copy(&self, to: &Path, row: i64) -> Result<()> {
     let new = to.with_extension("new");
-    there(fs::remove_file(&new)).map_err(Fault::at(&new))?;
+    there(fs::remove_file(&new)).at(&new)?;
     self.db.execute("vacuum into ?", [new.to_string_lossy()])?;
     let mut db = Connection::open(&new)?;
     let cut = db.transaction()?;
@@ -319,7 +319,7 @@ impl Log {
     cut.execute("delete from stands", [])?;
     cut.commit()?;
     db.close().map_err(|(_, why)| why)?;
-    fs::rename(&new, to).map_err(Fault::at(to))
+    fs::rename(&new, to).at(to)
   }
 
   /// Brings this log up to the one at `source`, of which it is a second copy: it takes each row and each text that it lacks.

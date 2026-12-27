@@ -19,6 +19,7 @@
 //! line of numbers. A call is named by its kind and its row, as `bash12` or `reply40`, and each later row about it bears that name. [`Row::cause`] joins what
 //! came of one event: a stop, and the end of each thing that ended with it.
 
+use furb_machine::At as _;
 pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
@@ -930,7 +931,7 @@ impl Place {
   /// tells only the file behind it.
   pub fn program() -> Result<PathBuf> {
     let (own, said) = (env::current_exe()?, PathBuf::from(env::args_os().next().unwrap_or_default()));
-    let (folders, real) = (env::var_os("PATH").unwrap_or_default(), fs::canonicalize(&own).map_err(Fault::at(&own))?);
+    let (folders, real) = (env::var_os("PATH").unwrap_or_default(), fs::canonicalize(&own).at(&own)?);
     let named = if said.components().count() > 1 { vec![path::absolute(&said)?] } else { env::split_paths(&folders).map(|one| one.join(&said)).collect() };
     Ok(named.into_iter().find(|one| fs::canonicalize(one).is_ok_and(|one| one == real)).unwrap_or(own))
   }
@@ -966,7 +967,7 @@ const LINK: &str = r#"exec sh -c 'PATH="$PATH:$HOME/.local/bin"; exec furb link'
 /// Links a face with the daemon of another machine, by all that `ssh` knows of it.
 fn far(at: &str) -> Result<(Mouth, Ears)> {
   let (own, theirs) = UnixStream::pair()?;
-  let mut ssh = process::Command::new("ssh").args(["-T", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().map_err(Fault::at("ssh"))?;
+  let mut ssh = process::Command::new("ssh").args(["-T", "-o", "ConnectTimeout=15", "-o", "ServerAliveInterval=15", "--", at, LINK]).stdin(OwnedFd::from(theirs.try_clone()?)).stdout(OwnedFd::from(theirs)).stderr(Stdio::piped()).spawn().at("ssh")?;
   let faults = ssh.stderr.take();
   let said = thread::spawn(move || {
     let last = faults.and_then(|faults| BufReader::new(faults).lines().map_while(io::Result::ok).filter(|line| !line.trim().is_empty()).last());
@@ -998,8 +999,8 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       Err(why) => why,
     };
     let Some(daemon) = &mut started else {
-      fs::create_dir_all(&home.0).map_err(Fault::at(&home.0))?;
-      let faults = File::options().create(true).append(true).open(home.faults()).map_err(Fault::at(home.faults()))?;
+      fs::create_dir_all(&home.0).at(&home.0)?;
+      let faults = File::options().create(true).append(true).open(home.faults()).at(home.faults())?;
       let program = home.goes_on(program)?;
       let mut serve = process::Command::new(if failed.is_some() { &before } else { &program });
       if let Some(why) = &failed {
@@ -1009,7 +1010,7 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       }
       // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that terminal begins again in the place of the window.
       serve.arg("serve").env("FURB_HOME", &home.0).env_remove("FURB_AS").env_remove("FURB_AT").env_remove("OSC7577_TOKEN").env_remove("FURB_JOB").current_dir(&home.0).stdin(Stdio::null()).stdout(Stdio::null()).stderr(faults);
-      started = Some(serve.spawn().map_err(Fault::at(program))?);
+      started = Some(serve.spawn().at(program)?);
       continue;
     };
     let ended = daemon.try_wait()?;
