@@ -7821,7 +7821,7 @@ model await bash("for n in one two three four; do echo row $n; done; sleep 2.5")
 send Nine
 see/9 row two row three row four
 gone/0 row one
-see/9 ▸ Ran a loop with echo row four
+see/9 ▸ Ran a loop with echo 4 lines
 model await bash("echo half of it; sleep 9", timeout=1)
 model say("It took too long")
 send Ten
