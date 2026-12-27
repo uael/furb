@@ -145,7 +145,7 @@ What takes a second or more to open, such as a browser or a login, or must outli
 A request that ran out of time may have been done there: before a verb tries again, let it ask the server for the thing, or send a key that makes the second try the same one.
 `try.py` runs it against a stand-in server on this machine, with a planted fault for each case: it closes in the middle, answers late, answers nonsense. The head of `kits/providers/check.py` shows its words, and a step `try` of `check/play.py` runs it in a play.
 
-- A client of the socket takes a line only with its `\n` and joins again, since a daemon that ends cuts one in its middle.
+- A program that stays with furb joins by `$FURB link`, again after each end, and never begins `furb serve`: the link gives whole lines alone, and a daemon that a job begins itself stays a part of that job, with its variables. Who asks once at the socket takes a line only with its `\n`.
 - `while read -r one` of the shell leaves out a last row with no line break, as `json.dump` writes it: `read -r one || [ -n "$one" ]`.
 - A program that lives on, as the server of the kit `voice`, reads nothing from the folder of its kit after its start, since a later release takes that folder away. It copies what it serves into the folder that the kit keeps under `$FURB_HOME` or `$FURB_PROJECT`, or goes by the path of its start, unresolved.
 - A program that a kit keeps running is found again by words of its command that never change. It runs `$FURB`, the program of the daemon that began it.

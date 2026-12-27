@@ -29,7 +29,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 | Any of these with your files alone, while others change the engine | `python3 -B .agents/skills/testing/trial.py PATH .. -- COMMAND` |
 | Whether a planted fault was seen for its own reason | Print what the law read, with the fault in a copy. A step waits 5 s for its words, so at a high load a play can break at a step before the fault, and proves nothing: `see/20 WORDS` gives it time |
 
-- What a time limit ends behind `| tail` shows nothing at all, and `python` keeps what it printed: write to a file with `PYTHONUNBUFFERED=1`, and read the end of that file.
+- What a time limit ends behind `| tail` shows nothing at all, and `python` keeps what it printed: write to a file with `PYTHONUNBUFFERED=1`, and read the end of that file. A play that never ends says where it waits by `faulthandler.dump_traceback_later(100, exit=True)` in a script that imports `check` and plays its one law.
 - Build a next step in a copy, `$TMPDIR/w/NAME`, so that the tree holds no half edit: `check/kit.py` and `prove` take the folder of a kit wherever it lies, so its `check.py` calls `prove` with its own folder, as above: with "kits/NAME" there a copy proves the tree.
 
 ## A law
@@ -73,6 +73,6 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - A law that stands in no table is played by nobody, and its fault neither. A second `def` with the name of one further up replaces it: search `def NAME(` before you name one.
 - One that plants by a text that was written anew plants nothing. `prove` and `one.py` say so. When you plant by `replace` yourself, look for the old words first.
 - A second way that comes after some seconds, such as a timer, hides a planted fault: the law then has to bound the time, as `renames` in `852188e4a:kits/acp/try_editor.py`. So does a helper that presses a key again for a busy machine: let it act at the words of that one state alone, as `sends` in `lost` of `852188e4a:kits/dictation/try.py`.
-- Two ways that mend one fault hide the planted fault of each other: assert what a person sees in between too.
+- Two ways that mend one fault hide the planted fault of each other: assert what a person sees in between too. A fault that begins a process takes no socket or port that the law itself opens, or the law waits for ever.
 - A stand-in that answers in another form than the real one hides what it should show: one gave an ask as a list, where the session gives a table, and hid four faults.
 - A kit that a play writes beside an open window is read anew with each one behind it: its timers end, and by chance its key goes before or after that of another. Write all of them, then open the window.
