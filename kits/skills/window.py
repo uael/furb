@@ -1,5 +1,5 @@
 """skills in the window: what $ offers, and /skills."""
-def known(): return look("skills", "skills", view.talk.state.get("cwd", me.folder), me.kits["skills"]["folder"]) or {}
+def known(): return look("skills", "skills", view.talk.state.get("cwd", me.folder)) or {}
 def on_():
   """Each skill that is on, with its tokens: what the model read last says so, and then what came since."""
   s, reads = view.talk.state, {}

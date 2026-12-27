@@ -95,7 +95,7 @@ The words of a person fill the arguments in order, the last one with all that is
 
 An argument with few values says them, `on: typing.Literal["on", "off"] = "on"`, and the window offers them. A type in quotes is a thing that the window completes: `"session"`, `"run"` for what runs, `"path"`, `"folder"`, `"model"`, `"kit"`, or one that your own `window.py` completes.
 
-You get `settings`, the values of now, and `folder`, the place of your kit. When your text or a setting changes, `agent.py` runs anew from its top, and its hooks, tasks and names of before are gone.
+You get `settings`, the values of now, and `folder`, a copy of all your files as the session loaded them, so keep nothing there. When your text or a setting changes, `agent.py` runs anew from its top, and its hooks, tasks and names of before are gone.
 
 ## What you can do
 

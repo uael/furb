@@ -4,7 +4,7 @@ FIRST = {"known_skills": lambda: _known(), "skills_on": lambda: _on_again()}
 vars(me).update({"skills": [], "trusts": {}} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
-def _found(): return call("look", "skills", "skills", [me.cwd, folder])
+def _found(): return call("look", "skills", "skills", [me.cwd])
 
 async def _known():
   room, known = 9000, {}
