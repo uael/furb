@@ -179,7 +179,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
     let row = stand.row + 1;
     body.now = now.max(body.now);
     if came.kind() == "born" {
-      before = Some((steps.len(), stand.clone()));
+      before = Some((steps.len(), taken.len() - 1, stand.clone()));
       body.sandbox = fresh(site, &body.log, &came.said)?;
       (body.born, body.spent, body.opened) = (row, 0, 0);
     }
@@ -187,25 +187,30 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
-        // What held so far holds. The Python is taken from there, and hears why this event has no place.
         taken.pop();
+        let (why, stays) = (why.to_string(), before.is_some() && came.kind() == "begin" && came.said.len() > 1);
         // An engine that cannot take what the agent had leaves him in the memory of before, where his past is cut already.
-        let stays = before.take().filter(|_| came.kind() == "begin" && came.said.len() > 1);
-        if let Some((many, was)) = &stays {
-          steps.truncate(*many);
-          stand.clone_from(was);
+        if let Some((many, first, was)) = before.take().filter(|_| stays || came.kind() == "set") {
+          steps.truncate(many);
+          stand = was;
+          // A kit that fails in a birth leaves none of it in the log: the birth comes once more without that kit, and the memory of before stands until it is whole.
+          if !stays {
+            ahead(queue, taken.split_off(first));
+            blame(&came, &stand, &why, queue);
+            continue;
+          }
           stand.loaded.clone_from(&gives.stand.loaded);
         }
+        // What held so far holds. The Python is taken from there, and hears why this event has no place.
         commit(info, &mut body, gives, &mut steps, &stand, &mut taken)?;
-        let why = why.to_string();
         if came.key.as_deref() == Some("blamed") {
           return Err(Fault(format!("it cannot hear {}: {why}", came.kind())));
         }
         body = opened(on, body.log)?;
         body.room = usize::MAX;
         // Its past was cut, and to hand over all that it holds takes more than a step may. So it stays where it is, and this event comes again.
-        let again = mem::take(&mut stand.past) > 0 && stays.is_none();
-        if again || stays.is_some() {
+        let again = mem::take(&mut stand.past) > 0 && !stays;
+        if again || stays {
           let why = format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}");
           ahead(queue, [Came::set("me.anew = False"), Came::tells(&why)].into_iter().chain(again.then_some(came)).collect());
         } else if came.text(1) != RENEWS {
@@ -215,7 +220,9 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       }
     };
     body.spent += body.sandbox.spent();
-    body.room = if came.kind() == "begin" { room(&body.sandbox) } else { body.room };
+    if came.kind() == "begin" {
+      (body.room, before) = (room(&body.sandbox), None);
+    }
     let event = Entry { row, at: body.now, cause: row, key: came.key.clone().filter(|key| key != "blamed"), by: None, line: None, said: came.said };
     let calls: Vec<Entry> = (row + 1..).zip(&said.calls).map(|(n, call)| entry(n, row, body.now, call)).collect();
     let step = Step { event, calls };

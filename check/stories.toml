@@ -1897,6 +1897,12 @@ $ $ALONE; $COPY; sh go.sh 2>&1
 see kept is 42
 see heard: Still there?
 see torn state'''
+newer-torn-kit = '''core real 3 | A kit that fails in the same birth in which a newer engine cannot take the state costs the session none of its names
+file go.sh text=$FURB_ROOT/crates/furb-agent/text/engine.min.py\nfurb begin one; furb say one Hello; sleep 2\nfurb run one 'kept = 41'\nmkdir -p $FURB_HOME/kits/bad; echo 'title = "Bad"\nabout = "raises"\ndefault = true' > $FURB_HOME/kits/bad/kit.toml; echo 'raise ValueError("a bad kit")' > $FURB_HOME/kits/bad/agent.py\nprintf '\ndef unpack(*_): raise ValueError("torn state")\n' >> $text\nsleep 3\nfurb run one 'forget([], "all of it")'\nsleep 3\nfurb run one 'print("kept is", kept + 1)'\nfurb ask one "Still there?"\nsleep 1; furb log one\n
+$ $ALONE; $COPY; sh go.sh 2>&1
+see kept is 42
+see torn state
+see the kit bad is off'''
 whole = '''dx real 9 | A file that an agent writes is the old one or the new one at each moment, also when furb is killed
 run for n in range(80): await write("big", str(n % 10) * 3_000_000)
 holds/20 test -s big
