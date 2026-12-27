@@ -16,6 +16,10 @@ use std::{collections::VecDeque, fs, mem, path::{Path, PathBuf}, time::{Duration
 const HEAP: Kind = Kind { name: "heap", version: 1 };
 /// So many instructions a play takes about a second. What is worth less is not saved.
 const WORTH: u64 = 1_500_000_000;
+/// The bytes of memory that no session needs for long: 43 of 46 had 26 to 56 MB, and one text by mistake left two of them with 900.
+const LARGE: usize = 1 << 28;
+/// It raises where a name would be lost, so the memory of before stays, and nobody has to hear why.
+const RENEWS: &str = "assert all(code != 'raise' for code, _ in pack()[1].values()); me.anew = 1";
 /// A past that plays for longer than this tells how far it is.
 const MOMENT: Duration = Duration::from_millis(300);
 
@@ -54,12 +58,25 @@ pub(crate) struct Body {
   now: f64,
   /// The version of the settings and the kits that it has.
   version: u64,
+  /// The size from which on it wants a new memory, since that of a module never shrinks.
+  room: usize,
 }
 
 impl Body {
+  fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: room(&sandbox), sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
+
+  /// What a program took for a moment goes with its memory once none runs: the next one has the same past, names and commands.
+  fn renews(&self, stand: &Stand) -> Option<Came> {
+    let idle = stand.running.is_empty() && stand.open.values().all(|open| open.kind == "bash");
+    (idle && self.sandbox.memory().len() > self.room).then(|| Came::set(RENEWS))
+  }
+
   /// Whether a kill would cost so much that its memory is saved at the next moment in which nothing came, and not only when it rests.
   pub(crate) fn dear(&self) -> bool { self.spent > self.opened + 4 * WORTH }
 }
+
+/// Twice what it has: so large names that stay ask for no new memory again and again.
+fn room(sandbox: &Sandbox) -> usize { LARGE.max(2 * sandbox.memory().len()) }
 
 /// What a step stands on.
 #[derive(Clone, Copy)]
@@ -121,7 +138,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
     let old = body.log.entry(body.born)?.is_some_and(|born| site.texts().is_ok_and(|texts| texts.map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)]));
     ahead(queue, loads(site, info, &mut stand, now, old));
   }
-  while let Some(mut came) = queue.pop_front() {
+  while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&stand)) {
     // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
     if came.key.is_some() && steps.iter().any(|step| step.event.key == came.key) {
       continue;
@@ -180,16 +197,18 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
           return Err(Fault(format!("it cannot hear {}: {why}", came.kind())));
         }
         body = opened(on, body.log)?;
+        body.room = usize::MAX;
         if stays.is_some() {
-          queue.push_front(Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew: {why}")));
-          queue.push_front(Came::set("me.anew = False"));
-        } else {
+          let why = format!("You go on in the memory of before, with all that you had, since you could not begin anew: {why}");
+          ahead(queue, vec![Came::set("me.anew = False"), Came::tells(&why)]);
+        } else if came.text(1) != RENEWS {
           blame(&came, &stand, &why, queue);
         }
         continue;
       }
     };
     body.spent += body.sandbox.spent();
+    body.room = if came.kind() == "begin" { room(&body.sandbox) } else { body.room };
     let event = Entry { row, at: body.now, cause: row, key: came.key.clone().filter(|key| key != "blamed"), by: None, line: None, said: came.said };
     let calls: Vec<Entry> = (row + 1..).zip(&said.calls).map(|(n, call)| entry(n, row, body.now, call)).collect();
     let step = Step { event, calls };
@@ -542,7 +561,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   let first = beginning((site, info, now), &log, &mut gives.stand, &[])?;
   let sandbox = fresh(site, &log, &first.first().map_or_default(|born| born.said.clone()))?;
   ahead(queue, first);
-  Ok(Body { sandbox, log, born: 1, spent: 0, opened: 0, now: 0.0, version })
+  Ok(Body { version, ..Body::new(sandbox, log, 1, 0.0) })
 }
 
 /// A memory that has heard nothing, of the texts that a row `born` names.
@@ -573,7 +592,7 @@ fn opened(on: On<'_>, log: Log) -> Result<Body> {
     sandbox.memory().get(..file.size()).is_some_and(|memory| furb_agent::print(memory) == print).then_some((row, sandbox))
   });
   let (from, sandbox) = saved.map_or_else(|| Ok((0, fresh(site, &log, &born.said)?)), Ok::<_, Fault>)?;
-  let mut body = Body { sandbox, log, born: born.row, spent: 0, opened: 0, now: born.at, version: 0 };
+  let mut body = Body::new(sandbox, log, born.row, born.at);
   again(on, &mut body, events.into_iter().filter(|one| one.row > from).collect(), |_, _| {})?;
   Ok(body)
 }
@@ -625,7 +644,7 @@ fn as_it_was(on: On<'_>, log: Log, top: i64) -> Result<(Body, Stand, Vec<Came>)>
       stand.hears(&Step { event, calls }, &Said::default());
     }
   }
-  let mut body = Body { sandbox: fresh(on.site, &log, &born.said)?, born: born.row, spent: 0, opened: 0, now: born.at, version: 0, log };
+  let mut body = Body::new(fresh(on.site, &log, &born.said)?, log, born.row, born.at);
   again(on, &mut body, events, |step, said| stand.hears(step, said))?;
   // Whoever had to hear something did so then.
   stand.outbox.clear();

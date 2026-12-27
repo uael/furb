@@ -2493,15 +2493,16 @@ rest = '''core real 9 | At rest furb takes almost no processor and little memory
 say Hello
 see heard: Hello
 wait 12
-holds/20 p=$(lsof -t "$FURB_HOME/socket" | head -1); s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000'''
-wakes = '''core real 9 | A session that nobody needs leaves the memory by itself, and his next word finds all as it was
-model x = 41\nsay("one")
+holds/20 p=$DAEMON; s() { ps -o cputime= -p $p | awk -F'[:.]' '{ print $1 * 6000 + $2 * 100 + $3 }'; }; a=$(s); sleep 5; test $(($(s) - a)) -le 5 && test $(ps -o rss= -p $p) -lt 200000'''
+wakes = '''core real 9 | What nobody needs of a session leaves the memory by itself, and his next word finds all as it was
+model bash("sleep 66.6")\nx = 41 + 0 * len("a" * 700_000_000)\nsay("one")
 say Hi
 see one
 wait 12
 model say(f"it is {x + 1}")
 say Go
-see it is 42'''
+see it is 42
+holds/1 test $(ps -o rss= -p $DAEMON) -lt 300000'''
 disk = '''core real 9 | What agents leave on the disk has a bound and goes by itself, and who lives is told before
 begin two
 in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old; touch -t 202001010000 $TMPDIR/old/a') for _ in range(80)])
@@ -2528,7 +2529,7 @@ file turn.py import ctypes, os, subprocess, sys\nif sys.platform != "darwin": sy
 open 120x40
 run await bash("sleep 19.3", timeout=30)
 holds/9 /usr/bin/python3 turn.py $(lsof -t -a -c furb -d cwd "$P" | head -1)
-holds/9 /usr/bin/python3 turn.py $(lsof -t "$FURB_HOME/socket" | head -1)
+holds/9 /usr/bin/python3 turn.py $DAEMON
 holds/9 [ $(ps -o pri= -p $(pgrep -f "^sleep 19.3" | head -1)) -le 31 ]'''
 waits = '''core real 9 | A hundred commands that only wait take less than a third of one core together
 run for n in range(100): bash(f"sleep 30{n}.5")

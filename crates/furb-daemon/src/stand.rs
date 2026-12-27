@@ -181,7 +181,7 @@ impl Stand {
       }
       "begin" => {
         let past = mem::take(&mut self.past);
-        self.cuts.extend((event.said.len() > 1).then_some((past, event.at)));
+        self.cuts.extend((past > 0).then_some((past, event.at)));
       }
       _ => {}
     }
