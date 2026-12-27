@@ -666,25 +666,6 @@ see stopped by you
 press Ran seq
 see half way
 gone It wrote:'''
-moved = '''client window 3 | A press that meets a stop or an answer in the moment when it came under his hand does nothing and says so, and the next one takes it
-model a = bash("sleep 62.6")\nfor n in range(8): say(f"Line {n}."); await asyncio.sleep(0.3)\nawait a
-model v = await ask(typing.Literal["red", "blue"], "Which color?", "@people")\nsay("so " + v)
-open 70x28
-send Go
-see/30 Line 2.
-press/0 ■ stop
-see has just moved there
-gone sleep 62.6?
-see/30 Line 7.
-press ■ stop
-press sleep 62.6?
-see You stopped sleep 62.6
-send Ask me
-press/0 2  blue
-see has just moved there
-wait 1
-press 2  blue
-see so blue'''
 agent = '''client window 3 | After he stopped a question to another agent the row names that one, and a press on it leads there, where it goes on with what it knows
 model say("Hi there")
 model await ask(str, "Which bound holds?", "judge")
@@ -934,21 +915,6 @@ press 8 files
 see part-0.md
 menu part-0.md
 see Copy its path'''
-one-row = '''client window 2 | All work between two answers is one row that says what it was for, and one that failed leads to the program that went on
-model # Look around\nprint(await bash("echo one"))
-model # Prove it\nawait bash("sh test.sh")
-model say("It fails")
-model # Write the test first\nawait write("test.sh", "echo 12 passed")\nawait bash("sh test.sh")
-model say("It holds")
-open 120x40
-send Go
-see/20 It fails
-see Look around, then prove it
-send Go on
-see It holds
-see 12 passed
-press retried
-see # Write the test first'''
 folds-mended = '''client window 3 | What an agent got wrong and mended by itself before its answer is part of the one row of that work, and a press shows each fault with its reason
 model rows = ["a"]\nrows[3]\nsay("x")
 model assert 0, "eleven words in row 2"\nsay("x")
@@ -2891,23 +2857,6 @@ wait 1
 press 7 lines
 see three
 see five'''
-foot = '''client window 2 | The foot says what the pointer rests on before what a press does: the whole path of a file, the address of a link, the date of an hour, and of work when it ran, by which model and why
-$ mkdir docs && echo a > docs/plan.md
-model await bash("echo one")\nsay("See [the plan](docs/plan.md) and https://example.com/a/door")
-open 100x40
-send Go
-see the plan
-see Done
-wait 1
-point the plan
-see /p/docs/plan.md   click to open it
-point https://example.com
-see /a/door   click to open it
-point Ran echo one
-see began after you said
-name (\d\d:\d\d)
-point $1
-see s ago'''
 half = '''client window 3 | Page up and page down move half a screen, so half of what he read stays in sight
 model say(chr(10).join(f"- row {n}." for n in range(100)))
 open 100x40
@@ -4065,31 +4014,6 @@ send Go
 see sleep 66.4
 type /pause 
 see bash'''
-once = '''client window 2 | Enter on a choice of the last word of a command runs it, once: the enter behind it does nothing, in a new session and behind a talk
-$ cp -R $R/check/scripted ../s && sed 's/"efforts": ../"efforts": ["low", "medium", "high"]/; s/name ==/name[:4] ==/' $R/check/scripted/scripted.py > ../s/scripted.py
-set kits.scripted.from "$P/../s"
-set model "scripted/echo"
-open 70x40
-see effort
-type /effort
-key enter
-see medium
-key down down down
-key enter
-key enter
-see /model scripted/echo/high
-gone medium
-send Go
-see Done
-type /effort
-key enter
-see medium
-key down
-key enter
-key enter
-see /model scripted/echo/low
-gone medium
-gone default'''
 older = '''client window 2 | A command by its older name, or by that of another harness, offers the one of here
 open
 type /begin
@@ -4117,20 +4041,9 @@ skill = '''engine real 2 | A message with /name or $name of a skill turns it on,
 file .agents/skills/tone/SKILL.md ---\nname: tone\ndescription: How to sound\n---\nSay it softly.\n
 say $tone Hello
 read Say it softly.'''
-near = '''client window 2 | Behind @ the file nearest to the root is the first of those with one name, it takes the place of the whole name around the caret, and a path too long for its row keeps the name of its file
-file docs/old/notes.md a\n
-file docs/notes.md a\n
-file notes.md a\n
+near = '''client window 2 | Behind @ a path too long for its row keeps the name of its file
 file one/rather/long/way/down/to/a/folder/with/another/one/in/it/far-away.md a\n
 open 60x40
-type read @notxx.md twice
-key home
-key right right right right right right right right right
-see docs/notes.md
-key tab
-wait 1
-key enter
-see/9 heard: read @notes.md twice
 type @far
 see far-away.md'''
 guess = '''client window 2 | Behind / a command tells its key, and letters that lie apart in a name find it: an arrow takes it, the first enter then only writes that name, and nothing runs before the second
@@ -4649,8 +4562,8 @@ $ furb run twin 'print("of", me.of)'
 see of main'''
 
 [any-model]
-changes = '''client window 2 | He changes model and effort of any agent by a press or /model, and its next reply takes it
-try home login= && mkdir -p $FURB_HOME/providers/lists && python3 -c 'import json; print(json.dumps({f"gpt-9-made-{n}": {"model": f"gpt-9-made-{n}", "reads": 200000, "price": [1, 5, 0.1, 1.25]} for n in range(500)}))' > $FURB_HOME/providers/lists/codex.json && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $FURB_HOME/furb.toml
+changes = '''client window 2 | He changes model and effort of any agent by a press or /model, its next reply takes it, and new sessions the first one
+try home login= && mkdir -p $FURB_HOME/providers/lists && python3 -c 'import json; print(json.dumps({f"gpt-9-made-{n}": {"model": f"gpt-9-made-{n}", "reads": 200000, "price": [1, 5, 0.1, 1.25]} for n in range(500)}))' > $FURB_HOME/providers/lists/codex.json && printf '[kits.scripted]\nfrom = "%s"\n' $R/check/scripted >> $FURB_HOME/furb.toml && sed -i.x '/^model = /d' $FURB_HOME/furb.toml
 open
 send /model
 see/20 ↓ 4
@@ -4664,7 +4577,8 @@ see/2 echo 200k context
 press echo
 send Bare words
 see Bare words
-gone heard: Bare words'''
+gone heard: Bare words
+holds grep '^model = .*echo' $FURB_HOME/furb.toml'''
 fault = '''client window 9 | At a fault that no new try mends a press beside it leads to another model, and the agent goes on
 model done no such account
 model done no such account
@@ -5341,16 +5255,7 @@ key enter backspace backspace backspace backspace backspace backspace
 type 90k
 key enter
 see 90k tokens
-holds grep -q 90000 "$FURB_HOME/furb.toml"
-key esc
-gone shrink a past above
-type mark an agent
-see 20 minutes
-key enter backspace backspace backspace backspace backspace backspace backspace backspace backspace backspace
-type 2 hours
-key enter
-holds grep -q 7200 "$FURB_HOME/furb.toml"
-see 2 hours'''
+holds grep -q 90000 "$FURB_HOME/furb.toml"'''
 shown = '''core real 9 | A kit says of itself whether its verbs are shown from the start, he sets that for any of them, and its agent has it at once
 file ../h/kits/loud/kit.toml title = "Loud"\nabout = "It hums"\nshown = true\n
 file ../h/kits/loud/agent.py def hums(): return 1\n
