@@ -595,8 +595,10 @@ def _():
   told = w.past("first")
   assert "rules ran" in told and "iterable" not in told and "could not cross" not in w.past() and all(told.count(f'"""{name}: ') == (name != "rules") for name in KITS) and w.past("names").count("me.name, ") == 1
   w.say("Go on")
-  w.reply("page('there')\nprint('now', kept, names, loaded)\n")
+  w.reply("page('there')\ndel __builtins__\n")
+  w.reply("print('now', kept, names, loaded)\n")
   assert "now 6 7 True" in w.past() and w.all("page") == ["there"]
+law("An agent that took away all names finds the verbs again", '  names["__builtins__"] = verbs', "  pass")(LAWS[-1][1])
 law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] not in ("first", "names")]', "]")(LAWS[-1][1])
 
 @law("A text stands as Python with nothing changed", "|{q[0]}\\Z|", "|")

@@ -9,7 +9,7 @@ names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
 
 def send(kind, *words):
-  """Say an effect, named by its kind and its row. What is no plain value raises here, at the line that said it."""
+  """Say an effect, named by its kind and its row. What is no plain value raises at that line."""
   if words and isinstance(words[-1], furb.Refused): words = *words[:-1], None, str(words[-1])
   by, at = furb.program.get(), sys._getframe()
   while at and at.f_code.co_filename != by: at = at.f_back
@@ -208,6 +208,7 @@ def sleeps(kits=False):
 def step(data):
   """One event in, its effects out."""
   loop.now, loop.row, event = json.loads(data)
+  names["__builtins__"] = verbs  # an agent that clears its names took it too
   exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
   text = f'{{"calls": [{", ".join(out)}], ' + json.dumps({"clock": sleeps(True), "sleeps": sleeps(), "me": {k: vars(furb.me)[k] for k in ("name", "model", "cwd")}} | {k: sorted(vars(furb)[k]) for k in ("running", "asks", "held", "news")})[1:]
