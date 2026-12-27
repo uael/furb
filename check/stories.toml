@@ -2075,7 +2075,7 @@ see kits ▾
 send Go
 see bound
 send /agents
-see main waits for
+see main waits
 gone TypeError'''
 script = '''core real 7 | A script that asks again after a cut gets the answer of its first try, and the work is done once
 model await bash("sleep 3")\nanswer("it is " + "done", [*asks][0])
