@@ -13,7 +13,7 @@
 
 ## The pages
 
-- For people `README.md`, `start.md` and `kits/README.md`, and why furb is as it is `design.md`. `not-built.md` holds what was decided for a kit and stands nowhere yet: what is built leaves it. `/help` and `/config` say each command and each setting, from the program itself. A new word in `README.md` needs two readers. `python3 -B docs/check.py` is red when a page names what is not there.
+- For people `README.md`, `start.md` and `kits/README.md`, and why furb is as it is `design.md`. `not-built.md` holds what was decided for a kit and stands nowhere yet: what is built leaves it. `/help` and `/config` say each command and each setting, from the program itself. A new word in `README.md` needs two readers. `python3 -B docs/check.py` is red when a page names what is not there, and never when a sentence is wrong: play what it promises.
 - Play each command of a page as it stands, behind `check/door.py`, whose `HOME` is new, and once where it refuses. What a stranger lacks shows only there. Begin his shell by `env -i`, since the door names this tree in `FURB_ROOT`, and an installed furb then takes the kits of the tree.
 - Two bare readers who use other harnesses say what they do not believe. They leave at a number that differs from its table and at a claim with no figure. Check each sentence on a measure or another harness.
 - The first screen says what furb is not: no tool calls, no code mode inside of a call, and an agent that extends itself while it runs, each by one real run and never by an adjective.

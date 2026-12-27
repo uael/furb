@@ -75,7 +75,7 @@ A line holds while its run ends well on the product of now, and at no other time
 - Then leave the way once: another order, a stop in the middle, a second time, a small window.
 - Give two verdicts: does it work, and is it good. What works with friction is a fault.
 - For the look and the feel ask a fresh agent with the skills of that craft. You wrote the story, so you see what you expect. It is no person either: models click where people do not, so only a person says that he likes it.
-- Doubt a pass. You will be tempted to excuse what you saw: write down first what would make you say no.
+- Doubt a pass. You will be tempted to excuse what you saw: write down first what would make you say no. A green story stands for its own words alone: five of 13 repairs fell one state beside it, at another agent in between, a new name or an open question.
 - Tell a fault to the owner of its part: what he did, what he saw, what he should have seen. Then write it as a run that fails, so that nobody plays it by hand again.
 
 ## When you and an owner differ
