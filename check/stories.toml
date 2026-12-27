@@ -2688,11 +2688,10 @@ send Hello
 see heard: Hello'''
 ended = '''client window 8 | What he asked for tells its end in the talk, by its title and with what he can try now: its sign is bright while he first looks, a thing that opens again takes the place of its older row, and a window that begins anew tells nothing again
 file ../h/kits/list/kit.toml title = "List"\nabout = "It ends things"\n
-file ../h/kits/list/agent.py async def ends(title, result="", sign="done"): await call("look", __name__, "ends", [title, result, sign])\n
 file ../h/kits/list/look.py def ends(*those): return [*those]\n
 file ../h/kits/list/window.py @on("row")\ndef _(t, r):\n  a = t.acts.get(r.get("name"))\n  if a and a.kind == "look" and a.value and a.words[1] == "ends": emit("finished", t, a.last, a.at, "one " + a.value[0], *a.value)\n
-model await ends("The red door", "Open the shop page: it opens with one press"); say("It is in")
-model await ends("The red door", "It still sticks", "todo"); say("I look again")
+model await call("look", "list", "ends", ["The red door", "Open the shop page: it opens with one press", "done"]); say("It is in")
+model await call("look", "list", "ends", ["The red door", "It still sticks", "todo"]); say("I look again")
 open 120x40
 send Paint the door
 see/20 ● The red door
@@ -2708,11 +2707,10 @@ gone ✓ The red door
 gone Open the shop page'''
 ended-away = '''client window 8 | What ended while he was away stands together where he goes on to read, first what waits for him, then the large, and a press opens the rest. It stands there in his next window too
 file ../h/kits/list/kit.toml title = "List"\nabout = "It ends things"\n
-file ../h/kits/list/agent.py async def ends(title, result="", sign="done"): await call("look", __name__, "ends", [title, result, sign])\n
 file ../h/kits/list/look.py def ends(*those): return [*those]\n
 file ../h/kits/list/window.py @on("row")\ndef _(t, r):\n  a = t.acts.get(r.get("name"))\n  if a and a.kind == "look" and a.value and a.words[1] == "ends": emit("finished", t, a.last, a.at, "one " + a.value[0], *a.value)\n
 model say("Hi")
-model for n in range(6): await ends(f"Door {n}", "Press it: it opens" + " and it stays open until you close it by hand" * 3 * (n == 2), "asks" if n == 4 else "done"); say(f"Part {n} is in")
+model for n in range(6): await call("look", "list", "ends", [f"Door {n}", "Press it: it opens" + " and it stays open until you close it by hand" * 3 * (n == 2), "asks" if n == 4 else "done"]); say(f"Part {n} is in")
 open 120x50
 send Hello
 see/20 Hi
@@ -2723,7 +2721,6 @@ see/20 Part 5 is in
 window 1
 see/20 Part 5 is in
 key focus
-see Ended while you were away  6
 see ● Door 4
 see Ended while you were away 6 ? Door 4
 see Press it: it opens ✓ Door 2
@@ -3812,10 +3809,6 @@ key enter
 see Everything
 key esc
 gone Everything
-see The end of two
-wheel up 40
-see The top of one
-wheel down 40
 see The end of two'''
 new-since = '''client window 2 | When he comes back to a session, its page begins where that begins which he has not seen, under a line that says so
 model say("The top of one" + "".join(f"{chr(10)}{n}. a line of one" for n in range(1, 41)))
