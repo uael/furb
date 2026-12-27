@@ -57,13 +57,9 @@ def used(since, missing):
     except (sqlite3.Error, ValueError, TypeError, KeyError) as why: missing.append(f"the log of {path.split('/')[-2]}: {why}")
   return new, past, first, works, waits
 
-def owned(files, held, table):
-  """The tokens of each owner, by the folders in the table of AGENTS.md. A story counts for the owner that it names."""
-  whose, of = {}, collections.Counter()
-  for folders, who in re.findall(r"^\| (`.+?) \|.*\| (.+?) \|$", table.decode(), re.M):
-    at = re.findall("`(.+?)`", folders)
-    for names, one in re.findall(r"((?:`[^`]+`(?: and )?)*) ?(?:all else )?(\w+)", who):
-      whose |= dict.fromkeys([name if name.startswith((*at,)) else at[-1] + name for name in re.findall("`(.+?)`", names)] or at, one)
+def owned(files, held):
+  """The tokens of each owner, by the line `Owns:` of the pages in $FURB_PROJECT/owners. A story counts for the owner that it names."""
+  whose, of = {at: page.stem for page in pathlib.Path(PROJECT, "owners").glob("*.md") for row in page.read_text().splitlines() if row[:6] == "Owns: " for at in re.findall("`(.+?)`", row)}, collections.Counter()
   for path, tokens in held["all, tokens"].items():
     told = [text for part in tomllib.loads(files[path].decode()).values() if isinstance(part, dict) for text in part.values() if isinstance(text, str)] if path == "check/stories.toml" else []
     for text in told: of[who if (who := text.split()[0]) in whose.values() else whose.get(f"kits/{who}/", "nobody")] += tokens * len(text) / sum(map(len, told))
@@ -81,7 +77,7 @@ def sizes():
     if folder == str(ROOT):
       most = bounds.bounds(files)
       near = [f"{key} ({left:,} left)" for key, top in most.items() if (left := top - sum(held[key].values())) < top / 100]
-      now, was = owned(files, held, files["AGENTS.md"]), owned(old := bounds.tree(BASE), bounds.held(old), files["AGENTS.md"])
+      now, was = owned(files, held), owned(old := bounds.tree(BASE), bounds.held(old))
       grew = {who: round(now[who] - was[who]) for who in sorted({*now, *was}) if round(now[who] - was[who])}
   return made, near, grew
 
