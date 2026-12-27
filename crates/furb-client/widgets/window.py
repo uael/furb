@@ -1122,6 +1122,7 @@ class Talk:
     if a := self.acts.get(s.by):
       self.again(a, 0)
       s.key = show("key", a, s.text) or s.key; a.said.append(s.key)
+      if not state("place").key: me.laid.pop(s.key, None)  # the last frame may have had its first line alone, and by that height the page would end where it ends
       if a.kind == "run": s.to = s.to.replace("@people", "")
     self.log.append(s)
   def goes(self, a, r):

@@ -114,6 +114,8 @@ class Hand:
     """The page as text, where no row wraps: a law on a height asks h.own["tall"](node, columns). What no act of his brought, as a rest of the pointer, is drawn five times a second at most: h.rests() stands before it."""
     return "\n".join("".join(one[0] for one in row).rstrip() for row in drawn(self.tree)).replace("\u00a0", " ")
   @property
+  def feed(self): return nodes(self.tree, "f")[0][1]
+  @property
   def foot(self): return self.page.rstrip().rpartition("\n")[2]
   def lit(self):
     """The press of the row that is lit, since he leapt to it."""
@@ -291,7 +293,7 @@ def for_whom(hand):
   """A press on whom his words go to lists the others first, and keeps what he wrote. With nobody else it says so, and writes nothing."""
   h = hand(); h.gives["paths"] = ["src/", "a.py"]; h.says("Hi"); h.clicks("others"); h.sees("Nobody else is here yet"); assert not h.draft, h.page
   assert re.search(r'"lift": true.{0,150}"fill": "fill".{0,300}Nobody else', json.dumps(h.tree)), "it stands on no ground of its own"
-  assert "Nobody else" in json.dumps(nodes(h.tree, "f")[0][1].get("clear")), "the page does not give way to it"
+  assert "Nobody else" in json.dumps(h.feed.get("clear")), "the page does not give way to it"
   h.stands("judge"); h.knows(); h.types("look at it"); h.clicks("others"); h.rests(); assert 0 < h.page.find("◇ judge") < h.page.find("src/"), h.page
   h.key("enter"); assert h.draft == "@judge look at it", h.draft
   h.key("end"); h.press("@ files"); h.rests(); assert h.draft == "@judge look at it @" and "src/" in h.page, (h.draft, h.page)
@@ -367,16 +369,16 @@ def one_page(hand):
   begins(); h.step(far=0.6); assert h.tree
   begins(); h.types("a"); assert h.tree
 
-@law((WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_, said_ = never_sure(a, t)", "waits_, said_ = True"), (WORK, "bool(texts_) and", "0 and"))
+@law((WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_, said_ = never_sure(a, t)", "waits_, said_ = True"), (WORK, "bool(texts_) and", "0 and"), (WINDOW, 'if not state("place").key: me.laid', "if 0: me.laid"))
 def comes(hand):
-  """A long text that a program builds and says afterwards comes as the words that it is, quietly, and as the answer once its say() stands there. A file of code comes as code."""
-  h = hand(); one = h.begins("reply"); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
+  """A long text that a program builds and says afterwards comes as the words that it is, quietly, and as the answer once its say() stands there. Where he saw but half of it the page begins with it still. A file of code comes as code."""
+  h = hand(); h.sends("Go"); one = h.begins("reply"); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
   grows = lambda name, more, at=0: (h.step(["told", {"grows": {"in": "main", "name": name, "from": at, "text": more}}]), h.rests())
-  code = 'essay = """' + text; grows(one, code)
+  code = 'essay = """' + text; grows(one, code); h.lies()
   h.sees("helps a person see"); assert not any(sign in h.page for sign in ("**", "essay", "Writing code")) and "dim" in h.finds("helps", look=True), h.page
   grows(one, code + '"""\nsay(essay)'); h.sees(no=["say(", "Not said yet"]); assert "dim" not in h.finds("helps", look=True), h.page
   h.writes(one, code + '"""\nsay(essay)'); h.speaks(text, by=one, line=5); h.tells(); h.done(one)
-  h.sees(no=["Computed"]); assert h.page.count("helps") == 1, h.page
+  h.sees(no=["Computed"]); assert h.feed["first"] and h.page.count("helps") == 1, h.page
   two = h.begins("reply"); grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n'); h.sees("Writing code", "return cost(x)")
   h = hand(); h.speaks("Blue", by=h.replies('make()\nsay("Blue")'), line=2); h.tells(); assert h.page.index("make") < h.page.index("Blue"), h.page
 
@@ -511,30 +513,29 @@ def of_a_mac(hand):
 def silent(hand):
   """A row below what he reads goes, and the painter says nothing, since all that he sees stands as it did: the next frame and his wheel go on from there."""
   for turns in (False, True):
-    h = hand(); feed = lambda node: nodes(node, "f")[0]
-    h.sends("Go"); h.says("Go", who="@ada"); one = h.replies("say(" + repr("\n".join(f"- row {n} of it" for n in range(90))) + ")"); h.rests()
-    first = feed(h.tree)[1]["first"]; assert first, h.page[-900:]
+    h = hand(); h.sends("Go"); h.says("Go", who="@ada"); one = h.replies("say(" + repr("\n".join(f"- row {n} of it" for n in range(90))) + ")"); h.rests()
+    first = h.feed["first"]; assert first, h.page[-900:]
     for _ in range(2): h.step(["laid", [[first, 92], [one, 2]], 60, [0], 0, 34], far=1)
     h.ends(one)
     if turns: h.step(["wheel", "wheelup", "", 1])
     else: h.rests()
-    assert (told := feed(h.tree)[1])["skip"] == 60 + turns and told["still"] != turns, told
+    assert (told := h.feed)["skip"] == 60 + turns and told["still"] != turns, told
 
 @law((NEWS, 'return "" if lacks() else news.start', "return news.start"), (NEWS, "if way_ and lacks() and me.linked:", "if 0:"), (NEWS, "'over ' * (sure_ and", "'over ' * (0 and"))
 def opens_at_new(hand):
   """A session in which hundreds of rows came opens where what he has not seen begins, and says how much is below, less as he reads. Where that is more than a window holds it opens at the end and says so, and one press leads there."""
-  h = hand(); own = h.own; first_ = lambda: nodes(h.tree, "f")[0][1]["first"]
+  h = hand(); own = h.own
   def comes(name, n):
     h.stands(name, by="main"); h.knows(); said = lambda word: h.speaks(word, name)
     seen = said("Old"); [said(f"Word {k}") for k in range(n)]
     h.notes[f"window.{name}"] = {"place": {"seen": seen}}; h.step(["told", {"notes": h.notes}]); own["goes_to"](name); h.rests(); return str(seen + 1)
   more = lambda: int((re.search(r"(\d+) more lines", h.page) or "00")[1])
-  first = comes("kid", 900); assert first_() == first, h.page[:900]
+  first = comes("kid", 900); assert h.feed["first"] == first, h.page[:900]
   h.lies(20); assert more() == 884, h.page[-900:]
   h.key("pagedown"); h.lies(); assert 870 < more() < 880, h.page[-900:]
-  own["lets"].most = 300; first = comes("far", 900); assert not first_(), h.page[:900]
+  own["lets"].most = 300; first = comes("far", 900); assert not h.feed["first"], h.page[:900]
   h.lies(20); assert re.search(r"↑ over \d{3} new lines", h.page), h.page[-900:]
-  h.press("new lines"); h.rests(); assert first_() == first, h.page[:900]
+  h.press("new lines"); h.rests(); assert h.feed["first"] == first, h.page[:900]
 
 @law((PARTS, "(least > high or most + tall < low)", "0"), (PARTS, "if sight.parts.get(key_) != part_: me", "if 0: me"), (PARTS, "(skip - me.height, skip + 2 * me.height)", "(skip + 9, skip + 9)"), (PARTS, "each if tall and tall <= 3 * me.height else afar(each,", "each if (tall or 0) <= 3 * me.height else afar(each,"))
 def near_alone(hand):
