@@ -298,7 +298,8 @@ def inline(line, base="", on=None):  # what stands in bold, leaning and struck w
     elif how == "link": made += inline(m["label"], ink, f"link {said}")
     else:
       said = said.translate(RAISED) if how == "note" else re.sub(r"^ (.*\S.*) $", r"\1", said)
-      file = how == "code" and re.fullmatch(r"(?!\d)[\w./-]*\w\.\w{1,6}(:\d+)?", said)
+      file = how == "code" and re.fullmatch(r"(?!\d)[\w./-]*\w\.(\w{1,6})(:\d+)?", said)
+      file = file and ("/" in said or file[1] in FILES)  # `me.cwd` is code
       name = how == "code" and re.fullmatch(r"(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}|(?:bash|read|write|files|ask|reply)\d+", said)
       made.append([homed(said), ink, on or (f"link {said}" if how == "bare" else f"file {said}" if file else f"clip {said}" if name else None)])
   return [p if p[-1] else p[:2] for p in [*made, [homed(line[at:]), base, on]] if p[0]]
@@ -330,6 +331,7 @@ GRAMMARS = {
 }
 LANGUAGES = {ending: lang for lang, endings in {"python": "py pyi python python3", "diff": "diff patch", "rust": "rs rust", "script": "js jsx mjs cjs ts tsx mts cts javascript typescript", "zig": "zig zon", "toml": "toml", "shell": "sh bash zsh shell console", "json": "json jsonc json5", "yaml": "yaml yml", "markdown": "md markdown mdx",
   "go": "go golang", "c": "c h cc cpp cxx hh hpp java cs", "swift": "swift kt kts kotlin", "ruby": "rb ruby", "lua": "lua", "css": "css scss less"}.items() for ending in endings.split()}
+FILES = {*LANGUAGES, *"txt jsonl sql log lock csv html pdf env png jpg jpeg gif webp".split()}  # endings by which a bare name is a file
 @functools.lru_cache(20)
 def grammar(lang):
   comment, string, other, words_ = GRAMMARS[lang]
@@ -654,8 +656,14 @@ def do(kind, *x):
   if kind != "open": return out.append([kind, *x, None, None][:3])
   what = opened(x[0])
   if me.at and what[:4] != "http": return notice(f"{what} stands on {me.at}, and only what is on this machine opens here", "bad")
-  def told(_): each.why and (notice(each.why, "bad", 30, "open"), each.why[:7] == "nothing" and copy(what))
-  each = Program("", told, "/bin/sh", "-c", OPENER, "", what)
+  def finds(got, _):
+    those = [path for path in got or [] if f"/{path}".endswith(name)]
+    if len(those) == 1: return do("open", whole_path(those[0], rooted()))
+    notice(each.why + f". {len(those)} deeper have this name, and @{name[1:]} lists them" * bool(those), "bad", 30, "open")
+  def told(_):
+    if each.why[:5] == "there" and "/" not in x[0]: return send("paths", None, finds, word=name[1:], folders=False)
+    each.why and (notice(each.why, "bad", 30, "open"), each.why[:7] == "nothing" and copy(what))
+  each, name = Program("", told, "/bin/sh", "-c", OPENER, "", what), what[what.rfind("/"):]
   each.ends = True  # it can live as long as a browser, and holds no newer furb back
   notice(f"{tailed(homed(what), 50)} opens beside this window", of="open")
 def again(wait):

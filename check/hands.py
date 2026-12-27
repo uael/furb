@@ -11,6 +11,7 @@ WIDGETS = "crates/furb-client/widgets"
 INPUT, VIEWS, PARTS, WINDOW, WORK, SIDE, NEWS, STOPS, RESTS = (f"{WIDGETS}/{name}.py" for name in ("input", "views", "widgets", "window", "work", "side", "news", "stops", "rests"))
 CHOOSE, CONTEXT, WAYS, TIPS = "kits/choose/window.py", f"{WIDGETS}/context.py", f"{WIDGETS}/ways.py", f"{WIDGETS}/tips.py"
 LAWS, compiles = [], builtins.compile
+def drawing(): return [*sorted((ROOT / WIDGETS).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
 kept = functools.lru_cache(None)(compiles)  # each hand reads the same texts, but for the one that a fault changed
 builtins.compile = lambda text, name, mode="exec", *x, **more: (kept if isinstance(text, str) and not x and not more else compiles)(text, name, mode, *x, **more)
 
@@ -218,14 +219,14 @@ def twice():
     for node in ast.parse(file.read_text()).body if file.name != "kernel.py" else ():
       if hasattr(node, "name"): defs.add(node.name)
       for name in [node.name] if hasattr(node, "name") else [one.id for to in getattr(node, "targets", ()) for one in ast.walk(to) if isinstance(one, ast.Name) and isinstance(one.ctx, ast.Store)]: at.setdefault(name, []).append(file.name)
-  for file in [*(ROOT / WIDGETS).glob("*.py"), *ROOT.glob("kits/*/window.py")]:
+  for file in drawing():
     for names in re.findall(r'\bpress\(((?:"[a-z]+"(?:, )?)+)', file.read_text()):
       for name in re.findall("[a-z]+", names): at.setdefault(f"the press {name}", []).append(f"{file.parent.name}/{file.name}")
   return [f"{name} in {' and '.join(sorted(files))}" for name, files in at.items() if name != "_" and len(files) > 1 and (len({*files}) > 1 or name.isupper() and len(name) > 1 or name in defs)]
 
 def early():
   """Where `[x[0]] * bool(x)` reads what `bool(x)` says is not there: Python works the left side out first."""
-  return [f"{file.name}:{node.lineno}" for file in [*sorted((ROOT / WIDGETS).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))] for node in ast.walk(ast.parse(file.read_text())) if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult)
+  return [f"{file.name}:{node.lineno}" for file in drawing() for node in ast.walk(ast.parse(file.read_text())) if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Mult)
     and isinstance(node.right, ast.Call) and getattr(node.right.func, "id", "") == "bool" and node.right.args and isinstance(x := node.right.args[0], ast.Name) and any(isinstance(one, ast.Subscript) and getattr(one.value, "id", "") == x.id and not isinstance(one.slice, ast.Slice) for one in ast.walk(node.left))]
 def unknown():
   """The names that a file of a window reads and nobody gives it: window.py sees its own alone, a kit those of window.py, the other files of furb all. Such a line fails only once it is drawn."""
@@ -234,7 +235,7 @@ def unknown():
   def lined(code):
     line = 0
     for one in dis.get_instructions(code): line = one.positions.lineno or line; yield line, one
-  own = {file: {name for name, _ in names(file, "STORE_NAME", "STORE_GLOBAL")} for file in [*(ROOT / WIDGETS).glob("*.py"), *ROOT.glob("kits/*/window.py")] if file.name != "kernel.py"}
+  own = {file: {name for name, _ in names(file, "STORE_NAME", "STORE_GLOBAL")} for file in drawing() if file.name != "kernel.py"}
   first, all_ = own[ROOT / WINDOW], set().union(*(those for file, those in own.items() if file.parent.name == "widgets"))
   return sorted(f"{name} at {file.relative_to(ROOT)}:{line}" for file, those in own.items() for name, line in names(file, "LOAD_NAME", "LOAD_GLOBAL") if name not in (those if file == ROOT / WINDOW else all_ if file.parent.name == "widgets" else first | those) and not hasattr(builtins, name) and name[:2] != "__" and (name, file.name) != ("settings", "window.py"))  # each kit has its own settings
 
@@ -596,22 +597,21 @@ def runs_once(hand):
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.types("/allow "); h.key("enter"); assert h.draft == "/allow bob " and len(ran()) == many, h.draft
   h.key("down", "down", "enter"); assert h.draft == "/allow bob github:" and len(ran()) == many, h.draft
   h.key("ctrl+c"); h.types("/allow bob "); h.key("enter"); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", ""), ran()
-@law((TIPS, "return in_one(when(float(at))", "return in_one(clock(float(at))"), (WINDOW, "what = opened(x[0])", "what = x[0]"), (TIPS, "because_of(b) if wrong(b) or failing(b) else", ""), (TIPS, "if room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "if 0"), (TIPS, 'known.get("by") and', "0 and"))
+@law((TIPS, "return in_one(when(float(at))", "return in_one(clock(float(at))"), (WINDOW, "what = opened(x[0])", "what = x[0]"), (WINDOW, "file[1] in FILES", "1"), (TIPS, "because_of(b) if wrong(b) or failing(b) else", ""), (TIPS, "if room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "if 0"), (TIPS, 'known.get("by") and', "0 and"))
 def tells(hand):
-  """What the pointer rests on says in the foot what it is, then what a press does: a file its whole path, a link its address, an hour its date, work when it ran, by whom and why, a line what came of it, a paste its first line, the model who pays."""
+  """The foot says what the pointer rests on, then what a press does: a file by its path, a link by its address, an hour by its date, work by when and why it ran, a line by what came of it, a paste by its first line, the model by who pays."""
   h = hand(); h.gives["models"][0]["version"] = "Opus 9"; opens = lambda: [did[2][-1] for did in h.did if did[0] == "start"]
   def foot(name): h.step(["rest", name, 1, 1]); said = h.foot.strip(); h.step(["rest", "", 0, 0]); return said
   h.says('See [the plan](docs/plan.md) and https://example.com/a/door\n\n<pasted lines="3">\nTraceback of it\nb\nc\n</pasted>', who="@ada")
   one = h.begins("reply", "opus/high"); h.writes(one, "# Prove it\nr = await bash('sh test.sh')"); h.ends(h.bash("sh test.sh", one, 2), value="1 failed\nsee above", code=1); h.ends(one); h.rests(5)
-  assert foot(h.finds("the plan")).startswith("~/room/docs/plan.md   click to open it"), foot(h.finds("the plan"))
-  h.press("the plan"); assert opens() == ["/home/ada/room/docs/plan.md"], h.did
-  h.own["presses"]("file ~/a b.py:12"); h.own["presses"]("link https://example.com/a:8"); h.rests(); assert opens()[1:] == ["/home/ada/a b.py", "https://example.com/a:8"], h.did
-  assert foot("link https://example.com/a/door") == "https://example.com/a/door   click to open it", foot("link https://example.com/a/door")
-  hour = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("tell when")); assert re.search(r"\d\d:\d\d:\d\d   \d+s ago", foot(hour)), foot(hour)
-  assert re.search(r"opus/high   \d\d:\d\d:\d\d.*began after you said “See the plan", foot(f"open {one}|")), foot(f"open {one}|")
-  assert re.search(r"\d\d:\d\d:\d\d   exit 1: 1 failed   click to open it", foot(f"open {one}|2")), foot(f"open {one}|2")
-  paste = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("pasted")); assert foot(paste).startswith("Traceback of it   click to open it"), foot(paste)
-  assert foot("view model").startswith("opus   effort high   Opus 9   by ada   click to"), foot("view model")
+  assert not any(piece[2:] for piece in h.own["inline"]("`me.cwd`"))
+  h.own["presses"]("file ~/a b.py:12"); h.own["presses"]("link https://example.com/a:8"); h.rests(); assert opens() == ["/home/ada/a b.py", "https://example.com/a:8"], h.did
+  assert (said := foot("link https://example.com/a/door")) == "https://example.com/a/door   click to open it", said
+  hour = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("tell when")); assert re.search(r"\d\d:\d\d:\d\d   \d+s ago", said := foot(hour)), said
+  assert re.search(r"opus/high   \d\d:\d\d:\d\d.*began after you said “See the plan", said := foot(f"open {one}|")), said
+  assert re.search(r"\d\d:\d\d:\d\d   exit 1: 1 failed   click to open it", said := foot(f"open {one}|2")), said
+  paste = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("pasted")); assert (said := foot(paste)).startswith("Traceback of it   click to open it"), said
+  assert (said := foot("view model")).startswith("opus   effort high   Opus 9   by ada   click to"), said
   h.step(["size", 60, 28]); long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long, long
 @law((VIEWS, "(beside, \"accent\"), ", ""))
 def thinks(hand):
@@ -643,7 +643,7 @@ def others_words(hand):
 
 @law((INPUT, "hand.down == at_ and presses_on", "presses_on"), (INPUT, 'hand.down = None; return one("Menu")', 'return one("Menu")'), (INPUT, 'what if kind == "paste" else "$"', "what"), (WORK, "hi + draft.text[hi:hi + 1].isspace()", "hi"), (INPUT, 'if m[0][0] == "$" or m[0][1:] in names', 'if m[0][0] == "$"'))
 def chips(hand):
-  """The foot says what a thing in his draft is, a press opens it or turns a paste back into its text, and the second button names it, copies it and takes it out. A press beside an open menu does none of that."""
+  """The foot names a thing in his draft, a press opens it or turns a paste back into its text, and the second button names, copies or takes it out. A press beside an open menu does none of that."""
   h = hand(); h.stands("kid"); h.knows(); said = "\n".join(f"line {n}" for n in range(9)); hits = lambda at, down=None: (h.step(["caret", at if down is None else down, "down"]), h.step(["caret", at, "press"]))
   h.types("Look at "); h.step(["paste", said]); h.types("and "); h.step(["paste", "/tmp/door.png"]); h.types("now, @kid and $review it"); whole_ = h.draft
   shown_ = h.own["laid_out"]()[0]; at = lambda word: shown_.index(word)
@@ -688,7 +688,7 @@ def goes_on_itself(hand):
 
 @law((WINDOW, "  if is_removed(): drops(view.id)\n", "  if 0: pass\n"), (WINDOW, "  if words_: state", "  if 0: state"), (WINDOW, "view.was and goes_to(view.was.pop().id, back=True) or", "0 or"))
 def removed(hand):
-  """The session in view that he removes gives way to the one from which he came. When somebody else did it the page and his draft stay, his words go to no other agent, and no way leads there once he left."""
+  """A session that he removes gives way to the one before it. When somebody else did it the page and his draft stay, his words go to no other agent, and no way leads back once he left."""
   h = hand(); own = h.own; lost = lambda name: (h.step(["told", {"removed": name}]), h.rests())
   h.goes("kid"); own["me"].acting = True; own["send"]("remove"); lost("kid"); assert h.furb.view.id == "main", h.furb.view.id
   h.goes("one"); h.goes("two"); lost("one"); assert [w.id for w in h.furb.view.was] == ["main"], h.furb.view.was
@@ -1026,7 +1026,7 @@ def hours_whole(hand):
 def fills_up(hand):
   """In a font whose letters differ in width a text ends at the column to which it was padded, since its look says `fills`."""
   h = hand()
-  for file in [*(ROOT / WIDGETS).glob("*.py"), *ROOT.glob("kits/*/window.py")]:
+  for file in drawing():
     for said, look in re.findall(r"(.{0,20}(?<!''):<[^\"]*\")([^()]*)", h.text(str(file.relative_to(ROOT)))):
       assert all("fills" in one for one in look.split(" else ")), f"{file}: no `fills` in the look of {said}"
 

@@ -2997,9 +2997,10 @@ wait 1
 press 7 lines
 see three
 see five'''
-opens-beside = '''client window 4 | A press on a link or a file says that it opens beside the window. What is not there, and an address that nothing here opens, say so, and that address is copied
+opens-beside = '''client window 4 | A press on a link or a file says that it opens beside the window, and a bare name opens the one file deeper that has it. What is not there, and an address that nothing here opens, say so, and that address is copied
 file notes.md Hello\n
-model say("See [the site](https://example.com/door), [the notes](notes.md) and [the plan](plan.md)")
+file one/door.rs a
+model say("See [the site](https://example.com/door), [the notes](notes.md) and [the plan](plan.md) and `door.rs`")
 open 120x40
 send Go
 see the plan
@@ -3010,6 +3011,11 @@ press the plan
 see there is no
 press the notes
 see notes.md opens beside
+press door.rs
+see one/door.rs opens beside
+$ cp -r one two
+press door.rs
+see 2 deeper have this name
 $ printf '#!/bin/sh\nexit 3\n' > ../open; cp ../open ../xdg-open
 press the site
 see nothing here opens https://example.com/door
