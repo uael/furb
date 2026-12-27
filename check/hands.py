@@ -1232,6 +1232,11 @@ def grouped(hand):
   h.key("enter"); h.rests(3); assert row("Cut  ") < row("Paint  ") < row("Draw  ") and "2 on" in h.page and h.lit() == "sheet paint", h.page
   h.settings = sets(paint=True, draw=False, cut=False, bad=True); h.step(["told", {"settings": {"keys": h.settings, "wrong": []}}]); h.rests(3); assert row("Paint  ") < row("Cut  ") < row("Draw  ") and "1 on" in h.page and h.lit() == "sheet paint", h.page
 
+@law(("kits/skills/window.py", ' and ("command", m[1]) not in doors', ""), kits=("skills",))
+def command_before_skill(hand):
+  """/kits opens the kits also where a skill bears that name, and that of any other skill goes to the agent."""
+  h = hand(); h.gives["skills skills"] = {name: ["a.md", "About it", 9] for name in ("kits", "tone")}; h.types("/tone"); h.key("enter"); h.types("/kits"); h.key("enter"); h.rests()
+  assert "Search kits" in h.page and [one["text"] for one in h.of("say")] == ["/tone"], (h.page, h.said)
 @law(("kits/providers/window.py", 'f"orders {way[0]}"', '""'), (SIDE, "    if says: silent", "    if says and not most: silent"), kits=("providers",))
 def not_signed_in(hand):
   """An account whose sign-in is missing or over is one row at the side, whatever its limits were, and a press on its command signs it in."""

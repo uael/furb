@@ -16,8 +16,8 @@ def _(below):
   return below()
 @on("says")
 def _(said):
-  """/tone turns that skill on, as $tone does, with the words behind it."""
-  if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and m[1] in known(): send("say", text=said); return True
+  """/tone turns that skill on, as $tone does, with the words behind it, unless a command has that name."""
+  if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and m[1] in known() and ("command", m[1]) not in doors: send("say", text=said); return True
 
 class Skills(Sheet):
   empty = "No skill is here: one is a folder in .agents/skills with a SKILL.md, for this project or in your home"
