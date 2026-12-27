@@ -1,13 +1,13 @@
-"""Brings what is committed into the furb of this person, as a stranger gets it. A job with no model runs it every five minutes, so nobody has to.
+"""Brings what is committed into the furb of this person, as a stranger gets it. A job with no model runs it every five minutes.
 
 run="uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py"
-$run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it. Nothing is built here, and no story is played
-$run --open                a trial of what lies open in the tree, built, packed and played here. Once git holds a file of it, the next green commit takes its place
+$run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it
+$run --open                a trial of what lies open in the tree, built, packed and played here. Once git holds it, the next green commit takes its place
 $run --plays NEW [OLD]     what that job plays: FIRST and OVER on a release of release/make.py, and on the one before
-With --anew one comes whose log has another VERSION, once `index` and `sessions` were moved out of $FURB_HOME by the word of this person: they open in no other furb.
+With --anew one comes whose log has another VERSION, once this person let `index` and `sessions` be moved out of $FURB_HOME.
 
-It is held against his last sessions by check/lives.py, and comes by install.sh, which keeps the one before. Each kit in $FURB_HOME/kits whose origin is a folder of this machine comes from its HEAD
-once its check.py holds, one after the other. What is red says why, reaches nobody and is tried again after an hour, or once something newer stands there: target/ready/red.json keeps it."""
+check/lives.py holds it against his last sessions, and OVER against his furb. Each kit in $FURB_HOME/kits whose origin is a folder of this machine comes from its HEAD once its check.py holds.
+What is red says why, and is tried again after an hour or once something newer stands there."""
 import concurrent.futures, fcntl, json, os, pathlib, platform, re, shutil, subprocess, sys, tarfile, time
 
 OPEN, REPO = "--open" in sys.argv, "uael/furb2"  # by its name, since the tree can have no remote
@@ -19,11 +19,12 @@ TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-dar
 # Without these he stands before a closed door.
 FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"
 OVER = """daemon real 1 | Who works in the furb of before goes on in this one, and a home of another form stays as it is and says what to do
-$ old="env -u FURB_ROOT OLD"; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo it ended")'; furb restart; said=$(furb run one 'print("it kept", kept + 1)' 2>&1; furb ask one "What is it?" 2>&1; furb run one 'print(await b)' 2>&1; furb log one 2>&1); case "$said" in *"it kept 42"*"heard: What is it?"*"it ended"*) echo "it went on";; *"Nothing was changed. To begin anew with your settings, move"*) $old run one 'print("it kept", kept + 1)' | grep -q "it kept 42" && echo "it is as it was";; *) echo "neither: $said";; esac
+file kits.py print(*sorted(f"{kit}.{name} {sum(n * one for n, one in enumerate(f.__code__.co_code + str(f.__code__.co_names).encode(), 1))}" for kit, own in kits.items() for name, f in own.items() if hasattr(f, "__code__")), sep=chr(10))
+$ old="env -u FURB_ROOT OLD"; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo it ended")'; furb restart; said=$(furb run one 'print("it kept", kept + 1)' 2>&1; furb ask one "What is it?" 2>&1; furb run one 'print(await b)' 2>&1; furb log one 2>&1; furb begin two 2>&1); furb run one "$(cat kits.py)" > one; furb run two "$(cat kits.py)" > two; case "$said" in *Traceback*) echo "neither: $said";; *"it kept 42"*"heard: What is it?"*"it ended"*) cmp -s one two && echo "it went on" || echo "neither: its kits are older ones: $(diff one two | cut -d ' ' -f 2)";; *"Nothing was changed. To begin anew with your settings, move"*) $old run one 'print("it kept", kept + 1)' | grep -q "it kept 42" && echo "it is as it was";; *) echo "neither: $said";; esac
 see it
 gone neither"""
 
-# In a program of its own, since what plays goes behind the door of check/door.py, from where nothing reaches his furb. Twice: a full machine is slow
+# In a program of its own, since what plays goes behind check/door.py. Twice: a full machine is slow
 PLAYS = """import concurrent.futures, play, sys
 those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1:2] if one]
 twice = lambda one: play.play(one) and play.play(one)
@@ -38,7 +39,7 @@ def git(at, *words, fails=False, **env):
 def ran(*words, **more): return subprocess.run([*map(str, words)], capture_output=True, text=True, **more)
 
 def green():
-  """The newest commit that was green at GitHub, and its run. It is one question of the 5,000 that all here share in an hour."""
+  """The newest commit that was green at GitHub, and its run: one of the 5,000 questions of an hour."""
   got = ran("gh", "api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
   if got.returncode: sys.exit(f"GitHub gives no answer: {got.stderr.strip()}")
   return got.stdout.split()
@@ -64,13 +65,13 @@ def unpacks(out, to):
   with tarfile.open(out / f"furb-{TARGET}.tar.gz") as tar: tar.extractall(to)
   return to
 
-def plays(at, still, old=""):
-  """Why FIRST or OVER is red on a furb as it was packed, by the stories of the tree `at`."""
-  got = ran(sys.executable, "-B", "-c", PLAYS, OVER.replace("OLD", str(old)) if old else "", *FIRST, cwd=at, env=os.environ | {"PYTHONPATH": str(at / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)})
+def plays(at, still, old="", first=FIRST):
+  """Why FIRST or OVER is red on a packed furb, by the stories of `at`."""
+  got = ran(sys.executable, "-B", "-c", PLAYS, OVER.replace("OLD", str(old)) if old else "", *first, cwd=at, env=os.environ | {"PYTHONPATH": str(at / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)})
   return got.returncode and got.stderr[-9000:]
 
 def packed(run, now):
-  """Lays the furb of AT into OUT, as an archive with its installer, and unpacked into STILL. It says what is red."""
+  """Lays the furb of AT into OUT, with its installer, and unpacked into STILL, or says what is red."""
   page = ran(sys.executable, "-B", AT / "check/lives.py")
   if page.returncode: return (page.stdout + page.stderr).strip()[-3000:]
   print(page.stdout.strip()[-3000:], flush=True)
@@ -82,10 +83,10 @@ def packed(run, now):
   text = re.sub("(?m)^FROM='[^']*'", f"FROM='file://{OUT}'", script.read_text())
   script.write_text(re.sub("(NEW='[^']+)", r"\1-open", text, count=1) if OPEN else text)
   unpacks(OUT, STILL)
-  return OPEN and plays(AT, STILL, now)
+  return (OPEN or now) and plays(AT, STILL, now, FIRST if OPEN else ())
 
 def comes_from(at):
-  """The folder of this machine from which a kit comes, and what is committed there."""
+  """From which folder here a kit comes, and what is committed there."""
   source = not at.is_symlink() and (at / ".git").exists() and git(at, "config", "remote.origin.url", fails=True) or ""
   return source[:1] == "/" and (head := git(source, "rev-parse", "HEAD", fails=True)) and (source, head)
 
@@ -100,10 +101,10 @@ def main():
   READY.mkdir(parents=True, exist_ok=True)
   lock, page, bad = open(READY / "lock", "w"), READY / "red.json", {}
   try: fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-  except BlockingIOError: print("Another one is at work. This one goes on after it", flush=True); fcntl.flock(lock, fcntl.LOCK_EX)
+  except BlockingIOError: print("It waits for another one", flush=True); fcntl.flock(lock, fcntl.LOCK_EX)
   reds = json.loads(page.read_text()) if page.exists() else {}
   def red(name, head, why):
-    """Why this very commit cannot come: as it was said within the last hour, or by a new trial."""
+    """Why this commit cannot come, as said within the last hour or by a new trial."""
     was_ = reds.get(name) or ["", 0, ""]
     if was_[0] != head or time.time() - was_[1] > 3600 or OPEN: was_ = [head, time.time(), why()]
     if was_[2]: reds[name], bad[f"{name} {head[:9]}"] = was_, was_[2]; page.write_text(json.dumps(reds))
@@ -126,14 +127,13 @@ def main():
   if not core and not kits and not bad: return print(f"Nothing new: {has} stays")
   if kits:  # each of them, since the check of one may need another beside it
     with concurrent.futures.ThreadPoolExecutor(8) as pool: [*pool.map(lambda kit: takes(from_[kit][0], READY / f"furb-{kit}"), from_)]
-  kits = [kit for kit in kits if not red(f"the kit {kit}", from_[kit][1], lambda: holds(kit, still) and holds(kit, still))]  # twice, since a full machine is slow
+  kits = [kit for kit in kits if not red(f"the kit {kit}", from_[kit][1], lambda: holds(kit, still) and holds(kit, still))]
   if core and subprocess.run(["sh", OUT / "install.sh"]).returncode: sys.exit(1)
   for at in shipped: bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
   for kit in kits:
     git(KITS / kit, "fetch", "-q", READY / f"furb-{kit}", "HEAD")
     if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {from_[kit][1][:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"
     else: print(f"The kit {kit} is new:\n" + git(KITS / kit, "log", "--format=- %s", "ORIG_HEAD..HEAD"))
-  if kits and (size := ran("uv", "run", "-q", "check/bounds.py", "--kits", *(KITS / kit for kit in kits), cwd=AT)).returncode: print(size.stderr.strip())
   if bad: sys.exit("\n".join(f"RED {what} stays away: {why}" for what, why in bad.items()))
 
 if "--plays" in sys.argv:
