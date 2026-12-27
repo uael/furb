@@ -68,7 +68,7 @@ def faults(door, way):
   return bad
 
 if __name__ == "__main__":
-  if "DOOR" in os.environ: sys.exit("The door is judged from outside alone: call this with no play around it")
+  if "DOOR" in os.environ: sys.exit("Call this outside of the door")
   pool = concurrent.futures.ThreadPoolExecutor(16)
   whole = pool.map(faults, [HERE / "door.py"] * 5, ("door", "play", "kit", "trial", "wait"))
   def seen(n, old, new):
