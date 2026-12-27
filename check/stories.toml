@@ -2282,6 +2282,20 @@ $ rm -rf $TWO; furb ask two "What is it?"; furb log two; sleep 2; echo it ran $(
 see heard: What is it?
 see nobody knows whether it ran
 see/1 it ran 1 times'''
+twice = '''core real 9 | What a program did after the last copy of a lost log is not done a second time, and its agent still owes him his answer
+begin two
+model await bash("touch asleep")\nawait asyncio.sleep(8)\nawait bash("echo ran >> ran")\nawait asyncio.sleep(600)
+in two: say Go
+holds/20 test -e asleep
+kill daemon
+$ furb sessions
+holds/20 for one in ../h/spares/*; do sqlite3 $one "select kind from log where said like '%echo ran%'"; done | grep .
+holds/20 grep ran ran
+kill link
+model say(f"owed {'a person a word' in [text for who, text in history if who == 'turn'][-1]}")
+$ rm -rf $TWO; furb run two pass; sleep 4; furb log two; echo it ran $(wc -l < ran) times
+see owed True
+see it ran 1 times'''
 refused = '''core real 9 | A log that nobody can read for a moment is no damage: its session waits, and goes on with all that it knew
 begin two
 in two: say Hello
