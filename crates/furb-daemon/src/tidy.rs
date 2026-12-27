@@ -34,17 +34,16 @@ fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink(
 /// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log alone stays, from which all else can come back.
 pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
   let own = site.folder(&info.id);
-  {
-    let _alone = held(&site.jobs);
-    let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter_map(|path| Some((row_of(path.file_name()?.to_str()?)?, path))).collect();
-    jobs.retain(|(row, _)| *row <= stand.row && !stand.open.contains_key(row));
-    jobs.sort_by(|one, other| other.cmp(one));
-    let mut bytes = 0;
-    for (n, (_, job)) in jobs.iter().enumerate() {
-      bytes += weighs(job).0;
-      if over || n >= CALLS || n >= LAST && bytes > BYTES {
-        job::hold(job, false).and_then(|()| job::clear(job)).at(job)?;
-      }
+  let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter_map(|path| Some((row_of(path.file_name()?.to_str()?)?, path))).collect();
+  jobs.retain(|(row, _)| *row <= stand.row && !stand.open.contains_key(row));
+  jobs.sort_by(|one, other| other.cmp(one));
+  let mut bytes = 0;
+  for (n, (_, job)) in jobs.iter().enumerate() {
+    bytes += weighs(job).0;
+    if over || n >= CALLS || n >= LAST && bytes > BYTES {
+      // A stop waits for this lock, so it is held for one folder and not for all.
+      let _alone = held(&site.jobs);
+      job::hold(job, false).and_then(|()| job::clear(job)).at(job)?;
     }
   }
   // What a write noted is of no use once its agent heard of it.
