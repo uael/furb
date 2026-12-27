@@ -29,7 +29,7 @@
 | Decision | Weight, and the strongest other |
 |---|---|
 | The list of ctrl+p with one group, which stays. enter repairs, and a letter such as `o` or `r` is the second way | 90. A page with buttons (55) |
-| A kit adds its own by `@draws("checks")`, each as `(name, why, words of the repair, repair)`, as the README shows | 92. The doctor names each kit (20) |
+| A kit adds its own by `@draws("checks")`, each as `(name, why, words of the repair, repair)`, as `adds()` of `window.py` takes them | 92. The doctor names each kit (20) |
 | A setting that furb does not know becomes a comment | 88. Take it out (60): his value is lost |
 
 - On macOS `git` without its tools opens a window of Apple when it is called, so `_lacks_git()` asks `xcode-select -p` first.

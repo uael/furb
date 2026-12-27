@@ -17,7 +17,7 @@ def clear():
   me.sent, me.anew = 0, loop.row
 
 async def past(words, most=5, around=300):
-  """The newest texts with these words from before your past was cut, and so many letters around them."""
+  """The newest texts with this exact phrase from before your past was cut, and so many letters around it."""
   rows = (await call("furb", {"do": "find", "text": words, "most": most, "before": me.anew or me.cut}))["rows"]
   texts = [" ".join(map(str, (await call("furb", {"do": "whole", "row": row["row"]})).values())) for row in rows]
   return "\n\n".join(text[max(0, text.lower().find(words.lower()) - around):][:2 * around] for text in texts) or f"None holds {words!r}"

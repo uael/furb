@@ -12,7 +12,7 @@ class Furb:
     if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])
     if line["do"] == "models": return [{"name": "gone", "why": "no account"}, *({"name": f"router/maker/long-name-{n}", "by": "router"} for n in range(400)), {"name": "opus", "by": "own"}]
     if line["do"] == "sessions":
-      rows = row, row | {"id": "2", "top": "/far", "name": "blue", "does": "asks", "question": "Which blue?", "last": 9000, "first": "Paint the wall"}, row | {"id": "3", "name": "green"}
+      rows = row, row | {"id": "2", "top": "/far", "name": "blue", "does": "waits", "why": "cargo test", "last": 9000, "first": "Paint the wall"}, row | {"id": "3", "name": "green"}
       return [one | {"does": "paused"} if one["id"] in self.held else one for one in rows]
   def did(self, do): return [line for line in self.lines if line["do"] == do]
 
@@ -60,9 +60,9 @@ def steps(w):
   assert len(w.sent) > before and "" in w.state["held"]
 
 def seeks(w):
-  """Words of a work find who has it"""
+  """Words of a work find who has it, and on what he waits"""
   got = w.go("/agents('wall')")
-  assert "blue" in got and "red" not in got
+  assert "blue waits (cargo test) for" in got and "red" not in got
 
 def aside(w):
   """A question aside goes to a copy, and its answer to the people alone"""
@@ -137,7 +137,7 @@ prove("kits/agents", {
   fails: [("      retire(got['name'])\n".replace("'", '"'), ""), ("me.name, me.by, me.deep, me.began = {got['name']!r}, ", "me.by, me.deep, me.began = ")],
   pauses: ("and not name:", "and name:"),
   steps: ("loop.call_later(1, pause)", "pass"),
-  seeks: ("find.lower().split()", "()"),
+  seeks: [("find.lower().split()", "()"), ("one.get('why')", "0")],
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
   late: [("told += new", "pass"), (" and a.at <= loop.time() - 900", "")],

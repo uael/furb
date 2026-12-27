@@ -57,7 +57,7 @@ def _ago(at):
   n = max(0, loop.time() - at) / 60
   return f"{n:.0f} min" if n < 90 else f"{n / 60:.0f} h" if n < 2880 else f"{n / 1440:.0f} days"
 
-def _told(rows): return "\n".join(f"{one['name']} {one['does']} for {_ago(one['since'])}{', begun by ' * bool(one['by']) + one['by']}, {one['model']}, ${one['cost']:.2f}: {one.get('question') or (one.get('said') or {}).get('text') or one.get('first', '')}" for one in rows)
+def _told(rows): return "\n".join(f"{one['name']} {one['does']}{f" ({one['why'][:80]})" if one.get('why') else ''} for {_ago(one['since'])}{', begun by ' * bool(one['by']) + one['by']}, {one['model']}, ${one['cost']:.2f}: {one.get('question') or (one.get('said') or {}).get('text') or one.get('first', '')}" for one in rows)
 
 async def agents(find=""):
   """Who works in this project. With words of a work, who has it, in every project."""
