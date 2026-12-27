@@ -5539,6 +5539,29 @@ type 90k
 key enter
 see 90k tokens
 holds grep -q 90000 "$FURB_HOME/furb.toml"'''
+hums = '''core real 9 | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
+file ../h/kits/hums/kit.toml title = "Hums"\nabout = "It hums"\n
+file ../h/kits/hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 64", timeout=1e9)\n
+begin two
+in two: say Hello
+holds ls a
+holds/20 furb log two | grep "heard: Hello"
+kill daemon
+set kits.hums.on false
+in two: run print(6 * 7)
+holds/20 ! pgrep -f "keep $FURB_HOME/"'''
+
+cut = '''core real 9 | What an agent was told is over does not run on, also when a kill cut its stop
+begin two
+in two: run bash("touch a; sleep 63")
+holds ls a
+in two: run stop()
+holds/20 furb log two | grep "bash.*it was stopped"
+$ cd $(dirname $(grep -rl "touch a" $FURB_HOME/sessions/*/jobs | head -1)); rm stop end claim $P/a; furb keep $PWD >/dev/null 2>&1 &
+holds ls a && pgrep -f "keep $FURB_HOME/"
+kill daemon
+holds/30 furb sessions && ! pgrep -f "keep $FURB_HOME/"'''
+
 shown = '''core real 9 | A kit says of itself whether its verbs are shown from the start, he sets that for any of them, and its agent has it at once
 file ../h/kits/loud/kit.toml title = "Loud"\nabout = "It hums"\nshown = true\n
 file ../h/kits/loud/agent.py def hums(): return 1\n
