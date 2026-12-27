@@ -91,7 +91,7 @@ def rest():
   return next((p for p in those[:6] if not failed_(p)), "".join(those[:1]))[len(draft.text):]
 def failed_(said):
   """Whether a line of his raised when he gave it last, or names a file that is gone."""
-  if next((fault_in(a) for a in reversed(view.talk.log) if isinstance(a, Act) and a.kind == "run" and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
+  if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
   those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0]]
   return any(got is not None and path not in [one_.rstrip("/") for one_ in got] for path in those for got in [given("paths", 60, word=path, folders=False)])
 def waits_still():
@@ -159,7 +159,7 @@ def values(w, low):
       those = held_now() if kind == "held" else [a.name for a in reversed(running()) if shown(a) or a.kind == "reply"]
       return [[name, thing_of(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if s["id"] != view.id]
-    case "path" | "folder": return [[path, "folder" if path[-1:] == "/" else "file"] for path in given("paths", word=low, folders=kind == "folder") or []]
+    case "path" | "folder": return as_files(given("paths", word=low, folders=kind == "folder") or [])
     case "model": return [[m["name"], about_model(m)] for m in given("models", 60) or []]
     case "effort": return [[one_, ""] for one_ in efforts()]
     case "kit": return [[k["name"], k["about"]] for k in me.kits.values()]
@@ -209,6 +209,7 @@ def rank_of(name):
   """The place of a command in a list with no letters: the three that he gave last, then those that one wants most."""
   return used.used[:3].index(name) if name in used.used[:3] else 3 + FIRST.index(name) if name in FIRST else 99
 named_so = types.SimpleNamespace(of="", got=[], rows=0, at=0, word=None, seen=[], since=0)  # the last answer for a name behind @, how many rows its list had when, and the rows that he sees for which word since when
+def as_files(paths): return [[path, "folder" if path[-1:] == "/" else "file"] for path in paths]
 def files_for(low):
   """What is named like the word behind @. Until the answer for his last letter comes, what still fits of the one before stands, so the list stays open under his finger."""
   if (got := given("paths", word=low, folders=False)) is None: return [path for path in named_so.got if not low or places_of(low, path)] if named_so.of == view.id else []
@@ -221,7 +222,7 @@ def found(whole_=False):
   low, of_rows = low.lower(), False
   if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (rank_of(c["name"]) if not low else 99, c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
   elif sign == "@":
-    those, paths = callable_(), [[path, "folder" if path[-1:] == "/" else "file"] for path in files_for(at[1])]
+    those, paths = callable_(), as_files(files_for(at[1]))
     if not low: paths = [[path, "file"] for path in changed_()] + sorted((one for one in paths if one[0] not in changed_()), key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
     few = len(those) if low or hand.whom else 0  # of a bare @ the files are seen first, but when he asked for whom
     those = [*those[:few], *paths, *those[few:]]

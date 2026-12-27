@@ -487,7 +487,7 @@ def grey(hand):
   one = h.begins("run", "away('forever')", "@ada", ""); h.writes(one, "away('forever')"); h.makes("told", name=one, text="No", fault={"line": 1, "why": "Refused: nobody is there"}); h.tells(); h.ends(one)
   h.key("ctrl+u"); h.types("/away "); h.key("esc"); h.rests(); assert h.own["rest"]() == "for now", h.own["rest"]()
 
-@law((WORK, "elif not is_prose(said) or len(said) < 60: continue", "elif True: continue"), (WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_ = any(b.end", "waits_ = True or any(b.end"))
+@law((WORK, "elif not is_prose(said) or len(said) < 60: continue", "elif True: continue"), (WORK, "return bool(full) and len(", "return bool(full) or len("), (PARTS, 'base="dim" * bool(s.quiet)', 'base=""'), (WORK, "waits_ = any(b.end", "waits_ = True or any(b.end"), (WORK, "bool(texts_) and", "0 and"))
 def comes(hand):
   """A long text that a program builds and says afterwards comes as the words that it is, quietly, and as the answer once its say() stands there. A file of code comes as code."""
   h = hand(); one = h.begins("reply"); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
@@ -498,6 +498,7 @@ def comes(hand):
   h.writes(one, code + '"""\nsay(essay)'); h.speaks(text, by=one, line=5); h.tells(); h.ends(one); h.rests()
   assert h.page.count("helps") == 1 and "Computed" not in h.page, h.page
   two = h.begins("reply"); grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n'); assert "Writing code" in h.page and "return cost(x)" in h.page, h.page
+  h = hand(); h.speaks("Blue", by=h.replies('make()\nsay("Blue")'), line=2); h.tells(); assert h.page.index("make") < h.page.index("Blue"), h.page
 
 @law((WINDOW, "if a.exit == 141: a.exit = 0", "pass"), (WORK, '"=" not in name and name not in SHELL', '"=" not in name'), (WORK, 'if by_ := by_command(b): return f"{verb} {by_}"', "pass"), (WORK, 'elif some[0].kind == "look"', "elif 0"), (WORK, "return next((r for r in reversed(rows) if NAMES_IT.search(r)", "return next((r for r in reversed(rows) if (r)"), (WORK, "or re.search(rf", "or 0 and re.search(rf"), (WORK, '"Could not change " if b.kind == "write" and b.error else ', ""), (WORK, " and k not in held_", ""), (WORK, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said))', "plain(said)"), (WORK, 'key=lambda s: s[0][0] not in ("Decided for you", "Changed", "Could not change")', "key=lambda s: 0"), (WORK, 'said = BEFORE.sub(r"\\1", said)', "pass"))
 def in_words(hand):
@@ -825,7 +826,7 @@ def runs_once(hand):
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.types("/allow "); h.key("enter"); assert h.draft == "/allow bob " and len(ran()) == many, h.draft
   h.key("down", "down", "enter"); assert h.draft == "/allow bob github:" and len(ran()) == many, h.draft
   h.key("ctrl+c"); h.types("/allow bob "); h.key("enter"); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", ""), ran()
-@law((TIPS, "return in_one(when(float(at))", "return in_one(clock(float(at))"), (WINDOW, "stands_off() or rooted(), me.home", "'', me.home"), (WINDOW, '*(map(opened, x) if kind == "open" else x)', "*x"), (INPUT, "tip=lambda url: f\"{homed(opened(url))}   ", "tip=lambda url: f\""), (TIPS, "because_of(b) if wrong(b) or failing(b) else", ""), (TIPS, "why[2]).strip() if why", "why[2]).strip() if 0"), (TIPS, "short(first, max(20, me.width - 40))", '""'), (TIPS, "if room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "if 0"), (TIPS, 'known.get("by") and', "0 and"))
+@law((TIPS, "return in_one(when(float(at))", "return in_one(clock(float(at))"), (WINDOW, "path, stands_off() or rooted()", "path, ''"), (WINDOW, '*(map(opened, x) if kind == "open" else x)', "*x"), (INPUT, "tip=lambda url: f\"{homed(opened(url))}   ", "tip=lambda url: f\""), (TIPS, "because_of(b) if wrong(b) or failing(b) else", ""), (TIPS, "why[2]).strip() if why", "why[2]).strip() if 0"), (TIPS, "short(first, max(20, me.width - 40))", '""'), (TIPS, "if room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "if 0"), (TIPS, 'known.get("by") and', "0 and"))
 def tells(hand):
   """What the pointer rests on says in the foot what it is before what a press does: a file its whole path, a link its address, an hour its date, work when it ran, by whom and why, a line what came of it, a paste its first line and the model who pays for it."""
   h = hand(); h.gives["models"][0]["version"] = "Opus 9"
@@ -1317,7 +1318,7 @@ def no_kit_pause(hand):
   at = h.row; acts("pause", h.begins("run", "pause()", "@ada", "")); h.own["place"].seen = at; assert "You paused" in h.page and not h.own["unseen"](), h.page
   h = hand(); acts("stop", h.begins("run", "stop()", "furb", "")); assert "stopped" not in h.page, h.page
 
-@law((WINDOW, "return posixpath.normpath(posixpath.join(rooted(), str(at[0] or \"\"), me.home + path[1:] if path[:2] == \"~/\" else path)) + \"/\" * (path[-1:] == \"/\")", "return path"))
+@law((WINDOW, "*at): return", "*at): return path or"))
 def once_each(hand):
   """A file that the agent changed from two folders, once by a path from the folder of the session and once from one below it, is one file at the side and in the row of the talk."""
   h = hand(wide=150); one = h.replies("await write(..)")
@@ -1405,7 +1406,7 @@ def twice_esc(hand):
   h.key("esc"); assert not went(); h.key("esc"); assert went() == 1, h.said
   h.types("Hel"); h.key("esc", "esc"); assert went() == 1 and "again to go back" not in h.page, h.page
 
-@law((VIEWS, " and not (v.reads and i.below)", ""), (WINDOW, 'did=" ".join(says.split())', 'did=""'), (PARTS, "if did: return did", "pass"), (WINDOW, "a.tells or s.row - 0.5", "0"), (WINDOW, 's.to.replace("@people", "")', "s.to"), (WORK, " or a.did", ""))
+@law((VIEWS, " and not (v.reads and i.below)", ""), (WINDOW, 'did=" ".join(says.split())', 'did=""'), (PARTS, "if did: return did", "pass"), (WINDOW, "bool(self.fault or not self.said)", "1"), (WINDOW, 's.to.replace("@people", "")', "s.to"), (WORK, " or a.did", ""))
 def reads_first(hand):
   """In a list where something stands to be read a press opens that alone, also the second one, and enter acts. What that ran stands in the talk in his words, with no line of code, and below it what it says."""
   h = hand(); h.brings(doors='class Doors(Sheet):\n  reads = True\n  def rows(self): return [item(name, f"{name} door", does=[("enter", "open it", lambda name=name: run("opens({it})", it=name, says=f"Open the {name} door"))], below=[text(f"It {is_}")]) for name, is_ in (("red", "is shut"), ("blue", "sticks"))]\n@command\ndef doors():\n  """The doors"""\n  show_view("Doors")')

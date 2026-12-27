@@ -334,7 +334,7 @@ def mended(a):
   tried_ = lambda p, bad=False: {" ".join(bared(plain(str(b.words[0]))).split()[:2]) for b in p.acts if b.kind == "bash" and (not bad or red_(b))}
   broke = tried_(a, True)
   rest = a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
-  later = [*itertools.islice((p for p in rest if isinstance(p, Act) and p.kind == "reply" and p.end is not None and p.code and not fault_in(p)), 30)]
+  later = [*itertools.islice((p for p in rest if is_a("reply", p) and p.end is not None and p.code and not fault_in(p)), 30)]
   same = next((p for p in later if tried_(p) & broke), None)
   asks_ = next((s.row for s in rest if isinstance(s, Said) and s.who[:1] == "@"), 1 << 60)  # from there on it did what he asked next
   next_ = same or next((p for p in later if p.row < asks_ and (tried_(p) if broke else any(map(shown, p.acts)) or not any(map(wrong, a.acts)) and not show("empty", p))), None)  # what its own code got wrong is mended by code alone
@@ -394,10 +394,11 @@ def ran(below, those):
   head = text(*purposed([*words_, *with_], acts_, me.width - 2 * edge() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
   return column("", box(head, edge="none", pad=2), *[box(node if folds.get(f"{a.key}|") or folds.get(f"more {a.key}") else closer(node), edge="none", left=2) for a in those for node in [show("program" if isinstance(a, Act) else a.sort, a)]] if open_ else [])
 def closer(node): return column(*node[2][1:]) if node and node[0] == "c" and node[2] and node[2][0] == text("") else node  # rows of one list need no air between them
+def in_work(name): return name.removeprefix("run ").partition("|")[::2]
 @press("open", tip=lambda name: of_work(name))
 def opens_it(name):
   """Open or close a run of programs, a program, one of its lines or a call, and keep its row under the pointer."""
-  own, _, in_ = name.removeprefix("run ").partition("|")
+  own, in_ = in_work(name)
   if in_.isdigit(): folds.setdefault(name, alone(view.talk.acts[own])); folds[f"{own}|"] = True  # a program opened itself while it ran, and with a line of it opened it stays so
   holds(key_of(row_) if (row_ := on_page(own)) else own, name)
 def alone(a):
@@ -445,7 +446,7 @@ def program(below, a):
   else: what = [*summed(those), *([(", failed" if those else f"Failed at line {bad[0]}", "dim")] if bad else [])] or [("Printed " + short(a.printed.strip().split("\n")[-1], 90) if a.printed.strip() else "Computed", "dim")]
   if odd and not bad and not runs_ and those[1:]:  # what went wrong stands first
     rest_ = summed([b for b in those if b is not odd[-1]], 40)
-    what = [*lit_words(odd[-1], 60), (", " + rest_[0][0][:1].lower() + rest_[0][0][1:], *rest_[0][1:]), *rest_[1:]]
+    what = [*lit_words(odd[-1], 60), *lowers(rest_, ", ")]
   culprit = next((b for b in those if bad and wrong(b) and because_of(b) == bad[1]), None)
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = ("", "dim") if open_ else (halted_by(those[-1]), "dim") if those and stopped(those[-1]) else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), "warn") if odd else ("", "")
@@ -463,7 +464,6 @@ def program(below, a):
 def is_held(name): return name in held_now()
 def going_of(those): return ("?", "warn") if all(b.kind == "ask" for b in those) else ("‖", "warn") if all(is_held(b.name) for b in those) else (spin(), "accent turns")
 def steered(name, runs_):
-  """What a press does with it, and with which names."""
   return "resume" if is_held(name) else "pause", " ".join([name, *[b.name for b in runs_ if b.kind == "bash"]])
 def controls(name, runs_=()):
   """The two presses at the row of what runs. A pause holds the program, and each command of it that runs stands still."""
@@ -596,6 +596,11 @@ def key_said(below, a, said):
 def will_say(a, t):
   """Whether a program that is written says this text once what runs before it ended: a line of its own does, and none that hangs on a condition."""
   return a.code[t[0]] not in " \t" if t[3] == "said" else t[3] == "named" and re.search(rf"(?m)^(?:await )?say\([^\n]*\b{t[4]}\b", a.code[t[1]:])
+@draws("over")
+def said_all(below, a):
+  """Whether a program has nothing behind the last words that it said."""
+  code_, texts_ = spoken(a.code)
+  return bool(texts_) and key_in(a, texts_[-1]) in a.said and ("\n" + code_).rstrip().count("\n") <= a.code.count("\n", 0, texts_[-1][0])
 @draws("spread")
 def spread(below, a):
   """The rows of a program that is written or runs. Each text in it for a person has its own from the first letter on, which keeps its place once the log has it, below what comes before it in the program."""
@@ -621,7 +626,7 @@ def held_up(stuck, all_=True):
 def dry_since(a):
   """Since when no reply comes: one that begins anew at a word of his waits on for the same."""
   at = a.at
-  for one_ in reversed([x for x in a.talk.log if isinstance(x, Act) and x.kind == "reply" and x.row < a.row]):
+  for one_ in reversed([x for x in a.talk.log if is_a("reply", x) and x.row < a.row]):
     if one_.code or (one_.wrote or one_.end or 0) + 2 < at: break
     at = one_.at
   return at
@@ -693,7 +698,7 @@ def of_running(name, runs_):
 @menu("open")
 def _(name):
   """On some work, a program, one of its lines or a call: open it, take what it holds, and hold or stop what runs."""
-  own, _, in_ = name.removeprefix("run ").partition("|")
+  own, in_ = in_work(name)
   a = view.talk.acts.get(own)
   if not a: return []
   those = [b for b in a.acts if shown(b) and in_ in (str(b.line), b.name)] if in_ else [b for b in a.acts if shown(b)]

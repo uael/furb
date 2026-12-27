@@ -49,11 +49,12 @@ def stands_off():
   at = str(view.talk.state.get("cwd") or "")
   at = posixpath.normpath(posixpath.join(rooted(), me.home + at[1:] if at[:1] == "~" else at))
   return at if at != rooted() else ""
+def whole_path(path, *at): return posixpath.normpath(posixpath.join(*at, me.home + path[1:] if path[:2] == "~/" else path))
 def opened(what):
   """What a press opens: an address as it is, and a file by its whole path, from where the agent stands and with no line behind it."""
   if re.match(r"(?!file:)[a-z][\w+.-]+:(?!\d)", what): return what
   path = re.sub(r"(:\d+)+(-\d+)?$|#L\d+.*$", "", what.removeprefix("file://"))
-  return posixpath.normpath(posixpath.join(stands_off() or rooted(), me.home + path[1:] if path[:2] == "~/" else path))
+  return whole_path(path, stands_off() or rooted())
 def inside(path):
   """A path as it stands from the folder of the session."""
   return homed(str(path)).removeprefix(homed(rooted()).rstrip("/") + "/").removeprefix("./")
@@ -61,7 +62,7 @@ def file_of(b):
   """The whole path of what a call read or changed: its agent can stand in a folder below, so one file has several short names."""
   path, at = str(b.words[0]), (b.words[2:3] if b.kind == "write" else b.words[1:2]) or [""]
   if "://" in path: return path
-  return posixpath.normpath(posixpath.join(rooted(), str(at[0] or ""), me.home + path[1:] if path[:2] == "~/" else path)) + "/" * (path[-1:] == "/")
+  return whole_path(path, rooted(), str(at[0] or "")) + "/" * (path[-1:] == "/")
 def untemp(said): return TEMPS.sub("", said) if "/tmp/" in said or "/T/" in said else said  # a file is named by what it is
 def pieces(x):
   """A text, a (text, style), a (text, style, on) that takes a press, or a list of them, as the pieces of one paragraph."""
@@ -956,7 +957,7 @@ class Act:
   end = wrote = value = fault = exit = left = None
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = False  # its program heard it as a failure
-  times, tells = 1, 0  # so many replies that failed before a word, as one row
+  times = 1  # so many replies that failed before a word, as one row
   known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: so many tokens a reply read. known: so many letters of its code stand in rows. upto: so many bytes of its output are here, the first since heard. last: the row of its end. cut: what is left out of its words, as left is of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
@@ -972,7 +973,7 @@ class Act:
   @property
   def lasted(self): return (self.end or me.now) - self.at - self.stood
   @property
-  def place(self): return (1 << 60) + self.row if self.end is None or any(b.end is None and b.by for b in self.acts) else self.tells or max(self.last, self.row, *[b.last for b in self.acts], 0)
+  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts) else max(self.last * bool(self.fault or not self.said), self.row, *[b.last for b in self.acts])
 class Said:
   """What somebody said, or one line that tells what happened."""
   sort, about, to, ask, by, sign, more, on, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", 0, 0, (), False, False, False, False  # writes: its agent still writes it. quiet: and says it to nobody yet
@@ -1037,10 +1038,11 @@ class Talk:
       to, about = (w[0], w[1]) if kind == "say" else (self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], "")
       return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r.get("left", 0)))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
-    if kind in CONTROLS and (had := next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == kind and s.cause == r["cause"]), None)):  # one act of his is one row, whatever it ends
+    if kind in CONTROLS:  # one act of his is one row, whatever it ends
+      had = next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == kind and s.cause == r["cause"]), None)
+      if not had: return self.log.append(Said(self, row, at, "", w[0] if w else "", sort=kind, cause=r["cause"], by=by, names=w[:1]))
       if not {*w[:1]} <= {*had.names}: had.text = ""; had.names += w[:1]  # to stop a call ends what waits there too, by the same name
       return
-    if kind in CONTROLS: return self.log.append(Said(self, row, at, "", w[0] if w else "", sort=kind, cause=r["cause"], by=by, names=w[:1]))
     a = self.acts[r["name"]] = Act(self, r["name"], kind, by, r.get("line"), w, at, row)
     a.cut = r.get("left", 0)
     self.open.add(a.name)
@@ -1054,7 +1056,7 @@ class Talk:
     """Words of the agent. Those of a program keep the key that they had while it was written, so nothing that knows them loses them."""
     if a := self.acts.get(s.by):
       s.key = show("key", a, s.text) or s.key; a.said.append(s.key)
-      if a.kind == "run": a.tells, s.to = a.tells or s.row - 0.5, s.to.replace("@people", "")  # he asked for it, so it stands below his line
+      if a.kind == "run": s.to = s.to.replace("@people", "")
     self.log.append(s)
   def goes(self, a, r):
     """What came of a program or a call."""
@@ -1112,7 +1114,7 @@ class Talk:
   def grows(self, name, since, more, thinks=False):
     if not (a := self.acts.get(name)): return
     if thinks: a.thinks = (a.thinks + more)[-20000:]
-    elif a.kind == "reply": a.code = a.code.encode()[:since].decode(errors="ignore") + more
+    elif a.kind == "reply": me.seq += show("over", a); a.code = a.code.encode()[:since].decode(errors="ignore") + more
     else:  # what a window that opens gets of a running command can stand here already
       had, a.heard = a.out.encode(), a.heard or me.now
       a.out, a.upto = (had[:max(0, len(had) - a.upto + since) if since <= a.upto else 0].decode(errors="ignore") + more)[-20000:], since + len(more.encode())
@@ -1266,14 +1268,15 @@ def still(f):
     if got.at != (me.seq, view.id): got.at, got.of = (me.seq, view.id), f()
     return got.of
   return gives
+def is_a(kind, o): return isinstance(o, Act) and o.kind == kind
 def is_step(one_):
   """What stands in one row with the work around it: a program that ended, what furb read for it, and what agents said to each other, but for a question to this one."""
-  if isinstance(one_, Act): return one_.kind == "reply" and one_.place < 1 << 60
+  if isinstance(one_, Act): return one_.kind == "reply" and one_.end is not None and one_.place < 1 << 60
   return one_.sort == "note" and one_.sign in ("came", "gave") or one_.sort == "talk" and not one_.ask and one_.to != "itself" and one_.who[:1] != "@" and (not one_.own or one_.to[:1] not in ("", "@"))
 @still
 def cleared():
   """The last /clear of a person, or the cut that it made where only that is here: the talk begins anew below it at once, though the past is cut only as the program that runs there ends."""
-  asks_ = lambda o: isinstance(o, Act) and o.kind == "run" and o.code.strip() in ("__builtins__['clear']()", "clear()") and not o.fault
+  asks_ = lambda o: is_a("run", o) and o.code.strip() in ("__builtins__['clear']()", "clear()") and not o.fault
   return max((o for o in view.talk.log if (asks_(o) or getattr(o, "sign", "") == "anew") and view.talk.past(o.row)), key=lambda o: (isinstance(o, Act), o.row), default=None)
 def hides(): return (c := cleared()) and view.older < c.row and c  # what stands above it is out of sight until he goes there
 def stays(o):
@@ -1290,7 +1293,7 @@ def settled():
       if rows and isinstance(rows[-1], list) and bad(one_) == bad(rows[-1][-1]): rows[-1].append(one_); continue
       one_ = [one_]
     rows.append(one_)
-  at = next((n for n, one_ in enumerate(rows) if isinstance(one_, Act) and one_.kind == "reply"), len(rows))
+  at = next((n for n, one_ in enumerate(rows) if is_a("reply", one_)), len(rows))
   return rows[:at], [*map(key_of, rows[:at])], rows[at:]
 def last_rows(): return [x for one_ in settled()[2] for x in isinstance(one_, Act) and show("spread", one_) or [one_]]  # with each word that came since
 def page(): return [*settled()[0], *last_rows()]

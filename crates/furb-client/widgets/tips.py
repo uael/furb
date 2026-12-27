@@ -14,7 +14,7 @@ def in_one(*facts): return "   ".join(filter(None, facts))
 
 def of_work(name):
   """Some programs, one of them or one of its lines: when it ran, how long it took, by which model, and what made the model write it or what came of it."""
-  own, _, in_ = name.removeprefix("run ").partition("|")
+  own, in_ = in_work(name)
   a = view.talk.acts.get(own)
   if not a: return folds_it(name)
   if in_.isdigit() or a.kind not in ("reply", "run"):

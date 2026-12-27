@@ -194,7 +194,7 @@ def takes_model(name, level="", those=(), new=False, says=""):
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
   keys.on = ""
   if those: return notice(f"{many(len(those), 'session')} now {'asks' if len(those) == 1 else 'ask'} {name}")
-  last = next((a for a in reversed(view.talk.log) if isinstance(a, Act) and a.kind == "reply"), None)
+  last = next((a for a in reversed(view.talk.log) if is_a("reply", a)), None)
   if not last or not last.error or last.code or stopped(last) or last.end is None: return
   if (q := asked_here()) and q.talk.id == view.id: answers(q, "Go on")
   else: send("say", text="Go on")
