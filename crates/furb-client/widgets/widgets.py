@@ -100,8 +100,7 @@ def welcome(below):
 
 def is_gone():
   """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, and nothing blinks for that."""
-  if me.linked or not view.talk.come or me.now - me.since >= 2: return not me.linked
-  return again(2 + me.since - me.now)
+  return not me.linked and not (view.talk.come and before(me.since + 2))
 @draws("top")
 def top(below):
   """Where he is, what is wrong with the way there, who works beside it and how full the past is."""
@@ -374,13 +373,12 @@ press("pasted", tip=lambda rest: of_paste(rest))(lambda rest: holds(rest.partiti
 def queued(s):
   """Whether no reply has read a message yet that came more than a second ago."""
   if not isinstance(s.row, int) or s.row <= s.talk.state.get("read", 0) or s.own or s.to: return False
-  if (left := s.at + 1 - me.now) > 0: again(left)
-  return left <= 0
+  return not before(s.at + 1)
 @draws("marks")
 def marks(below, s):
   """What stands at the right of a message: its hour, or how far it came."""
   if not hasattr(s, "got"): return [("queued  ", "dim")] * queued(s) + [(clock(s.at), "faint", f"tell when {s.at}")]
-  if (left := s.at + 0.3 - me.now) > 0: again(left); return [("not received yet", "warn")] * (left > 0.3)  # the clocks stand while nobody answers
+  if before(s.at + 0.3): return [("not received yet", "warn")] * (s.at > me.now)  # the clocks stand while nobody answers
   return [icon("done"), ("received", "dim")] if s.got else shine("sending", "dim" if me.now - s.at < 5 else "warn")
 
 def beyond(said, key_, most=12):

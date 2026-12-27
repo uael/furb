@@ -128,7 +128,7 @@ def fresh_cut():
   """The cut from which the agent began anew, with no reply asked since: what the last one read is gone by then."""
   for x in reversed(view.talk.log):
     if x.row <= view.talk.state.get("read", 0): return None
-    if isinstance(x, Said) and x.sort == "cut" and any(r[0] >= x.row for r in cuts_of()): return x
+    if is_a("cut", x) and any(r[0] >= x.row for r in cuts_of()): return x
 def most_():
   """How many tokens the past can hold with the model of the next reply, by the list of models, or else as the last reply said."""
   s = view.talk.state
@@ -189,8 +189,7 @@ def panel(wide):
   else:
     paid = [text(kind, lead=icon("swatch", CACHE[kind][0]), right=[(size(n), "dim"), (f"{n / (used or 1):>7.1%}", "faint")], cut=True, on=f"paid {kind}") for kind, n in paid_by().items() if n >= 1]
     if lasts := 0 if fresh_cut() else s.get("lasts", 0):
-      paid.append(text((f"The cache ends at {clock(lasts)}" if lasts > me.now else f"The cache ended at {clock(lasts)}", "dim"), cut=True))
-      if lasts > me.now: again(lasts - me.now)
+      paid.append(text((f"The cache ends at {clock(lasts)}" if before(lasts) else f"The cache ended at {clock(lasts)}", "dim"), cut=True))
     rows += paid + [""] * (2 + len(all_) + bool(whole_) - len(paid))  # the switch stays under the pointer
   return [*rows, ""]
 def hours_of(row_):
@@ -254,8 +253,7 @@ class Context(Page):
     head = [text(("Comes with the next reply", "bold")), ""] * late + [self.head_of(p), ""] if not k else []
     if said is None:
       asks_ = max(at for n_ in p.nums if isinstance(at := texts[view.id, past_of(), *n_], (int, float)))
-      if (left := asks_ + 0.4 - me.now) > 0: again(left)  # most come at once, and a word that stands for a moment is a blink
-      return column(*head, text(*(shine("loading", "dim") if left <= 0 else [""]), lead="  "), "")
+      return column(*head, text(*([""] if before(asks_ + 0.4) else shine("loading", "dim")), lead="  "), "")  # most come at once, and a word that stands for a moment is a blink
     return once((p.at, k, late, alone_), lambda: self.written(p, k, head))
   def written(self, p, k, head):
     """The same once its text is there: its Python, with the number of each line."""
@@ -324,7 +322,7 @@ class Context(Page):
   def sends(self): keys.on = ""; sends()
   def type(self, name, said):
     if not self.finds: return False
-    self.sought, self.at, self.hid, self.low = edit_by(self.sought, len(self.sought), name, said)[0], 0, 0, False
+    self.sought, self.at, self.hid, self.low = typed_in(self.sought, name, said), 0, 0, False
   def ends(self):
     if self.part is not None and self.came: self.part = None; self.kind, self.sought, self.at, self.hid = self.came; self.came = ()
     elif self.finds: self.finds, self.sought, self.at, self.hid = False, "", 0, 0

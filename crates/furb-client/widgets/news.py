@@ -5,10 +5,10 @@ news = types.SimpleNamespace(first="", past="", line="", start="", opens=True, l
 def is_his(one_):
   """Whether he did or wrote it himself, as a pause too, which bears the name of the program that he ran for it."""
   if isinstance(one_, Said) and one_.sort in CONTROLS: one_ = one_.talk.acts.get(one_.by)
-  return isinstance(one_, (Act, Said)) and one_.who == me.who and (one_.kind == "run" if isinstance(one_, Act) else one_.sort == "talk")
+  return (is_a("run", one_) or is_a("talk", one_)) and one_.who == me.who
 def speaks(one_): return isinstance(one_, Said) and one_.writes
 def born(one_): return (one_[0] if isinstance(one_, list) else one_).row
-def says_it(one_): return isinstance(one_, Said) and one_.sort == "talk" and not is_his(one_)
+def says_it(one_): return is_a("talk", one_) and not is_his(one_)
 def is_new(one_): return one_.key != news.past if speaks(one_) else not isinstance(one_, Act) and born(one_) > place.seen and not is_his(one_)
 def first_new(rows): return next((n for n, one_ in enumerate(rows) if is_new(one_)), len(rows))
 new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands

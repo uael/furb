@@ -238,8 +238,7 @@ def is_sure(of):
   return second
 def stopping(on, what, word="stop"):
   """The press that stops something. After the first one it asks in its place, and names what would end."""
-  if sure.of != on or sure.until <= me.now: return [("  ", "", on), (*icon("stop"), on), (word, "faint", on)]
-  again(sure.until - me.now)
+  if sure.of != on or not before(sure.until): return [("  ", "", on), (*icon("stop"), on), (word, "faint", on)]
   return [("  ", "", on), (*icon("stop", "bad"), on), (f"stop {what}?", "bad", on)]
 def keyed(name):
   """A key as it stands on the keys."""
@@ -641,6 +640,10 @@ def again(wait):
   """Draw again after so many seconds."""
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
 def each_second(): again(1 - me.now % 1)
+def before(at):
+  """Whether that moment is still to come. Who asks is drawn again when it does."""
+  if at > me.now: again(at - me.now)
+  return at > me.now
 def as_typed(p, said):
   """A word of a command as the type of its parameter, or of what stands there without it, as an agent gets it."""
   kind = type(p.default) if p.annotation is p.empty else p.annotation
@@ -729,6 +732,7 @@ def edits(said, at, name, new="", *_):
   if name in ("type", "paste"): return at, at, new
   if name in TAKES: return *sorted((at, REACHES[TAKES[name]](said, at))), ""
   if name in REACHES: return REACHES[name](said, at), REACHES[name](said, at), ""
+def typed_in(said, *key): return edit_by(said, len(said), *key)[0]
 def edit_by(said, at, *key):
   """A text and its caret after a key, and both as they were when it edits nothing."""
   lo, hi, new = edits(said, at, *key) or (at, at, "")
@@ -899,13 +903,13 @@ class Sheet(Page):
     return [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
       *self.closing("all" if self.sought else "close" if self.over else "back")]
   def type(self, name, said):
-    if not self.field: self.sought = edit_by(self.sought, len(self.sought), name, said)[0]
+    if not self.field: self.sought = typed_in(self.sought, name, said)
     elif self.field.all:  # a few letters narrow what he can choose, and with none left they are what he takes
-      f, words_ = self.field, edit_by(self.field.sought, len(self.field.sought), name, said)[0]
+      f, words_ = self.field, typed_in(self.field.sought, name, said)
       f.sought, f.those, f.pick = words_, [t for t in f.all if all(w in f"{t[0]} {t[1]}".lower() for w in words_.lower().split())], 0
       f.text = None if f.those else words_
     elif self.field.text is not None:
-      self.field.text = edit_by(self.field.text, len(self.field.text), name, said)[0]
+      self.field.text = typed_in(self.field.text, name, said)
       if self.field.name: dialogs[self.field.name] = self.field.text; me.dirty = True
   def ends(self):
     if self.sought: self.sought = ""
@@ -1028,12 +1032,12 @@ class Talk:
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
-  def latest(self, sort, fits): return next((s for s in self.log[-50:] if isinstance(s, Said) and s.sort == sort and fits(s)), None)
+  def latest(self, sort, fits): return next((s for s in self.log[-50:] if is_a(sort, s) and fits(s)), None)
   def notes(self, row, at, text, sign, **more): self.log.append(Said(self, row, at, "", text, sort="note", sign=sign, **more))
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent is for it alone. He reads what failed, and which files and skills it read. A kit whose words are for him too draws them, by draws("told")."""
     had = self.log[-1] if self.log else None
-    if name[:6] == "skill " and isinstance(had, Said) and had.sort == "note" and had.names and 0 < row - had.row < 20:  # he named several, which come one after the other
+    if name[:6] == "skill " and is_a("note", had) and had.names and 0 < row - had.row < 20:  # he named several, which come one after the other
       had.names += name[6:],
       had.text, had.more = f"Read the skills {', '.join(had.names[:-1])} and {had.names[-1]}", ""
     elif name == "fault":
@@ -1283,7 +1287,7 @@ def still(f):
     if got.at != (me.seq, view.id): got.at, got.of = (me.seq, view.id), f()
     return got.of
   return gives
-def is_a(kind, o): return isinstance(o, Act) and o.kind == kind
+def is_a(kind, o): return getattr(o, "kind" if isinstance(o, Act) else "sort", "") == kind
 def is_step(one_):
   """What stands in one row with the work around it: a program that ended, what furb read for it, and what agents said to each other, but for a question to this one."""
   if isinstance(one_, Act): return one_.kind == "reply" and one_.end is not None and one_.place < 1 << 60
@@ -1484,8 +1488,7 @@ def draw():
   if not_yet(): return again(me.held - me.now)
   if me.near != me.now and me.now < me.drawn + 0.2 and not me.dirty: me.due = min(me.due or 1e300, me.drawn + 0.2); return None
   keeps_notices(lambda n: n[2] > me.now)
-  if me.bare > me.now: again(me.bare - me.now)
-  elif me.bare: me.bare = 0.0; takes_kits()
+  if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
   if (theme := show("theme")) != me.theme:
     me.theme = theme
@@ -1508,7 +1511,6 @@ def draw():
     if me.now - me.saved >= 0.3: keeps_state()
     else: again(0.3)
   if me.linked and me.focused:  # somebody looks, and the daemon counts him as gone 35 seconds after this line
-    if me.now - me.told >= 25: me.told = me.now; send("here", "")
-    again(me.told + 25 - me.now)
+    if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   me.drawn = me.now
   return tree

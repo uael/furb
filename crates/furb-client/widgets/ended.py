@@ -3,7 +3,7 @@
 ends = state("ended", back={})  # by its key the place of each end that he missed and that stands together with others
 returned = types.SimpleNamespace(back=False)
 
-def ends_in(t): return [s for s in t.log if isinstance(s, Said) and s.sort == "ended"]
+def ends_in(t): return [s for s in t.log if is_a("ended", s)]
 @on("finished")
 def finished(t, row, at, on_, title, result="", sign="done"):
   """Something that he asked for ended, or stands open again. Its newest row alone stays, so one thing never says two."""
@@ -32,8 +32,7 @@ def end_rows(s):
   """One end: his words with the hour, and what he can try now. Its sign is white for the first two seconds that he sees it."""
   if s.since is not None and me.focused:
     s.since = s.since or me.now
-    if (left := s.since + 2 - me.now) > 0: again(left)
-    else: s.since = None
+    if not before(s.since + 2): s.since = None
   sign_ = icon(s.sign) if s.since is None else icon("new")
   return [text((s.text, "dim"), lead=sign_, right=(clock(s.at), "faint"), cut=True, **INSET, on=s.on), *[text(short(unmarked(s.more), 600), lead="  ", most=2, **INSET, on=s.on)] * bool(s.more)]
 @draws("ended")

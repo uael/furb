@@ -185,7 +185,6 @@ def bared(command):
   return command[at:] or command
 SHELL = set("cd for in do done then else fi if until while case esac exit set export true : [ ) } break continue wait return read local shift trap".split())
 PREPARES = set("mkdir echo cat ls touch sleep pwd printf rm cp mv test which head tail sed wc date source kill".split())  # what only leads to the command that matters
-SEEKS = re.compile(r"(?:git\s+)?(?:e?grep|rg)\b|(?:%s)\b[^|]*\|\s*(?:e?grep|rg)\b" % "|".join(sorted(PREPARES)))  # a search, also in the pipe of what only prints
 PARTS = re.compile(r"""(?:\$\((?:[^()]|\([^()]*\))*\)|[^;&|\n"']|"(?:\\.|[^"\\])*"|'[^']*'|(?<!&)&(?!&)|(?<!\|)\|(?!\|))+""")
 AROUND = re.compile(r"""\s*(?:(?:do|then|else|if|elif|while|until|!|env|exec|command|nohup|bash -o pipefail|[^\s()'"$]+\)|(?:/usr/bin/)?time(?:\s+-\w+)*|nice(?:\s+-n)?(?:\s+-?\d+)?|timeout(?:\s+-\S+(?:\s+[A-Z]+)?)*\s+[\d.]+[smh]?|\w+=(?:"[^"]*"|'[^']*'|\$\((?:[^()]|\([^()]*\))*\)|\$|[^\s;|&"'$()])*)\s+|(?:\w+\(\))?\s*[({]\s*)*""")
 GIVEN = re.compile(r"(?s)<<-?\s*(['\"]?)(\w+)\1.*?(?:\n\s*\2[ \t]*(?=\n|$)|\Z)")
@@ -416,7 +415,7 @@ def because(a):
   """What made the model be asked for this program, and what was still open then."""
   acts_ = [b for b in a.talk.acts.values() if b.row < a.row]
   since_ = max((b.row for b in acts_ if b.kind == "reply"), default=0)
-  heard = lambda sort: [s for s in a.talk.log if isinstance(s, Said) and s.sort == sort and since_ < s.row < a.row]
+  heard = lambda sort: [s for s in a.talk.log if is_a(sort, s) and since_ < s.row < a.row]
   came = [f"{'you' if s.who == me.who else s.who} said “{short(unmarked(s.text), 40)}”" for s in heard("talk") if not s.own]
   ends_ = [b for b in acts_ if shown(b) and since_ < b.last]
   if ends_: came.append(f"{many(len(ends_), 'call')} ended" if ends_[1:] else f"“{short(unmarked(str(ends_[0].words[2])), 40)}” was answered" if ends_[0].kind == "ask" else f"{worded(ends_[0], 40)[:1].lower()}{worded(ends_[0], 40)[1:]}" + ", which failed" * wrong(ends_[0]))

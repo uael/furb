@@ -57,8 +57,7 @@ def leaps(key_, on=""):
   news.first, leapt.key, leapt.on, leapt.until = key_, key_, on, me.now + 4
 def lit_row(key_, node):
   """The row to which he leapt, with the thing in it, or else its first words, on the ground of what is chosen."""
-  if key_ != leapt.key or me.now >= leapt.until: return node
-  again(leapt.until - me.now)
+  if key_ != leapt.key or not before(leapt.until): return node
   lit_, done = lit_first(node, leapt.on)
   return lit_ if done else lit_first(node)[0]
 def lit_first(node, on=""):

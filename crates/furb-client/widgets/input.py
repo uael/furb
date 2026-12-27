@@ -2,7 +2,7 @@
 
 draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="", born=0, turn=0)
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
-hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, halt=0.0, quit=0.0, missed=0.0, twice=0.0, down=None, whom=False)
+hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, halt=0.0, quit=0.0, missed=0.0, twice=0.0, down=None, whom=False, stood=[])
 WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
 DROPS = re.compile(r"(~|/).*/?[^/]+\.\w{1,8}$|(~|/(Users|home|root|tmp|private|Volumes|mnt|media|opt|var|etc|srv|usr))/.*[^/]|(?i:[^\s:]+/[^/]+\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$)")  # so /api/v1/users stays the words that it is
 # The draft and the things in it.
@@ -95,11 +95,11 @@ def failed_(said):
   if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
   those = [m[0][1:].strip('"').rstrip("/") for m in NAMED.finditer(said) if m[0][0] == "@" and "." in m[0]]
   return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
-def waits_still():
-  """The last message of his that no reply has read, when nothing came after it."""
+def waits_still(begins=False):
+  """The last message of his that no reply has read, when nothing came after it. begins: a reply reads it now, whose row comes a moment later."""
   t = view.talk
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
-  return last if isinstance(last, Said) and last.sort == "talk" and last.who == me.who and last.row > t.state.get("read", 0) else None
+  return last if is_a("talk", last) and last.who == me.who and (begins or last.row > t.state.get("read", 0)) else None
 def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held]
 def older_line(step):
   """Go through what he sent that holds what he typed. His draft waits at its end."""
@@ -521,8 +521,14 @@ def _(line_, why):
 
 def comes_now():
   """What he sent and no reply has read yet, while none runs. A message is work from his enter on, so that esc stops it."""
-  return [*unsent(), *filter(None, [waits_still()])] if view.talk.state.get("does", "rests") in ("rests", "waits") and not any(a.kind == "reply" for a in running()) else []
+  does = view.talk.state.get("does", "rests")
+  return [*unsent(), *filter(None, [waits_still(does == "works")])] if does in ("rests", "waits", "works") and not any(a.kind == "reply" for a in running()) else []
 def at_work(): return any(shown(a) or a.kind in ("reply", "run") for a in running()) or me.linked and any(not s.plain for s in comes_now())
+def wakes():
+  """Whether its last program ended just now, or what that left running: the reply that this wakes comes a moment later, and nothing says in between that all is done."""
+  last = next((a for a in reversed(view.talk.log) if isinstance(a, Act)), None)
+  return is_a("reply", last) and not last.halted and before((last.end or 0) + 0.3)
+def seems_busy(): return at_work() or wakes()
 def leaves_off():
   """Esc: the nearest thing that he can take back, and with nothing left the work, at the second press."""
   held_ = not me.linked and next((k for k, s in reversed(sent.items()) if s.line["do"] == "say" and not s.got), None)
@@ -616,13 +622,12 @@ class Input(View):
   """His draft. It has the keys whenever nothing else has them."""
   def stands(self): return True
   def keys(self):
-    if hand.halt > me.now: again(hand.halt - me.now)
     q = asked_here()
     far_ = far_one()
     over_ = far_ and (not draft.text or could_answer(far_))  # a question of another session, which tab takes up, with what he wrote
     several = [("space", "mark", None), (" ", "", lambda: ticks(q, max(stands_at(q), 0)))] if q and not draft.text and is_many(q) and not his_own(q) else []
     go = several + ([("right", "", lambda: change(draft.caret, draft.caret, rest())), ("alt+right", "", lambda: change(draft.caret, draft.caret, rest()[:jump(rest(), 0, 1)]))] if rest() else [])
-    return [("esc", "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not at_work() else "", leaves_off),
+    return [("esc", "back" if q and q.talk.id != view.id else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) else leads_to() if place.key and not seems_busy() else "", leaves_off),
       ("enter", ("run" if draft.python else "answer" if q and gives(q) != "message" else f"send to {short(view.talk.name or 'furb', 16)}" if over_ else "send") * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure() else (lambda: (by_words if draft.text else takes_keys)(far_.key)) if over_ else None), *go,
       *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
@@ -688,7 +693,7 @@ def pays():
 def quiet():
   """What he can bring back, at the end of the row under the input."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
-  if hand.missed > me.now: again(hand.missed - me.now); return [("nothing you sent fits" if draft.text else "you sent nothing yet", "faint")]
+  if before(hand.missed): return [("nothing you sent fits" if draft.text else "you sent nothing yet", "faint")]
   if rest(): return [(keyed("right"), "dim", "key right"), (" accept", "faint", "key right")]
   return [("draft saved  ", "faint", "aside"), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 # The foot: how the agent stands, and the keys that do something now.
@@ -738,6 +743,11 @@ def standing(below):
   writes_ = [a for a in running() if a.kind == "reply" and a.wrote is None]
   if dry := next((a for a in writes_ if a.runs.get("stuck")), None): return [("Waiting" if dry.runs["stuck"].get("until") else "Stuck", "warn"), ago(dry_since(dry)), "  ", *held_up(dry.runs["stuck"], False)]
   return works("Thinking" if writes_ and not any(a.code for a in writes_) and len(running()) == len(writes_) else "Working", begun)
+@draws("standing")
+def stands_on(below):
+  """What the work said last stands until the next reply says its own."""
+  if not wakes(): hand.stood = below()
+  return hand.stood
 
 TIME = re.compile(r" (\d[\w ]*)?")
 def hints(those, stands_=(), all_=False):
@@ -758,19 +768,19 @@ def offered(below):
   if got := found(): return [*[("enter", "select" if takes_it() else "run" if draft.python else "send")] * (takes_it() or not is_guess(*got[0])), ("up down", "move", "key down"), *[("tab", "complete")] * (word()[0] == "/" or not takes_it()), ("esc", "close")]
   own, q = {name: what for name, what, _ in holder().keys() if what}, asked_here()
   own_ = lambda *names: [(name, own[name]) for name in names if name in own]
-  first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if view.talk.state.get("does") == "paused" else [("esc esc", "stop")] * at_work()), *own_("esc")]
+  first = [*([] if me.may != "command" else [("ctrl+z", "go on")] if view.talk.state.get("does") == "paused" else [("esc esc", "stop")] * seems_busy()), *own_("esc")]
   palette_ = [("ctrl+p", "palette")]
   if q and (gives(q) == "answer" or his_own(q) and picks(q) and not draft.text): return [*own_("enter", "space"), *[("up down", "move", "key down")] * (len(picks(q)) > 1), *own_("ctrl+c"), *first]
   if draft.text: return [*first * (not q), *own_("enter", "tab"), *([] if draft.python else [("@", "files")]), *palette_, ("shift+enter" if me.releases else "ctrl+j", "new line"), *own_("ctrl+s"), *first * bool(q)]
   if "tab" in own and far_one(): first = [("up down", own["tab"], "key up"), *first]
-  if place.key or ahead()[2]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or at_work()), ("pageup", "further back"), ("ctrl+f", "find")]
-  return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if at_work() and not draft.python else [])]
+  if place.key or ahead()[2]: return [*first, *[("ctrl+end", leads_to())] * (not place.key or seems_busy()), ("pageup", "further back"), ("ctrl+f", "find")]
+  return [*first, *([] if draft.python else [("/", "commands"), ("@", "files")]), *palette_, *([("$", "skills"), ("ctrl+f", "find")] if seems_busy() and not draft.python else [])]
 @draws("foot")
 def foot(below):
   """What a press on the thing under the pointer does, or the keys that do something now."""
-  if hand.quit > me.now: again(hand.quit - me.now); return text((f"Press {keyed('ctrl+c')} again to close." + (" You then say what becomes of the work." if asks_last() else " Work continues in the background." * bool(works_here())), "warn"), lead="  ", cut=True)
+  if before(hand.quit): return text((f"Press {keyed('ctrl+c')} again to close." + (" You then say what becomes of the work." if asks_last() else " Work continues in the background." * bool(works_here())), "warn"), lead="  ", cut=True)
   for until, does in ((hand.halt, "stop the work"), (hand.twice, (show("esc twice") or [""])[0])):
-    if until > me.now and does: again(until - me.now); return text((f"Press {keyed('esc')} again to {does}", "warn"), lead="  ", cut=True)
+    if does and before(until): return text((f"Press {keyed('esc')} again to {does}", "warn"), lead="  ", cut=True)
   what, _, rest = me.rests.removeprefix("tell ").partition(" ")
   kit, tip_ = next(((kit, more_["tip"]) for kit, _, more_ in doors.get(("press", what), []) if more_.get("tip")), ("", ""))
   if callable(tip_): tip_ = guarded(kit, f"what a press on {what} does", tip_, rest)
@@ -832,7 +842,7 @@ class Search(View):
   def keys(self): return [*[(name, what, lambda step=step: find(step)) for name, what, step in (("enter", "older", 1), ("up", "", 1), ("shift+enter", "newer", -1), ("down", "", -1), ("ctrl+f", "", 1))], *self.closing()]
   def type(self, name, said):
     was = sight.seek
-    sight.seek = edit_by(was, len(was), name, said)[0]
+    sight.seek = typed_in(was, name, said)
     if sight.seek != was: sight.hit = None; find(1)
   def ends(self):
     """What the search opened folds again."""
@@ -843,7 +853,7 @@ def seeks(): sight.seek, sight.hit, sight.none, sight.was, keys.on = "", None, "
 
 def as_markdown():
   """The talk that is here, with who said what."""
-  return "\n\n".join(f"**{s.who}**\n\n{s.text}" for s in view.talk.log if isinstance(s, Said) and s.sort == "talk")
+  return "\n\n".join(f"**{s.who}**\n\n{s.text}" for s in view.talk.log if is_a("talk", s))
 @command
 def copy_(what="answer"):
   """Copy the last answer, all of the talk as Markdown, or these words."""
