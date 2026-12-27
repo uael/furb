@@ -1,6 +1,6 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
 It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
-uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [walks]"""
+uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them]"""
 import ast, builtins, json, linecache, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
@@ -903,11 +903,11 @@ if __name__ == "__main__":
   less = HOME / "text/engine.min.py"
   TEXTS[0] = LESS = minify(TEXTS[0], remove_literal_statements=False, rename_globals=False, hoist_literals=False)
   for text, scene, *_ in LAWS[len(LAWS) * once:]: shows(scene)
-  begun, walks = time.perf_counter(), 0 if once else int((sys.argv[1:] or [300])[0])
-  for seed in range(walks):
+  begun, walks = time.perf_counter(), range(*map(int, ("0" if once else (sys.argv[1:] or ["300"])[0]).split(":")))
+  for seed in walks:
     try: walk(seed)
     except Exception: sys.stdout.write(f"RED at walk({seed}), the same one each time\n"); raise
-  sys.stdout.write(f"{walks} walks held, in {time.perf_counter() - begun:.0f} s\n")
+  sys.stdout.write(f"{len(walks)} walks held, in {time.perf_counter() - begun:.0f} s\n")
   if not less.exists() or less.read_text().strip() != LESS.strip():
     less.write_text(LESS.strip() + "\n")
     sys.exit("engine.min.py is new: commit it too")
