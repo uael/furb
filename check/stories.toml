@@ -1746,7 +1746,7 @@ once w06'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 say Hello
 see heard: Hello
-file links.py import json, os, socket\nclass Link:\n  def __init__(self):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n  def says(self, key, do, where="main", **words): self.link.sendall(json.dumps({"key": key, "in": where, "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      try: (kind, what), = json.loads(self.lines.readline()).items()\n      except OSError: return "nothing"\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", "", folder=os.getcwd())\n    self.hears(key)\nold = Link()\nold.is_read("one")\nnew = Link()\nnew.is_read("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nold.says("last", "say", text="the last door")\nprint("the new link hears", new.hears("word"))\n
+file links.py import json, os, socket\nclass Link:\n  def __init__(self, key):\n    self.link, self.got = socket.socket(socket.AF_UNIX), {}\n    self.link.connect(os.environ["FURB_HOME"] + "/socket")\n    self.link.settimeout(20)\n    self.lines = self.link.makefile()\n    self.is_read(key)\n  def says(self, key, do, **words): self.link.sendall(json.dumps({"key": key, "in": "main", "do": do, **words}).encode() + bytes([10]))\n  def hears(self, key):\n    while key not in self.got:\n      try: (kind, what), = json.loads(self.lines.readline()).items()\n      except OSError: return "nothing"\n      if kind in ("kept", "given", "refused"): self.got[what["key"]] = kind\n    return self.got[key]\n  def is_read(self, key):\n    self.says(key, "sessions", folder=os.getcwd())\n    self.hears(key)\nold, new = Link("one"), Link("two")\nold.says("busy", "run", code="sum(i * i for i in range(4_000_000))")\nold.is_read("three")\nnew.says("word", "say", text="a red door")\nnew.is_read("four")\nold.says("word", "say", text="a red door")\nold.says("last", "say", text="the last door")\nprint("the new link hears", new.hears("word"))\n
 $ python3 links.py
 see the new link hears kept
 say Go on
@@ -5563,13 +5563,13 @@ holds/20 ! pgrep -f "[s]leep 4328"'''
 hers = '''core real 9 | What is asked of one person nobody else answers, and an agent reads which guest answered what it asked of all
 do {"do": "allow", "who": "@ada", "may": "speak"}
 do {"do": "allow", "who": "@bob", "may": "speak"}
-file guest.py import json, os, socket, sys\none = socket.socket(socket.AF_UNIX)\none.connect(os.environ["FURB_HOME"] + "/socket")\nlines = [{"key": "1", "do": "as", "who": "@bob"}, {"key": "2", "do": "answer", "in": "main", "name": sys.argv[1], "value": "red"}]\none.sendall(b"".join(json.dumps(line).encode() + bytes([10]) for line in lines))\none.settimeout(9)\nfor line in one.makefile():\n  if json.loads(line).get("refused") or json.loads(line).get("given", {}).get("key") == "2": print("he got", line); break\n
+file answers.sh (echo '{"key": "'$1'", "do": "answer", "in": "main", "name": "'$1'", "value": "red"}'; sleep 1) | FURB_AS=@bob furb link
 run one = ask(str, "Red or blue?", "@ada"); await bash(f"echo {one.id} > ../one")
 run two = ask(str, "Red or blue?", "@people"); await bash(f"echo {two.id} > ../two")
 holds/20 test -s ../one && test -s ../two
-$ python3 guest.py $(cat ../one)
+$ sh answers.sh $(cat ../one)
 see is for @ada to answer
-$ python3 guest.py $(cat ../two); python3 guest.py $(cat ../two)
+$ sh answers.sh $(cat ../two); sh answers.sh $(cat ../two)
 run print("so", await two)
 see/9 so red
 holds/9 furb log main | grep "@bob answers ask"'''
