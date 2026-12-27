@@ -919,7 +919,7 @@ see What had held it: a: OAuth token has expired
 gone It waits for you
 see I am here'''
 service = '''engine window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait
-try home 'a=status 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\n'
+try home 'a=status 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\n'
 open
 begin two
 in two: say Also
@@ -5159,6 +5159,7 @@ see/20 It counts 2000 rows
 answers shorter The stock has 2000 rows.
 passes 20 min
 see/20 The stock has 2000 rows
+state/20 rests
 passes 40 min
 spends 5 request'''
 
