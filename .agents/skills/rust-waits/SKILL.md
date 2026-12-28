@@ -11,10 +11,10 @@ No async runtime comes in. The only `async fn` are those that `wasmtime` asks fo
 
 ## 1. Take the first form that fits
 
-- One wait, with a limit or a look at something else meanwhile: a thread says its end into a channel, and `recv_timeout` until the next look. See `ends` and `due` in `crates/furb-machine/src/job/supervisor.rs`, and `watch` in `crates/furb-daemon/src/jobs.rs`.
+- One wait, with a limit or a look at something else meanwhile: a thread says its end into a channel, and `recv_timeout` until the next look. See `due` in `supervisor.rs`, and `watch` in `jobs.rs`.
 - Many pieces that each end as a value: a thread for each that waits for long, and a `Pool` for what computes or reads, as `Shell` in `crates/furb-daemon/src/lib.rs`.
 - A slow write of which only the newest value counts: keep its `JoinHandle`, and until `is_finished` pass the newer value over, as `writes` in `due`.
-- A loop that also waits for keys or a link: `poll`, which a thread wakes by one byte into a `UnixStream::pair`, as in `crates/furb-client/src/window/link.rs`.
+- A loop that also waits for keys or a link: `poll`, which a thread wakes by one byte into a `UnixStream::pair`, as in `link.rs` of the window.
 
 ## 2. One loop decides
 
@@ -42,7 +42,7 @@ Ask it at each wait: what goes on, and who hears of it?
 - **Somebody wants it to end**: nobody can stop a thread. End what it waits for: shut the link down on both sides, signal the group, close the other end of the pipe.
 - **What it waits for never answers**, as a disk that is gone: such a thread holds no lock and no place in a `Pool`. `there` of `Shell` gives it one of its own.
 - **It panics**: a thread that does one piece after the other is gone for all that follow. So put `catch_unwind` around each piece on which others wait, and an end that says so, as `Pool` and `Job` do.
-- What was read before a wait can be false after it. Look it up again by its key, and treat "it is gone" as a case.
+- What was read before a wait can be false after it, and what a thread told too. Look it up again by its key, and treat "it is gone" as a case. Who waits for a change looks again itself, as `asks`.
 - For each thing that a client asks, decide whether his going ends the work or only the wait. What the log holds goes on, and its answer stands there for whoever comes back.
 
 ## 5. Bounds and limits

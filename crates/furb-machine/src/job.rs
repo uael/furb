@@ -103,6 +103,8 @@ pub struct Output {
   pub cut: bool,
 }
 
+pub use supervisor::roomy;
+
 /// Makes the folder of a job in one that stands, with each of `files` in it by its name. One that stands already is left as it is, so a
 /// second call after a kill does no harm.
 ///

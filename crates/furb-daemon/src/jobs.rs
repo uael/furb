@@ -1,11 +1,11 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{pool::{apart, held}, core::{Goes, Happened}, site::{Asks, Info, Site}, tidy::inside, work::Came};
+use crate::{pool::{apart, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Supervisor, Tail}};
 use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
-use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, time::Duration};
+use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 pub(crate) struct Job {
   pub(crate) site: Arc<Site>,
@@ -84,22 +84,19 @@ impl Job {
 
   fn run(&self) {
     let name = &self.name;
-    let ends = match catch_unwind(AssertUnwindSafe(|| self.does())).unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned()))) {
-      Ok(None) => return,
-      Ok(Some(ends)) => ends,
-      Err(why) => ended(Value::Null, why.0, self.site.folder(&self.info.id).join("writes").join(name).with_extension("stop").exists()),
-    };
+    let ends = catch_unwind(AssertUnwindSafe(|| self.does())).unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned())));
+    let ends = ends.unwrap_or_else(|why| ended(Value::Null, why.0, self.site.folder(&self.info.id).join("writes").join(name).with_extension("stop").exists()));
     self.say(["done".into(), name.as_str().into()].into_iter().chain(ends).collect());
   }
 
-  /// What stands behind its name in its end. A reply that nobody can answer yet gives nothing.
-  fn does(&self) -> Result<Option<Vec<Value>>> {
+  /// What stands behind its name in its end.
+  fn does(&self) -> Result<Vec<Value>> {
     let log = Log::reads(&self.site.folder(&self.info.id).join("log"))?;
     let call = row_of(&self.name).map(|row| log.entry(row)).transpose()?.flatten().ok_or_else(|| Fault(format!("its log holds no {}", self.name)))?;
     match call.kind() {
-      "bash" => self.bash(&call).map(Some),
-      "read" => Ok(Some(ended(self.read(&call)?, "", false))),
-      "write" => Ok(Some(ended(self.write(&call)?, "", false))),
+      "bash" => self.bash(&call),
+      "read" => Ok(ended(self.read(&call)?, "", false)),
+      "write" => Ok(ended(self.write(&call)?, "", false)),
       "reply" => self.reply(&call, &log),
       kind => Err(Fault(format!("nothing here knows the call {kind}"))),
     }
@@ -110,7 +107,7 @@ impl Job {
     let (program, mut env) = (shell(call.text(1)), self.site.env(&self.info));
     env.push(("FURB_CALL".to_owned(), call.name()));
     let spec = Spec { program, cwd: self.site.places(&self.info).real(".", call.text(4)), env, timeout: call.said.get(3).and_then(Value::as_f64), memory: self.site.memory(&self.info), together: self.site.together(&self.info), apart: false };
-    job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())]).at(&folder)?;
+    job::roomy(|| job::make(&folder, &spec, &[("stdin", call.text(2).as_bytes())])).at(&folder)?;
     let mut from = 0;
     let end = self.watch(&folder, Duration::from_millis(200), |tail| {
       from = from.max(tail.last(SHOWN));
@@ -162,34 +159,46 @@ impl Job {
   }
 
   /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it
-  /// gives false, and says for what the reply waits.
-  fn asks(&self, call: &Entry, log: &Log, folder: &Path, name: &str, model: &str) -> Result<bool> {
-    if folder.exists() {
-      return Ok(true);
+  /// says for what the reply waits, and looks again: what changes while it looks, nobody could tell it.
+  fn asks(&self, call: &Entry, log: &Log, folder: &Path, name: &str, model: &str) -> Result<()> {
+    let goes = |stuck| self.tell(Happened::Goes { id: self.info.id.clone(), name: name.to_owned(), goes: Goes::Runs(stuck) });
+    let mut told = Default::default();
+    while !folder.exists() {
+      let Offers { first, models, accounts, .. } = if model.is_empty() { self.site.offers() } else { Offers::default() };
+      let why = if model.is_empty() {
+        let ready = models.iter().any(|one| !one.by.is_empty());
+        if ready { "/model. No model is chosen yet" } else if accounts.is_empty() { "/kits. No kit that is on asks a model" } else { "/login. No account is signed in yet" }.to_owned()
+      } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
+        goes(None);
+        let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
+        let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
+        let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
+        let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
+        let ask = serde_json::to_vec(&ask)?;
+        return job::roomy(|| job::make(folder, &spec, &[("ask.json", &ask), ("kit", format!("{name}\n{by}").as_bytes())])).at(folder);
+      } else {
+        format!("/kits. No kit that is on asks {model}")
+      };
+      let now = (why, first);
+      if now != told {
+        goes(Some(Stuck { why: now.0.clone(), until: None, turn: false }));
+        if !now.1.is_empty() {
+          self.say(json!(["set", format!("me.model = me.model or {}", json!(now.1))]));
+        }
+        told = now;
+      }
+      // A stop is heard at once, and one whose session was removed ends here.
+      for _ in 0..5 {
+        thread::sleep(Duration::from_millis(if folder.exists() { 0 } else { 200 }));
+      }
+      fs::metadata(folder.with_file_name("")).at(folder)?;
     }
-    let first = if model.is_empty() { self.site.offers().first } else { String::new() };
-    let why = if model.is_empty() {
-      "/login signs in, and /kits turns on what asks a model. None is here yet".to_owned()
-    } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
-      let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
-      let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
-      let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
-      let spec = Spec { program, cwd: folder.to_owned(), env: self.site.env(&self.info), memory: Some(0.5), together: self.site.together(&self.info), apart: true, ..Spec::default() };
-      job::make(folder, &spec, &[("ask.json", &serde_json::to_vec(&ask)?), ("kit", format!("{name}\n{by}").as_bytes())]).at(folder)?;
-      return Ok(true);
-    } else {
-      format!("/kits turns one on, /model takes another. No kit that is on asks {model}")
-    };
-    self.tell(Happened::Goes { id: self.info.id.clone(), name: name.to_owned(), goes: Goes::Vain(Stuck { why, until: None, turn: false }) });
-    if !first.is_empty() {
-      self.say(json!(["set", format!("me.model = {}", json!(first))]));
-    }
-    Ok(folder.exists())
+    Ok(())
   }
 
   /// Asks a model by the program of a kit, which writes one JSON object to a line. `kits/PROVIDER.md` says what they hold. It gives what
-  /// that used, and why the reply broke off, or null. It gives nothing while nobody can answer.
-  fn reply(&self, call: &Entry, log: &Log) -> Result<Option<Vec<Value>>> {
+  /// that used, and why the reply broke off, or null.
+  fn reply(&self, call: &Entry, log: &Log) -> Result<Vec<Value>> {
     let (name, mut model, mut tries) = (call.name(), self.model.clone(), 0);
     let folder = place(&self.site, &self.info.id, &name);
     // After a start of the daemon the program may have written more than its agent heard.
@@ -200,33 +209,28 @@ impl Job {
       stop(&self.site, &self.info.id, &name, Some(&model))?;
     }
     loop {
-      if !self.asks(call, log, &folder, &name, &model)? {
-        return Ok(None);
-      }
+      self.asks(call, log, &folder, &name, &model)?;
       let (Writes { at, used, done }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
         let version = |key: &str| used.get(key).and_then(Value::as_str);
         if let (Some(was), Some(is)) = (version("was"), version("model")) {
           self.tell(Happened::Notice(format!("{} is {is} from now on. It was {was}", model.split('/').next().unwrap_or_default())));
         }
-        return Ok(Some(ended(used, why, false)));
+        return Ok(ended(used, why, false));
       }
-      let alone = held(&self.site.jobs);
+      let _alone = held(&self.site.jobs);
       let anew = fs::read_to_string(folder.join(ANEW)).ok();
       let stopped = end.is_some_and(|end| end.how == How::Stopped);
       if at > 0 || stopped && anew.is_none() || tries == TRIES {
         // Of one that wrote nothing no part is lost, so its error is no cut and goes to who can help.
         let (told, cut) = (fs::read_to_string(folder.join("err")).unwrap_or_default(), if at > 0 { "cut: " } else { "" });
         let why = if stopped && anew.is_some() { "cut: another model answers from here on".to_owned() } else if stopped { STOPPED.to_owned() } else { format!("{cut}the program stopped. {}", told.trim()).trim().to_owned() };
-        return Ok(Some(ended(used, why, stopped && anew.is_none())));
+        return Ok(ended(used, why, stopped && anew.is_none()));
       }
       // Nothing came of it yet, so it begins again and nobody hears a word twice.
       tries += usize::from(anew.is_none());
       model = anew.unwrap_or(model);
       job::clear(&folder).at(&folder)?;
-      // Now a stop makes the folder itself. It waits for no provider, and one can take 20 s.
-      drop(alone);
-      self.tell(Happened::Goes { id: self.info.id.clone(), name: name.clone(), goes: Goes::Runs(None) });
     }
   }
 

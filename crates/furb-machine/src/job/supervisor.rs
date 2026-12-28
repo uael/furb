@@ -191,7 +191,8 @@ fn full(folder: &Path) -> io::Result<bool> {
   Ok(wrote > MOST || wrote > KEPT && room(folder)? < ROOM)
 }
 
-fn roomy(work: impl Fn() -> io::Result<()>) -> io::Result<()> {
+/// Does it again while the disk has no room.
+pub fn roomy(work: impl Fn() -> io::Result<()>) -> io::Result<()> {
   loop {
     match work() {
       Err(why) if why.kind() == io::ErrorKind::StorageFull => sleep(GRACE),

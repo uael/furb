@@ -132,16 +132,14 @@ enum Phase {
 pub(crate) enum Goes {
   /// It has no place yet, for this reason, and each look tries it again.
   Waits(Stuck),
-  /// Somebody has it. With a reason it does not get on.
+  /// Somebody has it. With a reason it does not get on, as while no model can answer.
   Runs(Option<Stuck>),
-  /// No model can answer it until a setting, a kit, an account or the model is another one.
-  Vain(Stuck),
 }
 
 impl Goes {
   const fn stuck(&self) -> Option<&Stuck> {
     match self {
-      Self::Waits(stuck) | Self::Vain(stuck) | Self::Runs(Some(stuck)) => Some(stuck),
+      Self::Waits(stuck) | Self::Runs(Some(stuck)) => Some(stuck),
       Self::Runs(None) => None,
     }
   }
@@ -265,7 +263,7 @@ impl Session {
     Stands {
       id: self.info.id.clone(), name: self.info.name.clone(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), by: self.info.by.clone(), does, why, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
-      model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost,
+      model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
   }
 
@@ -505,7 +503,6 @@ impl Core {
         if accounts != self.accounts {
           self.accounts.clone_from(&accounts);
           self.tells(&Told::Accounts(accounts));
-          self.tries();
         }
         // One that began before anybody could answer names who does, before he writes a word.
         for id in self.those(|one| !first.is_empty() && one.watched() && one.stand.model.is_empty()) {
@@ -540,7 +537,7 @@ impl Core {
           self.renews(&id, false);
           self.steps(&id, true);
         }
-        self.tries();
+        self.places();
       }
       Happened::Tick => self.tick(now),
     }
@@ -589,14 +586,6 @@ impl Core {
         }
       }
     }
-  }
-
-  /// Begins each reply again that nobody could answer, with those that wait for a place.
-  fn tries(&mut self) {
-    for one in self.sessions.values_mut() {
-      one.calls.retain(|_, goes| !matches!(goes, Goes::Vain(_)));
-    }
-    self.places();
   }
 
   /// Asks the providers how their accounts stand when that is so many seconds old and somebody can see it.
@@ -751,8 +740,7 @@ impl Core {
     if let Some(kits) = kits {
       one.commands = commands(&kits);
     }
-    // With another model somebody may answer.
-    one.calls.retain(|row, goes| one.stand.open.contains_key(row) && !(other && matches!(goes, Goes::Vain(_))));
+    one.calls.retain(|row, _| one.stand.open.contains_key(row));
     one.phase = match &halted {
       Some(why) => Phase::Halted { why: why.clone(), at: now },
       None => Phase::Ready { until, body },

@@ -53,6 +53,8 @@ pub(crate) struct Stand {
   pub(crate) lasts: f64,
   pub(crate) window: u64,
   pub(crate) cost: f64,
+  #[serde(default)]
+  pub(crate) tokens: u64,
   pub(crate) since: f64,
   #[serde(default)]
   pub(crate) began: f64,
@@ -297,6 +299,7 @@ impl Stand {
     }
     self.window = if count("reads") > 0 { count("reads") } else { self.window };
     self.cost += number("usd");
+    self.tokens += read + count("out");
   }
 
   pub(crate) fn closes(&mut self) -> bool {

@@ -3735,13 +3735,11 @@ no-model = '''engine window 9 | With no kit that asks models he reads once how t
 try home login= && echo 'on = false' >> ../h/furb.toml
 open
 send Hello
-see /kits turns one on
+see /kits. No kit that is on
 send /kits providers
 see enter turn on
 key enter
 see enter turn off
-key esc
-key esc
 see login'''
 row = '''client window 9 | Before his first words he chooses machine, project, session, model, effort and kits in the row of the input, and a folder beside this one by its name
 $ mkdir ../far ../beside

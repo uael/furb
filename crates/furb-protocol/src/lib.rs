@@ -381,6 +381,9 @@ pub struct Stands {
   pub window: u64,
   /// What it cost since its birth, in dollars.
   pub cost: f64,
+  /// How many tokens it read and wrote since then, for a model whose price nobody knows.
+  #[serde(default)]
+  pub tokens: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
