@@ -6,7 +6,7 @@
 
 **A coding agent that replies in Python**
 
-[Install](#install) · [Getting started](docs/start.md) · [Kits](kits/README.md) · [Design](docs/design.md)
+[Install](#install) · [Getting started](docs/start.md) · [Kits](docs/kits.md) · [Design](docs/design.md)
 
 </div>
 

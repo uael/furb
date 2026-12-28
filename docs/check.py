@@ -55,14 +55,23 @@ def doubles(texts):
       if where != place and len(rare & few) >= max(3, len(rare | few) / 2) and len(words & theirs) >= .4 * len(words | theirs): yield f"{place}: {where} says it already: {one[:90]}"
     for word in rare: holds[word].append((words, rare, place))
 
+def unlisted(page):
+  """A person reads of a kit on this page and in /kits: both say the same."""
+  for path in held:
+    if re.fullmatch(r"kits/\w+/kit\.toml", path) and (root / path).is_file():
+      row = "| " + " | ".join(re.search(rf'(?m)^{key} = "(.*)"', (root / path).read_text())[1] for key in ("title", "about")) + " |"
+      if row not in page: yield f"docs/kits.md: no row says what {path} says: {row}"
+
 if __name__ == "__main__":
   planted = "[x](.git) [y](#nosuchheading) `docs/none.md` `/nosuchword`\n`furb nosuchword` `kits.none.word` `nosuchname` in `docs/start.md`"
   if len(seen := [*faults(root / "README.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
   twin = "Each door that a kit can use stands in one page, and nowhere else in this repository"
   if len([*doubles({"one": twin, "other": "Remember: " + twin.lower()})]) != 1: sys.exit("the check is blind to a sentence that stands twice")
+  if not [*unlisted("")]: sys.exit("the check is blind to a kit that no row names")
   pages = [root / path for path in held if (root / path).is_file() and re.search(r"^(README|docs/.*|.*AGENTS|kits/[A-Z]+|\.agents/.*)\.md$", path)]
   bad = [one for page in pages for one in faults(page, page.read_text())]
   bad += doubles({str(page.relative_to(root)): page.read_text() for page in pages if re.search(r"AGENTS\.md$|/\.agents/|/kits/[A-Z]+\.md$", str(page))})
+  bad += unlisted((root / "docs/kits.md").read_text())
   readme = (root / "README.md").read_text()
   bad += [f"README.md: it says no more: {word}" for word in ("runs commands without asking you first", "container") if word not in readme]
   print(f"{len(pages)} pages, {len(bad)} faults", *bad, sep="\n")
