@@ -5700,6 +5700,7 @@ key enter
 see/1 Off Choose
 gone On Choose
 key esc
+see On Agents
 see enter turn on
 holds grep -A1 'kits.choose' "$FURB_HOME/furb.toml" | grep -q false
 window 2
