@@ -165,7 +165,7 @@ pub fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> { folder
 /// Of a file larger than 1 MiB it gives the first and the last 512 KiB, with a line between them that says how much is left out and where
 /// all of it stands.
 ///
-/// It never fails: a file that cannot be read gives the reason in its place, in brackets.
+/// A file that cannot be read gives the reason in its place, in brackets.
 pub fn output(path: &Path) -> Output { output::output(path) }
 
 /// The file `out` or `err` of a job that writes on, kept open: macOS looks at a path anew at each open. With it

@@ -6765,7 +6765,7 @@ gone Go to
 # In a narrow window no row of a list moves under him
 size 70x28
 key f6
-see Which model a new session takes
+see The model for new sessions
 see Motion yes ↓
 key down
 see Each stands for a model wherever one is named

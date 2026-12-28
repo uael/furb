@@ -9,13 +9,13 @@ use toml_edit::{Array, Document, DocumentMut, InlineTable, Item, Table, TableLik
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
 const OWN: [(&str, &str, &str, &str, &str, &str); 10] = [
-  ("model", "Model", "model", "\"\"", "{}", "Which model a new session takes, with its effort, as opus/high. With none it is the one that Codex or another such program uses here"),
+  ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
   ("names", "Names for models", "table", "{}", "{}", "Each stands for a model wherever one is named, as cheap = \"haiku\", or for the first one of a list that somebody answers now"),
   ("agents.most", "Agents that work at once", "number", "0", "{\"0\": \"no bound\"}", "One above it waits until another one has its reply. With 0 all work at once"),
   ("agents.limits", "Agents of one model at once", "table", "{}", "{}", "Such as opus = 4, for each model whose name begins so"),
   ("memory", "Memory of one command", "number", "50", "{\"0\": \"no bound\", \"*\": \"* percent\"}", "How many percent of the memory of this machine a command may hold with all that it started. What holds more is ended. With 0 there is no bound"),
   ("memory_all", "Memory of all commands together", "number", "60", "{\"0\": \"no bound\", \"*\": \"* percent\"}", "How many percent of the memory of this machine all commands of all sessions may hold together. Past it the heaviest one is ended. With 0 there is no bound"),
-  ("spare", "Folder for second copies", "text", "\"\"", "{}", "Each session is copied there while it works, as to another disk"),
+  ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The list shows since when nothing came of its work"),
   ("motion", "Motion", "yes or no", "true", "{}", "A light over what works, and signs that turn. Without it nothing in the window moves by itself"),
   ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "On which side of the talk it stands in a wide window"),
@@ -34,7 +34,7 @@ pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
     }
     if folder.join("agent.py").exists() {
       let about = "An agent reads all that this kit gives it as it begins, and else one line of it until it needs more";
-      all.push(unset(format!("kits.{name}.shown"), ["Show its verbs from the start", "yes or no", about], (kit["shown"] == true).into()));
+      all.push(unset(format!("kits.{name}.shown"), ["Always tell the agent what this kit can do", "yes or no", about], (kit["shown"] == true).into()));
     }
   }
   all
