@@ -2,7 +2,7 @@
 
 uv run -q --no-project -p 3.14 --with pyte python -B check/kits_draw.py FOLDER ..    it names each that does not
 
-release/ready.py plays it with his kits before a new furb comes to him."""
+It is played with the kits of a person before a new furb comes to him."""
 import concurrent.futures, pathlib, sys
 import play
 

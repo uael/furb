@@ -84,7 +84,7 @@ A test that fails sometimes is a defect. Look for the race in the product first,
 - Fake only what is outside, such as a model, the network or a disk that fails, with the order and the errors of the real one.
 
 ## A case on the real program
-- A script that installs, plays or deletes works in `$HOME`, takes nothing away and ends at once when `$DOOR` is not set, as `release/follows.sh`. Its folder is `at=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX") || exit 1`: with no `|| exit` one script took `target/` away by `rm -rf "$at"`.
+- A script that installs, plays or deletes works in `$HOME`, takes nothing away and ends at once when `$DOOR` is not set, by `[ -n "${DOOR:-}" ] || exit 1`. Its folder is `at=$(mktemp -d "${TMPDIR:-/tmp}/x.XXXXXX") || exit 1`: with no `|| exit` one script took `target/` away by `rm -rf "$at"`.
 - A script of a kit is tried as furb runs it, by `bash -o pipefail -c`, where a `grep` that finds nothing ends it, and with `/usr/bin/python3`.
 - When you change a limit, begin work under the old one that stands past the new one already, change it, kill and go on: a check that begins fresh under the new one never meets that.
 - A stop can fail, since the system refuses the signal or the command left its group: the log says no end while the command lives, and the person reads why.

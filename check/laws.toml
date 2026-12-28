@@ -75,7 +75,7 @@
 "Rust that does not compile never comes onto main" = "story: gets-better.compiles"
 "No check, play or script behind the door can harm who runs it, and what it began ends with it, by a kill too" = "shape: check/test_door.py, which prove.yml runs on both systems"
 "A red play is played again before it counts, so load makes none" = "shape: check/wall.py plays it once more"
-"Others get a furb only once its daemon, its window and an answer came" = "shape: the job packs of prove.yml plays FIRST and OVER of release/ready.py on the program as it was packed, and ready.py takes it from a run that is green as a whole alone"
+"Others get a furb only once its daemon, its window and an answer came" = "shape: the job packs of prove.yml plays FIRST and OVER of release/tests/over.py on the program as it was packed"
 "The window of each kit loads and draws on the widgets of now" = "story: gets-better.windows"
 "What runs only on Linux is built and played there with each push" = "shape: .github/workflows/prove.yml builds furb and plays all on both systems"
 

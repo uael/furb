@@ -37,7 +37,7 @@ description: Use before you change check/, release/, prove.yml or the hook of a 
 
 ## How a commit reaches the furb in use
 
-The head of `release/ready.py` says the way.
+What brings it onto the machine of one person is no part of this repository. `release/tests/over.py` plays what has to hold before.
 
 - Each commit that is green at GitHub as a whole comes, 90. Once in 30 minutes (60) was for moves that stopped a large session for a minute.
 - GitHub plays `FIRST` of it on the program as it was packed, 90. To build and play it on the machine of the person before each install (40) took 24 minutes, and three in one evening ended for its memory.

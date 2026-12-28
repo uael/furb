@@ -129,7 +129,7 @@ jobs:
         run: for how in --kills --deaf; do uv run -q --with pyte python check/wall.py --part=${{ matrix.share }}/${{ strategy.job-total }} $how || red=1; done; exit ${red:-0}
       - if: failure() && hashFiles('target/wall.json') != ''
         run: jq -r 'to_entries[] | "### \(.key)\n\(.value[0])\n````\n\(.value[1])\n````"' target/wall.json | tee -a "$GITHUB_STEP_SUMMARY"
-  packs:  # furb as it is installed. It begins with the first, since a run waits for its five Macs: the plays share what is left. release/ready.py takes it from the newest run that is green as a whole
+  packs:  # furb as it is installed. It begins with the first, since a run waits for its five Macs: the plays share what is left
     if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: macos-26
     timeout-minutes: 30
@@ -157,7 +157,7 @@ jobs:
       - name: Its first plays hold, and who works in the last green one or in a release goes on in it
         run: |
           gh run download "$(gh run list -w prove -b main -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
-          uv run -q --with pyte python -B release/ready.py --plays packed was
+          uv run -q --with pyte python -B release/tests/over.py packed was
       - uses: actions/upload-artifact@v7
         with: { name: packed, path: packed, compression-level: 0, retention-days: 7 }
   plays-mac:
