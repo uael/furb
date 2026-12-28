@@ -1,5 +1,3 @@
-//! The texts that go into an agent and come out of it.
-
 use crate::files::{Outcome, Places, digest, whole::{Put, Write, there}};
 use similar::{Algorithm, DiffTag, capture_diff_slices};
 use std::{fs, io::{self, Read as _}, iter, ops::Range, path::Path};

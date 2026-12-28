@@ -1,18 +1,11 @@
 //! The files that an agent reads and writes, and how a kill leaves each of them whole.
 //!
-//! An *agent* is one model with its living Python. It names files by paths of its own, such as `~/notes.md` or `furb://kits/look.py`, and
-//! [`Places`] says where they are on the disk.
+//! An agent names files by paths of its own, such as `~/notes.md` or `furb://kits/look.py`, and [`Places`] says where they are on the disk.
 //!
-//! # How an agent changes a file
-//!
-//! While a change of `name` is made, `.name.<mark>.part` or `.name.<mark>.new` stands beside it. One that has such a name already is left,
-//! and the change is refused. No text of someone else is ever removed: one that finds no way back to its place gets the name
+//! A file is never changed in place: a new one takes its place whole, by [`replace`] for the files of furb and by [`write()`] for those
+//! that others write too. Meanwhile `.name.<mark>.part` or `.name.<mark>.new` stands beside `name`. One that has such a name already is
+//! left, and the change is refused. No text of someone else is ever removed: one that finds no way back to its place gets the name
 //! `<name>.aside<n>`, and the refusal says so.
-//!
-//! furb can be killed at any moment, also in the middle of a write. So a file is never changed in place: a new one takes its place whole,
-//! by [`replace`] for the files of furb and by [`write()`] for those that others write too.
-//!
-//! # The files of furb itself
 //!
 //! What furb keeps for itself goes through [`keep`] and [`kept`]. Its first line says that furb made it, its [`Kind`] and its length, and
 //! its second one is a note of who keeps it.
@@ -93,10 +86,9 @@ pub fn read(places: &Places, path: &str, cwd: &str) -> Outcome<String> { texts::
 /// both change the same lines it refuses, names them, and the other text stays. It refuses a file that nobody may write, too. Where each
 /// line ends as Windows writes it, it does so after. A disk that cannot exchange two files in one step leaves a gap of some microseconds.
 ///
-/// `path` is the name that the agent gave, for the words of a refusal. `mark` names this one write among all that furb ever makes in that
-/// folder, and is the same again after a kill, so the same call then ends what was begun. `note` is a file for this write alone in a folder
-/// that stands: it says how far the write came, also when others wrote at the same place before that call. It can go once nobody will make
-/// the call again.
+/// `path` is the name that the agent gave, for the words of a refusal. `mark` names this one write in that folder and is the same again
+/// after a kill, so the same call then ends what was begun. `note` is a file for this write alone in a folder that stands: it says how far
+/// the write came, and can go once nobody will make the call again.
 pub fn write(real: &Path, path: &str, before: &str, new: &str, mark: &str, note: &Path) -> Outcome<Option<String>> { texts::write(real, path, before, new, mark, note) }
 
 /// Stops the write with this `note`, also one that waits for its turn or that a kill cut off: it ends with a fault and changes nothing. A
@@ -105,8 +97,8 @@ pub fn stop(note: &Path) -> io::Result<()> { fs::write(note.with_extension("stop
 
 /// Puts `text` in the place of the file at `path`. A kill or a loss of power leaves the old text or the new one, never a part of it.
 ///
-/// Once this returns, the new text is on the disk. A link is followed to the file that it names, which keeps its permissions. A folder
-/// that is missing is an error: who still writes into a session that a person removed would make it anew.
+/// Once this returns, the new text is on the disk. A link is followed to its file, which keeps its permissions. A folder that is missing is
+/// an error: who still writes into a session that a person removed would make it anew.
 pub fn replace(path: &Path, text: &[u8]) -> io::Result<()> { whole::replace(path, text) }
 
 /// The bytes that are free for this person on the disk of `path`.

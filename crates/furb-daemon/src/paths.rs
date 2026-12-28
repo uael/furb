@@ -1,5 +1,3 @@
-//! The paths that a word of a person can mean.
-
 use crate::kits::runs;
 use furb_machine::files::Places;
 use std::{collections::BTreeSet, fs, path::Path, process::Command, time::Duration};

@@ -156,7 +156,6 @@ impl Log {
   /// The first event at a row or after it.
   pub fn next(&self, row: i64) -> Result<Option<Entry>> { self.one("by is null and row >= ? order by row limit 1", params![row]) }
 
-  /// The end of a call, when it has one.
   pub fn end(&self, name: &str) -> Result<Option<Entry>> { self.one("kind = 'done' and row > ? and json_extract(said, '$[1]') = ? order by row desc limit 1", params![row_of(name).unwrap_or(0), name]) }
 
   /// All the text of a program that came so far.

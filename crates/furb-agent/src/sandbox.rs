@@ -1,5 +1,3 @@
-//! One living Python, and how words pass into it and out of it.
-
 use crate::{Stopped, exports::Host};
 use std::{io::{Cursor, Write as _}, ops::Range, pin::pin, task::{Context, Poll, Waker}};
 use wasmtime::{Instance, Memory, Store, Trap};

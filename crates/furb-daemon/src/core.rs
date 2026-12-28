@@ -45,7 +45,6 @@ pub(crate) enum Happened {
   Joined { face: u64, who: String },
   Left { face: u64 },
   Line { whom: Whom, line: Line },
-  /// A session heard what came, and gives its Python back.
   Stepped { id: String, body: Option<Box<Body>>, stepped: Box<Stepped> },
   Rested { id: String },
   /// Its past is played again, and has come so many hundredths far.
@@ -69,7 +68,6 @@ pub(crate) enum Happened {
   Tick,
 }
 
-/// What a look at the settings, the kits and the projects found.
 pub(crate) struct Watched {
   /// Whether a setting or a kit is another one than at the last look.
   pub(crate) changed: bool,
@@ -101,9 +99,7 @@ pub(crate) enum Act {
   Remove { info: Info, whom: Whom, key: String },
   /// Looks whether a file changed that these sessions read from, or one of these projects has another folder.
   Watch { all: Vec<Info>, projects: BTreeMap<String, PathBuf> },
-  /// Reads the settings of a session for who follows it.
   Settings(Info),
-  /// Brings the second copy of a session up to its log.
   Spare(String),
   /// Takes away what a session left on the disk for no use. Of one that is `over`, which no thread has meanwhile, its log alone stays.
   Tidy { info: Info, stand: Stand, over: bool },
@@ -628,7 +624,6 @@ impl Core {
     }
   }
 
-  /// The rows of what a session said to others that they have not read yet.
   fn unread(&self, id: &str) -> Vec<i64> {
     let came = self.sessions.values().flat_map(|one| &one.stand.words).filter(|(from, _)| from == id).map(|(_, row)| *row);
     let all: BTreeSet<i64> = came.chain(self.sessions.get(id).into_iter().flat_map(|one| one.stand.outbox.iter().copied())).collect();
@@ -1003,7 +998,6 @@ impl Core {
     }
   }
 
-  /// Gives an answer, or why there is none, to who asked with this key.
   fn answers(&mut self, key: &str, asked: &str, value: Value, why: &str) {
     if let Some(waits) = self.waits.remove(asked) {
       let told = if why.is_empty() { Told::Given { key: waits.key, value } } else { Told::refused(waits.key, why) };

@@ -176,7 +176,6 @@ impl Link {
   }
 }
 
-/// What an ask or a program waits for: people, or a model.
 #[derive(Default)]
 struct Waits {
   asks: bool,
@@ -189,7 +188,6 @@ struct Waits {
   /// The questions to people, each with its session and whether furb itself asks since that agent cannot go on.
   open: Vec<(String, bool, Asked)>,
   seen: BTreeSet<String>,
-  /// Why no model answers, and since when.
   stuck: Option<(Instant, Stuck)>,
 }
 

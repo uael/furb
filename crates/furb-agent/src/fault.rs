@@ -1,4 +1,3 @@
-//! fault: what the interpreter says when it fails.
 use crate::Stopped;
 use furb_machine::Fault;
 use std::fmt;

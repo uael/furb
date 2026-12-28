@@ -24,7 +24,6 @@ pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)
   if all.len() > 10_000 { Err(Fault("more than 10,000 files lie in one folder".to_owned())) } else { Ok(()) }
 }
 
-/// All of a furb, and what tells it from another one.
 pub(crate) struct Furb {
   all: Vec<(PathBuf, PathBuf)>,
   mark: String,

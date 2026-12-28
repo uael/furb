@@ -1,5 +1,3 @@
-//! Where a path of an agent is on the disk.
-
 use crate::files::Places;
 use std::path::{Path, PathBuf};
 

@@ -16,7 +16,6 @@ const TRUST: &str = "trust";
 const PLACE: &str = "place";
 /// Who keeps in the notes what each file of settings said when it was whole last.
 const WHOLE: &str = "whole";
-/// Who keeps in the notes the name of the owner.
 const OWNER: &str = "owner";
 /// Who keeps in the notes that somebody asked for the end of the daemon. The next start takes it out.
 const ASKED: &str = "asked";

@@ -154,7 +154,6 @@ impl Link {
     Ok(serde_json::from_value(self.asks("", What::Sessions { folder, ended: false })?)?)
   }
 
-  /// Says the same to each session that a command means.
   fn each(&mut self, Those { mut names, project }: Those, what: &What) -> Result<()> {
     if let Some(folder) = project {
       names.extend(self.sessions(Some(whole(&folder)?))?.into_iter().map(|one| one.id));

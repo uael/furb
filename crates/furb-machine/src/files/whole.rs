@@ -1,10 +1,8 @@
 //! Texts as a whole: how one takes the place of another, and what tells two of them apart.
 //!
-//! A text is written beside its place, synced, and then renamed into it, which the system does at once. The rename stands in the folder,
-//! so the folder is synced after it, or a loss of power could take it back.
-//!
-//! After a kill only its name tells what a file beside is. One that ends in `.part` is a text of furb, perhaps not whole. One that ends
-//! in `.new` is whole: the new text, or the one whose place it took. No other text is ever removed.
+//! A text is written beside its place, synced, and renamed into it in one step. The rename stands in the folder, so that is synced after
+//! it, or a loss of power could take it back. After a kill the name of a file beside tells what it is: `.part` is a text of furb, perhaps
+//! not whole, and `.new` is whole: the new text, or the one whose place it took.
 
 use rustix::{fs::{CWD, RenameFlags, renameat_with, statvfs}, io::Errno};
 use sha2::{Digest as _, Sha256};

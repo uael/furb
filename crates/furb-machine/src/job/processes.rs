@@ -1,5 +1,3 @@
-//! What the system tells of processes and of its memory.
-
 use crate::{base::opened, job::folder::OWN};
 use rustix::process::{Pid, Signal, getpgid, getpid, kill_process};
 use std::{collections::HashSet, fs::File, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::Path, sync::mpsc, thread, time::{Duration, Instant}};
@@ -86,7 +84,6 @@ const LATEST: f64 = 1.0;
 /// What holds more than this part of a command that must end goes first.
 const HEAVY: u64 = 16;
 
-/// What a command holds at one look, and the memory of the machine.
 pub(crate) struct Weight {
   pub(crate) sum: u64,
   pub(crate) all: u64,
@@ -173,7 +170,7 @@ impl Kin {
   fn signal(&self, signal: Signal) -> usize { self.all.iter().filter(|one| kill_process(one.id, signal).is_ok()).count() }
 
   /// Halts all of it. What copies itself halts only behind that call, so on a busy machine a child comes late, and so many looks in a row
-  /// must find nobody new. It ends at once when it is `over`.
+  /// must find nobody new.
   fn halt(&mut self, leader: Leader, over: impl Fn() -> bool) {
     let mut quiet = 0;
     for _ in 0..HALTS {
@@ -216,10 +213,8 @@ impl Kin {
     Some(Weight { sum: self.holds.iter().sum(), all, short })
   }
 
-  /// What the last look found, each by its name and number.
   pub(crate) fn names(&self) -> String { self.all.iter().map(|one| format!("{} (pid {})", one.name, one.id)).collect::<Vec<_>>().join(", ") }
 
-  /// The words for its end, by what the last look found.
   pub(crate) fn blames(&self, why: &str) -> String {
     let largest = self.holds.iter().zip(&self.all).max_by_key(|(holds, _)| **holds).map_or_default(|(holds, one)| format!(". The largest was {} with {:.1} GB", one.name, gb(*holds)));
     format!("furb ended this command: {why}{largest}.")

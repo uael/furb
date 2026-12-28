@@ -172,7 +172,6 @@ fn plain(item: &Item) -> Value {
   }
 }
 
-/// A whole TOML text as a plain value, or an empty one.
 pub(crate) fn table(text: &str) -> Value { Document::parse(text).map_or_else(|_| Value::Object(Map::new()), |file| plain(file.as_item())) }
 
 impl Joined {
@@ -241,7 +240,6 @@ impl Joined {
   }
 }
 
-/// The text under a key of this, or an empty one.
 pub(crate) fn text(of: &Value, key: impl Index) -> String { of.get(key).and_then(Value::as_str).unwrap_or_default().to_owned() }
 
 pub(crate) fn each<'a>(of: &'a Value, key: &str) -> impl Iterator<Item = (&'a String, &'a Value)> { of.get(key).and_then(Value::as_object).into_iter().flatten() }

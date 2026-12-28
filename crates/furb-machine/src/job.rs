@@ -1,25 +1,20 @@
 //! Runs commands that go on when furb is killed.
 //!
-//! A *job* is one command with a folder of its own. furb does not run the command itself. It starts a *supervisor*, a second process that
-//! runs the command, holds it to its time limit, and writes into the folder how it ended. A kill of furb touches neither of them.
-//!
-//! # The life of a job
+//! A *job* is one command with a folder of its own. furb starts a *supervisor*, a second process that runs the command, holds it to its
+//! limits, and writes into the folder how it ended. A kill of furb touches neither of them.
 //!
 //! 1. [`make`] writes the folder, which says what to run. Nothing runs yet.
-//! 2. [`run`] starts a supervisor and waits for the end. After a restart, furb calls it again with the same folder. It then waits for the
+//! 2. [`run`] starts a supervisor and waits for the end. After a restart furb calls it again with the same folder: it then waits for the
 //!    supervisor that still runs, or reads the end that this one left.
 //! 3. [`stop`] asks a job to end early. The job is over only when [`run`] says so.
 //!
-//! # When the disk is full or the folder is gone
+//! With a full disk the supervisor waits for room to write how its command ended. When the folder of the job is moved or deleted, nobody
+//! can hear of the command any more, so the supervisor ends it.
 //!
-//! The supervisor waits for room to write how its command ended. When the folder of the job is moved or deleted, nobody can hear of the
-//! command any more, so the supervisor ends it.
-//!
-//! # When a supervisor is killed
-//!
-//! The command goes on, and [`run`] starts another supervisor. That one never starts the command again: a command runs at most once. It
-//! waits for the command itself, whatever files that one closed, under the same limits, and a [`stop`] still reaches it. Only the exit code
-//! is lost, so the job ends as [`How::Lost`]. After a loss of power it ends so too, and the last bytes of `out` can be missing.
+//! When a supervisor is killed, the command goes on, and [`run`] starts another one. That one never starts the command again: a command
+//! runs at most once. It waits for the command itself, whatever files that one closed, under the same limits, and a [`stop`] still reaches
+//! it. Only the exit code is lost, so the job ends as [`How::Lost`]. After a loss of power it ends so too, and the last bytes of `out` can
+//! be missing.
 //!
 //! # The files of a job
 //!
@@ -29,8 +24,7 @@
 //! | `out` | What the command wrote to stdout, and to stderr too unless [`Spec::apart`] is set |
 //! | `err` | What it wrote to stderr when [`Spec::apart`] is set |
 //!
-//! They grow while the command runs, and [`Tail`] reads along. All other files belong to the supervisor. While a job is paused by [`hold`]
-//! its time stands still, and its other limits and a [`stop`] hold on.
+//! They grow while the command runs, and [`Tail`] reads along. All other files belong to the supervisor.
 
 use puns::{Pun, num::i32le};
 use serde::{Deserialize, Serialize};
@@ -49,8 +43,8 @@ pub struct Spec {
   pub cwd: PathBuf,
   /// Variables that it gets on top of those of furb.
   pub env: Vec<(String, String)>,
-  /// The seconds after which it is ended, or nothing when it may run for ever. The time that the machine
-  /// sleeps does not count, but it does for a supervisor that took over from one that was killed. Nor does the time while it is held.
+  /// The seconds after which it is ended, or nothing when it may run for ever. The time that the machine sleeps does not count, but it does
+  /// for a supervisor that took over from one that was killed.
   pub timeout: Option<f64>,
   /// The share of the memory of the machine, from 0 to 1, that it may hold with all that it started, or nothing when it may take all.
   /// While the machine is critically short of memory it may hold a third of that.
@@ -72,7 +66,6 @@ pub struct Supervisor(pub PathBuf);
 #[derive(Pun, Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum How {
-  /// The command ended by itself.
   Ended = 0,
   /// It ran past [`Spec::timeout`] and was ended. The last line of `out` says so with that time. With [`Spec::apart`] it stands in `err`.
   Late = 1,
@@ -105,7 +98,6 @@ pub struct End {
 /// What a command wrote, as far as an agent can hold it.
 #[derive(Debug)]
 pub struct Output {
-  /// All of it, or its two ends.
   pub text: String,
   /// Whether the middle is left out. The file still holds all.
   pub cut: bool,

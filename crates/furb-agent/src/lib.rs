@@ -29,10 +29,8 @@ mod fault;
 mod host;
 mod sandbox;
 
-/// The compiled interpreter, from which each sandbox is made.
 pub struct Interpreter(host::Interpreter);
 
-/// What [`Interpreter::open`] makes a sandbox from.
 pub struct Start<'a> {
   /// The whole memory of the agent as it was saved last. With it nothing is read from the snapshot.
   pub memory: Option<&'a Kept>,
@@ -49,7 +47,6 @@ pub struct Start<'a> {
 /// The living Python of one agent.
 pub struct Sandbox(sandbox::Sandbox);
 
-/// What one step gives.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Said {
   /// The calls that it asks for: the kind of each, the program that made it, then its words. The first bears the row after the event.
@@ -114,6 +111,5 @@ impl Sandbox {
   /// What the last step took, counted in instructions of the interpreter, so it is the same at any load.
   pub fn spent(&self) -> u64 { self.0.spent() }
 
-  /// The whole memory of the agent.
   pub fn memory(&self) -> &[u8] { self.0.memory() }
 }

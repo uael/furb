@@ -6,14 +6,8 @@
 //! Each side writes one JSON object to a line. A face says a [`Line`], and the daemon says [`Told`]. The daemon answers each line once by
 //! its key, with [`Told::Kept`], [`Told::Given`] or [`Told::Refused`]. All else comes by itself.
 //!
-//! # A session in a face
-//!
-//! 1. [`What::Open`] follows a session. Its [`State`] comes first, then the last rows of its past, then each new row and each new state.
-//! 2. [`What::Past`] asks for the rows before, page by page, so a long talk opens as fast as a short one.
-//! 3. [`Told::Grows`] brings what no row holds yet: a reply while its model writes it, and the output of a command.
-//! 4. A face that lost its link opens the session again after the last row that it has, reads what it missed before the state, and says again each line that has no answer. A line counts once.
-//!
-//! # The rows
+//! A face that lost its link opens the session again after the last row that it has, reads what it missed before the state, and says again
+//! each line that has no answer. A line counts once.
 //!
 //! A row is one thing that happened, and [`Did`] is what: somebody spoke, a call began, a program went on, a call ended. All rows of a
 //! session stand in one line of numbers. A call is named by its kind and its row, as `bash12` or `reply40`, and each later row about it
@@ -26,7 +20,6 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{collections::BTreeMap, env, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
 
-/// One line of a face.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line {
   /// A name that the face makes for this line, by [`key`]. Said again, also hours later, it counts once, and the answer names it.
@@ -49,9 +42,7 @@ pub struct Line {
 pub enum What {
   /// Read. Follows a session: its state, the rows after `after` or else the last `most`, then all that comes. A face can follow several.
   Open {
-    /// The last row that the face has.
     after: Option<i64>,
-    /// How many rows it wants at most to begin with.
     #[serde(default)]
     most: usize,
   },
@@ -59,14 +50,11 @@ pub enum What {
   /// never the owner again. So a door that lets others in, as to a phone, passes on what he says as it is. After [`Told::Kept`] comes a
   /// second [`Told::Hello`], for him, and what came before is for no other eyes.
   As {
-    /// Whom, as `@bob`.
     who: String,
   },
-  /// Follows this session no more.
   Close,
   /// Read. Gives a [`Page`] of the rows before one.
   Past {
-    /// The first row that the face has.
     before: i64,
     most: usize,
     /// A row that has to be among them, however many that takes, for a jump to what [`What::Find`] gave.
@@ -84,7 +72,6 @@ pub enum What {
   Find {
     /// The words, in any case.
     text: String,
-    /// The row before which it looks, or the end.
     before: Option<i64>,
     most: usize,
   },
@@ -112,7 +99,6 @@ pub enum What {
   },
   /// Speak. Answers a question that the agent asked of people.
   Answer {
-    /// Its name, as `ask12`.
     name: String,
     #[serde(default)]
     value: Value,
@@ -165,9 +151,7 @@ pub enum What {
   },
   /// Read. Gives at most 100 paths that a word can mean, the best first, each folder with a slash at its end.
   Paths {
-    /// What stands behind `@` or in an argument.
     word: String,
-    /// Whether only folders are wanted.
     #[serde(default)]
     folders: bool,
   },
@@ -212,7 +196,6 @@ pub enum What {
   /// Of the owner alone. Changes what somebody may do.
   Allow {
     who: String,
-    /// What, or null for nothing any more.
     may: Option<May>,
     /// Whether it counts in the project of the session alone, or in each one.
     #[serde(default)]
@@ -221,7 +204,6 @@ pub enum What {
   /// Command. Calls a function of the `look.py` of a kit, with no agent and no row, and gives the JSON that it returns. It has 10 seconds.
   Look {
     kit: String,
-    /// The function.
     name: String,
     #[serde(default)]
     words: Vec<Value>,
@@ -230,7 +212,6 @@ pub enum What {
   Note {
     /// Its name, as `draft.<session>`.
     name: String,
-    /// Its value, or null to forget it.
     value: Value,
   },
   /// Of the owner alone. Ends the daemon. The next face begins the newest one. What runs goes on.
@@ -239,7 +220,6 @@ pub enum What {
   Here,
 }
 
-/// What the daemon says.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Told {
@@ -247,15 +227,12 @@ pub enum Told {
   Hello(Hello),
   /// How a session stands, whole at each change, after its rows.
   State(Box<State>),
-  /// The next rows of a session.
   Rows(Page),
   /// More of what a call writes, while no row holds it.
   Grows {
     #[serde(rename = "in")]
     session: String,
-    /// The call, as `reply12` or `bash12`.
     name: String,
-    /// Whether it is what the model thinks, and no part of its program.
     thinks: bool,
     /// How many bytes of it came before this text. When that is less than a face has, what it has is replaced from there, and when it is
     /// more, a command wrote faster than a face can read, and what came between stands in its end alone.
@@ -276,7 +253,6 @@ pub enum Told {
   Accounts(Vec<Account>),
   /// What a sign-in of this face wants next. [`What::Types`] answers what it asks.
   Signs {
-    /// The key of the line that began it.
     key: String,
     /// A page to open for the person, or an empty text.
     open: String,
@@ -299,7 +275,6 @@ pub enum Told {
     /// The row at which the session holds it, or 0.
     row: i64,
   },
-  /// The answer to a line that asks for something.
   Given {
     key: String,
     value: Value,
@@ -307,7 +282,6 @@ pub enum Told {
   /// The line changed nothing, or what it asks for cannot be given.
   Refused {
     key: String,
-    /// Why, for a person.
     why: String,
     /// What a program had printed when it raised or was stopped.
     #[serde(default)]
@@ -316,14 +290,11 @@ pub enum Told {
 }
 
 impl Told {
-  /// That a line changed nothing, and why.
   pub fn refused(key: impl Into<String>, why: impl Into<String>) -> Self { Self::Refused { key: key.into(), why: why.into(), printed: String::new() } }
 }
 
-/// Whom the daemon takes the face for, and what it is.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Hello {
-  /// The person, as `@ada`.
   pub you: String,
   pub owner: bool,
   pub build: String,
@@ -356,7 +327,6 @@ pub enum Does {
   Ended,
 }
 
-/// One session in a list.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Stands {
   /// Its id, which never changes and is the same on each machine.
@@ -413,7 +383,6 @@ pub struct Stands {
   pub cost: f64,
 }
 
-/// All that a face shows of a session beside its rows.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct State {
   #[serde(flatten)]
@@ -440,7 +409,6 @@ pub struct State {
   pub cuts: Vec<(i64, f64)>,
 }
 
-/// Something that somebody said.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Spoken {
   pub who: String,
@@ -452,7 +420,6 @@ pub struct Spoken {
   pub session: String,
 }
 
-/// A question to people that is open.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Asked {
   /// Its name, as `ask12`. [`What::Answer`] takes it.
@@ -476,7 +443,6 @@ pub struct Command {
   pub words: Vec<Word>,
 }
 
-/// One thing that a command takes.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Word {
   pub name: String,
@@ -485,19 +451,14 @@ pub struct Word {
   pub kind: String,
   /// Its few values, when it has them.
   pub choices: Vec<Value>,
-  /// Whether it must be there.
   pub must: bool,
 }
 
-/// Something that runs, or that waits for its end.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Runs {
-  /// Its name, as `bash12`. The letters are its kind.
   pub name: String,
-  /// The program that began it, or an empty text.
   pub by: String,
   pub since: f64,
-  /// The line of that program.
   pub line: Option<u32>,
   /// Its command, its path, its question or its model, at most 200 characters.
   pub text: String,
@@ -512,11 +473,9 @@ pub struct Runs {
   pub stuck: Option<Stuck>,
 }
 
-/// Why a reply waits.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Stuck {
   pub why: String,
-  /// When it tries again.
   pub until: Option<f64>,
   /// Whether nothing is wrong yet, and it only waits: until other agents are done, or for a model that thinks without a word.
   pub turn: bool,
@@ -533,7 +492,6 @@ pub struct Page {
   pub first: bool,
 }
 
-/// One row of the past of a session.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Row {
   pub row: i64,
@@ -550,18 +508,15 @@ pub struct Row {
   pub left: u64,
 }
 
-/// What a row holds.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(tag = "did", rename_all = "snake_case")]
 pub enum Did {
-  /// Somebody spoke to the agent.
   Said {
     /// A person as `@ada`, or the name of a session.
     who: String,
     /// The person for whom it is, as `@bob`, when no agent has to answer. So are words that begin with his name.
     #[serde(default)]
     to: String,
-    /// What it is about, as `src/log.rs:12`.
     #[serde(default)]
     about: String,
     text: String,
@@ -571,13 +526,11 @@ pub enum Did {
   },
   /// A program, or a kit, began a call. Some are over at once: `say`, `answer`, `stop`, `pause`, `resume`.
   Call {
-    /// Its name, as `bash12`.
     name: String,
     /// Its kind, as `bash`, `read`, `write`, `ask`, `say`, `reply`, `run`, or one of a kit.
     kind: String,
     /// The program that began it, as `reply3`, or an empty text for the engine and a kit.
     by: String,
-    /// The line of that program.
     line: Option<u32>,
     /// What it takes: of `bash` the command, stdin, timeout and folder, of `read` and `write` the path first, of `ask` whom, the type and
     /// the question, of `say` whom, about what and the words, of `reply` the model, and of `run` the program, who gave it and what his
@@ -586,7 +539,6 @@ pub enum Did {
   },
   /// The next part of a program.
   Wrote {
-    /// Its name, as `reply12`.
     name: String,
     /// The part. An empty one is the end.
     text: String,
@@ -599,7 +551,6 @@ pub enum Did {
     /// Where it failed, when its program raised there.
     fault: Option<Failed>,
   },
-  /// A call ended.
   Ended {
     name: String,
     /// Why it failed, where no exit code says it.
@@ -632,12 +583,10 @@ pub enum Did {
   },
   /// The agent went back to before a row. What stands from there up to here is out of its past.
   Back {
-    /// The row.
     to: i64,
   },
 }
 
-/// Where a program failed.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Failed {
   pub line: Option<u32>,
@@ -645,7 +594,6 @@ pub struct Failed {
   pub why: String,
 }
 
-/// A file, as [`What::Bytes`] gives it.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Bytes {
   /// Its SHA-256 in hexadecimal digits.
@@ -654,7 +602,6 @@ pub struct Bytes {
   pub data: Option<String>,
 }
 
-/// One part of what a model reads.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Part {
   /// Its name, as `program reply12` or `@ada`.
@@ -663,7 +610,6 @@ pub struct Part {
   pub size: u64,
   /// Its first line, at most 120 characters of it.
   pub head: String,
-  /// Its text, for the one that was asked for.
   #[serde(default)]
   pub text: String,
 }
@@ -682,13 +628,10 @@ pub enum Scope {
   Session,
 }
 
-/// Every setting, with what is wrong in the files.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Settings {
-  /// The session for which they count, or an empty text.
   #[serde(default, rename = "in")]
   pub session: String,
-  /// Each one that furb or a kit knows.
   pub keys: Vec<Setting>,
   /// Each line that counts as not there: the file, the line and why.
   pub wrong: Vec<(PathBuf, usize, String)>,
@@ -697,10 +640,8 @@ pub struct Settings {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Setting {
   pub key: String,
-  /// What it is, in some words for a person.
   pub title: String,
   pub value: Value,
-  /// Its value when no file says one.
   pub default: Value,
   pub about: String,
   /// Its type, as `text`, `number`, `yes or no`, `seconds`, `model`, `secret`, or its few values.
@@ -717,12 +658,10 @@ pub struct Setting {
 /// A model that a provider has, or a name that stands for one.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Model {
-  /// Its name, as `opus`.
   pub name: String,
   pub kit: String,
   /// How much it can think: `high`.
   pub efforts: Vec<String>,
-  /// How many tokens it reads.
   pub window: u64,
   /// What it reads, as `image`, or null when nobody knows.
   #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -744,7 +683,6 @@ pub struct Account {
   pub name: String,
   /// Its service, as `codex`.
   pub of: String,
-  /// Who is signed in there.
   pub who: String,
   /// When it serves again.
   pub until: Option<f64>,
@@ -756,11 +694,9 @@ pub struct Account {
   pub why: String,
 }
 
-/// A kit, as a face needs it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kit {
   pub name: String,
-  /// What a person calls it.
   pub title: String,
   pub about: String,
   pub on: bool,
@@ -776,7 +712,6 @@ pub struct Kit {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum May {
-  /// To read along.
   Read,
   /// To say, ask and answer.
   Speak,
@@ -784,7 +719,6 @@ pub enum May {
   Command,
 }
 
-/// Somebody who has a right here.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Person {
   pub name: String,
@@ -833,10 +767,8 @@ impl Home {
     [program.to_owned(), installed, self.0.join("before/furb")].into_iter().find(|one| one.exists()).ok_or_else(|| Fault(format!("the program of furb is gone: {}. Install furb again, and it goes on", program.display())))
   }
 
-  /// The file whose lock the daemon holds.
   pub fn lock(&self) -> PathBuf { self.0.join("lock") }
 
-  /// What the daemon wrote about its own faults.
   pub fn faults(&self) -> PathBuf { self.0.join("faults") }
 }
 

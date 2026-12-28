@@ -1,5 +1,3 @@
-//! The rows of a log as a face reads them.
-
 use crate::stand::read;
 use furb_log::{Entry, Log, Result, row_of};
 use furb_protocol::{Did, Failed, Row};
@@ -101,7 +99,6 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
   Did::Ended { who, read, name: entry.text(1).to_owned(), error: cut(entry.text(3), false, left, most), fails, stopped: entry.text(4).to_owned(), value, code, lines, gone }
 }
 
-/// How many lines a text has that another one has not, and the other way round.
 fn differ(old: &str, new: &str) -> (u64, u64) {
   let mut count = HashMap::<&str, i64>::new();
   new.lines().for_each(|line| *count.entry(line).or_default() += 1);

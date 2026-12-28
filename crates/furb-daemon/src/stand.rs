@@ -92,10 +92,8 @@ pub(crate) struct Open {
   pub(crate) first: bool,
 }
 
-/// The beginning of a text with its line ends, at most so many characters.
 pub(crate) fn head(text: &str, most: usize) -> String { text.trim().chars().take(most).collect() }
 
-/// The first line of a text, at most so many characters.
 pub(crate) fn line(text: &str, most: usize) -> String { text.trim().lines().next().unwrap_or_default().chars().take(most).collect() }
 
 impl Open {
