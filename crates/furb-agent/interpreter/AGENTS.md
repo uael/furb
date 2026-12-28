@@ -14,7 +14,7 @@ Durability comes first: a program that waits goes on after a KILL, and a resume 
 | Monty 1.7.0 as published | 30 | As the fork, with less of Python: no `yield` in what the engine is, and no t-strings. |
 | Lua | 30 | Models know Python better [inferred]. |
 
-What was measured, the median of seven runs on one Mac with release builds. "Models" are programs that models wrote, for an older furb and for this one:
+What was measured, the median of seven runs on one Mac with release builds. "Models" are programs that models wrote, in two samples:
 
 | | CPython in WebAssembly | Fork of Monty | Monty 1.7.0 |
 |---|---|---|---|

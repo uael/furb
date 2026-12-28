@@ -24,26 +24,16 @@ A wall never takes a power that models use: an engine of 6,000 tokens that empow
 - One output holds 40,000 characters, and 2,000 when it brings what its program showed in this turn above 120,000, also by itself alone (88): nobody meant to read so much. Of a longer one both ends come, since the verdict of a command stands last, and between them stands how many are left out. A bound of 12,000 saves 2.0 % of what was read and costs 4.5 % in new looks. A default by the kind of a command (30): no kind but a search passes 3 % of 161 million letters.
 - A low count of uses cuts no power: look in the logs of real sessions whether its moment came at all.
 
-## What the furb before did, and this one does otherwise
+## Other ways that were weighed
 
-Each had its reason, as what `design-agent` lists.
+Each begins with what furb does.
 
-- A write says how many lines the file has and at which it changed, or that nothing changed (88). `0 of 44 lines` (20) was read as a write that did nothing.
-  Here: `Text.show` says `0 of 44 lines` again, when the program spells each line that it changed.
-- A write that makes a file of Python none says so at once, with its fault and the lines around it, also when the program spelled them (88). By the next run alone (45): it is a reply later, and that run can be minutes. For a new file or another language (40): a part or a template is no fault, and only Python has its parser here.
-  Here: nothing is said, so the next run tells it.
-- `write(path, text)` makes a file, and it is refused over one that the agent never read. What a command printed counts when all of the file stands in it (88): five of five Sonnet read by `cat`, and one more sentence in the docstring (30) changed none of them.
-  Here: it is refused over one that the agent neither read by `read()` nor wrote since its last cut, also behind a `cat`.
-- A change whose `old` begins with an indent and stands there more than once takes the one place where a line begins so (84). To refuse it (50) cost a reply for a text that was no doubt.
-  Here: it is refused with the count and the nearest lines.
-- A show can be a pattern alone, so `show="error"` is `show=grep("error")` (90).
-  Here: a show is a function alone.
-- `await bash12.so_far()` gives what a command wrote while it runs (88). Each new line in the turn (20) is paid whether anybody wants it or not.
-  Here: `$TMPDIR/../jobs/bash12/out` holds it, and the kit agents names that path once a command runs for 15 minutes.
-- A `Text` knows the folder in which it was read, and what it was made from, also through `+` (90). By its path alone (0) a program that changed `me.cwd` wrote into another file of that name.
-  Here: it knows its path and what the file had. After a change of `me.cwd` the write is refused when a file of that name stands there with other lines, and makes one when none does.
-- A change of a text that stays, such as an `AGENTS.md`, is told by its words where a long line kept half of them, and else by its lines (86). By lines alone (45) a day cost 723,000 letters in place of 417,000.
-- Two kits that give one verb: the later one answers, and all are told once with the setting that turns one off (87). Refuse the second kit (50): all else that it brings is lost for one name.
-  Here: `kits/README.md` says that a name of another kit is refused.
-- `defined` takes a name, its parameters and a brace for a method, and the headings of a file whose path ends as Markdown does (85). To guess Markdown from its lines (30) fails: `# word` is a comment in Python.
-  Here: it takes the definitions of any language that indents, and no heading: `grep("^#")` shows those.
+- `Text.show` says `0 of 44 lines` when the program spells each line that it changed, which was read as a write that did nothing (20). To say how many lines the file has and at which it changed has 88.
+- Of a file of Python that is none nothing is said, and the next run tells it. To say so at once, with its fault and the lines around it, has 88, since that run can be minutes later. A new file or another language needs none: a part or a template is no fault.
+- `write(path, text)` is refused over a file that the agent neither read by `read()` nor wrote since its last cut, also behind a `cat`. To count what a command printed, when all of the file stands in it, has 88: five of five Sonnet read by `cat`.
+- A change whose `old` stands there more than once is refused with the count and the nearest lines. For one that begins with an indent, to take the one place where a line begins so has 84.
+- A show is a function alone. A pattern, as `show="error"`, has 90.
+- `$TMPDIR/../jobs/bash12/out` holds what a command wrote so far, and the kit agents names that path once one runs for 15 minutes. `await bash12.so_far()` has 88, and each new line in the turn 20: it is paid whether anybody wants it or not.
+- A `Text` knows its path and what the file had. After a change of `me.cwd` the write is refused when a file of that name stands there with other lines, and makes one when none does. To know its folder too has 90.
+- A change of a text that stays, such as an `AGENTS.md`, is told by its lines. By its words where a long line kept half of them has 86: a day cost 417,000 letters so, and 723,000 by lines.
+- `defined` takes the definitions of any language that indents, and no heading: `grep("^#")` shows those. To guess Markdown from its lines (30) fails: `# word` is a comment in Python.
