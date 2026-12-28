@@ -102,7 +102,7 @@ Ten tasks are too few to say which one solves more, and the logs of these runs a
 > **furb runs every command as your user, and asks for no approval.** So it goes on while you are away. Nothing in it can stop a program that means harm. For code that you do not trust, or to be sure, run furb in a container or a virtual machine that holds only what it may touch.
 
 ```sh
-curl -fsSL https://github.com/uael/furb2/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
 It runs on Macs with Apple silicon, on Linux, and on Windows through WSL 2. The same line updates it. To uninstall it, put `-s -- --remove` behind `sh`. Your sessions stay in `~/.furb` until you delete them.
