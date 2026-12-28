@@ -7061,7 +7061,7 @@ key f6
 see The model for new sessions
 name (\S+ \S+\s+↓ \d+ more)
 key down
-see On which side of the talk
+see The side it takes in a wide window
 see $1
 key end
 gone $1
