@@ -15,7 +15,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 | the engine | `check/engine.py 300` | 7 s | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s | 30 s |
 | single stories, at GitHub with the open files | `check/github.py` | 45 s for one, 87 s with changed Rust | 60 s |
-| every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early | `check/github.py --all` | 216 s | 300 s |
+| every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early | `check/github.py --all -- PATH ..` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | under 5 minutes | 5 minutes |
 
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits for something: find what. The files that it writes count too: 661 copies took 60 s, and links to their folders 5 s.
@@ -26,7 +26,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 
 - A fault that a person met becomes a scene of a day in `[days]` of `check/stories.toml`, by keys, words, files and a kill alone. One that only an agent or a kit shows gets the smallest play, there or in the `check.py` of its kit. `check/hands.py` and `check/engine.py` take what no play can show, and lose a law once a play sees each of its faults.
 - It starts what it needs with a `stdin` of its own, and what ends a play in a `finally` raises nothing itself.
-- **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front of its command**: its `HOME` and `$TMPDIR` are new, the network is open, nothing else outside can be changed or reached, and all of it goes at its end. What imports `play`, `kit` or `trial` begins anew behind that door by itself, so it is a file: on stdin it does nothing and says nothing.
+- **A script of your own that plays, deletes or sets `HOME` has `python3 -B check/door.py` in front of its command**: its `HOME` and `$TMPDIR` are new, the network is open, nothing else outside can be changed or reached, and all of it goes at its end. What imports `play`, `kit` or `trial` begins anew behind that door by itself, so it is a file: on stdin it does nothing, and a shell there refuses `<<`.
 - Who works at this machine keeps his pointer, his keys and the front of his screen.
 
 ## What makes a verdict wrong

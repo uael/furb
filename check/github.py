@@ -4,7 +4,7 @@ python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH .
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
 With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5. With --alone one after the other on all cores, for a play whose promise is a busy machine: twelve of twenty agents each are 240 on one core. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and so red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
-python3 -B check/github.py --all [-- PATH ..]     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
+python3 -B check/github.py --all -- PATH ..     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
 With --kills the daemon dies at moments of chance, as each night: what is red so is a fault too, though it holds the next time.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
@@ -69,6 +69,7 @@ def main(words):
   words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon", "--kill")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if bool(names) == whole: sys.exit(__doc__)
+  if whole and not (paths or kills): sys.exit("No open file is named, so the last commit alone would play: name yours, as --all -- PATH ..")
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
   paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
   if idle := [one for one in given if one != "." and not any((path + "/").startswith(one.rstrip("/") + "/") for path in paths)]: sys.exit(f"Nothing is open at {', '.join(idle)}, so the last commit alone would play")
