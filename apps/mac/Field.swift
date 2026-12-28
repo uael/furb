@@ -52,7 +52,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
 
   /// What stands in it, as furb writes it: each thing as its one sign.
   private var plain: String { textStorage!.signed(NSRange(location: 0, length: textStorage!.length)) }
-  private func tells() { if !takesNow { page.writes(plain, textStorage!.signed(NSRange(location: 0, length: selectedRange().location)).unicodeScalars.count) } }
+  private func tells() { if !takesNow { page.writes(plain, textStorage!.signed(NSRange(location: 0, length: selectedRange().location)).unicodeScalars.count, draft.turn) } }
   func textDidChange(_ note: Notification) { page.held = nil; tells(); enclosingScrollView?.invalidateIntrinsicContentSize() }
   func textViewDidChangeSelection(_ note: Notification) { if let event = NSApp.currentEvent, event.type != .keyDown || event.specialKey != nil, plain == draft.text { tells() } }
 

@@ -114,7 +114,7 @@ struct Hugs: Layout {
   func placeSubviews(in room: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) { subviews[0].place(at: room.origin, proposal: .init(room.size)) }
 }
 
-/// Lines of code with their numbers. In a view each one wraps, and in the talk what came of it stands at its right, where on a Mac a long one moves sideways.
+/// In a view each line wraps. In the talk what came of it stands at its right, and on a Mac a long one moves sideways.
 struct Code: View {
   let lines: [Line]
   var fence = false
@@ -128,7 +128,7 @@ struct Code: View {
   /// What came of a line leaves it more than half.
   private var most: CGFloat { phone ? 150 : min(340, wide * 0.45) }
   private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
-  /// No pointer comes over it on a phone, so the button that copies an example always stands beside it.
+  /// No pointer comes over it on a phone, so the button that copies always stands beside it.
   private var copy: Bool { phone && fence }
   /// Each line fades out before what came of it.
   private var free: some View {
@@ -196,7 +196,7 @@ struct Gutter: Equatable {
 }
 extension EnvironmentValues { @Entry var wraps = false; @Entry var inside: Over? }
 
-/// The rows of a view, of which only those near the screen are drawn. The head of a section stays while its rows pass below it.
+/// Only the rows near the screen are drawn. The head of a section stays while its rows pass below it.
 struct Sections: View {
   let over: Over
   @Environment(Page.self) private var page
@@ -271,7 +271,7 @@ struct Shot: View {
     } else { Text(name).foregroundStyle(.secondary) }
   }
 }
-/// A table. Where its words do not fit beside each other, as on a phone, each row stands as a text of its own.
+/// A table. Where its words do not fit, each row stands as a text of its own.
 struct Cells: View {
   let rows: [[[Piece]]]
   @Environment(\.letters) private var letters
@@ -310,7 +310,7 @@ extension View {
   func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) }
   /// Hears a press so far around it too, and keeps its size.
   func reach(_ sides: CGFloat, _ ends: CGFloat) -> some View { pad(sides, ends).contentShape(.rect).pad(-sides, -ends) }
-  /// A button drawn as a sign or a word alone. A finger needs 44 points, so on a phone it hears a press around it too.
+  /// A finger needs 44 points, so on a phone a sign or a word hears a press around it too.
   @ViewBuilder func small(_ sides: CGFloat, _ ends: CGFloat) -> some View { if phone { buttonStyle(Reaches(sides: sides, ends: ends)) } else { buttonStyle(.borderless) } }
 }
 struct Reaches: ButtonStyle {
@@ -326,7 +326,7 @@ func copies(_ words: String) {
 }
 
 extension Seen { func inside<One: Seen>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
-/// Lines of code with what stands before and behind each, and words that are sought, as both systems show them.
+/// Code as both systems show it.
 extension Paper {
   /// What is new of it. `lit` and `shows` of the page then ask here.
   func takes(_ words: NSAttributedString, _ new: Gutter?) {

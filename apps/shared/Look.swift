@@ -48,7 +48,7 @@ struct Letters: Equatable {
   var smaller: Letters { var one = self; one.words -= 1; one.code -= 0.5; return one }
   func past(_ n: () -> Int) -> Letters { guard let hit else { return self }; var one = self; one.hit = hit - n(); return one }
   func past(_ nodes: ArraySlice<Node>) -> Letters { past { nodes.reduce(0) { $0 + $1.count(seeks) } } }
-  /// Marks what he seeks, and most of all the one that he looks at. It gives how many stood there.
+  /// Marks what he seeks, most of all where he looks, and gives how many stood there.
   @discardableResult func marks(_ row: NSMutableAttributedString, _ before: Int = 0) -> Int {
     guard !seeks.isEmpty else { return 0 }
     var n = 0, room = NSRange(location: 0, length: row.length)
@@ -94,7 +94,7 @@ struct Letters: Equatable {
 
   func read(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, code: Bool = false, ink: Ink = .words) -> AttributedString { let all = said(pieces, size: size, bold: bold, code: code, ink: ink); marks(all); return AttributedString(all) }
 
-  /// Paragraphs under each other as one text, so that a person marks and copies over all of them.
+  /// Paragraphs as one text, to mark and copy over all of them.
   func page(_ lines: [Line]) -> NSAttributedString {
     let all = NSMutableAttributedString()
     var found = 0
@@ -131,7 +131,7 @@ struct Letters: Equatable {
       found += marks(row, found)
       if n < lines.count - 1 { row.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }
       how.minimumLineHeight = high; how.maximumLineHeight = high
-      how.headIndent = CGFloat(min(row.string.prefix { $0 == " " }.count, 12) + 2) * code * 0.618  // where it breaks it goes on a little further in
+      how.headIndent = CGFloat(min(row.string.prefix { $0 == " " }.count, 12) + 2) * code * 0.618  // where it breaks, further in
       row.addAttributes([.paragraphStyle: how, .baselineOffset: (high - code * 1.2) / 2], range: NSRange(location: 0, length: row.length))
       all.append(row)
     }

@@ -33,6 +33,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
   }
   static var window: NSWindow? { NSApp.windows.filter { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) }.min { $0.windowNumber < $1.windowNumber } }
   static func talk(_ window: NSWindow) -> NSScrollView? { window.contentView!.inside(NSScrollView.self).max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } }
+  static func puts(_ words: String) { (window?.firstResponder as? NSTextView)?.insertText(words, replacementRange: NSRange(location: NSNotFound, length: 0)) }
   static func does(_ lines: String) async {
     while window == nil { try? await Task.sleep(for: .milliseconds(20)) }
     window!.orderBack(nil)
@@ -107,7 +108,8 @@ private final class Dragged: NSObject, NSDraggingInfo {
         let ends = Date().addingTimeInterval(20)
         while !told().contains(where: { $0.contains(rest) }) { if Date() > ends { print("never came: \(rest)\n\(told().joined(separator: "\n"))"); exit(3) }; try? await Task.sleep(for: .milliseconds(50)) }
       case "marks": (window.firstResponder as? NSTextView)?.setMarkedText(rest, selectedRange: NSRange(location: rest.utf16.count, length: 0), replacementRange: NSRange(location: NSNotFound, length: 0))
-      case "puts": (window.firstResponder as? NSTextView)?.insertText(rest, replacementRange: NSRange(location: NSNotFound, length: 0))
+      case "puts": puts(rest)
+      case "strikes": withObservationTracking { _ = Page.front!.draft } onChange: { RunLoop.main.perform { MainActor.assumeIsolated { puts(rest) } } }  // before it is drawn
       case "quit": NSApp.terminate(nil)
       default: break
       }

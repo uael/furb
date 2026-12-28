@@ -32,7 +32,7 @@ nonisolated struct Block: Identifiable, Hashable, Sendable { let id: String; var
 nonisolated struct Talk: Hashable, Sendable {
   struct Goes: Hashable, Sendable { var n = 0, key = "", how = "" }
   var rows: [String] = [], more = false, new = "", goes = Goes(), seeks = "", hit = "", nth = 0
-  /// The rows in blocks of a few. The first row of a block stays that, so what comes in above makes blocks of its own and moves the others whole.
+  /// A block keeps its first row, so what comes in above moves the others whole.
   private(set) var blocks: [Block] = []
   init() {}
   mutating func parts(after was: Talk) {
@@ -85,7 +85,7 @@ nonisolated struct Over: Hashable, Sendable {
 }
 nonisolated struct Draft: Hashable, Sendable {
   struct Name: Hashable, Sendable { let name, what: String }
-  /// `turn` says from which text of furb it was written on: furb puts in what changed there.
+  /// `turn` says from which text of furb it was written on: furb puts in what changed there. The field gives its own, since this page can be ahead of it.
   var n = 0, turn = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", names: [Name] = [], lit = -1
   init() {}
   init(_ said: Said) {
@@ -145,7 +145,7 @@ extension Dictionary where Key == String {
   mutating func puts<One>(_ one: One?, _ name: String) where Value == Box<One> { if let one, let box = self[name] { box.it = one } else { self[name] = one.map { Box($0) } } }
 }
 
-/// What stands in one window. Each row of the talk and each session has a box of its own, so a change draws that one alone.
+/// Each row of the talk and each session has a box of its own, so a change draws that one alone.
 @Observable final class Page {
   @ObservationIgnored static weak var front: Page?
   var projects: [Project] = []
@@ -168,7 +168,7 @@ extension Dictionary where Key == String {
   @ObservationIgnored fileprivate(set) var sessions: [String: Box<Session>] = [:]
   @ObservationIgnored var sends: ((Data) -> Void)?
   @ObservationIgnored var opened: ((String) -> Void)?
-  /// An address that furb opened on another machine, for him to see where he sits.
+  /// An address that furb opened on another machine, for him to see here.
   @ObservationIgnored var leads: ((URL) -> Void)?
   var calls: [Call] = [] { didSet { Page.called?() } }
   @ObservationIgnored static var called: (() -> Void)?
@@ -200,7 +200,7 @@ extension Dictionary where Key == String {
   @ObservationIgnored var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
   @ObservationIgnored var shows: (() -> Bool)?
-  /// The same of the line that a view marks, if any.
+  /// The same of a line that a view marks.
   @ObservationIgnored var lit: (() -> Bool?)?
   @ObservationIgnored var takesFind: (() -> Void)?
   var finds: Over? { over.last { $0.finds != nil } }
@@ -245,7 +245,7 @@ extension Dictionary where Key == String {
     if !over.contains(where: { $0.list || $0.writes }) { lets() }
     settled?()
   }
-  func writes(_ text: String, _ at: Int) { wrote += 1; draft.text = text; draft.at = at; draft.n = wrote; if leaves == nil { drafts() } }
+  func writes(_ text: String, _ at: Int, _ turn: Int? = nil) { wrote += 1; draft.turn = turn ?? draft.turn; draft.text = text; draft.at = at; draft.n = wrote; if leaves == nil { drafts() } }
   private func drafts() { says("draft", draft.text, draft.at, draft.n, draft.turn) }
   func leave() { leaves = draft; says("key", "enter"); waits() }
 
@@ -310,6 +310,6 @@ extension Dictionary where Key == String {
   }
 }
 #if TRY
-/// Draws in the middle of each change of the draft, as a slow machine does.
+/// Draws in the middle of each change of the draft, as a slow machine.
 func draws(_ page: Page, _ view: Seen) { withObservationTracking { _ = page.draft } onChange: { MainActor.assumeIsolated { view.settles(); draws(page, view) } } }
 #endif

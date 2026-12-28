@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Each row has its true height, so no way through the talk rests on a guess. They stand in blocks, so a word that comes measures its own block alone.
+/// Each row has its true height, which a lazy stack only guesses. They stand in blocks, so a word that comes measures its own block alone.
 struct TalkRows: View {
   @Environment(Page.self) private var page
   @Environment(\.letters) private var letters
@@ -32,7 +32,7 @@ private struct RowOf: View {
   var body: some View { if let node = box.it { Tree(node: node) } }
 }
 
-/// How a session stands, told by its form too and not by its color alone.
+/// How a session stands, by form and not by color alone.
 struct Stands: View {
   let how: String, unread: Bool
   var body: some View {
@@ -88,7 +88,7 @@ struct Ask: View {
   }
 }
 
-/// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand, however he makes it.
+/// Where he stands in the talk. Nothing else moves the page, so each move that is not its own is one of his hand.
 @MainActor final class Reads: NSObject {
   private(set) var follows = true
   /// Where furb brings him, until the page rests there. Then the first line at its upper edge that is still there keeps its place, whatever changes above it, and at another width. No row can lead: one can be taller than the window.
@@ -144,7 +144,7 @@ struct Ask: View {
     } else if let line = lines.first(where: { $0.paper?.window != nil }) { view.moves(0, high(line.paper!, line.at) - line.off - view.sight.minY) }
     return true
   }
-  /// In a new size the system moves the page too, and when that is a new height of the talk up to one of its ends. One who goes down to the last lines wants to stay there, and one who goes up a little wants to leave them.
+  /// In a new size the system moves the page too, and when that is a new height of the talk up to one of its ends. Who goes down to the last lines wants to stay there, and who goes up a little to leave them.
   @objc private func moved() {
     guard let view, !own, case let y = view.sight.minY, y != was else { return }
     let down = y > was, short = short(view), now = sizes(view)
