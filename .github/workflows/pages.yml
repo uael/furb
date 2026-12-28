@@ -1,6 +1,6 @@
 name: pages
 on:  # Pages of a branch are built at most ten times an hour
-  push: { branches: [main], paths: ["docs/site/**", docs/mark.svg] }
+  push: { branches: [main], paths: ["docs/site/**", docs/mark.svg, docs/window.webp] }
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: pages
 jobs:
@@ -9,6 +9,6 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/checkout@v7
-      - run: cp docs/mark.svg docs/site/
+      - run: cp docs/mark.svg docs/window.webp docs/site/
       - { uses: actions/upload-pages-artifact@v5, with: { path: docs/site } }
       - uses: actions/deploy-pages@v5
