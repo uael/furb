@@ -8,7 +8,7 @@ import concurrent.futures, json, os, re, subprocess, sys, time
 
 REPO = "uael/furb"  # by its name, since the tree has no remote
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panicked"
+FAULT = r"##\[error\]|^error|^Traceback|\bRED\b|BLIND|FAULT|FAILED|REFUSED|panicked|never came"
 if "--help" in sys.argv: sys.exit(sys.modules["__main__"].__doc__)  # check/github.py takes it from here too
 
 def gh(*words):
