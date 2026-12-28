@@ -31,7 +31,7 @@ PROJECT = f"{HOME}/projects/{opened(HOME + '/index').execute('select id from pro
 
 def git(*words): return subprocess.run(["git", *words], cwd=ROOT, check=True, stdout=subprocess.PIPE).stdout.decode(errors="replace")
 
-def used_by_people(path): return path.startswith(("crates/", "kits/", "clients/")) and not re.search(r"(\.md|\.lock|\.min\.py|/check\.py|/try\.py)$|/tests/", path)
+def used_by_people(path): return path.startswith(("crates/", "kits/")) and not re.search(r"(\.md|\.lock|\.min\.py|/check\.py|/try\.py)$|/tests/", path)
 
 def commits(since, until):
   """Each commit of a time: its letters, its second, its title and its files."""
