@@ -17,7 +17,7 @@ The bar: a stranger reads the code once, finds nothing to take away, and can nam
 | `unsafe`, a pointer, bytes as a type, the border to wasm | `rust-unsafe` |
 | A test of any of it | `testing` |
 
-`Cargo.toml` and `.cargo/config.toml` hold each rule that a machine can hold, each with its reason: a warning fails `cargo clippy --workspace --all-targets`.
+`Cargo.toml`, `clippy.toml` and `.cargo/config.toml` hold each rule that a machine can hold, with its reason: a warning fails `cargo clippy --workspace --all-targets`.
 When a lint is wrong in one place, put `#[expect(<lint>, reason = "<why it is safe here>")]` on the smallest item. Never pass it by another spelling: `drop(result)`, `_ = result` and `let _kept = result` hide an error as `let _ = result` does. That one needs both names, `#[expect(clippy::let_underscore_must_use, let_underscore_drop, reason = "..")]`, where its error owns memory.
 Nothing formats this code. Write as its neighbors do: two spaces, and a line that ends where a thought does, at most 140 signs long, since `check/bounds.py` counts a longer one as often as it would fill 140.
 

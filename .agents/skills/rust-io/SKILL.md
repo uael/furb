@@ -36,7 +36,7 @@ Write the kills down as a table before the code: after each step, what stands, a
 - A child that inherits the file holds the lock too. So a lock that is held says that something of a command runs. A free one proves no death, since a program can close what it inherited: ask for its leader by number and birth. macOS frees the lock up to 50 ms after it told the end of the process, so look again.
 - Hand a lock over, never give it back and hope: `job::run` passes it to the supervisor as its stdin.
 - A process that becomes another program by `exec` lets its lock go until the new one takes it. Who waits for that one asks whether its process still lives, by number and birth, which `exec` keeps, and counts no seconds.
-- A child holds each file, lock and socket of its parent until its own `exec`, and a `current_dir` on a disk that hangs keeps it before that for ever: let the program go there itself. A killed process keeps its locks too, while a thread of it waits for that disk behind a stranger. The listener of a daemon that was just killed can still let a client in, whom nobody hears. Who meets a link that closes before its answer says the same word again with the same key.
+- A child holds each file, lock and socket of its parent until its own `exec`, and a folder on a disk that hangs keeps it before that for ever, so `clippy.toml` refuses `current_dir`. A killed process keeps its locks too, while a thread of it waits for that disk behind a stranger. The listener of a daemon that was just killed can still let a client in, whom nobody hears. Who meets a link that closes before its answer says the same word again with the same key.
 - To delete a folder that others open by name, hold each of its locks until it is gone, as `job::clear` does.
 
 ## 4. Files
