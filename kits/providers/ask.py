@@ -31,6 +31,7 @@ MAKERS, BROUGHT = {}, {}  # by service: the maker of a kit once it is loaded, an
 def brings(settings):
   """What other kits bring. Of two for one service the last counts, as for furb."""
   for one in settings.get("makers") or (): BROUGHT[os.path.basename(one["path"])[:-3]] = one
+  for one in settings.get("accounts") or (): one.setdefault("of", one["name"])
 
 
 def bare(service): return any("/" not in name for name in BROUGHT.get(service, {"models": ()})["models"])
@@ -61,8 +62,11 @@ def maker(service):
 
 
 def accounts(service, settings):
-  named_so = [one for one in settings["accounts"] if one.get("of", one["name"]) == service]
-  return [Account(service, one) for one in named_so or maker(service).accounts(service, settings)]
+  named_so = [one for one in settings["accounts"] if one["of"] == service]
+  return [Account(service, one) for one in named_so or maker(service).accounts(service, settings) if not one.get("off")]
+
+
+def serving(settings): return [*dict.fromkeys([*BROUGHT, "codex", *(one["of"] for one in settings["accounts"]), *openai.here()])]
 
 
 def ways(models, settings):
@@ -470,12 +474,12 @@ def models():
       no = known.get("no") or ""
       if no and not re.search(r"(^| )/[a-z]", no): no = "%s. %s" % (no.rstrip("."), helps(account, no))
       rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "until": end if end > time.time() else None, "limits": limits})
-    for name, one in (all_ or listed(service)).items():
+    for name, one in (all_ or own and listed(service) or {}).items():
       full = name if bare(service) else "%s/%s" % (service, name)
       if named(full)[0] != service: continue  # only another furb knows it
       able = [account for account in own if account.ready(name, 1e9)]
       told[full] = {**{key: one.get(key) for key in ("takes", "reads", "model")}, "efforts": one.get("efforts") or [], "by": able[0].name if able else None, "why": None if able else "; ".join(account.out[2] or account.known().get("why") or "" for account in own)}
-  services = [*dict.fromkeys([*BROUGHT, "codex", *(one.get("of", one["name"]) for one in settings["accounts"]), *openai.here()])]
+  services = serving(settings)
   side_by_side(look, services, 15)
   told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # each start holds this list, so its order stays, for the cache
   able = [name for name in told if told[name]["by"]]
@@ -487,20 +491,24 @@ def models():
 
 
 def login(service, name=""):
-  """Sign in, or take a key, and say what the settings have to hold from then on."""
+  """Sign in, or take a key, and say what the settings hold then. -NAME signs out: a row that is off holds its place against this machine's own."""
   settings = json.loads(sys.stdin.readline())["settings"]
   brings(settings)
-  own, others = [dict(one.given, of=service) for one in accounts(service, settings)], [one for one in settings["accounts"] if one.get("of", one["name"]) != service]
-  name = name or (own[0]["name"] if own else service)
+  own = [dict(one.given, of=service) for one in accounts(service, settings)]
+  out, name = name[:1] == "-", name.lstrip("-") or (own[0]["name"] if own else service)
+  others = [one for one in settings["accounts"] if one["of"] != service or one.get("off") and one["name"] != name]
   known = next((one for one in own if one["name"] == name), {"name": name, "of": service})
+  if out and known not in own: return say(done="no account is named " + name)
   try:
-    given = maker(service).login(name, Account(service, known), settings)
-    found = maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)  # a key that is refused is no sign-in
+    given = {"name": name, "of": service, "off": True} if out else maker(service).login(name, Account(service, known), settings)
+    found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)  # a key that is refused is no sign-in
   except (Fault, *LOST) as no: return say(done=str(no if isinstance(no, Fault) else far(service, no)))
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != settings["accounts"]: say(set={"accounts": own + others})
-  with Account(service, given).changes() as kept: kept.update(signed=time.time(), full={}, shut=0, why="", no="")
-  say(done="", says="%s is signed in" % name if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
+  for place in known.values() if out else ():
+    if isinstance(place, dict) and place.get("file", "").startswith(HOME + "/keys/"): tidy(lambda: os.remove(place["file"]))
+  Account(service, given).learns(signed=time.time(), full={}, shut=0, why="", no="")
+  say(done="", says=name + (" is signed out of furb" if out else " is signed in") if found else "Only a reply of %s tells whether the key is right: /model %s/NAME" % (name, service))
 
 
 if __name__ == "__main__": {"models": models, "login": login}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()

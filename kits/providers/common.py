@@ -3,6 +3,7 @@ import base64, contextlib, fcntl, hashlib, http.client, http.server, json, os, q
 
 HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
 LOST = OSError, http.client.HTTPException  # what a network that comes and goes raises
+LONG = "it was longer than the model may write"
 # What the words of a maker mean. The first that fits counts, and a status counts before the last two.
 CLASSES = (
   ("shut", "account is on hold|organization has been disabled|disabled Claude subscription access"),
@@ -33,11 +34,16 @@ def load(path):
   except (OSError, ValueError): return {}
 
 
-def save(path, value):
-  """Write a file whole or not at all, for this person alone."""
+def private(path):
+  """A new file for this person alone."""
   os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+  return open(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w")
+
+
+def save(path, value):
+  """Write a file whole or not at all."""
   part = "%s.%d" % (path, os.getpid())
-  with open(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as file: file.write(value if isinstance(value, str) else json.dumps(value))
+  with private(part) as file: file.write(value if isinstance(value, str) else json.dumps(value))
   os.replace(part, path)
 
 
@@ -106,15 +112,15 @@ class Stays(urllib.request.HTTPRedirectHandler):
 DIRECT = urllib.request.build_opener(urllib.request.ProxyHandler({}), Stays)
 
 
-def opened(request, timeout=20):
+def opened(url, body, heads, timeout):
   """An answer. What this machine is asked goes through no proxy and follows no way out of it."""
-  near = urllib.parse.urlsplit(getattr(request, "full_url", request)).hostname in ("127.0.0.1", "localhost", "::1")
-  return (DIRECT.open if near else urllib.request.urlopen)(request, timeout=timeout)
+  near = urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
+  return (DIRECT.open if near else urllib.request.urlopen)(urllib.request.Request(url, body and json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", **heads}), timeout=timeout)
 
 
 def got(url, body=None, heads={}, timeout=20):
   """The JSON of an answer."""
-  with opened(urllib.request.Request(url, body and json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", **heads}), timeout) as answer: return json.load(answer)
+  with opened(url, body, heads, timeout) as answer: return json.load(answer)
 
 
 def secret(place):
@@ -157,6 +163,9 @@ class Account:
 
   def known(self): return dict(load(self.path + ".json"), **self.held)
   def changes(self): return changes(self.path + ".json", self.held)
+  def learns(self, **more):
+    with self.changes() as known: known.update(more)
+  def stale(self, seconds): return time.time() - self.known().get("looked", 0) > seconds
 
   def ends(self, name):
     """When its limit for this model ends, or 0."""
@@ -181,7 +190,7 @@ class Account:
     """It answers, so its limit is over for all. An answer that began before the limit says nothing of it."""
     known, down = self.known(), stands("down", self.of)
     if (known.get("full") or known.get("why") or known.get("no")) and known.get("parked", 0) < began:
-      with self.changes() as known: known.update(full={}, why="", no="", lacks={})
+      self.learns(full={}, why="", no="", lacks={})
     if touched(down): tidy(lambda: os.remove(down))
 
   def fails(self, no, name):
@@ -211,10 +220,10 @@ class Account:
     return "key" in self.given, bool(weekly), min([self.known().get("resets") or 0, *self.free()])
 
 
-def stream(t, request, heads=lambda headers: None):
+def stream(t, url, body, heads, told=lambda headers: None):
   """The data of an answer that comes in events. Who stops listening ends it with this process."""
-  with opened(request, t.settings["stall"] + 60) as answer:
-    heads(answer.headers)
+  with opened(url, body, heads, t.settings["stall"] + 60) as answer:
+    told(answer.headers)
     for line in answer:
       if line.startswith(b"data:"): yield line[5:].strip()
 
@@ -265,7 +274,7 @@ def keyed(given, page, key=""):
   if not key: raise Fault("person", "no key was given")
   if key[0] == "$": return dict(given, key={"run": key[1:].strip()})
   if not re.match(r"[~/.]", key):
-    path = os.path.join(HOME, "keys", re.sub(r"\W+", "-", given["name"]) + ".key")
+    path = os.path.join(HOME, "keys", re.sub(r"\W+", "-", given["of"] + "-" + given["name"]) + ".key")
     save(path, key)
     key = path
   return dict(given, key={"file": key})
@@ -290,7 +299,7 @@ def by_page(page, port=0, host="localhost"):
   back = "http://%s:%d/auth/callback" % (host, server.server_address[1])
   threading.Thread(target=server.serve_forever, daemon=True).start()
   threading.Thread(target=lambda: [found.put(line) for line in sys.stdin] + [found.put("")], daemon=True).start()
-  say(open=page(back, state, proved(proof)), says="Allow furb on this page")
+  say(open=page({"response_type": "code", "redirect_uri": back, "state": state, "code_challenge": proved(proof), "code_challenge_method": "S256"}), says="Allow furb on this page")
   say(asks="When the browser stands on another machine: the address of the page that it cannot open")
   until = time.time() + 900
   while time.time() < until:
@@ -299,7 +308,7 @@ def by_page(page, port=0, host="localhost"):
     if not said: raise Fault("person", "the sign-in was given up")
     words = dict(urllib.parse.parse_qsl(said.partition("?")[2]))
     if words.get("state", state) != state: continue
-    if "code" in words: return words, proof, back
+    if "code" in words: return words, {"grant_type": "authorization_code", "code": words["code"], "code_verifier": proof, "redirect_uri": back}
     if "error" in words: raise Fault("refused", "the page gave no sign-in: %s" % (words.get("error_description") or words["error"]))
     if said[0] != "/": say(asks="No code stands in that. A few digits from a mail belong into the page. Here goes the whole address of the page that the browser cannot open")
   raise Fault("person", "nobody signed in within 15 minutes")

@@ -13,7 +13,7 @@ class Accounts(Sheet):
     serves = max(((len(m["name"]), m.get("by")) for m in given("models", 10) or [] if model.startswith(m["name"] + "/")), default=(0, ""))[1]
     for a in me.accounts:
       made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == serves else ""))
-      does, name = [("enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"]))], f"{a['of']} {a['name']}"
+      does, name = [("enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a)))], f"{a['of']} {a['name']}"
       back = f"back at {clock(a['until'])}" if a.get("until") else ""
       if a.get("why") or not a["limits"]: made.append(item(name, (a.get("why") or ("chatgpt.com/settings/usage tells its limits" if a["of"] == "chatgpt" else "no limit is known"), "warn" if a.get("why") else "faint"), (back, "bold"), does))
       for limit, share, until in a["limits"]:
@@ -30,6 +30,7 @@ class Accounts(Sheet):
     self.leaves()
     self.doing = d = types.SimpleNamespace(at=f"{service} {name}".strip(), key="", page="", says="Asking for the page")
     send("login", "", then=lambda value, why: self.came(d, value, why), service=service, name=name)
+  def signs_out(self, a): send("login", "", then=lambda value, why: self.came(None, value, why), service=a["of"], name="-" + a["name"])
   def came(self, d, value, why):
     if self.doing is not d: return
     self.doing = self.field = None
@@ -76,5 +77,12 @@ def login(service: "service" = "", name=""):
   """Sign in with ChatGPT, OpenRouter, a service that a kit brings, or any one that gives a key."""
   show_view("Accounts")
   if service: one("Accounts").begins(service, name)
+@command
+def logout(name: "account"):
+  """Sign out of an account. What another program keeps of it stays."""
+  show_view("Accounts")
+  for a in me.accounts:
+    if a["name"] == name: return one("Accounts").signs_out(a)
+  notice(f"no account is named {name}", "bad")
 completes("service")(lambda word: services())
 completes("account")(lambda word: [[a["name"], a["of"]] for a in me.accounts])

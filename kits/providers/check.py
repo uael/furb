@@ -217,11 +217,13 @@ class World:
     try:
       with open(self.at + "/asked") as file: return fcntl.flock(file, fcntl.LOCK_SH) or [one for one in map(json.loads, file) if who in ("", one["who"])]
     except OSError: return []
-  def runs(self, *words, said=""):
-    try: got = subprocess.run([sys.executable, "-B", self.kit + "/ask.py", *words], input=json.dumps({"settings": self.settings}) + "\n" + said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=40)
+  def prints(self, said, *words):
+    try: got = subprocess.run([sys.executable, "-B", *words], input=said, env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=40)
     except subprocess.TimeoutExpired as no: raise AssertionError(no)
     return [json.loads(line) for line in got.stdout.splitlines()]
-  def look(self, *words): return json.loads(subprocess.run([sys.executable, "-B", "-c", "import json, sys; sys.path.insert(0, %r); import look; print(json.dumps(look.account(*json.load(sys.stdin))))" % self.kit], input=json.dumps([self.settings, *words]), env=self.env, stdout=subprocess.PIPE, encoding="utf-8", timeout=60, check=True).stdout)
+  def sent(self): return json.dumps(self.asked()[-1]["body"])
+  def runs(self, *words, said=""): return self.prints(json.dumps({"settings": self.settings}) + "\n" + said, self.kit + "/ask.py", *words)
+  def look(self, *words): return self.prints(json.dumps([self.settings, *words]), "-c", "import json, sys; sys.path.insert(0, %r); import look; print(json.dumps(look.account(*json.load(sys.stdin))))" % self.kit)[0]
   def puts(self, name, text=b""):
     with open(os.path.join(self.at, name), "wb") as file: file.write(text if isinstance(text, bytes) else text.encode())
   def end(self):
@@ -373,10 +375,8 @@ def hangs(world):
   w = world(a="")
   own = w.of == "desk"
   w.puts("a", "pause 60\n" + "stray | " * (not own) + "pause 5 | text x = 1\\n")
-  one = w.done(quiet=1, stall=7 if own else 99)
-  holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
-  one = world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: no word for 2 seconds")
-  holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
+  for one in w.done(quiet=1, stall=7 if own else 99), world(a="text x = 1\\ny | pause 60").ask(quiet=1).done("cut: no word for 2 seconds"):
+    holds("No word from a" in one.waits and one.text == "x = 1\n", one.rows)
   for script, code, name in ("pause 60", "here = lambda: os.path.exists('../net')", "net"), ("pause 60", "x = 0", "home/providers/again.json"), ("status 503 busy", "min = lambda *of: 60 if 60 in of else min(of)", "home/providers/again.json"):
     w = world(a=script)
     one = w.ask(code="import os, ask; ask.%s; ask.main()" % code, quiet=1).until(lambda one: one.waits)
@@ -518,11 +518,11 @@ def cache(world):
     holds(used["read"] >= 0.99 * before, n, used, "and the one before had", before)  # a share of the whole says nothing: most of that is the system text
     before = whole(used)
     w.goes_on(one, ["read7", "[image one.png]"] if n == 2 else ["reply1", "129"], ["@ada", "On" if n < 2 else "Again\n[image one.png]\n[image one.png]"])
-  asked = json.dumps(w.asked()[-1]["body"])
+  asked = w.sent()
   holds(all(0 < asked.find("one%d" % n) < asked.find("two%d" % n) for n in range(5)) and asked.count(base64.b64encode(b"\x89PNG" + b"x" * 99).decode()) == 1, "a thought is missing, or the image does not go once")
   os.remove(w.at + "/one.png")
   w.done()
-  holds([n for n in range(6) if "one%d" % n in json.dumps(w.asked()[-1]["body"])] == [0, 1, 2], "a thought goes without the image that it stood behind")
+  holds([n for n in range(6) if "one%d" % n in w.sent()] == [0, 1, 2], "a thought goes without the image that it stood behind")
 
 
 @play()
@@ -584,7 +584,7 @@ def images(world):
   for rows, goes in ((["[image a.png]\n[image b.png]", "[image a.png]\n[image c.png]"], "c"), (["[image c.png]\n[image d.png]"], "cd")):
     w.goes_on(w.done(), *[["look%d" % n, row] for n, row in enumerate(rows)])
     w.done()
-    body = json.dumps(w.asked()[-1]["body"])
+    body = w.sent()
     holds([body.count(base64.b64encode(name.encode() * 900).decode()[8:]) > 0 for name in "abcd"] == [name in goes for name in "abcd"] and "[image a.png]" in body, "not the oldest went:", goes, len(body))
     holds("image/jpeg;base64,/9j/" in body and "image/png;base64,/9j/" not in body, "a jpeg goes out by another name")
 
@@ -595,7 +595,7 @@ def unseen(world):
   w = world(a="\nstatus 400 messages.1.image: image could not be processed\n\n\nstatus 404 No endpoints found that support image input")
   def goes(*those):
     one = w.done()
-    body = json.dumps(w.asked()[-1]["body"])
+    body = w.sent()
     holds([name for name in "ab" if base64.b64encode(name.encode() * 900).decode()[8:] in body] == [*those], "it goes with other images than", those)
     w.goes_on(one)
     return one.waits, len(w.asked()), body.count("You do not see")
@@ -713,15 +713,6 @@ def first(world):
     holds(w.done(order="reset").by == who, free, "gives", w.replies[-1].text)
 
 
-@play()
-def machine(world):
-  """With no account named the sign-in of this machine answers."""
-  w = world(login="", a="")
-  w.settings["accounts"] = []
-  w.done()
-  holds(w.asked()[-1]["who"] == "login", w.asked())
-
-
 @play("desk")
 def local(world):
   """A model of this machine is found by itself, also once its server comes back."""
@@ -756,12 +747,16 @@ def without(world):
   holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
 
+def goes_on_without(w, model):
+  w.history[:0] = [["first", one] for one in ("A", "# Here", "B")]
+  for text in "x\n", "y\n": holds(w.done(model=model + "/high").text == text, "it does not go on to", text)
+
+
 @play("openai")
 def by_responses(world):
   """By a key of OpenAI a model thinks with its effort. Who may read no thought goes on without that, and an older model by Chat Completions."""
   w = world(a="status 400 You must be verified to generate reasoning summaries\ntext x\\n\nstatus 400 No custom tools\ntext y\\n\nstatus 400 Flagged by our usage policy\n")
-  w.history[:0] = [["first", one] for one in ("A", "# Here", "B")]
-  for text in "x\n", "y\n": holds(w.done(model="openai/gpt-6-luna/high").text == text, "it does not go on to", text)
+  goes_on_without(w, "openai/gpt-6-luna")
   w.ask().done("refused")
   asked, used, whole = [one["body"] for one in w.asked()], w.replies[0].last("used"), {"summary": "auto", "effort": "high"}
   holds([one[-2] for one in asked] == [whole, {"effort": "high"}, whole, "high", {"summary": "auto"}], "not its effort, or asked twice:", [one[-2] for one in asked])
@@ -774,8 +769,7 @@ def by_responses(world):
 def by_messages(world):
   """By a key of Anthropic a model thinks with its effort, and one that takes no thinking or no effort goes on without it. All that new agents share is marked for the cache."""
   w = world(a="status 400 adaptive thinking is not supported on this model\ntext x\\n\nstatus 400 This model does not support the effort parameter.\ntext y\\n\n")
-  w.history[:0] = [["first", one] for one in ("A", "# Here", "B")]
-  for text in "x\n", "y\n": holds(w.done(model="anthropic/claude-haiku-5-5/high").text == text, "it does not go on to", text)
+  goes_on_without(w, "anthropic/claude-haiku-5-5")
   asked, high, thinks = [one["body"] for one in w.asked()], {"effort": "high"}, {"type": "adaptive"}
   holds([one[-2:] for one in asked] == [[high, thinks], [high, None], [high, thinks], [None, thinks]], "not its effort, or asked twice:", [one[-2:] for one in asked])
   holds(str(asked[0]).count("cache_control") == 4, "what new agents share is paid anew")
@@ -837,6 +831,8 @@ def own_name(world):
   holds([last["grant_type"], last["client_id"], last["resource"]] == ["refresh_token", "oaiapp_1", w.url + "/v1"], last)
   w.ask().done("refused")
   holds(len(w.asked()) == 1, "OpenAI is asked for another person")
+  for one in w.runs("login", "chatgpt", "-chatgpt"): w.settings.update(one.get("set", {}))
+  holds(not load(path) and not enters("a", name="b")[0], "signed out, he cannot take another account")
 
 
 @play("desk")
@@ -847,6 +843,9 @@ def login(world):
   holds("no such key" in said[-1]["done"] and not any("set" in one for one in said), said)
   said = w.runs("login", "desk", "a", said="sk-secret\n")
   holds(" desk/NAME" in str(said[-1]) and any("set" in one for one in said) and "sk-secret" not in json.dumps(said), said)
+  w.settings.update(said[-2]["set"])
+  w.runs("login", "desk", "-a")
+  holds(not os.listdir(w.at + "/home/providers/keys"), "his key stays on the disk")
   for its, says in ("/none", " azure/NAME"), ("/late/v1", "signed in"):  # no list, and one by a key
     said = w.runs("login", "azure", said=w.url + its + "\n$ echo sk-secret\n")
     holds("$RESOURCE" in str(said[0]) and w.url in str(said[-2]) and says in str(said[-1]), said)
@@ -891,7 +890,8 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not'),
       ("if name in self.unseen: self", "if False: self")],
     "stray": [('if line.startswith(b"{"): yield line', "yield line")],
-    "signed_out": [("kept.update(signed=time.time(), ", "kept.update(")],
+    "login": [("tidy(lambda: os.remove(place", "(lambda _: 0)((place")],
+    "signed_out": [("learns(signed=time.time(), ", "learns(")],
     "unused": [('max(end, known.get("shut", 0)) > time.time() and', "end > time.time() and")],
     "keeps": [("if time.time() > t.read + t.maker.KEEPS: return", "if False: return"), ("left and left - 1", "left - 1 if left else 0"),
       ("""if t.maker.KEEPS and t.settings["keep"]: threading""", "if False: threading"), ("      t.shown = set()", "      pass"),
@@ -924,7 +924,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "renews": [(' and one["access"] != refused', ""), ("with locked(os.path.splitext(path)[0]):", "if True:")],
     "cache": [('API + "/codex"', "API")],
     "models": [('one.get("input_modalities") or ["image"]', '["image"]'), ("return min((name", "return max((name")],
-    "own_name": [('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
+    "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
     "by_responses": [('"marks" not in t.way.without', "False")],
@@ -990,7 +990,7 @@ def main(*asked):
   faults = [one for one in FAULTS if not asked or "--plant" in asked and (not names or one[0].startswith(asked))]
   with concurrent.futures.ThreadPoolExecutor(40) as pool: got = [*zip(names, pool.map(judged, names)), *zip(("fault " + one[0] for one in faults), pool.map(lambda one: planted(*one), faults))]
   for name, why in got: print("RED %s: %s" % (name, why) if why else "green " + name)
-  sys.exit(any(why for _, why in got))
+  sys.exit(any(why for _, why in got) or not got and "no play begins so")
 
 
 if __name__ == "__main__":

@@ -25,8 +25,7 @@ What holds for each provider of models stands in the skill `design-providers`, w
 - In the file of an account `full` says when its limit ends, and `tried` when it was asked last: one at its limit is asked each half hour all the same.
 - A limit is told by the words of a maker (`CLASSES`, 90), or by an end that comes with 429: a busy host and an account with no money left have that same status.
 - **What a full disk does not take stays in the process** (`changes`, 90), and a reply that came is told as done before anything that may fail.
-- To time real replies: a `FURB_HOME` of its own, `furb ask NAME` for each, and then its log, where the row `reply` has the moment of the ask and each row `wrote` that of a statement. End its `furb serve` afterwards.
-- The environment is that of who began the daemon, which no window sees: what stands there comes to it by `ask.py models`.
+- **`/logout NAME` goes by the door of `/login`, as `ask.py login SERVICE -NAME`** (84): only a face may use it, and the daemon that wrote a key takes its file away. `look.py` (0) answers a guest too, and a `bash()` of the session (60) can run on another machine. What another program keeps stays. Its row stays with `off = true`, so the sign-in of this machine does not answer in its place.
 - What one process says of a login stops no other: one that found nobody signed in had stopped each session of a machine. Each ask finds out for itself (`Account.out`), and for half an hour the other accounts come first (`lacks`).
 
 | Question | Taken | Weight, and the strongest other |

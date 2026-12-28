@@ -63,7 +63,7 @@ A model reads one Python program: each row is Python, and you add no word. Betwe
 
 ## Sign in
 
-`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer is a line on stdin that no log keeps, since it can be a key, `{"set": {"accounts": [..]}}`, settings that the host writes for him, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`.
+`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer is a line on stdin that no log keeps, since it can be a key, `{"set": {"accounts": [..]}}`, settings that the host writes for him, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out of that account.
 
 ## A maker of your own
 

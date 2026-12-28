@@ -125,7 +125,7 @@ send Hello
 see it says from the shell'''
 
 [accounts]
-login = '''engine window 9 | He signs in by /login, sees why it failed when it does, and has the models at once
+login = '''engine window 9 | He signs in by /login, sees why it failed when it does, and has the models at once. /logout signs out
 try home
 open
 send /login quill
@@ -140,7 +140,10 @@ see quill is signed in
 see ada@example.com
 key esc
 send Go
-see login'''
+see login
+send /logout quill
+see signed out
+gone/9 ada@'''
 open-tools = '''engine count 9 | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
 try own_name
 see exit 0'''

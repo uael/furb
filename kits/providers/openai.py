@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine."""
-import hashlib, json, os, re, time, urllib.parse, urllib.request
-from common import Fault, LOST, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
+import hashlib, json, os, re, time, urllib.parse
+from common import Fault, LONG, LOST, answers, by_page, got, keyed, listed, lists, parted, refusal, secret, side_by_side, stream
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents. /login finds each other one at models.dev.
@@ -116,8 +116,7 @@ def begin(t):
   body.update({"usage": {"include": True}, "reasoning": effort and {"effort": effort}, "provider": t.account.given.get("hosts") and {"order": t.account.given["hosts"], "allow_fallbacks": False},
     "session_id": hashlib.sha256((t.agent + t.system).encode()).hexdigest()} if router else {"stream_options": {"include_usage": True}, "reasoning_effort": effort})  # the session keeps an agent on the host that holds its cache
   t.id, t.details, t.raw, t.opened, t.index, t.why, t.beside_it, t.counts, t.calls = None, [], "", False, 0, None, "", {}, calls
-  heads = {"Content-Type": "application/json", "X-Title": "furb", "User-Agent": "furb", **({"Authorization": "Bearer " + key} if key else {})}
-  yield from stream(t, urllib.request.Request(url + "/chat/completions", json.dumps({key: value for key, value in body.items() if value}).encode(), heads))
+  yield from stream(t, url + "/chat/completions", {word: value for word, value in body.items() if value}, {"X-Title": "furb", **({"Authorization": "Bearer " + key} if key else {})})
   yield b'{"over": true}'
 
 
@@ -132,7 +131,7 @@ def hear(t, event):
   if t.hears: return (yield from t.hears(t, event))
   if event.get("error"): raise refusal(500, json.dumps(event))
   if event.get("over"):
-    if t.why == "length": raise Fault("too much", "it was longer than the model may write")
+    if t.why == "length": raise Fault("too much", LONG)
     if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the host left before the end" if t.why is None else "it stopped: %s" % t.why)
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
     elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
@@ -218,7 +217,7 @@ def looks(account, settings):
     limit = more.get("limit") or {}
     found[name] = {"reads": most(one) or limit.get("input") or limit.get("context"), "efforts": ["low", "medium", "high"] * ("reasoning" in thinks) if thinks else next((how["values"] for how in more.get("reasoning_options") or [] if how.get("values")), []), "price": priced(more), "takes": (one.get("architecture") or {}).get("input_modalities") or (more.get("modalities") or {}).get("input")}
   if found: lists(account.of, found)
-  with account.changes() as known: known.update(looked=time.time(), who="billed by use" if key else "")
+  account.learns(looked=time.time(), who="billed by use" if key else "")
   return found
 
 
@@ -230,13 +229,13 @@ def proves(account, settings):
 
 
 def tends(t):
-  if t.way.service != "local" and time.time() - t.account.known().get("looked", 0) > 86400: looks(t.account, t.settings)
+  if t.way.service != "local" and t.account.stale(86400): looks(t.account, t.settings)
 
 
 def models(account, settings):
   if account.of == "local" and not account.given.get("url"): return {name: {"reads": one["reads"], "efforts": []} for name, one in servers(settings).items()}
   where(account, settings)
-  if time.time() - account.known().get("looked", 0) > 86400: looks(account, settings)
+  if account.stale(86400): looks(account, settings)
   return listed(account.of)
 
 
@@ -244,9 +243,9 @@ def login(name, account, settings):
   """By a key. OpenRouter gives one on its page, and a service that furb does not know has its address at models.dev, or he names it."""
   given, service = dict(account.given), account.of
   if service == "openrouter":
-    page = lambda back, state, challenge: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": back, "code_challenge": challenge, "code_challenge_method": "S256", "key_label": "furb"})
-    words, proof, _ = by_page(page)
-    return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": words["code"], "code_verifier": proof, "code_challenge_method": "S256"})["key"])
+    page = lambda asks: "https://openrouter.ai/auth?" + urllib.parse.urlencode({"callback_url": asks["redirect_uri"], "code_challenge": asks["code_challenge"], "code_challenge_method": "S256", "key_label": "furb"})
+    _, gives = by_page(page)
+    return keyed(given, "", got("https://openrouter.ai/api/v1/auth/keys", {"code": gives["code"], "code_verifier": gives["code_verifier"], "code_challenge_method": "S256"})["key"])
   url, _, page = SERVICES.get(service) or ("", "", "")
   if not given.get("url") and (not url or "$" in url):
     one = {} if url else provider(service)

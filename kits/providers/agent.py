@@ -1,4 +1,4 @@
-"""providers: which account answers. /usage shows a person what each has left, and /login signs in."""
+"""providers: which account answers. /usage shows a person what each has left, /login signs in and /logout out."""
 COMMANDS = {"first_account": "Put an account first and try it at once, or say with free=2026-12-31 until when it has a free reset", "ask_again": "Ask each model that is silent or out of reach again now"}
 
 async def first_account(name: "account", free=""):

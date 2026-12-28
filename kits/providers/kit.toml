@@ -20,6 +20,7 @@ login = { type = "secret", about = "ChatGPT: the file of the sign-in" }
 key = { type = "secret", about = "Where a key stands, as a token does, billed by use" }
 url = { type = "text", about = "The address of a service that furb does not know, up to the part before /chat/completions" }
 hosts = { type = "list of texts", about = "OpenRouter: the hosts that may run a model, first choice first" }
+off = { type = "yes or no", about = "It answers nobody until the next /login" }
 at_once = { type = "number", about = "How many requests it takes at once from all sessions of this machine" }
 
 [settings.order]

@@ -1,6 +1,6 @@
 """Claude by a key, in the form Messages of Anthropic: there a past stays in the cache, and what the model thought goes back to it. The key, the address and the models are those of openai.py."""
-import json, urllib.request
-from common import Fault, refusal, stream
+import json
+from common import Fault, LONG, refusal, stream
 from openai import accounts, login, looks, models, refuses, tends, where
 
 KEEPS = 300
@@ -18,7 +18,7 @@ def begin(t):
   body = {"model": t.name, "max_tokens": 64000, "stream": True, "system": [dict({"type": "text", "text": t.system}, **MARK)], "messages": said}
   if t.effort and "effort" not in t.way.without: body["output_config"] = {"effort": t.effort}
   if t.effort and "thought" not in t.way.without: body["thinking"] = {"type": "adaptive"}  # Claude 5 and later do so by themselves
-  yield from stream(t, urllib.request.Request(url + "/messages", json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", "Authorization": "Bearer " + key, "anthropic-version": "2026-10-21"}))
+  yield from stream(t, url + "/messages", body, {"Authorization": "Bearer " + key, "anthropic-version": "2026-10-21"})
 
 
 def hear(t, event):
@@ -36,7 +36,7 @@ def hear(t, event):
   elif kind == "message_delta":
     yield "used", counted(event)
     why = delta.get("stop_reason")
-    if why == "max_tokens": raise Fault("too much", "it was longer than the model may write")
+    if why == "max_tokens": raise Fault("too much", LONG)
     if why not in ("end_turn", "stop_sequence"): raise Fault("refused", "Claude stopped it (%s)" % why)
     yield "end", None
 
