@@ -26,7 +26,7 @@ The steps of the way `wire` stand in the head of check/service.py: what the serv
 Wait for what shows that it is so, never for a time: a session reads its kits before its first reply, so after `wait 1` on a full machine the second message joins the first, and the play judges something else.
 $P is the folder of the project, $R that of furb, and $T the tree of these stories, which holds what no install brings. $TWO is the folder of the session `two`, $DAEMON the process of furb, $GO waits until `$ touch go`, $ASLEEP 41 finds a `sleep 41`, $ALONE gives a step a home of its own in ../h2, $COPY texts of furb in ../new that it may change, $NEWER behind it lets these begin while the window stands still until `kill -CONT $(cat ../w)`, $TONE a skill, $WITHIN 9 ends a command after 9 s, and $UV begins a Python with what check/ needs. The play of the way `count` runs there, with the home of who runs it. In one of the way `all` each kit is on, also those beside the tree. One of the way `model` has no play: no test asks a real model, since that costs.
 """
-import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
+import base64, concurrent.futures, contextlib, difflib, fcntl, functools, json, os, pathlib, random, re, shutil, signal, socket, sqlite3, struct, subprocess, sys, tempfile, termios, threading, time, tomllib
 import door, service, touched
 from steps import steps_of
 
@@ -265,6 +265,13 @@ class World:
         self.kill()
     self.killer = threading.Thread(target=go, daemon=True)
     self.killer.start()
+  def logs(self):
+    """The newest rows of each log behind a window. What fell by chance is gone at the next try, and no page says what came between two of its rows."""
+    for log in self.home.glob("sessions/*/log") if self.windows else ():
+      try:
+        with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = db.execute("""select row, at - (select max(at) from log), substr(said, 1, 120) from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first"%' order by row desc limit 24""").fetchall()
+      except sqlite3.Error as why: rows = [(0, 0, why)]
+      yield "\n".join([f"the log of {log.parent.name}, in seconds before its last row:", *(f"{row} {at:.1f} {said}" for row, at, said in rows[::-1])])
   @functools.cached_property
   def pace(self):
     """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8. Others build and play beside this. Who has one core alone shares it with eleven, as `--times` lays them, and in a moment where they rest that start is as quick as ever."""
@@ -474,7 +481,7 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
     shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens: the whole of it cost 20,000 for ten plays
     faults = (world.home / "faults").read_text()[-600:] if (world.home / "faults").exists() else ""
-    return f"at `{line}`: {fault}", "\n".join([shown[-4000:], faults, *world.told])
+    return f"at `{line}`: {fault}", "\n".join([shown[-4000:], faults, *world.told, *world.logs()])
   finally: world.end()
 
 def tells(name, says, why="", as_="RED"):

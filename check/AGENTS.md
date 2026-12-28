@@ -53,7 +53,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 - A kit with a `window.py` that goes on or off begins the window anew, and keys of the seconds after it are lost. After a restart the page of before stands at once, so wait for a word that only the new window can say, and which stands there at each width.
 - The window of a guest, `open 120x40 @bob`, takes the kits of its own machine, and none of the session.
 - `pyte` knows no second screen: a law on an empty or a wrong page reads what was written behind the last `\x1b[?1049l`, by `raw`.
-- `ctrl+u` empties a draft. A second `ctrl+c` with nothing typed closes the window.
+- `ctrl+u` empties a draft, `type` drops a blank at its end, and a second `ctrl+c` closes the window.
 - Play a view at 150x60, 70x55 and 70x28: each has faults of its own. Look at the image of the first fault of each law before you believe the law. After the plays a bare agent judges some ten images of one kind of view, in rows of `image | the words there | what he would ask | what would answer it`: of ten faults that one named no law sees eight.
 
 ## A session in a play
