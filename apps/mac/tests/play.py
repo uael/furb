@@ -34,9 +34,9 @@ def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kill
 
 door = subprocess.Popen([sys.executable, "-B", ROOT / "check/door.py", "sh", "-c", HOME], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 home = door.stdout.readline().strip() or sys.exit("no furb began behind the door")
-plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "draws", "type Paint the café", "key enter", "until heard: Paint the café", "until Message one", wants=['AXTextArea "Paint the café"'])
+plays("he types, and the answer stands there, for his ears too", "one", "until What should we", "type Paint the café", "key enter", 'until "Paint the café" @2', 'until AXTextArea "Message one')  # the answer says his words back, at the left
 plays("what an input method composes is his once it is whole", "one", "until Message one", "marks にほ", "puts 日本", "wait 0.5", wants=['"日本"'], lacks=["にほ"])
-plays("cmd+q keeps what he wrote", "one", "until 日本", "type  and more", "until and more", "menu Quit furb")
+plays("cmd+q keeps what he wrote", "one", "until 日本", "draws", "type  and more", "until and more", "menu Quit furb")
 plays("the next start shows it, and cmd+z brings it back once he wrote over it", "one", "until and more", "key cmd+a", "type Else", 'until "Else', "key cmd+z", "until and more", "key cmd+z", "wait 0.5", wants=["日本 and more"])
 plays("cmd+z in another session leaves the draft of this one here", "one", "until and more", "type , too", "click 60 118", "until What should we", "key cmd+z", "wait 0.5", lacks=["and more"])
 plays("a file that he drops stands in his message", "two", "until What should we", f"board files {ROOT}/README.md", "drop 700 300", "until README.md", wants=["README.md"])
