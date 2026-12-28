@@ -1,8 +1,8 @@
-"""The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults, as before a commit, each law also has to fail once its fault is planted.
+"""The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law]     It wants Google Chrome."""
-import concurrent.futures, contextlib, faulthandler, http.client, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
-from playwright.sync_api import sync_playwright
+import concurrent.futures, contextlib, faulthandler, filecmp, http.client, json, os, pathlib, re, shutil, socket, subprocess, sys, tempfile, time
+from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv
 sys.path.insert(0, str(KIT.parents[1] / "check"))
 from play import Red, World
@@ -54,14 +54,17 @@ class Desk(World):
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
     self.steps("open 120x50", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 https://box.ts.net")  # furb: public
-    if (self.home / "remote/kit/door.py").read_text() != (self.kit / "door.py").read_text(): raise Red(f"another kit is played: {(self.home / 'remote/kit').resolve()}")
+    if filecmp.cmpfiles(his := (self.home / "remote/kit").resolve(), self.kit, ("door.py", "page.html"), False)[1]: raise Red(f"another kit is played: {his}")
   def steps(self, *lines):
     for line in lines: self.step(line)
   def code(self): return "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ()))
-  def pairs(self):
+  def pairs(self, first=lambda: 0):
     self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}")
+    first()
     self.sees("One.")
-  def shown(self): return self.page.evaluate("[...Array(term.rows).keys()].map(n => term.buffer.active.getLine(n).translateToString(true)).join('\\n')")
+  def shown(self):
+    try: return self.page.evaluate("[...Array(term.rows).keys()].map(n => term.buffer.active.getLine(n).translateToString(true)).join('\\n')")
+    except Error: return ""  # it loads
   def sees(self, text, seconds=20): self.until(lambda: self.page.wait_for_timeout(50) or text in self.shown(), seconds, f"the phone never shows {text}")
   def taps(self, column, row):
     box = self.page.locator(".xterm-screen").bounding_box()
@@ -118,6 +121,12 @@ def comes(w):
   w.taps(w.shown().split("\n")[row].index("example.com"), row)
   assert w.page.wait_for_selector("#link:not([hidden])").get_attribute("href") == "https://example.com/x"
   assert w.asks_("/pair", code) == 403, "the code lets a second one in"
+
+@law("page.html", "setTimeout(() => location.reload(), 1000)", "0")
+def loads(w):
+  """A page that comes without its terminal says so, and comes again by itself with his code"""
+  w.page.route("**/xterm.css", lambda route: route.abort())
+  w.pairs(lambda: (w.page.wait_for_selector("#lost:not([hidden])"), w.page.unroute("**/xterm.css")))
 
 @law("door.py", '> one.took.get(page, 0)', "> 0")
 def stays(w):

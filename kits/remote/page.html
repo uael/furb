@@ -29,6 +29,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.0.0/lib/xterm.js" integrity="sha384-f/1U6Z9wM4D71a5eRXEZnyOTMOvjqxr2XLwh+Go1OvIl3L3tOcvUrzudnhbECwl4" crossorigin></script>
 <script>
 const q = id => document.getElementById(id), wait = ms => new Promise(go => setTimeout(go, ms))
+try { Terminal; document.querySelector("link").sheet.cssRules[0].type }
+catch (why) { q("lost").hidden = false; setTimeout(() => location.reload(), 1000); throw why }  // the code still stands behind #
 const { backgroundColor: background, color: foreground } = getComputedStyle(document.body)
 const term = new Terminal({ fontSize: 10, fontFamily: "ui-monospace, Menlo, monospace", scrollback: 0, theme: { background, foreground, cursor: foreground } })
 term.open(q("term"))
@@ -81,7 +83,6 @@ async function streams() {
 }
 setInterval(() => { if (!document.hidden && Date.now() - heard > 12000) cut.abort() }, 1000)
 document.addEventListener("visibilitychange", () => document.hidden || cut.abort())
-addEventListener("online", () => cut.abort())
 
 let came
 function pairs() {
@@ -145,6 +146,5 @@ const KEYS = { esc: "\x1b", tab: "\t", ctrl: () => holds(!ctrl), "←": "\x1b[D"
 for (const [name, does] of Object.entries(KEYS)) {
   q("keys").append(Object.assign(document.createElement("button"), { id: name, textContent: name, onmousedown: e => e.preventDefault(), onclick: () => does.call ? does() : types(does) }))
 }
-fits()
-streams()
+fits(); streams()
 </script>

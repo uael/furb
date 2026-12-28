@@ -2,7 +2,7 @@
 import itertools, json, os, pathlib, plistlib, re, secrets, subprocess, sys, time
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")
-LABEL = "furb" + re.sub(r"\W+", ".", str(KEPT))
+LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
 AGENT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist"
 def qr(said):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 5, level L, mask 0."""
@@ -55,7 +55,7 @@ def boots(*words): return subprocess.run(["launchctl", *words], capture_output=T
 def leaves():
   """The door says this once its way, this kit or his furb is gone: else launchd begins it again for ever."""
   for name in "on", "code": (KEPT / name).unlink(missing_ok=True)  # so no view that still stands opens it again
-  if AGENT.exists(): AGENT.unlink(); boots("bootout", f"gui/{os.getuid()}/{LABEL}")
+  if AGENT.exists(): AGENT.unlink(); boots("bootout", f"{HIS}/{LABEL}")
 
 def place():
   """Where this kit lies: a copy of his own goes before the one of the furb in use."""
@@ -73,9 +73,9 @@ def points():
 def begins():
   words, env = points()
   if sys.platform != "darwin": return subprocess.Popen(words, env=env, stdin=-3, stdout=-3, stderr=(KEPT / "faults").open("w"), start_new_session=True) and None
-  boots("bootout", f"gui/{os.getuid()}/{LABEL}")
+  boots("bootout", f"{HIS}/{LABEL}")
   for _ in range(20):  # the one before may still end
-    if not (got := boots("bootstrap", f"gui/{os.getuid()}", str(AGENT))).returncode: return
+    if not (got := boots("bootstrap", HIS, str(AGENT))).returncode: return
     time.sleep(0.3)
   raise OSError(got.stderr)
 
