@@ -679,19 +679,20 @@ see so blue'''
 agent = '''client window 3 | After he stopped a question to another agent the row names that one, and a press on it leads there, where it goes on with what it knows
 model say("Hi there")
 model await ask(str, "Which bound holds?", "judge")
-model await bash("sleep 62.7")
+model await bash("sleep 365")
 begin judge
 say Hello
 see Hi there
 go 70x28
+see which waits for sleep
 press ■ stop
 see stop judge?
 press stop judge?
 see You stopped judge
 press Open judge to go on from there
-see Which bound holds?
 see main stopped its question
-holds ! pgrep -f "sleep 6[2].7"'''
+see Which bound holds?
+holds/20 ! pgrep -f "keep $FURB_HOME/"'''
 again = '''core real 3 | What he paused goes on after one press, each program and ask where it stood
 model for n in "ab": await bash(f"sleep 1; echo {n} >> ran")\nsay("through")
 say Go
