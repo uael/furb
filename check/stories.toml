@@ -272,7 +272,7 @@ gone Waiting for you
 gone Sign in again'''
 back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home "a=$(yes 'status 529 Overloaded' | head -99)"
-go 120x40
+go
 see no reply
 $ echo 'text say("it is back")' > ../h/plays/a
 window 1
@@ -380,7 +380,7 @@ see 2 − total = price
 see 2 + total = price * tax'''
 long = '''client window 3 | A long output that he opens begins where he pressed, and stays there as the rest of it comes
 model await bash('for n in $(seq 1 30); do echo "row $n $(printf %0380d 0)"; done')\nsay("All is done")
-go 120x40
+go
 see All is done
 press Ran a loop
 see row 1 000
@@ -411,7 +411,7 @@ model print(await recap())\nsay("Two")
 model await bash("cat notes; for f in a b; do echo $f; done; git -C /nowhere status", ok=None)\nsay("Three")
 model t = """one\n  # and more"""\nawait bash("git init -q . && printf x > f && git add -A && $GIT commit -qm one")\nsay("Four")
 model await bash("sh t.sh", ok=None)\nsay("Five")
-go 120x40
+go
 see Ran yes
 send Then
 see Ran /recap
@@ -432,7 +432,7 @@ see fatal: cannot
 gone Run the tests'''
 not-said = '''client window 9 | What an agent says behind a command that still runs stands dim and says so, with no sentence whose end it does not know yet, until it is said
 model r = await bash("sleep 3; echo ready")\nsay(f"The command ended. It printed {r}")
-go 120x40
+go
 see Will say once the work above is done: “The command ended.”
 see The command ended. It printed ready
 gone Will say'''
@@ -922,7 +922,7 @@ see b is at its'''
 asks-now = '''engine window 9 | A model that is silent, or out of reach, has a press beside the reason that asks it again at once
 try home 'a=pause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
-go 120x40
+go
 see/30 furb tries again
 press furb tries again
 see word from a
@@ -932,7 +932,7 @@ see now it answers'''
 asks-now-half = '''client window 9 | A model that falls silent in the middle of its program says so where the program stands, with the same press
 try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it goes on")\n'
 set kits.providers.quiet 6
-go 120x40
+go
 see/30 print("two")
 see/30 tries again
 gone Writing code
@@ -941,7 +941,7 @@ see/4 it goes on'''
 thinks-long = '''client window 9 | While a model thinks long and shows nothing of it he reads that it thinks and for how long. Only once no sign of life comes any more he reads that furb asks again, and when
 try home a="$(printf 'stray | pause 0.5 | %.0s' $(seq 16))pause 60"
 set kits.providers.quiet 2
-go 120x40
+go
 see Thinking
 wait 4
 see Thinking
@@ -1000,7 +1000,7 @@ model # Prove `it`\nawait bash("sh test.sh")
 model say("It fails")
 model # Write the test first\nawait write("test.sh", "echo 12 passed")\nawait bash("sh test.sh")
 model say("It holds")
-go 120x40
+go
 see It fails
 see Prove it
 send Go on
@@ -1134,7 +1134,7 @@ type Go
 key enter blur
 raw furb is done: The doors are red'''
 back = '''client window 7 | When he comes back what ended and he did not see stands together, the large first, and what asks him waits at the input
-open 120x40
+open
 sent Hello
 key blur
 begin two
@@ -1183,11 +1183,11 @@ holds/30 furb log "blue moon" | grep "heard: The red door"
 begin here
 in here: say Hi
 log/30 here "heard: Hi"
-open 120x40
+open
 see heard: Hi
 see ◆ blue moon  heard: Th
 kill daemon
-open 120x40
+open
 see ◆ blue moon
 press blue moon
 see heard: The red door
@@ -1234,7 +1234,7 @@ kit low
 file ../h/kits/low/agent.py async def stands():\n  one = next(name for name in calls if name[:4] == "bash")\n  pause(one)\n  print(await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "kit": __name__, "final": "It is gone for good"}))\n  resume(one)\n
 file go.sh furb run $FURB_SESSION "await kits['low']['stands']()"
 model await bash("sh go.sh")\nsay("It went")
-go 120x40
+go
 see May it go?
 see The kit Low asks in main
 see ● It is gone for good
@@ -1466,7 +1466,7 @@ press Submit
 see so blue'''
 clear = '''choose real 1 | An answer that leads clearly is taken by itself, he reads that it was, and can take another one
 model v = await choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]})\n$SO
-go 120x40
+go
 see so red
 see red chosen for you, 90 to 20
 gone Your answer
@@ -1475,14 +1475,14 @@ see It is calm
 see red chosen'''
 within = '''choose window 9 | When nobody answers in the time that a question gives him its best holds, and the card says before which one and when
 model v = await choose("Which color?", $WAYS, within=8)\n$SO
-go 120x40
+go
 see red is chosen in
 gone await choose
 see so red'''
 shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another, and says of a text that it links to when that is not there or too long
 $ python3 -c "print(chr(10).join(f'line {n}' for n in range(60)))" > plan.md
 model t = await read("plan.md")\nd = """```diff\n-a door\n+a red door\n```"""\nv = await choose("Which plan?", {"old": [60, "It is short", d], "new": [55, "It is long", t]})\n$SO
-go 120x40
+go
 see recommended
 see 2 +a red door
 wait 1
@@ -1503,7 +1503,7 @@ asks-back = '''choose window 9 | When he answers with a question, or with words 
 model v = await choose("Which color?", $WAYS)\n$SO
 model v = await choose("It fades. Which color?", $WAYS)\n$SO
 model say("I read that first")
-go 120x40
+go
 see Which color?
 wait 1
 send Does it fade?
@@ -1516,7 +1516,7 @@ gone so neither
 gone failed'''
 equal = '''choose window 1 | Of answers that weigh the same none is called recommended, and enter still gives the first one
 model v = await choose("Which color?", {"red": [60, "It is bold"], "blue": [60, "It is calm"]})\n$SO
-go 120x40
+go
 see score out of 100
 gone recommended
 wait 1
@@ -1524,7 +1524,7 @@ key enter
 see so red'''
 read = '''choose window 1 | After his answer the row says that its agent has read it, and opens to all that was asked
 model v = await choose("Which color?", $WAYS)\n$SO
-go 120x40
+go
 see recommended
 wait 1
 key down enter
@@ -1537,7 +1537,7 @@ send Go on
 read His answer to “Which color?”: blue'''
 off = '''choose window 1 | A question that he puts off is one row above his input, stays on the list, and nobody asks it again until he takes it up
 model q = "color"\nv = await choose(f"Which {q}?", $WAYS)\n$SO
-go 120x40
+go
 see Which color?
 key ctrl+l
 see for later Which color?
@@ -1553,7 +1553,7 @@ see so red'''
 order = '''choose window 9 | An order that he writes while several questions stand reaches the agent within seconds, and the other questions stay open. An answer that was offered waits for the others
 model a = choose("Which color?", $WAYS)\nb = choose("How many?", {"one": [60, "It is cheap"], "two": [55, "It is open"]})\nc = choose("Which door?", {"left": [60, "It is near"], "right": [55, "It is wide"]})\nsay("so " + " ".join(await asyncio.gather(a, b, c)))
 model say("nobody" + " works on")
-go 120x40
+go
 see 3 Which door?
 wait 1
 send 1
@@ -1565,7 +1565,7 @@ see nobody works on
 see Which door?'''
 numbers = '''choose window 9 | One message that answers several questions by their numbers closes each of them, also by `the second` and with his own words. Equal ones of several agents have a number each
 model a = choose("Which color?", $WAYS)\nb = ask(str, "How many?", "@people")\nc = ask(bool, "Now?", "@people")\nsay("so " + " ".join(map(str, await asyncio.gather(a, b, c))))
-go 120x40
+go
 see 3 Now?
 send 1. the second 2. neither, leave 3 of it 3. yes
 see so blue neither, leave 3 of it True
@@ -1742,7 +1742,7 @@ read Keep the number'''
 dashed = '''client window 3 | /context names a kit by its whole name, also with a dash in it
 file ../h/kits/two-words/kit.toml title = "Two"\nshown = true\n
 file ../h/kits/two-words/agent.py """two-words: it is there."""\ndef rests():\n  """It rests."""\n
-open 120x40
+open
 sent Hello
 send /context
 press Everything
@@ -1750,7 +1750,7 @@ key ctrl+f
 type two-words
 see Tools of the kit two-words'''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
-open 120x40
+open
 sent Hello
 key ctrl+y
 send print(70 * 70)
@@ -2516,7 +2516,7 @@ kit tried
 file $TRIED @$FOOTan old door"))\nProgram("", lambda _: None, "cat")
 model say((chr(10) * 2).join(f"row {n} of it" for n in range(150)))\nawait ask($HUES, "Which one?", "@people")
 $ $COPY; cp "$(command -v furb)" ../new; cp -R ../new ../old; mkdir -p ~/.local/bin; ln -s ../../../old/furb ~/.local/bin; printf '#!/usr/bin/perl\nfork or setpgrp(0,0), exit; $ENV{FURB_ROOT} = "../new"; exec "%s", @ARGV' ~/.local/bin/furb > ../furb; chmod +x ../furb
-go 120x40
+go
 see Which one?
 key end
 see row 149 of it
@@ -2769,7 +2769,7 @@ say Again
 see heard: Again'''
 turn = '''core real 9 | A key and the words of an agent have their turn before the commands on a Mac, also when these fill all its cores
 file turn.py import ctypes, os, subprocess, sys\nif sys.platform != "darwin": sys.exit()  # Linux gives nobody a better turn\nturn = lambda pid: int(subprocess.run(["ps", "-M", "-p", str(pid)], capture_output=True, text=True).stdout.splitlines()[1].split()[5].rstrip("TRF"))\nctypes.CDLL(None).pthread_set_qos_class_self_np(0x19, 0)\nsys.exit(turn(os.getpid()) > 31 and turn(sys.argv[1]) <= 31 and "no better turn than a command")  # a Mac of GitHub gives none to who asks either\n
-open 120x40
+open
 run await bash("echo $$ > its; exec sleep 419")
 holds /usr/bin/python3 turn.py $(lsof -t -a -c furb -d cwd "$P" | head -1)
 holds /usr/bin/python3 turn.py $DAEMON
@@ -3052,7 +3052,7 @@ forward = '''client window 3 | After the way back the way forward stands beside 
 say Hello
 state heard: Hello
 begin kid
-open 120x40
+open
 press main
 see ← main
 press ←
@@ -3120,7 +3120,7 @@ opens-beside = '''client window 4 | A press on a link or a file says that it ope
 file notes.md Hello\n
 file one/door.rs a
 model say("See [the site](https://example.com/door), [the notes](notes.md) and [the plan](plan.md) and `door.rs`")
-go 120x40
+go
 see the plan
 press the site
 see https://example.com/door opens outside this window
@@ -3194,7 +3194,7 @@ steers = '''client window 3 | While the context stands in the place of the talk 
 model say("It holds")
 model say("The tax too")
 model say("Once more it does")
-open 120x40
+open
 send Look at the total
 see It holds
 key f4
@@ -3447,7 +3447,7 @@ see heard: Hello
 '''
 groups = '''client window 5 | They stand by project, those that work first, with pins, groups, worktrees under one name, and many chosen for one act
 $ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../side
-open 120x40
+open
 sent First here
 begin blue moon in $P/../side
 in blue moon: say The red door
@@ -3470,7 +3470,7 @@ key ctrl+e
 see Archived
 gone My doors'''
 away = '''client window 9 | He puts a session away from its row, and finds and opens it again with all that it knew
-open 120x40
+open
 sent First here
 begin blue moon
 in blue moon: say The red door
@@ -3487,7 +3487,7 @@ see Message blue moon
 see heard: The red door
 sent And now'''
 second = '''client window 9 | One key begins a second talk beside the first, and a press on a project a new one there
-open 120x40
+open
 sent First here
 key ctrl+n
 see What should we work on
@@ -3752,7 +3752,7 @@ key enter
 gone Go on with the setup'''
 names-it = '''engine window 1 | Once a kit brings a model the window names the one that will answer, before he writes a word
 $ cp ../h/furb.toml ../all && echo > ../h/furb.toml
-open 120x40
+open
 see No model is chosen yet
 $ grep -v '^model' ../all > ../h/furb.toml
 window 1
@@ -3859,7 +3859,7 @@ see login'''
 row = '''client window 9 | Before his first words he chooses machine, project, session, model, effort and kits in the row of the input, and a folder beside this one by its name
 $ mkdir ../far ../beside
 begin blue moon in $P/../far
-open 120x40
+open
 see kits ▾
 press kits ▾
 see Search kits by name
@@ -3929,7 +3929,7 @@ holds cat ../m/ask*.json | grep -qE 'three[.]png: [0-9x]*.n.image [0-9a-f]{64}''
 blind = '''kits window 2 | A model that takes no images says so above his words, before he sends one, and another one is a press away
 file ../h/kits/blind/kit.toml title = "Blind"\nabout = "A model that takes words alone"\n\n[provider]\nprogram = "ask.py"\nmodels = ["blind/*"]\n
 file ../h/kits/blind/ask.py print('{"models": {"blind/one": {"takes": []}}}')\n
-open 120x40
+open
 wait 1
 paste $P/one.png
 see ⊡ image-1.png
@@ -3945,7 +3945,7 @@ see ⊡ image-1.png'''
 afar = '''kits window 2 | /image takes a file of the folder of its session, also when his window began elsewhere
 $ mkdir ../far && $PNG > ../far/b.png
 begin blue moon in $P/../far
-open 120x40
+open
 send /sessions
 see Search sessions
 send moon
@@ -4049,7 +4049,7 @@ wait 4
 type a
 raw (?s)a=T[^\x1b]*i=(\d+).*a=d,d=I,i=\1,q=2\x1b\\(?!\x1b_Ga=T)'''
 twenty = '''core window 9 | While twenty agents work and compact, what he types shows at once and what he says is answered as with one
-open 120x40
+open
 sent Hello
 $ for n in $(seq 20); do (furb begin a$n; for i in $(seq 99); do furb say a$n $i; furb run a$n 'await bash("sleep 1; seq 3000", show=span()); x = [str(n) * 9 for n in range(20000)]; forget([], "short")'; done) > ../a$n 2>&1 & done
 holds/60 test $(for one in ../h/sessions/*/log; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 2"; done | wc -l) = 20
@@ -4262,7 +4262,7 @@ gone new ──
 kill window
 run for i in range(700): say(f"Row {i} of a long day")
 log/60 main "Row 699 of"
-open 120x40
+open
 see Row 0 of a long day
 see new ──
 name (6\d\d) more lines
@@ -4274,7 +4274,7 @@ mouse = '''client window 2 | What the mouse takes is what was said, with no mark
 set sidebar "left"
 begin two
 begin six
-open 120x40
+open
 see six
 sent Hello
 drag +6 Hello
@@ -4447,7 +4447,7 @@ begin loop
 $ mkdir -p ../Recipes ../Third && cd ../Recipes && git init -q . && furb begin loop && cd ../Third && git init -q . && furb begin only && for n in 1 2 3 4 5 6 7 8 9; do furb begin many$n; done
 say First
 state heard: First
-open 120x40
+open
 see heard: First
 type @
 see a.py
@@ -4859,7 +4859,7 @@ see heard: Hello ▕ ▕ /btw Which color?'''
 waits = '''client window 5 | He sees who began an agent, whom it waits for, what each of 27 is for, and which one is paused
 model n = await start_agent("judge")\nv = await ask(str, "Is it red?", n)\nsay("it says " + v)
 model await bash("sleep 30.9")
-go 120x40
+go
 see Waiting for judge
 send /sessions
 see judge of main sleep 30.9
@@ -5549,7 +5549,7 @@ spends 5 request'''
 kit-hears = '''client window 9 | A command of a kit of his says how each program that it began for him ended: with what it printed, why it raised, or that he stopped it
 file $TRIED @command\ndef tries():\n  "Try it"\n  run("raise Refused('the door is shut')", then=lambda value, why: notice(f"one said: {why}"))\n  run("print('blue')", then=lambda value, why: notice(f"two said: {value.strip()} {why or 'and no fault'}"))\n  run("await bash('sleep 60')", then=lambda value, why: notice(f"three said: {why}"))\n
 kit tried
-open 120x40
+open
 sent Go
 send /tries
 see one said: the door is shut
@@ -5581,7 +5581,7 @@ see wrong'''
 store = '''kits window 9 | In /kits he finds official kits, then those of others, below his own. An official one comes at a press, one of others after his yes to what it can do, and a newer one of these after his yes too, with his own change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> ../h/furb.toml
-open 120x40
+open
 wait 1
 type /hail
 see is a kit, and no command. /install
@@ -5809,7 +5809,7 @@ key esc
 key esc
 see Describe a task'''
 values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone
-open 120x40
+open
 send /config
 type CLAUDE.local
 see Rule files AGENTS.md and 5 more
@@ -5827,7 +5827,7 @@ key esc
 see Rule files AGENTS.md
 see The names of files that hold rules'''
 units = '''client window 6 | A setting says its unit, as 20 minutes, 3 levels or 250k tokens, and takes the same words
-open 120x40
+open
 send /config
 see 3 levels
 type without a result
@@ -6012,7 +6012,7 @@ see/1 enter turn off
 window 2
 see On Questions'''
 forms = '''client window 9 | A setting with parts in its parts is a form, and what he did not save waits there
-open 120x40
+open
 send /config
 type accounts
 see add one
@@ -6040,7 +6040,7 @@ read Exit code 3 of ./lint is no failure.
 see went on'''
 not-ready = '''client window 2 | A model that cannot answer yet says why in the list, and enter leads to what makes it ready
 $ printf '\n[kits.providers]\naccounts = [{ name = "chatgpt", of = "codex" }]\n' >> "$FURB_HOME/furb.toml"
-open 120x40
+open
 send /model
 see not ready: not signed in to ChatGPT
 send chatgpt
@@ -6137,7 +6137,7 @@ holds test "$(tr '\n' ' ' < done)" = "one two three "'''
 none = '''choose real 9 | /away begins a task that asks nobody: each choice takes what is recommended, also the one that stands open, and he reads which ones
 model v = await choose("Which size?", $WAYS)\nsay("then " + v)
 model v = await choose("Which color?", $WAYS)\n$SO
-go 120x40
+go
 see main asks
 wait 1
 send /away Paint the door
@@ -6155,7 +6155,7 @@ $ PYTHONPATH=check $UV kits/agents/check.py late
 see holds A command that runs long is told once'''
 decided = '''choose window 1 | /decisions has what was decided without him with its ways and weights, and one press takes one back
 model a, b = await asyncio.gather(choose("With a percent discount too, when is it taken off?", {"after the discount": [90, "It is fair"], "before the discount": [20, "It is much"]}), choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]}))\nsay("so " + b)
-go 120x40
+go
 see so red
 see Decided for you after the discount, red
 press Decided for you
@@ -6425,7 +6425,7 @@ see no furb answers at nowhere: no machine is named nowhere
 see no session is named "far"'''
 by-whom = '''core window 2 | A program stands under the name of a person only when that person ran it, whatever name an agent gives it or writes in it
 model c = "# @bob" + chr(10) + "print(6 * 7)"; await run(call("run", c, "@ada", ""), c); say("I wrote it")
-open 120x40
+open
 see/60 model.py
 send Go
 see I wrote it
@@ -6525,7 +6525,7 @@ walk = '''dx window 9 | A walk through each sign, command, key and view of an op
 model say("One")
 model await bash("echo two; sleep 1")
 model $COLOR
-go 120x40
+go
 see/9 One
 send Look at it
 see/9 two
@@ -7339,7 +7339,7 @@ gone line 6
 point model.py
 see click to choose another one'''
 long = '''dx window 5 | A talk of a thousand rows: he goes to its ends, seeks in it, and finds what came while he was away, also after a kill
-open 120x40
+open
 # An answer of 1,200 rows: he sees its end, goes up, seeks a row in it and comes back
 model say(chr(10).join(f"- row {n} of it" for n in range(1200)))
 send Write many
@@ -8039,7 +8039,7 @@ gone/0 ype to filter
 key enter
 see ype to filter'''
 guest = '''dx window 3 | Two people sit before one session: what the other one answered first says so, what he wrote to it goes nowhere until he says so once more, and a name in front says to whom his words go
-open 120x40
+open
 model say("The red door")
 send Hello
 see The red door
