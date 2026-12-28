@@ -27,7 +27,7 @@ jobs:
       - name: All laws side by side, the long ones first, or the last one has the machine for itself
         run: |
           printf '%s\n' 'uv run -q --with python-minifier==3.4.0 python check/engine.py '{0:500,500:1000,1000:1500,1500:2000,2000:2500,2500:3000} $(ls -S kits/*/check.py | head -1) 'uv run -q python check/'{hands,test_bounds,patterns,inks}.py $(ls -S kits/*/check.py | tail -n +2) |
-            sed 's|^kits/.*|ALL_LAWS=1 PYTHONPATH=check uv run -q python &|' | xargs -P 4 -I {} sh -c 'said=$(mktemp); {} > "$said" 2>&1 && echo "holds: {}" || { cat "$said"; echo "RED: {}"; exit 1; }'
+            sed 's|^kits/.*|ALL_LAWS=1 PYTHONPATH=check uv run -q python &|' | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
   year:  # it measures time, so nothing runs beside it
     runs-on: ubuntu-latest
     timeout-minutes: 20
