@@ -200,7 +200,7 @@ extension Dictionary where Key == String {
   @ObservationIgnored var takesKeys: (() -> Void)?
   /// The place of what he seeks and looks at, once its words stand on the screen.
   @ObservationIgnored var shows: (() -> Bool)?
-  /// The same of the line that a view marks, or nothing when none is.
+  /// The same of the line that a view marks, if any.
   @ObservationIgnored var lit: (() -> Bool?)?
   @ObservationIgnored var takesFind: (() -> Void)?
   var finds: Over? { over.last { $0.finds != nil } }
@@ -304,7 +304,8 @@ extension Dictionary where Key == String {
       if !stood.isEmpty { older = (stood, talk.goes, nil) }
       rows = rows.filter { stay.contains($0.key) || stood.contains($0.key) }; sessions = sessions.filter { stay.contains($0.key) }; over = []; sections = [:]; lists = [:]; marked = card; card = nil; answered = []
     }
-    for one in parts { one.sets(self) }
+    // What has a name before what names it, since SwiftUI can draw in between.
+    for one in parts.sorted(by: { $0.name > $1.name }) { one.sets(self) }
     if again { fresh?(); if wrote > 0 { drafts() }; if behind { waits() } }
   }
 }
