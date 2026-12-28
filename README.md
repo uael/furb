@@ -12,7 +12,7 @@
 
 Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.
 
-On ten feature requests in open source repositories, furb cost 32 to 43% less than Claude Code and Codex, and 12 to 13% less than Pi. [The numbers](#numbers) are below.
+On ten feature requests in open source repositories, furb cost 32 to 43% less than Claude Code and Codex, and 11 to 12% less than Pi. [The numbers](#numbers) are below.
 
 <img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
 
