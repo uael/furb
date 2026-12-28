@@ -59,7 +59,7 @@ A model with tool calls can send several at once, or chain commands in one shell
 
 Related work: in [CodeAct](https://arxiv.org/abs/2402.01030) a model acts through code instead of JSON, and [Eager](https://arxiv.org/abs/2604.00491) runs that code while the model is generating it.
 
-A new session starts with about 6,000 tokens of context, and you can read all of it: [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, plus a few lines for each kit.
+A new session starts with about 8,600 tokens of context as Claude counts them, or 6,000 by OpenAI's tokenizer, and you can read all of it: [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, plus a few lines for each kit.
 
 If you depend on hooks, or you're on Windows without WSL, Claude Code is the better choice today.
 
