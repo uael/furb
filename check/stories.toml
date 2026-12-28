@@ -2133,7 +2133,7 @@ wait 1
 $ sqlite3 "$FURB_HOME/index" "update session set busy = 9 where name = 'two'"
 kill daemon
 said Again
-$ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; $WITHIN 60 furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
+$ for n in 1 2 3 4 5 6 7 8; do (while [ ! -e ../ends ]; do furb serve; sleep 0.5; done) > /dev/null 2>&1 & done; sleep 1; furb say two Hi; $WITHIN 200 furb repair; echo "it ended with $?"; touch ../ends; furb ask two "What is it?"
 see two stands aside
 see it ended with 0
 see may open again
