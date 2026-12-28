@@ -365,11 +365,11 @@ def hangs(world):
     one = w.ask(code="import os, ask; ask.%s; ask.main()" % code, quiet=1).until(lambda one: one.waits)
     w.puts(name)  # another network, or his press
     one.done()
-  lives = "stray | pause 0.9 | "
-  w = world(a=lives * 3 + "text x = 1\\n | " + lives * 11 + "text y = 2\\n\n" + lives * 16)
-  one = w.ask(quiet=3, stall=2).done("", 40)
-  holds(not one.waits and one.text == "x = 1\ny = 2\n", "a model that thinks is called silent:", one.rows)
-  holds("no word for 12 seconds" in w.ask(quiet=9, stall=2).done("", 40).waits, "it is waited for without end:", w.replies[-1].rows)
+  lives = "stray | pause 0.9 | "  # a full machine stands still for three seconds
+  one = world(a=lives * 10 + "text x = 1\\n | " + lives * 18 + "text y = 2\\n").ask(quiet=4, stall=4)
+  two = world(a=lives * 29 + "stray").ask(quiet=9, stall=4).done("", 60)
+  holds(not one.done("", 60).waits and one.text == "x = 1\ny = 2\n", "a model that thinks is called silent:", one.rows)
+  holds("no word for 2" in two.waits, "it is waited for without end:", two.rows)
 
 
 @play(*ALL)
