@@ -9,7 +9,7 @@ cd my-project
 furb
 ```
 
-You can see a session before you sign in to anything. Click **Watch furb fix a program, no account needed**, or type `/demo`. The model's words in it were recorded, but the commands, the change and the test run for real, in a small project that furb creates for it. Yours isn't touched.
+You can watch a session before you sign in. Click **Watch furb fix a program, no account needed**, or type `/demo`. The model's words in it were recorded, but the commands, the change and the test run for real, in a small project of its own.
 
 ## Connect a model
 
@@ -18,12 +18,14 @@ You can see a session before you sign in to anything. Click **Watch furb fix a p
 | a ChatGPT plan | `/login codex` |
 | an OpenRouter account | `/login openrouter` |
 | an API key | `/login` and the name of the service, such as `/login anthropic` or `/login groq` |
-| Ollama, LM Studio or llama.cpp | nothing, their models are listed already |
-| a Claude subscription | `/login`, then Enter on `claude`, which installs a separate kit, an add-on for furb. [Read first](../README.md#claude) why Anthropic could restrict your account |
+| Ollama, LM Studio or llama.cpp | nothing, their models are listed |
+| a Claude subscription | `/login claude`, which first offers a separate kit, an add-on for furb. [Read first](../README.md#claude) why Anthropic could restrict your account |
 
-furb also finds a sign-in of Codex on your machine and a key such as `OPENROUTER_API_KEY` in your environment. `/login` lists the accounts it found, in the order it uses them.
+furb also finds a sign-in of Codex and a key such as `OPENROUTER_API_KEY` by itself. `/login` lists your accounts in the order it uses them.
 
 Then press F2 or type `/model`. ↑ and ↓ pick a model, ← and → set how much it thinks, and Enter takes it.
+
+`/onboard` leads you through both, then through the side of the sidebar, the kits, and what other agents left in this project. Esc leaves it, and `/onboard` goes on where you stopped.
 
 ## Give it a task
 
@@ -36,7 +38,7 @@ For a first task, take a bug or a small change that a test can check, and descri
 
 furb knows the rules in your `AGENTS.md` or `CLAUDE.md` already. `@` adds a file or a folder to your message, and Ctrl+V pastes an image.
 
-The model answers with a Python program. You see it grow, and each line runs as soon as it's written and shows its result, for example how a file changed or whether the tests passed. When the work is done, the program folds into one row, such as `Changed cart.py +1 −1, ran test_cart.py`, and the answer stands below it. Click the row to see its steps, and a step to see its code and output. A step that changed a file shows the diff. The changed files are also listed on the right, and a click opens one outside furb, in the program that you use for such files.
+The model answers with a Python program. You see it grow, and each line runs as soon as it's written and shows its result, such as how a file changed or whether the tests passed. When the work is done, the program folds into one row, such as `Changed cart.py +1 −1, ran test_cart.py`, and the answer stands below it. Click the row to see its steps, and a step to see its code and output. A step that changed a file shows the diff. The changed files are also listed on the right, and a click opens one in your usual program.
 
 If the agent starts other agents, they appear on the right too. Click one to see its work or to talk to it.
 
