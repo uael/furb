@@ -117,7 +117,7 @@ struct Hugs: Layout {
   func placeSubviews(in room: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) { subviews[0].place(at: room.origin, proposal: .init(room.size)) }
 }
 
-/// Lines of code with their numbers. In a view each one wraps, and in the talk a long one moves sideways and what came of it stands at its right.
+/// Lines of code with their numbers. In a view each one wraps, and in the talk what came of it stands at its right, where on a Mac a long one moves sideways.
 struct Code: View {
   let lines: [Line]
   var fence = false
@@ -126,10 +126,12 @@ struct Code: View {
   @Environment(\.wraps) private var wraps
   @State private var over = false
   @State private var facts: CGFloat = 0
+  /// The lines of a program that he opened on a phone.
+  @State private var open: Set<Int> = []
   @State private var wide: CGFloat = 0
   /// What came of a line leaves it more than half.
-  private var most: CGFloat { min(340, wide * 0.45) }
-  private func came(_ n: Int) -> some View { HStack(spacing: 6) { if !copy { Facts(pieces: lines[n].how.right, size: letters.words - 1) } else if n == 0 { Color.clear.frame(width: 24) } }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
+  private var most: CGFloat { phone ? 150 : min(340, wide * 0.45) }
+  private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
   /// No pointer comes over it on a phone, so the button that copies an example always stands there, at the end of its first line, where the name of its language would cover code.
   private var copy: Bool { phone && fence }
   /// Where the code shows: each line fades out before what came of it. A ground of its own there would show, since the system tints a dark window by the desktop.
@@ -138,7 +140,7 @@ struct Code: View {
       each(lines) { n, line in
         HStack(spacing: 0) {
           Rectangle()
-          if !line.how.right.blank || copy && n == 0 { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); came(n).hidden() }
+          if !line.how.right.blank { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); came(n).hidden() }
         }.frame(height: letters.high)
       }
       Rectangle()
@@ -153,16 +155,28 @@ struct Code: View {
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
   }
+  /// On a phone nothing moves sideways: each line of a program stands in one row, and a press opens it whole. While he seeks in it all of it does.
+  private func rows(_ gutter: Gutter?) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      each(lines) { n, line in
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+          if let gutter { Text(AttributedString(gutter.rows[n].sign)).frame(width: gutter.wide, alignment: .leading) }
+          Text(letters.read(line.pieces, code: true)).lineLimit(open.contains(n) ? nil : 1).lineSpacing(3).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+          if !line.how.right.blank { came(n).padding(.leading, 8).contentShape(.rect).modifier(Pressed(name: line.how.on)) }
+        }.frame(minHeight: letters.high).background(Color(Gutter.ground(line.how.fill) ?? .clear)).contentShape(.rect).onTapGesture { open.formSymmetricDifference([n]) }
+      }
+    }
+  }
   var body: some View {
-    let bare = wraps && !fence, gives = copy || !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: wraps, pad: bare ? 6 : 0)
+    let bare = wraps && !fence, whole = wraps || copy || phone && letters.hit != nil, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces), beside: copy ? 24 : 0), gutter = Gutter(lines, letters, wraps: whole, pad: bare ? 6 : 0)
     if bare { Words(words: words, gutter: gutter) } else {
       Group {
-        if wraps { Words(words: words, gutter: gutter) } else {
+        if whole { Words(words: words, gutter: gutter) } else if phone { rows(gutter) } else {
           ScrollView(.horizontal) { Words(words: words, hugs: true, gutter: gutter) }.scrollIndicators(.automatic).scrollBounceBehavior(.basedOnSize, axes: .horizontal).contentMargins(.trailing, min(facts, most), for: .scrollContent).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
             .mask { if gives { free } else { Rectangle() } }.overlay(alignment: .topTrailing) { if gives { beside } }
         }
       }.padding(.horizontal, plated ? 0 : 14)
-        .background(alignment: .top) { if !wraps, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
+        .background(alignment: .top) { if !whole, !phone, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
         .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : Color.wash, in: .rect(cornerRadius: 10))
         .overlay(alignment: .topTrailing) { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).foregroundStyle(.secondary).padding(plated ? 0 : 9).help("Copy") } }
         .onHover { over = $0 }
@@ -175,7 +189,7 @@ struct Gutter: Equatable {
   let rows: [Row], wide, trail: CGFloat, wraps: Bool
   init?(_ lines: [Line], _ letters: Letters, wraps: Bool, pad: CGFloat) {
     guard lines.contains(where: { !$0.how.lead.blank || Gutter.ground($0.how.fill) != nil }) else { return nil }
-    let leads = lines.map(\.how.lead), bare = wraps ? 0 : leads.filter { !$0.blank }.map { $0.text.prefix { $0 == " " }.count }.min() ?? 0
+    let leads = lines.map(\.how.lead), bare = pad > 0 ? 0 : leads.filter { !$0.blank }.map { $0.text.prefix { $0 == " " }.count }.min() ?? 0
     rows = zip(lines, leads).map { line, lead in
       let sign = NSMutableAttributedString(attributedString: letters.lines([lead]))
       if !lead.blank { sign.deleteCharacters(in: NSRange(location: 0, length: bare)) }

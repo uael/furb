@@ -110,6 +110,7 @@ nonisolated struct Part: Sendable {
     case "beside": let one = Beside(said); sets = { $0.beside = one }
     case "accounts": let all = all.map(Account.init); sets = { $0.accounts = all }
     case "notices": let all = all.map { [Piece($0)] }; sets = { $0.notices = all }
+    case "newer": let one = [Piece](said); sets = { $0.newer = one }
     case "talk": let one = Talk(said); sets = { $0.takes(one) }
     case "row": let one: Node?? = said.stands ? .some(Node.of(said)) : nil; sets = { $0.rows.puts(one, id) }
     case "card": let one = said.stands ? Card(said) : nil; sets = { $0.card = one }
@@ -153,6 +154,8 @@ extension Dictionary where Key == String {
   var beside = Beside()
   var accounts: [Account] = []
   var notices: [[Piece]] = []
+  /// That a newer furb is out, with the press that takes it. It can stand for days.
+  var newer: [Piece] = []
   var talk = Talk()
   var card: Card?
   var answered: [Piece] = []

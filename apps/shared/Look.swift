@@ -96,7 +96,7 @@ struct Letters: Equatable {
   func text(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, ink: Ink = .words) -> AttributedString { AttributedString(said(pieces, size: size, bold: bold, ink: ink)) }
 
   /// Words of the talk itself, in which he can seek.
-  func read(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, ink: Ink = .words) -> AttributedString { let all = said(pieces, size: size, bold: bold, ink: ink); marks(all); return AttributedString(all) }
+  func read(_ pieces: [Piece], size: CGFloat? = nil, bold: Bool = false, code: Bool = false, ink: Ink = .words) -> AttributedString { let all = said(pieces, size: size, bold: bold, code: code, ink: ink); marks(all); return AttributedString(all) }
 
   /// Paragraphs under each other as one text, so that a person marks and copies over all of them.
   func page(_ lines: [Line]) -> NSAttributedString {
@@ -127,12 +127,18 @@ struct Letters: Equatable {
     return all
   }
   /// Lines of code, each as high as the ground behind it.
-  func lines(_ lines: [[Piece]]) -> NSAttributedString {
-    let all = NSMutableAttributedString(), how = NSMutableParagraphStyle()
+  func lines(_ lines: [[Piece]], beside: CGFloat = 0) -> NSAttributedString {
+    let all = NSMutableAttributedString()
     var found = 0
-    how.minimumLineHeight = high; how.maximumLineHeight = high
-    for (n, line) in lines.enumerated() { if n > 0 { all.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }; let row = said(line, code: true); found += marks(row, found); all.append(row) }
-    all.addAttributes([.paragraphStyle: how, .baselineOffset: (high - code * 1.2) / 2], range: NSRange(location: 0, length: all.length))
+    for (n, line) in lines.enumerated() {
+      let row = said(line, code: true), how = NSMutableParagraphStyle()
+      found += marks(row, found)
+      if n < lines.count - 1 { row.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }
+      how.minimumLineHeight = high; how.maximumLineHeight = high; how.tailIndent = n == 0 ? -beside : 0
+      how.headIndent = CGFloat(min(row.string.prefix { $0 == " " }.count, 12) + 2) * code * 0.618  // where it breaks it goes on a little further in
+      row.addAttributes([.paragraphStyle: how, .baselineOffset: (high - code * 1.2) / 2], range: NSRange(location: 0, length: row.length))
+      all.append(row)
+    }
     return all
   }
 }
