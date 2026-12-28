@@ -12,7 +12,7 @@
 
 Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.
 
-<img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes a kit, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
+<img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
 
 *Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.*
 
@@ -22,14 +22,14 @@ Every reply from the model is a program, and furb starts running it while the mo
 curl -fsSL https://github.com/uael/furb/releases/latest/download/install.sh | sh
 ```
 
-This works on Macs with Apple silicon, on Linux, and on Windows with WSL 2. The script checks the SHA-256 of what it downloads, installs into your home folder and needs no root. You can [read it](release/install.sh) first. Once it's installed, open a new terminal, go to your project and run `furb`.
+> [!WARNING]
+> **furb runs commands without asking you first**, so that it can keep working while you're away. Everything runs as your user, and nothing in furb stops a harmful command. If you're unsure, start in a container or a VM. [furb-guard](https://github.com/uael/furb-guard) asks you before commands such as `git push` and `sudo`, but it can't see what a script does.
+
+The install line works on Macs with Apple silicon, on Linux, and on Windows with WSL 2. The script checks the SHA-256 of what it downloads, installs into your home folder and needs no root. You can [read it](release/install.sh) first. Once it's installed, open a new terminal, go to your project and run `furb`.
 
 To uninstall, end the same line with `sh -s -- --remove`. That keeps your sessions and settings in `~/.furb`. For a particular version, take the script from [its release](https://github.com/uael/furb/releases).
 
 Use `/login` to connect a model through your ChatGPT plan, OpenRouter or any OpenAI-compatible API. Local models from Ollama, LM Studio and llama.cpp are already listed there. Claude needs an extension, which furb calls a kit, and [it's unclear whether Anthropic's terms allow that with a subscription](#claude).
-
-> [!WARNING]
-> **furb runs commands without asking you first.** It's built to keep working while you're away, which it couldn't do if it stopped to ask before every command. Everything runs as your user, and nothing in furb stops a harmful command. If you're unsure, start in a container or a VM. You can also add [furb-guard](https://github.com/uael/furb-guard), which waits for your yes before commands such as `git push` and `sudo`.
 
 ## What a reply looks like
 
@@ -44,7 +44,7 @@ if "Ran 5 tests" in r and "\nOK" in r:
     say("Orders now ship free from 50 euros, and I added a test for a mixed basket ...")
 ```
 
-`shop/basket.py` had already changed while Sonnet was still writing the new test. That's why the row turns red for a moment: the old test still expected 60 euros. The tests had passed before Sonnet wrote the last line, which only runs if they pass. If they had failed, Sonnet would have read their output in its next request. Here one request was enough, and it took 4.4 seconds.
+`shop/basket.py` had already changed while Sonnet was still writing the new test. That's why the row turns red for a moment: the old test still expected 60 euros. The tests had passed before Sonnet wrote the last line, which only runs if they pass. If they had failed, `bash` would have raised an exception, and Sonnet would have read their output in its next request. Here one request was enough, and it took 4.4 seconds.
 
 A program can also start other agents with `consult` and wait for their answers, for example two reviewers for the change it just made.
 
@@ -60,7 +60,7 @@ A model with tool calls can send several at once, or chain commands in one shell
 
 Related work: in [CodeAct](https://arxiv.org/abs/2402.01030) a model acts through code instead of JSON, and [Eager](https://arxiv.org/abs/2604.00491) runs that code while the model is generating it.
 
-A new session starts with about 8,600 tokens of context as Claude counts them, or 6,000 by OpenAI's tokenizer, and you can read all of it: [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, plus a few lines for each kit.
+A new session starts with about 8,600 tokens of context as Claude counts them, or 6,000 by OpenAI's tokenizer. Most of that is [the source of the engine](crates/furb-agent/text/engine.py) that runs the replies, and the rest is a few lines for each kit.
 
 If you depend on hooks, or you're on Windows without WSL, Claude Code is the better choice today.
 
@@ -68,30 +68,15 @@ If you depend on hooks, or you're on Windows without WSL, Claude Code is the bet
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg"><img src="docs/measured.svg" width="600" alt="Claude Sonnet 5.6: furb solved 9 of 10 for $0.49 a task, with 10 requests, Claude Code solved 8 of 10 for $0.80 a task, with 13 requests, Pi solved 9 of 10 for $0.60 a task, with 10 requests. Claude Opus 5.6: furb solved 7 of 10 for $1.31 a task, with 12 requests, Claude Code solved 8 of 10 for $1.99 a task, with 14 requests, Pi solved 4 of 10 for $1.68 a task, with 8 requests. GPT-6.3 Astra: furb solved 8 of 10 for $0.88 a task, with 27 requests, Codex solved 8 of 10 for $1.55 a task, with 43 requests."></picture>
 
-These are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository. Costs are at list price. The tasks were chosen before the first run, every agent had one try per task at medium effort, and hidden tests decided whether a task was solved.
+These are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository, solved or not. The runs used subscriptions, so costs are worked out from list prices. The tasks were chosen before the first run, every agent had one try per task at medium effort, and hidden tests decided whether a task was solved.
 
-On these tasks furb cost 34 to 43% less than Claude Code and Codex, and about a fifth less than Pi. Ten tasks are too few to say which agent solves more. With Opus, five of Pi's runs hit the 30-minute limit. The Claude runs of furb used a build older than 0.5.0.
+On these tasks furb cost 34 to 43% less than Claude Code and Codex, and about a fifth less than Pi. Ten tasks are too few to say which agent solves more, and the Mac they ran on was too busy with other work to say which is faster. With Opus, five of Pi's runs hit the 30-minute limit. The Claude runs of furb used a build older than 0.5.0.
 
 ## Extending furb
 
 > Show my test results in the top row, and run them again after every change.
 
 That's the first request in the recording. furb has no setting for it, so Sonnet wrote a kit, which is a folder with a little Python in it. It took 2 minutes 25 seconds, and the row appeared in the window that was already open.
-
-<details><summary>The function that draws the row</summary>
-
-`known` loads the last result, and `verdict` picks the words and the color for it.
-
-```python
-@draws("top")
-def top(below):
-  got = known()
-  if not got: return below()
-  words, ink = verdict(got)
-  return row(column(below(), grow=True), text(("  " + words, ink), w=len(words) + 2, on="testrow"))
-```
-
-</details>
 
 A kit can add a command, change the window, or give the agent something to do on its own. `/store` installs more of them, for example [a browser](https://github.com/uael/furb-browser), [your MCP servers](https://github.com/uael/furb-mcp), [voice](https://github.com/uael/furb-voice) and [rewind](https://github.com/uael/furb-rewind), which restores the conversation and your files to how they were before any message you pick. You can also [write one yourself](kits/README.md).
 
@@ -101,9 +86,9 @@ Every command runs in a process of its own, so it goes on when furb stops. You c
 
 If a program fails halfway, what it did so far stays done, as with any script. The model reads the error and carries on from there.
 
-You can write while it works, and it takes your message into account. Esc twice stops everything. Files that it already changed stay changed, and `git diff` shows them.
+You can write while it works. The model reads your message right away, while its commands keep running. Esc twice stops everything. Files that it already changed stay changed, and `git diff` shows them.
 
-When the context fills up, the agent picks what to keep. Its variables are kept either way.
+When the context fills up, the model writes down what to keep. Its variables stay, and it can search the rest.
 
 ## Scripts and servers
 
