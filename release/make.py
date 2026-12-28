@@ -63,7 +63,7 @@ def join(parts, out, at=""):
     return one
   for target in sorted(one for one in parts.iterdir() if one.is_dir()):
     archive = out / f"furb-{target.name}.tar.gz"
-    with tarfile.open(archive, "w:gz") as tar:
+    with tarfile.open(archive, "w:gz", compresslevel=1 if at else 9) as tar:  # what is unpacked here at once need not be small
       for name, path in files.items() | {str(one.relative_to(target)): one for one in target.rglob("*") if one.is_file()}.items(): tar.add(path, name, filter=plain)
     sums.append(f"{hashlib.sha256(archive.read_bytes()).hexdigest()} {target.name}")
     print(f"{archive.name}: {archive.stat().st_size / 1e6:.1f} MB")
