@@ -46,7 +46,7 @@ if "Ran 5 tests" in r and "\nOK" in r:
     say("Orders now ship free from 50 euros, and I added a test for a mixed basket ...")
 ```
 
-`shop/basket.py` had already changed while Sonnet was still writing the new test. That's why the row turns red for a moment: the old test still expected 60 euros. The tests had passed before Sonnet wrote the last line, which only runs if they pass. If they had failed, `bash` would have raised an exception, and Sonnet would have read their output in its next request. Here one request was enough, and it took 4.4 seconds.
+`shop/basket.py` had already changed while Sonnet was still writing the new test. That's why the row turns red for a moment: the old test still expected 60 euros. The tests had passed before Sonnet wrote the last line, which only runs if they pass. If they had failed, Sonnet would have read their output in its next request. Here one request was enough, and it took 4.4 seconds.
 
 A program can also start other agents with `consult` and wait for their answers, for example two reviewers for the change it just made.
 
