@@ -58,7 +58,7 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/registry/index
             target/debug/furb
-          key: &built furb-${{ runner.os }}-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'apps/**', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py', '.github/workflows/prove.yml') }}
+          key: &built furb-${{ runner.os }}-1-${{ hashFiles('crates/**/*.rs', 'crates/**/*.sql', 'crates/**/*.sh', 'crates/**/interpreter.lock', 'crates/*/Cargo.toml', 'apps/**', 'Cargo.*', '.cargo/config.toml', 'rust-toolchain.toml', 'release/make.py') }}  # 1 is the opt level below. This file stays out: check/github.py writes it anew for each trial, which then never found the furb of main
       - &interpreter
         id: interpreter
         if: steps.first.outputs.gives != 'no' && steps.has.outputs.cache-hit != 'true'
@@ -106,7 +106,7 @@ jobs:
       - if: "!cancelled() && steps.first.outputs.gives != 'no'"
         uses: actions/upload-artifact@v7
         with: { name: "furb-${{ runner.os }}", path: "${{ runner.temp }}/furb.tar.gz", compression-level: 0, retention-days: 3, overwrite: true }
-      - if: steps.kept.outcome == 'success'
+      - if: steps.kept.outcome == 'success' && github.ref_name == 'main'  # no other branch finds what one saved
         uses: actions/cache/save@v6
         with: *furb
       - &takes

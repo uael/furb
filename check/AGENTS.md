@@ -14,7 +14,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 | a widget or a view, on the 40 newest sessions of this home | `check/lives.py` | 25 s | 30 s |
 | the engine | `check/engine.py 300` | 7 s | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s | 30 s |
-| single stories, at GitHub with the open files | `check/github.py` | 65 s for five, 88 s with changed Rust | 60 s |
+| single stories, at GitHub with the open files | `check/github.py` | 45 s for one, 87 s with changed Rust | 60 s |
 | every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early | `check/github.py --all` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | under 5 minutes | 5 minutes |
 
