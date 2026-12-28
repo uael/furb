@@ -15,7 +15,7 @@ git config --global user.name a; git config --global user.email a@b.c; git confi
 git clone -q --shared "$root" "$tree"; cp "$root"/release/*.* "$tree/release"; commits "$tree" "What lies open"
 parts
 printf '%s\n' '#!/bin/sh' "cd $at" 'case "$*" in *status=success*) cat green ;; api*) cat newest 2> /dev/null || cat green ;; *) cp -R "run$3" tree/target/ready/out ;; esac' > "$at/bin/gh"; chmod +x "$at/bin/gh"
-git -C "$k" init -q; echo 'description = "A kit"' > "$k/kit.toml"; echo '"""k: a kit."""' > "$k/agent.py"; : > "$k/check.py"; commits "$k" "A kit"; git clone -q "$k" "$HOME/.furb/home/kits/k"
+git -C "$k" init -q; echo 'description = "A kit"' > "$k/kit.toml"; echo '"""k: a kit."""' > "$k/agent.py"; : > "$k/check.py"; commits "$k" "A kit"; for kit in k z; do git clone -q "$k" "$HOME/.furb/home/kits/$kit"; done
 ready="uv run -q --no-project -p 3.14 --with pyte python -B $tree/release/ready.py"
 
 packs 1 > "$at/green"
@@ -26,9 +26,16 @@ wants "readlink $furb; $furb run one 'print(kept + 1)'" "$(cut -c 1-9 "$at/green
 42" "it is the furb of that very commit, and his session goes on in it"
 wants "cat said; git -C ~/.furb/home/kits/k log -1 --format='here is: %s'" "$(cut -c 1-9 "$at/green")/furb
 here is: A kit" "a kit is tried in that furb, and one whose check is red stays as it was"
-: > "$k/check.py"; commits "$k" "A kit that holds"; commits "$tree" "A door that breaks"; packs 3 > "$at/newest"
+echo "open('$at/played', 'w')" > "$k/check.py"; commits "$k" "A kit that holds"; commits "$tree" "A door that breaks"; packs 3 > "$at/newest"
 wants "$ready" "- A kit that holds" "its next commit that holds comes"
 wants "readlink $furb" "$(cut -c 1-9 "$at/green")" "a red commit does not come"
+rm "$at/played"; commits "$k" "A page that says more"
+wants "$ready; [ -e played ] || echo no check was played" "The kit z is new:
+- A page that says more
+no check was played" "kits of which the README alone is new come at once"
+echo "import shutil; shutil.copy('$at/newest', '$at/green')" > "$k/check.py"; commits "$k" "A kit that plays for long"
+wants "$ready" "- A kit that plays for long
+A newer furb goes before the other kits" "a furb that turns green meanwhile goes before the next kit"
 commits "$tree" "A door that nobody packed"; git -C "$tree" log -1 --format="%H 4" > "$at/green"
 wants "$ready" "stays away: cp: " "one with no archive says so"
 sed -i.bak 's/^const VERSION: i64 = .*/const VERSION: i64 = 9999;/' "$tree/crates/furb-log/src/lib.rs"; commits "$tree" "A log of another form"; packs 5 > "$at/green"

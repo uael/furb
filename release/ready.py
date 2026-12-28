@@ -150,7 +150,9 @@ def main():
   if core and subprocess.run(["sh", OUT / "install.sh"]).returncode: sys.exit(1)
   for at in shipped if core else (): bad[f"the kit {at.name}"] = f"furb ships it now, and {at} still stands before that one: end it by /uninstall {at.name}"
   for kit, head in kits.items():
-    if red(f"the kit {kit}", head, lambda: holds(kit, still) and holds(kit, still)): continue
+    if {*(git(READY / f"furb-{kit}", "diff", "--name-only", git(KITS / kit, "rev-parse", "HEAD"), "HEAD", fails=True) or "?").split()} - {"README.md", "LICENSE"}:  # furb reads neither of them, and a check takes a minute
+      if not OPEN and green()[0] != sha: print("A newer furb goes before the other kits"); break
+      if red(f"the kit {kit}", head, lambda: holds(kit, still) and holds(kit, still)): continue
     git(KITS / kit, "fetch", "-q", READY / f"furb-{kit}", "HEAD")
     if git(KITS / kit, "merge", "-q", "--ff-only", "FETCH_HEAD", fails=True) is None: bad[f"the kit {kit} {head[:9]}"] = f"somebody changed it in {KITS / kit}, and /upgrade {kit} brings both together"
     else: print(f"The kit {kit} is new:\n" + git(KITS / kit, "log", "--format=- %s", "ORIG_HEAD..HEAD"))
