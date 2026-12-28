@@ -303,6 +303,8 @@ pub enum Told {
     asks: String,
   },
   /// Each kit that is on, after [`Told::Hello`], and then each one that changed.
+  /// Not as `kits`, or an open window of 0.5.0 loads what only a newer one can run.
+  #[serde(rename = "kit_list")]
   Kits(Vec<Kit>),
   /// A newer build stands on the disk, by this name. [`What::Restart`] takes it.
   Newer(String),

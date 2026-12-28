@@ -57,7 +57,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value. Nothing else looks for a setting, so a test gets its own.
 
-- `set` of the protocol writes into the file that its `place` names: the person, the project, what is private of the project, or the session. Null takes a value out of the file.
 - `FURB_HOME` moves `furb.toml` with all else that furb keeps, so a check never touches the file of a person.
 - furb gives an editor no schema of `furb.toml` (88; one made at each start 30, one that ships with the kits 45): it judges a second time what furb judges itself, and differs from it one day.
 - `Site::changed` looks at the files while somebody looks on or work runs, and they are read again when one has changed. Such a look at 150 files was nearly all that a window and a daemon at rest did, so the furb before left out those beside a built program (90), but for the mark of the program: a newer furb comes in a folder of its own. A wake by the system (45) needs a crate or `unsafe`, and still a look for what it misses.

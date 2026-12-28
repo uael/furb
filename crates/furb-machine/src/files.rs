@@ -10,7 +10,7 @@
 //! `<name>.aside<n>`, and the refusal says so.
 //!
 //! furb can be killed at any moment, also in the middle of a write. So a file is never changed in place: a new one takes its place whole,
-//! by [`replace`] for the files of furb and by [`write`] for those that others write too.
+//! by [`replace`] for the files of furb and by [`write()`] for those that others write too.
 //!
 //! # The files of furb itself
 //!

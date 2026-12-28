@@ -10,24 +10,6 @@
 //!    supervisor that still runs, or reads the end that this one left.
 //! 3. [`stop`] asks a job to end early. The job is over only when [`run`] says so.
 //!
-//! ```no_run
-//! # use std::{env, path::Path};
-//! # fn build() -> Result<(), Box<dyn std::error::Error>> {
-//! use furb_machine::job::{How, Supervisor, Spec};
-//!
-//! let folder = Path::new("jobs/build");
-//! let program = ["cargo", "build"].map(str::to_owned).to_vec();
-//! let spec = Spec { program, cwd: "/src/furb".into(), timeout: Some(600.0), memory: Some(0.5), ..Spec::default() };
-//! furb_machine::job::make(folder, &spec, &[])?;
-//!
-//! let end = furb_machine::job::run(folder, &Supervisor(env::current_exe()?))?;
-//! if end.how == How::Ended && end.code.get() == 0 {
-//!   println!("{}", furb_machine::job::output(&folder.join("out")).text);
-//! }
-//! # Ok(())
-//! # }
-//! ```
-//!
 //! # When the disk is full or the folder is gone
 //!
 //! A supervisor ends a command that fills the disk by what it writes, as [`How::Full`]. When something else filled it, it waits for
