@@ -268,6 +268,9 @@ class World:
         with contextlib.closing(sqlite3.connect(log, timeout=2)) as db: rows = db.execute("""select row, at - (select max(at) from log), substr(said, 1, 120) from log where kind not in ('set', 'clock', 'commands') and said not like '["told","first"%' order by row desc limit 24""").fetchall()
       except sqlite3.Error as why: rows = [(0, 0, why)]
       yield "\n".join([f"the log of {log.parent.name}, in seconds before its last row:", *(f"{row} {at:.1f} {said}" for row, at, said in rows[::-1])])
+    if self.windows and (asked := self.home / "plays/asked").exists():
+      rows = [(json.loads(one), re.findall(r"(reply\d+), ", one)) for one in asked.read_text().splitlines()]
+      yield "\n".join(["who was asked, in seconds before the last ask, and for which reply:", *(f"{one['who']} {one['at'] - rows[-1][0]['at']:.1f} {(of or ['-'])[-1]}" for one, of in rows)])
   @functools.cached_property
   def pace(self):
     """How much longer all takes now than on a machine at rest, by the start of a Python, up to 8. Who has one core alone shares it with eleven, as `--times` lays them, and in a moment where they rest that start is as quick as ever."""
