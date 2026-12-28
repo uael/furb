@@ -147,7 +147,7 @@ A request that ran out of time may have been done there: before a verb tries aga
 
 - A program that stays with furb joins by `$FURB link`, again after each end, and never begins `furb serve`: the link gives whole lines alone, and a daemon that a job begins itself stays a part of that job, with its variables. Who asks once at the socket takes a line only with its `\n`.
 - `while read -r one` of the shell leaves out a last row with no line break, as `json.dump` writes it: `read -r one || [ -n "$one" ]`.
-- A program that lives on, as the server of the kit `voice`, reads nothing from the folder of its kit after its start, since a later release takes that folder away. It copies what it serves into the folder that the kit keeps under `$FURB_HOME` or `$FURB_PROJECT`, or goes by the path of its start, unresolved.
+- A program that lives on, as the server of the kit `voice`, reads nothing from the folder of its kit after its start, since a later release takes that folder away. It copies what it serves into the folder that the kit keeps under `$FURB_HOME` or `$FURB_PROJECT`, or goes, as one that begins at each login must, by a link there that it moves itself once a newer furb lies elsewhere: `points` in `kits/remote/look.py`.
 - A program that a kit keeps running is found again by words of its command that never change. It runs `$FURB`, the program of the daemon that began it.
 - A `Program` that ends by itself says so in its last line, and the window lets go of it at that line, since its end is told a moment later: what a person does between the two goes to a program that is gone.
 
