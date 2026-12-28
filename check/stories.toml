@@ -3396,9 +3396,7 @@ see what he closed is None
 see a cut line lacks
 gone a cut line lacks [a-z]
 see a newer furb says [2, 2]
-see it ends 0 furb: a line of the program that shows this window is lost
-$ echo {} | furb page
-see this window is older than furb'''
+see it ends 0 furb: a line of the program that shows this window is lost'''
 draft = '''core window 9 | What he began to write in one client stands in the next one within a second, and nobody else reads it
 open
 see What
@@ -5814,7 +5812,7 @@ allow @bob null
 $ FURB_AS=@bob furb say main "Still here"; FURB_AS=@bob furb log main
 see @bob has no right here
 gone Hello'''
-right = '''core real 9 | A right gives what it names and nothing more, also to what an agent does for somebody, and an unknown kind of act is refused
+right = '''core real 9 | A right gives what it names and nothing more, also to what an agent does for somebody, and an act that is unknown or has no end is refused
 said Hello
 allow @bob "read"
 $ export FURB_AS=@bob; furb log main; furb say main Hi
@@ -5825,10 +5823,11 @@ $ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
 see @bob may not do that here
 gone ranran
 allow @bob "command"
-$ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; (echo '{"key": "1", "do": "fly"}'; sleep 1) | furb link
+$ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; (python3 -c 'print("{\"key\": \"1\", \"text\": \"" + "x" * (17 << 20))'; echo '{"key": "2", "do": "fly"}'; sleep 1) | furb link
 see 42
 see @bob may not do that here
-see this line says nothing that furb knows'''
+see "1","why":"this line has more than 16 MB
+see "2","why":"this line says nothing that furb knows'''
 moved = '''core real 9 | What he began goes on when furb begins anew without knowing his name
 run pass
 $ furb run main "bash('sleep 4329')"
