@@ -22,7 +22,6 @@ const SELDOM: f64 = 15.0;
 const OFFERS: f64 = 60.0;
 /// So many while somebody stays there.
 const FRESH: f64 = 300.0;
-/// So often it looks for what nobody uses.
 const HOUR: f64 = 3600.0;
 /// The log alone stays of a session that somebody ended so many seconds ago.
 const DAY: f64 = 24.0 * HOUR;

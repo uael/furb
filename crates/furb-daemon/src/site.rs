@@ -307,7 +307,6 @@ impl Site {
     if self.own.join(ENGINE).exists() || !copy.join(ENGINE).exists() { self.own.clone() } else { copy }
   }
 
-  /// The program that supervises each job, now.
   pub(crate) fn program(&self) -> Result<PathBuf> { self.home.goes_on(&self.program) }
 
   /// The kernel and the engine as they stand on the disk now.
@@ -670,7 +669,6 @@ impl Site {
     named.chain(offers.models.iter().cloned()).collect()
   }
 
-  /// Who asks what a word means as a model.
   pub(crate) fn provider(&self, info: &Info, word: &str) -> Result<Asks> {
     let counts = self.counts(info);
     let model = self.offers().named(&counts.joined, word);

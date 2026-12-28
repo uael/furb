@@ -27,7 +27,6 @@ pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)
 
 /// All with which a furb runs, and what tells it from another one.
 pub(crate) struct Furb {
-  /// Each file, with its place in the copy.
   all: Vec<(PathBuf, PathBuf)>,
   mark: String,
 }

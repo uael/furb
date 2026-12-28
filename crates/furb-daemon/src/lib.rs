@@ -100,7 +100,7 @@ pub fn serve(place: Place) -> Result<()> {
       }
     }
   })?;
-  let left = jobs::guards(says.clone())?;
+  let left = jobs::guards(&site, says.clone())?;
   let cores = thread::available_parallelism().map_or(4, usize::from);
   let shell = Shell { site, says, steps: Pool::new("step", (cores / 2).max(2), MOST)?, reads: Pool::new("look", 4, 0)?, asks: Pool::new("ask", 8, 2)?, spares: Pool::new("spare", 1, 0)?, stops: Pool::new("stop", 1, 0)?, logins: Arc::default(), left };
   let (mut mouths, mut newer) = (BTreeMap::<u64, Mouth>::new(), None);
@@ -307,9 +307,8 @@ impl Shell {
         });
       }
       Act::Tidy { info, stand, over } => {
-        let left = self.left.clone();
         self.spares.does(&info.id.clone(), false, move || {
-          match tidy::session(&site, &info, &stand, over, &left) {
+          match tidy::session(&site, &info, &stand, over) {
             Ok(new) if new.is_empty() => {}
             Ok(new) => {
               let text = format!("These in your $TMPDIR are large, or nobody used them for 7 days: {}. Delete what you need no more. What nobody changes goes by itself, so `touch` what you only read", new.join(", "));

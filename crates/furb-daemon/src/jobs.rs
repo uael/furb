@@ -1,6 +1,6 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{pool::{apart, held}, core::{Goes, Happened}, site::{Asks, Info, Site}, work::Came};
+use crate::{pool::{apart, held}, core::{Goes, Happened}, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Supervisor, Tail}};
 use furb_protocol::{Stuck, Told};
@@ -37,12 +37,17 @@ pub(crate) fn wrote(site: &Site, id: &str, runs: Vec<String>) -> Vec<Told> {
 pub(crate) fn place(site: &Site, id: &str, name: &str) -> PathBuf { site.folder(id).join("jobs").join(name) }
 
 /// Guards what commands left running, and tells their agents of it.
-pub(crate) fn guards(says: Sender<Happened>) -> io::Result<Sender<PathBuf>> {
+pub(crate) fn guards(site: &Arc<Site>, says: Sender<Happened>) -> io::Result<Sender<PathBuf>> {
   let (left, hears) = mpsc::channel();
-  apart("left", move || job::guard(&hears, |job, why| {
-    let part = |up| job.iter().rev().nth(up).unwrap_or_default().to_string_lossy();
-    drop(says.send(Happened::Came { id: part(2).into_owned(), came: Came::new(json!(["say", "furb", format!("What {} left running: {why}", part(0))])) }));
-  }))?;
+  let (all, first) = (site.folder(""), left.clone());
+  apart("left", move || {
+    // The folders alone say what the daemon before left, so no session has to wake.
+    inside(&all).iter().flat_map(|one| inside(&one.join("jobs"))).for_each(move |job| drop(first.send(job)));
+    job::guard(&hears, |job, why| {
+      let part = |up| job.iter().rev().nth(up).unwrap_or_default().to_string_lossy();
+      drop(says.send(Happened::Came { id: part(2).into_owned(), came: Came::new(json!(["say", "furb", format!("What {} left running: {why}", part(0))])) }));
+    });
+  })?;
   Ok(left)
 }
 
