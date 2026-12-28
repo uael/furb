@@ -22,7 +22,6 @@ Take the largest real case and ten times that, not the case on your desk. A sess
 | The start, a key, the memory and the disk while furb rests | `check/wall.py light never-lags`, as stories with a bound. `852188e4a:xtask/check/better.py --feel` gave the numbers themselves, and `--feel PROGRAM READY` those of another program in the same terminal |
 | What one thread of a living program does with its time, and who asks for it | `python3 .agents/skills/measure/loop.py <pid> 20`. A wait for the disk counts too: 12% of the loop of a session was one `fstat`, asked again at each round |
 | How long the largest session takes to open | `check/year.py --disk 14` |
-| Whether the work gets better, drifts and ends, for a person who asks | `uv run -q .agents/skills/measure/day.py --table`, in ten seconds and from any folder: each number beside the day before. With no word it counts once and says only what got worse, `--show` each day, `--grew` what each owner added |
 | What a real task costs and how long it takes, against other harnesses | `../furb-bench/bench.py`, below |
 
 | What guards it, since a count does not change with the load | Command |
