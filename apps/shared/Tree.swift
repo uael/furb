@@ -142,7 +142,7 @@ struct Code: View {
       Rectangle()
     }
   }
-  /// What came of each line, over the end of that line alone, so that the others have the whole width.
+  /// What came of each line, over the end of that line alone.
   private var beside: some View {
     VStack(alignment: .trailing, spacing: 0) {
       each(lines) { n, line in

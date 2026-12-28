@@ -85,10 +85,11 @@ nonisolated struct Over: Hashable, Sendable {
 }
 nonisolated struct Draft: Hashable, Sendable {
   struct Name: Hashable, Sendable { let name, what: String }
-  var n = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", names: [Name] = [], lit = -1
+  /// `turn` says from which text of furb it was written on: furb puts in what changed there.
+  var n = 0, turn = 0, text = "", at = 0, things: [Piece] = [], python = false, hint = "", does = "", names: [Name] = [], lit = -1
   init() {}
   init(_ said: Said) {
-    n = said.n; text = said.text; at = said.at; things = said["things"].all.map { Piece($0[1].words, $0[0].words) }; python = said.python; hint = said.hint
+    n = said.n; turn = said.turn; text = said.text; at = said.at; things = said["things"].all.map { Piece($0[1].words, $0[0].words) }; python = said.python; hint = said.hint
     does = said.does; names = said["names"].all.map { Name(name: $0[0].words, what: $0[1].words) }; lit = said.lit
   }
 }
@@ -226,8 +227,8 @@ extension Dictionary where Key == String {
     if ended != nil { if words.first as? String == "click" || words as? [String] == ["key", "enter"] { again?() }; return }
     if var line = try? JSONSerialization.data(withJSONObject: words) { line.append(10); sends?(line) }
   }
-  /// How often he pressed something. What he strikes next waits until furb has heard it, and the field that it opens has the keys: for a second at most.
-  /// It begins at the time of now, since the window that a phone had before still tells the count of then.
+  /// How often he pressed something. What he strikes next waits until the field that this opens has the keys, for a second at most.
+  /// It begins at the time of now, since the window that a phone had before still tells its own.
   @ObservationIgnored private var pressed = Int(Date.now.timeIntervalSince1970)
   @ObservationIgnored var holdsKeys = false
   @ObservationIgnored var letsKeys: (() -> Void)?
@@ -245,7 +246,7 @@ extension Dictionary where Key == String {
     settled?()
   }
   func writes(_ text: String, _ at: Int) { wrote += 1; draft.text = text; draft.at = at; draft.n = wrote; if leaves == nil { drafts() } }
-  private func drafts() { says("draft", draft.text, draft.at, draft.n) }
+  private func drafts() { says("draft", draft.text, draft.at, draft.n, draft.turn) }
   func leave() { leaves = draft; says("key", "enter"); waits() }
 
   func hears(_ act: Act) {
@@ -265,14 +266,13 @@ extension Dictionary where Key == String {
     case .leaves(let words): copies(words); notices.append([Piece("What you wrote could not be kept, so it stands in your clipboard", "warn")])
     }
   }
-  /// A page that comes to a window of before, as on a phone, goes on behind what was written there.
-  /// What he wrote since stays. Once furb took what he sent, only what he wrote behind that does.
+  /// It counts on from what a window of before heard. What he wrote since stays, without what he sent.
   fileprivate func takes(_ one: Draft) {
     let mine = draft, was = one.text.isEmpty && one.n == leaves?.n ? leaves : nil
     var new = one
     if one.n < mine.n {
       let rest = was.flatMap { mine.text.hasPrefix($0.text) ? String(mine.text.dropFirst($0.text.count).drop(while: \.isWhitespace)) : nil } ?? mine.text
-      new.text = rest; new.at = max(0, mine.at - mine.text.unicodeScalars.count + rest.unicodeScalars.count); new.n = mine.n
+      new.text = rest; new.at = max(0, mine.at - mine.text.unicodeScalars.count + rest.unicodeScalars.count); new.n = mine.n; if was == nil { new.turn = mine.turn }
     }
     wrote = new.n; draft = new
     if was != nil { leaves = nil; if one.n < mine.n { drafts() } }

@@ -1,6 +1,6 @@
 # A part words nothing itself: that comes from the functions that draw it in a terminal.
 
-app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0)  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his own hand stood. goes: where furb brought him, by a count. asked: the rows for the next session
+app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: the number of its last draft. saw: where his own hand stood. told: the drafts that it can have seen, by a turn that no other window gives. seen: that of which it wrote its last one, wrote. goes: where furb brought him, by a count. asked: the rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
 def stands_as(s):
@@ -91,7 +91,8 @@ def views_part():
     yield f"view {v.name}", said
 def draft_part():
   q, (does_, to) = asked_here(), aims()
-  yield "draft", {"n": app.n, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "names": [w[:2] for w in found()[:60]], "lit": lit_name()}
+  if draft.text != app.told.get(app.turn): app.turn = max(app.turn + 1, int(me.now * 99)); app.told[app.turn] = draft.text
+  yield "draft", {"n": app.n, "turn": app.turn, "text": draft.text, "at": draft.caret, "things": [[t[0], words_in(*t)] for t in draft.things], "python": draft.python, "hint": hinted(q, to), "does": does_, "names": [w[:2] for w in found()[:60]], "lit": lit_name()}
 @draws("parts")
 def parts(below):
   """Tell the app what changed since the last frame. What is gone comes with nothing."""
@@ -102,9 +103,21 @@ def parts(below):
   if new: do("act", {"parts": new})
   app.had = all_
 
+def carries(was, now, said, at):
+  """What he wrote on from a text, with what became of that text meanwhile, as a word that he dictates, and where his caret then stands."""
+  same = lambda a, b: next((n for n, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+  lo = same(was, now)
+  end = same(was[lo:][::-1], now[lo:][::-1])
+  hi, new = len(was) - end, now[lo:len(now) - end]
+  to, cut = (lo, hi - lo) if said[:hi] == was[:hi] else (len(said) - len(was) + lo, hi - lo) if said.endswith(was[lo:]) else (len(said), 0)
+  return said[:to] + new + said[to + cut:], at + (len(new) - cut) * (at >= to + cut)
+
 # An event of an app has a name that nothing in crates/furb-client/src gives, such as `lost`.
 @on("draft")
-def _(said, at, n):
+def _(said, at, n, seen=0):
+  was = app.wrote if seen == app.seen else app.told.get(seen)
+  app.wrote, app.seen, app.told = said, seen, {turn: each for turn, each in app.told.items() if turn >= (seen or app.turn)}
+  if seen and was is not None: said, at = carries(was, draft.text, said, at)
   if said != draft.text: change(0, len(draft.text), said)
   draft.caret, app.n = at, n
 @on("seeks")

@@ -1131,6 +1131,12 @@ def app_beside(hand):
   h.step(["holds", "Input"]); h.step(["draft", "Hello", 5, 2]); assert h.parts()["view Aside"]
   h.step(["holds", "Aside"]); h.step(["leaves", "Aside"]); assert "view Aside" not in h.parts()
 
+@law((APP, "if seen and", "if 0 and"), (APP, "app.wrote if seen == app.seen else ", ""), (APP, "if seen and", "if"))
+def app_draft(hand):
+  """What he dictates stays, whatever he types in an app."""
+  h = hand(opens={"parts": True}); draft = h.own["draft"]; draft.text = "Go"; h.step(["draft", "Go", 2, 1]); seen = h.parts()["draft"]["turn"]; draft.text = "Go now"
+  for typed in (" a", " at"): h.step(["draft", "Go" + typed, 2, 2, seen]); assert draft.text == "Go now" + typed
+
 @law((APP, "= app.saw ", ""), (APP, "max(app.most, int(n)) if n else", ""))
 def app_place(hand):
   """What he reads in an app stays where his hand left it as more comes, and a newer furb gets as many rows as the app shows."""

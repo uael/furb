@@ -43,7 +43,7 @@ nonisolated final class Chip: NSTextAttachment {
 extension NSTextStorage {
   /// What each thing in it is called, for who does not see it.
   var names: [String] { var all: [String] = []; enumerateAttribute(.attachment, in: NSRange(location: 0, length: length)) { chip, _, _ in if let chip = chip as? Chip { all.append(chip.name) } }; return all }
-  /// What stands there, as furb writes it: each thing as its one sign.
+  /// What stands there, as furb writes it.
   func signed(_ range: NSRange) -> String {
     var all = ""
     enumerateAttribute(.attachment, in: range) { chip, part, _ in all += (chip as? Chip).map { String($0.sign) } ?? (string as NSString).substring(with: part) }
