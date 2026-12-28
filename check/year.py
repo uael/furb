@@ -52,7 +52,8 @@ class Year(engine.World):
     self.log.clear()
     if state: self.sees("what crosses into a new memory, bytes", len(json.dumps(state)))
     super().born(*state)
-    if state: self.sees("past after a compact, characters", self.long())
+    rows = self.heap.furb.transcript
+    if state: self.sees("past after a compact, characters", sum(len(text) for _, text in rows[:next((n for n, (who, _) in enumerate(rows, 1) if who == "past"), None)]))  # what came behind the cut was read since
     gc.collect()  # the heap before: that of the closed box goes whole
   def long(self): return sum(len(text) for _, text in self.heap.furb.transcript)
   def end(self, id, value=None, error=None):
