@@ -192,7 +192,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) new IntersectionObs
 document.getElementById("copy").onclick = async it => {
   const line = document.querySelector(".install code")
   try { await navigator.clipboard.writeText(line.textContent); it.target.textContent = "Copied" }
-  catch { getSelection().selectAllChildren(line); it.target.textContent = "Press ⌘C" }
+  catch { getSelection().selectAllChildren(line); it.target.textContent = /Mac|iP/.test(navigator.platform) ? "Press ⌘C" : "Press Ctrl+C" }
   setTimeout(() => it.target.textContent = "Copy", 2000)
 }
 </script>
