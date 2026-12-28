@@ -2577,13 +2577,14 @@ holds test -s pid && ! kill -0 $(cat pid)'''
 [light]
 hung = '''core real 9 | A project on a disk that answers no more holds up nobody else, as furb runs or begins
 said Hello
-$ mkdir ../h2 && cd ../h2 && furb begin away; (furb run away "await bash('sleep 60.7')" > /dev/null 2>&1 &); sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; sleep 60' > ../hang 2>&1 &
+$ mkdir ../h2 && cd ../h2 && furb begin away; (furb run away "await bash('sleep 60.7')" > /dev/null 2>&1 &); sleep 2; test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; for n in $(seq 300); do [ -e ../free ] && exit; sleep 0.2; done' > ../hang 2>&1 &
 holds test $(uname) = Darwin || grep h2 /proc/mounts
 $ for n in $(seq 9); do PWD=$P/../h2 $WITHIN 60 furb run away "print($n)" > /dev/null 2>&1 & done; sleep 3; $WITHIN 9 furb say main One
 log main 'began say.*heard: One'
 kill daemon
 $ $WITHIN 9 furb say main Two
-log main 'began say.*heard: Two''''
+log main 'began say.*heard: Two'
+$ touch '../free''''
 bound = '''core real 9 | What an agent starts has a bound of memory that furb holds
 set memory 1
 run await bash("python3 -c 'x = bytearray(1200 << 20); x[::4096] = b\"1\" * len(x[::4096]); import time; time.sleep(20)'")
