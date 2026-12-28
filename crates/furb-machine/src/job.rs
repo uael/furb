@@ -12,15 +12,8 @@
 //!
 //! # When the disk is full or the folder is gone
 //!
-//! A supervisor ends a command that fills the disk by what it writes, as [`How::Full`]. When something else filled it, it waits for
-//! room to write how its command ended. When the folder of the job is moved or deleted, nobody can hear of the command any more, so the
-//! supervisor ends it.
-//!
-//! # When a command takes the memory of the machine
-//!
-//! The supervisor adds up what the command holds with all that it started, also what left its process group: once a second, and more often near a bound. Past [`Spec::memory`] all of that is killed at once, since a machine that is out of memory
-//! has no time for a kind end. So are the heaviest of all that share a [`Spec::together`], until the others have room, and that needs no daemon. What it held at
-//! most goes to the disk as it grows, so [`peak`] tells it also after the machine went down.
+//! The supervisor waits for room to write how its command ended. When the folder of the job is moved or deleted, nobody can hear of the
+//! command any more, so the supervisor ends it.
 //!
 //! # When a supervisor is killed
 //!
@@ -128,8 +121,6 @@ pub struct Output {
 pub fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<()> { folder::make(folder, spec, files) }
 
 /// Runs a job to its end, or waits for the end when it runs already.
-///
-/// When the thread that waits ends sooner the job goes on, and the next call waits for it again.
 ///
 /// # Errors
 ///

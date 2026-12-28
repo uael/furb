@@ -64,13 +64,27 @@ struct Load {
   kin: Kin,
   all: Option<Together>,
   next: Instant,
+  /// Why the one before began to end it, whom a kill met there.
+  ending: Option<String>,
 }
 
 impl Load {
-  fn of(folder: &Path, leader: Leader) -> Self { Self { leader, kin: Kin::of(folder), all: None, next: Instant::now() } }
+  fn of(folder: &Path, leader: Leader) -> Self { Self { leader, kin: Kin::of(folder), all: None, next: Instant::now(), ending: fs::read_to_string(folder.join("ending")).ok() } }
+
+  /// Ends all of it, and says why.
+  fn end(&mut self, folder: &Path, why: &str) -> String {
+    let why = self.kin.blames(why);
+    // A disk with no room for that is no reason to let it go on.
+    self.kin.end(self.leader, || drop(fs::write(folder.join("ending"), &why)));
+    why
+  }
 
   /// What it holds now, or why all of it was ended.
-  fn look(&mut self, spec: &Spec) -> io::Result<Result<Weight, String>> {
+  fn look(&mut self, folder: &Path, spec: &Spec) -> io::Result<Result<Weight, String>> {
+    if let Some(why) = self.ending.take() {
+      self.kin.end(self.leader, || ());
+      return Ok(Err(why));
+    }
     let began = Instant::now();
     let weight = self.kin.weigh(self.leader).ok_or_else(|| io::Error::other("the system does not tell its memory"))?;
     if let Some((path, _)) = &spec.together && self.all.is_none() {
@@ -86,7 +100,7 @@ impl Load {
       }
       Err(why) => {
         self.all = None;
-        Err(self.kin.end(self.leader, &why))
+        Err(self.end(folder, &why))
       }
     })
   }
@@ -114,11 +128,11 @@ impl Left {
     if gone(folder, &self.claim)? {
       return Ok(false);
     }
-    let mut ended = self.load.look(&self.spec)?.err();
+    let mut ended = self.load.look(folder, &self.spec)?.err();
     let names = self.load.kin.names();
     let runs = !names.is_empty() || runs(folder, Some(self.load.leader))?;
-    if runs && ended.is_none() && full(folder)? {
-      ended = Some(self.load.kin.end(self.load.leader, "it wrote more than 1 GB or left the disk with no room"));
+    if runs && full(folder)? {
+      ended.get_or_insert_with(|| self.load.end(folder, "it wrote more than 1 GB or left the disk with no room"));
       cut(folder)?;
     }
     if runs && !self.told && !young(self.ended) {
@@ -285,10 +299,11 @@ fn due<T>(folder: &Path, claim: &File, (spec, limit): (&Spec, Option<f64>), lead
       Err(RecvTimeoutError::Disconnected) => return Err(io::Error::other("the wait for its end broke")),
     }
     if let Some(load) = &mut load && load.next <= Instant::now() {
-      let weight = match load.look(spec)? {
+      let weight = match load.look(folder, spec)? {
         Ok(weight) => weight,
         Err(why) => {
           told(folder, spec, &why)?;
+          there(fs::remove_file(folder.join("ending")))?;
           return Ok((How::Memory, None));
         }
       };

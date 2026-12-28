@@ -7,6 +7,7 @@
 //! | `claim` | A supervisor began: its id, then that of the command and its birth, and which file it is. A folder without this file never ran anything |
 //! | `alive` | Each process of the command holds its lock, unless it closed what it inherited. So a held one says that a part runs |
 //! | `stop` | The job must end. It is empty |
+//! | `ending` | Why furb began to end it: whoever guards it after a kill finishes that |
 //! | `supervisor` | What a supervisor wrote to stderr |
 //! | `end` | An `End`: the job is over. A free `lock` with no `end` says that the supervisor was killed |
 //!

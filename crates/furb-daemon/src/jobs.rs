@@ -45,7 +45,9 @@ pub(crate) fn guards(site: &Arc<Site>, says: Sender<Happened>) -> io::Result<Sen
     inside(&all).iter().flat_map(|one| inside(&one.join("jobs"))).for_each(move |job| drop(first.send(job)));
     job::guard(&hears, |job, why| {
       let part = |up| job.iter().rev().nth(up).unwrap_or_default().to_string_lossy();
-      drop(says.send(Happened::Came { id: part(2).into_owned(), came: Came::new(json!(["say", "furb", format!("What {} left running: {why}", part(0))])) }));
+      // Its words are its key: a guard that goes on after a kill says them again, and the log takes them once.
+      let said = format!("What {} left running: {why}", part(0));
+      drop(says.send(Happened::Came { id: part(2).into_owned(), came: Came::keyed(said.clone(), json!(["say", "furb", said])) }));
     });
   })?;
   Ok(left)

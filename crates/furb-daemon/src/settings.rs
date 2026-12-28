@@ -112,8 +112,7 @@ fn toml(value: &Value) -> toml_edit::Value {
     Value::Number(n) => n.as_i64().map_or_else(|| n.as_f64().unwrap_or(0.0).into(), toml_edit::Value::from),
     Value::Array(all) => all.iter().map(toml).collect::<Array>().into(),
     Value::Object(all) => all.iter().filter(|(_, one)| !one.is_null()).map(|(key, one)| (key.as_str(), toml(one))).collect::<InlineTable>().into(),
-    Value::String(text) => text.as_str().into(),
-    Value::Null => "".into(),
+    text => text.as_str().unwrap_or_default().into(),
   }
 }
 
@@ -168,8 +167,7 @@ fn plain(item: &Item) -> Value {
     Some(toml_edit::Value::Float(n)) => Value::from(*n.value()),
     Some(toml_edit::Value::Boolean(yes)) => Value::Bool(*yes.value()),
     Some(toml_edit::Value::Array(all)) => all.iter().map(|one| plain(&Item::Value(one.clone()))).collect(),
-    Some(other) => Value::String(other.to_string().trim().to_owned()),
-    None => Value::Null,
+    _ => Value::String(item.to_string().trim().to_owned()),
   }
 }
 
