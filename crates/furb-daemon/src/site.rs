@@ -170,7 +170,8 @@ impl Site {
   /// Brings the second copy of a session up to its log.
   pub(crate) fn spares(&self, id: &str) -> Result<()> {
     let (_alone, log) = (held(&self.copies), self.folder(id).join("log"));
-    if Log::reads(&log)?.last()? == 0 {
+    let own = Log::reads(&log)?;
+    if own.last()? == 0 {
       return Ok(());
     }
     let (mut folder, away) = spares(&self.home.0);
@@ -185,7 +186,7 @@ impl Site {
     if there(fs::metadata(&spare)).at(&spare)?.is_some() && Log::open(&spare).is_err() && furb_log::damage(&spare)?.is_some() {
       fs::remove_file(&spare).at(&spare)?;
     }
-    Log::open(&spare)?.follow(&log)
+    if spare.exists() { Log::open(&spare)?.follow(&log) } else { own.copy(&spare, None) }
   }
   pub(crate) fn faults(&self) -> Vec<String> { held(&self.faults).0.clone() }
   /// Each window that opens later reads it too, until the daemon ends. So what can end before follows from the state, as `STILL` in `core.rs`.
@@ -252,14 +253,19 @@ impl Site {
     if let Some((of, row, _)) = copy {
       let log = Log::reads(&self.folder(&of).join("log"))?;
       let row = match row {
-        Some(row) => log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?.cause,
-        None => log.last()?,
+        Some(row) => {
+          let row = log.entry(row)?.ok_or_else(|| Fault(format!("no row {row}")))?.cause;
+          log.calls(row)?.last().map_or(row, |call| call.row)
+        }
+        None => i64::MAX,
       };
       let own = self.folder(&info.id);
       fs::create_dir_all(&own).at(&own)?;
-      // What its source set for itself alone holds for it too.
-      there(fs::copy(self.folder(&of).join("furb.toml"), own.join("furb.toml"))).at(&own)?;
-      log.copy(&own.join("log"), log.calls(row)?.last().map_or(row, |call| call.row))?;
+      // What its source set for itself alone holds for it too. The memory goes before the log, or it could hold what the copy never heard.
+      for name in ["furb.toml", "heap"] {
+        there(fs::copy(self.folder(&of).join(name), own.join(name))).at(&own)?;
+      }
+      log.copy(&own.join("log"), Some(row))?;
     }
     Ok(folder)
   }

@@ -18,7 +18,7 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - The version of a home is that of its index. A refused one never counts as damaged, which would set it aside: `begins` tells the two apart. What a kit keeps on `me` crosses as it is and no version shows it, so a new shape there takes a new name.
 - A text that stands by its digest, as a long one of a row `begin` does in the table `text`, holds no name of a call (92), or each equal one is another text.
 - The texts of furb and of its kits stand in `text` by their digest, and a row `born` names them, so a past plays on the very texts with which it was lived.
-- What the session is and how it stands after a step are the two items of the one row of `stands`, written in the same commit. A copy has none, and who opens it plays its rows (`as_it_was` in `crates/furb-daemon/src/work.rs`). To ask the rows each time had 85, and a table with a place for each field 40, since each `back` and fork fills it anew.
+- What the session is and how it stands after a step are the two items of the one row of `stands`, written in the same commit. A copy of now keeps both, so who opens it takes out what speaks for its source, as the questions that others asked that one. One from an earlier row has none, and plays its rows (`as_it_was` in `crates/furb-daemon/src/work.rs`). To ask the rows each time had 85, and a table with a place for each field 40, since each `back` and fork fills it anew.
 - A table that is worked out from rows keeps the last row that it counts, and is filled anew when that differs: a copy takes the table along and then deletes rows, so later ones pass that row again (85).
 - What a reply cost is what a provider says: from 0 to a trillion counts, all else is not told, since an error there comes again at each start.
 - A question that sorts writes all words of its rows into a file on the disk that nobody sees: one `or` over two kinds did so at each look at the context, 27 MB each time and 1.3 GB in a minute. `asks` in `src/lib.rs` refuses one in each debug build. Walk by row with `not indexed`, or find the rows first and then the texts by `row in (..)`.
@@ -33,12 +33,11 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 
 ## From outside the daemon
 
-- An agent is copied by `Log::copy`, as `design-log` says. A clone of the file right after `wal_checkpoint(truncate)` is faster, and right only for who alone writes there.
+- An agent is copied by `Log::copy`: a clone of `log` and then of `log-wal` is whole while a read is open there, and with none one in five was not.
 - A copy has none of the keys of its source, or it takes a word to itself for one that the source heard. A call that was open in the source ends in the copy, with the word that it runs there alone.
-- Copy a log with `vacuum into` or the backup API, since the last commits can stand in `log-wal` alone.
 - An open log takes 3 files and some 170 KB, which neither `pragma shrink_memory` nor a close gives back to macOS. The last link that closes moves the WAL in with a full sync, unless `SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE` is set: then the next open reads it as after a kill. So a session at rest lets go of its log with its Python, and the next word to it opens it again (88; for good 40, since people read on).
 - Inside the daemon open the path of an open log only through SQLite: a `File` that closes takes its locks away.
-- Who writes into the log of a living daemon from outside holds its lock under 5 s, or a commit of the daemon fails. Take a step back after 0.8 s by `set_progress_handler`, and make one checkpoint, at the end: the commit after it waits for a full sync.
+- Who writes into the log of a living daemon from outside holds its lock under a minute, or a commit of the daemon fails. Take a step back after 0.8 s by `set_progress_handler`, and make one checkpoint, at the end: the commit after it waits for a full sync.
 - A check opens it with `mode=ro`: a read-write link that closes last moves the WAL into the file. With `log-wal` and `log-shm` both gone the SQLite of macOS refuses that: use `immutable=1`. A second copy in `spares/` reads by `mode=ro`.
 - What people said: `kind = 'say' and by is null` with `substr(said, 1, 150)`. What they ran: the same with `kind = 'run'`.
 

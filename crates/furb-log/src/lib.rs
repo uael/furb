@@ -13,7 +13,7 @@ pub use furb_machine::{Fault, Result};
 use furb_machine::{At as _, files::{digest, room, there}};
 use rusqlite::{CachedStatement, Connection, ErrorCode, OpenFlags, OptionalExtension as _, Row, params};
 use serde_json::{Value, json};
-use std::{fs, mem, ops::RangeInclusive, path::{Path, PathBuf}, thread, time::Duration};
+use std::{fs, mem, ops::RangeInclusive, path::{Path, PathBuf}, process::Command, thread, time::Duration};
 
 /// The letters `furb`, as the `application_id` of the file, so no file of another program is taken for a log.
 const FURB: i32 = i32::from_be_bytes(*b"furb");
@@ -98,6 +98,7 @@ impl Log {
   /// Opens a log, or begins one where nothing stands. A file of another program, or a log of another version, stays as it is.
   pub fn open(path: &Path) -> Result<Self> {
     let db = Connection::open(path)?;
+    db.busy_timeout(Duration::from_secs(60))?; // a tool of a person can hold it, and what he says waits for that
     takes(&db, &format!("Begin a new session in place of {}", path.display()))?;
     db.execute_batch(&[COMMITS, include_str!("tables.sql")].concat())?; // a kill between two tables leaves the next open the rest
     Ok(Self { db, path: path.to_owned() })
@@ -301,18 +302,32 @@ impl Log {
     })).collect()
   }
 
-  /// Copies the log up to a row to a place where nothing stands. The copy has none of the keys, so what is said to one is not taken for
-  /// said to the other, and it does not say how it stands: who opens it plays it.
-  pub fn copy(&self, to: &Path, row: i64) -> Result<()> {
-    let new = to.with_extension("new");
-    there(fs::remove_file(&new)).at(&new)?;
-    self.db.execute("vacuum into ?", [new.to_string_lossy()])?;
-    let mut db = Connection::open(&new)?;
-    let cut = db.transaction()?;
-    cut.execute("delete from log where row > ?", [row])?;
-    cut.execute("update log set key = null", [])?;
-    cut.execute("delete from stands", [])?;
-    cut.commit()?;
+  /// Copies the log to a place where nothing stands, also beside who writes here. It costs nearly nothing where the disk can clone a file.
+  ///
+  /// With a row it is the past of another session, up to that row. That one has none of the keys, so what is said to one is not taken for
+  /// said to the other. Once a row is gone it does not say how it stands: who opens it plays it.
+  pub fn copy(&self, to: &Path, row: Option<i64>) -> Result<()> {
+    let [new, wal, old] = ["-new", "-new-wal", "-wal"].map(|end| PathBuf::from(format!("{}{end}", to.display())));
+    for left in [&new, &wal, &old] {
+      there(fs::remove_file(left)).at(left)?;
+    }
+    // While this reads, each page of now stands in the log or in its `-wal`. One can move over meanwhile, so that file comes last.
+    let now = self.db.unchecked_transaction()?;
+    self.last()?;
+    for (from, to) in [(self.path.clone(), &new), (PathBuf::from(format!("{}-wal", self.path.display())), &wal)] {
+      // A program of its own, since a file that closes in this one takes the locks of SQLite away.
+      let (program, how) = if cfg!(target_os = "macos") { ("/bin/cp", "-c") } else { ("cp", "--reflink=auto") };
+      let done = Command::new(program).arg(how).args([&from, to]).output().at(program)?;
+      if !done.status.success() {
+        return Err(Fault(String::from_utf8_lossy(&done.stderr).trim().to_owned()));
+      }
+    }
+    drop(now);
+    let db = Connection::open(&new)?;
+    if let Some(row) = row {
+      db.execute_batch(&format!("begin; delete from log where row > {row}; delete from stands where changes() > 0; update log set key = null where key is not null; commit;"))?;
+    }
+    db.execute_batch("pragma wal_checkpoint(truncate);")?; // the one file that gets the name holds all
     db.close().map_err(|(_, why)| why)?;
     fs::rename(&new, to).at(to)
   }

@@ -10,7 +10,7 @@ use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, j
 use furb_protocol::{Row, Scope};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::VecDeque, fs, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 /// The saved memory of a session, beside its log. It is a cache: without it the past is played from its begin.
 const HEAP: Kind = Kind { name: "heap", version: 1 };
@@ -520,10 +520,7 @@ pub(crate) fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
     }
   }
   if back.is_some() {
-    let new = folder.join("log.new");
-    there(fs::remove_file(&new)).at(&new)?;
-    Log::open(&new)?.follow(&copy)?;
-    fs::rename(&new, folder.join("log")).at(&new)?;
+    Log::reads(&copy)?.copy(&folder.join("log"), None)?;
   }
   Ok(())
 }
@@ -535,7 +532,8 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   let version = site.version();
   let log = Log::open(&site.folder(&info.id).join("log"))?;
   let stands = log.stands()?;
-  if let Some(stand) = stands.as_deref().and_then(|stands| Some(serde_json::from_str::<(Info, _)>(stands).ok()?.1)) {
+  let mut stood = stands.as_deref().and_then(|stands| serde_json::from_str::<(Info, Stand)>(stands).ok());
+  if let Some((_, stand)) = stood.take_if(|(whose, _)| whose.id == info.id) {
     gives.stand = stand;
     gives.todo = gives.stand.outbox.iter().filter_map(|row| log.entry(*row).transpose()).collect::<Result<_>>()?;
     gives.commands = log.entry(gives.stand.commands)?.and_then(|one| one.said.get(1).cloned());
@@ -543,8 +541,12 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   }
   let last = log.last()?;
   if last > 0 {
-    let (body, stand, _) = as_it_was(on, log, last)?;
-    if stands.is_some() {
+    let unread = stands.is_some() && stood.is_none();
+    let (body, stand) = match stood {
+      Some((_, stand)) => (opened(on, log)?, stand),
+      None => as_it_was(on, log, last).map(|(body, stand, _)| (body, stand))?,
+    };
+    if unread {
       // Another build wrote how it stood, in words that this one does not know.
       gives.stand = stand;
       return Ok(body);
@@ -557,7 +559,8 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     }
     let quiet = format!("asks.clear(); __import__('random').seed(); [setattr(a, 'heard', True) for a in calls.values()]; {ENDS}");
     queue.push_front(Came::set(format!("me.name, me.model, me.of = {}, {}, {}; {quiet}", json!(info.name), json!(if info.model.is_empty() { &stand.model } else { &info.model }), json!(stand.name))));
-    gives.stand = Stand { name: info.name.clone(), was: Vec::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), ..stand };
+    // What others asked or told its source is for that one alone, and what the kits there have under way is no work of the copy.
+    gives.stand = Stand { name: info.name.clone(), was: Vec::new(), chosen: String::new(), outbox: BTreeSet::new(), loaded: BTreeMap::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), asked: BTreeMap::new(), words: BTreeSet::new(), ..stand };
     return Ok(body);
   }
   let first = beginning((site, info, now), &log, &mut gives.stand, vec![Came::new(json!(["begin"]))])?;

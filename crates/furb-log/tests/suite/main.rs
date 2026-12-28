@@ -69,7 +69,7 @@ fn what_crosses_into_two_memories_as_it_was_is_written_once() {
   assert!(past.iter().all(|one| serde_json::to_string(&one.said).unwrap().len() < 1000), "a row names what is long");
   assert_eq!(log.whole(past[1].said.clone()).unwrap(), words);
   let copy = folder.join("copy");
-  log.copy(&copy, 3).unwrap();
+  log.copy(&copy, Some(3)).unwrap();
   assert_eq!(Log::open(&copy).unwrap().whole(past[1].said.clone()).unwrap(), words);
   drop(log);
   assert!(fs::metadata(&path).unwrap().len() < 4_000_000, "it stands there once");
@@ -139,13 +139,20 @@ fn a_log_that_went_gives_no_second_copy_and_none_comes_in_its_place() {
 
 /// A second copy took the right to write in the log as long as it read there, so a session with a long past could not hear the first question to it.
 #[test]
-fn a_second_copy_takes_no_right_to_write_in_the_log_of_its_session() {
+fn who_copies_a_log_gets_it_whole_and_lets_its_session_write() {
   let folder = place("beside");
-  let (path, spare) = (folder.join("log"), folder.join("spare"));
-  keeps(&mut Log::open(&path).unwrap(), &[step(1, &json!(["say", "@ada", "Hi"]), &[])]);
+  let [path, spare, twin, fork] = ["log", "spare", "twin", "fork"].map(|name| folder.join(name));
+  let mut log = Log::open(&path).unwrap();
+  let mut first = step(1, &json!(["say", "@ada", "Hi"]), &[]);
+  first.event.key = Some("k".to_owned());
+  keeps(&mut log, &[first, step(2, &json!(["clock"]), &[])]);
   let session = Connection::open(&path).unwrap();
   session.execute_batch("begin immediate").unwrap();
   Log::open(&spare).unwrap().follow(&path).unwrap();
-  assert_eq!(Log::reads(&spare).unwrap().last().unwrap(), 1);
+  let log = Log::reads(&path).unwrap();
+  log.copy(&twin, None).unwrap();
+  log.copy(&fork, Some(1)).unwrap();
+  let holds = |path: &PathBuf| { let log = Log::open(path).unwrap(); (log.last().unwrap(), log.holds("k").unwrap().is_some(), log.stands().unwrap().is_some()) };
+  assert_eq!([&spare, &twin, &fork].map(holds), [(2, true, true), (2, true, true), (1, false, false)]);
   fs::remove_dir_all(folder).unwrap();
 }

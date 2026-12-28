@@ -1802,7 +1802,7 @@ see/40 all of them ran
 holds test "$(tr -d "\n" < ran)" = 01234567
 once Let it run'''
 gone = '''core real 7 | Who hears that his answer holds sees that question open no more, and has read all that led there
-file gone.py import json, subprocess\nlink, asks, rows = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), None, ""\ndef says(do, **more): print(json.dumps({"key": do, "in": "two", "do": do, **more}), file=link.stdin, flush=True)\nsays("open"); says("run", code="await ask(bool, 'Go?', '@people')")\nfor line in link.stdout:\n  if '"kept":{"key":"answer"' in line: break\n  rows += line\n  if '{"state"' in line: asks, read = json.loads(line)["state"]["asks"], rows\n  if asks: says("answer", name=asks[0]["name"], value=True)\nprint("still open", asks, "told", '"text":"True"' in read)
+file gone.py import json, subprocess\ndef says(do, **more): link.stdin.write(json.dumps({"key": do, "in": "two", "do": do, **more}) + chr(10)); link.stdin.flush()\nname = kept = ""\nwhile not kept:\n  link, rows, read = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), "", ""\n  try:\n    says("open"); says("run", code="await ask(bool, 'Go?', '@people')")\n    for line in link.stdout:\n      if kept := '"kept":{"key":"answer"' in line: break\n      rows += line\n      if '{"state"' in line: asks, read = json.loads(line)["state"]["asks"], rows; name = asks[0]["name"] if asks else name\n      if name and read: says("answer", name=name, value=True)\n  except BrokenPipeError: pass\nprint("still open", asks, "told", '"text":"True"' in read)
 begin two
 $ python3 gone.py
 see still open [] told True
@@ -2082,6 +2082,21 @@ see none is blue
 see a green door'''
 
 [arrives-once]
+held = '''core real 8 | A question to a session whose log another program holds for some seconds waits for that and is heard
+begin two
+in two: say Hello
+said Hello
+$ (echo 'begin immediate;'; echo '.shell touch ../locked'; sleep 8) | sqlite3 $TWO/log & until test -f ../locked; do sleep 0.1; done; furb ask two "What is it?"
+see heard: What is it?'''
+copied = '''core real 8 | A copy of a session that ends takes back no question that others asked that session
+begin two
+run pause()
+in two: run print("It is", await ask(str, "Which color?", "main"))
+log main 'Which color'
+begin twin in $P from main
+$ furb end twin
+run _ = [answer("red", one) for one in [*asks]]
+log two 'It is red''''
 told = '''core real 8 | Who asks furb to begin anew has his answer before it ends, so nobody asks the next one too
 $ for n in $(seq 30); do furb sessions > /dev/null; echo '{"key": "k'$n'", "do": "restart"}' | nc -U "$FURB_HOME/socket" > ../said; [ ! -s ../said ] || grep -q kept ../said || echo not told; done; echo over
 see over
@@ -3515,7 +3530,7 @@ calls = '''kits count 9 | A question calls his locked phone within seconds and o
 $ uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/remote/tests/devices.py calls
 see holds calls'''
 page = '''core real 5 | An app shows his session by the parts of its own system: what changed stands there at once, and what he writes, presses and closes reaches furb. A cut line and a newer furb cost him nothing, not even his draft
-file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nsays("click", one); until(lambda: parts["notices"]); print("too late,", parts["notices"][0][0])\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "key f7")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
+file app.py import faulthandler, json, subprocess\nfaulthandler.dump_traceback_later(60, exit=True)\napp = subprocess.Popen(["furb", "page"], cwd="/", stdin=-1, stdout=-1, stderr=-1, text=True)\nparts, forms = {}, []\ndef says(*event): print(json.dumps(event), file=app.stdin, flush=True)\ndef until(holds):\n  for line in app.stdout:\n    line = json.loads(line)\n    if "form" in line: forms.append(line["form"]); parts.clear()\n    came = line["act"].get("parts", {}) if isinstance(line.get("act"), dict) else {}\n    parts.update(came)\n    if came and holds(): return came\ndef talk(word): return any(word in json.dumps(parts["row " + key], ensure_ascii=False) for key in parts.get("talk", {}).get("rows", []))\ndef writes(text, n): says("draft", text, len(text), n); return until(lambda: parts["draft"]["n"] == n)\nuntil(lambda: talk("heard: Hello"))\nwrites("Paint the café", 1); says("key", "enter"); until(lambda: talk("heard: Paint the café"))\nprint("the draft went", [parts["draft"]["text"]])\nprint("a key brings", *min((writes("half a word"[:n], n) for n in range(2, 12)), key=len))\nsays("click", "orders /help"); until(lambda: parts.get("view Palette"))\none = parts["calls"][0]["answers"][1][1]; says("click", one); until(lambda: len(parts["calls"]) == 1)\nlate = lambda: [one[0] for one in parts["notices"] if "taken" in one[0]]; says("click", one); until(late); print("too late,", *late())\nsays("key", "esc"); print("what he closed is", until(lambda: not parts.get("view Palette"))["view Palette"])\nhad = {*parts}; says("lacks"); print("a cut line lacks", *had - {*until(lambda: True)})\nprint("no JSON", file=app.stdin); says("click", "key f7")\nuntil(lambda: len(forms) == 2 and talk("heard: Paint the café") and parts["draft"]["text"] == "half a word")\nprint("a newer furb says", forms); app.stdin.close()\nprint("it ends", app.wait(9), app.stderr.read())
 said Hello
 run _both = [ask(bool, one, "@people") for one in ("Red?", "Blue?")]
 $ python3 app.py
