@@ -340,7 +340,7 @@ def late(hand):
   h.hears = lambda line, hears=h.hears: h.ends(one, False) or [{"refused": {"key": line["key"], "why": "it is over"}}] if line["do"] == "answer" else hears(line)
   h.sends("yes"); h.key("enter"); assert len(h.of("say")) == 1, h.said
 
-@law((INPUT, 'why: notice(f"The ', '0: notice(f"The '), (INPUT, ", True)", ")"), (RESTS, " + 30", ""), (RESTS, ".touched", ".near"), (RESTS, "or me.marks ", ""), (RESTS, "me.newer != me.tries and", ""), (INPUT, "me.tries and is_used()", "0"), (WINDOW, ', "draft"', ""))
+@law((INPUT, 'why: notice(f"The ', '0: notice(f"The '), (INPUT, ", True)", ")"), (RESTS, " + 30", ""), (RESTS, ".touched", ".near"), (RESTS, "or me.marks ", ""), (RESTS, "me.newer != me.tries and", ""), (INPUT, "me.tries and is_used()", "0"), (WINDOW, ', "draft"', ""), ("kits/store/window.py", "goes_over.soon = True", "0"), kits=("store",))
 def stays(hand):
   """A window takes the newest furb once that has drawn a page, else it stays with his draft and says why: by itself after half a minute in which he let it be with nothing open, and none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: h.asked("anew")
@@ -354,6 +354,7 @@ def stays(hand):
   h = hand(opens={"parts": True}); h.step(["told", {"newer": "b"}])
   for n in range(40): h.step(["draft", "a" * n, n, n + 1]); h.rest(1)
   assert not goes(), goes()  # what he types in an app is his hand too
+  h = hand(); h.gives["store newest"] = {"got": "/v2"}; h.rest(20); h.press("take it"); h.step(["told", {"newer": "b"}]); h.rest(); assert goes() == [True], goes()
 
 @law((WINDOW, "not_yet(): ", "0: "), (WINDOW, "=me.now + 0.6 ", "=0.0 "), (WINDOW, ", 0.0,", ", me.held,"))
 def one_page(hand):
