@@ -13,8 +13,6 @@ provider and each view are kits, by the same doors as the kit of a stranger. The
 
 **All doors of a kit stand in one text, `kits/README.md`**, for the agent and for the window, and `check/bounds.py` counts it with the engine (88). It is in each furb as `$FURB_ROOT/kits/README.md`, since only `kits` and `crates` stand beside the program: a pointer to `docs` leads nowhere. In `docs` (74): two more places to copy. In the head of `window.py` (25): it named an event that nothing gives. Who adds, changes or ends a door changes that text with it.
 
-No door of the core is made for one kit. A kit that needs files asks for files, and one that needs another agent asks for an agent.
-
 A skill that brings code runs it on the agent that reads it (86, against 60 for a skill that may only name a kit, which a person must install first). The list of skills marks such a skill, so nobody loads code without seeing it.
 
 ## Kits that know each other
@@ -35,8 +33,6 @@ What turning a kit off does, in one step:
 - Each agent is told in its next turn that it is off. What it read stays in its past.
 - A kit that uses it stays on, and what of it needs the other is refused with that reason.
 - Two kits with a verb of one name do not stand beside each other: that of furb stays, else the first by its name, and the settings say why the other is left out. A verb of the engine, as `write` or `call`, may stand in several, and each goes on by `below` to the next.
-
-The random orders of `check/engine.py` turn kits on and off in the middle of each walk: every law of the engine still holds.
 
 `kits.<name>.on` is a setting like any other, so the file, `/config`, `/kits` and an agent turn a kit on and off by one way. Both commands open a page, where he presses: words behind them only search. A kit in
 `kits/` is on for everybody, and one of elsewhere for who installed it (90). A field of
@@ -60,7 +56,6 @@ What other harnesses have, by the lists of pages of Claude Code and Codex, and w
 | They have | Here | Weight |
 |---|---|---|
 | Errors of a language server after an edit | A command of the project, which the agent runs | 45 |
-| A library | `furb ask` and `furb say` in a script, the socket whose lines `crates/furb-protocol` holds, or ACP from any other language through `editor.py` of the kit `acp`. A file of `uael/furb-clients` runs `furb` and links nothing | done |
 | Bots on pull requests, and machines in a cloud | Nothing: they are services of a company | 15 |
 
 No check shows a finished sign-in, since only a person can sign in: the `check.py` of the kit `mcp` and `kits/providers/check.py` play it on stand-ins.
@@ -68,9 +63,9 @@ No check shows a finished sign-in, since only a person can sign in: the `check.p
 ## What proved false
 
 - **A kit can remember what the model has read.** Random orders broke it after a copy, after a compaction, and when a change was told whose base was gone. `FIRST` gives what is so now into each new memory, and a kit that asks whether something was read looks into `transcript` itself, which has each line that the model reads.
-- **Each look of a kit at files is two rows, a commit and a step.** In one hour 8,441 of them, 4.5 for each reply, were 27% of all that a session wrote, and 85 of 100 had the same answer as before. Take names and texts in one look, and look at the event that can change them. To remember an answer for 60 s saves a quarter alone.
-- **A script can stand in the command of a kit.** Each run then writes all of it into the log of its agent, and each window that opens reads it again: 9 kB of the kit `rewind` stood in some 50 of the last 400 rows. A script of more than a line is a file beside `agent.py`, best a def of `look.py`, else run by `folder`.
-- **A verb of the engine can go into a kit to save its lines.** `members()` and `allow()` went for an hour: the session took a command by itself and the window named it, so the core spelled a verb of a kit, and with the kit off the window called the command unknown. Seek the word in `crates/` first.
+- **Each look of a kit at files is two rows, a commit and a step.** They were 27% of all that a session wrote, and 85 of 100 had the same answer as before. Take names and texts in one look, and look at the event that can change them. To remember an answer for 60 s saves a quarter alone.
+- **A script can stand in the command of a kit.** Each run then writes all of it into the log of its agent, and each window that opens reads it again. A script of more than a line is a file beside `agent.py`, best a def of `look.py`, else run by `folder`.
+- **A verb of the engine can go into a kit to save its lines.** The core and the window then name a verb of a kit, and call it unknown once that is off, as `members()` for an hour. Seek the word in `crates/` first.
 - **A copy can cancel the programs that it took from its source.** A cancel runs their `finally`, so the cleanup ran twice.
 - **A kit that is off ends when its hooks are gone.** Its programs still ran and its calls came home to nobody. Each of them is ended by name.
 - **No text of a kit is longer than a turn takes.** A turn was cut at 40,000 characters, and a skill of 85,000 lost more than half. A text that stays is whole.

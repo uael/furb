@@ -16,11 +16,11 @@ KIT="uv run -q --no-project -p 3.14 python -B check/kit.py"
 $KIT .agents/skills/kits/green "print(await green('test ! -e b')); say('kept')" "say('done'); await write('b', 'x')" 'forget()' '/green("ls", keep=False)'   # all that the agent reads, step by step
 ```
 
-`check/kit.py` is the way to look at a kit as a model meets it. Play yours after each change, and read each line as an agent that knows nothing else.
+Play yours so after each change, and read each line as an agent that knows nothing else.
 
 ## 1. Is it a kit?
 
-Ask: does furb still work without it? Then it is a kit, however useful it is. The core names no kit.
+Ask: does furb still work without it? Then it is a kit, however useful it is.
 When your kit needs something that the core does not give, look for the hook, the call or the `made` that gives it already. When there is none, add the general form to the core, one that a second kit would use in the same words, and never a door for yours.
 Look at what stands in `kits/` and in `/kits` below `Official kits to install` first. A verb more on a kit that has the subject is better than a second kit about it.
 
@@ -28,7 +28,7 @@ Look at what stands in `kits/` and in `/kits` below `Official kits to install` f
 
 Begin from a copy of `green`: `kit.toml`, `agent.py` and `check.py`. A name has small letters, and is no word of the core, also without its last `s`: `git grep -i` names the places first. A repository is named `furb-NAME`, and the kit bears the name without `furb-`.
 
-`kits/README.md` lists each file, key, door, event and part that a kit can have. Read it whole before you write one: it takes ten minutes, and nothing of it stands again here. This is what the craft adds to it:
+Read `kits/README.md` whole before you write one. It lists each file, key, door, event and part, and nothing of it stands again here. This is what the craft adds to it:
 
 - The `title` of a setting is one to seven plain words, which the window shows in place of the key.
 - `look.py` changes nothing of the person. The daemon runs it, so it works for a guest too. The kit `git` has one. Neither it nor a program that a window starts by `Program()` needs a `chmod`: each runs by `python3 -B`.
@@ -38,7 +38,7 @@ Beside what runs stand these files:
 
 | File | What it is |
 |---|---|
-| `check.py` | laws and planted faults, with no model, and the stories of the kit on the real furb by `play.prove`. `check/wall.py` counts each line `holds: NAME` of it, when it is called with no word |
+| `check.py` | laws and planted faults, with no model, and the stories of the kit on the real furb by `play.prove`. |
 | `try.py` | the real program of the kit against a stand-in server |
 | `AGENTS.md` | what only who changes the kit needs: its decisions with their weights, and its traps |
 | `README.md` | of a kit in a repository of its own, for a stranger, 600 tokens at most, which count as code does. In this order: the `title`, the `about` word for word, a picture of the real window, `/install` with what it needs, what he does first, a table of keys and commands, then what it leaves alone, keeps and sends out. How it was built or is checked stands in `AGENTS.md` |
@@ -70,7 +70,7 @@ async def green(command: str, keep: bool = True) -> str:
 - What a verb returns is told to the person who typed it, so a `say()` of the same words beside it tells him twice. Say it only when a hook ends the thing by itself.
 - An agent seldom prints what a verb returned. What it needs at a later step, such as the call that comes next, goes by `tell(name, text)`.
 - What cannot be done raises `Refused` before the verb has changed anything, with the call that works and the real names in it: `` `cargo tset` is not kept. Kept true, …: `cargo test` holds ``. `False` or "nothing found" is read as done. It is one line, since a person sees only the last one.
-- First seek a way in which nobody has to be asked, such as one that can be taken back: the kit `guard` asked before a folder went, its person turned all of it off after one evening, and now the folder goes into the trash. A question that is left gives him the acts to press, `await ask(typing.Literal["Take it", "Not now"], said, to="@people") == "Take it"`: a `bool` shows `yes` and `no`, which say nothing by themselves. When nobody can undo the yes, `"final": "why"` in the form of `call("ask", "@people", "str", said, {"options": [..], "final": "why"})` lights no answer, as `_card` in the kit `guard`. What he must judge stands in facts of two columns, and of a long text only its first rows with the way to all of it.
+- First seek a way in which nobody has to be asked, such as one that can be taken back: the kit `guard` asked before a folder went and was turned off after one evening, so now the folder goes into the trash. A question that is left gives him the acts to press, `await ask(typing.Literal["Take it", "Not now"], said, to="@people") == "Take it"`: a `bool` shows `yes` and `no`, which say nothing by themselves. When nobody can undo the yes, `"final": "why"` in the form of `call("ask", "@people", "str", said, {"options": [..], "final": "why"})` lights no answer, as `_card` in the kit `guard`. What he must judge stands in facts of two columns, and of a long text only its first rows with the way to all of it.
 - What the text says must be true at each moment. `green` awaits the first run before it says "holds".
 
 The words themselves are a craft of their own: the skill `model-text`.
@@ -94,7 +94,7 @@ What is outside goes through a call, so the daemon does it, a stop reaches it, a
 - What a person sends can name a thing that is still being made, as a picture that gets small: name it at his key, and let a hook on `say` hold the reply until it is there, with an end of its own, as `_comes` in the kit `images`. Never hold his message or his `enter`.
 - A `made` in a loop binds each name that the loop changes, as `def made(got, path=path)`, since it runs later.
 - What a verb starts and nobody awaits is told at its end and wakes the model. What a hook starts and nobody awaits is told too, under a name that says nothing, and wakes nobody. So await each call where you know what its end means, as `_again` does.
-- `bash()` raises for each code but 0, and takes exit 1 with no output for a search that found nothing. Where the code decides, take `ok=None` and read `out.code`: `test -f a.txt` once proved a file that was not there.
+- `bash()` takes exit 1 with no output for a search that found nothing, so `test -f a.txt` once proved a file that was not there. Where the code decides, take `ok=None` and read `out.code`.
 - A timer that nobody cancels opens the memory of a session at rest again and again. Let the job end when what it waits for ended, as `_go` in `kits/README.md` once its name is gone.
 
 ## 6. Hooks
@@ -130,13 +130,11 @@ Reach it at the moment of use, by `if "web" in kits:`, and do without it when it
 
 When a kit takes in another one, gets another name or leaves:
 
-- A kit that takes in another one keeps the names of its `state(..)` and of what stands in `me`. What it draws then stands where the larger kit stands among all by name, so look at each kit between the two that draws in the same part: a foot of a view that had come later was now changed too, and a budget that had stood first behind the model stood behind `7 kits` and was cut in a narrow row. An open `View` of the older name closes once. Rename by whole words, since `own.` also stands in `shown.`, and play once that the older kit goes before and after the new one comes, with what it kept: `w.step("set", "load('NAME')")` takes a kit away, and `w.step("set", w.loads("NAME", code))` brings it. Its laws meet the timers and the settings of the other, so name there what the other adds.
-- While you draft a kit that takes in another one, others go on changing the folder that will go, and a merge of file with file brings none of it: a repaired list of models was missing so, and four laws were red for two hours. So tell its owner first, and compare that folder with the commit from which you began right before yours, `git diff COMMIT -- kits/OLD`. Look for the older name too, by `git grep kits/OLD -- check docs`: a law elsewhere can plant its fault there.
+- A kit that takes in another one keeps the names of its `state(..)` and of what stands in `me`. What it draws moves to where the larger kit stands by name, so look at each kit between the two that draws in the same part. An open `View` of the older name closes once. Rename by whole words, since `own.` also stands in `shown.`, and play once that the older kit goes before and after the new one comes, with what it kept: `w.step("set", "load('NAME')")` takes a kit away, and `w.step("set", w.loads("NAME", code))` brings it. Its laws meet the timers and the settings of the other, so name there what the other adds.
+- While you draft it, others go on changing the folder that will go. So tell its owner first, and read `git diff COMMIT -- kits/OLD`, from the commit at which you began, right before yours. Look for the older name too, by `git grep kits/OLD -- check docs`: a law elsewhere can plant its fault there.
 - A kit that gets a repository of its own is played there alone, by its own `check.py` with `PYTHONPATH=check` of furb. It takes nothing with `_` in front from furb: that needs another way in the kit, or a door that all may use. When its check needs another kit beside it, its README says so.
-- Before such a kit leaves, seek what it takes from its place: `folder` is then the clone, with no other kit beside it and no id of a session in it. A program of a kit that comes with furb stands at `$FURB_ROOT/kits/NAME/`. `browser` found `../mcp/mcp.py` so, and by the id it told the cookies of two sessions apart, which would have shared them with no fault said. Give its repository a check each week with the newest furb, since a change of furb plays it no more.
-- A kit gets another name by `mv` and never by `git mv`: the staged move takes the older folder out of the index that all share. Where sessions run, both folders and both tables of `furb.toml` stand beside each other first, then the `kit.toml` of the older one goes, and its rest half a minute later: 199 replies went through six such changes and none was lost. Change the key of a setting alone, `kits.OLD`, since a path of his can hold that word too. The check of a kit takes its name from its folder. A program that moves with it keeps its right to run, `100755` in `git ls-tree`: `git show` into a draft loses it. What it kept stands in `$FURB_PROJECT` under the name that its `look.py` gives, so keep that name.
-- A line in a file that all share, such as that of a new story in `check/stories.toml`, goes along with the next commit of anybody by its path, there without your kit, and is red. While somebody has that file open, commit your story alone by `commit.py` of the skill `contribute`.
-- `kits/README.md` counts for the bound of the engine, so a row more pays for itself by one that says it shorter. `check/bounds.py` says what is left.
+- Before such a kit leaves, seek what it takes from its place: `folder` is then the clone, with no other kit beside it and no id of a session in it. A program of a kit that comes with furb stands at `$FURB_ROOT/kits/NAME/`. Give its repository a check each week with the newest furb, since a change of furb plays it no more.
+- A kit gets another name by `mv` and never by `git mv`: the staged move takes the older folder out of the index that all share. Where sessions run, both folders and both tables of `furb.toml` stand beside each other first, then the `kit.toml` of the older one goes, and its rest half a minute later. Change the key of a setting alone, `kits.OLD`, since a path of his can hold that word too. The check of a kit takes its name from its folder. A program that moves with it keeps its right to run, `100755` in `git ls-tree`: `git show` into a draft loses it. What it kept stands in `$FURB_PROJECT` under the name that its `look.py` gives, so keep that name.
 
 ## 9. A program of the kit
 

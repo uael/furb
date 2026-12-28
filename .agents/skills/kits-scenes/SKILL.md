@@ -5,7 +5,7 @@ description: Use before you write, play or repair the check.py of a kit of furb,
 
 # The scenes of a kit
 
-What a check is for stands in the skill `testing`, and how the first `check.py` of a kit is written in `kits/README.md`. This one says how those of a kit are played, and what fooled who wrote them.
+What a check is for stands in the skill `testing`, and how the first `check.py` of a kit is written in `kits/README.md`.
 
 A law is a function with one sentence in the present. `kit.prove` plays it on the kit as it stands, where it must hold, and on a copy in which `new` stands for `old`, where it must break:
 
@@ -60,7 +60,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 - Before you call a view of a kit right, look at it once in a long session on a real folder: a dozen messages, some of them long, and forty changed files.
 - The first line of the window names the session by the first message, so `once` counts those words there too: say something else first.
 - What moves by the clock, such as a film or a notice, lasts longer than a slow machine takes to look: frames of 0.5 s held, and those of 0.2 s did not.
-- A step loses a blank at its end, so `key space` types one. One that raised is asked again, so give it a next reply. A reply goes to whichever agent is asked first: before you queue those of a second session, give the first one a reply for its last wake, such as that of an open task, and see it.
+- A reply that raised is asked again, so give it a next one. A reply goes to whichever agent is asked first: before you queue those of a second session, give the first one a reply for its last wake, such as that of an open task, and see it.
 - A stand-in that holds a look until a file `go` stands holds each try of it, since furb stops one after 10 s and asks again. That of a server ends by itself: `python3` with no argument reads its stdin for ever. What holds much, such as a model of 2 GB, ends when its play is killed too, where no `finally` runs: let it read a stdin that nobody writes to, and end with that. One that closes a socket on bytes that it never read takes away what it had sent: let it end its side by `shutdown(SHUT_WR)` and stay.
 - A probe by hand in a new `FURB_HOME` with no `furb.toml` asks a real model by the login of this machine, as soon as its agent has something to answer: one word cost two replies. Set the model to a script there, as `World` of `check/play.py` does.
 
