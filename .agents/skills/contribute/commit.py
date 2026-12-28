@@ -1,5 +1,5 @@
 """commit.py 'TITLE' PATH[:FROM-TO | :NAME] ..: commits these open files on the last commit, and of a file with lines only the open changes that touch FROM to TO as it stands now,
-or with a name those of this function, class or value of a Python file, or of a story, as check/stories.toml:sessions.folds: its lines move while others write.
+or with a name those of this function, class or value of a Python file, or of a story, as check/stories.toml:sessions.folds, also of one that you deleted: its lines move while others write.
 
 What others have open stays open, and so does what they have in the index. The hooks judge it as each other commit, and when somebody else commits meanwhile it begins again."""
 import difflib, os, pathlib, re, subprocess, sys, tempfile
@@ -20,16 +20,24 @@ def mine(path, spans, env):
   if idle: sys.exit(f"{path} has no open change at the lines {', '.join(f'{first} to {last}' for first, last in sorted(idle))}")
   return "".join(out).encode()
 
-def lines_of(path, name):
-  """Where a definition stands now, with its decorators. By its lines, since the python3 of a Mac cannot read each file."""
-  rows = pathlib.Path(path).read_text().splitlines()
+def spans_of(path, name, env):
+  """The lines of a story or a definition as it stands now, or the place where one stood that is deleted."""
+  new, old = pathlib.Path(path).read_text().splitlines(), subprocess.run(["git", "show", f":{path}"], capture_output=True, check=True, env=env).stdout.decode().splitlines()
+  if now := lines_of(new, path, name): return now
+  if not (was := lines_of(old, path, name)): sys.exit(f"{path} has no {name}, now or in the last commit")
+  return next((c + 1, d) for what, a, b, c, d in difflib.SequenceMatcher(None, old, new, False).get_opcodes() if what != "equal" and a < was[1] and b >= was[0])
+
+def lines_of(rows, path, name):
+  """Where a definition stands in these rows, with its decorators. By its lines, since the python3 of a Mac cannot read each file."""
   if path.endswith(".toml"):
     table, _, own = name.partition(".")
-    first = next((n for n in range(rows.index(f"[{table}]"), len(rows)) if rows[n].startswith(f"{own} = '''")), None) if f"[{table}]" in rows else None
-    if first is None: sys.exit(f"{path} has no story {name}")
+    begins = rows.index(f"[{table}]") + 1 if f"[{table}]" in rows else len(rows)
+    ends = next((n for n in range(begins, len(rows)) if re.fullmatch(r"\[[\w.-]+\]", rows[n])), len(rows))
+    first = next((n for n in range(begins, ends) if rows[n].startswith(f"{own} = '''")), None)
+    if first is None: return None
     return first + 1, next(n for n in range(first, len(rows)) if rows[n].endswith("'''") and (n > first or rows[n].count("'''") > 1)) + 1
   at = next((n for n, row in enumerate(rows) if re.match(rf"((async )?def|class) {name}\b|{name}\b[^(]*=", row)), None)
-  if at is None: sys.exit(f"{path} defines no {name}")
+  if at is None: return None
   first, last = at, next((n for n in range(at + 1, len(rows)) if rows[n][:1] not in ("", " ", ")", "]", "}")), len(rows))
   while first and rows[first - 1][:1] == "@": first -= 1
   while not rows[last - 1].strip(): last -= 1
@@ -45,7 +53,7 @@ def main():
       env, head = os.environ | {"GIT_INDEX_FILE": folder + "/index"}, git("rev-parse", "HEAD")
       git("read-tree", head, env=env)
       for path in dict.fromkeys(path for path, *_ in those):
-        spans = [lines_of(path, name) if name else first and (int(first), int(last)) for one, first, last, name in those if one == path]
+        spans = [spans_of(path, name, env) if name else first and (int(first), int(last)) for one, first, last, name in those if one == path]
         if None in spans: git("add", "-A", "--", path, env=env); continue
         mode, blob = git("ls-tree", head, "--", path).split()[0], git("hash-object", "-w", "--stdin", input=mine(path, spans, env))
         git("update-index", "--cacheinfo", f"{mode},{blob},{path}", env=env)
