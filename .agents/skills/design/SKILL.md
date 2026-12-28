@@ -53,8 +53,8 @@ How to write the thing stands in the skill of its craft, such as `rust`, `window
    than this field, and a way that runs elsewhere is a probe that somebody already paid for.
 3. Take each thing in it against each event: made, changed, turned off, failed half way, copied, two at once, restarted, replayed, gone back,
    grown too big. Each case with no answer is one more question.
-4. List every way, with doing nothing. Weigh each from 0 to 100 on the criteria, on what is simple, on how long it takes to run and to bring in each later
-   change, and on how many classes of bugs it leaves possible. A way that breaks a criterion has 0. Take the best one of 70 or more once it is the only one or leads by 20. Where none does, a probe of an hour goes first,
+4. List every way, with doing nothing. Weigh each from 0 to 100 on the criteria, on what is simple, on how long it takes to run, on how much each later
+   change has to touch, and on how many classes of bugs it leaves possible. A way that breaks a criterion has 0. Take the best one of 70 or more once it is the only one or leads by 20. Where none does, a small probe goes first,
    and what it leaves close a person decides, by `choose()`.
    When two wishes pull against each other, such as "never stop" and "always the newest", look first for the design that gives both. When there is
    none, put both before who asked, with what each costs, before you build either.
