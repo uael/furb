@@ -5,8 +5,6 @@ if one=$(git config furb.branch); then
   [ "$(git rev-parse --path-format=absolute --git-dir --git-common-dir | uniq | wc -l)" -eq 1 ] || at="$at in a linked worktree"
   [ "$at" = "$one" ] || { echo "REFUSED: this commit is on $at, and git config furb.branch wants it on $one, in the folder of the repository itself" >&2; exit 1; }
 fi
-# A play that no machine of GitHub had seen, and what every story stands on, turned most of the red runs red
-python3 -B check/github.py --commit || exit 1
 # What a commit takes away can stand in a page of another owner, which then turns main red: so all pages are asked of the index as it will stand
 at=$(mktemp -d "${TMPDIR:-/tmp}/pages.XXXXXX") || exit 1; trap 'rm -rf "$at"' EXIT
 git checkout-index -a --prefix="$at/" && said=$(GIT_DIR=$(git rev-parse --absolute-git-dir) GIT_WORK_TREE=$at python3 -B "$at/docs/check.py" 2>&1) || { echo "REFUSED: change these lines in the same commit, or ask who has the page: $said" >&2; exit 1; }
@@ -26,3 +24,5 @@ if git diff --cached --name-only HEAD | grep -qE '\.(rs|sql)$|(^|/)Cargo\.(toml|
 if git diff --cached --name-only HEAD | grep -qE '^crates/furb-client/widgets/|^kits/[^/]*/(window\.py|kit\.toml)$|^check/(hands|windows)\.py$'; then uv run -q --no-project -p 3.14 python -B check/windows.py --commit || exit 1; fi
 # Two kits that keep a thing under one name of `me` change that of each other, and each works alone, so all of them are asked here
 if git diff --cached --name-only HEAD | grep -qE '^kits/[^/]*/agent\.py$|/engine\.py$'; then uv run -q --no-project -p 3.14 python -B check/kept.py --commit || exit 1; fi
+# Last, as it takes minutes: plays new to GitHub, and what every story stands on, turned most runs red
+python3 -B check/github.py --commit || exit 1
