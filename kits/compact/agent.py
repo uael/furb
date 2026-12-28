@@ -27,22 +27,15 @@ def _most():
   name = max((one for one in settings["limits"] if me.model.startswith(one)), key=len, default="")
   return min(settings["limits"].get(name, settings["limit"]), 0.6 * (me.window or 1e9))
 
-def _rows(): return [[who, _said(who, one)] for who, one in transcript]
+def _rows():
+  """Each name with its words, or with what ran."""
+  return [[who, ast.literal_eval(one[row.end():-2]) if (row := _ROW.match(one)) else one] for who, one in transcript]
 
-_NAMED = re.compile(r"""history\.append\(\[(?:'[^']*'|"[^"]*"), (?:(said\d+) := |\((said\d+) := me\.\2\) and )""")
+_ROW = re.compile(r"""history\.append\(\[(?:'[^']*'|"[^"]*"), (?:\(?(said\d+) := (?:me\.\1\) and )?)?""")
 
 def _name(one):
   """The name of what somebody said and all that it holds, which a cut keeps."""
-  return (it := named[1] or named[2], verbs[it]) if (named := _NAMED.match(one)) else ()
-
-def _said(who, one):
-  """The words of a row, or what ran. A cut reads thousands, so Python reads only one with a backslash."""
-  if one[:15] != "history.append(": return one
-  head = named[0] if (named := _NAMED.match(one)) else f"history.append([{who!r}, "
-  if one[:len(head)] != head: return ast.literal_eval(one[15:-1])[1]
-  text = one[len(head):-2]
-  if "\\" in text: return ast.literal_eval(text)
-  return text[3:-3] if text[:3] in ("'''", '"""') else text[1:-1]
+  return (named[1], verbs[named[1]]) if (named := _ROW.match(one)) and named[1] else ()
 
 def _sizes(rows=None):
   sizes = collections.Counter()
@@ -57,10 +50,11 @@ def _room(sizes):
 def _parts(names, mine=""):
   """What stays: the newest work in any case, named parts that fit, some 8,000 tokens of the words of people and the newest six images."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
-  was = [*map(tuple, rows := _rows())]
+  rows, was = _rows(), _rows()
   for t in rows:
     if t[1][:10] == "The skill ": t[0] = "first" if t[1][10:].partition(",")[0] in vars(me).get("skills", ()) else "gone"  # the next start brings anew what is on
     elif t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"
+    elif re.match(r"(?!reply|run)[a-z]+\d", t[0]) and t[0] not in names and [who for who, _ in rows].count(t[0]) > 9: t[0] = "gone"  # a job says all it ever says under one name
   sizes, stay, said, six = _sizes(rows), [], 24000, itertools.count()
   work = room = _room(sizes)
   for name in dict.fromkeys(t[0].split()[-1] for t in rows[::-1] if t[0][0] != "@"):
@@ -75,7 +69,7 @@ def _parts(names, mine=""):
     elif (name := t[0].split()[-1]) in stay: t[:] = re.sub(r"^program|^(?=\S*ask\d+$)", lambda m: "you ran" if m[0] else "answered ", t[0]), _KEY.sub("[a key]", t[1] if name in names else shorten(t[1], 20000 if sizes[name] < 8000 else 3000))
     else: continue
     t[1] = _IMAGE.sub(lambda m: m[0] if next(six) < 6 else f"({m[1]})", t[1])
-  transcript[:] = [old if tuple(t) == one else [t[0], old[1] if t[0] in ("first", "gone") else line(*t, *_name(old[1]))] for t, one, old in zip(rows, was, transcript)]
+  transcript[:] = [old if t == one else [t[0], old[1] if t[0] in ("first", "gone") else line(*t, *_name(old[1]))] for t, one, old in zip(rows, was, transcript)]
   return stay
 
 async def _shrink():

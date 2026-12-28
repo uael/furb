@@ -83,13 +83,14 @@ def lost(w):
   assert f"These found no room, and past('words') finds them: {part}" in w.past("past") and "abab" not in w.past()
 
 def people(w):
-  """Of the words of people the newest stay, and a year of them fills no past. Of their images the newest six stay, and of an older one its name"""
+  """Of the words of people the newest stay, and a year of them fills no past, nor does a job that tells often. Of their images the newest six stay, and of an older one its name"""
   for n in range(40): w.go(f"@Word {n} " + "x" * 2000)
   for n in range(8): w.go(f"@[image a{n}.png]")
+  w.go("for n in range(40): tell('job1', f'{n} ' * 700)")
   w.go("/compact()")
   chosen(w)
-  his = w.past("@ada")
-  assert "Word 39" in his and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his
+  his, job = w.past("@ada"), w.past("job1")
+  assert "Word 39" in his and "Word 1 " not in his and len(his) < 25000 and his.count("[image ") == 6 and "(image a0.png)" in his and "39 39" in job and len(job) < 25000
 
 def named(w):
   """A long message of a person is whole under its name, also where a cut left only its two ends in the row"""
@@ -189,7 +190,7 @@ prove("kits/compact", {
   finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: ("> 1000000", "> 10000000"),
   keeps: [("stay.append(name)", "pass"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
-  people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1")],
+  people: [('if said < 0: t[0] = "gone"', "pass"), ("next(six) < 6", "1"), ("> 9: t", "> 99: t")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n")],
   newest: [("work > 0 and", "0 and"), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
@@ -199,5 +200,5 @@ prove("kits/compact", {
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/memory", {
   stays: [("not in on_: await skill(name, False)", "not in on_: pass"), ('t[0] = "first" if', 't[0] = "past" if'), ('("skills", ()) else "gone"', '("skills", ()) else "first"'), ('get("read_rules"', 'get("rules"')],
-  walks: [('t[1][:10] == "The skill "', "0"), (" * bool(on_)", ""), ('if "\\\\" in text: ', "if 0: ")],
+  walks: [('t[1][:10] == "The skill "', "0"), (" * bool(on_)", "")],
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})
