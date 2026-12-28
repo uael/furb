@@ -521,7 +521,7 @@ DUTY = "for id in [*asks]: answer(True, id)\n"
 PROGRAMS = [DUTY, "x = await bash('a')\nprint(x)\n", "bash('slow')\nsay('ok')\n", "n = globals().get('n', 0) + 1\nprint('round', 'ab' * n)\n", "1/0\n", "await asyncio.gather(bash('a'), read('a.py', grep('x')))\n",
   "t = await read('a.py')\nawait write(t.append('z = 1'))\n", "for i in range(2): await asyncio.sleep(5)\n", "forget([], 'so far')\n", "v = await ask(bool, 'Is it?')\nprint(v)\n", "stop()\n", "def f():\n  'Mine.'\n\nprint(f())\n"]
 
-def same(said): return re.sub(rb'"[\w+/]{40,}=*"', b"", said)  # by the cache of compile() above one name can be one text of two heaps
+def same(said): return re.sub(rb'"gA[\w+/]*=*"', b"", said)  # by the cache of compile() above one name can be one text of two heaps
 
 def walk(seed, moment=-1):
   """What came is read, what is owed is answered, and the log makes the same agent again."""
