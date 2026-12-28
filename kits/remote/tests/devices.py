@@ -1,9 +1,9 @@
 """The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
-uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law]     It wants Google Chrome."""
+uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law]     It wants Google Chrome. `--real both` goes through the Tailscale of this machine."""
 import concurrent.futures, contextlib, faulthandler, filecmp, http.client, json, os, pathlib, re, shutil, signal, socket, subprocess, sys, tempfile, time, traceback
 from playwright.sync_api import Error, sync_playwright
-KIT, LAWS, FAULTS = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv
+KIT, LAWS, FAULTS, REAL = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--real" in sys.argv
 sys.path.insert(0, str(KIT.parents[1] / "check"))
 from play import Red, World
 
@@ -44,7 +44,7 @@ class Desk(World):
       self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__"))
       (self.kit / name).write_text((KIT / name).read_text().replace(old, new))
     super().__init__(kits=[self.kit] if plant else [])
-    for name, text in ("tailscale", TAILSCALE), ("launchctl", LAUNCHCTL): (self.at / name).write_text(text); (self.at / name).chmod(0o755)
+    for name, text in [("launchctl", LAUNCHCTL), ("tailscale", TAILSCALE)][:2 - REAL]: (self.at / name).write_text(text); (self.at / name).chmod(0o755)
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds both before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
     toml, own = self.home / "furb.toml", "[kits.remote]\n"
@@ -53,13 +53,13 @@ class Desk(World):
     self.page = self.context.new_page()
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
-    self.steps("open 120x50", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 https://box.ts.net")  # furb: public
+    self.steps("open 120x50", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
     if filecmp.cmpfiles(his := (self.home / "remote/kit").resolve(), self.kit, ("door.py", "page.html"), False)[1]: raise Red(f"another kit is played: {his}")
   def steps(self, *lines):
     for line in lines: self.step(line)
   def code(self): return "".join(sum(re.findall(r"type (\w{4}) (\w{4})", " ".join(self.face.text().split())), ()))
   def pairs(self, first=lambda: 0):
-    self.page.goto(f"http://127.0.0.1:{self.port}/#{self.code()}")
+    self.page.goto(f"{json.loads((self.home / 'remote/open').read_text())['url'] if REAL else f'http://127.0.0.1:{self.port}'}/#{self.code()}")
     first()
     self.sees("One.")
   def shown(self):
@@ -313,7 +313,7 @@ def play(name):
   return bool(why)
 
 if __name__ == "__main__":
-  if asked := [one for one in sys.argv[1:] if one != "--faults"]:
+  if asked := [one for one in sys.argv[1:] if one[:2] != "--"]:
     signal.signal(signal.SIGALRM, stands); signal.alarm(150)  # one wait of a slow machine alone can take 160 s
     faulthandler.dump_traceback_later(180, exit=True)
     sys.exit(play(asked[0]))
