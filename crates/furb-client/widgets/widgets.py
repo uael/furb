@@ -99,6 +99,7 @@ def welcome(below):
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text("What shall we do", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
+draws("newer")(lambda below: [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
 def is_gone():
   """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, and nothing blinks for that."""
   return not me.linked and not (view.talk.come and before(me.since + 2))
@@ -108,7 +109,7 @@ def top(below):
   folder, _, last = homed(rooted()).rpartition("/")
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # the only session of a folder needs no name
-  why = [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else []
+  why = show("newer") or []
   if is_gone() or view.id and not view.talk.come: why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   alone_ = not breadth() and (not why or me.width >= 80)  # with no side beside the talk
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []

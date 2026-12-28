@@ -497,7 +497,7 @@ def seen_still(hand):
   h = hand(); h.gives["paths"] = ["src/notes.md"]; h.types("@not"); h.rest(); h.gives["paths"] = []; h.rest(24); h.rest()
   h.sees("notes.md")
   h.key("enter"); assert h.draft.strip() == "@src/notes.md" and not h.said, (h.draft, h.said)
-@law((INPUT, "is_guess(*named_so.seen[0])", "0"), (WINDOW, "-10", "-3"), (WINDOW, ' or s.who[:1] == "@")', ")"))
+@law((INPUT, "is_guess(*named_so.seen[0])", "0"), (WINDOW, "log[::-1]", "log[:-3:-1]"), (WINDOW, ' or s.who[:1] == "@")', ")"))
 def comes_late(hand):
   """A command that comes late goes before one that only holds his letters, and what a program did between two skills parts them not."""
   h = hand(); has = lambda *names: (h.state(commands=[{"name": n, "about": "", "kit": "x", "words": []} for n in names]), h.rest())

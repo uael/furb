@@ -47,6 +47,7 @@ def head_part():
   own = known_now().get("by")
   yield "accounts", [{"name": a["name"], "own": a["name"] == own, "limits": a.get("limits")} for a in me.accounts]
   yield "heard", app.heard
+  yield "newer", show("newer") or []
   yield "notices", [[homed(said), look_] for said, look_, *_ in notices] + [[said, "warn"] for said in (is_off(), halts()) if said]
 def beside_part():
   all_ = filling()[1]
