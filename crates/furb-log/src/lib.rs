@@ -19,8 +19,8 @@ use std::{fs, ops::RangeInclusive, path::{Path, PathBuf}};
 const FURB: i32 = i32::from_be_bytes(*b"furb");
 
 /// The version of all that a home keeps of its sessions: the rows of a log with the events and calls in them, what crosses into a new memory by `pack()` of the
-/// kernel, the index, and what a daemon says to an engine that was born before it. Who changes one of these takes the next number. A home or a session of another
-/// one is refused and stays as it is: nothing brings it up.
+/// kernel, the index, and what a daemon says to an engine that was born before it. Strangers have this one, so who changes one of these asks
+/// a person before he takes the next, which opens none of their sessions.
 ///
 /// None is needed for a table more, for one more item at the end of an event or a call, for another `Stand` or for another saved memory: a daemon that cannot read
 /// one of these two works it out anew from the rows.
