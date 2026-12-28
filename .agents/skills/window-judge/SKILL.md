@@ -26,7 +26,6 @@ One maker holds the whole screen, with one goal: each screen makes sense at firs
 **Tell a poor execution from a wrong idea**: did the person refuse what it is, or how it does it, such as slow, badly spaced or hidden at first? The second gets one short round of polish that measures and repairs each fault that was named, and no new design. After the first, or when he refuses the whole window a second time, begin from the empty screen with each named screen, one set of colors and your way of work: a list of small repairs answers nothing.
 **A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it. An explanation on the screen is the last way.
 
-First make it right to use, smooth, beautiful and simple. What guards it against rare harm comes after that, and never in its place.
 A fault that somebody tells you is one example of its kind. Look for the others yourself: the list is your work and never his.
 
 ## Commands
@@ -75,10 +74,8 @@ An image costs its width times its height in pixels, divided by 784, in tokens: 
 Name the flows that the open changes can alter, and play and film these alone, one for several changes.
 
 **When to look.**
-- With the kit `images` on, `await view_image(path)` puts an image before you, and `crop="800x600+0+200"` a part of it. `read()` gives none.
 - After a repair look at the part again, at full size, and at the whole once more at the end.
 - A detail that somebody shows on a picture of his own: crop his picture there first and name what stands at each point, from left to right, then the same place on yours. A cause taken from the source and a proof by a search in it closed a dark gap twice while it still stood on his screen.
-- Before you say "ready", you saw the whole view and each detail that the change touched, at full size or more. Stop when no doubt on quality is left, or when only a person can settle it.
 
 
 ## Judge an image
@@ -164,7 +161,6 @@ Keep each walk that broke as a scenario, so that nobody walks it by hand again.
 Put the same moment of another program beside yours: the first screen, a long answer, six commands at once, a question, a failure, a change, the list of commands, a picker, the settings, an image that he pastes, one that an agent shows, the input, a view of a kit, the history, a completion, a session elsewhere. Of a fixed set of 30 such moments ours wins each aspect against the best image of any other program, and one that is lost or equal stays open work. For each name the program that solves it best, and what furb does beyond it.
 
 - **Who is in it.** The best apps of this month, sought anew before each round and never from memory. For the terminal, the desktop and the phone take the installs of 30 days at formulae.brew.sh, the stars at GitHub and the ratings of the App Store, then what people wrote who used several. A name enters by such a count or voice, with its source, and stands for what it is praised for. In December 2026: OpenCode for its calm and its finish, Crush for its look, Claude Code for how it shows work, Pi for how little it shows, Herdr for who waits, Orca and Conductor for a review, T3 Code for one talk on each device. Take the finish of their details, and never a layout or a number of views.
-- **The input** has rounds of its own, at rest, with a long draft, with chips, with a list open and in Python, until it wins.
 - **Before you draw a view**, go through the acts of the best graphical program for it, and say for each whether the window has it and answers as well. A limit of the terminal, the sandbox or the session is moved first, and excuses a poorer one only after a try that failed.
 - **Compare what a terminal showed and never a drawing.** Show each program at work in a real terminal, with an image or a film of the same steps. What our own code draws from cells, as `png` does, only says where to look.
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.

@@ -58,7 +58,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - In the list of commands each one is a row: its name, its slash form and, at the right, its key. What the lit one does stands once, below the field.
 - The help stands in four to six groups by what he wants to do, fits on 40 rows, shows each sign of a state beside its word, and opens the rest by a press.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
-- A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken, the second one for the kits that stand beside this repository. Ask the owners of the views and of the kits which one they are about to take: two chose ctrl+n in the same hour. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
+- A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken, the second one for the kits that stand beside this repository. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
 
 ## The input
 
@@ -104,7 +104,7 @@ Motion tells that something works or that something changed for him. A window wi
 | he thinks | his last words pass in one row | at most 10 times a second, no row more |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
-- Each word that says what goes on now glows, in each place: `shine(word)`. All of them share the one light. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other, since single frames show neither the way of the light nor a leap. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign. The window draws both from the clock, thirty and eight times a second, so nothing else runs for them.
+- Each word that says what goes on now glows, in each place: `shine(word)`. All of them share the one light. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other, since single frames show neither the way of the light nor a leap. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
 - Text goes up, and only when something comes at the end. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
@@ -116,9 +116,8 @@ Motion tells that something works or that something changed for him. A window wi
 
 The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers. Here smooth is the whole design, and the motions above stay away.
 
-- **Each picture of the display shows where the hand is now.** At 120 Hz that is one every 8.3 ms, and the terminal needs a part of it. So the window has 4 ms from the input to its last byte, at the median, and 8 ms at the slowest, in a long session too.
+- **Each picture of the display shows where the hand is now**, in a long session too.
 - **No easing, no glide of your own.** The system already slows a fling down. An animation on top comes after the hand and goes on when it stopped.
-- **Even steps.** The eye holds on to one line and follows it. A late frame makes the next step large, so an uneven step is a slow frame that he sees.
 - **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together. None waits in a queue.
 - **Whole rows.** A cell cannot show half a row, so evenness is all the smoothness there is. One turn moves as far as the fingers went: a terminal may send one turn for each row of a trackpad and three for each notch of a wheel, so try both by hand.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
