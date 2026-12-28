@@ -174,7 +174,7 @@ see/9 a again
 send /first_account a free=2099-12-31
 see/9 a has a free reset
 send /usage
-see/9 free reset'''
+name free reset\s+(until \d.*)'''
 lifted = '''engine real 9 | A limit that he lifted by hand is seen within seconds
 try home 'a=limit 3600\ntext say("lifted")\n'
 say Go
