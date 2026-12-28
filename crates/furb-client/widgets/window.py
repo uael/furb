@@ -1452,7 +1452,7 @@ def hears(said):
       me.accounts = x
       for asked_, had in seen.items():
         if asked_.startswith('["models"'): had["at"] = -99  # who is signed in says which of them are ready
-    case "kits":
+    case "kit_list" | "kits":  # the second from a daemon of 0.5.0 on another machine
       for each in x:  # that of a newer furb calls what only its own window has
         if me.root != me.built and each["folder"] == f"{me.root}/kits/{each['name']}": each["window"] = own_kits.get(each["name"], "")
       me.kits.update({each["name"]: each for each in x}); takes_kits()
