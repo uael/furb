@@ -50,11 +50,11 @@ def _room(sizes):
 def _parts(names, mine=""):
   """What stays: the newest work in any case, named parts that fit, some 8,000 tokens of the words of people and the newest six images."""
   back = [text for text, *_ in vars(me).get("read_rules", {}).values() if text[500:]]
-  rows, was = _rows(), _rows()
-  for t in rows:
+  was, jobs = [*map(tuple, rows := _rows())], []
+  for t in rows[::-1]:
     if t[1][:10] == "The skill ": t[0] = "first" if t[1][10:].partition(",")[0] in vars(me).get("skills", ()) else "gone"  # the next start brings anew what is on
     elif t[0][0] != "@" and any(text in t[1] for text in back): t[0] = "first"
-    elif re.match(r"(?!reply|run)[a-z]+\d", t[0]) and t[0] not in names and [who for who, _ in rows].count(t[0]) > 9: t[0] = "gone"  # a job says all it ever says under one name
+    elif re.match(r"(?!reply|run)[a-z]+\d", t[0]) and t[0] not in names and (jobs.append(t[0]) or jobs.count(t[0])) > 9: t[0] = "gone"  # a job has one name for all it says
   sizes, stay, said, six = _sizes(rows), [], 24000, itertools.count()
   work = room = _room(sizes)
   for name in dict.fromkeys(t[0].split()[-1] for t in rows[::-1] if t[0][0] != "@"):
@@ -69,7 +69,7 @@ def _parts(names, mine=""):
     elif (name := t[0].split()[-1]) in stay: t[:] = re.sub(r"^program|^(?=\S*ask\d+$)", lambda m: "you ran" if m[0] else "answered ", t[0]), _KEY.sub("[a key]", t[1] if name in names else shorten(t[1], 20000 if sizes[name] < 8000 else 3000))
     else: continue
     t[1] = _IMAGE.sub(lambda m: m[0] if next(six) < 6 else f"({m[1]})", t[1])
-  transcript[:] = [old if t == one else [t[0], old[1] if t[0] in ("first", "gone") else line(*t, *_name(old[1]))] for t, one, old in zip(rows, was, transcript)]
+  transcript[:] = [old if tuple(t) == one else [t[0], old[1] if t[0] in ("first", "gone") else line(*t, *_name(old[1]))] for t, one, old in zip(rows, was, transcript)]
   return stay
 
 async def _shrink():
@@ -99,7 +99,7 @@ By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last
 async def _full(id, value, error, *_):
   if id[:5] != "reply" or int(id[5:]) < me.anew: return  # asked before the cut
   if _must: _why.update(me.why)
-  if not error: me.tried = min(me.tried, me.used)  # a past that was cut, in a new memory or in the same, and one can begin over the limit, which no cut mends
+  if not error: me.tried = min(me.tried, me.used)  # one that was cut, and one can begin over the limit, which no cut mends
   me.forgets = loop.time() + lasts - 30 if (lasts := (value or {}).get("lasts")) else 0
   if str(error)[:8] == "too long": forget(_parts(_sizes()), "Your past was too long for your model. past('words') finds its older part.")
   else: await _due()
