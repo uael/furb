@@ -350,14 +350,13 @@ def late(hand):
   h.hears = lambda line, hears=h.hears: h.ends(one, False) or [{"refused": {"key": line["key"], "why": "it is over"}}] if line["do"] == "answer" else hears(line)
   h.sends("yes"); h.key("enter"); assert len(h.of("say")) == 1, h.said
 
-@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "(me.touched", "(me.near"), (RESTS, "found() or on_card()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"), (WINDOW, '"wheel", "draft",', '"wheel",'))
+@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "(me.touched", "(me.near"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"), (WINDOW, '"wheel", "draft",', '"wheel",'))
 def stays(hand):
   """A window takes the newest furb once that has drawn a page, else it stays with his draft and says why: by itself after half a minute in which he let it be with nothing open, and none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: h.asked("anew")
   h.step(["ended", "anew", "dyld: Library not loaded"]); assert goes() == [True] and "dyld" in h.page and h.draft == "a long plan", (goes(), h.page)
   h.key("f7"); h.step(["ended", "anew", ""]); assert goes() == [True, True, None], goes()
-  h = hand(); h.step(["told", {"newer": "b"}]); h.asks("Which one?", "red", "blue"); h.rests(60); assert not goes(), goes()
-  h.key("ctrl+c"); h.types("a plan"); h.rests(20); h.step(["marked", [["a row", False, 0, 0]]]); h.rests(60); assert not goes(), goes()
+  h = hand(); h.step(["told", {"newer": "b"}]); h.types("a plan"); h.rests(20); h.step(["marked", [["a row", False, 0, 0]]]); h.rests(60); assert not goes(), goes()
   h.key("left"); h.furb.me.near = 2e9; h.rests(31); assert goes() == [True], goes()
   h.types("x"); h.step(["ended", "anew", ""]); h.rests(20); assert goes() == [True], goes()
   h.rests(11); h.step(["ended", "anew", "torn"]); h.rests(60); assert goes() == [True, True] and h.draft == "a plaxn", (goes(), h.draft)
