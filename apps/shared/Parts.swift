@@ -1,9 +1,10 @@
 import Foundation
 
 /// What a line says. What is not there is empty, so a side passes over what it does not know.
-nonisolated struct Said: @unchecked Sendable {
+@dynamicMemberLookup nonisolated struct Said: @unchecked Sendable {
   let it: Any?
   init(_ it: Any?) { self.it = it }
+  subscript<One: Told>(dynamicMember name: String) -> One { One(self[name]) }
   subscript(_ name: String) -> Said { Said((it as? [String: Any])?[name]) }
   subscript(_ n: Int) -> Said { (it as? [Any]).flatMap { n < $0.count ? Said($0[n]) : nil } ?? Said(nil) }
   var all: [Said] { (it as? [Any] ?? []).map(Said.init) }
@@ -14,8 +15,17 @@ nonisolated struct Said: @unchecked Sendable {
   var stands: Bool { it != nil && !(it is NSNull) }
 }
 
+/// What can be read from a line: `said.name` gives it as what it is taken for.
+nonisolated protocol Told { init(_ said: Said) }
+nonisolated extension String: Told { init(_ said: Said) { self = said.words } }
+nonisolated extension Double: Told { init(_ said: Said) { self = said.number } }
+nonisolated extension Int: Told { init(_ said: Said) { self = said.count } }
+nonisolated extension Bool: Told { init(_ said: Said) { self = said.yes } }
+nonisolated extension Array: Told where Element: Told { init(_ said: Said) { self = said.all.map(Element.init) } }
+nonisolated extension Node?: Told { init(_ said: Said) { self = Node.of(said) } }
+
 /// Some words with their look, and what a press on them does.
-nonisolated struct Piece: Hashable, Sendable {
+nonisolated struct Piece: Hashable, Sendable, Told {
   var text: String, look = "", on = ""
   init(_ said: Said) { text = said[0].words; look = said[1].words; on = said[2].words }
   init(_ text: String, _ look: String = "", on: String = "") { self.text = text; self.look = look; self.on = on }
@@ -68,8 +78,8 @@ nonisolated struct How: Hashable, Sendable {
   var lead: [Piece] = [], right: [Piece] = [], rest: [Piece] = [], title: [Piece] = [], foot: [Piece] = []
   var on = "", fill = "", ink = "", edge = "", code = false, cut = false, left = 0
   init(_ said: Said) {
-    lead = .init(said["lead"]); right = .init(said["right"]); rest = .init(said["rest"]); title = .init(said["title"]); foot = .init(said["foot"])
-    on = said["on"].words; fill = said["fill"].words; ink = said["ink"].words; edge = said["edge"].words; code = said["role"].words == "code" || said["mono"].yes; cut = said["cut"].yes; left = said["left"].count
+    lead = said.lead; right = said.right; rest = said.rest; title = said.title; foot = said.foot
+    on = said.on; fill = said.fill; ink = said.ink; edge = said.edge; code = said["role"].words == "code" || said["mono"].yes; cut = said.cut; left = said.left
   }
 }
 nonisolated struct Line: Hashable, Sendable { var how: How, pieces: [Piece] }

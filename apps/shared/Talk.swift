@@ -104,8 +104,8 @@ struct Ask: View {
   private let rows = NSMapTable<NSString, Ground.Plain>.strongToWeakObjects()
   /// What furb heard last, for how many rows it was asked for older ones, and in each session the last row that he saw, with how far it went on below.
   private var said = "", asked = 0, stood: [String: (key: String, off: CGFloat)] = [:]
-  /// The newest row as he read the end, in each session.
-  private var newest: [String: String] = [:]
+  /// The rows as he read the end, in each session.
+  private var newest: [String: [String]] = [:]
   private unowned let page: Page
   init(_ page: Page) { self.page = page }
   private var view: Scrolls? { ground?.enclosingScrollView }
@@ -172,10 +172,12 @@ struct Ask: View {
       if lines.isEmpty || lines.contains(where: { $0.paper?.window == nil }) { stands(view) }
       // The last row in his sight. At its end furb hears each one that comes.
       guard ground?.of == page.head.id, let last = page.talk.rows.last(where: { row($0).map { $0.minY < view.sight.maxY - 8 } == true }) else { return }
-      let id = page.head.id, end = page.talk.rows.last
-      let sees = follows || short(view) < 1
-      if sees { newest[id] = end }
-      page.below = sees ? nil : newest[id].map { $0 != end } ?? false
+      // A new row can stand above the last one, as what a program says that goes on. Older ones come before all that he saw.
+      let id = page.head.id, rows = page.talk.rows
+      if follows || short(view) < 1 { newest[id] = rows; page.below = nil } else {
+        let had = Set(newest[id] ?? rows)
+        page.below = rows.drop { !had.contains($0) }.contains { !had.contains($0) }
+      }
       stood[id] = (last, row(last)!.maxY - view.sight.maxY)
       if said != "\(follows) \(last)" { said = "\(follows) \(last)"; page.says("sees", follows ? "" : last) }
     }
