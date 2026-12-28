@@ -103,6 +103,19 @@ Refused: `running` leaves out the program that reads it (55), since two programs
 hides one of its parts lies to `stop()` and to a count. A stop of a program ends what it awaits too. To end it alone had 90. As asyncio
 has it (35), one stop ended all that it waited for, and the program itself went on.
 
+## A new memory
+
+At a cut an agent gets a new memory, with the engine of now, and every name comes along, by `crosses.py` beside the kernel. No line of his runs a second time.
+
+| Question | Taken | The strongest other |
+|---|---|---|
+| What brings them | A text of its own, which the host runs in both memories at that moment: 92. One that is repaired reaches each session, whatever its engine | A part of the kernel: 70. That is as old as its session, so the fault of one release stays in all that began with it |
+| One name cannot come along, such as a generator half way | None does. The past is cut in the memory that stands, where no kit hears a `begin`, since its jobs run on there. The agent reads which it was, and the first cut after its `del` brings the newest furb: 88 | It goes, and its agent is told: 60. So each cut took all classes, closures and enums, and hardly an agent noticed |
+| How a def crosses | As its compiled code, with the lines of its text beside it: 90. A default keeps its value, and two that share a variable still do | Its text runs again: 60. It has no closure, each decorator acts twice, and to seek it took half of the time |
+| Another Python | Refused by its magic number, so the session stays in its memory with the interpreter that made it: 85 | From the lines beside each code: 70 once one comes, and nothing to do before |
+
+A class is made with nothing in it and filled then, so no `__init_subclass__` and no decorator hears of it. Its keys go in first, or their order is lost. What an agent holds of furb itself, such as `calls` or a verb, becomes that of the new memory. Each name goes in a row with its line and its own part, as since 0.5.0: the kits of an old session are as old as it, and read these rows.
+
 ## The name of a call
 
 The place of its row in the log of its agent (90). No counter exists, so two calls of one agent can never share a name. Outside its log a

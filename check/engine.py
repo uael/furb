@@ -5,7 +5,7 @@ import ast, builtins, functools, json, linecache, pathlib, random, re, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
 from scripted import words
 HOME = pathlib.Path(__file__).parent.parent / "crates/furb-agent"
-TEXTS, LAWS = [(HOME / "text/engine.py").read_text(), (HOME / "interpreter/kernel.py").read_text()], []
+TEXTS, LAWS = [(HOME / one).read_text() for one in ("text/engine.py", "interpreter/kernel.py", "interpreter/crosses.py")], []
 KITS = {"web": """'web: pages.'
 COMMANDS = {"page": "Read a page"}
 def page(url: str, show=None):
@@ -26,7 +26,8 @@ compile = functools.lru_cache(999)(compile)  # a world costs its code once
 def heap(kits=()):
   linecache.clearcache()
   one = sys.modules["kernel"] = types.ModuleType("kernel")
-  engine, text = TEXTS  # text: as boot() of interpreter.c names it
+  sys.modules.pop("crosses", None)
+  engine, text, _ = TEXTS  # text: as boot() of interpreter.c names it
   exec(compile(text, "kernel", "exec"), vars(one))
   one.compile = compile
   one.begin(engine, kits)
@@ -37,12 +38,15 @@ class World:
   def __init__(self):
     self.log, self.open, self.read, self.said, self.told, self.now, self.row, self.file, self.sent = [], {}, "", [], [], 0, 0, "x = 1\ny = 2\n", []
     self.born()
+  def crosses(self): self.step("set", f"define('crosses 1', {TEXTS[2]!r}, vars(sys.modules.setdefault('crosses', types.ModuleType('crosses'))))")
   def born(self, *state):
+    if state and not state[0]: return self.step("begin", *state[:2])  # a name that cannot cross keeps all of them where they are
     self.image = [self.loads(name, KITS[name]) for name in KITS]
     self.heap = heap(self.image)
     self.log.append(None)
     self.step("set", "me.name, me.model, me.cwd = 'main', '', '.'")
-    self.step("begin", *state)
+    if state: self.crosses()
+    self.step("begin", *state[:2])
   less = frozenset()  # the kits of which an agent reads one entry
   def loads(self, name, code): return f"load({name!r}, {code!r}, settings={ {'shown': name not in self.less}!r})"
   def load(self, name, code="", **settings): self.step("set", self.loads(name, code, **settings))
@@ -70,7 +74,7 @@ class World:
         self.read += self.past("", rows)
         assert len(self.sent) <= len(now := self.heap.furb.transcript) and all(line == one and name in (was, "gone") for (was, line), (name, one) in zip(self.sent, now)) and "" not in self.state["held"] and self.replies() < 4
     for id, kind, *words in sorted(new, key=lambda one: one[1] != "begin"):
-      if kind == "begin": self.born(*words)
+      if kind == "begin": self.born(*words) if words[2:] else self.crosses()
       if kind == "stop" and words[0] in self.state["asks"]: self.step("run", f"stop({words[0]!r})")
       if kind == "answer" and words[0] in self.open: self.end(*words)
       if kind == "run" and id in self.open: self.wrote(id, words[0])
@@ -248,23 +252,22 @@ law("A kit that shows a model nothing leaves no empty row, from a start or a loa
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
   w, _ = start("stop = FIRST = came = loaded = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, wide = {'at': 2.5}, c, ['wide'] * 999\ndef eight(x=N): return t[1](x)\nprint('old')\nlong = bash('long')\nme = True\n", who="@ada")
-  asked, w.heap.repr = [], lambda v: asked.append(str(v)) or repr(v)
   w.step("run", "# @ada\nstop('it')\nnames = 7\nN += 1\nprint('his', names, N)\ndel stop")
   assert "his 7 5" in w.past()
   w.reply("say('Hi')\nforget([], 'Ada came.')\n")
   w.done()
-  assert max(map(len, asked)) < 999 and "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and (one := w.past("first")).endswith("names = 7\ndef two(x):\n    \"\"\"Twice.\"\"\"\nt: list  # 2 long\nN = 5\nwide: list  # 999 long\ndef eight(x=N):\n    ...\nme = True\n# These could not cross: C, c, me.c\n")
+  assert "print('old')" not in w.past() and "Hello\nAda came.\n" in w.past() and (one := w.past("first")).endswith("names = 7\ndef two(x):\n    'Twice.'\nclass C:\n    ...\nc: C\nt: list  # 2 long\nN = 5\nwide: list  # 999 long\ndef eight(x=4):\n    ...\nme = True\n")
   assert "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == (name != "rules") for name in KITS)
   w.say("Go on")
   id = w.last()
-  w.part(id, "del __builtins__, me\npage('there')\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(two)[:7])\n(await long).code\n")
+  w.part(id, "del __builtins__, me\npage('there')\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(two)[:7], type(me.c) is C)\n(await long).code\n")
   assert w.all("page") == ["there"]
   w.done()
-  assert "7 10 2.5 p def two\n0\n" in w.past(id)
+  assert "7 8 2.5 p def two True\n0\n" in w.past(id)
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.partition("me.name, ")[0]) and told.count("me.name, ") == 1
-law("A value that answers no question about it is named, and the rest crosses", "except BaseException: rows", "except TypeError: rows")(LAWS[-1][1])
+law("A value that answers no question about it is named, and the rest crosses", 'except Exception: return f"{k}:', 'except OSError: return f"{k}:')(LAWS[-1][1])
 law("After a cut each kit stands there once, and its verbs work at the first call", ' if furb.me.sent or t[0] != "first"]', "]")(LAWS[-1][1])
 
 @law("The image of a start holds the kits, and none that calls or reads me as it loads", '<= {"told", "commands"}', "or 1")
@@ -312,7 +315,7 @@ law("What else ends waits for the newest program, so that one reply reads both",
 law("It waits 10 s at most", ".since + 10", ".since + 99")(LAWS[-1][1])
 law("A reply that wrote nothing yet begins again with the new word, and nothing says stopped", "running[id].cancel()\n", "pass\n")(LAWS[-1][1])
 
-@law("A beginning with no cut tells no name again", "if furb.me.sent: told.clear()", "pass")
+@law("A beginning with no cut tells no name again", " if not furb.me.sent else []", "")
 def _():
   KITS["asks"] = "@on('say')\nasync def _asks(*_): await call('look', 'asks', 'now', [])\n"
   try: w, _ = start("kept = 41\ngone = bash('gone')\nstop(gone)\nbad = bash('bad')\nsay('Hi')\n")
@@ -326,7 +329,58 @@ def _():
   w.say("Go on")
   w.reply("try: await bad\nexcept Refused as x: print(x, kept + 1)\nawait gone\nprint('went', 'on')\npass\n")
   assert w.log.count(None) == 2 and "it broke 42" in w.past() and "went on" not in w.past() and "raw" not in w.past() and "kept" not in w.past("first") and "not cross" not in w.past("first")
-law("What a kit waited for before a cut is told to nobody", "a.program, a.heard = by, not by", "a.program = by")(LAWS[-1][1])
+law("What a kit waited for before a cut is told to nobody", "a.program, a.at, a.heard = by, at, not by", "a.program, a.at = by, at")(LAWS[-1][1])
+
+@law("What an agent made is the same behind each cut, and no line of it ran again", '"__init_subclass__" in vars(b) and', "0 and")
+def _():
+  w, _ = start("""import dataclasses, enum, functools, typing, weakref
+class Plug:
+  __slots__, all = (), []
+  def __init_subclass__(cls, /, tag): Plug.all.append(tag)
+class One(Plug, tag='a'):
+  __slots__ = 'it', '__weakref__'
+  def __init__(self): self.it = [self]; super().__init__()
+@dataclasses.dataclass(frozen=True)
+class Point: x: int = 1
+class Red(enum.Flag):
+  A = enum.auto()
+  B = enum.auto()
+class Worse(Exception):
+  def __init__(self, a, b): self.b = b
+def counts():
+  n = 0
+  def up():
+    nonlocal n
+    n += 1
+    return n
+  return up, lambda: n
+one, both, (up, saw), bad, T, show = One(), Red.A | Red.B, counts(), Worse(1, 2), typing.TypeVar('T'), span(2, 3)
+near, cached, UserId, count = weakref.ref(one), functools.lru_cache(up), typing.NewType('UserId', int), type('count', (), {})
+now = up()
+""")
+  looks = ["Plug.all, one.it[0] is one, near() is one, One.__slots__", "Point(), hash(Point()) == hash((1,)), Point.__annotate__(1)", "both, both is Red(3), [*Red]", "bad.args, bad.b, saw(), up.__closure__[0] is saw.__closure__[0]", "T, UserId(3), type(count()) is count, cached.cache_info()", "sorted(show(['a', 'b', 'c', 'd'])), inspect.getsource(counts)[:12], len(source('furb'))"]
+  def look():
+    w.step("run", f"print([*map(eval, {looks})])")
+    return w.told[-1][1]
+  was, text = look(), TEXTS[0]
+  for n in 1, 2:
+    TEXTS[0] = text.replace("import ast", "\n" * n + "import ast", 1)  # a newer furb
+    try: w.step("run", "forget()"); w.done()
+    finally: TEXTS[0] = text
+    assert w.log.count(None) == n + 1 and look() == was.replace(str(len(text)), str(len(text) + n)), look()
+law("The text of a newer furb stands as it is behind what an agent kept of the older one", '"" if file == "furb" or file in furb.kits else ', "")(LAWS[-1][1])
+law("Two that share a thing share it behind a cut", "if id(x.cell_contents) in DICTS", "if 0")(LAWS[-1][1])
+
+@law("One that cannot cross keeps all where they are and is named, and once it is gone the next cut brings a new memory", '"" if p.lost else ', "")
+def _():
+  w, _ = start("kept, gen, heard = [1], (n for n in range(9)), []\nfirst = next(gen)\nvars(sys.modules['furb'])['hooks']['begin'].append(lambda *_: heard.append('a second job'))\n")
+  was = w.heap
+  w.step("run", "forget()")
+  w.done()
+  assert w.heap is was and "cannot take these: gen (generator)" in w.past("furb") and "kept = [1]" in w.past("first") and w.heap.furb.me.cut
+  w.step("run", "print('it goes on at', next(gen), heard, len(vars(sys.modules['furb'])['hooks']['begin']) > 0)\ndel gen\nforget()")
+  assert w.heap is not was and "it goes on at 1 [] True" in str(w.told), w.told
+  w.done()
 
 @law("A text stands as Python with nothing changed", "|{q[0]}\\Z|", "|")
 def _():
@@ -467,6 +521,8 @@ DUTY = "for id in [*asks]: answer(True, id)\n"
 PROGRAMS = [DUTY, "x = await bash('a')\nprint(x)\n", "bash('slow')\nsay('ok')\n", "n = globals().get('n', 0) + 1\nprint('round', 'ab' * n)\n", "1/0\n", "await asyncio.gather(bash('a'), read('a.py', grep('x')))\n",
   "t = await read('a.py')\nawait write(t.append('z = 1'))\n", "for i in range(2): await asyncio.sleep(5)\n", "forget([], 'so far')\n", "v = await ask(bool, 'Is it?')\nprint(v)\n", "stop()\n", "def f():\n  'Mine.'\n\nprint(f())\n"]
 
+def same(said): return re.sub(rb'"[\w+/]{40,}=*"', b"", said)  # by the cache of compile() above one name can be one text of two heaps
+
 def walk(seed, moment=-1):
   """What came is read, what is owed is answered, and the log makes the same agent again."""
   dice, w, words = random.Random(seed), World(), []
@@ -498,7 +554,7 @@ def walk(seed, moment=-1):
   else: assert 0, "it comes to no end"
   assert all(word in w.read for word in words), "words that nobody read"
   for one in w.log:
-    if one: assert it.step(one[0]) == one[1], "the same events make the same agent"
+    if one: assert same(it.step(one[0])) == same(one[1]), "the same events make the same agent"
     else: it = heap(w.image)
 
 def many(): return [walk(seed) for seed in range(20)]

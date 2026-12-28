@@ -51,7 +51,6 @@ pub(crate) fn linker(engine: &Engine) -> wasmtime::Result<Linker<Host>> {
   Ok(exports)
 }
 
-/// A part of the memory of the interpreter, with what furb holds beside it.
 fn part<'a>(caller: &'a mut Caller<'_, Host>, at: i32, size: i32) -> wasmtime::Result<(&'a mut [u8], &'a mut Host)> {
   let memory = caller.get_export("memory").and_then(Extern::into_memory).ok_or_else(|| wasmtime::Error::msg("no memory"))?;
   let (memory, host) = memory.data_and_store_mut(caller);
@@ -67,7 +66,6 @@ fn draw(chance: &mut u64) -> u64 {
   two ^ (two >> 31)
 }
 
-/// The text of a module, or nothing.
 async fn library(mut caller: Caller<'_, Host>, name: i32, size: i32) -> wasmtime::Result<i32> {
   let (name, host) = part(&mut caller, name, size)?;
   let Some(text) = host.library.get(str::from_utf8(name)?)? else { return Ok(0) };

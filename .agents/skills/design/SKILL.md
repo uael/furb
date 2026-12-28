@@ -150,7 +150,7 @@ A law is held at the first of these steps that can hold it:
 | No open ask rests in silence | The law `A wait for nothing is told` of `check/engine.py` | 4 |
 | An agent is asked when it owes, and never twice for the same | The random walks of `check/engine.py`, and its law `Replies with nothing new end in a question` | 4 |
 | A saved memory equals its events | `check/year.py --disk` kills an agent each ten days and plays it on from its log, and the law `The same events make the same agent` of `check/engine.py` | 4 |
-| A newer engine reaches an agent at a compact, and names what could not cross | The law `What is bound and what is unread crosses into the next heap` of `check/engine.py` | 4 |
+| A newer engine reaches an agent at a compact, and all that it made comes along | The law `What an agent made is the same behind each cut, and no line of it ran again` of `check/engine.py` | 4 |
 | A command runs once, and its stop reaches it | `check/wall.py --kills`, and the tests of `crates/furb-machine` | 5 |
 | A loss of power loses no committed event | A full sync of each commit. No check cuts the power, so this rests on SQLite and the disk | none |
 

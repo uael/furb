@@ -308,11 +308,11 @@ impl Site {
 
   pub(crate) fn program(&self) -> Result<PathBuf> { self.home.goes_on(&self.program) }
 
-  /// The kernel and the engine as they stand on the disk now.
-  pub(crate) fn texts(&self) -> Result<[String; 2]> {
+  /// The kernel, the engine and what brings names into a new memory, as they stand on the disk now.
+  pub(crate) fn texts(&self) -> Result<[String; 3]> {
     let root = self.root();
     let text = |path: &str| fs::read_to_string(root.join(path)).at(root.join(path));
-    Ok([text("crates/furb-agent/interpreter/kernel.py")?, text(ENGINE)?])
+    Ok([text("crates/furb-agent/interpreter/kernel.py")?, text(ENGINE)?, text("crates/furb-agent/interpreter/crosses.py")?])
   }
 
   /// The four files of settings, the later one before the one above it. A session that is none yet has but the first.

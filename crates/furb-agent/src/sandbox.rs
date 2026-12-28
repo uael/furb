@@ -9,7 +9,6 @@ pub(crate) struct Sandbox {
   pub(crate) store: Store<Host>,
   pub(crate) made: Instance,
   pub(crate) memory: Memory,
-  /// Where in its memory the answer of the last step stands.
   pub(crate) said: Range<usize>,
 }
 

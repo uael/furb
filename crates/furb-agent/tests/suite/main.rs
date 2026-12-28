@@ -37,7 +37,7 @@ fn born(name: &str) -> (Agent, PathBuf) {
   fs::create_dir_all(&folder).unwrap();
   let mut agent = Agent::new(&folder);
   agent.step(&json!(["set", "me.name, me.model, me.cwd = 'main', 'scripted/echo', '.'"])).unwrap();
-  agent.step(&json!(["begin"])).or_else(|_| agent.step(&json!(["begin", ""]))).unwrap();
+  agent.step(&json!(["begin"])).unwrap();
   (agent, folder)
 }
 

@@ -32,60 +32,8 @@ class Sure(set):
     names[k] = v
   def __delitem__(self, k): del names[k]
 
-class Pickler(pickle.Pickler):
-  """How a value crosses into a new heap: each call as it stands."""
-  def reducer_override(self, x):
-    if isinstance(x, types.ModuleType): return importlib.import_module, (x.__name__,)
-    if isinstance(x, furb.Text): return type(x), (x.path, str(x), x.disk)
-    if isinstance(x, furb.Call): return again, (x.id, x.program, getattr(x.made, "__name__", ""), *([x.cancelled() and asyncio.CancelledError() or x._exception or x._result] if x.done() else []))
-    return NotImplemented
-
-def again(id, by, made, *got):
-  if id in furb.calls: return furb.calls[id]
-  a = furb.Call(id, verbs.get(made))
-  a.program, a.heard = by, not by  # who waited in a kit is gone
-  if got: (a.set_exception if isinstance(*got, BaseException) else a.set_result)(*got), a.exception()  # which reads it, or its end is told as a fault
-  return a
-
-def dump(x):
-  Pickler(f := io.BytesIO()).dump(x)
-  return base64.b64encode(f.getvalue()).decode()
-
-def loaded(data): return pickle.loads(base64.b64decode(data))
-
-def pack():
-  """The past and each name, as code and data."""
-  rows = {"me.history": ("transcript[:] = _", [t for t in furb.transcript if furb.me.sent or t[0] != "first"])}  # plain, so that a face can read what stays
-  for k, v in [*names.items(), *((f"me.{k}", v) for k, v in vars(furb.me).items())]:
-    if k[:2] == "__" or k == "_" or isinstance(v, furb.Call) and v.done() and k == v.id: continue
-    at = f"furb://__main__/{k}"  # a def that crossed before: to seek it by its tokens took half of a pack
-    try:
-      mine = getattr(v, "__module__", "") == "__main__" and getattr(v, "__qualname__", "") == k
-      rows[k] = ((source(at) if at in repr(getattr(v, "__code__", "")) else inspect.getsource(v)) if mine else f"{k} = {literal(v)}", "") if mine or small(v, data := dump(v)) else (f"{k} = _", data)
-    except BaseException: rows[k] = "raise", ""
-  return dump({k: vars(furb)[k] for k in ("asks", "news", "held", "calls")}), rows
-
-def small(v, data):  # whether its line binds it whole. A repr has no end where parts are shared
-  try: return len(data) < 900 and len(text := repr(v)) < 300 and ast.literal_eval(text) == v
-  except Exception: return False
-
-def unpack(state="", rows={}):
-  """The lines that tell it."""
-  if state: vars(furb).update(loaded(state))
-  share()
-  told, lost = {}, []
-  for k, (code, data) in rows.items():
-    mine = re.match("@|def |async def |class ", code)
-    try:
-      names["_"] = loaded(data) if data and k != "me.history" else data
-      define(f"furb://__main__/{k}", code, names, Sure("_"))
-      if k[:3] == "me." or isinstance(v := names[k], furb.Call): continue
-      told[k] = ast.unparse(shown(ast.parse(code).body[0])) if mine else f"{k}: {type(v).__name__}" + (f"  # {len(v)} long" if hasattr(type(v), "__len__") else "") if data else code
-    except Exception: lost.append(k)
-  if furb.me.sent: told.clear()  # a past that was not cut holds them
-  old = [*told][:-60]
-  return [f"# {len(old)} older names are bound too: {', '.join(old[-300:])}"] * bool(old) + [*told.values()][-60:] + [f"# These could not cross: {', '.join(lost)}"] * bool(lost)
-
+def pack(): return None, None  # until the host brings crosses.py. No furb of before takes this for an agent with no names
+def unpack(): return share() or []
 def literal(v):  # the check of a provider calls it with no furb, so it reads nothing of one
   """A value as Python writes it, a text of some lines in three quotes."""
   if not isinstance(v, str): return repr(v)

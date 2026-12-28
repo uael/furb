@@ -18,8 +18,8 @@ const HEAP: Kind = Kind { name: "heap", version: 1 };
 const WORTH: u64 = 1_500_000_000;
 /// The bytes of memory that no session needs for long: 43 of 46 had 26 to 56 MB, and one text by mistake left two of them with 900.
 const LARGE: usize = 1 << 28;
-/// It raises where a name would be lost, so the memory of before stays, and nobody has to hear why.
-const RENEWS: &str = "assert all(code != 'raise' for code, _ in pack()[1].values()); me.anew = 1";
+/// How the text begins that brings its names from one memory into the next. Its digest follows.
+const CROSSES: &str = "define(\"crosses ";
 /// A past that plays for longer than this tells how far it is.
 const MOMENT: Duration = Duration::from_millis(300);
 
@@ -64,7 +64,7 @@ impl Body {
   /// Whether its engine or kernel is another one than furb has by now: it keeps both until its past is cut.
   fn old(&self, site: &Site) -> Result<bool> {
     let born = self.log.entry(self.born)?;
-    Ok(born.is_some_and(|born| site.texts().is_ok_and(|texts| texts.map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)])))
+    Ok(born.is_some_and(|born| site.texts().is_ok_and(|[kernel, engine, _]| [kernel, engine].map(|text| digest(text.as_bytes())) != [born.text(1), born.text(2)])))
   }
 
   fn new(sandbox: Sandbox, log: Log, born: i64, now: f64) -> Self { Self { room: room(&sandbox), sandbox, log, born, spent: 0, opened: 0, now, version: 0 } }
@@ -72,7 +72,7 @@ impl Body {
   /// What a program took for a moment goes with its memory once none runs: the next one has the same past, names and commands.
   fn renews(&self, stand: &Stand) -> Option<Came> {
     let idle = stand.running.is_empty() && stand.open.values().all(|open| open.kind == "bash");
-    (idle && self.sandbox.memory().len() > self.room).then(|| Came::set(RENEWS))
+    (idle && self.sandbox.memory().len() > self.room).then(|| Came::set("me.anew = 1"))
   }
 
   /// Whether a kill would cost so much that its memory is saved at the next moment in which nothing came, and not only when it rests.
@@ -198,12 +198,12 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
         }
         body = opened(on, body.log)?;
         body.room = usize::MAX;
-        // Its past was cut, and to hand over all that it holds takes more than a step may. So it stays where it is, and this event comes again.
-        let again = stand.closes() && !stays;
-        if again || stays {
-          let why = format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}");
-          ahead(queue, [Came::set("me.anew = False"), Came::tells(&why)].into_iter().chain(again.then_some(came)).collect());
-        } else if came.text(1) != RENEWS {
+        // It could not begin anew, as when that takes more than a step may. So it stays where it is, and what else came in this moment comes again.
+        let crosses = came.text(1).starts_with(CROSSES) || came.kind() == "begin" && came.said.len() > 1;
+        if stand.closes() || crosses {
+          let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
+          ahead(queue, if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() });
+        } else {
           blame(&came, &stand, &why, queue);
         }
         continue;
@@ -323,7 +323,19 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
         next.extend([Came::set(format!("define({path}, {text}, names)")), Came::new(json!(["done", name, [path, text], null]))]);
       }
       // What ended in this step comes first: he could not take it along, and asks again behind it.
-      "begin" if next.is_empty() => next.extend(beginning((site, info, step.event.at), &body.log, stand, call.said.clone())?),
+      "begin" if next.is_empty() => {
+        let [_, _, text] = site.texts()?;
+        let mark = format!("crosses {}", digest(text.as_bytes()));
+        let crosses = Came::set(format!("define({}, {}, vars(sys.modules.setdefault('crosses', types.ModuleType('crosses'))))", json!(mark), json!(text)));
+        let begin = Came::new(call.said.clone().into());
+        next.extend(match call.text(1) {
+          // Whatever its engine is, it says so again once it has the text of now.
+          _ if call.text(3) != mark => vec![crosses],
+          // One name cannot cross: all stay where they are, and only its past is cut.
+          "" => vec![begin],
+          _ => beginning((site, info, step.event.at), &body.log, stand, vec![crosses, begin])?,
+        });
+      }
       _ => {}
     }
   }
@@ -365,8 +377,8 @@ fn loads(site: &Site, info: &Info, stand: &mut Stand, now: f64, old: bool) -> Ve
 }
 
 /// What a new memory hears first, with the newest engine and kits, up to this `begin`.
-fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stand, begin: Vec<Value>) -> Result<Vec<Came>> {
-  let [kernel, engine] = site.texts()?;
+fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stand, begin: Vec<Came>) -> Result<Vec<Came>> {
+  let [kernel, engine, _] = site.texts()?;
   let (kernel, engine) = (log.keep(&kernel)?, log.keep(&engine)?);
   let born = |kits: &[String]| vec!["born".into(), kernel.as_str().into(), engine.as_str().into(), site.interpreter.name().into(), info.chance().into(), json!(kits)];
   stand.zone = zone(now);
@@ -377,7 +389,7 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   if fresh(site, log, &born(&held)).is_ok() { kits.clear() } else { held.clear() }
   let mut all = vec![Came::new(Value::Array(born(&held))), Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone))];
   all.extend(sets.into_iter().chain(kits));
-  all.push(Came::new(begin.into()));
+  all.extend(begin);
   Ok(all)
 }
 
@@ -548,7 +560,7 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
   }
   // What a birth that failed left behind would begin it a second time, with nothing of what came between.
   queue.retain(|came| came.key.is_some() || !matches!(came.kind(), "born" | "set" | "begin"));
-  let first = beginning((site, info, now), &log, &mut gives.stand, vec!["begin".into()])?;
+  let first = beginning((site, info, now), &log, &mut gives.stand, vec![Came::new(json!(["begin"]))])?;
   let sandbox = fresh(site, &log, &first.first().map_or_default(|born| born.said.clone()))?;
   ahead(queue, first);
   Ok(Body { version, ..Body::new(sandbox, log, 1, 0.0) })
@@ -607,10 +619,10 @@ fn again(on: On<'_>, body: &mut Body, events: Vec<Entry>, mut heard: impl FnMut(
 
 /// Lets a memory hear an event of its past once more. It has to say the same.
 fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
-  if event.kind() == "begin" {
-    event.said = body.log.whole(event.said)?;
+  let (row, mut calls) = (event.row, body.log.calls(event.row)?);
+  for one in [&mut event].into_iter().chain(&mut calls).filter(|one| one.kind() == "begin") {
+    one.said = body.log.whole(mem::take(&mut one.said))?;
   }
-  let (row, calls) = (event.row, body.log.calls(event.row)?);
   let said = body.sandbox.step(event.at, row, heard(&event.said)).map_err(|why| Fault(format!("row {row} of its past does not play: {why}")))?;
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));

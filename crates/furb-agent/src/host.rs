@@ -12,7 +12,6 @@ use wasmtime::{Config, Engine, InstancePre, Module, Store, StoreLimitsBuilder};
 const FUEL: u64 = 40_000_000_000;
 const STACK: usize = 64 << 20;
 const MOST: usize = 1 << 30;
-/// The memory of an agent that has heard nothing yet.
 const SNAPSHOT: Kind = Kind { name: "snapshot", version: 2 };
 /// What stands for a kernel until the first step brings the real one, below the modules that it imports. `start` is the first Python of
 /// interpreter.c: its `boot` takes the texts and shuts the door `Early`, which `seal` opens again for them.
@@ -64,7 +63,6 @@ fn stands(path: &Path) -> Result<&'static [u8]> {
 /// write there can change the program too.
 pub(crate) fn print(memory: &[u8]) -> String { FixedState::with_seed(0).hash_one(memory).to_string() }
 
-/// The same sandbox, once one of its exports took the texts.
 async fn took(mut sandbox: Sandbox, export: &str, texts: &str) -> Result<Sandbox> {
   sandbox.call(export, &[texts.as_bytes()]).await.map_err(|why| Fault(why.to_string()))?;
   Ok(sandbox)
