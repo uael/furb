@@ -79,7 +79,7 @@ def views_part():
     if v.name == "Search": said["finds"] = [sight.seek, sight.none]
     elif v.name == "Menu": said["those"] = [[what, bool(f)] for what, f in v.those]
     elif isinstance(v, Sheet) and type(v).draw is Sheet.draw:
-      v.seen = those = v.all_() if v.seen is None else v.seen
+      v.seen = those = v.all_()
       each, f = v.here(), v.field
       said |= {"sought": v.sought, "hint": v.hint, "empty": "".join(p[0] for p in v.none_()[2]), "counts": pieces(v.counts() or []), "at": each and each.name, "under": v.under(each), "field": f and {"says": f.said, "text": f.text, "those": [str(words_) for _, words_ in f.those], "pick": f.pick, "hidden": f.hidden}}
       yield f"rows {v.name}", [["", [[v.says, "dim"]], [[v.step, "dim"]], v.says]] * bool(v.says) + [[i.name, i.left, i.right, i.said if isinstance(i.said, str) else ""] for i in those]

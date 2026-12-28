@@ -186,13 +186,13 @@ def values(w, low):
       return [[name, thing_of(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if s["id"] != view.id]
     case "path" | "folder": return as_files(given("paths", word=as_path(low), folders=kind == "folder") or [])
-    case "model": return [[m["name"], about_model(m)] for m in models()]
+    case "model": return [[m["name"], ", ".join(facts_of(m))] for m in models()]
     case "effort": return [[each, THINKS.get(each, "")] for each in efforts()]
     case "copied": return [w for w in (["answer", "The last answer"], ["all", "The whole conversation as Markdown"]) if w[0].startswith(low)]  # any other words go too
     case "image": return as_files({path: 0 for end in (".png", ".jpg", "") for path in given("paths", word=as_path(low) + end, folders=False) or [] if path[-1:] == "/" and "/" in as_path(low) or IMAGE.search(path)})  # it gives the best hundred, which can hold no image
     case "since": return [["2h", "the last two hours"], ["1d", "the last day"], ["7d", "the last week"]]
     case "title": return [[short(said, 40), "its first words"]] if (said := in_view().get("first")) else []
-    case "setting": return [[k["key"], k["title"]] for k in settings_() if k["key"][-3:] != ".on"]
+    case "setting": return [[k["key"], k["title"]] for k in settings_()]
     case "kit": return [[k["name"], k["about"]] for k in me.kits.values()]
   return [pair for kit_, f, _ in doors.get(("completes", kind), []) for got in [guarded(kit_, kind, f, low)] if got and got is not FAILED for pair in got]
 def efforts(): return ["default", *those] if (those := known_now().get("efforts")) else []
@@ -296,8 +296,8 @@ def takes_it():
   return bool(got := found()) and (hand.pick >= 0 or not found(True) and not is_guess(*got[0]) and (bool(word()[1]) or word()[0] in ("/", "@", "$") or bool(word()[0].get("must"))))
 def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # the name that enter takes, -1 for none: a command that can do without the word runs as it stands
 def unsure(most=1.5):
-  """Whether the session still looks for the file or the skill that he writes."""
-  if not (at := word()) or at[0] not in ("@", "/", "$"): return False
+  """Whether the session still looks for the file, the skill or the level that he writes."""
+  if not (at := word()) or at[0] not in ("@", "/", "$"): return bool(at and at[1]) and at[0].get("type") == "effort" and given("models", 60) is None
   those = [seen.get(json.dumps(["paths", view.id, {"word": as_path(at[1]), "folders": False}]))] if at[0] == "@" else [had for asked_, had in seen.items() if asked_[:7] == '["look"' and '"name": "skills"' in asked_ and not had["why"]]
   return any(had and had["got"] is None and me.now - had["at"] < most for had in those)
 def nobody():
@@ -482,9 +482,10 @@ def choices(below, q):
   names = [*map(labelled, those)]
   wide = max(map(measured, names), default=0) + 5 + 4 * several + 3
   def way(n, o):
-    head = text((names[n], "bold"), lead=[numbered(n, n == at), *[icon("ticked" if n in those_marked(q) else "unticked")] * several], **{"w": wide} if o.get("said") and wide <= me.width // 2 else {})
-    said = text((str(o["said"]), "dim"), **{} if wide <= me.width // 2 else {"left": 5 + 4 * several}) if o.get("said") else None
-    return (row if wide <= me.width // 2 else column)(head, said, fill="mark" if n == at else "fill", on=f"answer {q.key} {n + 1}")
+    said = str(o.get("said") or "")
+    under = said and wide > me.width // 2 and ("  " if me.height < 30 else "\n") + said  # a low window has no row for it
+    head = text((names[n], "bold"), (under or "", "dim"), lead=[numbered(n, n == at), *[icon("ticked" if n in those_marked(q) else "unticked")] * several], **{"w": wide} if said and not under else {})
+    return row(head, text((said, "dim")) if said and not under else None, fill="mark" if n == at else "fill", on=f"answer {q.key} {n + 1}")
   final = no_way_back(q)
   return column(final, "" if final else None, *[way(n, o) for n, o in enumerate(those)], own_words(q, len(those), gives(q) == "words"))
 def weighed(q): return any(o.get("shows") or o.get("said") for o in picks(q))  # he looks at one before he gives it

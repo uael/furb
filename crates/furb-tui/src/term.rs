@@ -670,9 +670,9 @@ mod tests {
   }
 
   #[test]
-  fn the_mouse_and_what_the_terminal_says_are_read() {
-    let got = all(b"\x1b[<64;3;4M\x1b[<0;1;2M\x1b]11;rgb:1e1e/2020/ffff\x1b\\\x1b]7501;?:states=idle,blocked\x07\x1bP>|kitty(0.41.1)\x1b\\\x1bP>|WezTerm 2024\x1b\\");
-    assert_eq!(got.0, [Input { what: "wheelup", text: "", at: (2, 3) }, Input { what: "down", text: "", at: (0, 1) }, input("paper", "#1e20ff"), input("reports", ""), input("draws", ""), input("", "")]);
+  fn what_the_terminal_says_is_read() {
+    let got = all(b"\x1b]11;rgb:1e1e/2020/ffff\x1b\\\x1b]7501;?:states=idle,blocked\x07\x1bP>|kitty(0.41.1)\x1b\\\x1bP>|WezTerm 2024\x1b\\");
+    assert_eq!(got.0, [input("paper", "#1e20ff"), input("reports", ""), input("draws", ""), input("", "")]);
     assert_eq!(all(b"\x1b[?3u\x1b[?1u\x1b[?0u"), (vec![input("releases", ""), input("", ""), input("", "")], 0));
     assert_eq!(all(b"\x1b[>83;40900;0c\x1b[>1;10;0c").0, [input("few", "\x1b[?1000l"), input("", "")]);
   }

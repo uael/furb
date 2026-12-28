@@ -1,5 +1,4 @@
 //! window: the loop. It waits for a key, a line of the daemon or the next moment that is due, lets the widgets make one step, and shows the page that they give.
-//! It blocks on one `poll`, since it serves one person.
 mod draw;
 mod hand;
 mod link;

@@ -29,9 +29,10 @@ def because_of(b):
   said = str(b.value or "")
   if furbs_ := re.search(r"(?s)furb ended this command.*", plain(said)): return " ".join(furbs_[0].split())
   return ": ".join(filter(None, [ENDS_AS.get(b.exit, f"exit {b.exit}"), reason_in(said, b.words[0])])) if b.exit else unlit(b.error).strip().rpartition("\n")[2]
+def came_after(a): return a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
 def passed(a):
   """Whether its agent did something after it, so its fault is past. Words alone mend nothing."""
-  return any(is_a("reply", p) and any(map(shown, p.acts)) for p in a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):])
+  return any(is_a("reply", p) and any(map(shown, p.acts)) for p in came_after(a))
 def red(a): return "dim" if passed(a) else "bad"
 def for_him(b): return b.kind == "ask" and b.halted and show("gave ask", b) or []  # what a kit took for him, as pieces: that is over, and no stop
 def stopped(b): return bool(b.halted) and not for_him(b)
@@ -88,14 +89,14 @@ def over_words(those, marks_):
   for said, *look_ in those:
     while said:
       n = min(len(said), len(marks_[0][0])) if marks_ else len(said)
-      made_.append([said[:n], f"{look_[0]} {marks_[0][1] if marks_ else ''}".strip(), *look_[1:]])
+      made_.append([said[:n], marks_ and marks_[0][1] or look_[0], *look_[1:]])
       if marks_: marks_[0][0] = marks_[0][0][n:]; marks_ = marks_[not marks_[0][0]:]
       said = said[n:]
   return made_
 CHANGED = 400  # rows of one change that show
 @functools.lru_cache(60)
 def drawn_change(old, new, ending):
-  """A change of a file: each line with its number, in the colors of the language, and what differs on a stronger ground."""
+  """A change of a file: each line with its number, in the colors of the language, and what differs in the plain ink on a stronger ground."""
   rows = differs(old, new)
   colored = {sign: by_line(code(said, ending)) if len(said) < 100_000 else None for sign, said in (("-", old), ("+", new))}
   marks_, at = {}, 0
@@ -340,7 +341,7 @@ def mended(a):
   if not fault_in(a) and not any(map(red_, a.acts)): return None
   tried_ = lambda p, those=lambda b: b.kind == "bash": {ways_of(b)[1] for b in p.acts if those(b)}
   broke = tried_(a, red_)
-  rest = a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
+  rest = came_after(a)
   later = [*itertools.islice((p for p in rest if is_a("reply", p) and p.end is not None and p.code and not fault_in(p)), 30)]
   same = next((p for p in later if tried_(p) & broke), None)
   asks_ = next((s.row for s in rest if isinstance(s, Said) and s.who[:1] == "@"), 1 << 60)  # from there on it did what he asked next

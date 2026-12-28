@@ -445,8 +445,8 @@ see said
 send /context
 press Everything
 see How to work in furb
-press Engine
-see ■ The engine
+press Tools
+see def start_agent(
 key ctrl+f
 type more kits
 see tokens   more kits
@@ -674,12 +674,16 @@ see Stopped
 gone You stopped
 gone failed:
 holds ! pgrep -f "sleep 6[2].3"'''
-asks = '''client window 3 | A press on stop asks first, in its place, and names what would end. After some seconds it stands there as before, and a second press in time ends it. Beside one of several commands it ends that one alone
+asks = '''client window 3 | A press on stop asks first, in its place, and names what would end. It asks until he does something else, and a second press ends it. Beside one of several commands it ends that one alone
 model a, b = bash("sleep 62.4"), bash("sleep 62.5")\nawait asyncio.gather(a, b)
 go 70x28
 press ■ stop
 see stop sleep 62.4, sleep 62.5?
-gone/9 sleep 62.5?
+wait 5
+see sleep 62.5?
+type a
+gone sleep 62.5?
+key backspace
 press    ■
 press sleep 62.4?
 see You stopped sleep 62.4
@@ -1173,8 +1177,8 @@ send green
 holds cd ../far && furb log core | grep 'ask[0-9]* ended: green'
 '''
 for-good = '''choose window 9 | An answer after which nothing can be undone offers no change, and what was asked opens whole also where no way has a weight
-model v = await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no", "said": "or say why"}], "free": True, "final": "It is gone for good"})\nsay("so " + v)
-go 70x28
+model v = await call("ask", "@people", "str", "May it go?", {"kind": "one", "options": [{"value": "yes", "label": "yes", "said": "this once"}, {"value": "no", "label": "no, keep it as it stands for now", "said": "or say why"}], "free": True, "final": "It is gone for good"})\nsay("so " + v)
+go 70x20
 see May it go?
 wait 1
 press 1  yes
@@ -1182,6 +1186,7 @@ press Submit
 see so yes
 see You answered yes
 gone change
+size 70x28
 press Asked you
 see this once
 see yes chosen
@@ -1700,7 +1705,7 @@ send /context
 press Everything
 key ctrl+f
 type two-words
-see The kit two-words'''
+see Tools of the kit two-words'''
 hand = '''client window 3 | /context shows each part as the Python that the model gets, and a program that he ran himself as his
 open 120x40
 sent Hello
@@ -2127,12 +2132,12 @@ $ furb say main "@judge and this"
 log/9 judge "heard: @judge and this"
 holds ! furb log main | grep -E "stop that|and this"
 key f4
-see Kind
+see Parts
 press ◆ judge
 see Message judge
 key esc
 wait 1
-gone Kind'''
+gone Parts'''
 bound = '''client window 3 | A command does what its kit says, also when the agent has bound its name to something else
 model recap = [1]\nsay("bound")
 open
@@ -2741,19 +2746,26 @@ see you took green
 wait 1
 gone click to answer
 see / commands'''
-reads = '''client window 2 | Each word can be read on dark and on light paper
-model say("""# A title\n\nHello `code` and a [link](https://a.b).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```python\nx = 1  # why\ny = x + 2\n```""")
+reads = '''client window 2 | Each word can be read on dark and on light paper, what changed in a file most of all
+$ printf 'x = cost("%055d", 7, 5)  # a share of it' > a.py
+model t = await read("a.py")\nawait write(t.replace("7", "8").replace("share", "part"))\nsay("""# A title\n\nHello `code` and a [link](https://a.b).\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```python\nx = 1  # why\ny = x + 2\n```""")
 go 120x40 light
 see A title
+press ▸ Changed
+press write(
+see a part of it
 wait 0.5
 reads
+reads 4.5 of it
 type /
 wait 0.5
 reads
 key esc
 open
+see a part of it
 wait 0.5
 reads
+reads 4.5 of it
 type /
 wait 0.5
 reads'''
@@ -3082,8 +3094,8 @@ open 120x40
 send Look at the total
 see It holds
 key f4
-press Instructions
-see Instructions 1 part
+press System prompt
+see ■ How to work in furb
 type and the tax?
 see and the tax?
 key ctrl+f
@@ -3092,7 +3104,7 @@ see tokens   bounds
 key esc
 gone tokens   bounds
 see and the tax?
-see Instructions 1 part
+see ■ How to work in furb
 key enter
 see The tax too
 size 70x28
@@ -3345,7 +3357,7 @@ see moon heard: Th
 gone working
 send /sessions
 see blue moon side
-once new session
+gone new session
 key tab tab
 see archive 2
 key ctrl+g
@@ -3458,7 +3470,7 @@ open 100x40
 send /model
 see current
 see quill-small current quill-small-5, 200k context
-see codex not ready: not signed in to ChatGPT
+see not ready: not signed in to ChatGPT. /login codex
 send codex
 see Sign in at codex'''
 version = '''engine real 9 | An answer says once when a name stands for another version
@@ -5687,10 +5699,12 @@ see Compact the context above
 key esc
 key esc
 see Describe a task'''
-values = '''client window 5 | The values of the settings stand in one column, and each value of a list has a row below it, in which it changes and goes alone
+values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone
 open 120x40
 send /config
-type rule files
+type CLAUDE.local
+see Rule files AGENTS.md and 5 more
+key enter
 see 1 AGENTS.md
 press add one
 send HOUSE.md
@@ -5699,18 +5713,22 @@ press HOUSE.md
 send .txt
 holds grep -q HOUSE.md.txt "$FURB_HOME/furb.toml"
 key delete
-holds ! grep -q HOUSE.md "$FURB_HOME/furb.toml" && grep -q AGENTS.md "$FURB_HOME/furb.toml"'''
+holds ! grep -q HOUSE.md "$FURB_HOME/furb.toml" && grep -q AGENTS.md "$FURB_HOME/furb.toml"
+key esc
+see Rule files AGENTS.md
+see The names of files that hold rules'''
 units = '''client window 6 | A setting says its unit, as 20 minutes, 3 levels or 250k tokens, and takes the same words
 open 120x40
 send /config
-see 20 minutes
 see 3 levels
+type without a result
 press 20 minutes
 see › 20 minutes
 key ctrl+u
 send 2 hours
 gone › 2 hours
 see 2 hours
+key ctrl+u
 type compact the context above
 see 250k tokens
 key enter ctrl+u
@@ -5887,7 +5905,7 @@ key esc
 key esc
 gone Search its parts
 see not saved
-key down enter
+key enter enter
 see name spare one
 key ctrl+s
 gone not saved yet
@@ -6962,7 +6980,7 @@ gone Help
 key f2
 see Change the model
 see current echo 200k context
-see codex not ready: not signed in to ChatGPT
+see not ready: not signed in to ChatGPT. /login codex
 type ech
 see enter use scripted/echo
 key enter
@@ -6985,6 +7003,7 @@ gone Settings
 # The kits
 send /kits
 see Kits 12 on
+see enter turn off
 type image
 see Kits 1 found
 see On Images
@@ -7015,11 +7034,12 @@ key f6
 see The model for new sessions
 name (\S+ \S+\s+↓ \d+ more)
 key down
-see Each stands for a model wherever one is named
+see On which side of the talk
 see $1
 key end
 gone $1
-see kits.remote.port number
+key tab
+see quiet seconds
 key esc
 gone Search settings'''
 answers = '''dx window 3 | He answers questions: three at once in any order, several of one, one that he puts off, one with his own words standing there, and one that he takes back
@@ -7717,9 +7737,9 @@ gone You reach the world by calls alone
 key home
 see You reach the world by calls alone
 gone say("Shorter")
-press ■ Engine
-see Engine of main
-press ■ Engine
+press ■ Tools
+see Tools of main
+press ■ Tools
 see Everything of main
 press ■ Everything
 gone Everything of main
@@ -7764,9 +7784,11 @@ see heard: 300
 size 70x20
 name ━ (\d+)%
 key f4
-see Kind Cache
+see % full
 key end
-see n420''''
+press @owner
+key end
+see 121 420'''
 keys = '''dx window 3 | His draft and the lists over it give what they show: a paste and an image, a skill named as a command, a session that is slow, all that he can do and what he sent
 $ mkdir -p src docs .agents/skills/tone .agents/skills/kits .agents/skills/keys-tone; echo one > src/notes.md; echo two > src/other.py; $PNG > door.png; for n in tone kits keys-tone; do printf -- "---\nname: $n\ndescription: How to speak\n---\nBe kind\n" > .agents/skills/$n/SKILL.md; done
 open 150x50

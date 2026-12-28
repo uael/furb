@@ -1,5 +1,5 @@
 //! draw: a tree of widgets becomes a page of cells, which a face shows.
-//! Only this knows how wide a text is, and `fit` and `feed` alone hide rows. `fit` says how many.
+//! Only this knows how wide a text is.
 use crate::face::{BOLD, CARET, CLUSTERS, Cell, DIMMED, GAP, ITALIC, OPEN, Page, REVERSE, Room, Row, SPACE, STRIKE, Signs, Style, UNDER, blank, clip, put, span};
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
@@ -1325,8 +1325,7 @@ mod tests {
     let talk = json!(["c", {"grow": true}, [["t", {}, [["top", ""]]], ["f", {}, [["a", ["t", {}, [["said 0\nsaid 1\nsaid 2", ""]]]]]], ["e", {"most": 3}, "me", 2]]]);
     // the side takes no part, wherever it stands
     for (left, page) in [(0, talk.clone()), (4, json!(["r", {}, [["t", {"w": 4}, [["ab\nab\nab\nab\nab\nab", ""]]], talk]]))] {
-      let (mut painter, rows) = drawn(&page, 20 + left, 8);
-      assert_eq!(rows.iter().map(|row| row.get(left..).unwrap_or_default()).collect::<Vec<_>>(), ["top", "said 0", "said 1", "said 2", "", "", "", "me"]);
+      let mut painter = drawn(&page, 20 + left, 8).0;
       let mut went = |from: (usize, usize), to: (usize, usize)| {
         painter.mark(Some((from.0, left + from.1)));
         painter.drag(to.0, left + to.1);

@@ -59,15 +59,16 @@ class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
   def rows(self):
-    """By his groups and by project, this one first: the pinned ones, those that ask, those that work."""
-    all_, places, made = every_session(), {}, []
+    """Who waits for him, this project by day, his groups, the other projects, and in each those that he pinned, that work, then the newest."""
+    all_, places, made = [s for s in every_session() if s["id"] != view.id or not fresh()], {}, []
     own, groups = in_view().get("project"), me.notes.get("groups") or {}
     chosen = [s for s in all_ if s["id"] in self.chosen]
-    for s in all_: places.setdefault((2, "Archived") if s["does"] == "ended" else (0, groups[s["id"]]) if s["id"] in groups else (1, s["project"]), []).append(s)
-    for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0] == 2, p[0] != (1, own), p[0][0], -max(s["last"] for s in p[1]))):
+    day_of = lambda s: next((word_ for ago, word_ in enumerate(("Today", "Yesterday")) if clock((s["last"] or s["born"]) + ago * 86400)[2:3] == ":"), "Earlier")
+    for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, s["project"]) if s["project"] != own else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
+    for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0], p[0][1] != "Pinned", -max(s["last"] for s in p[1]))):
       top = top_of(some[0])
-      made.append(item("", [(title, "bold")] if sort != 1 else top_words(top, "bold"), ("new session", "accent", f"begins {top}") if sort == 1 else ""))
-      made += [self.row(s, sort != 1, chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), 0 if needs(s) else 1 if s["does"] in ("works", "opens", "waits") else 2, -s.get("last", 0)))]  # what he pinned first, then what asks him, then what works, then the newest
+      made.append(item("", top_words(top, "bold") if sort == 3 else [(title, "bold" if sort else "bold warn")], ("new session", "accent", f"begins {top}") if sort == 3 else ""))
+      made += [self.row(s, sort not in (1, 3), chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), s["does"] not in ("works", "opens", "waits"), -s.get("last", 0)))]
     return made + self.elsewhere()
   def elsewhere(self):
     """Those of his other machines, which a kit knows. One that sleeps says so."""
@@ -81,14 +82,16 @@ class Sessions(Sheet):
     words_ = self.words(s)
     place_ = [project_name(s)] * away_ + [s["folder"].rpartition("/")[2]] * (s["folder"] != top)
     return item(s["id"], [icon("ticked") if s in chosen else sign(s), (called(s), "bold" if s["id"] == view.id else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(stands[s['by']])}  " if s["by"] in stands else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
-      [(f"{size(s['used'])}  " if s.get("used") else "", "faint"), (since(s), "warn" if since(s)[:5] == "quiet" else "dim")],
+      (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
-    return doing(s) or (s.get("first", "") if s.get("name") else "") or last_of(s)
+    """What it does, or its first words where its title says nothing of them."""
+    name, first_ = s.get("name", ""), s.get("first", "")
+    return doing(s) or ("" if any(w in first_.lower() for w in re.findall(r"\w{4,}", name.lower())) else name and first_ or last_of(s))
   def told(self, s):
     said, seen = s.get("said") or {}, [self.words(s), *[s.get("first", "")] * (not s.get("name"))]
     more_ = [w for w in dict.fromkeys(" ".join(w.split()) for w in (s.get("first", ""), said.get("text", ""))) if w and w not in map(lambda w: " ".join(w.split()), seen)]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
@@ -225,15 +228,18 @@ class Model(Finds):
       those.sort(key=lambda m: m["name"] != now[0])
       heads = [*dict.fromkeys(map(of_, those))]
       those.sort(key=lambda m: (bool(m.get("why")), heads.index(of_(m)), m["name"] != now[0], m["name"].count("/")))
-    room_, made, group = within() - 4, [], None
+    room_, made, group, shared = within() - 4, [], None, []  # shared: what is true of all models of a group stands at its head alone
     at = self.at if self.at in [m["name"] for m in those] else those[0]["name"] if those else ""
     broad = min(max([n for m in those if (n := len(m["name"])) <= (24 if room_ < 86 else 44)] or [22]) + 2, room_ * 12 // 20)
     for m in those:
-      if not self.sought.strip() and of_(m) != group: group = of_(m); made.append(item("", (group, "dim")))
+      if not self.sought.strip() and of_(m) != group:
+        group = of_(m)
+        shared = set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
+        made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       lit, name = m["name"] == at, m["name"].removeprefix(f"{(group or '').lower()}/")
       bar_ = self.bar(m, lit, now, room_ - len(name) - 2)
       wide = broad if len(name) + 2 <= broad else min(len(name) + 2, room_ - measured(bar_) - 2)
-      told_ = about_model(m, now[0])
+      told_ = ", ".join(f for f in facts_of(m) if f not in shared)
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - wide - measured(bar_) - 2
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
@@ -264,11 +270,11 @@ def _(to):
   v, (name, _, level_) = one("Model"), to.rpartition(" ")
   v.at, v.levels = name, {**v.levels, name: level_ * (level_ != "default")}
 READY = re.compile(r"/[a-z_]+( [\w-]+)*")
-def about_model(m, now_=""):
+def facts_of(m):
   """What a list says of a model: which one a short name means now and what it holds, or what it needs first."""
-  if m.get("why"): return f"not ready: {m['why']}"
+  if m.get("why"): return [f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
-  return ", ".join(filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else "")))
+  return [*filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else ""))]
 @press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command
@@ -409,7 +415,7 @@ class Palette(Finds):
       for each in last: each.group = "Recent"
       return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, nth(last, each))))
     words_, got = said.lower().split(), []
-    every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=short(in_words(k, k["value"]), 24)) for k in settings_() if k["key"][-3:] != ".on"]
+    every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=short(in_words(k, k["value"]), 24)) for k in settings_()]
     for each in every:
       fits = [fits_word(w, each) for w in words_]
       if None in fits or each.slash == "/find" and not "find".startswith(words_[0]): continue  # the row at the end finds these very words

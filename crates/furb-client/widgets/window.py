@@ -223,15 +223,15 @@ def icon(name, ink=None):
   """A sign by what it says, as icon("failed"). Its name in the style lets each client draw its own. " open" has its blank before it."""
   glyph, of = ICONS[name.strip()]
   return f" {glyph}" if name[0] == " " else f"{glyph} ", f"{of if ink is None else ink} aside icon-{name.strip()}"
-sure = types.SimpleNamespace(of="", until=0.0)
+sure = types.SimpleNamespace(of="")
 def is_sure(of):
-  """Whether this press on what nobody can take back is the second one within some seconds. The first one asks."""
-  second = sure.of == of and sure.until > me.now
-  sure.of, sure.until = "" if second else of, me.now + 4
+  """Whether this press on what nobody can take back is the second one. The first one asks, until he does something else."""
+  second = sure.of == of
+  sure.of = "" if second else of
   return second
 def stopping(on, what, word="stop"):
   """The press that stops something. After the first one it asks in its place, and names what would end."""
-  if sure.of != on or not before(sure.until): return [("  ", "", on), (*icon("stop"), on), (word, "faint", on)]
+  if sure.of != on: return [("  ", "", on), (*icon("stop"), on), (word, "faint", on)]
   return [("  ", "", on), (*icon("stop", "bad"), on), (f"stop {what}?", "bad", on)]
 def keyed(name):
   if " " in name: return " ".join(map(keyed, name.split()))
@@ -1521,6 +1521,7 @@ def begins(name="", model="", folder="", then=None):
 def receive(kind, *x):
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
+  if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
