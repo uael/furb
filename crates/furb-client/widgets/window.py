@@ -1072,9 +1072,9 @@ class Talk:
   def hear(self, r):
     """A row of its past, in any order: what is told of a call that is not here yet waits for it."""
     row, at, did = r["row"], r["at"], r["did"]
+    self.first, self.last = min(self.first or row, row), max(self.last, row)
     if row in self.here: return
     self.here.add(row)
-    self.first, self.last = min(self.first or row, row), max(self.last, row)
     if s := sent.get(r.get("key")): s.row = row
     if did == "said" and r["who"][:1] == "@": self.half = None
     if did == "said":
