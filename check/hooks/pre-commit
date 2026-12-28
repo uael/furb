@@ -1,4 +1,5 @@
 #!/bin/sh
+head=$(git rev-parse -q --verify HEAD)
 # Where `git config furb.branch` names a branch, all work stands on it, in the folder of the repository itself: what stands elsewhere nobody else plays or builds on
 if one=$(git config furb.branch); then
   at=$(git symbolic-ref -q --short HEAD || echo 'no branch')
@@ -25,4 +26,5 @@ if git diff --cached --name-only HEAD | grep -qE '^crates/furb-client/widgets/|^
 # Two kits that keep a thing under one name of `me` change that of each other, and each works alone, so all of them are asked here
 if git diff --cached --name-only HEAD | grep -qE '^kits/[^/]*/agent\.py$|/engine\.py$'; then uv run -q --no-project -p 3.14 python -B check/kept.py --commit || exit 1; fi
 # Last, as it takes minutes: plays new to GitHub, and what every story stands on, turned most runs red
+[ "$(git rev-parse -q --verify HEAD)" = "$head" ] || { echo "REFUSED: another commit landed while the hooks judged this one, so git would not take it. Commit it again: .agents/skills/contribute/commit.py does that by itself" >&2; exit 1; }
 python3 -B check/github.py --commit || exit 1
