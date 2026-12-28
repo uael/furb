@@ -1,2 +1,8 @@
 title = "Kit store"
 about = "Finds the kits of others at GitHub, installs one once you read what it can do, and takes a newer one only after your yes, with what you changed kept."
+
+[settings.looks]
+title = "Say when a newer furb is out"
+type = "yes or no"
+default = true
+about = "Once a day it asks GitHub for the number of the newest release. Nothing about you or this machine goes there."

@@ -116,7 +116,39 @@ def slow(w):
   rows = looks(40)
   assert [one["name"] for one in rows if one["changed"]] == ["hail3"] and asked() - first == 2, (rows, asked() - first)
 
+def furbs(w):
+  """A newer furb is looked for once a day by all windows together, and its installer runs by his word alone"""
+  tag, kept, asked = "https://github.com/uael/furb/releases/tag/v", w.folder / "home/store/furb.json", lambda: len((theirs / "asked").read_text())
+  look = lambda root="/x/furb/0.5.0-1a2b3c": w.do_look("", "store", "newest", [root])[0]["got"]
+  (theirs / "asked").write_text("")
+  (theirs / "latest").write_text("https://hotel.example/furb/0.9.0")
+  assert not look() and not kept.exists(), "the page of a hotel is no release"
+  (theirs / "latest").write_text(tag + "0.10.0")
+  assert look() == look() == tag + "0.10.0" and asked() == 2 and not look("/x/furb/0.10.0-1a2b3c") and not look("/src/furb"), (look(), asked())
+  kept.write_text("[")
+  assert look() and asked() == 3, "a file that was cut is asked anew"
+  (theirs / "install.sh").write_text(f'echo "$XDG_DATA_HOME" > {theirs}/came\n')
+  w.env |= {"FURB_ROOT": "/private/x/furb/0.5.0-1a2b3c", "HOME": str(w.folder)}
+  w.put(".local/bin/not", "")
+  (w.folder / ".local/bin/furb").symlink_to("/x/furb/0.5.0-1a2b3c/furb")
+  w.go("await upgrade('furb')")
+  assert "**furb 0.10.0** is out" in w.asked[-1][2] and "stays as it is" in w.go('="Not now"') and not (theirs / "came").exists(), w.asked
+  before = len(w.asked)
+  got = w.go("/# @ada\nupgrade('furb')")
+  assert "furb runs at 0.10.0" in got and (theirs / "came").read_text() == "/x\n" and len(w.asked) == before, (got, w.asked)
+  (theirs / "install.sh").write_text("echo furb: no room on the disk >&2; exit 1")
+  got = w.go("/# @ada\nupgrade('furb')")
+  assert "no room on the disk" in got and "furb runs at" not in got, got
+  w.env["FURB_ROOT"] = "/src/furb"
+  assert "came by no installer" in w.go("/upgrade('furb')")
+
 (theirs / "bin").mkdir()
+(theirs / "bin/curl").write_text(f"""#!/bin/sh
+printf 1 >> {theirs}/asked
+case "$*" in *install.sh) cat {theirs}/install.sh;; *) cat {theirs}/latest;; esac
+""")
+(theirs / "bin/curl").chmod(0o755)
+(theirs / "latest").write_text("https://github.com/uael/furb/releases/tag/v0.0.1")
 (theirs / "bin/gh").write_text(f"""#!/bin/sh
 case "$1 $2" in
   "api user") echo '{{"login": "ada", "id": 77, "name": "Ada Lovelace", "company": null}}';;
@@ -146,5 +178,6 @@ prove(str(here), {
   sold: ("!= owned(origin(at))[0]", '== "no"'),
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('await _default(one["key"])', "pass")],
   gives: ("if wrong: raise", "if False: raise"),
+  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('kit == "furb" and hand.get()[:1] == "@"', 'kit == "furb"'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })

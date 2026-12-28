@@ -1,6 +1,6 @@
 """store: brings what you lack here, such as a search of the web or a real browser, by a kit of others that the person agrees to. It also upgrades, takes away and publishes one."""
 import json, shlex
-COMMANDS = {"install": "Add a kit by its repository, as owner/furb-name, once you read what it can do", "upgrade": "Take what is newer in the kits that you installed, once you read what changes", "uninstall": "Take an installed kit away", "publish": "Give a kit of yours to others at GitHub"}
+COMMANDS = {"install": "Add a kit by its repository, as owner/furb-name, once you read what it can do", "upgrade": "Take what is newer in furb, or in the kits that you installed once you read what changes", "uninstall": "Take an installed kit away", "publish": "Give a kit of yours to others at GitHub"}
 
 async def install(repository: str):
   """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /store shows him all."""
@@ -12,10 +12,10 @@ async def install(repository: str):
   return f"The kit {name} is on. /uninstall {name} takes it away."
 
 async def upgrade(kit: "kit" = ""):
-  """Take what is newer in an installed kit, or in each, once he said yes."""
+  """Take what is newer in an installed kit, in "furb" itself or in each, once he said yes."""
   told = []
   for one in await _store("news", kit):
-    if await _agrees(one["said"], "Take it"):
+    if kit == "furb" and hand.get()[:1] == "@" or await _agrees(one["said"], "Take it"):  # his own word for furb is his yes
       told.append(f"{one['name']} runs at {await _store('take', one['name'], one['commit'])} from now on.")
       await _runs(one)
     else: told.append(f"{one['name']} stays as it is, since the answer was Not now.")
@@ -40,7 +40,7 @@ def _store(*words):
   def made(_, text, code=0):
     if code: raise Refused(text.strip())
     return json.loads(text)
-  return call("bash", f"python3 -B {shlex.quote(folder + '/store.py')} {shlex.join(filter(None, words))}", "", 300, me.cwd, None, made=made)
+  return call("bash", f"python3 -B {shlex.quote(folder + '/store.py')} {shlex.join(filter(None, words))}", "", 1800, me.cwd, None, made=made)
 
 def _left(said):
   said += ", since the answer was Not now."

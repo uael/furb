@@ -1,9 +1,9 @@
-"""store.py asks REPOSITORY | install NAME | news [NAME] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
+"""store.py asks REPOSITORY | install NAME | news [NAME, or furb] | take NAME COMMIT | has NAME | remove NAME | goes NAME [TREE]. It answers with one line of JSON.
 
 A kit is the clone of its repository in $FURB_HOME/kits. What git holds there is all that is known of it: whose it is, which commit runs, and what a person changed in it."""
 import concurrent.futures, contextlib, json, os, pathlib, re, shutil, subprocess, sys, threading, time, urllib.error, urllib.parse, urllib.request
 
-HOME = pathlib.Path(os.environ.get("FURB_HOME", ""))
+HOME, ROOT = pathlib.Path(os.environ.get("FURB_HOME", "")), os.environ.get("FURB_ROOT", "")
 KITS, COMING = HOME / "kits", HOME / "store"  # COMING holds what a person did not say yes to yet, where furb looks for no kit
 API, RAW = [os.environ.get("FURB_GITHUB", "https://" + host) for host in ("api.github.com", "raw.githubusercontent.com")]
 CODE = "agent.py", "look.py", "window.py"
@@ -81,6 +81,30 @@ def asks(repository):
 def install(name):
   os.rename(COMING / name, KITS / name)
 
+def number(at):
+  """What to compare, of a release or of a folder of the installer. Any other folder has none."""
+  found = re.search(r"^(?:https://github\.com/.+/tag/v|/.*/furb/)(\d+)\.(\d+)\.(\d+)(-\w+)?$", at)
+  return [*map(int, found.groups()[:3])] if found else []
+
+def newest(root=ROOT, most=86400):
+  """The address of a release that is newer than this furb, to which GitHub leads. All windows together ask once a day."""
+  kept, at, one = COMING / "furb.json", 0, ""
+  with contextlib.suppress(OSError, ValueError): at, one = json.loads(kept.read_text())
+  if number(root) and not 0 <= time.time() - at < most:
+    out = ran("env", "curl", "-fsSLI", "-m", "8", "-A", "furb", "-o", os.devnull, "-w", "%{url_effective}", "https://github.com/uael/furb/releases/latest")  # env, which says so where no curl is
+    if not number(one := out.stdout): raise Fault("GitHub is not reached: %s" % (out.stderr.strip() or one)[-300:])
+    with contextlib.suppress(OSError): COMING.mkdir(exist_ok=True); kept.write_text(json.dumps([time.time(), one]))
+  return one if number(root) and number(one) > number(root) else ""
+
+def brings(release):
+  """Run the installer of a release, as the line of the README does. It goes on in the daemon of the newer furb."""
+  its = ran("env", "curl", "-fsSL", "-m", "60", release.replace("/tag/", "/download/") + "/install.sh")
+  if its.returncode: raise Fault("GitHub is not reached: %s" % its.stderr.strip()[-300:])
+  link = os.path.expanduser("~/.local/bin/furb")  # as the installer wrote it, which refuses another form of its path
+  out = ran("env", "XDG_DATA_HOME=%s" % pathlib.Path(os.readlink(link) if os.path.islink(link) else ROOT + "/furb").parents[2], "sh", "-c", its.stdout)
+  if out.returncode: raise Fault(out.stderr.strip()[-600:])
+  return "%s (%s)" % (release.rpartition("/v")[2], release)
+
 def clones(name=""):
   """The kits that came by git, but for a link, which is the work of somebody here."""
   all_ = [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
@@ -90,7 +114,10 @@ def clones(name=""):
 def news(name=""):
   """What changes in each clone with something newer, to read before any of it runs."""
   found = []
-  for at in clones(name):
+  if name == "furb" and not number(ROOT): raise Fault("this furb came by no installer, so a newer one comes from where you have it: %s" % ROOT)
+  if name in ("", "furb") and (one := newest(most=0)):
+    found.append({"name": "furb", "verbs": False, "commit": one, "said": "**furb %s** is out: %s\n\nWhat runs goes on in it, and so does what you wrote." % (one.rpartition("/v")[2], one)})
+  for at in clones(name) if name != "furb" else ():
     git(at, "fetch", "-q", "origin", "HEAD")
     if not (new := git(at, "rev-list", "-1", "HEAD..FETCH_HEAD")): continue
     if git(at, "config", "furb.owner", fails=True) != owned(origin(at))[0]: raise Fault("the address of %s leads to another repository or another owner than when you installed it, so nothing of it is taken. Look at %s, then /uninstall it and install it anew if you trust it" % (at.name, origin(at)))
@@ -107,6 +134,7 @@ def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-li
 
 def take(name, commit):
   """Run the commit that he read, with what he changed on top, or nothing of it."""
+  if name == "furb": return brings(commit)
   [at] = clones(name)
   if git(at, "status", "--porcelain"): git(at, "add", "-A"); git(at, "commit", "-qm", "What was changed here")
   if git(at, "merge", "-q", "--no-edit", commit, fails=True) is None:
