@@ -22,7 +22,10 @@ def stands(x, name=""):
 
 def coded(data, file, first, text):
   """A code, with its text where a traceback looks for it."""
-  if text: source(file, "\n".join(one or old for old, one in itertools.zip_longest(source(file).split("\n"), [""] * (first - 1) + text.split("\n"), fillvalue="")))
+  if text:
+    rows, new, at = linecache.getlines(file), text.splitlines(True), first - 1
+    rows += ["pass\n"] * (at - len(rows))  # an empty line ends no def
+    source(file, "".join(rows[:at] + new + rows[at + len(new):]))
   return marshal.loads(data)
 
 def function(code, space, name, closure): return types.FunctionType(code, place(space) if isinstance(space, str) else space, name, None, closure)
@@ -54,7 +57,6 @@ def over(kind, name):
   return one
 
 def klass(meta, name, bases, space):
-  """A class with nothing in it."""
   held = [(b, vars(b)["__init_subclass__"]) for b in {b: 0 for base in bases for b in base.__mro__} if "__init_subclass__" in vars(b) and not stands(b)]
   for b, _ in held: type.__delattr__(b, "__init_subclass__")
   try: one = type.__new__(meta, name, bases, space)
