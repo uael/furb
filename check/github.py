@@ -54,7 +54,10 @@ def owes():
   new = [name for name in other if now[name] not in {one.get("play") for one in held if one.get("times", 0) > 11}]
   own = {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(ALL, path)}
   paths = [one for path in paths for one in ([f"{path}:{name}" for name in other if now[name][:40] not in "".join(was.values())] * (path == "check/stories.toml") or [path])]
-  if new: yield f"--times=12 {'--alone ' * any(re.match('kits/.*/tests/', one) for one in paths)}{' '.join(new)} -- {' '.join(paths)}"
+  steps = needs.stories() if new else {}
+  slow = [name for name in new if re.search(r"/tests/|check/test_", steps[name][1])]  # a program of tests takes a minute alone, so twelve on one core met their end
+  for how, those in ("--alone ", slow), ("", [name for name in new if name not in slow]):
+    if those: yield f"--times=12 {how}{' '.join(those)} -- {' '.join(paths)}"
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
     since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
