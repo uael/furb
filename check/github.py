@@ -37,7 +37,7 @@ def plays(text):
   marks = {}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", text):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
-      if steps := steps_of(play.strip("\n'\""))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest()
+      if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest()
   return marks
 
 def keeps(**held):
