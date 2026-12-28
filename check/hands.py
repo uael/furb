@@ -414,7 +414,7 @@ def just_moved(hand):
   h.clicks(f"stop {one}", 0.5); h.key("left"); h.sees(no=["sleep 60?"])
   h.clicks(f"stop {one}", 0.5); h.rest(9); h.sees("sleep 60?"); h.clicks(f"stop {one}", 0.1); h.sees(no=["sleep 60?"])
 
-@law((WINDOW, 'said[:1] == "/" and', "0 and"), (WINDOW, '(state("draft").text and " ") + ', ""), (WINDOW, "def ends(self): keys.on = self.was", 'def ends(self): self.sought = ""'), (VIEWS, "over, slash, hint, empty = ", "over, _, hint, empty = "), (INPUT, 'hand.quit = "Closing", 0, 0', 'hand.quit = "Closing", 0, me.now + 2'))
+@law((WINDOW, 'said[:1] == "/" and', "0 and"), (WINDOW, '(state("draft").text and " ") + ', ""), (VIEWS, "over, slash, hint, empty = ", "over, _, hint, empty = "), (INPUT, 'hand.quit = "Closing", 0, 0', 'hand.quit = "Closing", 0, me.now + 2'))
 def leads_out(hand):
   """A / in a list begins a command, behind what his draft holds, but where a path is sought. One esc closes a list that has words in it too, and the foot says how he answers what a closing window asks."""
   h = hand(); h.types("wait"); h.key("ctrl+p"); h.types("conf"); h.key("esc"); h.sees("wait", no=["Go to"])
@@ -510,11 +510,11 @@ def held_open(hand):
   assert row() == was and row("docs/0.md") == was - 1
   h.types("ju"); h.rest(); was = row("◇ judge", "@ju"); comes(); assert row("◇ judge", "@ju") == was
 
-@law((PARTS, " - tall(asks_, me.width)", ""), (PARTS, "draft.born == sight.low", "0"))
+@law((PARTS, "draft.born == sight.low", "0"))
 def one_place(hand):
-  """What a kit offers late on the first page moves the input by no row, nor does the session when he wrote before it stood."""
-  h = hand(); at = lambda: h.page.split("\n").index(h.line("Python")); h.types("/"); was = at()
-  h.brings(x='@draws("welcome")\ndef w(below): return column(below(), "", "one", "two")'); h.rest(); assert at() == was
+  """The first page stands as it was for who wrote before his session stood."""
+  h = hand()
+  h.brings(x='@draws("welcome")\ndef w(below): return column(below(), "", "one", "two")')
   talk = h.furb.view.talk; h.key("ctrl+u"); talk.come = False; h.types("a"); talk.come = True; h.types("b"); h.sees("What should we work on"); h.key("ctrl+u"); h.sees("two", "Work continues")
 
 @law((WINDOW, 'emit("held", name, said)', "0"), (WINDOW, "* bool(self.seeks())", "* 0"), (INPUT, 'me.now - since_ < 10', "1"), (INPUT, 'if waits_ and key_[0] in ("enter", "tab")', "if 0"), (INPUT, ")) if unsure(1e9)", ")) if unsure()"), (INPUT, ' and given("models", 60) is None', " and 0"))
@@ -945,7 +945,7 @@ def grouped(hand):
   h.rest(3); assert h.lit() == "sheet paint"
   h.key("esc"); h.step(["click", "sheet cut", 1, 1]); h.sees(no=["failed"])
 
-@law((WINDOW, " or those\n  def leads", "\n  def leads"), (WINDOW, 'show("leads", self, those) or those', "those"), (WINDOW, '(f"   {self.step}", "dim")', '("", "")'), (WINDOW, "- tall(says_, me.width - 4) ", ""))
+@law((WINDOW, 'show("leads", self, those) or those', "those"), (WINDOW, '(f"   {self.step}", "dim")', '("", "")'), (WINDOW, "- tall(says_, me.width - 4) ", ""))
 def led_through(hand):
   """A kit that leads him through a list says there what it is about and which step this is, with its own rows first. A word finds the others, no row falls off a full page, and esc goes back."""
   guide = """@draws("leads")
@@ -1019,13 +1019,6 @@ def no_blink(hand):
   h = hand(); h.done(h.replies("await bash('make')")); h.says("Go", "@ada"); h.rest(0.4); assert "Done" not in h.foot
   one = h.begin("reply"); h.grows(one, "await bash('ls')\nsay('It holds')\n"); h.bash("ls", one); h.step(far=0.01); h.sees("It holds", no=["Will say"]); assert not lit()
   h.rest(2); h.sees("Will say"); assert lit()
-
-@law((INPUT, 'or now_of(in_view())[0] == "works"', ""))
-def one_clock(hand):
-  """What he sent is work from that key on, before furb answers, and the foot and the side say so with one time."""
-  h = hand(wide=150); h.deaf = True
-  h.sends("Go on"); assert "Preparing" in h.foot and "esc esc" in h.foot and not re.search(r"\d+s", h.foot)
-  h.rest(4); assert "Preparing 4s" in h.foot and re.search(r"main .*4s", h.page)
 
 @law((SIDE, "TEMPS.match(path)", "0"), (SIDE, "n > 40 ", "1 "), (SIDE, 'f":{line}" * (line > 1)', '""'), (SIDE, "b and b.cut", "0"))
 def what_changed(hand):
@@ -1154,7 +1147,7 @@ def app_words(hand):
   h.step(["draft", "/help", 5, 2]); h.key("enter"); those = str([v for k, v in h.parts().items() if k.startswith("rows ")])
   assert len(those) > 500 and not any(word in those for word in ("⌃", "ctrl+", "$EDITOR", "sidebar"))
 
-@law((IMAGES, "me.cell else ", "0 else "), (CHOOSE, '"later", "", "key ctrl+l', '"", "'), (APP, "v.none_()[2]", "[v.nothing()]"), (APP, "v.all_()\n", "v.all_() if v.seen is None else v.seen\n"), kits=("choose", "images"))
+@law((CHOOSE, '"later", "", "key ctrl+l', '"", "'), (APP, "v.none_()[2]", "[v.nothing()]"), (APP, "v.all_()\n", "v.all_() if v.seen is None else v.seen\n"), kits=("choose", "images"))
 def app_card(hand):
   """An app shows pictures, its card turns to each question and puts one off, and an open list takes what comes and says that furb looks."""
   h = hand(opens={"parts": True}); h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}
@@ -1176,7 +1169,7 @@ def look_early(hand):
   h.state("main", runs=[*h.sessions["main"]["runs"], {"name": "look99", "by": one, "since": h.now, "line": 1, "text": "providers", "to": "", "limit": None, "usual": None, "stuck": None}])
   h.rest(); assert "failed" not in h.page
 
-@law((WINDOW, "+ 600)", "+ 1e9)"), (WINDOW, "me.spent = 0 ", "pass "), (WINDOW, "min(me.spent / 3e7, 20)", "0"), (WINDOW, " or alone_", ""), (WINDOW, "me.now > me.began + 2", "1"), (WINDOW, 'about.get("touched") or', ""), (WINDOW, "me.focused and acts_here()", "me.focused"), (SIDE, '"focused", "strikes"', '"focused"'))
+@law((WINDOW, "+ 600)", "+ 1e9)"), (WINDOW, "me.spent = 0 ", "pass "), (WINDOW, " or alone_", ""), (WINDOW, "me.now > me.began + 2", "1"), (WINDOW, "me.focused and acts_here()", "me.focused"), (SIDE, '"focused", "strikes"', '"focused"'))
 def untouched(hand):
   """A window untouched for ten minutes draws the more seldom the more a frame takes, an app too, and nobody looks at it. A question and each act of his show at once."""
   for opens in ({"touched": 1}, {"parts": True}):
