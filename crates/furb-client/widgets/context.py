@@ -104,7 +104,7 @@ def parts_read():
     if re.fullmatch(r"\w+ = \{\}", head): empty_ = [at_]; continue  # it stands with the first thing that comes into it
     kind, title, how, lang = told_as(name, head)
     last = made_[-1] if made_ and made_[-1].name == name else None
-    if last and (kind == "Results" == last.kind or kind == "Files" == last.kind and last.title == title and not FILE.match(says_in(head))[2]): last.nums.append(at_); last.size += size_; continue
+    if last and (kind == "Results" == last.kind or kind == "Files" == last.kind and last.title == title and not (FILE.match(says_in(head)) or {2: 0})[2]): last.nums.append(at_); last.size += size_; continue
     if kind == "Files" and name in view.talk.acts:
       acts_ = [b.kind for b in view.talk.acts[name].acts if b.kind in ("read", "write") and b.what.endswith(title)]
       how = ("  changed" if "write" in acts_[met[name, title]:met[name, title] + 1] else "  read") + how; met[name, title] += 1

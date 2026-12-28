@@ -59,8 +59,8 @@ def views(one, page, change=()):
     h.state(cwd=one["folder"]); h.step(["told", {"rows": {**page, "in": "main"}}])
     h.row = max((row["row"] for row in page["rows"]), default=0)  # what he sends here comes behind them
     for name in VIEWS:
-      h.types(f"/{name}"); h.rests(); h.key("enter"); h.rests(); assert not h.of("say"), "it went to the agent"
-      h.key("pagedown", "down", "enter"); h.rests(); h.key("esc", "esc", "esc", "ctrl+u"); h.rests()
+      h.types(f"/{name}"); h.rest(); h.key("enter"); h.rest(); assert not h.of("say"), "it went to the agent"
+      h.key("pagedown", "down", "enter"); h.rest(); h.key("esc", "esc", "esc", "ctrl+u"); h.rest()
   except AssertionError as why: return f"/{name}: {why}"
 
 def main():

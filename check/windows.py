@@ -19,10 +19,10 @@ def page(kit):
   try:
     h = hands.Hand((), [kit])
     if why := fails(): return why
-    h.says("Go", "@ada"); one = h.begins("reply"); h.writes(one, "x = 1\nawait bash('make')")
-    two = h.begins("bash", "make", by=one, line=2); h.ends(two, value="no rule", code=2, fails=True); h.makes("told", name=one, text="", fault={"line": 2, "why": "$ make, exit 2\nno rule"}); h.tells(); h.ends(one)
-    h.says("It is **so**:\n\n```py\nx = 1\n```"); one = h.begins("reply"); h.writes(one, "await bash('sleep 9')"); h.begins("bash", "sleep 9", by=one, line=1); h.rests()
-    h.asks("Which one?", "red", "blue"); h.rests(); h.key("ctrl+b"); h.rests()
+    h.says("Go", "@ada"); one = h.begin("reply"); h.writes(one, "x = 1\nawait bash('make')")
+    two = h.begin("bash", "make", by=one, line=2); h.ends(two, value="no rule", code=2, fails=True); h.makes("told", name=one, text="", fault={"line": 2, "why": "$ make, exit 2\nno rule"}); h.tells(); h.ends(one)
+    h.says("It is **so**:\n\n```py\nx = 1\n```"); one = h.begin("reply"); h.writes(one, "await bash('sleep 9')"); h.begin("bash", "sleep 9", by=one, line=1); h.rest()
+    h.asks("Which one?", "red", "blue"); h.rest(); h.key("ctrl+b"); h.rest()
   except AssertionError as why: return str(why).strip("[]'\"")
   return fails()
 

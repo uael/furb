@@ -610,7 +610,7 @@ def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def waits():
   """What he said and has no answer stands on this machine too, and what he writes while the link is cut: the window after a kill says it again by the same keys."""
   those = [s.line for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
-  if me.linked and all(line["do"] == "note" for line in those): those = []
+  if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ())]  # what stands there goes once furb has it
   if me.waits not in (None, those): me.waits = those; out[:] = [["waits", those, None], *[o for o in out if o[0] != "waits"]]  # in front of what goes to furb, and the last one alone
 def is_off(command=""):
   """What stands on the screen as long as kits of the window are off, since a step was cut. With a command only when one of them has it."""
@@ -1090,8 +1090,8 @@ class Talk:
   def notes(self, row, at, text, sign, **more): self.log.append(Said(self, row, at, "", text, sort="note", sign=sign, **more))
   def tells(self, row, at, name, said, left):
     """What furb or a kit tells the agent is for it alone. He reads what failed, and which files and skills it read. A kit whose words are for him too draws them, by draws("told")."""
-    had = next((s for s in self.log[-9:] if is_a("note", s) and s.names and 0 < row - s.row < 20), None)
-    if name[:6] == "skill " and had:  # he named several, which come one after the other, and a program can begin between them
+    had = next((s for s in self.log[:-10:-1] if s.row < row and (is_a("note", s) and s.names or s.who[:1] == "@")), None)
+    if name[:6] == "skill " and had and is_a("note", had):  # he named several, which come one after the other, and a program can begin between them
       had.names += name[6:],
       had.text, had.more = f"Read the skills {', '.join(had.names[:-1])} and {had.names[-1]}", ""
     elif name == "fault":
@@ -1171,13 +1171,13 @@ class Talk:
     if a.kind in ("bash", "write", "look"): me.did = me.now
   def lets_go(self, most, top):
     """Once more than so many are here, let go of the older half, for their keys, but of nothing from the row at which the screen begins. They come again as he goes up. What runs or ended since stays whole."""
-    if len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []
+    if not top or len(self.log) + sum(bool(a.by) for a in self.acts.values()) <= most: return []  # no top: the screen waits for older rows
     half, gone = int(sorted([each.row for each in self.log] + [a.row for a in self.acts.values() if a.by])[-most // 2]), []
     at = first = max(self.first, min(top, half))
     rests = lambda a, to: a.end is not None and max(a.rows) < to and all(rests(b, to) for b in a.acts)
     def goes(a): gone.append(a); [*map(goes, a.acts)]
     for a in [a for a in self.acts.values() if a.by not in self.acts and rests(a, at)]: goes(a)
-    for a in [a for a in self.acts.values() if len(a.acts) > most // 4 and not rests(a, at)]:  # a loop that runs for days
+    for a in [a for a in self.acts.values() if len(a.acts) > most and not rests(a, at)]:  # a loop that runs for days
       if old := [b for b in a.acts[:-(most // 4)] if rests(b, half)]: first, a.acts = half, [b for b in a.acts if b not in old]; [*map(goes, old)]
     if first == self.first: return []
     for a in gone: self.acts.pop(a.name, None); self.here.difference_update(a.rows)
@@ -1302,7 +1302,7 @@ def goes_to(id, back=False):
   view.id, view.talk, view.older = id, talks.get(id) or follows(id), 0
   do("session", id)
   if not view.talk.come: follows(id)
-  send("settings", then=lambda got, why: got and me.__dict__.update(settings=got["keys"], wrong=got["wrong"]))
+  asks_settings()
   takes_state(first)
   if words_: state("past").said = [*state("past").said, words_]  # up brings back what he wrote to one that is gone
   shuts_rows()
@@ -1502,12 +1502,14 @@ def links():
   if view.id and me.why and me.now - me.since >= 2: notice(f"The session is here again after {seconds(me.now - me.since)}. What had stopped it: {me.why}", "dim", 20)
   me.linked, me.why, me.told = True, "", 0
   for k, s in [*sent.items()]:
-    if s.line["do"] not in ("open", "sessions"): do("send", s.line)
+    if s.line["do"] not in ("open", "sessions", "settings"): do("send", s.line)
     else: sent.pop(k)
   for id in talks: follows(id)
   asks_all()
+  if view.id: asks_settings()  # a file can have changed while no daemon was there
   if me.opens and not view.id: send("open", me.opens, after=None, most=200, then=lambda got, why: why and do("quit", why))
 def asks_all(): send("sessions", "", then=listed_, folder=None, ended=False)
+def asks_settings(): send("settings", then=lambda got, why: got and hears({"settings": got}))
 def listed_(got, why):
   """The sessions are here. A window with no name takes the one that he had last in this folder, else that of somebody else, and begins one where none is."""
   lists(got or [])

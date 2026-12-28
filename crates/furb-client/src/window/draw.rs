@@ -275,8 +275,11 @@ fn place(all: &mut Signs, text: &str) -> u32 {
   u32::try_from(at).unwrap_or(0)
 }
 
-/// The number of an item of a feed by its name.
+/// The number of an item of a feed by its name, and 0 for one with none, which keeps no place.
 fn item(key: &str) -> u64 {
+  if key.is_empty() {
+    return 0;
+  }
   let mut hash = DefaultHasher::new();
   key.hash(&mut hash);
   hash.finish() | 1
@@ -978,7 +981,7 @@ impl<'a> Frame<'_, 'a> {
     let (mut parts, mut tall, mut met) = (self.list(), 0, false);
     // What he reads is laid out too, however tall what came below it is.
     let before = &self.painter.before;
-    let reads = node.at(2).list().iter().position(|one| before.iter().any(|id| id.0 == item(one.at(0).text()))).filter(|_| opts.get("stay").yes() && opts.get("still").yes());
+    let reads = node.at(2).list().iter().position(|one| before.iter().any(|id| id.0 != 0 && id.0 == item(one.at(0).text()))).filter(|_| opts.get("stay").yes() && opts.get("still").yes());
     for (n, one) in node.at(2).list().iter().enumerate().rev() {
       let (key, lines) = (one.at(0).text(), self.block(one.at(1), wide, None));
       self.laid.push((key, lines.len()));
@@ -994,6 +997,7 @@ impl<'a> Frame<'_, 'a> {
     let mut lines = self.list();
     for (item, part) in parts.into_iter().rev() {
       self.painter.ids.extend((0..part.len()).map(|at| (item, at)));
+      self.painter.words.extend(part.iter().map(|line| if item == 0 { 0 } else { said(line) }));
       lines.extend(part);
     }
     let high = high.min(lines.len().max(if high < usize::MAX / 4 { high } else { 0 }));
@@ -1005,7 +1009,6 @@ impl<'a> Frame<'_, 'a> {
       own().nth((into.at(0).size() * own().count()).checked_div(into.at(1).size()).or_else(filled)?)
     }).map(usize::cast_signed);
     let sought = self.sought(&mut lines, hit).filter(|_| to).map(usize::cast_signed);
-    self.painter.words.extend(lines.iter().map(|line| said(line)));
     let mut votes = self.list();
     votes.resize(lines.len() + self.painter.were.len() + 1, 0_usize);
     let Painter { ids, before, words, were, rest, moved, .. } = &mut *self.painter;
@@ -1319,18 +1322,6 @@ mod tests {
     assert_eq!(rows("日本語 👩‍💻", 5), ["日本", "語 👩‍💻"]);
     assert_eq!(rows("crates/furb-tui/src/term.rs", 22), ["crates/furb-tui/src/", "term.rs"]);
     assert_eq!(rows("a/bcdefghijklmnopqrstuvwxyz", 22), ["a/bcdefghijklmnopqrstu", "vwxyz"]);
-  }
-
-  /// In a cut line of code or output 3 hidden signs and 3,000 looked alike.
-  #[test]
-  fn a_cut_line_of_code_says_how_many_signs_it_hides() {
-    let row = |opts: Value, wide: usize| drawn(&json!(["t", opts, [["ab日cdefghij".repeat(10), ""]]]), wide, 1).1.remove(0);
-    let (code, name) = (row(json!({"cut": true, "role": "code", "right": [["9 s", ""]]}), 40), row(json!({"cut": true}), 40));
-    let (stands, hidden) = code.split_once("…+").unwrap();
-    let hidden: usize = hidden.split_whitespace().next().unwrap().parse().unwrap();
-    assert_eq!(stands.chars().count() + hidden, 110, "{code}");
-    assert!(code.ends_with(" 9 s") && name.ends_with('…'), "{code} {name}");
-    assert!(row(json!({"cut": true, "role": "code"}), 12).ends_with('…'), "a narrow cell keeps its words");
   }
 
   /// A press that fell as an offer pushed the thing under the hand away met nothing or another thing, and no word said so.

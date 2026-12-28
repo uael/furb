@@ -45,7 +45,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 
 ## The window in a play
 
-- A press goes to the middle of the first place of its words, also in the code of a reply and at the side: name the neighbor too, as in `press 2  blue`. An enter does nothing before its row stands: in a list `type`, `see` that row, then `key enter`, and never `send`. In a law of `check/hands.py` `h.step(["click", "kind Files", 1, 1])` takes a thing by its name, and what the daemon answers is drawn one `h.rests()` later.
+- A press goes to the middle of the first place of its words, also in the code of a reply and at the side: name the neighbor too, as in `press 2  blue`. An enter does nothing before its row stands: in a list `type`, `see` that row, then `key enter`, and never `send`. In a law of `check/hands.py` `h.step(["click", "kind Files", 1, 1])` takes a thing by its name, and what the daemon answers is drawn one `h.rest()` later.
 - What he types stands in its field at once, also when the session refuses it: wait for what only the saved state shows, and behind keys that filter a list for words that the whole list lacks.
 - What furb or a kit tells the agent alone is no row of the window: `read TEXT`, or `holds furb log main | grep -F 'TEXT'` where no model is asked after it.
 - A question takes no key, word or press before it stood for 0.7 s: `wait 1` behind the `see` of each, the second one too.

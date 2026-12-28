@@ -38,16 +38,13 @@ def halted_by(b):
   return "stopped" + f" by {'you' if who == me.who else who}" * (who is not True)
 def wrong(b): return b.fails and not b.halted
 CHECKS = re.compile(r"(?i)test|spec|check|lint|clippy|build|mypy|pyright|ruff|tsc|make|verify|prove")
-def checks(b): return {p for p in ways_of(b) if CHECKS.search(p)}
+def checks(b): return {p for p in ways_of(b)[0] if CHECKS.search(p)}
 @on("row")
 def went_well(t, r):
   if (a := t.acts.get(r.get("name"))) and a.exit == 0: t.greens |= {p: max(a.row, t.greens.get(p, 0)) for p in checks(a)}
-def still_red(b):
-  """Whether a command that its program let fail is a check of the work that no later run of it mended. All else that may fail was only a try."""
-  return bool(own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_)
 def failing(b):
-  """Whether the exit code of a command is a fault. ok= of its program names those that are none, and ok=None takes each, so then only a check counts that stayed red."""
-  return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and still_red(b))
+  """Whether the exit code of a command is a fault. ok= of its program names those that are none, and ok=None takes each, so then only a check of the work counts that no later run of it mended."""
+  return bool(b.exit) and not by_command(b) and (wrong(b) or b.words[4:5] == [None] and bool(own_ := checks(b)) and all(b.talk.greens.get(p, 0) < b.row for p in own_))
 
 def gave(b, wide):
   """What came of a call, for the right end of its row: (text, look), or some of them."""
@@ -199,8 +196,8 @@ def program_of(said):
   m = TWO_WORDS.match(said := started(said))
   return f"{m[1]} {m[2]}" if m else said if said == "a script" else re.match(r"[^\s;|&<>]*", said)[0].strip("\"'(),:")
 def ways_of(b):
-  """The programs of a call, worked out once: a loop of days has more calls than any list of the last ones holds."""
-  if b.ways is None: b.ways = programs_of(b.what)
+  """The programs of a call and its first two words, worked out once: a loop of days has more calls than a cache holds."""
+  if b.ways is None: b.ways = programs_of(b.what), " ".join(bared(plain(b.what)).split(None, 2)[:2])
   return b.ways
 def programs_of(command):
   return [loop] if (loop := loop_of(command)) else [*dict.fromkeys(map(program_of, parts_of(plain(command))))]
@@ -240,7 +237,7 @@ def lines_changed(those):
   return [(f" +{more}" * bool(more), "good"), (f" −{less}" * bool(less), "bad")]
 def commands_of(those):
   """Some commands by the programs that they ran, or by the command of a kit that ran them."""
-  ways = [[by] if (by := by_command(b)) else ways_of(b) for b in those]
+  ways = [[by] if (by := by_command(b)) else ways_of(b)[0] for b in those]
   names_ = [*dict.fromkeys(n for some in ways for n in some)]
   loud = [n for n in names_ if n not in PREPARES] or names_
   if not loud: return many(len(those), "command")
@@ -321,8 +318,8 @@ def mended(a):
   """The program that went on after this one failed, with a word for it. After a command that failed only one that runs a command does: words to a person repair nothing."""
   red_ = lambda b: b.kind == "bash" and (wrong(b) or failing(b) or bool(b.exit) and bool(checks(b)))  # also a check that is green by now
   if not fault_in(a) and not any(map(red_, a.acts)): return None
-  tried_ = lambda p, bad=False: {" ".join(bared(plain(b.what)).split(None, 2)[:2]) for b in p.acts if b.kind == "bash" and (not bad or red_(b))}
-  broke = tried_(a, True)
+  tried_ = lambda p, those=lambda b: b.kind == "bash": {ways_of(b)[1] for b in p.acts if those(b)}
+  broke = tried_(a, red_)
   rest = a.talk.log[bisect.bisect(a.talk.log, a.row, key=born):]
   later = [*itertools.islice((p for p in rest if is_a("reply", p) and p.end is not None and p.code and not fault_in(p)), 30)]
   same = next((p for p in later if tried_(p) & broke), None)

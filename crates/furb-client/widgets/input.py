@@ -49,8 +49,20 @@ def _(told):
   if other_.get("born") == draft.born:
     if other_["turn"] <= draft.turn: return
     if me.notes[at] is there: return dict.update(draft, other_)  # else what he wrote here with no link is not told yet, and stays
-  said_ = "".join(sign for sign in other_["text"] or other_["beside"] if ord(sign) < SIGN)
-  dict.__setitem__(draft, "beside", said_ * (not draft.text.startswith(said_)))  # it is no change of his here: a window that said it would put its own draft over the newer one
+  keeps_too(draft, other_)  # it is no change of his here: a window that said it would put its own draft over the newer one
+  if draft.text and (other_.get("born") or 0) < draft.born: keeps_state()  # the newer one says both at once, or a kill leaves only what was told last
+def keeps_too(mine, was):
+  """Keep the other draft one key up from mine, but when mine begins with it."""
+  said_ = "".join(sign for sign in was["text"] or was["beside"] if ord(sign) < SIGN)
+  dict.__setitem__(mine, "beside", said_ * (not mine["text"].startswith(said_)))
+@on("open")
+def _(_):
+  """What he wrote in several windows with no link waits as a line of each, and only the last one stands in the end: so that one gets the others too."""
+  had = {}
+  for line in on_way("note"):
+    if line["name"][:7] != "window.": continue
+    if was := had.get(line["name"]): keeps_too(line["value"].setdefault("draft", was), was)
+    had[line["name"]] = line["value"].get("draft") or was
 def picked(): return tuple(sorted((draft.start, draft.caret))) if draft.start is not None and draft.start != draft.caret else None
 def marks_to(to): draft.start, draft.caret = draft.caret if draft.start is None else draft.start, to
 def puts_here(said): change(*(picked() or (draft.caret, draft.caret)), said)
@@ -113,7 +125,7 @@ def waits_still():
   t = view.talk
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
   return last if is_a("talk", last) and last.who == me.who and not last.to and last.row > t.state.get("read", 0) else None
-def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held]
+def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held] + [draft.beside] * (draft.beside not in ("", draft.held, *sent_()))
 def older_line(step):
   """Go through what he sent that holds what he typed, and his draft at its end."""
   if step > 0 and not draft.text and not draft.back:
@@ -125,7 +137,6 @@ def older_line(step):
       return send("back", row=s.row, then=lambda got, why: why and notice(f"it is read already: {why}", "warn"))
   if not draft.back: draft.held = whole()
   those = sent_with()
-  those += [draft.beside] * (draft.beside not in ("", draft.held, *sent_()))
   if not those: hand.missed = me.now + 2 if step > 0 else 0.0; return
   back = min(max(draft.back + step, 0), len(those))
   if back != draft.back: fills(those[-back] if back else draft.held); hand.shut = True
@@ -220,9 +231,6 @@ def key_for(name):
   return next((keyed(k) for (sort, k), those in doors.items() if sort == "key" and f and those[-1][1] is f), "")
 FIRST = "model effort cd find copy stop config members allow help quit".split()  # what one wants most behind a bare /, in this order
 used = state("deeds", used=[])  # the commands that he gave last, the newest first
-def rank_of(name):
-  """The place of a command in a list with no letters: the three that he gave last, then those that one wants most."""
-  return nth([*used.used[:3], *FIRST], name, 99)
 named_so = types.SimpleNamespace(of="", got=[], rows=0, at=0, word=None, seen=[], since=0, open=False)  # the last answer for a name behind @, how many rows its list had when, and the rows that he sees for which word since when
 def as_files(paths): return [[path, "folder" if path[-1:] == "/" else "file"] for path in paths]
 def files_for(low):
@@ -235,7 +243,7 @@ def found(whole_=False):
   if hand.shut or not (at := word()): return []
   sign, low, _ = at
   low, of_rows = low.lower(), False
-  if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (rank_of(c["name"]) if not low else 99, c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
+  if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]; own_ = {w[0] for w in those}; those += [w for w in show("skills") or [] if w[0] not in own_]
   elif sign == "@":
     those, paths = callable_(), as_files(files_for(at[1]))
     if not low: paths = [[path, "file"] for path in changed_()] + sorted((one for one in paths if one[0] not in changed_()), key=lambda one: (one[1] != "folder", one[0].lower()))  # what the agent changed last, then as in a folder
@@ -807,10 +815,7 @@ def foot(below):
   if v.name == "Input": return hints(show("hints"), show("standing"), all_=bool(asked_here()) and me.height >= 30)
   those = [("up down", "move", "key down")] * (isinstance(v, Sheet) and (not v.field or bool(v.field.those))) + [(name, what) for name, what, _ in v.keys() if what]
   return hints([k for k in those if k[0] != "esc" or me.width >= 90 or not getattr(v, "over", False)])  # the corner of a list over the talk has it
-def puts_sign(sign_):
-  """A press on a sign of the foot writes it so that its list opens, which it does behind a blank alone."""
-  one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_)
-for sign_ in "/@$": key(sign_)(functools.partial(puts_sign, sign_))
+for sign_ in "/@$": key(sign_)(lambda sign_=sign_: one("Input").type("type", " " * bool(draft.text[:draft.caret][-1:].strip()) + sign_))  # a press on it in the foot opens its list, which comes behind a blank alone
 
 # What he seeks in the talk.
 
@@ -946,7 +951,7 @@ class Closing(View):
   def stands(self): return keys.on == self.name
   def draw(self):
     those = works_here()
-    if not those: return closes()  # the work ended while he thought about it, so nothing is left to ask
+    if not those: return his(closes)  # the work ended while he thought about it, so nothing is left to ask
     head = text(("Before this window closes: ", "bold"), (some_of([*map(called, those)], 4), ""), (" still work" + "s" * (len(those) == 1), "dim"), cut=True)
     return column(plate(column(head, "", *[text((f"{n + 1}  ", "faint"), (what, "bold" if n == self.pick else ""), fill="mark" if n == self.pick else "", on=f"closes {n}") for n, (what, _) in enumerate(self.ways)]), "quiet", edge="bar", style="warn"), "")
   def moves(self, by): self.pick = (self.pick + by) % 3

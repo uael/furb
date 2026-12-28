@@ -268,12 +268,16 @@ sent Two
 open
 name (?s)heard: Two.*(Paint it).*sleep 61'''
 acts = '''client window 1 | A program shows each act in one line with what came of it, the one that runs is lit, and each opens to all of it
-model await bash("echo one")\nawait bash("echo two; echo deep inside; exit 3", ok=None)\nsay("both")
+model await bash("echo one")\nawait bash("echo two; echo 日 deep inside; sleep 1; exit 3", ok=None)\nsay("both")
 go
 see both
 press Ran echo
 see echo one
-press echo two
+size 60x40
+see 日 d…+38
+size 40x40
+see echo t… exit 3
+press echo t…
 see deep inside'''
 waiting = '''client window 3 | The key up on an empty input brings back a message that still waits, and no agent reads it before he sends it again
 open
@@ -1008,6 +1012,12 @@ window 1
 see counts as not there
 $ cp ../good $FURB_HOME/furb.toml
 window 1
+gone counts as not there
+$ echo '"' >> $FURB_HOME/furb.toml
+window 1
+see counts as not there
+$ kill -9 $DAEMON; cp ../good $FURB_HOME/furb.toml
+window 1
 gone counts as not there'''
 
 [calls-me]
@@ -1658,9 +1668,13 @@ press Talk
 see := 'Hello'])
 see @owner ran
 see print(6 * 7)'''
-full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once, and how much came from the cache. The largest parts stand by their names on his phone too
+full = '''client window 3 | /context says how full the past is and which parts fill it, in tokens, each file once however often it changed, and how much came from the cache. The largest parts stand by their names on his phone too
+model await read("a.py", span())\nsay("Got it")\nfor n in "23":\n  me.checked = -99\n  await bash(f"echo x = {n} > a.py")\n  while f"+x = {n}" not in str(history): await asyncio.sleep(.1)
+file a.py x = 1\n
 open 70x55
-sent Hello
+send Hello
+see Done
+sent More
 send /context
 see Everything
 see Largest
@@ -1903,6 +1917,25 @@ kill all
 open
 see kits ▾
 wait 2
+see second
+key up
+see first words'''
+drafts-apart = '''client window 9 | What he wrote in two windows while neither had a link is all there in the next one: the newer draft, and the other one key up from it
+open
+see kits ▾
+open
+see kits ▾
+kill link
+window 1
+type first words
+see first words
+window 2
+type second
+see second
+wait 1
+kill all
+open
+see kits ▾
 see second
 key up
 see first words'''
