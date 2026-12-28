@@ -69,7 +69,8 @@ def chances(most=12):
   runs = [run for run in pushes(["--status", "completed"], 8 * most) if run["conclusion"] in ("success", "failure")][:most]
   with concurrent.futures.ThreadPoolExecutor(4) as pool: logs = [*pool.map(lambda run: gh("run", "view", run["databaseId"], "-R", REPO, "--log"), runs)]
   for run, log in zip(runs, logs):
-    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.+)", log): met.setdefault(name, []).append((system, run["databaseId"], why))
+    for system, name, why in re.findall(r"(?m)^plays-(\w+).*?([\w-]+\.[\w-]+) was red: (.+)", log):
+      if f" {name}: " not in log: met.setdefault(name, []).append((system, run["databaseId"], why))  # else it fell at its second try too, and `reds` tells it
   # A step that its play lacks by now was repaired since. One with a `\` is written in another way there.
   stands = lambda name, why: "\\" in (step := why.partition("at `")[2].partition("`: ")[0]) or not step or step in its.get(name, [])
   for name, all_ in sorted(met.items(), key=lambda one: -len(one[1])):
