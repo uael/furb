@@ -15,7 +15,7 @@ Each line here is paid at each reply of each agent of everybody who uses furb. L
 - Then play who turns a row back into words, since no law of the engine sees them: `context.py` of the widgets, `kits/skills/window.py`, `kits/compact`, `kits/providers/ask.py`, `check/scripted`, and each story that `git grep -nw NAME -- check/stories.toml` finds for a name that went: its quotes are escaped there, so seek it with none. Whether a start still comes behind each cut, and how much it plays, shows only `check/year.py 60`, two seconds: 14 days end before the first cut. A change of the condition in `ask_model()` goes through all of `remembers` too, since no law of the engine has a kit that holds a model off by a name in `running`.
 - What stands before `# This folder` in a start is the same for all on the machine, and what stands before its last row for all of a folder: one number, name or time in it costs each 15,000 to 38,000 tokens. `HERE` of a kit names its lines that go behind, and the story `many-agents.alike` holds it.
 - A new form of what an agent writes and Rust reads comes in three steps: the program takes both, the texts change, the program refuses the old one by the new one.
-- A new text of the engine goes out once a day at most: each open agent writes its whole past anew for it, some 150,000 tokens. Nine within 16 hours cost $24 so. A new text of a kit costs each agent only at its next cut, from the first changed row on, so it waits for nothing.
+- A new text of the engine goes out once a day at most: each open agent writes its whole past anew for it, some 150,000 tokens. A new text of a kit costs each agent only at its next cut, from the first changed row on, so it waits for nothing.
 
 ## A law of `check/engine.py`
 
@@ -36,5 +36,5 @@ Each line here is paid at each reply of each agent of everybody who uses furb. L
 
 ## The wall
 
-Before you argue for a line, count in the logs of real sessions how often agents do what it says, and count again once it is in use. No trial asks a real model. A state that a turn names says what it asks for: at `goes on from line 0` Opus did the work of a thought a second time. And before a line tells agents to do less of something, see in the log who asked for it: each fourth reply came since the engine asked beside a program that was about to end, and a line on what a look costs had changed nothing.
+Before you argue for a line, count in the logs of real sessions how often agents do what it says, and count again once it is in use. No trial asks a real model. And before a line tells agents to do less of something, see in the log who asked for it.
 **Only the owner moves a wall.** A repair that does not fit shows that its idea is wrong: redo the idea. To come below the wall, write the part that is not simple enough again from the one idea that lets a class of cases go. Ask of each line: does a model use it, does it lead to one program that ends the task, and could a kit hold it?

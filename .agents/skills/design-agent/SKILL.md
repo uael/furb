@@ -37,16 +37,13 @@ Each of these rules stands in the code. `check/engine.py` says which ones a law 
 
 **The code of what an agent calls: `inspect.getsource` (92).** A model types it unasked, it needs no path, and it gives what runs now. What `exec()` makes has no source here, so `await write((await read(f)).replace("a", "b"))` changes a function by its words (88). A verb of its own for that has 40, and `read("furb://kits/x/agent.py", defined("f"))` 60: it reads the file and not what runs. A traceback has the lines of its own programs and of kits, and none of furb (85).
 
-**What Python cannot do here should be refused with the form that works (88).** `os`, `glob`, `pathlib`, `urllib` and `sys` are bound for their paths. Bound alone (55), `os.path.exists(path)` gave False for a file that stands: a wrong fact that nobody told. Here it gives that False again, and what else cannot be ends with the error of Python, as `[Errno 58] Not supported` for `time.sleep(1)`, with no word of the form that works.
+**What Python cannot do here should be refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. But `os.path.exists(path)` gives False for a file that stands, and nobody tells that.
 
 **Nothing happens to an agent in silence (90).** What furb or a kit adds to a turn, and each change of a name or of the past, is told under the name of who did it. Of a text from nowhere a model makes a wrong picture of what runs it.
 
 ## When a reply runs
 
-| Option | Weight | Why |
-|---|---|---|
-| **Each statement runs as soon as it is complete, while the model still writes** | 86 | Commands start early, and a fault stops the reply before the model writes the rest. |
-| The reply runs once it is whole | 64 | Simpler, and a reply with a fault of form runs nothing. But each long reply delays its own work. |
+**Each statement runs as soon as it is complete, while the model still writes** (86, against the reply once it is whole, 64): commands start early, and a fault stops the reply before the rest is written.
 
 The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since (85). Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text (88), and is committed with the effects of its step, so no statement runs twice after a restart. So a reply gives the same result streamed or whole.
 
@@ -61,15 +58,11 @@ The statements of a reply are one program, so an `await` that waits holds back t
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40): what a script sent behind `furb begin` or a cut found no name of the start, 8 times of 8 |
 | A kit that has a step for each beginning | Its `FIRST` names each value and the def that gives it | 84. A setting (50): each agent then has to be told |
 
-It stands there for the cache, for the origin of each text and for the form of a reply: with a look, with a solved task and with none, haiku and sonnet took 17 to 24 replies alike. Haiku put its thoughts before the program somewhat more often, so the text of the engine says what a comment is for: what a step does. Until 29 December it asked for the thought itself there, and Claude stopped 48 of 5,659 replies that began with 200 letters of one, and 30 of 24,983 with less.
+It stands there for the cache, for the origin of each text and for the form of a reply: with a look, with a solved task and with none, haiku and sonnet took 17 to 24 replies alike. The text of the engine says what a comment is for: what a step does. Until 29 December it asked for the thought itself there, and Claude stopped 48 of 5,659 replies that began with 200 letters of one, and 30 of 24,983 with less.
 
 ## Compaction
 
-| Option | Weight | Why |
-|---|---|---|
-| **One door in the core, `forget(keep, text)`, and the policy in a kit** | 90 | The past of a model changes in one place only. What people said and what is still open stays by itself, whatever a kit asks. |
-| All of it in a kit | 52 | Nothing then guards an open ask from another kit. |
-| All of it in the core | 45 | When to compact is a matter of taste. |
+**One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks. All of it in a kit (52) guards no open ask of another kit, and in the core (45) nobody could choose when to compact.
 
 `forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. When one name cannot cross, the same memory goes on and no kit hears it. What a reply has read since the cut stays word for word, with only what is new of the start behind it (90), and what that replaced goes with the next cut, which also brings the new rows to the front: of 481 cuts in a day 125 came while a program ran, and each later one had paid 28,000 tokens for the rows behind the words. Older forms of rules and skills had become 3.8 of 100 letters that agents read. To write it all into the cache again cost $14 in an hour, and with a start that waits for the next cut (60) a session of 60 days had 11,785 steps to play at each start. The kit decides when, and asks the model what to keep.
 The thinking of a reply is sent back only while all that stood before it is the same. So do a compaction or a change of the model before the hard question, or at a border of the work.
@@ -92,7 +85,6 @@ Each had its reason, and most were measured. Weigh one again before you bring it
 | A value takes the name of a verb | The text of the engine says that a name hides a verb until `del`. At that moment nothing is told | It is told at once, with the line that brings the verb back (80) |
 | A call that nobody awaits | A bare one is awaited by itself. Of `x = models()` nothing is told | It is told at once, since the function did not run (88) |
 | `x = await ..` that fails | The name stays unbound, and the error bears both ends of the output | The name takes what came, and the program ends there (88) |
-| `create_task()` of a call | It is the fault of Python, `a coroutine was expected`, and the call is taken back | It gives the call, which runs already (90) |
 | A reply in words alone | `ask.py` makes it a `say()` | A fault (60): a plain question is paid twice |
 | What tells the date and the time that passed | The line of each turn, and the kit rules after an hour in which nobody spoke | The system text (0): the cache is lost |
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one |
@@ -115,8 +107,5 @@ A session keeps the engine that wrote its log until its next compact. Old names 
 - **A mark in the middle tells that a text was cut.** An agent went past it, and noted that the file was read. So the head says it, and a text made by hand does not replace such a file.
 - **A model that is asked for a program alone writes one alone.** Haiku put a sentence, a stray line or an indent before it. `kits/providers/ask.py` makes such words comments, and words alone a `say()`, and takes off a fence.
 - **An agent that cannot go on asks who gave the whole task.** Its question names the ask of that part. Who has no answer either asks who gave him the whole (90), or the people. What it misses outside, such as a login, is asked of nobody (90): it says so as its state and goes on once that is there. As a question one missing kit gave a person 41 of them.
-- **A loop of questions to oneself keeps a long task going.** In 884 replies nobody wrote it: an open ask with nothing that runs asks again by itself. A loop by a command stands in the skill `programs`.
 - **A turn with nothing new is a reply for nothing.** Of 527 such replies of a day 328 did work: what they needed had been read in the turn of another ask, so to hold them all back is a standstill. Nor may `pass` of one ask wait for any program of another: two agents that ask each other then wait for ever.
-- **A name that says less than it holds is read as more.** `out.whole` was where a long output stands, and a model printed it for the output. It became `out.kept_at`, and here it is the path `$TMPDIR/../jobs/bash12/out`.
 - **Who raised a fault writes the program again.** What ran stays, and the next reply goes on from there: 8 of 962 programs that raised were written again, so a call that runs one with only the wrong words changed has no use.
-- **Each ask needs a `me.cwd` of its own.** An agent works on words of the room in turns of an ask too, and took the wrong folder: 5 of 8 runs of `owed` held on haiku. With one `me.cwd` it was 7 of 8.
