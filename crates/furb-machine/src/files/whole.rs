@@ -33,8 +33,8 @@ pub(crate) enum Put {
   Aside(PathBuf),
 }
 
-/// One write: its place, its two names beside it, the digests of what it replaces and of what it brings, and the note that says after a kill how far it
-/// came: both digests from before the two texts change places, and nothing once the new one stands.
+/// One write: its place, its two names beside it, the digests of what it replaces and of what it brings, and the note that says after a
+/// kill how far it came: both digests from before the two texts change places, and nothing once the new one stands.
 pub(crate) struct Write<'a> {
   path: PathBuf,
   part: PathBuf,
@@ -54,8 +54,8 @@ impl<'a> Write<'a> {
   pub(crate) fn put(&self, text: &str) -> io::Result<Put> {
     self.path.parent().map_or(Ok(()), fs::create_dir_all)?;
     let turn = turn(&self.path)?;
-    // Only another program can change it from here on. Exchanged with no such look, a kill left the lines of another agent beside, and his next write went
-    // on without them.
+    // Only another program can change it from here on. Exchanged with no such look, a kill left the lines of another agent beside, and his
+    // next write went on without them.
     if held(&self.path)?.as_deref() != self.before {
       return Ok(Put::Other);
     }
@@ -104,15 +104,15 @@ impl<'a> Write<'a> {
     if holds(&self.new, Some(self.after)) { cleared(&self.new).map(|()| Put::Other) } else { aside(&self.new, &self.path).map(Put::Aside) }
   }
 
-  /// Notes that the text stands, before what it replaced goes. With no room for the note a kill right here has it written once more, which changes nothing
-  /// while nobody else wrote at its lines.
+  /// Notes that the text stands, before what it replaced goes. With no room for the note a kill right here has it written once more, which
+  /// changes nothing while nobody else wrote at its lines.
   fn stands(&self) -> Put {
     drop(lays(self.note, b""));
     Put::Stands
   }
 
-  /// Brings to its end what a kill cut off of this same write, and says whether its text had come to its place. Others may have written there since, so
-  /// what stands there now says nothing about it.
+  /// Brings to its end what a kill cut off of this same write, and says whether its text had come to its place. Others may have written
+  /// there since, so what stands there now says nothing about it.
   pub(crate) fn ended(path: &Path, mark: &str, note: &Path) -> io::Result<Put> {
     let said = there(fs::read_to_string(note))?;
     let (before, after) = said.as_deref().and_then(|said| said.split_once(' ')).unzip();

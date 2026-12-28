@@ -94,8 +94,8 @@ pub(crate) struct Weight {
 }
 
 impl Weight {
-  /// After how many seconds at the latest somebody has to look again, or in words which bound it passed: the `share` of the machine for this command, or that for
-  /// `all`, of which the heaviest go until the others have room.
+  /// After how many seconds at the latest somebody has to look again, or in words which bound it passed: the `share` of the machine for
+  /// this command, or that for `all`, of which the heaviest go until the others have room.
   pub(crate) fn fits(&self, share: Option<f64>, all: Option<(f64, (u64, u64))>) -> Result<f64, String> {
     let (part, why) = if self.short { (3.0, " while the machine is critically short of it") } else { (1.0, "") };
     let (sum, machine) = (gb(self.sum), gb(self.all));
@@ -172,8 +172,8 @@ impl Kin {
   /// How many got the signal. One that is gone, or that belongs to another user, is no reason to spare the others.
   fn signal(&self, signal: Signal) -> usize { self.all.iter().filter(|one| kill_process(one.id, signal).is_ok()).count() }
 
-  /// Halts all of it. What copies itself halts only behind that call, so on a busy machine a child comes late, and so many looks in a row must find nobody new.
-  /// It ends at once when it is `over`.
+  /// Halts all of it. What copies itself halts only behind that call, so on a busy machine a child comes late, and so many looks in a row
+  /// must find nobody new. It ends at once when it is `over`.
   fn halt(&mut self, leader: Leader, over: impl Fn() -> bool) {
     let mut quiet = 0;
     for _ in 0..HALTS {
@@ -186,8 +186,8 @@ impl Kin {
     }
   }
 
-  /// Halts all that a command started while it is `held`, or lets it go on. Several can do this at once, as when somebody pauses and resumes it within a moment:
-  /// each asks again behind its last signal, so the last one of all is right.
+  /// Halts all that a command started while it is `held`, or lets it go on. Several can do this at once, as when somebody pauses and
+  /// resumes it within a moment: each asks again behind its last signal, so the last one of all is right.
   pub(crate) fn settle(folder: &Path, leader: Leader, held: impl Fn() -> bool) {
     let mut kin = Self::of(folder);
     kin.look(leader);
@@ -200,8 +200,8 @@ impl Kin {
     }
   }
 
-  /// What all of it holds. What did not run since the last look holds what it held, so a command that waits is asked for that alone. What may bear no mark yet is
-  /// looked for all the same, each time once it waited twice as long.
+  /// What all of it holds. What did not run since the last look holds what it held, so a command that waits is asked for that alone. What
+  /// may bear no mark yet is looked for all the same, each time once it waited twice as long.
   pub(crate) fn weigh(&mut self, leader: Leader) -> Option<Weight> {
     let (now, ran) = (Instant::now(), self.all.iter().map(|one| ran(one.id)).collect::<Option<Vec<_>>>());
     if ran.is_none() || ran != self.ran {
@@ -288,8 +288,8 @@ mod system {
     (got == 0).then_some(one)
   }
 
-  /// Whether a process has this variable from its beginning. A program of macOS shows none, nor does any in the moment in which it becomes another one, as
-  /// `/usr/bin/python3` becomes the Python of Xcode: both give nothing.
+  /// Whether a process has this variable from its beginning. A program of macOS shows none, nor does any in the moment in which it becomes
+  /// another one, as `/usr/bin/python3` becomes the Python of Xcode: both give nothing.
   pub(super) fn bears(id: Pid, mark: &[u8]) -> Option<bool> {
     // As much as all words and variables of a process may take.
     let (mut name, mut words) = ([libc::CTL_KERN, libc::KERN_PROCARGS2, id.as_raw_pid()], vec![0_u8; 1 << 20]);

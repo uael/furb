@@ -1,5 +1,5 @@
-//! What all commands of a person hold together. Who guards a command writes into one file what that one holds, and reads there what the others hold. So the bound
-//! for all needs no process of its own, and it holds while no daemon runs.
+//! What all commands of a person hold together. Who guards a command writes into one file what that one holds, and reads there what the
+//! others hold. So the bound for all needs no process of its own, and it holds while no daemon runs.
 
 use crate::{base::opened, job::processes::Leader};
 use rustix::process::getpid;
@@ -31,8 +31,8 @@ impl Together {
     Ok(Self { file, at, said: 0 })
   }
 
-  /// Says what this command holds, and gives what all others hold, and those that hold less by what stands there. Until [`Self::free`] or its drop nobody else
-  /// judges, so what has to go counts for no other one.
+  /// Says what this command holds, and gives what all others hold, and those that hold less by what stands there. Until [`Self::free`] or
+  /// its drop nobody else judges, so what has to go counts for no other one.
   pub(crate) fn says(&mut self, holds: u64) -> io::Result<(u64, u64)> {
     self.file.lock()?;
     if self.said.abs_diff(holds) > LITTLE {

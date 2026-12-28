@@ -1,10 +1,10 @@
 //! What a face and the daemon say to each other, and who may do what.
 //!
-//! One *daemon* serves all sessions of a person on a machine, through one socket. A *session* is one agent: one past, one log, one name, one state. A
-//! *project* is a folder that holds sessions together. A *face* is whoever connects there: a terminal, a phone, or `furb say`.
+//! One *daemon* serves all sessions of a person on a machine, through one socket. A *session* is one agent: one past, one log, one name,
+//! one state. A *project* is a folder that holds sessions together. A *face* is whoever connects there: a terminal, a phone, or `furb say`.
 //!
-//! Each side writes one JSON object to a line. A face says a [`Line`], and the daemon says [`Told`]. The daemon answers each line once by its key, with
-//! [`Told::Kept`], [`Told::Given`] or [`Told::Refused`]. All else comes by itself.
+//! Each side writes one JSON object to a line. A face says a [`Line`], and the daemon says [`Told`]. The daemon answers each line once by
+//! its key, with [`Told::Kept`], [`Told::Given`] or [`Told::Refused`]. All else comes by itself.
 //!
 //! # A session in a face
 //!
@@ -15,9 +15,9 @@
 //!
 //! # The rows
 //!
-//! A row is one thing that happened, and [`Did`] is what: somebody spoke, a call began, a program went on, a call ended. All rows of a session stand in one
-//! line of numbers. A call is named by its kind and its row, as `bash12` or `reply40`, and each later row about it bears that name. [`Row::cause`] joins what
-//! came of one event: a stop, and the end of each thing that ended with it.
+//! A row is one thing that happened, and [`Did`] is what: somebody spoke, a call began, a program went on, a call ended. All rows of a
+//! session stand in one line of numbers. A call is named by its kind and its row, as `bash12` or `reply40`, and each later row about it
+//! bears that name. [`Row::cause`] joins what came of one event: a stop, and the end of each thing that ended with it.
 
 use furb_machine::At as _;
 pub use furb_machine::{Fault, Result};
@@ -39,7 +39,6 @@ pub struct Line {
   pub by: String,
   /// The folder from which a person says it, so that a name means a session of the project there.
   pub from: Option<PathBuf>,
-  /// What it wants.
   #[serde(flatten)]
   pub what: What,
 }
@@ -56,8 +55,9 @@ pub enum What {
     #[serde(default)]
     most: usize,
   },
-  /// Of the owner alone, as the first line of a link: from here on it is another person, with his rights, his drafts and his name, and never the owner again. So a door
-  /// that lets others in, as to a phone, passes on what he says as it is. After [`Told::Kept`] comes a second [`Told::Hello`], for him, and what came before is for no other eyes.
+  /// Of the owner alone, as the first line of a link: from here on it is another person, with his rights, his drafts and his name, and
+  /// never the owner again. So a door that lets others in, as to a phone, passes on what he says as it is. After [`Told::Kept`] comes a
+  /// second [`Told::Hello`], for him, and what came before is for no other eyes.
   As {
     /// Whom, as `@bob`.
     who: String,
@@ -68,19 +68,16 @@ pub enum What {
   Past {
     /// The first row that the face has.
     before: i64,
-    /// How many it wants at most.
     most: usize,
     /// A row that has to be among them, however many that takes, for a jump to what [`What::Find`] gave.
     until: Option<i64>,
   },
   /// Read. Gives a list of [`Spoken`], the newest first: what this person said in the project of the session.
   Sent {
-    /// How many he wants at most.
     most: usize,
   },
   /// Read. Gives a [`Row`] with nothing left out.
   Whole {
-    /// Its number.
     row: i64,
   },
   /// Read. Gives a [`Page`] of the last rows before one that hold these words.
@@ -89,7 +86,6 @@ pub enum What {
     text: String,
     /// The row before which it looks, or the end.
     before: Option<i64>,
-    /// How many it wants at most.
     most: usize,
   },
   /// Read. Gives a list of [`Part`]: all that the model read at its last request, in this order. The first, `furb`, holds the instructions
@@ -102,7 +98,6 @@ pub enum What {
   },
   /// Speak. Says something to the agent. Words that begin with another one of its project, as `@judge stop that`, are for that one.
   Say {
-    /// The words.
     text: String,
     /// What they are about, as `src/log.rs:12` or `bash12`.
     #[serde(default)]
@@ -110,7 +105,6 @@ pub enum What {
   },
   /// Speak. Asks the agent, and gives its answer once it comes. A refusal is [`Told::Refused`].
   Ask {
-    /// The question.
     text: String,
     /// The type of the answer, as Python writes it: `str`, `bool`, `list[str]`.
     #[serde(rename = "type")]
@@ -120,7 +114,6 @@ pub enum What {
   Answer {
     /// Its name, as `ask12`.
     name: String,
-    /// The answer, of the type that it asks for.
     #[serde(default)]
     value: Value,
     /// Why nobody answers it, in place of a value.
@@ -129,7 +122,6 @@ pub enum What {
   },
   /// Command. Runs a program in the agent, with no model between, and gives what it printed. One that raises or is stopped is refused with that. Each command that reaches an agent is one: `stop("bash12")`, `me.cwd = "src"`.
   Run {
-    /// The program.
     code: String,
     /// What a press of his does by it, in the words of that press.
     #[serde(default)]
@@ -154,12 +146,10 @@ pub enum What {
   },
   /// Command. Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives undoes it.
   Back {
-    /// The row.
     row: i64,
   },
   /// Command. Gives the session another name. Its id stays.
   Name {
-    /// The name.
     name: String,
   },
   /// Command. Ends the session: what runs in it stops, and it leaves the list of those that are open. A word to it opens it again.
@@ -170,7 +160,6 @@ pub enum What {
   Sessions {
     /// Any folder of that project.
     folder: Option<PathBuf>,
-    /// Whether those that ended are in it too.
     #[serde(default)]
     ended: bool,
   },
@@ -192,14 +181,13 @@ pub enum What {
   },
   /// Read. Gives [`Settings`], for the session or, without one, for the person.
   Settings,
-  /// Command. Changes a setting in one of the four files, and gives the [`Setting`] as it is then. `trust` in the place of the project says yes to what its
-  /// repository brings, as it stands now: before that nothing of it counts.
+  /// Command. Changes a setting in one of the four files, and gives the [`Setting`] as it is then. `trust` in the place of the project says
+  /// yes to what its repository brings, as it stands now: before that nothing of it counts.
   Set {
     /// Its key, as `model` or `kits.git.on`.
     name: String,
     /// Its value, or null to take the line away.
     value: Value,
-    /// Which file.
     place: Scope,
   },
   /// Read. Gives the models that the providers have, as a list of [`Model`].
@@ -223,7 +211,6 @@ pub enum What {
   People,
   /// Of the owner alone. Changes what somebody may do.
   Allow {
-    /// Whom, as `@bob`.
     who: String,
     /// What, or null for nothing any more.
     may: Option<May>,
@@ -233,11 +220,9 @@ pub enum What {
   },
   /// Command. Calls a function of the `look.py` of a kit, with no agent and no row, and gives the JSON that it returns. It has 10 seconds.
   Look {
-    /// The kit.
     kit: String,
     /// The function.
     name: String,
-    /// What it takes.
     #[serde(default)]
     words: Vec<Value>,
   },
@@ -266,17 +251,15 @@ pub enum Told {
   Rows(Page),
   /// More of what a call writes, while no row holds it.
   Grows {
-    /// The session.
     #[serde(rename = "in")]
     session: String,
     /// The call, as `reply12` or `bash12`.
     name: String,
     /// Whether it is what the model thinks, and no part of its program.
     thinks: bool,
-    /// How many bytes of it came before this text. When that is less than a face has, what it has is replaced from there, and when it is more, a command wrote
-    /// faster than a face can read, and what came between stands in its end alone.
+    /// How many bytes of it came before this text. When that is less than a face has, what it has is replaced from there, and when it is
+    /// more, a command wrote faster than a face can read, and what came between stands in its end alone.
     from: u64,
-    /// What it wrote.
     text: String,
   },
   /// Those sessions of the list that changed.
@@ -312,21 +295,17 @@ pub enum Told {
   Notice(String),
   /// The line holds, and no kill loses it.
   Kept {
-    /// Its key.
     key: String,
     /// The row at which the session holds it, or 0.
     row: i64,
   },
   /// The answer to a line that asks for something.
   Given {
-    /// Its key.
     key: String,
-    /// The value.
     value: Value,
   },
   /// The line changed nothing, or what it asks for cannot be given.
   Refused {
-    /// Its key.
     key: String,
     /// Why, for a person.
     why: String,
@@ -346,15 +325,12 @@ impl Told {
 pub struct Hello {
   /// The person, as `@ada`.
   pub you: String,
-  /// Whether he owns this furb.
   pub owner: bool,
-  /// The name of the build that serves.
   pub build: String,
   /// The folder of furb itself, with its kits, on the machine of the daemon.
   pub root: PathBuf,
   /// The home of the person there.
   pub home: PathBuf,
-  /// The time there.
   pub now: f64,
   /// How many seconds its clock on the wall is ahead of UTC.
   pub zone: i32,
@@ -374,11 +350,9 @@ pub enum Does {
   Opens,
   /// A person has to answer it.
   Asks,
-  /// Somebody paused it.
   Paused,
   /// It cannot go on, and [`Stands::why`] says why.
   Halted,
-  /// Somebody ended it.
   Ended,
 }
 
@@ -397,7 +371,6 @@ pub struct Stands {
   pub top: PathBuf,
   /// Who began it: a person, or the id of a session.
   pub by: String,
-  /// What it does.
   pub does: Does,
   /// Why it is halted, or on what it waits.
   #[serde(default)]
@@ -413,7 +386,6 @@ pub struct Stands {
   /// When its work began, or its last one, which lasted until [`Self::since`] once it rests: with the last word of a person, or by itself. The time in which it was paused or waited for a person is left out.
   #[serde(default)]
   pub began: f64,
-  /// When it began.
   pub born: f64,
   /// When its last row came.
   pub last: f64,
@@ -444,10 +416,8 @@ pub struct Stands {
 /// All that a face shows of a session beside its rows.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct State {
-  /// What the list says of it.
   #[serde(flatten)]
   pub stands: Stands,
-  /// The folder in which its next command runs.
   pub cwd: PathBuf,
   /// Each program and each call that is open, the oldest first.
   pub runs: Vec<Runs>,
@@ -459,7 +429,6 @@ pub struct State {
   pub held: Vec<String>,
   /// When its next timer is due.
   pub clock: Option<f64>,
-  /// The commands that its kits bring.
   pub commands: Vec<Command>,
   /// The last row that this state knows.
   pub row: i64,
@@ -474,11 +443,9 @@ pub struct State {
 /// Something that somebody said.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Spoken {
-  /// Who.
   pub who: String,
   /// The words, or their first line in what a session said last.
   pub text: String,
-  /// When.
   pub at: f64,
   /// The id of the session in which he said it, where that is not told beside it.
   #[serde(rename = "in", default)]
@@ -492,23 +459,18 @@ pub struct Asked {
   pub name: String,
   /// Whom it asks: `@people`, or one of them.
   pub to: String,
-  /// The question.
   pub text: String,
-  /// When it came.
   pub at: f64,
-  /// What an answer is, as data: `{"kind": "text"}`, `number`, `yes`, `{"kind": "one", "options": [{"value": v, "label": text}]}`, `many`, or
-  /// `{"kind": "value", "type": text}` for any other type. A kit can add what its card draws, as weights, a preview or a time to answer.
+  /// What an answer is, as data: `{"kind": "text"}`, `number`, `yes`, `{"kind": "one", "options": [{"value": v, "label": text}]}`, `many`,
+  /// or `{"kind": "value", "type": text}` for any other type. A kit can add what its card draws, as weights, a preview or a time to answer.
   pub form: Value,
 }
 
 /// A command that a kit brings. A face sends it as [`What::Run`], as `name("word", last=3)`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Command {
-  /// Its name.
   pub name: String,
-  /// The kit.
   pub kit: String,
-  /// What it does.
   pub about: String,
   /// What it takes, in this order.
   pub words: Vec<Word>,
@@ -517,7 +479,6 @@ pub struct Command {
 /// One thing that a command takes.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Word {
-  /// Its name.
   pub name: String,
   /// Its type, as Python writes it, or an empty text.
   #[serde(default, rename = "type")]
@@ -535,7 +496,6 @@ pub struct Runs {
   pub name: String,
   /// The program that began it, or an empty text.
   pub by: String,
-  /// Since when.
   pub since: f64,
   /// The line of that program.
   pub line: Option<u32>,
@@ -555,7 +515,6 @@ pub struct Runs {
 /// Why a reply waits.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Stuck {
-  /// The reason, for a person.
   pub why: String,
   /// When it tries again.
   pub until: Option<f64>,
@@ -566,7 +525,6 @@ pub struct Stuck {
 /// Some rows of a session, the oldest first.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Page {
-  /// The session.
   #[serde(rename = "in")]
   pub session: String,
   /// The rows. A page ends before 1 MB, but for all that came `after` a row.
@@ -578,9 +536,7 @@ pub struct Page {
 /// One row of the past of a session.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Row {
-  /// Its number.
   pub row: i64,
-  /// When.
   pub at: f64,
   /// The row of the event from which it follows, or its own.
   pub cause: i64,
@@ -608,7 +564,6 @@ pub enum Did {
     /// What it is about, as `src/log.rs:12`.
     #[serde(default)]
     about: String,
-    /// The words.
     text: String,
     /// The name by which the agent answers it, when it is an ask.
     #[serde(default)]
@@ -624,9 +579,9 @@ pub enum Did {
     by: String,
     /// The line of that program.
     line: Option<u32>,
-    /// What it takes: of `bash` the command, stdin, timeout and folder, of `read` and `write` the path first, of `ask` whom, the type and the question, of
-    /// `say` whom, about what and the words, of `reply` the model, and of `run` the program, who gave it and what his press did. One that a program of the
-    /// agent began bears its text alone, since nobody else gave it.
+    /// What it takes: of `bash` the command, stdin, timeout and folder, of `read` and `write` the path first, of `ask` whom, the type and
+    /// the question, of `say` whom, about what and the words, of `reply` the model, and of `run` the program, who gave it and what his
+    /// press did. One that a program of the agent began bears its text alone, since nobody else gave it.
     words: Vec<Value>,
   },
   /// The next part of a program.
@@ -640,14 +595,12 @@ pub enum Did {
   Told {
     /// The name of the program or the call, or who says it.
     name: String,
-    /// The text.
     text: String,
     /// Where it failed, when its program raised there.
     fault: Option<Failed>,
   },
   /// A call ended.
   Ended {
-    /// Its name.
     name: String,
     /// Why it failed, where no exit code says it.
     #[serde(default)]
@@ -673,7 +626,6 @@ pub enum Did {
   },
   /// The past was cut: what is asked from here on reads this text in place of what stood before.
   Cut {
-    /// The text.
     text: String,
     /// Whether a person began anew, so that nothing of before is in sight.
     clear: bool,
@@ -688,7 +640,6 @@ pub enum Did {
 /// Where a program failed.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Failed {
-  /// The line of the program.
   pub line: Option<u32>,
   /// The error in one line, as `NameError: no x`.
   pub why: String,
@@ -743,18 +694,14 @@ pub struct Settings {
   pub wrong: Vec<(PathBuf, usize, String)>,
 }
 
-/// One setting.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Setting {
-  /// Its key.
   pub key: String,
   /// What it is, in some words for a person.
   pub title: String,
-  /// Its value now.
   pub value: Value,
   /// Its value when no file says one.
   pub default: Value,
-  /// What it does, for a person.
   pub about: String,
   /// Its type, as `text`, `number`, `yes or no`, `seconds`, `model`, `secret`, or its few values.
   #[serde(rename = "type")]
@@ -772,7 +719,6 @@ pub struct Setting {
 pub struct Model {
   /// Its name, as `opus`.
   pub name: String,
-  /// The kit that asks it.
   pub kit: String,
   /// How much it can think: `high`.
   pub efforts: Vec<String>,
@@ -795,7 +741,6 @@ pub struct Model {
 /// An account with a provider. They come in the order in which they serve.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Account {
-  /// Its name.
   pub name: String,
   /// Its service, as `codex`.
   pub of: String,
@@ -803,7 +748,6 @@ pub struct Account {
   pub who: String,
   /// When it serves again.
   pub until: Option<f64>,
-  /// The kit that uses it.
   pub kit: String,
   /// Each limit that it has: its name, the share that is used, from 0 to 1, and when it begins anew.
   pub limits: Vec<(String, f64, Option<f64>)>,
@@ -815,18 +759,14 @@ pub struct Account {
 /// A kit, as a face needs it.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Kit {
-  /// Its name.
   pub name: String,
   /// What a person calls it.
   pub title: String,
-  /// What it is for, in one line.
   pub about: String,
-  /// Whether it is on.
   pub on: bool,
   /// Its program for a window, or an empty text.
   #[serde(default)]
   pub window: String,
-  /// Its settings, by name.
   pub settings: Value,
   /// Where it lies on the machine of the daemon.
   pub folder: PathBuf,
@@ -847,13 +787,10 @@ pub enum May {
 /// Somebody who has a right here.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Person {
-  /// His name, as `@bob`.
   pub name: String,
-  /// What he may do.
   pub may: May,
   /// Whether he looks at a face now.
   pub here: bool,
-  /// At how many faces.
   pub faces: u32,
   /// When he was here last, or 0.
   pub gone: f64,
@@ -888,7 +825,6 @@ impl Home {
     Ok(home)
   }
 
-  /// The socket of the daemon.
   pub fn socket(&self) -> PathBuf { self.0.join("socket") }
 
   /// The program by which furb goes on here: this one, or once it is gone, as an older install that a newer one took away, the newest that is installed, or the copy in `before`.
@@ -907,7 +843,6 @@ impl Home {
 /// Where furb finds what it runs with.
 #[derive(Clone, Debug)]
 pub struct Place {
-  /// The folder of the person.
   pub home: Home,
   /// The folder of furb itself, with its texts and its kits.
   pub root: PathBuf,
@@ -920,8 +855,8 @@ pub struct Place {
 }
 
 impl Place {
-  /// The program that runs, by the name with which it was begun. An installed one runs behind a link, which leads to the newer one after an update, and Linux
-  /// tells only the file behind it.
+  /// The program that runs, by the name with which it was begun. An installed one runs behind a link, which leads to the newer one after an
+  /// update, and Linux tells only the file behind it.
   pub fn program() -> Result<PathBuf> {
     let (own, said) = (env::current_exe()?, PathBuf::from(env::args_os().next().unwrap_or_default()));
     let (folders, real) = (env::var_os("PATH").unwrap_or_default(), fs::canonicalize(&own).at(&own)?);
@@ -1017,8 +952,8 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
       let installed = Some(own.join(".local/bin/furb")).filter(|one| home.0 == own.join(".furb/home") && one.exists());
       let serves = if failed.is_some() { before.clone() } else { installed.clone().map_or_else(|| home.goes_on(program), Ok)? };
       let mut serve = process::Command::new(&serves);
-      // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins again in place of the window, and
-      // each shell looks at the folder in PWD first, which never answers on a disk that is away.
+      // It is no part of the command that begins it. With the token of a terminal each command of each agent could say what that begins
+      // again in place of the window, and each shell looks at the folder in PWD first, which never answers on a disk that is away.
       for own in ["FURB_AS", "FURB_AT", "FURB_JOB", "FURB_NAME", "FURB_PROJECT", "FURB_SESSION", "FURB_TOP", "FURB_WHY", "OSC7577_TOKEN", "PWD", "OLDPWD"] {
         serve.env_remove(own);
       }
@@ -1058,7 +993,6 @@ fn near(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
 }
 
 impl Mouth {
-  /// Says one line.
   pub fn say(&mut self, line: &Line) -> io::Result<()> { self.text(&serde_json::to_string(line)?) }
 
   /// Says a line that is JSON already.

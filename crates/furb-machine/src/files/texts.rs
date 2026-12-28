@@ -7,7 +7,6 @@ use std::{fs, io::{self, Read as _}, iter, ops::Range, path::Path};
 /// A file larger than this enters no agent.
 const MOST: u64 = 4 << 20;
 
-/// The text of a file, or nothing when no file stands there.
 fn text(real: &Path) -> Outcome<Option<String>> {
   let size = match there(fs::metadata(real)).map_err(|why| why.to_string())? {
     // A pipe gives its text once and only when somebody writes, so a read of it could wait for ever.
@@ -148,8 +147,8 @@ mod tests {
       assert!(write(&file, "a.txt", "a\nb\nc\n", new, "no").unwrap_err().contains(&format!("now:\n{why}\na.txt was changed")));
       assert_eq!(is(), theirs);
     }
-    // A kill before the two texts change places, behind that, once the note says so, and once all is done. Another may have written there since, also at
-    // the same line, before this write is heard of again.
+    // A kill before the two texts change places, behind that, once the note says so, and once all is done. Another may have written there
+    // since, also at the same line, before this write is heard of again.
     let (was, both, more) = ("a\r\nb\r\nC\r\n", "A\r\nb\r\nC\r\n", "A\r\nb\r\nC\r\nd\r\n");
     for (said, stands, beside, then) in [
       (None, was, None, both), (Some(true), was, Some(both), both), (Some(true), both, Some(was), both), (Some(false), both, Some(was), both), (Some(false), both, None, both),

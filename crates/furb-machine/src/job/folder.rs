@@ -11,8 +11,8 @@
 //! | `supervisor` | What a supervisor wrote to stderr |
 //! | `end` | An `End`: the job is over. A free `lock` with no `end` says that the supervisor was killed |
 //!
-//! Beside the folder a file with the name of the job and `.held` says that somebody paused it: its processes are halted, and its time stands still. It can
-//! stand there before the folder does.
+//! Beside the folder a file with the name of the job and `.held` says that somebody paused it: its processes are halted, and its time
+//! stands still. It can stand there before the folder does.
 
 use crate::{files::there, held, job::{End, Peak, Supervisor, Spec, output::output, processes::{Kin, Leader, gb}}};
 use rustix::process::test_kill_process_group;

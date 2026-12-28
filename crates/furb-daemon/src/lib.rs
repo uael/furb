@@ -1,10 +1,11 @@
 //! The daemon: it owns each session of a person on a machine.
 //!
-//! One loop takes what happened, one thing after the other, and [`core`] says what follows. All that takes time has a thread of its own: the Python of a session
-//! with its log in [`work`], commands and replies in [`jobs`], what a face wants to read in [`looks`], and the faces themselves. So nobody waits for anybody else.
+//! One loop takes what happened, one thing after the other, and [`core`] says what follows. All that takes time has a thread of its own:
+//! the Python of a session with its log in [`work`], commands and replies in [`jobs`], what a face wants to read in [`looks`], and the
+//! faces themselves. So nobody waits for anybody else.
 //!
-//! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work, and begins its open
-//! calls again: a command or a reply that still runs is found by its folder, and none runs twice.
+//! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
+//! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
 use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::Site, work::Stepped};
 use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};

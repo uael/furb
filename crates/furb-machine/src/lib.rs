@@ -48,7 +48,6 @@ impl fmt::Debug for Fault {
   fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { f.write_str(&self.0) }
 }
 
-/// The seconds since 1970.
 pub fn now() -> f64 { base::now() }
 
 /// How many seconds the clock on the wall is ahead of UTC at a moment.
@@ -76,6 +75,6 @@ pub fn sign(lock: &File) -> io::Result<()> { job::processes::sign(lock) }
 
 /// Takes the lock of the file at `path` from the process that holds it, which ends with no word before, and says whether one was ended.
 ///
-/// This stands in the row for the lock before that one ends. So of many that begin again the moment it is gone, as each window does, none comes first.
-/// It gives nothing when one lives on for so long, as one does that waits for a disk.
+/// This stands in the row for the lock before that one ends. So of many that begin again the moment it is gone, as each window does, none
+/// comes first. It gives nothing when one lives on for so long, as one does that waits for a disk.
 pub fn takes(path: &Path, within: Duration) -> io::Result<Option<(File, bool)>> { job::processes::takes(path, within) }

@@ -153,7 +153,6 @@ fn flat(table: &dyn TableLike, before: &str, path: &Path, text: &str, all: &mut 
   }
 }
 
-/// A part of a TOML file as a plain value.
 fn plain(item: &Item) -> Value {
   let named = |table: &dyn TableLike| Value::Object(table.iter().map(|(key, one)| (key.to_owned(), plain(one))).collect());
   if let Some(table) = item.as_table_like() {

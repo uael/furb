@@ -2,11 +2,13 @@
 //!
 //! Both sides say lines of JSON. This one begins with `{"form": 2}`, and then says each [`Act`] as `{"act": ..}`. Its `parts` are what changed in the window, as `widgets/parts.py` makes them.
 //!
-//! The program says events of the window, each as a list: `["click", NAME]` for a press on what bears that name, `["menu", NAME, 0, 0]`, `["key", "enter"]`, `["draft", TEXT, CARET, NUMBER]` for what stands in
-//! its field, `["seeks", TEXT]` in that of a list and `["fills", TEXT]` in one that a list asks him to fill, `["holds", VIEW]` for which of them has his keys, `["spans", VIEW, FIRST, LAST]` for
-//! the lines that he drew over, `["leaves", VIEW]` once he closed what stands beside the talk, `["sees", KEY]` for the last row that he sees, `["older"]` for more rows, or with how many the app shows already,
-//! `["heard", NUMBER]`, which comes back as a part once all before it was heard, `["lacks"]` for all parts anew, and `["focused", "1"]`, or with `""` once he looks elsewhere.
-//! A side passes over what it does not know. The end of the lines closes the window.
+//! The program says events of the window, each as a list: `["click", NAME]` for a press on what bears that name, `["menu", NAME, 0, 0]`,
+//! `["key", "enter"]`, `["draft", TEXT, CARET, NUMBER]` for what stands in its field, `["seeks", TEXT]` in that of a list and `["fills",
+//! TEXT]` in one that a list asks him to fill, `["holds", VIEW]` for which of them has his keys, `["spans", VIEW, FIRST, LAST]` for the
+//! lines that he drew over, `["leaves", VIEW]` once he closed what stands beside the talk, `["sees", KEY]` for the last row that he sees,
+//! `["older"]` for more rows, or with how many the app shows already, `["heard", NUMBER]`, which comes back as a part once all before it
+//! was heard, `["lacks"]` for all parts anew, and `["focused", "1"]`, or with `""` once he looks elsewhere. A side passes over what it does
+//! not know. The end of the lines closes the window.
 
 use crate::link::{Link, tells};
 use bumpalo::Bump;

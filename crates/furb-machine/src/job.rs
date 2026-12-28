@@ -47,7 +47,6 @@ mod together;
 pub struct Spec {
   /// The program and its arguments. No shell reads them.
   pub program: Vec<String>,
-  /// The folder in which it runs.
   pub cwd: PathBuf,
   /// Variables that it gets on top of those of furb.
   pub env: Vec<(String, String)>,
@@ -86,8 +85,8 @@ pub enum How {
   Lost = 4,
   /// It wrote more than 1 GiB to `out` and `err`, or left the disk with no room, and was ended. Both are then cut to their first 16 MiB.
   Full = 5,
-  /// It held more than [`Spec::memory`] with all that it started, or was the heaviest as all passed [`Spec::together`], and all of it was ended at once.
-  /// The last line of `out` says how much, and which process held the most. With [`Spec::apart`] it stands in `err`.
+  /// It held more than [`Spec::memory`] with all that it started, or was the heaviest as all passed [`Spec::together`], and all of it was
+  /// ended at once. The last line of `out` says how much, and which process held the most. With [`Spec::apart`] it stands in `err`.
   Memory = 6,
 }
 
@@ -97,8 +96,8 @@ pub enum How {
 pub struct End {
   /// What brought it about.
   pub how: How,
-  /// Whether something that it started, or the command of another user, still runs. A line at the end of `out` names it, but not with [`Spec::apart`]. Nobody
-  /// waits for it, and [`guard`] holds it to its bounds.
+  /// Whether something that it started, or the command of another user, still runs. A line at the end of `out` names it, but not with
+  /// [`Spec::apart`]. Nobody waits for it, and [`guard`] holds it to its bounds.
   pub left: bool,
   /// The exit code, or 128 and the number of the signal that ended the command. It is 127 for [`How::Failed`]. Only [`How::Ended`]
   /// and [`How::Failed`] give it a meaning.

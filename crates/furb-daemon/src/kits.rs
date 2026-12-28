@@ -30,8 +30,8 @@ impl Offers {
   /// The names that stand for a model, each with that.
   pub(crate) fn all(&self, joined: &Joined) -> BTreeMap<String, String> { joined.keys.keys().filter_map(|key| key.strip_prefix("names.")).chain(self.names.keys().map(String::as_str)).map(|name| (name.to_owned(), self.named(joined, name))).collect() }
 
-  /// What a word means as a model: that for which a name stands by the settings, or else by the kits, and of a list the first one that somebody answers now.
-  /// An effort behind the name counts before the one that it stands for. Any other word is a model itself.
+  /// What a word means as a model: that for which a name stands by the settings, or else by the kits, and of a list the first one that
+  /// somebody answers now. An effort behind the name counts before the one that it stands for. Any other word is a model itself.
   pub(crate) fn named(&self, joined: &Joined, word: &str) -> String {
     let (name, effort) = word.split_once('/').map_or((word, None), |(name, effort)| (name, Some(effort)));
     let all: Vec<String> = match joined.get(&format!("names.{name}")) {

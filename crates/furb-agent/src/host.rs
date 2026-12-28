@@ -84,8 +84,8 @@ impl Interpreter {
     let fits = BuildHasherDefault::<DefaultHasher>::default().hash_one(engine.precompile_compatibility_hash());
     let [shipped, kept] = [folder, cache].map(|at| at.join(format!("{name}.{fits:x}.cwasm")));
     // SAFETY: The lines below wrote this file, here or where the release was made, and wasmtime refuses it of another version, target or
-    // setting. It stands beside the program or in the cache of its user, so who can change it can change the program itself, and furb puts a
-    // new file in place and changes none.
+    // setting. It stands beside the program or in the cache of its user, so who can change it can change the program itself, and furb puts
+    // a new file in place and changes none.
     #[expect(unsafe_code, reason = "a compiled module loads by no safe call, and in memory of its own it takes 18 MB of each process")]
     let load = |path: &Path| unsafe { Module::deserialize_file(&engine, path) };
     let module = load(&shipped).or_else(|_| load(&kept)).or_else(|_| {

@@ -1,5 +1,5 @@
-//! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened comes in, and what is
-//! to be done goes out.
+//! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened
+//! comes in, and what is to be done goes out.
 
 use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
@@ -271,8 +271,8 @@ impl Session {
     }
   }
 
-  /// Where a path of its agent is on the disk, as `.` for the folder in which its next command runs. That folder can begin with `~` or `$FURB_ROOT`, so nothing
-  /// else joins a path to it.
+  /// Where a path of its agent is on the disk, as `.` for the folder in which its next command runs. That folder can begin with `~` or
+  /// `$FURB_ROOT`, so nothing else joins a path to it.
   fn real(&self, roots: &Places, path: &str) -> PathBuf { self.info.places(roots).real(&self.stand.cwd, path).components().collect() }
 
   fn state(&self, roots: &Places, unread: Vec<i64>) -> State {
@@ -1001,8 +1001,8 @@ impl Core {
     }
   }
 
-  /// Lets each reply that has said nothing yet begin anew with what counts now: with the `other` model that somebody took, else only one that something keeps
-  /// from going on. One that only waits its turn has a model that thinks, and its thought would be lost.
+  /// Lets each reply that has said nothing yet begin anew with what counts now: with the `other` model that somebody took, else only one
+  /// that something keeps from going on. One that only waits its turn has a model that thinks, and its thought would be lost.
   fn renews(&mut self, id: &str, other: bool) {
     let Some(one) = self.sessions.get(id) else { return };
     for (row, _) in one.stand.open.iter().filter(|(_, open)| open.kind == "reply" && !open.began) {
@@ -1233,8 +1233,8 @@ impl Core {
       return Ok(());
     }
     let key = line.key.clone();
-    // A name can go to another session, and an id never does. The words of an agent bear their row there, and its calls their name. A script beside it that takes
-    // such a key gets a space before it, or the word of the agent would count as said.
+    // A name can go to another session, and an id never does. The words of an agent bear their row there, and its calls their name. A
+    // script beside it that takes such a key gets a space before it, or the word of the agent would count as said.
     let taken = !near.is_empty() && !matches!(whom, Whom::Call(..)) && ["", "ask", "furb"].contains(&key.trim_end_matches(|sign: char| sign.is_ascii_digit()));
     let full = format!("{} {}{key}", if near.is_empty() { &person } else { &near }, if taken { " " } else { "" });
     let own = || session.clone().ok_or_else(|| "say which session, by `in`".to_owned());

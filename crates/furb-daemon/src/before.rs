@@ -48,8 +48,8 @@ impl Furb {
   }
 }
 
-/// Copies the furb that serves, as it stood at its start, into `before`, unless it stands there already or is that one. Once another build landed over it
-/// nothing is copied: nobody has seen that one serve.
+/// Copies the furb that serves, as it stood at its start, into `before`, unless it stands there already or is that one. Once another build
+/// landed over it nothing is copied: nobody has seen that one serve.
 pub(crate) fn keeps(home: &Path, root: &Path, program: &Path, interpreter: &Path, serves: Furb) -> Result<()> {
   let (before, new, old) = (home.join("before"), home.join("before.new"), home.join("before.old"));
   if fs::canonicalize(&before).is_ok_and(|before| root.starts_with(before)) {

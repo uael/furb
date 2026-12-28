@@ -1,7 +1,7 @@
 //! One session at work: its Python and its log, on one thread at a time.
 //!
-//! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then the log takes all of
-//! it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
+//! A step is all or nothing. The Python hears an event, what the engine leaves to the host within the same moment follows at once, and then
+//! the log takes all of it in one commit. When that fails, the Python is thrown away with it, and the next try begins from the log.
 
 use crate::{looks, note, site::{Info, Site}, stand::{Stand, read, tokens}, tidy, view};
 use furb_agent::{Sandbox, Said, Start};
@@ -455,8 +455,8 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<B
   Ok(body)
 }
 
-/// So many rows further on a session goes on whose log was lost: the calls of the time that nobody knows any more had rows too, and what others heard of them
-/// must not be taken for what it says from now on.
+/// So many rows further on a session goes on whose log was lost: the calls of the time that nobody knows any more had rows too, and what
+/// others heard of them must not be taken for what it says from now on.
 const JUMP: i64 = 1_000_000;
 
 /// Ends each program of an agent. A birth that this meets halfway comes once more, since the calls of that one end too.

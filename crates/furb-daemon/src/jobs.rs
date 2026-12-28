@@ -161,8 +161,8 @@ impl Job {
     Ok(both.map_or_else(|| json!([path, text]), |both| json!([path, both, null, text])))
   }
 
-  /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it gives false, and says
-  /// for what the reply waits.
+  /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it
+  /// gives false, and says for what the reply waits.
   fn asks(&self, call: &Entry, log: &Log, folder: &Path, name: &str, model: &str) -> Result<bool> {
     if folder.exists() {
       return Ok(true);
@@ -187,8 +187,8 @@ impl Job {
     Ok(folder.exists())
   }
 
-  /// Asks a model by the program of a kit, which writes one JSON object to a line. `kits/PROVIDER.md` says what they hold. It gives what that used, and why
-  /// the reply broke off, or null. It gives nothing while nobody can answer.
+  /// Asks a model by the program of a kit, which writes one JSON object to a line. `kits/PROVIDER.md` says what they hold. It gives what
+  /// that used, and why the reply broke off, or null. It gives nothing while nobody can answer.
   fn reply(&self, call: &Entry, log: &Log) -> Result<Option<Vec<Value>>> {
     let (name, mut model, mut tries) = (call.name(), self.model.clone(), 0);
     let folder = place(&self.site, &self.info.id, &name);
@@ -280,15 +280,15 @@ impl Job {
 
 #[derive(Default)]
 struct Writes {
-  /// The bytes of its text.
   at: usize,
   used: Value,
   done: Option<String>,
 }
 
-/// Bash with a command. A `cd` that fails ends it, unless the command itself says what then: what follows was meant for another folder, and can delete here.
-/// The first trap ends with a pipe of the same exits, since the bash of macOS else takes its own for `PIPESTATUS`, and a check that failed looks well. An `eval` for any number of them leaves its own.
-/// A search that finds nothing ends with `NOTHING` here, and so does its pipe when nothing else in it failed: in `pytest | grep FAILED` that is the other one.
+/// Bash with a command. A `cd` that fails ends it, unless the command itself says what then: what follows was meant for another folder, and
+/// can delete here. The first trap ends with a pipe of the same exits, since the bash of macOS else takes its own for `PIPESTATUS`, and a
+/// check that failed looks well. An `eval` for any number of them leaves its own. A search that finds nothing ends with `NOTHING` here, and
+/// so does its pipe when nothing else in it failed: in `pytest | grep FAILED` that is the other one.
 fn shell(command: &str) -> Vec<String> {
   let begins = r#"_f() { command "$@" || return $(($?==1?201:$?)); }; grep() { _f grep "$@" || return; }; egrep() { _f egrep "$@" || return; }; pgrep() { _f pgrep "$@" || return; }; rg() { _f rg "$@" || return; }
 git() { case ${1-}/${2-}/${3-} in grep/*|-*/grep/*|-*/grep) _f git "$@" || return;; *) command git "$@" || return;; esac; }

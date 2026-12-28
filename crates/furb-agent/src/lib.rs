@@ -4,8 +4,8 @@
 //! network, no processes and no clock of its own. An event goes in as JSON, the calls that it asks for come out, and nothing else passes.
 //!
 //! 1. [`Interpreter::new`] compiles the interpreter once for the whole process.
-//! 2. [`Interpreter::open`] makes a [`Sandbox`] from the file of a *snapshot*, which is the memory of an agent that has heard nothing yet. It makes that file
-//!    when it is missing.
+//! 2. [`Interpreter::open`] makes a [`Sandbox`] from the file of a *snapshot*, which is the memory of an agent that has heard nothing yet.
+//!    It makes that file when it is missing.
 //! 3. [`Sandbox::step`] gives it one event after the other, and what it answers.
 //! 4. [`Sandbox::memory`] is the whole state of the agent. Kept in a file, it is the [`Start::memory`] from which the agent goes on.
 //!
@@ -38,9 +38,7 @@ pub struct Start<'a> {
   pub memory: Option<&'a Kept>,
   /// The file of the snapshot. Its name must change with the texts and with [`Interpreter::name`].
   pub snapshot: &'a Path,
-  /// The text of `kernel.py`.
   pub kernel: &'a str,
-  /// The text of `engine.py`.
   pub engine: &'a str,
   /// What loads each kit, as `load("web", ..)`. One that calls something or reads `me` as it loads makes no snapshot: give it by a `set`.
   pub kits: &'a [String],
@@ -64,9 +62,7 @@ pub struct Said {
   /// When the first of its programs that sleep goes on. The timer of a kit is none.
   #[serde(default)]
   pub sleeps: Option<f64>,
-  /// The programs that run.
   pub running: Vec<String>,
-  /// The asks that it owes.
   pub asks: Vec<String>,
   /// What is paused, with an empty name for the agent itself.
   pub held: Vec<String>,
@@ -97,8 +93,8 @@ impl Interpreter {
   /// A short name that changes with each build of the interpreter. A saved memory fits only the interpreter that made it.
   pub fn name(&self) -> &str { &self.0.name }
 
-  /// A sandbox that goes on from the saved memory of an agent, or from the snapshot in a file. Either is mapped, so an agent has only those pages for itself
-  /// that it changed.
+  /// A sandbox that goes on from the saved memory of an agent, or from the snapshot in a file. Either is mapped, so an agent has only those
+  /// pages for itself that it changed.
   pub fn open(&self, from: &Start<'_>) -> Result<Sandbox, Fault> { sandbox::ready(self.0.open(from)).map(Sandbox) }
 }
 

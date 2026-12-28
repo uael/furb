@@ -70,9 +70,7 @@ pub struct Kept {
 impl Kept {
   /// Open for reading, at the text. The text begins after [`FRONT`] bytes.
   pub fn file(&self) -> &File { &self.file }
-  /// The line that was kept with the text.
   pub fn note(&self) -> &str { &self.note }
-  /// How many bytes the text has.
   pub fn size(&self) -> usize { self.size }
 }
 
@@ -92,17 +90,18 @@ pub fn read(places: &Places, path: &str, cwd: &str) -> Outcome<String> { texts::
 
 /// Puts `new` in the place of the file at `real`, which `before` was made from. A file that is not there is made.
 ///
-/// When another text stands there, at any moment up to the end of the write, both changes go in, and it gives the text that has them. Where both change
-/// the same lines it refuses, names them, and the other text stays. It refuses a file that nobody may write, too. Where each line ends as Windows writes it, it does so after.
-/// A disk that cannot exchange two files in one step leaves a gap of some microseconds.
+/// When another text stands there, at any moment up to the end of the write, both changes go in, and it gives the text that has them. Where
+/// both change the same lines it refuses, names them, and the other text stays. It refuses a file that nobody may write, too. Where each
+/// line ends as Windows writes it, it does so after. A disk that cannot exchange two files in one step leaves a gap of some microseconds.
 ///
-/// `path` is the name that the agent gave, for the words of a refusal. `mark` names this one write among all that furb ever makes in that folder, and is the
-/// same again after a kill, so the same call then ends what was begun. `note` is a file for this write alone in a folder that stands: it says how far the
-/// write came, also when others wrote at the same place before that call. It can go once nobody will make the call again.
+/// `path` is the name that the agent gave, for the words of a refusal. `mark` names this one write among all that furb ever makes in that
+/// folder, and is the same again after a kill, so the same call then ends what was begun. `note` is a file for this write alone in a folder
+/// that stands: it says how far the write came, also when others wrote at the same place before that call. It can go once nobody will make
+/// the call again.
 pub fn write(real: &Path, path: &str, before: &str, new: &str, mark: &str, note: &Path) -> Outcome<Option<String>> { texts::write(real, path, before, new, mark, note) }
 
-/// Stops the write with this `note`, also one that waits for its turn or that a kill cut off: it ends with a fault and changes nothing. A text that came
-/// to its place stands.
+/// Stops the write with this `note`, also one that waits for its turn or that a kill cut off: it ends with a fault and changes nothing. A
+/// text that came to its place stands.
 pub fn stop(note: &Path) -> io::Result<()> { fs::write(note.with_extension("stop"), "") }
 
 /// Puts `text` in the place of the file at `path`. A kill or a loss of power leaves the old text or the new one, never a part of it.

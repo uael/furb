@@ -30,8 +30,8 @@ const FRESH: Duration = Duration::from_secs(1);
 /// The end of the name of a folder that goes into the trash.
 const GONE: &str = ".gone";
 
-/// Moves a folder into the trash of its person, or into that at the top of another disk on which it stands. HOME says whose it is, so what a check removes
-/// goes with the check. No other user of the machine can read there what he said.
+/// Moves a folder into the trash of its person, or into that at the top of another disk on which it stands. HOME says whose it is, so what
+/// a check removes goes with the check. No other user of the machine can read there what he said.
 fn trash(path: &Path) -> Result<()> {
   let (mac, home) = (cfg!(target_os = "macos"), env::home_dir().unwrap_or_default());
   let disk = |at: &Path| fs::metadata(at).map(|one| one.dev()).ok();
@@ -152,8 +152,8 @@ impl Site {
   /// The folder of a session: its log, its jobs, what is temporary.
   pub(crate) fn folder(&self, id: &str) -> PathBuf { folder(&self.home.0, id) }
   pub(crate) fn spare(&self, id: &str) -> PathBuf { spares(&self.home.0).0.join(id) }
-  /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken for none: a new log
-  /// would stand in the place of one that can come back.
+  /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken
+  /// for none: a new log would stand in the place of one that can come back.
   pub(crate) fn second(&self, id: &str) -> Result<Option<Entry>> {
     let (folder, away) = spares(&self.home.0);
     if let Some(away) = away && self.made(&away)? {
@@ -461,8 +461,8 @@ impl Site {
     Ok(Load { name: name.to_owned(), code, mark: [mark, digest(settings.as_bytes())], settings, folder: copy, ours: folder.starts_with(self.root().join("kits")) })
   }
 
-  /// Keeps a kit as it stands now, and gives the digest of all its files. An agent works with the copy that it loaded, so its `agent.py` and what that calls
-  /// are of one version, whatever takes the place of the kit.
+  /// Keeps a kit as it stands now, and gives the digest of all its files. An agent works with the copy that it loaded, so its `agent.py`
+  /// and what that calls are of one version, whatever takes the place of the kit.
   fn keeps(&self, name: &str, folder: &Path) -> Result<String> {
     let (version, mut marks) = (self.version(), held(&self.marks));
     if let Some((_, mark, _)) = marks.get(folder).filter(|(of, mark, _)| *of == version && self.used.join(mark).join(name).exists()) {
@@ -504,8 +504,8 @@ impl Site {
   /// The share of the memory of the machine that a command of a session may hold, or nothing when it may take all.
   pub(crate) fn memory(&self, info: &Info) -> Option<f64> { self.part(info, "memory", 50.0) }
 
-  /// The share that all commands of this person may hold together, and the file in which each says what it holds. All his homes share it, and its name says
-  /// the version of its form.
+  /// The share that all commands of this person may hold together, and the file in which each says what it holds. All his homes share it,
+  /// and its name says the version of its form.
   pub(crate) fn together(&self, info: &Info) -> Option<(PathBuf, f64)> { Some((self.cache.with_file_name("holds-1"), self.part(info, "memory_all", 60.0)?)) }
 
   fn part(&self, info: &Info, key: &str, usual: f64) -> Option<f64> {
@@ -541,8 +541,8 @@ impl Site {
     self.path.get_or_init(|| {
       let shell = env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
       let own = env::var("PATH").unwrap_or_default();
-      // It goes into a file, since a profile says words of its own, leaves something running or ends with a code. One that goes on in another shell does so for
-      // `-i` alone, and tcsh takes no `-l` beside another letter.
+      // It goes into a file, since a profile says words of its own, leaves something running or ends with a code. One that goes on in
+      // another shell does so for `-i` alone, and tcsh takes no `-l` beside another letter.
       let at = self.home.0.join("path");
       let says = |how: &str| {
         let end = runs(Command::new(&shell).args([how, "printf %s \"$PATH\" > \"$FURB_PATH\""]).env("FURB_PATH", &at), "", Duration::from_secs(10));
@@ -709,8 +709,9 @@ pub(crate) struct Counts {
 }
 
 impl Counts {
-  /// Each kit that is on and whose code cannot be read, or has a verb of another one, by the line of that verb: an agent holds each name once. Those of furb
-  /// go before those of a person, and then the name decides. A verb of the engine is free, since each kit around it goes on to the one below.
+  /// Each kit that is on and whose code cannot be read, or has a verb of another one, by the line of that verb: an agent holds each name
+  /// once. Those of furb go before those of a person, and then the name decides. A verb of the engine is free, since each kit around it
+  /// goes on to the one below.
   fn clashes(&self, root: &Path) -> BTreeMap<String, (&'static str, usize, String)> {
     let mut on: Vec<(bool, &String, &PathBuf)> = self.kits.iter().filter(|(name, _)| self.on(name)).map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
     on.sort();
@@ -887,8 +888,8 @@ impl Index {
     Ok(true)
   }
 
-  /// Takes each session of which a second copy stands alone, as when the disk of all went. Another machine can keep its own copies there, so no start does this
-  /// while the list is whole.
+  /// Takes each session of which a second copy stands alone, as when the disk of all went. Another machine can keep its own copies there,
+  /// so no start does this while the list is whole.
   pub(crate) fn finds(&self, home: &Path) -> Result<usize> {
     let (known, mut many) = (self.all()?.into_iter().map(|(info, ..)| info.id).collect::<BTreeSet<_>>(), 0);
     for one in there(fs::read_dir(spares(home).0))?.into_iter().flatten() {

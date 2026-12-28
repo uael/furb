@@ -75,7 +75,7 @@ pub fn run(folder: &Path, supervisor: &Supervisor) -> io::Result<End>
 pub fn run(folder: &Path, supervisor: &Supervisor) -> io::Result<End>
 ```
 
-A type says what a value of it stands for and what is always true of it. A field says what its name and type leave open: the unit, who sets it, what none means. A case of an enum says when it comes about, not its name again. When a field has nothing left to say, its name is right, and its line says what it is good for.
+A type says what a value of it stands for and what is always true of it. A field says what its name and type leave open: the unit, who sets it, what none means. A case of an enum says when it comes about, not its name again. When a field has nothing left to say, its name is right, and no line stands over it.
 
 ## What is too much
 
@@ -99,7 +99,7 @@ A comment inside a body gives a reason that the code cannot show: why this order
 
 ## What a machine holds, and what it cannot
 
-The lints of `Cargo.toml` hold that each public item has words (`missing_docs`), that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). `uv run -q --no-project .agents/skills/rust-contracts/contracts.py` holds the rules on `pub`, on `pub use`, on bodies and on unused items. It also reads the words, and refuses two things: a comment that adds no word to its item, and one longer than its place permits. The bounds stand in it as `LONGEST`. It is red by now, since `furb-log` and `furb-daemon` do work in their `lib.rs`: hold the lines of your own change against it. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
+The lints of `Cargo.toml` hold that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). `uv run -q --no-project .agents/skills/rust-contracts/contracts.py` holds the rules on `pub`, on `pub use`, on bodies and on unused items. No lint asks for words over each public item (84; `missing_docs` 40: it brought `/// When.` over `at` back), so look yourself whether a type or a function lacks them. It also reads the words, and refuses two things: a comment that adds no word to its item, and one longer than its place permits. The bounds stand in it as `LONGEST`. It is red by now, since `furb-log` and `furb-daemon` do work in their `lib.rs`: hold the lines of your own change against it. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
 The length of an item goes by its kind and stands just over the longest of today (86; one total for all crates 62), so lower it when that one gets shorter. `# Errors` at each `Result` (30) would say 87 times that the disk can fail.
 
 Whether the words are true and enough no machine will see. So before you call a contract done:

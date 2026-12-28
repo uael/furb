@@ -54,8 +54,8 @@ impl Pool {
 }
 
 impl Line {
-  /// Waits for the next work: the oldest for which a person waits, or else the oldest, unless this thread is for him alone. What else waits for that session goes behind
-  /// all others, so one with hundreds of looks holds nobody up.
+  /// Waits for the next work: the oldest for which a person waits, or else the oldest, unless this thread is for him alone. What else waits
+  /// for that session goes behind all others, so one with hundreds of looks holds nobody up.
   fn next(&self, his: bool) -> Work {
     let mut all = held(&self.all);
     loop {

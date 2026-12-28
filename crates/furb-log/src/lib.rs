@@ -3,8 +3,8 @@
 //! An *event* is what came to the agent. A *call* is what its programs asked for because of it. An event and its calls are one *step*, which the log holds whole
 //! or not at all. All rows stand in one line of numbers, and a call is named by its kind and its row, as `bash12`.
 //!
-//! An agent *began* where a row `born` stands, at its birth and at each new beginning of its memory. The events after the last one, played again, give the agent
-//! as it is. What stood before is there to read alone.
+//! An agent *began* where a row `born` stands, at its birth and at each new beginning of its memory. The events after the last one, played
+//! again, give the agent as it is. What stood before is there to read alone.
 //!
 //! The agent can go back to before a row. Nothing is deleted then: a row `back` says where to, and [`Log::line`] says which rows are the past of the agent since.
 
@@ -18,12 +18,12 @@ use std::{fs, ops::RangeInclusive, path::{Path, PathBuf}};
 /// The letters `furb`, as the `application_id` of the file, so no file of another program is taken for a log.
 const FURB: i32 = i32::from_be_bytes(*b"furb");
 
-/// The version of all that a home keeps of its sessions: the rows of a log with the events and calls in them, what crosses into a new memory by `pack()` of the
-/// kernel, the index, and what a daemon says to an engine that was born before it. Strangers have this one, so who changes one of these asks
-/// a person before he takes the next, which opens none of their sessions.
+/// The version of all that a home keeps of its sessions: the rows of a log with the events and calls in them, what crosses into a new
+/// memory by `pack()` of the kernel, the index, and what a daemon says to an engine that was born before it. Strangers have this one, so
+/// who changes one of these asks a person before he takes the next, which opens none of their sessions.
 ///
-/// None is needed for a table more, for one more item at the end of an event or a call, for another `Stand` or for another saved memory: a daemon that cannot read
-/// one of these two works it out anew from the rows.
+/// None is needed for a table more, for one more item at the end of an event or a call, for another `Stand` or for another saved memory: a
+/// daemon that cannot read one of these two works it out anew from the rows.
 const VERSION: i64 = 102;
 
 /// Only `F_FULLFSYNC` reaches the disk on macOS. A log that rests takes no memory for pages that the system keeps anyway.
@@ -50,10 +50,8 @@ pub struct Log {
   path: PathBuf,
 }
 
-/// One row.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Entry {
-  /// Its number.
   pub row: i64,
   /// When, in seconds since 1970.
   pub at: f64,
@@ -63,25 +61,21 @@ pub struct Entry {
   pub key: Option<String>,
   /// The program that made this call, or an empty text for the engine and a kit. An event has none.
   pub by: Option<String>,
-  /// The line of that program.
   pub line: Option<u32>,
   /// Its kind, then its words.
   pub said: Vec<Value>,
 }
 
 impl Entry {
-  /// The kind of the event or the call.
   pub fn kind(&self) -> &str { self.text(0) }
   /// The word at a place, when it is a text.
   pub fn text(&self, at: usize) -> &str { self.said.get(at).and_then(Value::as_str).unwrap_or_default() }
-  /// The name of a call.
   pub fn name(&self) -> String { format!("{}{}", self.kind(), self.row) }
 }
 
 /// One event with the calls that came of it.
 #[derive(Clone, Debug)]
 pub struct Step {
-  /// The event.
   pub event: Entry,
   /// Its calls, in the order of their rows.
   pub calls: Vec<Entry>,
@@ -110,8 +104,8 @@ impl Log {
     Ok(Self { db, path: path.to_owned() })
   }
 
-  /// Opens a log beside the one who writes there, to read alone. It never waits for him. Where nothing stands yet, as before the first step of a session, it is
-  /// an empty one.
+  /// Opens a log beside the one who writes there, to read alone. It never waits for him. Where nothing stands yet, as before the first step
+  /// of a session, it is an empty one.
   pub fn reads(path: &Path) -> Result<Self> {
     let stands = there(fs::metadata(path)).at(path)?.is_some();
     let mut db = if stands { Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)? } else { Connection::open_in_memory()? };
@@ -123,7 +117,6 @@ impl Log {
     Ok(Self { db, path: path.to_owned() })
   }
 
-  /// Where it stands.
   pub fn path(&self) -> &Path { &self.path }
 
   /// The number of the last row, or 0.
@@ -157,10 +150,8 @@ impl Log {
     Ok(self.db.prepare_cached(question)?)
   }
 
-  /// The row that holds this key.
   pub fn holds(&self, key: &str) -> Result<Option<Entry>> { self.one("key = ?", params![key]) }
 
-  /// One row.
   pub fn entry(&self, row: i64) -> Result<Option<Entry>> { self.one("row = ?", params![row]) }
 
   /// The first event at a row or after it.
@@ -203,14 +194,13 @@ impl Log {
     Ok((born, events))
   }
 
-  /// The calls that came of an event.
   pub fn calls(&self, event: i64) -> Result<Vec<Entry>> {
     // A step has its rows behind its event, so the first event after it ends the look.
     self.all("row > ?1 and row < coalesce((select row from log where row > ?1 and by is null order by row limit 1), ?2) order by row", params![event, i64::MAX])
   }
 
-  /// What the model reads as it stands at the row `top`, a name and a text for each part: all that its last request sent, or after a cut what stayed of that
-  /// and what every past begins with. What came since then is in neither.
+  /// What the model reads as it stands at the row `top`, a name and a text for each part: all that its last request sent, or after a cut
+  /// what stayed of that and what every past begins with. What came since then is in neither.
   pub fn sent(&self, top: i64) -> Result<Vec<(String, String)>> {
     let mut asked = Vec::new();
     'all: for span in self.line(top)?.into_iter().rev() {
@@ -258,7 +248,6 @@ impl Log {
     Ok((got, true))
   }
 
-  /// Each row after one, in their order.
   pub fn after(&self, row: i64) -> Result<Vec<Entry>> { self.all("row > ? order by row", params![row]) }
 
   /// The last rows before one that hold a text in any case, the newest first.
@@ -301,8 +290,8 @@ impl Log {
     })).collect()
   }
 
-  /// Copies the log up to a row to a place where nothing stands. The copy has none of the keys, so what is said to one is not taken for said to the other, and
-  /// it does not say how it stands: who opens it plays it.
+  /// Copies the log up to a row to a place where nothing stands. The copy has none of the keys, so what is said to one is not taken for
+  /// said to the other, and it does not say how it stands: who opens it plays it.
   pub fn copy(&self, to: &Path, row: i64) -> Result<()> {
     let new = to.with_extension("new");
     there(fs::remove_file(&new)).at(&new)?;

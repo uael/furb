@@ -39,8 +39,6 @@ unsafe_code = "warn"
 unused_qualifications = "warn"
 redundant_lifetimes = "warn"
 unused_lifetimes = "warn"
-# A person reads a crate from its contract, so nothing public goes without a word.
-missing_docs = "warn"
 unnameable_types = "warn"
 
 [workspace.lints.clippy]
