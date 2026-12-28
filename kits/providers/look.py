@@ -4,8 +4,6 @@ import ask
 
 def here(*programs): return [one for one in programs if shutil.which(one)]
 
-def said(of, name): return ask.Account(of, {"name": name}).known().get("said")
-
 def again(): ask.save(ask.stands("again"), {})  # each ask that waits looks at it
 
 def account(settings, name, free=""):

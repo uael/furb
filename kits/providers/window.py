@@ -28,7 +28,7 @@ class Accounts(Sheet):
       made.append(item("", [(a["name"], "bold"), ("  " + a["of"] * (a["of"] != a["name"]) + "  " + a.get("who", ""), "faint")], ("in use here", "good") if a["name"] == own else ("next", "dim") if a["name"] == then_ else ""))
       name = f"{a['of']} {a['name']}"
       does = [] if a["of"] == "local" else [*[("enter", *use(a["name"]))] * (a in able), ("s" if a in able else "enter", "sign in again", lambda a=a: self.begins(a["of"], a["name"])), ("delete", "sign out", lambda a=a: self.asks(f"Sign out of {a['name']}?", lambda _: self.signs_out(a)))]
-      if (why := a.get("why")) or not a["limits"]: made.append(item(name, (why or QUIET.get(a["of"], NO_LIMIT.get(a.get("who"), "limits unknown")), "warn" if why else "faint"), (f"back at {clock(a['until'])}" if a.get("until") else "", "bold"), does, [text((said, "faint"))] if why and (said := look("providers", "said", a["of"], a["name"])) and said not in why else None))
+      if (why := a.get("why")) or not a["limits"]: made.append(item(name, (why or QUIET.get(a["of"], NO_LIMIT.get(a.get("who"), "limits unknown")), "warn" if why else "faint"), (f"back at {clock(a['until'])}" if a.get("until") else "", "bold"), does, [text((said, "faint"))] if why and (said := a.get("said")) and said not in why else None))
       for limit, share, until in a["limits"]:
         full, look_ = round(min(share, 1) * WIDE), "bad" if share >= 1 else "warn" if share > 0.8 else "accent"
         if limit == "free reset": made.append(item(f"{name} {limit}", [wide(limit), (f"until {clock(until)}", "good")], does=does)); continue

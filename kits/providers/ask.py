@@ -484,7 +484,7 @@ def models():
       if account.free(): limits["free reset"] = 0, min(account.free())
       no = known.get("no") or ""
       if no and not re.search(r"(^| )/[a-z]", no): no = "%s. %s" % (no.rstrip("."), helps(account, no))
-      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "until": end if end > time.time() else None, "limits": limits})
+      rows.append({"name": account.name, "of": service, "who": known.get("who"), "why": account.out[2] or max(end, known.get("shut", 0)) > time.time() and known.get("why") or no or down, "said": known.get("said"), "until": end if end > time.time() else None, "limits": limits})
     for name, one in (all_ or own and listed(service) or {}).items():
       full = name if bare(service) else "%s/%s" % (service, name)
       if named(full)[0] != service: continue  # only another furb knows it

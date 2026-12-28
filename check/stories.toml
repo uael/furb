@@ -168,20 +168,20 @@ see the other'''
 first = '''engine window 9 | One press puts an account first and tries it at once, and a command says until when it has a free reset, which is then used up before. /usage has a bar for each limit, the order of the accounts, which one serves and when each comes back
 try home 'a=limit 3600\ntext say("a again")\n' 'b=text say("b goes on")\n'
 go
-see/9 b goes on
+see b goes on
 send /usage
 see used in this order
-see/15 100%
+see 100%
 see back at
 see new at
 key enter
-see/9 a answers first
+see a answers first
 key esc
 send More
-see/9 a again
+see a again
 send /first_account a free=2099-12-31
-see/9 a has a free reset
-send /usage
+see a has a free reset
+press a  ━
 name free reset\s+(until \d.*)'''
 lifted = '''engine real 9 | A limit that he lifted by hand is seen within seconds
 try home 'a=limit 3600\ntext say("lifted")\n'
@@ -235,6 +235,9 @@ send More
 see/20 Waiting for you: /login quill a. a is not signed in
 see Stuck
 gone not asked yet
+send /usage
+see expired
+key esc
 size 70x40
 wait 3
 see Waiting for you: /login quill a
