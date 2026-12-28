@@ -3,11 +3,13 @@ import SwiftUI
 import AppKit
 typealias Ink = NSColor
 typealias Face = NSFont
+typealias Outline = NSBezierPath
 let phone = false
 #else
 import UIKit
 typealias Ink = UIColor
 typealias Face = UIFont
+typealias Outline = UIBezierPath
 let phone = true
 #endif
 
@@ -21,9 +23,9 @@ extension Ink {
     #endif
   }
   #if os(macOS)
-  static let words = Ink.labelColor, dim = Ink.secondaryLabelColor
+  nonisolated static let words = Ink.labelColor, dim = Ink.secondaryLabelColor
   #else
-  static let words = Ink.label, dim = Ink.secondaryLabel
+  nonisolated static let words = Ink.label, dim = Ink.secondaryLabel
   #endif
   static let faint = each(0x8E8E93, 0x8E8E93)
   static let ember = each(0xD9632B, 0xF08A54), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)

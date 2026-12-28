@@ -19,7 +19,7 @@ red = []
 def plays(what, session, *steps, wants=(), lacks=(), holds=None, furb=None, kills=False, bars="WhenScrolling"):
   if NAMES and not any(name in what for name in NAMES): return
   does = pathlib.Path(KEPT.name, "does"); does.write_text("\n".join(["size 1100 800", *["until say('row 90"] * (session == "long"), *steps, "tells", "quit", ""]))
-  app = subprocess.Popen([APP, "-ApplePersistenceIgnoreState", "YES", "-AppleShowScrollBars", bars, "-beside", "YES", "-last", session], env={**os.environ, "FURB": furb or f"{home}/furb", "TRY_DOES": str(does)}, stdout=subprocess.PIPE, text=True)
+  app = subprocess.Popen([APP, "-ApplePersistenceIgnoreState", "YES", "-AppleShowScrollBars", bars, "-last", session], env={**os.environ, "FURB": furb or f"{home}/furb", "TRY_DOES": str(does)}, stdout=subprocess.PIPE, text=True)
   told = ""
   if kills:
     while "does tells" not in (line := app.stdout.readline()) and line: told += line
@@ -63,7 +63,9 @@ for bars in "WhenScrolling", "Always":
   plays(f"a new size keeps the line that he reads, with bars {bars}", "long", "wheel 3000", "wait 1", "tells", *sizes, holds=keeps, bars=bars)
 plays("he comes back to where he read, and it stands still", "long", "press key ctrl+end", "wait 0.5", "wheel 2000", "wait 0.5", "tells", "click 60 118", "until Ship it?", "press back", "until say('row 74", "tells", "wait 1", holds=keeps)
 plays("his lines are as wide as they are read best", "long", "key cmd+a", "type Paint the café", "key enter", "until Done", "wait 1", *sizes, holds=read_best)
-plays("he goes up by a line while words come, and is not brought back", "long", "press key ctrl+y", "key cmd+a", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key enter", "until more 2", "wait 1", "wheel 60", "wait 0.2", "tells", "until more 6", "tells", holds=keeps)
+plays("he goes up by a line while words come, and is not brought back", "long", "press key ctrl+y", "key cmd+a", 'type say("more 2"); [bash("sleep 2") for _ in "abcd"]; await bash("sleep 4"); say(f"more {6}"); await bash("sleep 2")', "key enter", "until more 2", "wait 1", "wheel 60", "wait 0.2", "tells", "until more 6", "tells", "press key ctrl+y", holds=keeps)
+plays("he turns a page up, and a press leads back to what came below", "long", "press key ctrl+y", "key cmd+a", 'type await bash("sleep 2"); say(1)', "key enter", "until for sleep", "key pageup", "until New below", "click New below", "wait 1", lacks=["New below", "Go to the newest"])
+plays("ctrl+cmd+i takes away what stands beside the talk, and brings it back", "one", 'until "Context"', "key ctrl+cmd+i", "wait 1", "tells", "key ctrl+cmd+i", 'until "Context"', holds=lambda told: told if '"Context"' in told.split("does tells")[1].split("\ndoes ")[0] else None)
 plays("a session that is gone gives the one in which he spoke last", "gone", "until lost furb", "key enter", "until Paint the café", lacks=["lost furb"])
 plays("with no furb it says which one is not there", "one", "until /nowhere/furb", furb="/nowhere/furb")
 door.stdin.close()

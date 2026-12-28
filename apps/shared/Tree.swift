@@ -37,7 +37,7 @@ struct Row: View {
       Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
     }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.ember.opacity(0.16)).padding(.horizontal, -6).padding(.vertical, -3) } }
-      .contentShape(.rect).onHover { over = $0 && !line.how.on.isEmpty }
+      .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
       .modifier(Pressed(name: line.how.on))
   }
   private var size: CGFloat { letters.words - 1 }
@@ -65,9 +65,9 @@ struct Facts: View {
     each(pieces.groups) { _, group in
       let on = group[0].on, words = group.words.map { Piece($0.text, $0.look) }
       let all = HStack(spacing: 4) { ForEach(group.signs, id: \.self) { Sign(piece: $0) }; if !words.isEmpty { Text(letters.text(words, size: size - 1, ink: ink)).monospacedDigit() } }.lineLimit(1)
-      if on == "key esc" { Button("Close", systemImage: "xmark") { page.says("click", on) }.labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(.secondary) }
+      if on == "key esc" { Button("Close", systemImage: "xmark") { page.says("click", on) }.labelStyle(.iconOnly).small(14, 14).foregroundStyle(.secondary) }
       else if on.isEmpty || on.hasPrefix("tell ") { all.help(told(on)) }
-      else { Button { page.says("click", on) } label: { all.contentShape(.rect) }.buttonStyle(.borderless) }
+      else { Button { page.says("click", on) } label: { all.contentShape(.rect) }.small(4, 12) }
     }
   }
   private func told(_ on: String) -> String { on.hasPrefix("tell when ") ? Double(on.dropFirst(10)).map { Date(timeIntervalSince1970: $0).formatted(date: .complete, time: .shortened) } ?? "" : "" }
@@ -75,10 +75,11 @@ struct Facts: View {
 struct Parting: View {
   let line: Line
   @Environment(\.letters) private var letters
+  private var rule: some View { Rectangle().fill(Color.line).frame(minWidth: 16, minHeight: 1, maxHeight: 1) }
   var body: some View {
     HStack(spacing: 10) {
-      Rectangle().fill(Color.line).frame(height: 1)
-      if !line.pieces.blank { Text(letters.text(line.pieces.trimmed + line.how.right.map { Piece($0.text, "faint") }, size: letters.words - 2)).lineLimit(1).layoutPriority(1); Rectangle().fill(Color.line).frame(height: 1) }
+      rule
+      if !line.pieces.blank { Text(letters.text(line.pieces.trimmed + line.how.right.map { Piece($0.text, "faint") }, size: letters.words - 2)).lineLimit(1).layoutPriority(1); rule }
     }.contentShape(.rect).modifier(Pressed(name: line.how.on))
   }
 }
@@ -98,12 +99,12 @@ struct Plate: View {
         .modifier(Pressed(name: how.on))
     }
   }
-  /// What a person said: a plate at the right, as in Messages, with its hour beside it.
+  /// What a person said: a plate at the right, as in Messages, with its hour beside it, or below it on a phone.
   private var his: some View {
-    HStack(alignment: .bottom, spacing: 8) {
-      Spacer(minLength: phone ? 24 : 80)
-      HStack(spacing: 8) { Facts(pieces: how.right, size: letters.words - 1) }.padding(.bottom, 8)
-      Hugs { Tree(node: node) }.environment(\.plated, true).pad(14, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18))
+    let said = Hugs { Tree(node: node) }.environment(\.plated, true).pad(14, 9).background(Color.primary.opacity(0.08), in: .rect(cornerRadius: 18)), facts = HStack(spacing: 8) { Facts(pieces: how.right, size: letters.words - 1) }
+    return Group {
+      if phone { VStack(alignment: .trailing, spacing: 5) { said; if !how.right.blank { facts.padding(.trailing, 6) } }.padding(.leading, 44).frame(maxWidth: .infinity, alignment: .trailing) }
+      else { HStack(alignment: .bottom, spacing: 8) { Spacer(minLength: 80); facts.padding(.bottom, 8); said } }
     }.padding(.vertical, 4)
   }
 }
@@ -126,16 +127,18 @@ struct Code: View {
   @State private var over = false
   @State private var facts: CGFloat = 0
   @State private var wide: CGFloat = 0
-  /// What came of a line leaves it more than half. The name of a language would cover code.
+  /// What came of a line leaves it more than half.
   private var most: CGFloat { min(340, wide * 0.45) }
-  private func came(_ line: Line) -> some View { HStack(spacing: 6) { Facts(pieces: line.how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
+  private func came(_ n: Int) -> some View { HStack(spacing: 6) { if !copy { Facts(pieces: lines[n].how.right, size: letters.words - 1) } else if n == 0 { Color.clear.frame(width: 24) } }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
+  /// No pointer comes over it on a phone, so the button that copies an example always stands there, at the end of its first line, where the name of its language would cover code.
+  private var copy: Bool { phone && fence }
   /// Where the code shows: each line fades out before what came of it. A ground of its own there would show, since the system tints a dark window by the desktop.
   private var free: some View {
     VStack(spacing: 0) {
-      each(lines) { _, line in
+      each(lines) { n, line in
         HStack(spacing: 0) {
           Rectangle()
-          if !line.how.right.blank { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); came(line).hidden() }
+          if !line.how.right.blank || copy && n == 0 { LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: 18); came(n).hidden() }
         }.frame(height: letters.high)
       }
       Rectangle()
@@ -145,13 +148,13 @@ struct Code: View {
   private var beside: some View {
     VStack(alignment: .trailing, spacing: 0) {
       each(lines) { n, line in
-        came(line).padding(.leading, line.how.right.blank ? 0 : 8).frame(height: letters.high)
+        came(n).padding(.leading, line.how.right.blank ? 0 : 8).frame(height: letters.high)
           .opacity(over && n == 0 ? 0 : 1).contentShape(.rect).modifier(Pressed(name: line.how.on))
       }
     }.onGeometryChange(for: CGFloat.self) { $0.size.width } action: { facts = $0 }
   }
   var body: some View {
-    let bare = wraps && !fence, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: wraps, pad: bare ? 6 : 0)
+    let bare = wraps && !fence, gives = copy || !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: wraps, pad: bare ? 6 : 0)
     if bare { Words(words: words, gutter: gutter) } else {
       Group {
         if wraps { Words(words: words, gutter: gutter) } else {
@@ -161,7 +164,7 @@ struct Code: View {
       }.padding(.horizontal, plated ? 0 : 14)
         .background(alignment: .top) { if !wraps, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
         .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : Color.wash, in: .rect(cornerRadius: 10))
-        .overlay(alignment: .topTrailing) { if over || phone { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).buttonStyle(.borderless).padding(plated ? 0 : 9).help("Copy") } }
+        .overlay(alignment: .topTrailing) { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).foregroundStyle(.secondary).padding(plated ? 0 : 9).help("Copy") } }
         .onHover { over = $0 }
     }
   }
@@ -305,7 +308,17 @@ struct Cells: View {
 
 /// Each of them with its place among them.
 func each<One, Drawn: View>(_ all: [One], @ViewBuilder _ draws: @escaping (Int, One) -> Drawn) -> some View { ForEach(Array(all.enumerated()), id: \.offset) { draws($0, $1) } }
-extension View { func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) } }
+extension View {
+  func pad(_ sides: CGFloat, _ ends: CGFloat) -> some View { padding(.horizontal, sides).padding(.vertical, ends) }
+  /// Hears a press so far around it too, and keeps its size.
+  func reach(_ sides: CGFloat, _ ends: CGFloat) -> some View { pad(sides, ends).contentShape(.rect).pad(-sides, -ends) }
+  /// A button drawn as a sign or a word alone. A finger needs 44 points, so on a phone it hears a press around it too.
+  @ViewBuilder func small(_ sides: CGFloat, _ ends: CGFloat) -> some View { if phone { buttonStyle(Reaches(sides: sides, ends: ends)) } else { buttonStyle(.borderless) } }
+}
+struct Reaches: ButtonStyle {
+  let sides, ends: CGFloat
+  func makeBody(configuration one: Configuration) -> some View { one.label.reach(sides, ends).opacity(one.isPressed ? 0.5 : 1) }
+}
 func copies(_ words: String) {
   #if os(macOS)
   NSPasteboard.general.clearContents(); NSPasteboard.general.setString(words, forType: .string)
@@ -314,151 +327,59 @@ func copies(_ words: String) {
   #endif
 }
 
-#if os(macOS)
-extension NSView { func inside<One: NSView>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
-extension NSScrollView {
-  /// What of its page no bar covers.
-  var sight: NSRect { let all = contentView.bounds, off = contentInsets; return NSRect(x: all.minX + off.left, y: all.minY + off.top, width: all.width - off.left - off.right, height: all.height - off.top - off.bottom) }
-  func moves(_ x: CGFloat, _ y: CGFloat) { let clip = contentView; clip.scroll(to: clip.constrainBoundsRect(clip.bounds.offsetBy(dx: x, dy: y)).origin); reflectScrolledClipView(clip) }
-}
-/// Words that a person marks over all their paragraphs, looks up and copies, as in every text of the system.
-struct Words: NSViewRepresentable {
-  let words: NSAttributedString
-  var hugs = false, gutter: Gutter?
-  @Environment(Page.self) private var page
-  @Environment(\.inside) private var inside
-  func makeNSView(context: Context) -> Paper { Paper(page) }
-  func updateNSView(_ paper: Paper, context: Context) {
-    paper.inside = inside?.id
-    if paper.gutter != gutter { paper.gutter = gutter; if gutter?.rows.contains(where: { $0.fill == "mark" }) == true { page.lit = { [weak paper] in paper?.lit() } } }
-    if paper.textStorage!.isEqual(to: words) { return }
-    paper.sets(words)
-    words.enumerateAttribute(.hit, in: NSRange(location: 0, length: words.length)) { yes, at, _ in if yes != nil { page.shows = { [weak paper] in paper?.shows(at) ?? false } } }
+extension Seen { func inside<One: Seen>(_ kind: One.Type) -> [One] { (self as? One).map { [$0] } ?? subviews.flatMap { $0.inside(kind) } } }
+/// Lines of code with what stands before and behind each, and words that are sought, as both systems show them.
+extension Paper {
+  /// What is new of it. `lit` and `shows` of the page then ask here.
+  func takes(_ words: NSAttributedString, _ new: Gutter?) {
+    if gutter != new { gutter = new; if new?.rows.contains(where: { $0.fill == "mark" }) == true { page?.lit = { [weak self] in self?.lit() } } }
+    if signs.isEqual(to: words) { return }
+    sets(words); begins = [0]
+    if new != nil { for (n, sign) in words.string.utf16.enumerated() where sign == 10 { begins.append(n + 1) } }
+    words.enumerateAttribute(.hit, in: NSRange(location: 0, length: words.length)) { yes, at, _ in if yes != nil { page?.shows = { [weak self] in self?.shows(at) ?? false } } }
   }
-  func sizeThatFits(_ proposal: ProposedViewSize, nsView paper: Paper, context: Context) -> CGSize? {
-    let need = paper.needs(hugs ? .infinity : proposal.width ?? .infinity)
-    return CGSize(width: hugs || proposal.width == nil || proposal.width == .infinity ? need.width : proposal.width!, height: need.height)
-  }
-}
-final class Paper: NSTextView, NSTextViewDelegate {
-  private weak var page: Page?
-  var inside: String?
-  var gutter: Gutter? { didSet { textContainer!.widthTracksTextView = gutter == nil; sizes = [:]; fits(); needsDisplay = true } }
-  /// Where each line begins, the one under the mouse, and those over which he draws at their numbers.
-  private var begins = [0], over: Int?, from: Int?, picks: ClosedRange<Int>?
-  private var beside: CGFloat { (gutter?.wide ?? 0) + (gutter?.trail ?? 0) }
-  convenience init(_ page: Page) {
-    self.init(usingTextLayoutManager: false)  // the older layout alone says where each line stands
-    self.page = page
-    textContainer!.lineFragmentPadding = 0; isVerticallyResizable = false
-    drawsBackground = false; isEditable = false; isSelectable = true; delegate = self
-    linkTextAttributes = [.cursor: NSCursor.pointingHand]
-    setContentHuggingPriority(.defaultLow, for: .horizontal)
-    addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect], owner: self))
-  }
-  func sets(_ words: NSAttributedString) {
-    textStorage!.setAttributedString(words); sizes = [:]; begins = [0]
-    if gutter != nil { for (n, sign) in words.string.utf16.enumerated() where sign == 10 { begins.append(n + 1) } }
-    needsDisplay = true
-  }
-  override var textContainerOrigin: NSPoint { NSPoint(x: gutter?.wide ?? 0, y: 0) }
-  /// Another size needs all of it drawn anew: what was drawn before it stood in the old one.
-  override func setFrameSize(_ size: NSSize) { let was = frame.size; super.setFrameSize(size); if size != was { fits(); needsDisplay = true } }
-  private func fits() { if gutter != nil, frame.width > beside { textContainer!.size = NSSize(width: frame.width - beside, height: .greatestFiniteMagnitude) } }
-  func needs(_ wide: CGFloat) -> CGSize {
-    guard let room = textContainer, let lays = layoutManager else { return .zero }
-    if let known = sizes[wide] { return known }
-    // With no end to its width each line would count as wide as the room.
-    let most = ceil(attributedString().size().width) + 1, had = room.size, own = max(min(wide - beside, most), 1)
-    room.size = NSSize(width: own, height: .greatestFiniteMagnitude)
-    lays.ensureLayout(for: room)
-    let need = CGSize(width: own + beside, height: ceil(lays.usedRect(for: room).height))
-    room.size = frame.width > beside ? NSSize(width: frame.width - beside, height: had.height) : had  // it was only asked, and stands as wide as before
-    sizes[wide] = need
-    return need
-  }
-  /// How large its words are in each width for which that was asked.
-  var sizes: [CGFloat: CGSize] = [:]
-
-  private func room(_ n: Int) -> NSRect {
-    guard let lays = layoutManager, begins.indices.contains(n) else { return .zero }
-    let ends = n + 1 < begins.count ? begins[n + 1] : textStorage!.length
-    if ends <= begins[n] { let last = lays.extraLineFragmentRect; return NSRect(x: 0, y: last.minY, width: bounds.width, height: last.height) }
+  /// Where a line stands, with all the rows into which it breaks.
+  private func place(_ n: Int) -> CGRect {
+    let ends = n + 1 < begins.count ? begins[n + 1] : signs.length
+    if ends <= begins[n] { let last = lays.extraLineFragmentRect; return CGRect(x: 0, y: last.minY, width: bounds.width, height: last.height) }
     let those = lays.glyphRange(forCharacterRange: NSRange(location: begins[n], length: ends - begins[n]), actualCharacterRange: nil)
     let first = lays.lineFragmentRect(forGlyphAt: those.location, effectiveRange: nil), last = lays.lineFragmentRect(forGlyphAt: max(NSMaxRange(those) - 1, those.location), effectiveRange: nil)
-    return NSRect(x: 0, y: first.minY, width: bounds.width, height: last.maxY - first.minY)
+    return CGRect(x: 0, y: first.minY, width: bounds.width, height: last.maxY - first.minY)
   }
-  private func line(_ y: CGFloat) -> Int {
-    guard let lays = layoutManager, textStorage!.length > 0 else { return 0 }
+  func line(_ y: CGFloat) -> Int {
+    guard signs.length > 0 else { return 0 }
     if y >= lays.extraLineFragmentRect.minY, lays.extraLineFragmentRect.height > 0 { return begins.count - 1 }
-    let sign = lays.characterIndexForGlyph(at: lays.glyphIndex(for: NSPoint(x: 0, y: y), in: textContainer!))
+    let sign = lays.characterIndexForGlyph(at: lays.glyphIndex(for: CGPoint(x: 0, y: y), in: room))
     return max((begins.firstIndex { $0 > sign } ?? begins.count) - 1, 0)
   }
-  override func draw(_ dirty: NSRect) {
-    // All of its own comes before the words: behind them the system shows none of it.
-    guard let gutter, gutter.rows.count == begins.count else { return super.draw(dirty) }
-    let those = line(dirty.minY)...max(line(dirty.maxY), line(dirty.minY)), rooms = those.map { ($0, room($0)) }
-    if gutter.wraps { for (n, place) in rooms { if let ink = picks?.contains(n) == true ? Ink.ember.withAlphaComponent(0.22) : Gutter.ground(gutter.rows[n].fill) { ink.setFill(); place.fill(using: .sourceOver) } } }
-    for (n, place) in rooms {
-      gutter.rows[n].sign.draw(at: NSPoint(x: gutter.trail, y: place.minY))
-      if inside != nil, over == n, !gutter.rows[n].on.isEmpty {
-        let plus = NSRect(x: gutter.trail, y: place.minY + 1, width: 17, height: 17)
-        Ink.ember.setFill(); NSBezierPath(roundedRect: plus, xRadius: 5, yRadius: 5).fill()
-        Ink.white.setFill(); NSRect(x: plus.midX - 4.5, y: plus.midY - 0.75, width: 9, height: 1.5).fill(); NSRect(x: plus.midX - 0.75, y: plus.midY - 4.5, width: 1.5, height: 9).fill()
-      }
-    }
-    super.draw(dirty)
-  }
   /// The line whose number stands at this place, where a press on it does something.
-  private func number(_ event: NSEvent) -> Int? {
-    let at = convert(event.locationInWindow, from: nil)
+  func number(_ at: CGPoint) -> Int? {
     guard let gutter, at.x >= 0, at.x < gutter.wide, bounds.contains(at), case let n = line(at.y), gutter.rows.indices.contains(n), !gutter.rows[n].on.isEmpty else { return nil }
     return n
   }
-  override func mouseMoved(with event: NSEvent) {
-    let now = number(event)
-    if now != over { over = now; needsDisplay = true }
-    if now != nil { NSCursor.pointingHand.set() } else { super.mouseMoved(with: event) }
-  }
-  override func mouseExited(with event: NSEvent) { if over != nil { over = nil; needsDisplay = true }; super.mouseExited(with: event) }
-  override func mouseDown(with event: NSEvent) {
-    guard let n = number(event) else { return super.mouseDown(with: event) }
-    from = n; picks = n...n; needsDisplay = true
-  }
-  override func mouseDragged(with event: NSEvent) {
-    guard let from else { return super.mouseDragged(with: event) }
-    if inside != nil { let n = line(min(max(convert(event.locationInWindow, from: nil).y, 0), bounds.height - 1)); picks = min(from, n)...max(from, n); needsDisplay = true }
-  }
-  override func mouseUp(with event: NSEvent) {
-    guard from != nil, let those = picks, let gutter else { return super.mouseUp(with: event) }
-    from = nil; picks = nil; needsDisplay = true
-    let first = gutter.rows[those.lowerBound].on, last = gutter.rows[those.upperBound].on
-    if let inside, !last.isEmpty { page?.says("spans", inside, first, last) } else { page?.says("click", first) }
-  }
-  /// Words that he marked have the menu of the system, and a line that has one of its own that.
-  override func menu(for event: NSEvent) -> NSMenu? {
-    guard selectedRange().length == 0, let gutter, case let n = line(convert(event.locationInWindow, from: nil).y), gutter.rows.indices.contains(n), !gutter.rows[n].on.isEmpty else { return super.menu(for: event) }
-    page?.holds(inside); page?.says("menu", gutter.rows[n].on, 0, 0)
-    return nil
+  /// Draws what is not of the words, and gives where each of these lines stands.
+  @discardableResult func paints(_ dirty: CGRect, _ picks: ClosedRange<Int>? = nil) -> [Int: CGRect] {
+    guard let gutter, gutter.rows.count == begins.count, case let first = line(dirty.minY) else { return [:] }
+    let those = Dictionary(uniqueKeysWithValues: (first...max(line(dirty.maxY), first)).map { ($0, place($0)) })
+    for (n, at) in those {
+      if gutter.wraps, let ink = picks?.contains(n) == true ? Ink.ember.withAlphaComponent(0.22) : Gutter.ground(gutter.rows[n].fill) { ink.setFill(); Outline(rect: at).fill() }
+      gutter.rows[n].sign.draw(at: CGPoint(x: gutter.trail, y: at.minY))
+    }
+    return those
   }
   /// Whether the line that is marked stands on the screen, to which it goes. Nothing when none is.
   func lit() -> Bool? {
     guard window != nil, let n = gutter?.rows.firstIndex(where: { $0.fill == "mark" }), begins.indices.contains(n) else { return nil }
     return shows(NSRange(location: begins[n], length: 0))
   }
-  func textView(_ view: NSTextView, clickedOnLink link: Any, at place: Int) -> Bool {
-    guard let to = link as? URL else { return false }
-    if let name = to.press { page?.presses(name, in: inside) } else { NSWorkspace.shared.open(to) }
-    return true
-  }
   /// Brings some of its words onto the screen, with room around them.
   func shows(_ at: NSRange) -> Bool {
-    guard window != nil, let room = textContainer, let lays = layoutManager, NSMaxRange(at) <= textStorage!.length else { return false }
-    let place = lays.boundingRect(forGlyphRange: lays.glyphRange(forCharacterRange: at, actualCharacterRange: nil), in: room).offsetBy(dx: textContainerOrigin.x, dy: 0)
+    guard window != nil, NSMaxRange(at) <= signs.length else { return false }
+    let place = lays.boundingRect(forGlyphRange: lays.glyphRange(forCharacterRange: at, actualCharacterRange: nil), in: room).offsetBy(dx: gutter?.wide ?? 0, dy: 0)
     var stands = true, around = enclosingScrollView
     // A view scrolls only the one right around it, which here moves a long line sideways.
-    while let one = around, let all = one.documentView {
-      let free = one.sight, here = convert(place, to: all)
+    while let one = around {
+      let all = one.inner, free = one.sight, here = convert(place, to: all)
       if !free.contains(here) {
         stands = false
         one.moves(here.minX < free.minX || here.maxX > free.maxX ? here.midX - free.midX : 0, here.minY < free.minY || here.maxY > free.maxY ? here.midY - free.midY : 0)
@@ -467,32 +388,4 @@ final class Paper: NSTextView, NSTextViewDelegate {
     }
     return stands
   }
-  override func scrollWheel(with event: NSEvent) { nextResponder?.scrollWheel(with: event) }
 }
-#else
-struct Words: UIViewRepresentable {
-  let words: NSAttributedString
-  var hugs = false, gutter: Gutter?
-  @Environment(Page.self) private var page
-  func makeCoordinator() -> Hand { Hand(page) }
-  func makeUIView(context: Context) -> UITextView {
-    let paper = UITextView()
-    paper.isEditable = false; paper.isScrollEnabled = false; paper.backgroundColor = nil; paper.textContainerInset = .zero; paper.textContainer.lineFragmentPadding = 0; paper.linkTextAttributes = [:]; paper.delegate = context.coordinator
-    paper.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-    return paper
-  }
-  func updateUIView(_ paper: UITextView, context: Context) { if !paper.attributedText.isEqual(to: words) { paper.attributedText = words } }
-  func sizeThatFits(_ proposal: ProposedViewSize, uiView paper: UITextView, context: Context) -> CGSize? {
-    let need = paper.sizeThatFits(CGSize(width: hugs ? .infinity : proposal.width ?? .infinity, height: .infinity))
-    return CGSize(width: hugs || proposal.width == nil || proposal.width == .infinity ? ceil(need.width) : proposal.width!, height: ceil(need.height))
-  }
-  final class Hand: NSObject, UITextViewDelegate {
-    let page: Page
-    init(_ page: Page) { self.page = page }
-    func textView(_ view: UITextView, primaryActionFor item: UITextItem, defaultAction: UIAction) -> UIAction? {
-      if case .link(let to) = item.content, let name = to.press { return UIAction { [page] _ in page.says("click", name) } }
-      return defaultAction
-    }
-  }
-}
-#endif

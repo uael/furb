@@ -26,7 +26,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
     gives(NSWindow.self, ["isKeyWindow", "isMainWindow", "_hasActiveAppearance", "hasKeyAppearance", "hasMainAppearance"], yes); gives(NSApplication.self, ["isActive"], yes)
     let front: @convention(block) (AnyObject) -> NSWindow? = { _ in MainActor.assumeIsolated { window } }
     gives(NSApplication.self, ["keyWindow", "mainWindow"], front); setvbuf(stdout, nil, _IOLBF, 0)
-    NSApp.setActivationPolicy(.accessory)
+    NSApp.setActivationPolicy(.accessory); UserDefaults.standard.set(true, forKey: "beside")
     let env = ProcessInfo.processInfo.environment
     NSApp.appearance = NSAppearance(named: env["LOOK"] == "dark" ? .darkAqua : .aqua)
     Task { await does((try? String(contentsOfFile: env["TRY_DOES"] ?? "", encoding: .utf8)) ?? "") }
@@ -39,7 +39,8 @@ private final class Dragged: NSObject, NSDraggingInfo {
     window!.orderBack(nil)
     NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: NSApp); NotificationCenter.default.post(name: NSWindow.didBecomeKeyNotification, object: window); NotificationCenter.default.post(name: NSWindow.didBecomeMainNotification, object: window)
     for line in lines.split(separator: "\n") {
-      let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!, those = rest.split(separator: " ").compactMap { Double($0) }
+      let word = line.prefix { $0 != " " }, rest = String(line.dropFirst(word.count + 1)), window = window!; var those = rest.split(separator: " ").compactMap { Double($0) }
+      if word == "click", those.isEmpty, let at = told().first(where: { $0.contains("\"\(rest)\" @") })?.split(separator: "@").last?.split(separator: " ").compactMap({ Double($0) }) { those = [at[0] + at[2] / 2, at[1] + at[3] / 2] }
       func place(_ n: Int) -> NSPoint { NSPoint(x: those[n], y: window.frame.height - those[n + 1]) }
       func mouse(_ kind: NSEvent.EventType, _ at: NSPoint) { if let one = NSEvent.mouseEvent(with: kind, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(one, atStart: false) } }
       print("does", line)
@@ -51,7 +52,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
         try? shot.run(); while shot.isRunning { try? await Task.sleep(for: .milliseconds(20)) }
       case "type": for one in rest { press(String(one), 0, [], window) }
       case "key":
-        let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}")]
+        let parts = rest.split(separator: "+").map(String.init), codes: [String: (UInt16, String)] = ["enter": (36, "\r"), "esc": (53, "\u{1b}"), "tab": (48, "\t"), "up": (126, "\u{f700}"), "down": (125, "\u{f701}"), "left": (123, "\u{f702}"), "right": (124, "\u{f703}"), "delete": (51, "\u{7f}"), "pageup": (116, "\u{f72c}")]
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = codes[parts.last!]
         if with.contains(.command) { try? await Task.sleep(for: .milliseconds(300)) }  // it acts at once, and what he typed before it is still on its way
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
@@ -136,7 +137,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
     return (get(AXUIElementCreateApplication(getpid()), "AXWindows") as? [AXUIElement] ?? []).flatMap { walk($0, place($0).origin) }
   }
   static func press(_ said: String, _ code: UInt16, _ with: NSEvent.ModifierFlags, _ window: NSWindow) {
-    for kind in [NSEvent.EventType.keyDown, .keyUp] { if let one = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: with, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: said, charactersIgnoringModifiers: said, isARepeat: false, keyCode: code) { if with.contains(.command) { if kind == .keyDown { print("key", said, window.performKeyEquivalent(with: one) || NSApp.mainMenu!.performKeyEquivalent(with: one)) } } else { NSApp.postEvent(one, atStart: false) } } }
+    for kind in [NSEvent.EventType.keyDown, .keyUp] { if let one = NSEvent.keyEvent(with: kind, location: .zero, modifierFlags: with, timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, characters: with.contains(.control) ? String(UnicodeScalar(said.utf8.first! & 31)) : said, charactersIgnoringModifiers: said, isARepeat: false, keyCode: code) { if with.contains(.command) { if kind == .keyDown { print("key", said, window.performKeyEquivalent(with: one) || NSApp.mainMenu!.performKeyEquivalent(with: one)) } } else { NSApp.postEvent(one, atStart: false) } } }
   }
 }
 #endif

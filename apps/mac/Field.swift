@@ -40,8 +40,7 @@ final class Writes: NSTextView, NSTextViewDelegate {
   }
   override func accessibilityPlaceholderValue() -> String? { draft.hint }
   override func accessibilityLabel() -> String? {
-    var names: [String] = []
-    textStorage!.enumerateAttribute(.attachment, in: NSRange(location: 0, length: textStorage!.length)) { chip, _, _ in if let name = (chip as? Chip)?.image?.accessibilityDescription { names.append(name) } }
+    let names = textStorage!.names
     return names.isEmpty ? nil : "with " + names.joined(separator: ", ")
   }
   func high(_ wide: CGFloat) -> CGFloat {
@@ -52,13 +51,8 @@ final class Writes: NSTextView, NSTextViewDelegate {
   }
 
   /// What stands in it, as furb writes it: each thing as its one sign.
-  private var plain: String { signed(NSRange(location: 0, length: textStorage!.length)) }
-  private func signed(_ range: NSRange) -> String {
-    var all = ""
-    textStorage!.enumerateAttribute(.attachment, in: range) { chip, part, _ in all += (chip as? Chip).map { String($0.sign) } ?? (textStorage!.string as NSString).substring(with: part) }
-    return all
-  }
-  private func tells() { if !takesNow { page.writes(plain, signed(NSRange(location: 0, length: selectedRange().location)).unicodeScalars.count) } }
+  private var plain: String { textStorage!.signed(NSRange(location: 0, length: textStorage!.length)) }
+  private func tells() { if !takesNow { page.writes(plain, textStorage!.signed(NSRange(location: 0, length: selectedRange().location)).unicodeScalars.count) } }
   func textDidChange(_ note: Notification) { page.held = nil; tells(); enclosingScrollView?.invalidateIntrinsicContentSize() }
   func textViewDidChangeSelection(_ note: Notification) { if let event = NSApp.currentEvent, event.type != .keyDown || event.specialKey != nil, plain == draft.text { tells() } }
 
@@ -71,15 +65,9 @@ final class Writes: NSTextView, NSTextViewDelegate {
     if hinted { needsDisplay = true }
     guard new.n == page.wrote, new.text != plain else { return }
     takesNow = true; defer { takesNow = false }
-    let all = NSMutableAttributedString(), before = NSMutableAttributedString()
-    for (n, one) in new.text.unicodeScalars.enumerated() {
-      let thing = Int(one.value) - 0xE000
-      let part = new.things.indices.contains(thing) ? NSAttributedString(attachment: Chip(one, new.things[thing], size)) : NSAttributedString(string: String(one), attributes: how)
-      all.append(part); if n < new.at { before.append(part) }
-    }
-    let whole = NSRange(location: 0, length: textStorage!.length)
-    if shouldChangeText(in: whole, replacementString: all.string) { textStorage!.setAttributedString(all); textStorage!.addAttribute(.font, value: how[.font]!, range: NSRange(location: 0, length: all.length)); didChangeText() }
-    setSelectedRange(NSRange(location: before.length, length: 0)); typingAttributes = how
+    let (all, at) = Chip.words(new, size, how), whole = NSRange(location: 0, length: textStorage!.length)
+    if shouldChangeText(in: whole, replacementString: all.string) { textStorage!.setAttributedString(all); didChangeText() }
+    setSelectedRange(NSRange(location: at, length: 0)); typingAttributes = how
   }
 
   func textView(_ view: NSTextView, doCommandBy what: Selector) -> Bool {
@@ -89,6 +77,10 @@ final class Writes: NSTextView, NSTextViewDelegate {
       if NSApp.currentEvent?.modifierFlags.isDisjoint(with: [.shift, .option]) == false { insertText("\n", replacementRange: one) } else { page.holds(nil); page.says("key", "enter") }
     case #selector(insertTab): page.holds(nil); page.says("key", "tab")
     case #selector(cancelOperation): if let pane = page.pane, page.held == pane.id || draft.text.isEmpty { page.says("leaves", pane.id); return true }; page.holds(nil); page.says("key", "esc")
+    case #selector(scrollPageUp): page.reads.turns(-1)
+    case #selector(scrollPageDown): page.reads.turns(1)
+    case #selector(scrollToBeginningOfDocument): page.reads.turns(-1e5)
+    case #selector(scrollToEndOfDocument): page.reads.turns(1e5)
     case #selector(moveUp): if !names && !atEdge(first: true) { return false }; page.holds(nil); page.says("key", "up")
     case #selector(moveDown): if !names && !atEdge(first: false) { return false }; page.holds(nil); page.says("key", "down")
     default: return false
@@ -155,25 +147,4 @@ struct Drops: ViewModifier {
       }
     }
   }
-}
-/// A file, a picture or a long paste in his words, as one sign with its name.
-nonisolated final class Chip: NSTextAttachment {
-  let sign: Unicode.Scalar
-  init(_ sign: Unicode.Scalar, _ thing: Piece, _ size: CGFloat) {
-    self.sign = sign
-    super.init(data: nil, ofType: nil)
-    let icon = ["picture": "photo", "paste": "doc.on.clipboard", "file": "doc", "skill": "sparkles", "agent": "cpu"][thing.look] ?? "paperclip"
-    let words = NSAttributedString(string: thing.look == "file" ? URL(fileURLWithPath: thing.text).lastPathComponent : String(thing.text.drop { !$0.isLetter && !$0.isNumber && !"@$".contains($0) }), attributes: [.font: NSFont.systemFont(ofSize: size - 1.5, weight: .medium), .foregroundColor: NSColor.labelColor])
-    let wide = ceil(words.size().width) + size + 22, high = ceil(size * 1.5)
-    image = NSImage(size: NSSize(width: wide + 4, height: high), flipped: false) { room in
-      let plate = room.insetBy(dx: 2, dy: 1)
-      NSColor.labelColor.withAlphaComponent(0.09).setFill(); NSBezierPath(roundedRect: plate, xRadius: 6, yRadius: 6).fill()
-      if let mark = NSImage(systemSymbolName: icon, accessibilityDescription: thing.look)?.withSymbolConfiguration(.init(pointSize: size - 3, weight: .regular).applying(.init(paletteColors: [.secondaryLabelColor]))) { mark.draw(in: NSRect(x: plate.minX + 7, y: plate.midY - mark.size.height / 2, width: mark.size.width, height: mark.size.height)) }
-      words.draw(at: NSPoint(x: plate.minX + size + 12, y: plate.midY - words.size().height / 2))
-      return true
-    }
-    image!.accessibilityDescription = words.string
-    bounds = NSRect(x: 0, y: -size * 0.38, width: wide + 4, height: high)
-  }
-  required init?(coder: NSCoder) { nil }
 }

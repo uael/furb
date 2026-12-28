@@ -126,13 +126,14 @@ nonisolated struct Part: Sendable {
   }
 }
 nonisolated enum Act: Sendable {
-  case form(Int), parts([Part]), copy(String), opens(String), leaves(String), ended(String)
+  case form(Int), parts([Part]), copy(String), opens(String), leads(String), leaves(String), ended(String)
   init?(line: Data) {
     let said = Said(try? JSONSerialization.jsonObject(with: line)), act = said["act"]
     if said["form"].stands { self = .form(said["form"].count) }
     else if let parts = act["parts"].it as? [String: Any] { self = .parts(parts.compactMap { Part($0, Said($1)) }) }
     else if act["copy"].stands { self = .copy(Data(base64Encoded: act["copy"].words).map { String(decoding: $0, as: UTF8.self) } ?? "") }
     else if act["opens"].stands { self = .opens(act["opens"].words) }
+    else if said["opens"].stands { self = .leads(said["opens"].words) }
     else if act["leaves"].stands { self = .leaves(act["leaves"].words) }
     else { return nil }
   }
@@ -165,14 +166,18 @@ extension Dictionary where Key == String {
   @ObservationIgnored fileprivate(set) var sessions: [String: Box<Session>] = [:]
   @ObservationIgnored var sends: ((Data) -> Void)?
   @ObservationIgnored var opened: ((String) -> Void)?
-  @ObservationIgnored var calls: [Call] = [] { didSet { Page.called?() } }
+  /// An address that furb opened on another machine, for him to see where he sits.
+  @ObservationIgnored var leads: ((URL) -> Void)?
+  var calls: [Call] = [] { didSet { Page.called?() } }
   @ObservationIgnored static var called: (() -> Void)?
   @ObservationIgnored var closes: (() -> Void)?
   static let all = NSHashTable<Page>.weakObjects()
   #if os(macOS)
   @ObservationIgnored weak var window: NSWindow?
-  @ObservationIgnored private(set) lazy var reads = Reads(self)
   #endif
+  @ObservationIgnored private(set) lazy var reads = Reads(self)
+  /// Nothing while he reads the end, else whether more came there since.
+  var below: Bool?
   init() { Page.all.add(self) }
   /// A newer furb took the place of the one before it, and tells all anew.
   @ObservationIgnored private var anew = false
@@ -232,11 +237,13 @@ extension Dictionary where Key == String {
       if !talk.rows.isEmpty { says("older", "\(talk.rows.count)") }
     case .copy(let words): copies(words)
     case .opens(let id): opened?(id)
+    case .leads(let to): URL(string: to).map { leads?($0) }
     case .ended(let why): if why.isEmpty { closes?() } else { ended = why }
     case .leaves(let words): copies(words); notices.append([Piece("What you wrote could not be kept, so it stands in your clipboard", "warn")])
     }
   }
-  fileprivate func takes(_ one: Draft) { draft = one; if one.n == wrote { kept = (one.text, one.at) } }
+  /// A page that comes to a window of before, as on a phone, goes on behind what was written there.
+  fileprivate func takes(_ one: Draft) { draft = one; if one.n >= wrote { wrote = one.n; kept = (one.text, one.at) } }
   fileprivate func takes(_ new: Talk) {
     let was = talk
     var one = new
