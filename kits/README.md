@@ -31,7 +31,7 @@ default = 60
 about = "How long a watch waits before its next run"
 ```
 
-`/config` shows the 60 as `1 minute`, so leave the unit out of the title. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too. `*` stands for every other number.
+`/config` shows the 60 as `1 minute`, so leave the unit out of the title. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too, and `*` stands for every other number. The other types are `text`, `number`, `yes or no`, `model`, `secret`, `table`, `list`, and a choice such as `left or right`.
 
 `kits/watch/agent.py`
 
@@ -74,7 +74,7 @@ _again()
 
 ## What the agent reads
 
-An agent reads the docstring of the module, and the signature and docstring of each def and class that has one. Without one a def works but isn't shown, and a name that begins with `_` stays private to your kit. Say what a verb returns and what its name doesn't tell, in about 100 tokens for the whole kit, 1,000 at most.
+An agent reads the docstring of the module, and the signature and docstring of each def and class that has one. A name that begins with `_` stays private to your kit. Say what a verb returns and what its name doesn't tell, in about 100 tokens for the whole kit, 1,000 at most.
 
 At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows the rest. So the docstring of the module says in one line when an agent wants the kit. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
 
@@ -84,7 +84,7 @@ At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs
 |---|---|
 | a def | becomes a verb for the agent and for every other kit |
 | `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, `async` or not, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py`, where it costs the agent nothing |
-| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact. The agent reads the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. Empty values are left out. All of them run at once, before the model is asked |
+| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact, as the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. Empty values are left out. They all run before the model is asked |
 | `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
 | `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
 | a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
@@ -122,11 +122,11 @@ Your code also has `settings`, the current values, and `folder`, a copy of your 
 
 ## Stop, pause and resume
 
-Users and agents control a job by its name: `/pause watch1`, `stop("watch1")`. Paused names are in `held`, where `""` is the agent itself, so check it before each step of a job. A stop reaches you as a `"call"`, with `""` for everything that works right now. A job that only waits for its time, such as a reminder, ends by its name alone.
+Users and agents control a job by its name: `/pause watch1`, `stop("watch1")`. Paused names are in `held`, where `""` is the agent itself, so check it before each step. A stop reaches you as a `"call"`, with `""` for everything that works right now. A job that only waits for its time, such as a reminder, ends by its name alone.
 
 ## After a compact
 
-A compact, `/clear` and an update of furb do the same thing: the agent goes on in a new memory. `agent.py` runs there from its top, then the saved values come back, and then `"begin"` fires. Agents share what the top of the file sets up, so don't make calls there or read `me.name`, `me.model`, `me.cwd` or `loop.time()`.
+A compact, `/clear` and an update of furb each put the agent into a new memory. `agent.py` runs there from its top, then the saved values come back, and then `"begin"` fires. Agents share what the top of the file sets up, so don't make calls there or read `me.name`, `me.model`, `me.cwd` or `loop.time()`.
 
 - Plain values on `me`, such as `me.watch`, are saved. Read them from `me` each time, from `"begin"` on.
 - Jobs end. Start them again, as `_again` does above.
@@ -138,9 +138,9 @@ A compact, `/clear` and an update of furb do the same thing: the agent goes on i
 uv run -q --no-project -p 3.14 python -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")'
 ```
 
-This runs your kit in a new folder and prints what the agent reads. `"forget()"` is a compact, and the top of `check/kit.py` lists the other steps. Without a clone of furb an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
+This prints what the agent reads, and `"forget()"` is a compact. The top of `check/kit.py` lists the other steps. Without a clone of furb an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
 
-Tests go in `check.py`. Each one has to pass on your kit and fail once `prove` has planted its bug, a pair (old, new), in `agent.py` or `look.py`:
+Tests go in `check.py`. Each one has to pass on your kit and fail once `prove` has planted its bug, a pair (old, new):
 
 ```python
 from kit import prove
@@ -154,9 +154,9 @@ def wakes(w):
 prove("kits/watch", {wakes: ("last not in (None, out)", "not last")})
 ```
 
-`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. For a kit in `~/.furb/home/kits` an agent runs the same in `$FURB_HOME`, with `PYTHONPATH=$FURB_ROOT/check`. While the kit has uncommitted changes, it runs only the tests that they touch and names the others. `--all` runs every test, and `wakes` that one.
+`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. For a kit in `~/.furb/home/kits` an agent runs the same in `$FURB_HOME`, with `PYTHONPATH=$FURB_ROOT/check`. With uncommitted changes it runs only the tests that they touch. `--all` runs every test, and `wakes` that one.
 
-`w.go(step)` returns what the agent reads of a step, `w.past()` its context, `w.said` what it said, `w.asked` what it asked, and `w.folder` is where it works. `prove(.., files={"a.txt": "one"})` puts files there first, and `w.furb = f` answers the `furb` calls.
+`w.go(step)` returns what the agent reads of a step, `w.past()` its context, `w.said` what it said, `w.asked` what it asked, and `w.folder` is where it works, with your kit in its `home/kits`. `prove(.., files={"a.txt": "one"})` puts files there first, and `w.furb = f` answers the `furb` calls.
 
 # In the window
 
