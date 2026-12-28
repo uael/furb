@@ -1,4 +1,4 @@
-"""Claude by a key, in the form Messages of Anthropic: there a past stays in the cache, and what the model thought goes back to it. The key, the address and the models are those of openai.py."""
+"""Claude by a key, in the form Messages of Anthropic. The key, the address and the models are those of openai.py."""
 import json
 from common import Fault, LONG, refusal, stream
 from openai import accounts, login, models, refuses, tends, where

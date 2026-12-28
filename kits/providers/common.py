@@ -265,7 +265,7 @@ def proved(proof): return base64.urlsafe_b64encode(hashlib.sha256(proof.encode()
 
 
 def by_page(page, port=0, host="localhost"):
-  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here. It comes to a port of this machine, or he pastes the address that found nobody."""
+  """What a page gives once a person allows it there, with its `code`, and the proof that it was asked here."""
   proof, state, found = secrets.token_urlsafe(48), secrets.token_urlsafe(16), queue.Queue()
 
   class Back(http.server.BaseHTTPRequestHandler):

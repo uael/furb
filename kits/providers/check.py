@@ -639,7 +639,7 @@ def unused(world):
 
 @play()
 def hours(world):
-  """An account with a limit of some hours answers before one that has a week alone, also when that week ends sooner, since what it leaves of these hours is gone. A free reset is still used up before its day, and an account that never answered is tried."""
+  """An account with a limit of some hours answers before one that has a week alone, also when that week ends sooner. A free reset is still used up before its day, and an account that never answered is tried."""
   w, now = world(a="", b=""), time.time()
   week = {"limits": {"week": [0.1, now + 5e5]}, "resets": now + 5e5}
   for case, known, who in ("a week alone", week, "a"), ("a free reset", dict(week, free=[now + 1e5]), "b"), ("never asked", {}, "b"):
@@ -844,8 +844,9 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "cut": [('no.kind == "no network"', "False")],
     "disk": [("tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],")],
     "down": [('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
+    "hangs.desk": [(" or told and here() != t.at", "")],
     "hangs": [("came + quiet: told", "t.spoke + quiet: told"),
-      ("if time.time() >= end or", "if time.time() >= end and not t.heard or"), (" or told and here() != t.at", ""), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
+      ("if time.time() >= end or", "if time.time() >= end and not t.heard or"), ("until or here() != t.at", "until"), ("return at, touched(stands(\"again\"))", "return at"), ('t.stall = min(t.stall, 2 * t.settings["quiet"])', "pass"), ("t.spoke = time.time()\n        if", "if"),
       ("min(came + min(t.stall, sign), t.spoke + 6 * stall)", "t.spoke + stall"), ("sign = stall, 4 * quiet", "sign = stall, stall")],
     "unseen": [("known.update(self.way.unseen)", "pass"), (" or [*self.pictures]\n", "\n"),
       ("if name in self.pictures] or", "if False] or"), ('("refused", "person") and not', '("refused",) and not'),
@@ -893,7 +894,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
   },
   "openai.py": {
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False"), ("not looks(", "looks(")],
-    "hangs": [("if not router: yield", "if router: yield")],
+    "hangs.desk": [("if not router: yield", "if router: yield")],
     "cache": [("/chat/completions", "/completions")],
     "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", ')],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
@@ -925,7 +926,7 @@ def planted(name, file, old, new):
   with open(path, "w") as out: out.write(text.replace(old, new))
   try:
     compile(text.replace(old, new), file, "exec")  # every law sees what does not even begin, so it proves none
-    laws = [one for one in PLAYS if one.startswith(name + ".")]
+    laws = [one for one in PLAYS if (one + ".").startswith(name + ".")]
     return "no law has this name" if not laws else "that place is gone: " + old if text.count(old) != 1 else None if any((judged(one, kit, folder) or "")[:9] == "Assertion" for one in laws) else "nobody saw it: " + old
   except SyntaxError as no: return "%s: %s" % (no, new)
   finally: shutil.rmtree(at)
@@ -948,7 +949,8 @@ def lays(service, scripts):
 def main(*asked):
   names = [one for one in PLAYS if not asked or one.startswith(asked)]
   faults = [one for one in FAULTS if not asked or "--plant" in asked and (not names or one[0].startswith(asked))]
-  with concurrent.futures.ThreadPoolExecutor(40) as pool: got = [*zip(names, pool.map(judged, names)), *zip(("fault " + one[0] for one in faults), pool.map(lambda one: planted(*one), faults))]
+  with concurrent.futures.ThreadPoolExecutor(40) as pool: whys = pool.map(judged, names), pool.map(lambda one: planted(*one), faults)  # both at once, since they wait and hardly compute
+  got = [*zip(names, whys[0]), *zip(("fault " + one[0] for one in faults), whys[1])]
   for name, why in got: print("RED %s: %s" % (name, why) if why else "green " + name)
   sys.exit(any(why for _, why in got) or not got and "no play begins so")
 
