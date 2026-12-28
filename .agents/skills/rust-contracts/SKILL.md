@@ -16,7 +16,7 @@ So write it first, and change it before the code behind it, never after.
 - The private module is a child of the contract, so it reaches the private fields of a contract type. Never widen a field for it.
 - What only its maker must know stands in the private module. What no other crate uses is not public.
 - A crate has one job, which its name says. Cut where a reader would need two subjects at once, never by size alone, and keep them few: each new one is a file more to know. They depend on each other in one direction. When two need each other, the type that they share belongs to the lower one.
-- A module becomes a crate with its file as it stands, so that git follows it and an open branch still merges: the contract holds `pub struct Interpreter(host::Interpreter)`, and each of its methods calls the one of the same name in there. `contracts.py --uses <file>`, beside this text, tells what a module must offer.
+- A module becomes a crate with its file as it stands, so that git follows it and an open branch still merges: the contract holds `pub struct Interpreter(host::Interpreter)`, and each of its methods calls the one of the same name in there.
 
 ## Which promise goes where
 
@@ -99,8 +99,7 @@ A comment inside a body gives a reason that the code cannot show: why this order
 
 ## What a machine holds, and what it cannot
 
-The lints of `Cargo.toml` hold that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). `uv run -q --no-project .agents/skills/rust-contracts/contracts.py` holds the rules on `pub`, on `pub use`, on bodies and on unused items. No lint asks for words over each public item (84; `missing_docs` 40: it brought `/// When.` over `at` back), so look yourself whether a type or a function lacks them. It also reads the words, and refuses two things: a comment that adds no word to its item, and one longer than its place permits. The bounds stand in it as `LONGEST`. It is red by now, since `furb-log` and `furb-daemon` do work in their `lib.rs`: hold the lines of your own change against it. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
-The length of an item goes by its kind and stands just over the longest of today (86; one total for all crates 62), so lower it when that one gets shorter. `# Errors` at each `Result` (30) would say 87 times that the disk can fail.
+The lints of `Cargo.toml` hold that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). No lint asks for words over each public item (84; `missing_docs` 40: it brought `/// When.` over `at` back), so look yourself whether a type or a function lacks them, and whether a comment says only what its item says already. `# Errors` at each `Result` (30) would say 87 times that the disk can fail. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
 
 Whether the words are true and enough no machine will see. So before you call a contract done:
 1. Read each sentence against the code, and name the line that makes it true.

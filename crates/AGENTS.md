@@ -28,7 +28,6 @@ of its own.
 - One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed. Where a caller reacts, the case has a
   type of its own, as `Stopped` of `furb-agent`. A small error of its own for each crate (82) takes
   seven files more, and one type for all errors at the bottom (58) brings SQLite into each crate.
-- `.agents/skills/rust-contracts/contracts.py` reads the code with tree-sitter (85). The JSON of rustdoc (55) knows each type, but only a nightly compiler writes it.
 
 - Others have open edits in the same tree, and a warning in one of their crates ends your build. `CARGO_BUILD_WARNINGS=warn cargo build -q -p furb` builds all the same, for a try alone. Play clippy on your own crates by `--no-deps -p`: without the first word a warning of another one in a crate below yours ends it too.
 - A change over several crates: `CARGO_BUILD_WARNINGS=warn cargo clippy -p <each>` names the faults of all in one run. With warnings refused it stops at the first crate that has one, and each further run waited two minutes for its place. Once it is silent, play it with them refused.
