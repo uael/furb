@@ -21,6 +21,10 @@ $ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run
 see/1 it kept 82 AGENTS.md {2: 3} 43
 see heard: What is it?
 gone Traceback
+$ old="env -u FURB_ROOT OLD"; furb run one 'late = twice(4)'; furb restart; $old run one 'print("back", twice(kept), late)'; $old ask one "And here?"; $old restart; furb run one 'print("forth", twice(kept), late)'
+see back 82 8
+see heard: And here?
+see forth 82 8
 
 client window 1 | In a window of OLD he answers a question, opens each view and writes on, under this one
 $ ln -s OLD ../now; printf '#!/bin/sh\\nexec env -u FURB_ROOT $P/../now "$@"' > ../furb; chmod +x ../furb
