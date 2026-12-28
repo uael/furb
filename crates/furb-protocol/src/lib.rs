@@ -695,6 +695,9 @@ pub struct Account {
   /// Why it cannot be used, or an empty text.
   #[serde(default)]
   pub why: String,
+  /// What its service said of that.
+  #[serde(default)]
+  pub said: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
