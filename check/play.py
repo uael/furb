@@ -2,11 +2,12 @@
 
 uv run -q --no-project -p 3.14 --with pyte python -B check/play.py work-day.beside [--kills]    each step, and at a fault all that stood there
 
-A play is the lines below the head of a story in check/stories.toml. Each line is a step, and /9 behind its verb gives it 9 seconds in place of 20:
+A play is the lines below the head of a story in check/stories.toml. Each line is a step, /9 behind its verb gives it 9 seconds in place of 20, and `model*5` does it five times:
   model CODE            the next reply of the model, with \n between its lines. A line `pause 2`, `thinks why`, `waits why` as one that is held up, or `done cut: why` is no code. With none left it says "heard: " and the words
   open [120x40]         a window of furb in the folder of the project, beside those that are open, and a second to look at it: with open/0 he types at once. `window 1` takes the first one again. `open 120x40 kitty(0.41.1)` is a terminal that draws images, as raw \\x1b_G sees, `open 120x40 light` one with light paper, and `open 120x40 @bob` that of a guest
   type, key, press, wheel   TEXT, NAMES as `ctrl+c up`, and `back` for the side button of a mouse, the TEXT under the pointer, `up 3`. `press/0 TEXT` meets it in the moment when it comes. `send TEXT` types it and presses enter. `menu` is the right button, `point` none, `drag` takes TEXT by the mouse, and `paste TEXT` and `size 70x28` are there too
-  say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `in NAME: say Hi` or `run` speaks in it, and `set NAME VALUE` is a setting of the person
+  quick/0.1 TEXT        types it letter by letter, and the quickest of them shows in so long
+  say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `in NAME: say Hi` or `run` speaks in it, `set NAME VALUE` is a setting of the person, and `allow @bob "read"` a right
   said, sent TEXT       say or send, and then `see heard: TEXT`, the answer of a model with no step left
   $ COMMAND             in a shell of that folder. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
   see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
@@ -305,6 +306,10 @@ class World:
         time.sleep(min(seconds, 1))  # as a person looks first. open/0 types at once
       case "window": self.face = self.windows[int(rest) - 1]
       case "type": self.windows[-1:] and self.face.put(rest)
+      case "quick":  # one letter alone also waits for the machine, and all of them only for furb
+        took = []
+        for n, letter in enumerate(rest, 1): self.step(f"gone/0 {rest[:n]}"); took.append(-time.monotonic()); self.step(f"type {letter}"); self.step(f"see {rest[:n]}"); took[-1] += time.monotonic()
+        if min(took) > seconds * self.pace: raise Red(f"no letter of {rest} shows within {seconds} s, but after {' '.join(f'{one:.2f}' for one in took)}")
       case "send": self.step(f"type {rest}"), time.sleep(0.06), self.step("key enter")  # in one read with the words it is no key
       case "begin": self.step(f"do {json.dumps({'do': 'begin', 'folder': str(self.folder), 'name': rest})}")
       case "in" | "set":

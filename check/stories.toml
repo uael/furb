@@ -396,8 +396,7 @@ gone It printed
 see The command ended. It printed ready
 gone A draft'''
 unasked = '''engine window 9 | When no model could be asked he reads why, and each answer of his is one more try
-model done no such account
-model done no such account
+model*2 done no such account
 model say("It goes on")
 open
 send Go
@@ -884,8 +883,7 @@ gone word from a
 see/30 furb asks again by itself at
 see word from a for 2 seconds'''
 held-together = '''client window 9 | What stops several agents stands once over his input, with whom, since when and why, and one press leads all of them to another model, with which they go on at once
-model waits the limit is reached\npause 60\nsay("too late")
-model waits the limit is reached\npause 60\nsay("too late")
+model*2 waits the limit is reached\npause 60\nsay("too late")
 open 140x42
 send Go
 see the limit is reached
@@ -2027,18 +2025,7 @@ early = '''engine real 9 | What a script sends right behind the birth of a sessi
 $ furb begin two; for n in 1 2; do furb run two 'print("there:", len(machine) > 3)'; furb run two 'forget()'; done > said 2>&1
 holds test $(grep -c 'there: True' said) = 2'''
 no-answer = '''engine real 9 | A script that asks an agent which answers nothing ends with a fault that says so, and waits for nobody
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
-model say("so")
+model*12 say("so")
 $ furb begin one; furb ask one "What is it?" < /dev/null
 see nobody is there to answer
 see exit 1
@@ -2134,7 +2121,7 @@ gone no session is named'''
 hangs-afar = '''core real 3 | A command through --at and one of a guest say too that the daemon does not answer
 $ $BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; kill -STOP $(od -An -tu4 -N4 ../h2/lock); $WITHIN 9 furb --at box sessions
 see has not answered for 5 seconds
-do {"do": "allow", "who": "@bob", "may": "read"}
+allow @bob "read"
 $ d=$DAEMON; kill -STOP $d; FURB_AS=@bob $WITHIN 9 furb sessions; kill -CONT $d
 see has not answered for 5 seconds'''
 vain-behind = '''core real 9 | A script ends with its reason when an agent that its own one asks brings nothing new, also for a program that it runs itself
@@ -3262,10 +3249,8 @@ see they stand in blue red'''
 older-name = '''core real 5 | An older name still finds its session, after a start too, until another one bears it, and its own name changes nothing
 $ furb begin one; furb begin two; furb ask one Hello
 see heard: Hello
-do {"do": "name", "in": "one", "name": "red door"}
-do {"do": "name", "in": "one", "name": "red door"}
-do {"do": "name", "in": "two", "name": "red door"}
-do {"do": "name", "in": "two", "name": "red door"}
+do*2 {"do": "name", "in": "one", "name": "red door"}
+do*2 {"do": "name", "in": "two", "name": "red door"}
 $ for one in ../h/sessions/*/log; do sqlite3 $one "select said from log where kind = 'set'"; done
 once red door\"
 gone red door3
@@ -4648,8 +4633,7 @@ see/60 My last replies brought nothing new. How do I go on?
 unread five is right'''
 twice = '''engine real 3 | What an agent has read already is named to it and not given again, so its past stays small
 $ seq 1000 1400 > long.txt
-model await bash("cat long.txt", show=span())
-model await bash("cat long.txt", show=span())
+model*2 await bash("cat long.txt", show=span())
 say Go
 read/30 401 of 401 lines
 read/30 It stands in reply'''
@@ -4793,11 +4777,7 @@ holds pgrep -f "sleep 45[.]1" && pgrep -f "sleep 45[.]2" && test -e ../thought
 kill link
 kill all
 holds ! pgrep -f "sleep 45[.][12]" && test -e ../h/socket && test -e ../h/lock
-open/0
-open/0
-open/0
-open/0
-open/0
+open/0*5
 window 1
 see/60 Sessions
 window 2
@@ -4867,10 +4847,7 @@ see Bare words
 gone heard: Bare words
 holds grep '^model = .*echo' $FURB_HOME/furb.toml'''
 fault = '''client window 9 | At a fault that no new try mends a press beside it leads to another model, and the agent goes on
-model done no such account
-model done no such account
-model done no such account
-model done no such account
+model*4 done no such account
 open 100x40
 send Go
 see no such account
@@ -5027,9 +5004,7 @@ see it reads 200000'''
 
 [worth-it]
 one-ask = '''core real 8 | A question of a person or of another agent costs one reply, and so does a word of him: nothing is asked again behind an answer
-model made = [answer('red', one) for one in [*asks]] or say('red')
-model made = [answer('red', one) for one in [*asks]] or say('red')
-model made = [answer('red', one) for one in [*asks]] or say('red')
+model*3 made = [answer('red', one) for one in [*asks]] or say('red')
 $ furb begin one; furb begin two; furb ask one "Which door?"; sleep 2; furb say one "And now?"; sleep 2; furb run two 'print("two heard", await ask(str, "And you?", "one"))'; sleep 2; echo "it took $(furb log one | grep -c "began reply") replies"
 see two heard red
 see it took 3 replies'''
@@ -5830,7 +5805,7 @@ see holds What others change in a file that the agent read comes with the next w
 
 [together]
 two = '''core real 9 | Two people and two agents work in one session: each author is right, a lost right acts at once, and talk between people wakes no model
-do {"do": "allow", "who": "@bob", "may": "speak"}
+allow @bob "speak"
 $ furb begin two; FURB_AS=@bob furb say main "Hello from bob"; FURB_SESSION=two furb say main "Hello from two"
 holds/20 furb log main | grep "@bob: Hello from bob"
 holds/20 furb log main | grep "two: Hello from two"
@@ -5842,21 +5817,21 @@ holds/20 furb log main | grep "@bob to @owner: @owner are you there"
 say And now
 see/20 heard: And now
 gone heard: @owner
-do {"do": "allow", "who": "@bob", "may": null}
+allow @bob null
 $ FURB_AS=@bob furb say main "Still here"; FURB_AS=@bob furb log main
 see @bob has no right here
 gone Hello'''
 right = '''core real 9 | A right gives what it names and nothing more, also to what an agent does for somebody, and an unknown kind of act is refused
 said Hello
-do {"do": "allow", "who": "@bob", "may": "read"}
+allow @bob "read"
 $ export FURB_AS=@bob; furb log main; furb say main Hi
 see heard: Hello
 see @bob may not do that here
-do {"do": "allow", "who": "@bob", "may": "speak"}
+allow @bob "speak"
 $ export FURB_AS=@bob; furb say main Hi && furb run main "print('ran' * 2)"
 see @bob may not do that here
 gone ranran
-do {"do": "allow", "who": "@bob", "may": "command"}
+allow @bob "command"
 $ export FURB_AS=@bob; furb begin his && furb run his "print(6 * 7)"; furb run his "await call('furb', {'do': 'allow', 'who': '@eve', 'may': 'read'})"; (echo '{"key": "1", "do": "fly"}'; sleep 1) | furb link
 see 42
 see @bob may not do that here
@@ -5883,8 +5858,8 @@ $ kill $(cat ../pid)
 holds/20 ! pgrep -f "[s]leep 4328"
 holds/9 furb log main | grep "stopped, by furb"'''
 hers = '''core real 9 | What is asked of one person nobody else answers, and an agent reads which guest answered what it asked of all
-do {"do": "allow", "who": "@ada", "may": "speak"}
-do {"do": "allow", "who": "@bob", "may": "speak"}
+allow @ada "speak"
+allow @bob "speak"
 file answers.sh (echo '{"key": "'$1'", "do": "answer", "in": "main", "name": "'$1'", "value": "red"}'; sleep 1) | FURB_AS=@bob furb link
 run one = ask(str, "Red or blue?", "@ada"); await bash(f"echo {one.id} > ../one")
 run two = ask(str, "Red or blue?", "@people"); await bash(f"echo {two.id} > ../two")
@@ -6012,14 +5987,14 @@ holds furb log main | grep "heard: Meant for there"
 $ furb log main
 gone Meant for here'''
 taken = '''core real 9 | What somebody began ends with his right also when furb is killed right behind it
-do {"do": "allow", "who": "@bob", "may": "command"}
+allow @bob "command"
 $ FURB_AS=@bob furb run main "bash('sleep 4324')"
 holds pgrep -f "[s]leep 4324"
-do {"do": "allow", "who": "@bob", "may": null}
+allow @bob null
 kill daemon
 holds ! pgrep -f "[s]leep 4324"'''
 ends = '''core real 9 | Who loses his right loses what he began by it: what he ran, what his words began, and what his own sessions do. Each agent there reads it once
-do {"do": "allow", "who": "@bob", "may": "command"}
+allow @bob "command"
 model await bash("sleep 4321")
 $ FURB_AS=@bob furb begin his; FURB_AS=@bob furb say his Go
 holds pgrep -f "[s]leep 4321"
@@ -6028,12 +6003,12 @@ $ FURB_AS=@bob furb say main Go
 holds pgrep -f "[s]leep 4322"
 $ FURB_AS=@bob furb run main "bash('sleep 4323')"
 holds pgrep -f "[s]leep 4323"
-do {"do": "allow", "who": "@bob", "may": null}
+allow @bob null
 holds ! pgrep -f "[s]leep 432[123]"
 said Hello
 read @bob has no right here any more'''
 login = '''core real 9 | A person is his login alone, however many windows he has, and an agent acts under the name of its person
-do {"do": "allow", "who": "@bob", "may": "command"}
+allow @bob "command"
 $ export FURB_AS=@bob; for n in 1 2; do (echo '{"key": "k", "do": "here"}'; sleep 20) 2>&1 | furb link > ../$n 2>&1 & done; furb begin his; furb run his "print((await call('furb', {'do': 'begin', 'folder': '.', 'name': 'child'}))['by'] != '@owner')"
 see True
 holds grep '"name":"@bob"[^}]*"faces":2' ../1
@@ -6047,7 +6022,7 @@ say Hello
 see The red door
 say Work
 state sleep 60
-do {"do": "allow", "who": "@bob", "may": "read"}
+allow @bob "read"
 open 100x30 @bob
 see The red door
 see You can only read here
@@ -7330,11 +7305,7 @@ say Cut it
 see Whole
 read # say("Half")
 read cut: the line broke
-model done cut: the line broke
-model done cut: the line broke
-model done cut: the line broke
-model done cut: the line broke
-model done cut: the line broke
+model*5 done cut: the line broke
 model say("Through")
 say On a bad line
 see Through
@@ -7695,7 +7666,7 @@ model say("The red door")
 send Hello
 see The red door
 # A guest who may speak sees the same page, and what he answers stands under his name
-do {"do": "allow", "who": "@bob", "may": "speak"}
+allow @bob "speak"
 open 120x40 @bob
 see The red door
 begin judge
