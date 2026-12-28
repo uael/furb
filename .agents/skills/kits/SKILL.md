@@ -22,7 +22,7 @@ $KIT .agents/skills/kits/green "print(await green('test ! -e b')); say('kept')" 
 
 Ask: does furb still work without it? Then it is a kit, however useful it is. The core names no kit.
 When your kit needs something that the core does not give, look for the hook, the call or the `made` that gives it already. When there is none, add the general form to the core, one that a second kit would use in the same words, and never a door for yours.
-Look at what stands in `kits/` and in `/kits` below `On GitHub` first. A verb more on a kit that has the subject is better than a second kit about it.
+Look at what stands in `kits/` and in `/kits` below `Official kits to install` first. A verb more on a kit that has the subject is better than a second kit about it.
 
 ## 2. The files
 
@@ -157,7 +157,7 @@ Load `kits-scenes` before you write it: it holds what a law can do and what fool
 
 - Write one law for each row of the table above that touches your kit, and for each refusal. What must never be, such as two runs of one command at once, is a law of its own, over the orders that you can think of.
 - Plant the mistakes that you could make next month: the check of the person dropped, the old run believed, the setting read once.
-- A story in the window is a play: `play.prove("kits/NAME", {"key": (steps, (old, new))})`, whose first line has its size, its worth and the words of the story. `check.py key` plays that one alone, where `check.py` hands on its words. The head of `check/play.py` says each step. An order that no play can force takes a law of `check/hands.py` with `kits=("NAME",)`, which `client` applies.
+- A story in the window is a play: `play.prove("kits/NAME", {"key": (steps, (old, new))})`, with the fault in a Python file and none in `kit.toml`, whose first line has its size, its worth and the words of the story. `check.py key` plays that one alone, where `check.py` hands on its words. The head of `check/play.py` says each step. An order that no play can force takes a law of `check/hands.py` with `kits=("NAME",)`, which `client` applies.
 - `check/wall.py` calls `check.py` with no word and counts its lines `holds: NAME | WORDS`. All laws run before the stories, so one law that breaks makes each story behind it unseen.
 
 ## 11. Before you commit

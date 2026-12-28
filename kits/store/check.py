@@ -4,31 +4,34 @@ if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # for 
 here = pathlib.Path(__file__).parent
 theirs = pathlib.Path(sys.argv[2] if stands_in else tempfile.mkdtemp()).resolve()  # where the repositories of others stand
 theirs.mkdir(exist_ok=True)
-owner = {}
+owner = {"uael": 22837557, "uae1": 9}  # the number of each account
 
 class GitHub(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
   def do_GET(self):
     way = self.path.split("?")[0].split("/")[1:]
-    if way[0] == "search": said = json.dumps({"items": [{"full_name": "them/furb-hail", "stargazers_count": 42, "pushed_at": "2026-12-01T10:00:00Z"}, {"full_name": "them/furb-old"}]})
-    elif way[0] == "repos": said = json.dumps({"id": 1, "owner": owner, "full_name": "/".join(way[1:3]).replace("gale", "hail")})
+    its = lambda name: {"id": 1, "owner": {"id": owner[name.split("/")[0]]}, "full_name": name}
+    if way[0] == "search": said = json.dumps({"items": [dict(its(name), stargazers_count=stars, pushed_at="2026-12-01T10:00:00Z") for name, stars in ([("uael/furb-dew", 1)] if "user:uael" in self.path else [("them/furb-hail", 42), ("them/furb-old", 0)])]})
+    elif way[0] == "repos": said = json.dumps(its("them/furb-hail" if way[2] == "furb-gale" else "/".join(way[1:3])))
     else: said = file.read_text() if (file := theirs / "/".join([*way[:2], *way[3:]])).exists() else ""
     self.send_response(200 if said else 404)
     self.end_headers()
     self.wfile.write(said.encode())
 
-def git(*words): subprocess.run(["git", "-C", str(theirs / "them/furb-hail"), "-c", "user.name=them", "-c", "user.email=them@example.com", *words], check=True)
-def commits(what, **files):
-  for name, text in files.items(): (theirs / "them/furb-hail" / name.replace("_", ".")).write_text(text)
-  git("add", "-A")
-  git("commit", "-qm", what)
+def git(*words, at="them/furb-hail"): subprocess.run(["git", "-C", str(theirs / at), "-c", "user.name=them", "-c", "user.email=them@example.com", *words], check=True)
+def commits(what, at="them/furb-hail", **files):
+  for name, text in files.items(): (theirs / at / name.replace("_", ".")).write_text(text)
+  git("add", "-A", at=at)
+  git("commit", "-qm", what, at=at)
 
 def fresh():
-  """The kit of a stranger, as he made it first."""
-  shutil.rmtree(theirs / "them", ignore_errors=True)
-  (theirs / "them/furb-hail").mkdir(parents=True)
-  owner["id"] = 7
-  git("init", "-q")
+  """The kit of a stranger, as he made it first, and an official one."""
+  for one in "them", "uael", "uae1": shutil.rmtree(theirs / one, ignore_errors=True)
+  owner["them"] = 7
+  for one in "them/furb-hail", "uael/furb-dew":
+    (theirs / one).mkdir(parents=True)
+    git("init", "-q", at=one)
+  commits("Dew", "uael/furb-dew", kit_toml='title = "Dew"\nabout = "Falls softly"\n', agent_py="")
   commits("Hail", kit_toml='title = "Hail"\nabout = "Says hello"\n', agent_py='def hail():\n  """Greets."""\n  say("hello")\n\ndef bye():\n  """Parts."""\n  say("bye")\n', hail_py="print('hello')\n")
 
 def installs(w):
@@ -77,10 +80,32 @@ def sold(w):
   """Nothing is taken from a repository that went to somebody else"""
   installs(w)
   commits("Mine now", agent_py="")
-  owner["id"] = 8
+  owner["them"] = 8
   before = len(w.asked)
   got = w.go("/update()")
   assert "another repository or owner" in got and len(w.asked) == before, got
+
+def official(w):
+  """A kit of the account that furb comes from comes, and gets newer with furb, by his word alone. An agent asks for it in one line, and what only looks like it is asked about as any other"""
+  fresh()
+  shutil.copytree(theirs / "uael", theirs / "uae1")
+  w.furb, dew = lambda line: {"keys": []}, "uael/furb-dew"
+  for n, other in enumerate(("uael/furb-gale", "uae1/furb-dew", "https://evil.example/github.com/" + dew), 1):
+    w.go(f"/# @ada\ninstall('{other}')")
+    assert len(w.asked) == n and "with your rights" in w.asked[-1][2], (other, w.asked)
+    w.go('="Not now"')
+  commits("Asks", dew, kit_toml=(theirs / dew / "kit.toml").read_text() + "asks = true\n")
+  for who in "/# @ada\n", "await ":
+    w.go(f"{who}install('{dew}')")
+    assert w.asked[-1][2] == "**Dew**, an official kit from uael/furb-dew: Falls softly", w.asked
+    w.go('="Not now"')
+  git("reset", "-q", "--hard", "HEAD~", at=dew)
+  w.go(f"/# @ada\ninstall('{dew}')")
+  commits("Dew at noon", dew, agent_py="1\n")
+  (theirs / "install.sh").write_text("")
+  w.env["FURB_ROOT"] = "/x/furb/0.0.0-1a2b3c"
+  got = w.go("/# @ada\nupdate('furb')")
+  assert "furb is updated" in got and "dew is updated" in got and len(w.asked) == 5 and w.do_look("", "store", "here", [40])[0]["got"][0]["by"] == "official", (got, w.asked)
 
 def gone(w):
   """One whose repository is gone is named and holds up no other, and two that are newer take one yes"""
@@ -194,7 +219,7 @@ class Door(socketserver.ThreadingTCPServer):  # a server of http.server asks DNS
 served = Door(("127.0.0.1", 0), GitHub)
 threading.Thread(target=served.serve_forever, daemon=True).start()
 at = f"http://127.0.0.1:{served.server_address[1]}"
-(theirs / "gitconfig").write_text(f'[url "{theirs}/"]\n  insteadOf = https://github.com/\n')
+(theirs / "gitconfig").write_text(f'[url "{theirs}/"]\n  insteadOf = https://github.com/\n  insteadOf = https://evil.example/github.com/\n')
 os.environ.update(FURB_GITHUB=at, GIT_CONFIG_GLOBAL=str(theirs / "gitconfig"))
 if stands_in:
   fresh()
@@ -207,9 +232,10 @@ prove(str(here), {
   updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),
+  official: [("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0')],
   gone: [("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"'), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
-  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one["name"] == "furb" and hand.get()[:1] == "@"', 'one["name"] == "furb"'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
+  furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("ValueError): at, one", "KeyError): at, one"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
 })

@@ -1,5 +1,5 @@
 title = "Kit store"
-about = "Finds, installs and updates kits from GitHub. You read what a kit can do before you say yes, and an update keeps your own changes."
+about = "Finds, installs and updates kits from GitHub. Official ones come at once. For any other, you read what it can do before you say yes. An update keeps your own changes."
 
 [settings.looks]
 title = "Tell me about new releases of furb"

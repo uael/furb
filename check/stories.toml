@@ -3748,7 +3748,7 @@ press commands
 see /find'''
 claude-code = '''engine window 9 | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
 $ echo '#!/bin/sh' > ../claude; chmod +x ../claude; $HUB
-$ mkdir ../them/uael && cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
+$ cp -R $R/check/maker ../them/uael/furb-claude-cli && cd ../them/uael/furb-claude-cli && git init -q && git add . && git -c user.name=them -c user.email=a@b.c commit -qm Quill
 $ mkdir ../plays && echo 'text say("served")' > ../plays/login && printf 'model = "quill-small"\n[kits.claude-cli]\nplays = "%s"\n' $P/../plays > ../h/furb.toml
 open 100x40
 see Use the Claude Code on this machine
@@ -5505,7 +5505,7 @@ wait 1
 gone/3 a new version
 see keep this
 see wrong'''
-store = '''kits window 9 | In /kits he finds the kits of others below his own and installs one, and a newer one comes only after his yes with his own change kept
+store = '''kits window 9 | In /kits he finds official kits, then those of others, below his own. An official one comes at a press, one of others after his yes to what it can do, and a newer one of these after his yes too, with his own change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> ../h/furb.toml
 open 120x40
@@ -5515,7 +5515,7 @@ see is a kit, and no command. /install
 key ctrl+c
 send /kits
 see On Agents
-see On GitHub Hail Says hello
+see Official kits to install Dew Falls softly Kits by others to install Hail Says hello
 type hail
 see/60 42
 see It runs its own code: hail.py.
@@ -5539,7 +5539,13 @@ see Your own changes are kept
 wait 1
 press Update it
 see hail is updated to
-holds grep -q mine ../h/kits/hail/kit.toml'''
+holds grep -q mine ../h/kits/hail/kit.toml
+send /kits
+see another computer. Hail Says hello by them Official kits to install Dew
+type dew
+see github.com/uael/furb-dew
+key enter
+see The kit dew is on'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
 $ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
@@ -5558,7 +5564,7 @@ $ mv ../python3 ../real; printf '%s\n' '#!/bin/sh' 'd=$(dirname "$0")' 'case "$*
 open 100x40
 wait 1
 send /kits
-see/40 On GitHub Hail
+see/40 Kits by others to install Hail
 type rain
 see On Rain
 gone delete uninstall

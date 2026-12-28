@@ -52,7 +52,7 @@ class Doctor(Sheet):
       adds(homed(f"{file}:{line}"), why, yes, ("o", "open it", lambda file=file, line=line: do("open", f"{file}:{line}")))
     for a in me.accounts:  # one that he never asked for is no fault
       if a.get("why") and not a.get("until") and (alone() or show("account", a, 30)): adds(f"{a['of']} {a['name']}", a["why"], ("enter", "sign in", lambda a=a: (show_view("Accounts"), send("login", "", service=a["of"], name=a["name"]))))
-    for name, why in show("broken").items(): adds(f"The kit {name}", why, ("enter", "turn it off", lambda name=name: off(name)), ("r", "let the agent fix it", lambda name=name, why=why: writes(f"Fix the kit {name} in {me.kits[name]['folder']}: {why}")))
+    for name, why in show("broken").items(): adds(f"The kit {name}", why, ("enter", "turn it off", lambda name=name: off(name)), ("r", "let the agent fix it", lambda name=name, why=why: (self.ends(), emit("edited", f"Fix the kit {name} in {me.kits[name]['folder']}: {why}"))))
     machine = look("starters", "machine")
     for name, why, line in machine or []: adds(name, why, *[("enter", line, lambda line=line: run("await bash({line}, show=span())", line=line))] * bool(line))
     if me.newer: adds("A newer furb", "is installed, but this one is still running", ("enter", "restart into it", lambda: send("restart", "")))
@@ -63,10 +63,6 @@ class Doctor(Sheet):
 def doctor():
   """Find and fix problems with your setup."""
   show_view("Doctor")
-
-def writes(said):
-  keys.on = ""
-  emit("edited", said)
 
 # /onboard: what holds now and what furb chose, step by step, each in the view where he changes it later.
 
@@ -84,7 +80,6 @@ def elsewhere():
 def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (step != "import" or elsewhere())]
 def programs(): return [(name, title) for name, (title, _) in (show("outside") or {}).items()]  # on this machine, of which only a kit that he lacks asks a model
 def lacking(): return [name for name in WORTH if name not in me.kits] if (me.kits.get("store") or {}).get("on") else []
-def on_now(): return sum(bool(k.get("on")) for k in me.kits.values())
 
 def enters(step):
   steps.step = one("Setup").at = step  # the way back leads to its row
@@ -158,7 +153,7 @@ def holds(step):
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
       return [(f"Sidebar {setting('sidebar', 'right')}, {f'{len(own)} more as you chose' if own else 'the rest as furb chose'}", "dim")]
-    case "kits": return [(f"{on_now()} on" + f", and {len(lacking())} more worth a look" * bool(lacking()), "dim")]
+    case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", and {len(lacking())} more worth a look" * bool(lacking()), "dim")]
     case _:
       those = elsewhere()
       taken = sum(any(p[0] == "imported" for p in i.right) for i in those)

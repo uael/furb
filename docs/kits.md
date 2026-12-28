@@ -6,7 +6,9 @@ A kit adds one thing to furb: a command, a page in the window, or something that
 /install uael/furb-git
 ```
 
-furb shows you what the kit can do and asks before it runs. Type `/store` to find these and the kits that others made, `/kits` to turn one on or off, and `/upgrade` to get newer versions.
+The kits on this page are official: they come from the makers of furb, so they are installed without a question. Only Claude has you read something first. For a kit of anybody else, furb shows you what it can do and asks. Every kit runs with all your rights, official or not.
+
+Type `/kits` to find, install or turn off a kit, and `/update` to get what is newer in furb and its kits.
 
 ## Come with furb
 
@@ -21,7 +23,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Images | Lets the agent see your screenshots, photos and drawings. |
 | Import | Brings in your setup from Claude Code, Cursor and others. It takes rules, MCP servers and whole sessions. Type /import. |
 | Starters | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
-| Kit store | Finds, installs and updates kits from GitHub. You read what a kit can do before you say yes, and an update keeps your own changes. |
+| Kit store | Finds, installs and updates kits from GitHub. Official ones come at once. For any other, you read what it can do before you say yes. An update keeps your own changes. |
 | Your phone | Opens your sessions on your phone or another computer. It goes over your own Tailscale network. Nothing runs until you type /remote. |
 
 ## Your code

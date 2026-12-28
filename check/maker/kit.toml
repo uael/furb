@@ -1,5 +1,6 @@
 title = "Quill"
 about = "A maker that nobody has: a play says what it answers"
+asks = true
 
 [provider]
 with = "providers"

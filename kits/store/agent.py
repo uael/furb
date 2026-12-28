@@ -1,11 +1,11 @@
 """store: brings what you lack here, such as a search of the web or a real browser, by a kit of others that the person agrees to. It also updates, takes away and publishes one."""
 import json, shlex
-COMMANDS = {"install": "Install a kit from a repository, such as owner/furb-name. You see what it can do first"}
+COMMANDS = {"install": "Install a kit from a repository, such as owner/furb-name. An official one comes at once, and of any other you see first what it can do"}
 
 async def install(repository: str):
   """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /kits shows him all."""
   one = await _store("asks", repository)
-  if not await _agrees(one["said"], "Install it"):
+  if not _free(one) and not await _agrees(one["said"], "Install it"):
     await _store("drop", one["name"])
     return _left(f"{repository} is not installed")
   await _store("install", name := one["name"])
@@ -22,7 +22,7 @@ async def update(kit: "kit" = ""):
     await _runs(one)
   for one in await _store("news", kit):
     if "why" in one: told.append(f"{one['name']} could not be checked: {one['why'].rstrip('.')}.")
-    elif one["name"] == "furb" and hand.get()[:1] == "@": await takes(one)  # his own word for furb is his yes
+    elif _free(one): await takes(one)
     else: asked.append(one)
   if asked and await _agrees("\n\n".join(one["said"] for one in asked), "Update all" if asked[1:] else "Update it"):
     for one in asked: await takes(one)
@@ -50,6 +50,7 @@ def _store(*words):
     return json.loads(text)
   return call("bash", f"python3 -B {shlex.quote(folder + '/store.py')} {shlex.join(filter(None, words))}", "", 1800, me.cwd, None, made=made)
 
+def _free(one): return one.get("free") and hand.get()[:1] == "@"  # his own word for furb or an official kit is his yes
 def _left(said):
   said += ", since the answer was Not now."
   if hand.get()[:1] == "@": return said  # to him his choice is no fault
