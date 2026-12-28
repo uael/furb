@@ -15,7 +15,7 @@ READY, AT, OUT, STILL = (TREE / "target/ready" / name for name in ("", "tree", "
 KITS = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser() / "kits"
 SHIPS = "crates", "apps", "kits", "Cargo.*", ".cargo", "rust-toolchain.toml", "LICENSE*", "README.md"
 TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-darwin", "Linux": "-unknown-linux-musl"}[platform.system()]
-FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"  # else he stands before a closed door
+FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried", "any-client.remote"  # else he stands before a closed door
 OVER = """daemon real 1 | Who works in OLD goes on in this one, with each name that his session holds
 $ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'def twice(n): return 2 * n'; $old run one 'text = await read("AGENTS.md"); many = {"a": [1, {2: 3}]}; kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; { furb run one 'forget([], "cut")'; furb ask one "What is it?"; furb run one 'print("it kept", twice(kept), text.path[-9:], many["a"][1], await b)'; furb log one; } 2>&1
 see/1 it kept 82 AGENTS.md {2: 3} 43
