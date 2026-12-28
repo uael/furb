@@ -125,7 +125,6 @@ def once(key_, f):
   if key_ not in worked.got: worked.got[key_] = f()
   return worked.got[key_]
 def filling():
-  """Those parts, and how many tokens each kind has."""
   those = parts_read()
   def counts_():
     all_ = dict.fromkeys(KINDS, 0)
@@ -148,7 +147,6 @@ def context_bar(wide, of=None):
   if wide >= 20 and 0 < (at := compacts_at()) < most: signs[int(wide * at / most)] = "┿", "dim"
   return [("".join(sign for sign, _ in those), look_) for look_, those in itertools.groupby(signs, lambda each: each[1])]
 def paid_by():
-  """The tokens of the last reply by how they were paid."""
   s, used = {} if fresh_cut() else view.talk.state, sum(filling()[1].values())
   cached = min(used, s.get("cached", 0))
   added = min(used - cached, s.get("written", 0))

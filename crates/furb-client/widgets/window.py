@@ -14,7 +14,7 @@ nothing itself. A kit sees its names alone."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", far=False, may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
+  near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
   status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
 own_kits = {}  # the window.py of each kit that came with this window
@@ -57,7 +57,6 @@ def opened(what):
   path = re.sub(r"(:\d+)+(-\d+)?$|#L\d+.*$", "", what.removeprefix("file://"))
   return whole_path(path, stands_off() or rooted())
 def inside(path):
-  """A path as it stands from the folder of the session."""
   return homed(str(path)).removeprefix(homed(rooted()).rstrip("/") + "/").removeprefix("./")
 def file_of(b):
   """The whole path of what a call read or changed: its agent can stand in a folder below, so one file has several short names."""
@@ -902,7 +901,7 @@ class Sheet(Page):
     n = sum(bool(i.name) for i in self.seen or [])
     if self.over: return text((self.title or self.name, "bold"), (f"  {n} found" * bool(self.sought and n), "faint"), right=way_out(*self.counts()), cut=True)
     return headed([(self.title or self.name, "bold")], self.writes_in(self.sought, not self.field, hint="type to find", grow=True), *self.counts())
-  def counts(self): """What its head tells of all rows."""; return []
+  def counts(self): return []
   def draw(self):
     self.arrives(those := self.found())
     each, drawn = self.here(those), []
@@ -1443,6 +1442,7 @@ def hears(said):
       me.folder = me.folder or me.home  # on another machine he begins at his home there
       marked.had.clear()
     case "state":
+      if x["does"] not in ("works", "waits", stands.get(x["id"], x)["does"]): me.spent = 0  # it shows at once, also where nobody was for long
       stands[x["id"]] = x
       if x["id"] in left: return  # it was on its way
       t = talks.setdefault(x["id"], Talk(x["id"]))
@@ -1526,7 +1526,7 @@ def begins(name="", model="", folder="", then=None):
 
 def receive(kind, *x):
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
-  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "focused", "size", "rest"): me.near = me.now
+  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "focused", "size", "rest"): me.near = me.touched = me.now
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
@@ -1569,7 +1569,12 @@ def draw():
   waits()
   if me.late is not None: again(1); emit("held", "")
   if not_yet(): return again(me.held - me.now)
-  if me.near != me.now and me.now < me.drawn + 0.2 and not me.dirty: me.due = min(me.due or 1e300, me.drawn + 0.2); return None
+  if me.linked and me.focused:  # somebody looks, and the daemon counts him as gone 35 seconds after this line
+    if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
+  alone_ = not before(max(me.touched, me.began) + 600)
+  if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
+  rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
+  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not me.dirty): me.due = min(me.due or 1e300, me.drawn + rest_); return None
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
@@ -1595,7 +1600,5 @@ def draw():
     do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": kept_now()})  # window.rs has it at once, for a step that is cut before the daemon has it
     if me.now - me.saved >= 0.3: keeps_state()
     else: again(0.3)
-  if me.linked and me.focused:  # somebody looks, and the daemon counts him as gone 35 seconds after this line
-    if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   me.drawn = me.now
   return tree

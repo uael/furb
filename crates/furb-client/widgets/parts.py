@@ -34,10 +34,7 @@ def talk_part():
   rows, keys_ = rows_now()
   t, more_ = view.talk, len(rows) > app.most
   if not more_ and t.first and not t.whole and not hides(): more_ = True; len(rows) < app.most and older()
-  if (those := unseen()) and news.start != key_of(those[0]):
-    news.start = key_of(those[0])
-    if news.opens or not me.focused or place.key: news.line = news.start
-  if t.come and rows: led_to(those); news.opens = False
+  if t.come and rows: led_to(new_ones()); news.opens = False
   if app.goes[1] in keys_: app.most = max(app.most, len(rows) - keys_.index(app.goes[1]) + 9)
   yield from ((f"row {key_}", lit_row(key_, drawn_row(one))) for key_, one in zip(keys_[-app.most:], rows[-app.most:]))
   yield from ((f"image {shot.sha}", shot.bytes) for shot in shots.values() if shot.sha and shot.bytes)

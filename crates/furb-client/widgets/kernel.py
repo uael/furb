@@ -21,8 +21,9 @@ def begin(engine, *_):
   furb.load("furb", {name: code for name, code in files[1:] if "/" not in name})
 
 def step(data):
-  furb.me.now, _, events = json.loads(data)
-  furb.me.due = None
+  now, spent, events = json.loads(data)
+  if furb.me.drawn == furb.me.now: furb.me.spent = spent  # what its last frame took
+  furb.me.now, furb.me.due = now, None
   for event in events: furb.receive(*event)
   said = {"page": furb.draw(), "clock": furb.me.due, "calls": furb.out}
   text = json.dumps(said, default=repr)

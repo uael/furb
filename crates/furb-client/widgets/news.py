@@ -71,12 +71,15 @@ def leads_to(): return "to what is new" if ahead()[2] else "to the end"
 key("ctrl+end")(to_new)
 press("new", tip=lambda _: f"click to go {leads_to()}")(lambda _: to_new())
 
-def first_row(rows):
-  """The row with which the page begins: that to which he goes, and of words that are taller than the screen the first, so he reads them from their beginning."""
-  looked()
+def new_ones():
   if (those := unseen()) and news.start != key_of(those[0]):
     news.start = key_of(those[0])
     if starts(those) != news.past and (news.opens or (not me.focused or place.key) and starts(those) != place.met): news.line = news.start
+  return those
+def first_row(rows):
+  """The row with which the page begins: that to which he goes, and of words that are taller than the screen the first, so he reads them from their beginning."""
+  looked()
+  those = new_ones()
   if news.first and news.first in map(key_of, rows): return news.first
   if place.key or not those: return ""
   if news.opens: return "" if lacks() else news.start  # too much came to begin where it begins

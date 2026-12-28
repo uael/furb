@@ -53,7 +53,6 @@ def _(key_):
     ("go on with all" if held_ else "pause all", lambda: [goes_on_with(s) if held_ else run("pause()", s["id"]) for s in those if held_ or does(s) != "paused"]), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
 def top_of(s): return str(s.get("top") or s["folder"])
 def every_session():
-  """Those of all projects, the archived too."""
   those = {s["id"]: s for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())

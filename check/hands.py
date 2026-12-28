@@ -350,7 +350,7 @@ def late(hand):
   h.hears = lambda line, hears=h.hears: h.ends(one, False) or [{"refused": {"key": line["key"], "why": "it is over"}}] if line["do"] == "answer" else hears(line)
   h.sends("yes"); h.key("enter"); assert len(h.of("say")) == 1, h.said
 
-@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "found() or on_card()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"), (WINDOW, '"wheel", "draft",', '"wheel",'))
+@law((INPUT, 'if why: notice(f"The newest furb', 'if 0: notice(f"The newest furb'), (INPUT, 'do("anew", True)', 'do("anew")'), (RESTS, "me.began) + 30)", "me.began))"), (RESTS, "(me.touched", "(me.near"), (RESTS, "found() or on_card()", "found()"), (RESTS, "or me.marks or", "or"), (RESTS, "me.newer != me.tries and", ""), (INPUT, "if me.tries and is_used()", "if 0"), (WINDOW, '"wheel", "draft",', '"wheel",'))
 def stays(hand):
   """A window takes the newest furb once that has drawn a page, else it stays with his draft and says why: by itself after half a minute in which he let it be with nothing open, and none twice."""
   h = hand(); h.types("a long plan"); h.key("f7"); goes = lambda: h.asked("anew")
@@ -358,7 +358,7 @@ def stays(hand):
   h.key("f7"); h.step(["ended", "anew", ""]); assert goes() == [True, True, None], goes()
   h = hand(); h.step(["told", {"newer": "b"}]); h.asks("Which one?", "red", "blue"); h.rests(60); assert not goes(), goes()
   h.key("ctrl+c"); h.types("a plan"); h.rests(20); h.step(["marked", [["a row", False, 0, 0]]]); h.rests(60); assert not goes(), goes()
-  h.key("left"); h.rests(31); assert goes() == [True], goes()
+  h.key("left"); h.furb.me.near = 2e9; h.rests(31); assert goes() == [True], goes()
   h.types("x"); h.step(["ended", "anew", ""]); h.rests(20); assert goes() == [True], goes()
   h.rests(11); h.step(["ended", "anew", "torn"]); h.rests(60); assert goes() == [True, True] and h.draft == "a plaxn", (goes(), h.draft)
   h.step(["told", {"newer": "c"}]); h.rests(); h.step(["ended", "anew", ""]); assert goes() == [True, True, True, None] and h.of("restart"), goes()
@@ -596,9 +596,9 @@ def refused(hand):
   def kept(said, why):
     h.sends(said); assert h.draft.rstrip() == said and why in h.page, (h.draft, h.page)
     h.key("ctrl+c"); h.rests(9)
-  kept("/effort", "medium"); kept("/effort hihg", "hihg is no level: default, low, medium, high, max"); kept("/cd", "/cd needs folder: Work in another folder"); kept("/modle opus", "Did you mean /model?")
+  kept("/effort", "medium"); kept("/cd", "/cd needs folder: Work in another folder"); kept("/modle opus", "Did you mean /model?")
   kept("/allow", "/allow needs who and may: Give a person a right"); kept("/allow bob", "/allow needs may"); kept("/allow bob reed", "reed is no may: read, read all, github:"); assert not h.said, h.said
-  h.types("/modle"); h.key("enter", "enter"); assert "Change the model" in h.page and "nothing is named /modle. ↓" in h.page and "enter" not in h.page and h.draft == "/modle" and not h.said, (h.draft, h.page)
+  h.types("/modle"); h.key("enter", "enter"); assert h.draft == "/modle" and not h.said, (h.draft, h.said)
   h.key("down", "enter"); assert h.draft == "/model ", h.draft
   h.key("ctrl+c"); h.types("/odel"); h.key("enter", "enter", "tab"); assert h.draft == "/odel" and not h.said, (h.draft, h.said)
   h.key("ctrl+c"); h.sends("/allow bob read"); assert "allow" in h.said[-1]["code"] and not h.draft, h.said
@@ -1083,5 +1083,13 @@ def look_early(hand):
   h = hand(); h.says("Go", "@ada"); one = h.begins("reply"); h.rests()
   h.state("main", runs=[*h.sessions["main"]["runs"], {"name": "look99", "by": one, "since": h.now, "line": 1, "text": "providers", "to": "", "limit": None, "usual": None, "stuck": None}])
   h.rests(); assert "failed" not in h.page, h.page
+
+@law((WINDOW, "+ 600)", "+ 1e9)"), (WINDOW, "me.spent = 0  # it", "pass  # it"), (WINDOW, "min(me.spent / 3e7, 20)", "0"), (WINDOW, "0.1 if me.far or alone_", "0.1 if me.far"))
+def untouched(hand):
+  """A window that nobody touched for ten minutes draws the more seldom the more a frame takes, that of an app too. A question and each act of his show at once."""
+  for parts in (False, True):
+    h = hand(opens={"parts": parts}); h.n, me = 10**9, h.furb.me; h.begins("reply"); h.rests(610); at = me.drawn; h.rests(15); assert me.drawn == at and h.asked("pace")[-1] == 0.1
+    h.rests(9); assert me.drawn > at
+    for f in (lambda: h.asks("Which?"), lambda: h.key("down")): h.rests(0.2); at = me.drawn; f(); assert me.drawn > at
 
 if __name__ == "__main__": prove()

@@ -20,9 +20,6 @@ use std::{env, ffi::OsStr, fs::{self, File}, io::{ErrorKind, Write as _}, iter, 
 
 /// The longest wait. The clock of a wait stands still while the machine sleeps, so what is due is looked up again.
 const LOOK: f64 = 10.0;
-/// The seconds between two pictures of what moves by itself, here and where the terminal stands behind ssh.
-const PICTURE: f64 = 1.0 / 30.0;
-const FAR: f64 = 0.1;
 /// After this a person who opens furb reads why nothing stands there yet.
 const LOADS: Duration = Duration::from_millis(300);
 /// A step of the widgets that computes longer than this is cut: about a second.
@@ -97,7 +94,6 @@ struct Window<'a> {
   /// The file with what he said and has no answer yet.
   waits: PathBuf,
   room: Room,
-  row: i64,
   clock: Option<f64>,
   /// What the window itself has to tell the widgets.
   next: Events,
@@ -109,7 +105,7 @@ struct Window<'a> {
   off: Vec<String>,
   /// The line that keeps what he writes and where he stands, as the widgets gave it last. The next sandbox begins with it.
   kept: String,
-  /// When what moves by itself is drawn next, and the seconds between two pictures.
+  /// When what moves by itself is drawn next, and the seconds between two pictures, as the widgets say them.
   picture: f64,
   pace: f64,
   /// What a widget asked last that the window could not do.
@@ -187,8 +183,8 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     work.join().unwrap_or_else(|_| Err(Fault("the interpreter of the window did not begin".to_owned())))
   })?;
   let mut window = Window {
-    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, row: 0, clock: None, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Vec::new(), kept: String::new(),
-    picture: 0.0, pace: if env::var_os("SSH_CONNECTION").is_some() { FAR } else { PICTURE }, wrong: String::new(), goes: Goes::On,
+    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Vec::new(), kept: String::new(),
+    picture: 0.0, pace: 0.1, wrong: String::new(), goes: Goes::On,
   };
   window.begin()?;
   window.live()?;
@@ -341,11 +337,10 @@ impl Window<'_> {
 
   /// Gives the events of one moment to the widgets, does what they ask, and shows what they give.
   fn step(&mut self, events: &mut Events, arena: &Bump) -> Result<()> {
-    self.row += 1;
     if let Some(news) = self.painter.news() {
       events.first(news);
     }
-    let said = self.sandbox.hear(now(), self.row, events.whole()).map(|text| &*arena.alloc_str(text));
+    let said = self.sandbox.hear(now(), i64::try_from(self.sandbox.spent()).unwrap_or(i64::MAX), events.whole()).map(|text| &*arena.alloc_str(text));
     let answer = said.and_then(|text| serde_json::from_str::<Answer<'_>>(text).map_err(|why| Stopped::Raised(why.to_string())));
     let Answer { clock, calls, page } = match answer {
       Ok(answer) => answer,
@@ -420,6 +415,7 @@ impl Window<'_> {
       "waits" => self.keeps(one)?,
       "keeps" => one.clone_into(&mut self.kept),
       "session" => text()?.clone_into(&mut self.session),
+      "pace" => self.pace = serde_json::from_str(one)?,
       "theme" => self.painter.dress(Tree::of(one, arena)?),
       "act" => self.face.does(serde_json::from_str(one)?)?,
       "becomes" => self.becomes(serde_json::from_str(one)?)?,

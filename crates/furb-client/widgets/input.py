@@ -92,7 +92,6 @@ draws("left")(lambda below: whole() or "".join(past_.said[-1:]).removeprefix("/r
 # What comes back: the lines that he sent, and a draft that he put aside.
 
 def keeps(said):
-  """Remember what he wrote or let go of, as the newest."""
   if said.strip(): past_.said = [*(p for p in past_.said[-60:] if p != said), said]
 def sent_():
   """What he wrote in this project, the newest last, of the kind that he writes now: Python, or words. After a slash, both."""
@@ -159,7 +158,6 @@ OLDER = dict(begin="new", reset="clear", abort="stop", cancel="stop", halt="stop
   exit="quit", install="kits", publish="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="rewind", undo="rewind", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
 @still
 def all_commands():
-  """Each command: those of the window, then those that kits bring to the session."""
   own = {}
   for (sort, name), those in doors.items():
     if sort != "command": continue
@@ -822,7 +820,6 @@ def words_of(row_):
 def misses(word): sight.none = f"nothing {word}" if sight.hit else f"no match for “{short(sight.seek, me.width // 4)}”"
 def shows_hit(key_, n): sight.hit, sight.to = (key_, n), True; counts()
 def counts():
-  """Which one this match is from the newest on, and of how many."""
   (key_, n), at_, all_ = sight.hit, 0, 0
   for row_ in page()[::-1]:
     here_ = words_of(row_).lower().count(sight.seek.lower()); all_ += here_
@@ -906,7 +903,6 @@ def resume(name: "held" = ""):
   elif held_now(): goes_on_with(in_view())
   else: show_view("Sessions")
 def goes_on_with(s):
-  """Let a session go on, or each thing of it that he paused."""
   held_ = held_of(s)
   run("; ".join(f"resume({name!r})" for name in held_ if "" not in held_) or "resume()", s["id"])
 @key("ctrl+z")
