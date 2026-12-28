@@ -48,7 +48,7 @@ The class is `cut` when the service left in the middle: what ran stays, and the 
 The process:
 
 1. **`done` ends the reply, not the process.** It can go on for minutes to keep the cache warm, and ends by itself, at once when the agent's next reply begins. When the agent is paused, its context is cut or its session ends, furb stops it.
-2. **If it exits without a `done`,** furb starts it again in the same folder when `out` has no `text`, and otherwise ends the reply with `cut: the program stopped`.
+2. **If it exits without a `done`,** furb starts it again in the same folder while there was no `text`: three times, and on and on while it never wrote a line, with the last line of its `err` for the user to read. Else the reply ends with `the program stopped`, with `cut: ` in front after some `text`. So write a line, such as `{"waits": ""}`, before you send anything.
 3. **If the model or a setting of the kit changes before the first `text`,** furb stops it and starts another one in a new folder.
 4. **To stop it,** furb sends SIGTERM to its group, and SIGKILL two seconds later.
 

@@ -26,7 +26,7 @@ pub(crate) struct Link {
   mouth: Mouth,
   comes: (Sender<Comes>, Receiver<Comes>),
   types: bool,
-  /// What he read already to be wrong.
+  /// What he read already of what is wrong.
   told: BTreeSet<String>,
 }
 
@@ -142,6 +142,7 @@ impl Link {
             Told::People(all) => waits.here = all.iter().any(|one| one.here),
             Told::State(state) => {
               next.extend(waits.stands(*state));
+              waits.stuck.iter().filter(|(_, new)| self.told.insert(new.why.clone())).for_each(|(_, new)| tells(shell(&new.why)));
               if !waits.open.is_empty() && person && io::stdin().is_terminal() {
                 self.types();
               }
@@ -230,11 +231,8 @@ impl Waits {
         self.open.push((id, own, one));
       }
     }
-    let was = self.stuck.take();
-    if let Some(new) = &stuck && was.as_ref().is_none_or(|(_, was)| was.why != new.why) {
-      tells(&new.why);
-    }
-    self.stuck = stuck.map(|stuck| (was.map_or_else(Instant::now, |(since, _)| since), stuck));
+    let since = self.stuck.take().map_or_else(Instant::now, |(since, _)| since);
+    self.stuck = stuck.map(|stuck| (since, stuck));
     next
   }
 
@@ -251,7 +249,9 @@ impl Waits {
 
   fn over(&self) -> Result<()> {
     let Some((since, Stuck { why, until, turn: false })) = &self.stuck else { return Ok(()) };
-    if since.elapsed() > VAIN || until.is_some_and(|until| until > now() + VAIN.as_secs_f64()) { Err(stays(&format!("no model answers: {why}"))) } else { Ok(()) }
+    // Only a person can end what begins with a command.
+    let most = if why.starts_with('/') && !self.here && !io::stdin().is_terminal() { TICK } else { VAIN };
+    if since.elapsed() > most || until.is_some_and(|until| until > now() + VAIN.as_secs_f64()) { Err(stays(&format!("no model answers: {}", shell(why)))) } else { Ok(()) }
   }
 
   /// What the agent reads when no person can answer it. With nothing left that it could do by itself the ask fails.
@@ -270,6 +270,13 @@ impl Waits {
     let (of, _, one) = self.open.remove(0);
     Some((of, What::Answer { name: one.name, value: value.unwrap_or_default(), refused }))
   }
+}
+
+/// A reason with what a shell can do, in place of the command of the window.
+fn shell(why: &str) -> String {
+  let Some((does, why)) = why.strip_prefix('/').and_then(|why| why.split_once(". ")) else { return why.to_owned() };
+  let how = if does.starts_with("login") { "Type `furb " } else { "Open furb and type `/" };
+  if does == "model" { format!("{why}. Name one by `furb begin NAME --model MODEL`") } else { format!("{why}. {how}{does}`") }
 }
 
 fn stays(why: &str) -> Fault { Fault(format!("{why}\nWhat you asked stays with the session, and `furb log` tells what comes of it")) }

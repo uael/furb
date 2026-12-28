@@ -196,8 +196,9 @@ fn offered(all: &mut Offers, name: &str, kit: &Value, told: &Value) {
     all.names.entry(name.clone()).or_insert_with(|| model.as_str().unwrap_or_default().to_owned());
   }
   for (model, one) in each(told, "models") {
+    let usd = |at: &str| one.pointer(at)?.as_f64();
     let words = |key: &str| Some(one[key].as_array()?.iter().filter_map(Value::as_str).map(str::to_owned).collect());
-    all.models.push(Model { name: model.clone(), kit: name.to_owned(), efforts: words("efforts").unwrap_or_default(), takes: words("takes"), window: one["reads"].as_u64().unwrap_or(0), version: text(one, "model"), by: text(one, "by"), why: text(one, "why") });
+    all.models.push(Model { name: model.clone(), kit: name.to_owned(), efforts: words("efforts").unwrap_or_default(), takes: words("takes"), window: one["reads"].as_u64().unwrap_or(0), price: usd("/price/0").zip(usd("/price/1")), version: text(one, "model"), by: text(one, "by"), why: text(one, "why") });
   }
   for one in told["accounts"].as_array().into_iter().flatten() {
     let limits = each(one, "limits").map(|(limit, both)| (limit.clone(), both[0].as_f64().unwrap_or(0.0), both[1].as_f64())).collect();

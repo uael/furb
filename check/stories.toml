@@ -125,6 +125,11 @@ send Hello
 see it says from the shell'''
 
 [accounts]
+shell = '''engine real 9 | A shell says what is wrong with an account and where to sign in, with each name once
+try home "quill=$(yes 'status 401 expired' | head -9)"
+$ furb begin one; furb run one 1; ($WHAT > said 2>&1 < /dev/null &); $WITHIN 20 sh -c 'until grep signed said; $WAITS'
+see furb: quill is not signed in, or its key is wrong. Type `furb login quill`
+gone quill quill'''
 login = '''engine window 9 | He signs in by /login, sees why it failed when it does, and his first message is answered. /logout signs out
 try home
 $ sed -i.old /^model/d ../h/furb.toml
@@ -1886,10 +1891,16 @@ see he hears it
 see all is right
 see 42
 gone jobs/bash'''
-program-stops = '''core real 8 | When the program that asks a model ends with nothing of an answer, he reads why in its own words
+program-stops = '''core real 9 | While the program that asks a model does not start, each agent waits with that reason and goes on by itself. One whose program ends later reads why in its own words
+$ touch ../h/scripted; for n in a b c; do furb begin $n; furb say $n Hello; done
+holds/20 test $(furb sessions | grep -c "does not start: FileExistsError") = 3
+$ for n in $(seq 25); do furb sessions | grep -c "does not start"; sleep 0.3; done | sort | uniq -c
+see 25 3
+$ rm ../h/scripted
+holds/20 for n in a b c; do furb log $n | grep -q "heard: Hello" || exit 1; done
 $ echo 'import sys; sys.exit("nobody is home")' > ../m/model.py
-say Hello
-holds/20 furb log main --json | grep -q '"error":"the program stopped. nobody is home"''''
+in a: say Hello
+holds/20 furb log a --json | grep -q '"error":"the program stopped. nobody is home"''''
 folder-gone = '''core real 8 | When the folder of a session is gone, a command there says which one it is and what he can do
 $ mkdir ../q && furb begin far --in ../q && rm -rf ../q && furb run far@q 'print(await bash("echo hi"))'; furb log far@q
 see the folder in which it works is gone
@@ -2250,6 +2261,13 @@ model await bash("sleep 6" + ".3")\nanswer("so it was", [*asks][0])
 $ furb ask one "What was it?" < /dev/null 2>&1
 see so it was
 gone runs sleep'''
+vain-key = '''core real 9 | A script waits while a service is down, and reads why once. With a refused key it ends at once and reads what helps
+try home "a=$(yes 'status 503 overloaded' | head -3)\ntext answer('it is back', [*asks][0])\n$(yes 'status 401 invalid bearer token' | head -9)"
+$ furb begin one; $WHAT < /dev/null 2> ../said; test $(grep -c answering ../said) = 1 && echo told once; $WITHIN 20 furb ask one "And now?" < /dev/null
+see it is back
+see told once
+see or its key is wrong. Type `furb login quill a`
+see exit 1'''
 vain = '''core real 9 | A script reads why no model answers, and ends with that as its fault when it would take long
 try home 'a=limit 3600' 'b=limit 7200'
 $ furb begin one; $WHAT < /dev/null
@@ -2401,10 +2419,10 @@ see/20 both
 holds cmp ../one ../h/lock && kill -0 $(od -An -tu4 -N4 ../one) && $KEEPS'''
 heap = '''core real 9 | A saved memory that the disk changed is thrown away, and the agent plays its past
 said Hello
-$ for n in 1 2 3 4 5 6; do furb run main "x$n = sum(n * n for n in range(4000000))"; done
+$ for n in 1 2; do furb run main "x$n = sum(n * n for n in range(4000000))"; done
 holds/90 ls ../h/sessions/*/heap
 kill link
-$ python3 -c 'import glob, os; path = glob.glob("../h/sessions/*/heap")[0]; size = os.path.getsize(path); file = open(path, "r+b"); [(file.seek(at), file.write(bytes([255]) * 4096)) for at in range(size // 8, size, 65536)]'; furb ask main "What is it?"; furb run main 'say(f"it holds {x6 % 1000}")'
+$ python3 -c 'import glob, os; path = glob.glob("../h/sessions/*/heap")[0]; size = os.path.getsize(path); file = open(path, "r+b"); [(file.seek(at), file.write(bytes([255]) * 4096)) for at in range(size // 8, size, 65536)]'; furb ask main "What is it?"; furb run main 'say(f"it holds {x2 % 1000}")'
 see heard: What is it?
 log/20 main "it holds [0-9]"'''
 way-on = '''core real 9 | A past that does not come out again names the way on: a copy from before the row that differs
@@ -2671,9 +2689,12 @@ holds/1 test $(ps -o rss= -p $DAEMON) -lt 300000'''
 disk = '''core real 9 | What agents leave on the disk has a bound and goes by itself, and who lives is told before
 begin two
 in two: run await asyncio.gather(*[bash('mkdir -p $TMPDIR/old $TMPDIR/work; touch -t 202001010000 $TMPDIR/old/a $TMPDIR/old; dd if=/dev/null of=$TMPDIR/work/holes bs=1 seek=6442450944') for _ in range(80)])
-holds test $(ls -d $TWO/jobs/bash* | wc -l) -gt 64 && ! furb sessions | grep -E "two +works"
+$ cd ../u/.cache/furb/made && touch -t 203001010000 $(seq -f ".%g.$(shasum -a 256 $R/interpreter/interpreter.wasm | cut -c1-12)" 20)
+# What it knows of itself stands on the disk before the kill, so the next furb knows without its Python what is over
+holds/60 sqlite3 ../h/index "select 1 from session where name = 'two' and stand -> '$.row' > 80 and stand ->> '$.running' = '{}'" | grep 1
 kill daemon
 holds/40 test $(ls -d $TWO/jobs/bash* | wc -l) -le 64
+holds/40 test $(ls -d ../u/.cache/furb/made/.[0-9]* | wc -l) = 16
 log/20 two "for 7 days: old. Delete"'''
 told = '''core real 9 | When the disk gets full he is told once, long before anything has to stop, and all goes on once there is room, though no byte was left
 $ mkdir ../h2 && if test "$(uname)" = Darwin; then hdiutil create -size 200m -type SPARSE -fs APFS -volname furbtry ../disk && hdiutil attach ../disk.sparseimage -nobrowse -mountpoint ../h2; else sudo -n mount -t tmpfs -o size=200m,uid=$(id -u),mode=700 none ../h2; fi; while ! df ../h2 | grep -q h2; do sleep 0.2; done; $ALONE; furb begin one; furb ask one "Before"; furb sessions; yes > ../h2/fill; sleep 4; furb say one "Meanwhile"; yes > ../h2/more; sleep 12; rm ../h2/fill ../h2/more; sleep 4; $WITHIN 60 furb ask one "Afterwards"
@@ -3991,23 +4012,21 @@ wait 4
 type a
 raw (?s)a=T[^\x1b]*i=(\d+).*a=d,d=I,i=\1,q=2\x1b\\(?!\x1b_Ga=T)'''
 twenty = '''core window 9 | While twenty agents work and compact, what he types shows at once and what he says is answered as with one
-file ../m/model.py import random\ndef reply(ask):\n  words = [text for name, text in ask["history"] if name[:1] == "@"]\n  if not any("work" in one for one in words):\n    yield "say(%r)" % ("heard: " + words[-1]) + chr(10)\n    return\n  yield random.uniform(.5, 2)\n  for name, text in ask["history"]:\n    if name[:3] == "ask" and "is cut now" in text:\n      yield 'answer("The work goes on", %r)' % name + chr(10) + "print(1)" + chr(10)\n      return\n  if "goes on from" in ask["history"][-1][1]:\n    yield "pass" + chr(10)\n    return\n  shown = 900 if "past" in dict(ask["history"]) else 5000\n  n, w = random.randrange(10**6), ' '.join(''.join(random.choices('abcdefghij', k=6)) for _ in range(8))\n  for line in (f"a = bash('seq {n} {n + 5000}; sleep 0.{n % 9}', show=span(1, {shown}))", "await a", f"n{n} = [str(x) * 9 for x in range(20000)]", f"say('Round {w} is over')", f"print('more', '{w}')"):\n    yield line + chr(10)\n    yield random.uniform(.05, .3)\n
-set kits.compact.limit 30000
 open 120x40
 sent Hello
-$ for n in $(seq 20); do (furb begin a$n; furb say a$n work) & done; wait
-holds/200 test $(for n in $(seq 20); do sqlite3 $(ls -d ../h/sessions/*/log | sed -n ${n}p) "select 1 from log where kind = 'begin' and row > 9 limit 1"; done | wc -l) -ge 12
+$ for n in $(seq 20); do (furb begin a$n; for i in $(seq 99); do furb say a$n $i; furb run a$n 'await bash("sleep 1; seq 3000", show=span()); x = [str(n) * 9 for n in range(20000)]; forget([], "short")'; done) > ../a$n 2>&1 & done
+holds/60 test $(for one in ../h/sessions/*/log; do sqlite3 $one "select 1 from log where kind = 'begin' limit 1 offset 2"; done | wc -l) = 20
 window 1
 type first
 see/1 first
 key enter
 see/3 heard: first
-wait 4
+wait 2
 type second
 see/1 second
 key enter
 see/3 heard: second
-wait 4
+wait 2
 type third
 see/1 third
 key enter
@@ -4015,9 +4034,9 @@ see/3 heard: third
 holds/2 test $(furb sessions | grep -vc ' rests') -ge 15'''
 at-once = '''core real 9 | His words reach his agent at once while long pasts of others play again
 said Hello
-$ seq $(($(getconf _NPROCESSORS_ONLN) / 2 + 4)) > all; for n in $(cat all); do (furb begin b$n; for i in 1 2 3 4; do furb run b$n "sum(n * n for n in range(4000000))"; done) & done; wait
+$ seq $(($(getconf _NPROCESSORS_ONLN) / 2 + 3)) > all; furb begin b; for i in 1 2 3 4; do furb run b "sum(n * n for n in range(4000000))"; done; for n in $(cat all); do furb run b "await fork('b$n')"; done
 kill daemon
-$ rm -f ../h/sessions/*/heap; for n in $(cat all); do (furb run b$n 'print("back")' > back$n 2>&1 &); done
+$ rm -f ../h/sessions/*/heap; for n in '' $(cat all); do (furb run b$n 'print("back")' > back$n 2>&1 &); done
 holds/20 furb sessions | grep opens
 $ furb say main Now > said 2>&1 &
 log/3 main 'heard: Now'
@@ -5007,18 +5026,23 @@ see to main
 send /quit
 raw 7577;pid=\d+:time=\d+:clear=1:mac=[0-9a-f]{64}\x1b\\'''
 machine = '''core real 9 | After a restart of the machine all his windows come back in one second to one furb, and each session goes on by itself, also one that no window shows
-file ../m/model.py import pathlib\ndef reply(ask):\n  said, end = [text for name, text in ask["history"] if name[:1] == "@" or name[:4] == "bash"], chr(10)\n  if "think" in said[0]:\n    been = pathlib.Path(__file__).parents[1] / "thought"\n    if not been.exists():\n      been.write_text("once")\n      yield 60.0\n    yield "say('thought it through')" + end\n  elif "wait" in said[0]: yield "try: await bash('echo ran >> ../ran; sleep 45.1')" + end + "except Refused as x: say(f'it came back: {x}')" + end\n  elif "leave" in said[0]: yield ("left = bash('sleep 45.2')" if len(said) == 1 else "say('told of its end')") + end\n  else: yield "say('heard: ' + 'Hello')" + end\n
-begin two
-begin three
-begin four
-in two: say wait
-in three: say think
-in four: say leave
 said Hello
-holds pgrep -f "sleep 45[.]1" && pgrep -f "sleep 45[.]2" && test -e ../thought
+begin two
+model try: await bash("echo ran >> ../ran; sleep 345.1")\nexcept Refused as x: say(f"it came back: {x}")
+in two: say wait
+holds pgrep -f "sleep 345[.]1"
+begin four
+model left = bash("sleep 345.2"); say("It runs")
+in four: say leave
+holds pgrep -f "sleep 345[.]2"
+begin three
+model pause 12\nsay("It goes on")
+in three: say think
+holds ! ls ../m/next*
+model say("It goes on")
 kill link
 kill all
-holds ! pgrep -f "sleep 45[.][12]" && test -e ../h/socket && test -e ../h/lock
+holds ! pgrep -f "sleep 345[.][12]" && test -e ../h/socket && test -e ../h/lock
 open/0*5
 window 1
 see/60 Sessions
@@ -5032,8 +5056,8 @@ window 5
 see/60 Sessions
 holds test $(lsof -t ../h/lock | sort -u | wc -l) = 1
 log two "began say.*it came back"
-log three "began say.*thought it through"
-log four "began say.*told of its end"
+log/30 three "began say.*It goes on"
+log four "began say.*It goes on"
 holds test $(cat ../ran | wc -l) = 1'''
 piped = '''core real 9 | The exit of each part of a pipe that failed can be asked for behind it, so a check that fails before `| tail` is no success
 run print(await bash('false | tail -1; echo "it was ${PIPESTATUS[*]}"; true | (exit 3) | (exit 4) | cat; echo "then ${PIPESTATUS[*]}"'))

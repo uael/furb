@@ -695,6 +695,9 @@ pub struct Model {
   /// The account that would answer now.
   #[serde(default)]
   pub by: String,
+  /// Dollars for a million tokens, new ones and those that it writes.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub price: Option<(f64, f64)>,
   /// Why it cannot be asked now, or an empty text.
   #[serde(default)]
   pub why: String,

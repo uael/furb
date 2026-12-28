@@ -101,7 +101,7 @@ pub(crate) fn cache(folder: &Path, interpreter: &str) -> Result<()> {
 #[cfg(test)]
 #[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
 mod tests {
-  use super::{DAY, LARGE, STARTS, UNUSED, cache, unused};
+  use super::{DAY, LARGE, UNUSED, unused};
   use rustix::fs::{FallocateFlags, fallocate};
   use std::{env, fs, os::unix::fs::symlink, process, time::SystemTime};
 
@@ -139,20 +139,6 @@ mod tests {
     assert!(own.join("tmp/work/large").exists(), "it goes before its time");
     unused(&own, later + LARGE + DAY).unwrap();
     assert!(!own.join("tmp/work/large").exists() && own.join("tmp/work/new").exists());
-    fs::remove_dir_all(own).unwrap();
-  }
-
-  #[test]
-  fn of_the_memories_of_a_start_the_newest_stay() {
-    let own = env::temp_dir().join(format!("furb-starts-{}", process::id()));
-    fs::create_dir_all(&own).unwrap();
-    for name in (0..STARTS + 2).map(|n| format!("{n}.python")).chain(["words.json".to_owned()]) {
-      fs::write(own.join(name), "a").unwrap();
-    }
-    fs::File::options().write(true).open(own.join("0.python")).unwrap().set_modified(SystemTime::now() + DAY).unwrap();
-    cache(&own, "python").unwrap();
-    assert_eq!(super::inside(&own).len(), STARTS + 1);
-    assert!(own.join("0.python").exists() && own.join("words.json").exists());
     fs::remove_dir_all(own).unwrap();
   }
 }

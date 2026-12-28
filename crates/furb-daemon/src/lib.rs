@@ -361,4 +361,4 @@ fn once(says: &Sender<Happened>, text: String) {
 }
 
 #[expect(clippy::let_underscore_must_use, let_underscore_drop, reason = "on a full disk `eprintln!` would end the work that says this")]
-fn note(text: &str) { let _ = writeln!(io::stderr(), "{:.0} {text}", now()); }
+fn note(text: &str) { let _ = io::stderr().write_all(format!("{:.0} {text}\n", now()).as_bytes()); }

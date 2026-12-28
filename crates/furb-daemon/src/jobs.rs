@@ -1,6 +1,6 @@
 //! What a session has running outside: commands, replies and files. Each has a thread that waits for it and says what comes of it.
 
-use crate::{pool::{apart, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
+use crate::{now, pool::{apart, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
 use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
@@ -17,8 +17,8 @@ pub(crate) struct Job {
   pub(crate) left: Sender<PathBuf>,
 }
 
-/// So often a program that asks a model begins again when it is gone with no word.
-const TRIES: usize = 3;
+/// So often a program that asks a model begins again at once when it is gone.
+const TRIES: u32 = 3;
 
 /// So many bytes at most, the last, does a face get at one look of what a running command wrote.
 const SHOWN: u64 = 16_000;
@@ -134,7 +134,10 @@ impl Job {
       let end = ends.recv_timeout(every);
       if tail.is_none() && let Some(new) = Tail::open(&path) {
         self.site.mended("programs");
-        self.goes(None);
+        // Why a reply waits stands until its program writes, or each try would hide it.
+        if !self.name.starts_with("reply") {
+          self.goes(None);
+        }
         tail = Some(new);
       }
       let more = tail.as_mut().is_none_or(|tail| {
@@ -200,11 +203,7 @@ impl Job {
         }
         told = now;
       }
-      // A stop is heard at once, and one whose session was removed ends here.
-      for _ in 0..5 {
-        thread::sleep(Duration::from_millis(if folder.exists() { 0 } else { 200 }));
-      }
-      fs::metadata(folder.with_file_name("")).at(folder)?;
+      rests(folder)?;
     }
     Ok(())
   }
@@ -223,7 +222,7 @@ impl Job {
     }
     loop {
       self.asks(call, log, &folder, &model)?;
-      let (Writes { at, used, done }, end) = self.writes(&name, &folder, &model, heard)?;
+      let (Writes { at, used, done, begun }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
         let version = |key: &str| used.get(key).and_then(Value::as_str);
         if let (Some(was), Some(is)) = (version("was"), version("model")) {
@@ -231,19 +230,26 @@ impl Job {
         }
         return Ok(ended(used, why, false));
       }
-      let _alone = held(&self.site.jobs);
+      let alone = held(&self.site.jobs);
       let anew = fs::read_to_string(folder.join(ANEW)).ok();
       let stopped = end.is_some_and(|end| end.how == How::Stopped);
-      if at > 0 || stopped && anew.is_none() || tries == TRIES {
-        // Of one that wrote nothing no part is lost, so its error is no cut and goes to who can help.
-        let (told, cut) = (fs::read_to_string(folder.join("err")).unwrap_or_default(), if at > 0 { "cut: " } else { "" });
+      let (told, cut) = (fs::read_to_string(folder.join("err")).unwrap_or_default(), if at > 0 { "cut: " } else { "" }); // no text, no cut
+      // One that wrote a line may have asked its service, and each try more would pay for the whole past.
+      if at > 0 || stopped && anew.is_none() || tries >= TRIES && begun {
         let why = if stopped && anew.is_some() { "cut: another model answers from here on".to_owned() } else if stopped { STOPPED.to_owned() } else { format!("{cut}the program stopped. {}", told.trim()).trim_end_matches(['.', ' ']).to_owned() };
         return Ok(ended(used, why, stopped && anew.is_none()));
       }
       // Nothing came of it yet, so it begins again and nobody hears a word twice.
-      tries += usize::from(anew.is_none());
+      tries = if anew.is_some() { 0 } else { tries + 1 };
       model = anew.unwrap_or(model);
       job::clear(&folder).at(&folder)?;
+      drop(alone);
+      if tries > TRIES {
+        let (last, wait) = (told.trim().lines().last().unwrap_or("it gives no reason"), 5 * (tries - TRIES).min(12));
+        let why = format!("The program that asks the model does not start: {}. /model", last.trim_end_matches(['.', ' ']));
+        self.goes(Some(Stuck { why, until: Some(now() + f64::from(wait)), turn: false }));
+        (0..wait).try_for_each(|_| rests(&folder))?;
+      }
     }
   }
 
@@ -277,7 +283,10 @@ impl Job {
         if let Some(why) = said.get("waits").and_then(Value::as_str) {
           let stuck = (!why.is_empty()).then(|| Stuck { why: why.to_owned(), until: said.get("until").and_then(Value::as_f64), turn: said.get("turn").and_then(Value::as_bool).unwrap_or(false) });
           self.goes(stuck);
+        } else if !all.begun {
+          self.goes(None);
         }
+        all.begun = true;
         all.used = said.get("used").cloned().unwrap_or(all.used.take());
         all.done = said.get("done").and_then(Value::as_str).map(str::to_owned).or(all.done.take());
       }
@@ -295,11 +304,20 @@ impl Job {
   }
 }
 
+/// A second for a reply that waits. A stop is heard at once, and one whose session was removed ends here.
+fn rests(folder: &Path) -> Result<()> {
+  for _ in 0..5 {
+    thread::sleep(Duration::from_millis(if folder.exists() { 0 } else { 200 }));
+  }
+  fs::metadata(folder.with_file_name("")).at(folder).map(drop)
+}
+
 #[derive(Default)]
 struct Writes {
   at: usize,
   used: Value,
   done: Option<String>,
+  begun: bool,
 }
 
 /// Bash with a command. A `cd` that fails ends it, unless the command itself says what then: what follows was meant for another folder, and
