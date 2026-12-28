@@ -31,8 +31,7 @@ private final class Dragged: NSObject, NSDraggingInfo {
     NSApp.appearance = NSAppearance(named: env["LOOK"] == "dark" ? .darkAqua : .aqua)
     Task { await does((try? String(contentsOfFile: env["TRY_DOES"] ?? "", encoding: .utf8)) ?? "") }
   }
-  static var nth = 0
-  static var window: NSWindow? { let all = NSApp.windows.filter { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) }.sorted { $0.windowNumber < $1.windowNumber }; return all.indices.contains(nth) ? all[nth] : all.first }
+  static var window: NSWindow? { NSApp.windows.filter { $0.contentView != nil && $0.isVisible && $0.styleMask.contains(.titled) }.min { $0.windowNumber < $1.windowNumber } }
   static func talk(_ window: NSWindow) -> NSScrollView? { window.contentView!.inside(NSScrollView.self).max { $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height } }
   static func does(_ lines: String) async {
     while window == nil { try? await Task.sleep(for: .milliseconds(20)) }
@@ -56,17 +55,8 @@ private final class Dragged: NSObject, NSDraggingInfo {
         let with = parts.dropLast().reduce(into: NSEvent.ModifierFlags()) { $0.insert(["cmd": .command, "shift": .shift, "alt": .option, "ctrl": .control][$1] ?? []) }, code = codes[parts.last!]
         if with.contains(.command) { try? await Task.sleep(for: .milliseconds(300)) }  // it acts at once, and what he typed before it is still on its way
         press(code?.1 ?? parts.last!, code?.0 ?? 0, with, window)
-      case "click", "right":
-        if word == "click" { firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0)) } else { mouse(.rightMouseDown, place(0)); mouse(.rightMouseUp, place(0)) }
+      case "click": firsts(place(0), window); mouse(.leftMouseDown, place(0)); mouse(.leftMouseUp, place(0))
       case "press": Page.front!.presses(rest, in: nil)
-      case "drag":
-        let from = place(0), to = place(2)
-        firsts(from, window)
-        for n in 0...12 {
-          let at = NSPoint(x: from.x + (to.x - from.x) * Double(min(n, 11)) / 11, y: from.y + (to.y - from.y) * Double(min(n, 11)) / 11)
-          mouse(n == 0 ? .leftMouseDown : n == 12 ? .leftMouseUp : .leftMouseDragged, at)
-          try? await Task.sleep(for: .milliseconds(16))
-        }
       case "wheel":
         // As a hand does: again, until the page went his way.
         for _ in 0..<99 { if let page = talk(window), case let was = page.contentView.bounds.minY, let one = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(rest) ?? 0, wheel2: 0, wheel3: 0).flatMap(NSEvent.init(cgEvent:)) { page.scrollWheel(with: one); try? await Task.sleep(for: .milliseconds(100)); if (was - page.contentView.bounds.minY) * (Double(rest) ?? 0) > 0 { break } } }
@@ -84,7 +74,6 @@ private final class Dragged: NSObject, NSDraggingInfo {
           if all.inside(Paper.self).allSatisfy(\.visibleRect.isEmpty) { empty += took } else if abs(all.frame.height + page.contentInsets.bottom - page.contentView.bounds.maxY) > 4 { beside += took }
         }
         print("watched", Page.front!.talk.rows.count, "rows, empty", empty, "s, beside the end", beside, "s, what he reads moved", places.isEmpty || reads?.window == nil ? "away" : "\(Int(places.max()! - places.min()!))", "points, longest stall", Int(stall * 1000), "ms")
-      case "window": nth = Int(rest)!; Page.front = Page.all.allObjects.first { $0.window === self.window }
       case "focus": Stays.looks = rest == "1"; Page.front!.says("focused", rest)
       case "answers":
         // As a press in a notice: `answers Ship it?|Yes`. Other words are his own.

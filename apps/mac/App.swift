@@ -6,33 +6,41 @@ import SwiftUI
   @NSApplicationDelegateAdaptor private var stays: Stays
   @AppStorage("letters") private var letters = 14.0
   var body: some Scene {
-    WindowGroup(for: Stood.self) { one in Opened(session: one.session).environment(\.letters, Letters(words: letters, code: letters - 1.5)).tint(.accent) } defaultValue: { Stood(session: UserDefaults.standard.string(forKey: "last") ?? "") }
+    WindowGroup(for: Stood.self) { one in Opened(stood: one).environment(\.letters, Letters(words: letters, code: letters - 1.5)).tint(.accent) } defaultValue: { Stood(session: UserDefaults.standard.string(forKey: "last") ?? "") }
       .defaultSize(width: 1180, height: 840).windowToolbarStyle(.unified).commands { Menus(letters: $letters) }
   }
 }
 /// A window and the session in it. Two of them can show the same one.
-struct Stood: Codable, Hashable { var id = UUID(), session = "" }
+struct Stood: Codable, Hashable { var id = UUID(), session = "", place: String? }
 /// One window with its own furb, which opens again where it stood.
 struct Opened: View {
-  @Binding var session: String
+  @Binding var stood: Stood
+  @Environment(\.openWindow) private var brings
   @State private var page = Page()
   @State private var furb: Furb?
   var body: some View {
     SessionWindow().environment(page).background { Fronts(page: page) }.environment(\.openURL, OpenURLAction { to in if let name = to.press { page.says("click", name); return .handled }; return .systemAction })
-      .onAppear { if furb == nil { opens() } }
-      .onDisappear { furb?.ends(); furb = nil; page.calls = [] }
+      .onAppear { if furb == nil { opens(); returns() } }
+      .onDisappear { furb?.ends(); furb = nil; page.calls = []; page.window = nil }
+  }
+  /// After the app began anew its first window brings back the others, each at its place and the one that was in front last.
+  private func returns() {
+    let those = UserDefaults.standard.array(forKey: "stood") as? [[String]] ?? []
+    UserDefaults.standard.removeObject(forKey: "stood")
+    for one in those.dropFirst() { brings(value: Stood(session: one[0], place: one[1])) }
+    if let place = those.first?[1] ?? stood.place { stood.place = nil; DispatchQueue.main.async { page.window?.setFrame(from: place) } }
   }
   private func opens() {
     // One that never came, such as a session that is gone, opens as the last one in which somebody spoke.
-    let one = Furb(page.ended != nil && page.head.id.isEmpty ? "" : session) { [page] acts in
-      for act in acts { page.hears(act) }
+    let one = Furb(page.ended != nil && page.head.id.isEmpty ? "" : stood.session) { [page] acts in
+      for act in acts { page.hears(act); if case .form = act { Stays.renews(page) } }
     }
     page.ended = nil
     furb = one
     page.sends = { one.says($0) }
     page.again = { opens() }
     page.closes = { [weak page] in page?.window?.close() }
-    page.opened = { session = $0; UserDefaults.standard.set($0, forKey: "last") }
+    page.opened = { stood.session = $0; UserDefaults.standard.set($0, forKey: "last") }
   }
 }
 /// What holds for all windows: the notices of the Mac, and the keys and buttons that belong to none of what stands in one.
@@ -73,6 +81,18 @@ final class Stays: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
   static func shows(_ id: String) {
     NSApp.activate()
     if let page = Page.all.allObjects.first(where: { $0.head.id == id }) { page.window?.makeKeyAndOrderFront(nil) } else { Page.front?.window?.makeKeyAndOrderFront(nil); Page.front?.says("click", "near \(id)") }
+  }
+  /// The installer put a newer app in the place of this one. A window takes the newer furb once nobody uses it, and with the last of them the app begins anew.
+  private static let file = number(), took = NSHashTable<Page>.weakObjects()
+  private static func number() -> Int? { (try? FileManager.default.attributesOfItem(atPath: Bundle.main.executablePath!))?[.systemFileNumber] as? Int }
+  static func renews(_ page: Page) {
+    guard let now = number(), now != file else { return }
+    took.add(page)
+    let open = Page.all.allObjects.filter { $0.window != nil }.sorted { $0.window!.orderedIndex > $1.window!.orderedIndex }, how = NSWorkspace.OpenConfiguration()
+    guard open.allSatisfy(took.contains) else { return }
+    UserDefaults.standard.set(open.map { [$0.head.id, $0.window!.frameDescriptor] }, forKey: "stood"); UserDefaults.standard.set(open.first?.head.id, forKey: "last")
+    how.createsNewApplicationInstance = true; how.activates = NSApp.isActive; how.arguments = ["-ApplePersistenceIgnoreState", "YES"]
+    NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: how) { next, _ in if next != nil { DispatchQueue.main.async { NSApp.terminate(nil) } } }
   }
   /// What he types while words are marked or the side has the keys goes to where he writes. The side buttons of a mouse go back and forward.
   private static var held: [NSEvent] = []

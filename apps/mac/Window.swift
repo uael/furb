@@ -7,13 +7,15 @@ struct SessionWindow: View {
   @AppStorage("pane") private var pane = 560.0
   private var list: Over? { page.over.last { $0.list } }
   private var instead: Over? { page.over.last { !$0.list && $0.those == nil && $0.room && !$0.beside && ($0.body != nil || !$0.sections.isEmpty) } }
+  /// Whether the column beside the talk has anything to say of this session.
+  private var tells: Bool { page.beside.work != nil || page.beside.used > 0 || page.accounts.contains { !$0.limits.isEmpty } }
   var body: some View {
     NavigationSplitView {
       Side().navigationSplitViewColumnWidth(min: 200, ideal: 262, max: 420)
         .toolbar { ToolbarItem { Button("New session", systemImage: "square.and.pencil") { page.says("click", "orders /new") }.help("New session  ⌘N") } }
     } detail: {
       GeometryReader { room in
-        // Where both do not fit beside each other, the talk waits until he closes the other one.
+        // Where both do not fit beside each other, the talk waits until he closes the other one. An inspector would keep its old width for it.
         let alone = room.size.width < 740, wide = min(max(pane, 340), max(room.size.width - 400, 340))
         HStack(spacing: 0) {
           if page.pane == nil || !alone { Group { if let instead { Instead(over: instead) } else { Detail() } }.overlay(alignment: .topTrailing) { if let finds = page.finds { Finds(over: finds).id(finds.id).padding(.horizontal, 20).padding(.top, 10) } } }
@@ -24,9 +26,9 @@ struct SessionWindow: View {
         }.modifier(Drops())
       }.navigationTitle(instead?.name ?? (page.head.name.isEmpty ? "New session" : page.head.name)).navigationSubtitle(instead?.head.text ?? page.head.folder)
     }
-    .inspector(isPresented: Binding(get: { page.pane == nil && beside }, set: { if page.pane == nil { beside = $0 } })) {
+    .inspector(isPresented: Binding(get: { page.pane == nil && beside && tells }, set: { if page.pane == nil { beside = $0 } })) {
       Aside().inspectorColumnWidth(min: 220, ideal: 260, max: 420)
-        .toolbar { ToolbarItem { Button("What stands beside it", systemImage: "sidebar.trailing") { if let pane = page.pane { page.says("leaves", pane.id) } else { beside.toggle() } }.keyboardShortcut("i", modifiers: [.command, .control]).help("\(beside ? "Hide" : "Show") what stands beside the talk  ⌃⌘I") } }
+        .toolbar { ToolbarItem { Button("What stands beside it", systemImage: "sidebar.trailing") { if let pane = page.pane { page.says("leaves", pane.id) } else { beside.toggle() } }.disabled(page.pane == nil && !tells).keyboardShortcut("i", modifiers: [.command, .control]).help("\(beside ? "Hide" : "Show") what stands beside the talk  ⌃⌘I") } }
     }
     .toolbar {
       ToolbarItemGroup(placement: .navigation) {
@@ -64,13 +66,14 @@ struct Side: View {
   @Environment(Page.self) private var page
   var body: some View {
     TimelineView(.everyMinute) { now in
-      List(selection: Binding<String?>(get: { page.head.id }, set: { if let to = $0, to != page.head.id { page.says("click", "near \(to)"); DispatchQueue.main.async { page.takesKeys?() } } })) {
+      List(selection: Binding<String?>(get: { page.head.id }, set: { if let to = $0, to != page.head.id { page.says("click", "near \(to)") } })) {
         ForEach(page.projects) { project in
           Section(isExpanded: Binding(get: { !project.shut }, set: { _ in page.says("click", "project \(project.id)") })) {
             ForEach(project.rows) { place in if let box = page.sessions[place.id] { SessionRow(box: box, id: place.id, deep: place.deep, now: now.date).tag(place.id) } }
           } header: { Text(project.name).help(project.folder) }
         }
       }.listStyle(.sidebar)
+        .safeAreaBar(edge: .bottom) { if let press = page.newer.last { HStack { Text(page.newer[0].text.capital).foregroundStyle(.secondary).lineLimit(1); Spacer(); Button(press.text.capital) { page.says("click", press.on) } }.controlSize(.small).pad(14, 10) } }
     }
   }
 }
@@ -115,7 +118,7 @@ private struct Down: View {
   let new: Bool
   @Environment(Page.self) private var page
   var body: some View {
-    Button { page.says("key", "ctrl+end") } label: { Text("\(Image(systemName: "arrow.down"))\(new ? "  New" : "")").pad(new ? 12 : 8, 7).background(.background, in: .capsule).overlay { Capsule().strokeBorder(Color.line) } }
+    Button { page.says("key", "ctrl+end") } label: { Text("\(Image(systemName: "arrow.down"))\(new ? "  New" : "")").pad(new ? 12 : 8, 7).paper(.capsule) }
       .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).help("Go to the newest row").accessibilityLabel(new ? "New below" : "Go to the newest row")
   }
 }
@@ -169,9 +172,9 @@ struct Pane: View {
   }
 }
 
-/// What stands over the place where he writes. Glass as low as this turns dark over a grey message, also in a light window.
-private struct Told: ViewModifier {
-  func body(content: Content) -> some View { content.background(.background, in: .rect(cornerRadius: 14)).overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.line) } }
+private extension View {
+  /// A paper of its own over the talk. Glass turns dark over a grey message there, also in a light window.
+  func paper(_ shape: some InsettableShape = .rect(cornerRadius: 14)) -> some View { background(.background, in: shape).overlay { shape.strokeBorder(Color.line) } }
 }
 /// Where he writes. A question stands right above his words, since these can be its answer.
 struct Foot: View {
@@ -181,8 +184,8 @@ struct Foot: View {
   private var works: Bool { ["works", "waits"].contains(page.sessions[page.head.id]?.it.how ?? "") }
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ForEach(page.over.filter { !$0.list && $0.those == nil && !$0.room && $0.finds == nil }, id: \.id) { over in if let body = over.body { Tree(node: body.bare).pad(14, 10).modifier(Told()) } }
-      each(page.notices) { Text(letters.text($1, size: letters.words - 1)).textSelection(.enabled).pad(14, 8).modifier(Told()) }
+      ForEach(page.over.filter { !$0.list && $0.those == nil && !$0.room && $0.finds == nil }, id: \.id) { over in if let body = over.body { Tree(node: body.bare).pad(14, 10).paper() } }
+      each(page.notices) { Text(letters.text($1, size: letters.words - 1)).textSelection(.enabled).pad(14, 8).paper() }
       if !page.answered.isEmpty { Text(letters.text(page.answered, size: letters.words - 1)).padding(.horizontal, 14) }
       VStack(alignment: .leading, spacing: 0) {
         if let card = page.card {
@@ -273,7 +276,7 @@ struct Panel: View {
         Group { if all.isEmpty { Text(over.empty.capital).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(24).frame(maxWidth: .infinity) } else { rows(all) } }
           .frame(minHeight: tall, alignment: .top).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { tall = max(tall, $0) }
         Keys(over: over).pad(14, 9)
-      }.frame(width: 620).background(.background, in: .rect(cornerRadius: 20)).overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.line) }.shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
+      }.frame(width: 620).paper(.rect(cornerRadius: 20)).shadow(color: .black.opacity(0.25), radius: 30, y: 12).padding(.top, 70)
     }.onAppear { sought = over.field?.text ?? over.sought; writes = true }.onChange(of: writes) { if $1 { page.lets() } }
       .onChange(of: sought) { if $1 != (over.field?.text ?? over.sought) { page.says(over.field == nil ? "seeks" : "fills", $1) } }
       .onChange(of: over.field?.says) { sought = over.field?.text ?? over.sought }
