@@ -1517,11 +1517,11 @@ def begins(name="", model="", folder="", then=None):
 
 def receive(kind, *x):
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
-  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "focused", "size", "rest"): me.near = me.touched = me.now
+  if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
   match [kind, *x]:
     case ["open", about]:
-      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), built=about.get("root"), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", far=about.get("far"), parts=about.get("parts"), began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
+      me.__dict__.update({k: about[k] for k in ("id", "folder", "width", "height", "cell")}, wide=about["width"], opens=about.get("session") or "", off=dict.fromkeys(about.get("off") or ()), built=about.get("root"), bare=me.now + about["bare"] if about.get("bare") else 0.0, at=about.get("at") or "", far=about.get("far"), parts=about.get("parts"), began=me.now, touched=about.get("touched") or 0.0, since=me.now, heard=me.now, held=me.now + 0.6 if about.get("session") else 0.0, waits=about.get("waits"))
       for line in me.waits or (): waits_for_it(line)
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why
@@ -1562,7 +1562,7 @@ def draw():
   if not_yet(): return again(me.held - me.now)
   if me.linked and me.focused:  # somebody looks, and the daemon counts him as gone 35 seconds after this line
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
-  alone_ = not before(max(me.touched, me.began) + 600)
+  alone_ = not before((me.touched or me.began) + 600)
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
   if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not me.dirty): me.due = min(me.due or 1e300, me.drawn + rest_); return None

@@ -75,8 +75,8 @@ enum Goes {
   On,
   /// The person closed it, or it cannot go on for this reason.
   Out(String),
-  /// The program begins again in this face.
-  Anew,
+  /// The program begins again in this face, and hears when he last touched it.
+  Anew(String),
 }
 
 struct Window<'a> {
@@ -151,6 +151,9 @@ fn snapshot(cache: &Path, interpreter: &str, kernel: &str, engine: &str) -> Path
 /// The program of furb to begin now. An install can have taken away the one by which this window began.
 fn program(place: &Place) -> Result<String> { Ok(place.home.goes_on(&place.program)?.to_string_lossy().into_owned()) }
 
+/// When he last touched the page that this process took over. A shell in a session can bear the word of another window.
+fn handed() -> Option<f64> { env::var(HANDED).ok()?.strip_prefix(&format!("{} ", process::id()))?.parse().ok() }
+
 pub(crate) fn open(here: &Here<'_>) -> Result<()> {
   let place = here.place;
   let cache = &place.cache;
@@ -175,7 +178,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     while comes.recv_timeout(LOADS) == Err(RecvTimeoutError::Timeout) {
       // It stands anew after each turn of a phone, and its time says that it lives.
       let now = Some((began.elapsed().as_secs(), face.room()));
-      if now != said && env::var_os(HANDED).is_none() {
+      if now != said && handed().is_none() {
         face.does(Act::Waits(format!("Getting furb ready  {}s\nonce for each new version", began.elapsed().as_secs())))?;
         said = now;
       }
@@ -191,11 +194,11 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
   window.link.end();
   let Window { goes, mut face, session, .. } = window;
   match goes {
-    Goes::Anew => {
+    Goes::Anew(touched) => {
       let program = program(place)?;
       face.does(Act::Over)?;
       drop(face);
-      Err(Fault::at(&program)(Command::new(&program).args(here.words).args(Some(session).filter(|name| !name.is_empty())).env(HANDED, "1").exec()))
+      Err(Fault::at(&program)(Command::new(&program).args(here.words).args(Some(session).filter(|name| !name.is_empty())).env(HANDED, format!("{} {touched}", process::id())).exec()))
     }
     Goes::Out(why) if !why.is_empty() => Err(Fault(why)),
     Goes::Out(_) | Goes::On => Ok(()),
@@ -214,7 +217,7 @@ impl Window<'_> {
     waits.extend(serde_json::from_str::<Value>(&mem::take(&mut self.kept)));
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 { CALM } else { 0.0 };
-    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts()})))?;
+    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0)})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
@@ -427,7 +430,7 @@ impl Window<'_> {
       "start" => self.link.starts(text()?, &serde_json::from_str::<Vec<String>>(more)?)?,
       "give" => self.link.says(text()?, more)?,
       "anew" if one == "true" => self.link.starts("anew", &["env".to_owned(), format!("{HANDED}={TRIES}"), program(self.here.place)?])?,
-      "anew" => self.goes = Goes::Anew,
+      "anew" => self.goes = Goes::Anew(one.to_owned()),
       "fault" => drop(self.notes(&format!(": {}", text()?))),
       "quit" => self.goes = Goes::Out(text()?.to_owned()),
       _ => return Err(Fault("nothing here has that name".to_owned())),

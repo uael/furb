@@ -2564,14 +2564,17 @@ see heard: Before
 see has less than 1 GiB left
 see furb takes nothing new until there is room
 see heard: Afterwards'''
-untouched = '''client window 9 | A window that nobody touches takes far less of a processor than one that he uses, beside the same work
+untouched = '''client window 9 | A window that nobody touches takes far less of a processor than one that he uses, beside the same work and once it began anew by itself
 file ../h/kits/gone/kit.toml title = "Gone"\nabout = "He is gone"\ndefault = true\n
-file ../h/kits/gone/window.py @draws("theme")\ndef _(below): me.touched = me.began = 1 + me.now * (me.height % 2); return below()
+file ../h/kits/gone/window.py @command\ndef gone(): do("anew", 1)\n@draws("newer")\ndef _(below): return [("nobody touched it", "dim")] * (me.touched == 1)
 model for n in range(60): say(f"Row {n} of it. " + "word " * 60)\nfor _ in range(99): await bash("sleep 0.5")
 open 120x200
 open 120x201
 send Go
 see/60 Row 9 of it
+window 1
+send /gone
+see/60 nobody touched it
 wait 2
 $ w=$(lsof -t -a -c furb -d cwd "$PWD" | grep -v -x "$DAEMON"); s() { for p in $w; do awk '{ print $14 + $15 }' /proc/$p/stat || ps -o cputime= -p $p | tr -d :.; done; } 2> /dev/null; a=$(s); sleep 9; echo $a $(s) > took
 holds/1 cat took; awk '{ a = $3 - $1; b = $4 - $2; exit !(3 * a < 2 * b || 3 * b < 2 * a) }' took'''

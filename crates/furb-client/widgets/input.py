@@ -935,7 +935,7 @@ def _(name, why):
   if why: notice(f"The newest furb does not run, so this window stays in the one that it has: {why}", "warn" if me.tries else "bad", 60); me.tries = me.newer; return
   if me.tries and is_used(): me.tries = ""; return  # he came back meanwhile
   if me.newer not in ("", me.root): his(send, "restart", "")
-  do("anew")
+  do("anew", me.touched or me.began)
 @command
 def quit():
   """Close this window. When it is the last one and something runs, you say what becomes of it."""

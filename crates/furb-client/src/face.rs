@@ -26,7 +26,7 @@ pub const STRIKE: u16 = 16;
 pub const REVERSE: u16 = 32;
 /// The caret stands on this cell.
 pub const CARET: u16 = 64;
-/// Set in a process that takes a face over from the window before it, which left it as it stands.
+/// Set in a process that takes a face over from the window before it, which left it as it stands: the number of the process, and when he last touched its page.
 pub const HANDED: &str = "FURB_LEFT";
 /// Where a terminal that opens its windows again after its own end gives the secret by which it knows their word. Who has it says what begins there, so nothing that a window begins gets it.
 pub const SECRET: &str = "OSC7577_TOKEN";
