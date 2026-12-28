@@ -38,8 +38,8 @@ wants "$ready" "- A kit that plays for long
 A newer furb goes before the other kits" "a furb that turns green meanwhile goes before the next kit"
 commits "$tree" "A door that nobody packed"; git -C "$tree" log -1 --format="%H 4" > "$at/green"
 wants "$ready" "stays away: cp: " "one with no archive says so"
-sed -i.bak 's/^const VERSION: i64 = .*/const VERSION: i64 = 9999;/' "$tree/crates/furb-log/src/lib.rs"; commits "$tree" "A log of another form"; packs 5 > "$at/green"
-wants "$ready" "opens in no other furb" "one whose log has another form waits for his word"
+sed -i.bak 's/^    mine = re.match(.*/&; code = "raise" if mine else code/' "$tree/crates/furb-agent/interpreter/kernel.py"; commits "$tree" "A door that forgets"; packs 5 > "$at/green"
+wants "$ready" "with each name that his session holds" "one that loses a def of a session stays away, and says so"
 rm "$at/green"
 wants "$ready; $furb run one 'print(kept + 2)'" "GitHub gives no answer: cat: green: No such file or directory
 43" "with no answer from GitHub nothing changes"
