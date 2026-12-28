@@ -91,7 +91,7 @@ def main(words):
     ran("git", "read-tree", head, **env)
     for one in [one for one in paths if not pathlib.Path(ROOT, one).exists()]: ran("git", "update-index", "--force-remove", one, **env); paths.remove(one)
     for path in {*paths, prove}:
-      spans = [commit.lines_of(path, name) for one, name in parts if one == path]
+      spans = [commit.spans_of(path, name, {**os.environ, **env}) for one, name in parts if one == path]
       text = yml if path == prove else commit.mine(path, spans, {**os.environ, **env}).decode() if spans else None  # as it stands, since an image is no text
       ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
     own = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}
