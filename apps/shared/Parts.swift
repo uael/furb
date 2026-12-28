@@ -54,8 +54,8 @@ nonisolated extension [Piece] {
   /// Without the room at both ends, which only rows of letters need.
   var trimmed: [Piece] {
     var all = self
-    while let one = all.first, one.blank { all.removeFirst() }
-    while let one = all.last, one.blank { all.removeLast() }
+    while all.first?.blank == true { all.removeFirst() }
+    while all.last?.blank == true { all.removeLast() }
     if let one = all.first { all[0].text = String(one.text.drop(while: \.isWhitespace)) }
     if let one = all.last { all[all.count - 1].text = String(one.text.reversed().drop(while: \.isWhitespace).reversed()) }
     return all
@@ -83,7 +83,7 @@ nonisolated struct How: Hashable, Sendable {
 }
 nonisolated struct Line: Hashable, Sendable { var how: How, pieces: [Piece] }
 
-/// What a widget draws, as an app needs it: with no row that is only air, and side by side as one what a person reads and marks as one.
+/// What a widget draws, as an app needs it: with no row that is only air, and as one what a person marks as one.
 nonisolated indirect enum Node: Hashable, Sendable {
   case words([Line]), code([Line]), fence([Line]), line(Line), parting(Line), column([Node]), row([Node]), plate(How, Node), cells([[[Piece]]]), field(String, String), picture(String, String, String, CGSize)
 
@@ -122,7 +122,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
     }
   }
   static func column(_ nodes: [Node]) -> Node? { let all = merged(nodes); return all.isEmpty ? nil : all.count == 1 ? all[0] : .column(all) }
-  /// As one what stands below each other and is read and marked as one. Code comes in pieces that draw at once.
+  /// What stands below each other is read and marked as one. Code comes in pieces that draw at once.
   static func merged(_ nodes: [Node]) -> [Node] {
     nodes.flatMap { if case .column(let inner) = $0 { inner } else { [$0] } }.reduce(into: [Node]()) { all, one in
       switch (all.last, one) {
@@ -141,6 +141,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
     case .code(var lines): let hour = lines[0].how.right; lines[0].how.right = []; self = .code(lines); return hour
     case .column(var all):
       let hour = all[0].hour()
+      if case .words(let one) = all[0], one[0].pieces.blank { all.removeFirst() }
       self = Node.column(all) ?? self
       return hour
     default: return []
@@ -150,7 +151,7 @@ nonisolated indirect enum Node: Hashable, Sendable {
 nonisolated extension Node {
   /// Without its own plate, where what holds it is one already.
   var bare: Node { if case .plate(let how, let inner) = self, how.ink != "you", how.on.isEmpty { inner } else { self } }
-  /// How often the words stand in it. The widgets count so too.
+  /// How often the words stand in it, as the widgets count.
   func count(_ sought: String) -> Int {
     func has(_ text: String) -> Int { text.lowercased().components(separatedBy: sought.lowercased()).count - 1 }
     return switch self {

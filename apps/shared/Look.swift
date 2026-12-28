@@ -123,14 +123,14 @@ struct Letters: Equatable {
     return all
   }
   /// Lines of code, each as high as the ground behind it.
-  func lines(_ lines: [[Piece]], beside: CGFloat = 0) -> NSAttributedString {
+  func lines(_ lines: [[Piece]]) -> NSAttributedString {
     let all = NSMutableAttributedString()
     var found = 0
     for (n, line) in lines.enumerated() {
       let row = said(line, code: true), how = NSMutableParagraphStyle()
       found += marks(row, found)
       if n < lines.count - 1 { row.append(NSAttributedString(string: "\n", attributes: [.font: Face.monospacedSystemFont(ofSize: code, weight: .regular)])) }
-      how.minimumLineHeight = high; how.maximumLineHeight = high; how.tailIndent = n == 0 ? -beside : 0
+      how.minimumLineHeight = high; how.maximumLineHeight = high
       how.headIndent = CGFloat(min(row.string.prefix { $0 == " " }.count, 12) + 2) * code * 0.618  // where it breaks it goes on a little further in
       row.addAttributes([.paragraphStyle: how, .baselineOffset: (high - code * 1.2) / 2], range: NSRange(location: 0, length: row.length))
       all.append(row)

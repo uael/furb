@@ -128,7 +128,7 @@ struct Code: View {
   /// What came of a line leaves it more than half.
   private var most: CGFloat { phone ? 150 : min(340, wide * 0.45) }
   private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
-  /// No pointer comes over it on a phone, so the button that copies an example always stands there, at the end of its first line.
+  /// No pointer comes over it on a phone, so the button that copies an example always stands there, beside its lines.
   private var copy: Bool { phone && fence }
   /// Where the code shows: each line fades out before what came of it.
   private var free: some View {
@@ -164,14 +164,14 @@ struct Code: View {
     }
   }
   var body: some View {
-    let bare = wraps && !fence, whole = wraps || copy || phone && letters.hit != nil, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces), beside: copy ? 24 : 0), gutter = Gutter(lines, letters, wraps: whole, pad: bare ? 6 : 0)
+    let bare = wraps && !fence, whole = wraps || copy || phone && letters.hit != nil, gives = !fence && lines.contains { !$0.how.right.blank }, words = letters.lines(lines.map(\.pieces)), gutter = Gutter(lines, letters, wraps: whole, pad: bare ? 6 : 0)
     if bare { Words(words: words, gutter: gutter) } else {
       Group {
         if whole { Words(words: words, gutter: gutter) } else if phone { rows(gutter) } else {
           ScrollView(.horizontal) { Words(words: words, hugs: true, gutter: gutter) }.scrollIndicators(.never).scrollBounceBehavior(.basedOnSize, axes: .horizontal).contentMargins(.trailing, min(facts, most), for: .scrollContent).frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
             .mask { if gives { free } else { Rectangle() } }.overlay(alignment: .topTrailing) { if gives { beside } }
         }
-      }.padding(.horizontal, plated ? 0 : 14)
+      }.padding(.trailing, copy ? 24 : 0).padding(.horizontal, plated ? 0 : 14)
         .background(alignment: .top) { if !whole, !phone, lines.contains(where: { Gutter.ground($0.how.fill) != nil }) { VStack(spacing: 0) { each(lines) { Color(Gutter.ground($1.how.fill) ?? .clear).frame(height: letters.high) } } } }
         .padding(.vertical, plated ? 0 : 10).background(plated ? .clear : Color.wash, in: .rect(cornerRadius: 10))
         .overlay(alignment: .topTrailing) { if over || copy { Button("Copy", systemImage: "square.on.square") { copies(lines.map(\.pieces.text).joined(separator: "\n")) }.labelStyle(.iconOnly).small(11, 12).foregroundStyle(.secondary).padding(plated ? 0 : 9).help("Copy") } }
