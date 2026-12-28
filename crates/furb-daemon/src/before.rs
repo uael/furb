@@ -106,6 +106,8 @@ mod tests {
     let kept = |name: &str| fs::read_to_string(home.join("before").join(name));
     assert!(kept("furb")? == "newer" && kept(TEXTS[0])? == "one", "it is not the one that served");
     assert_eq!(kept("interpreter/made.cwasm")?, "one", "the way back compiles for seconds");
+    keep(stands()?)?;
+    assert_eq!(kept(TEXTS[0])?, "next", "a newer one that served takes its place");
     fs::remove_dir_all(&home)?;
     assert!(keep(stands()?).is_err() && !home.exists(), "a home that somebody deleted is there again");
     fs::remove_dir_all(&at)?;

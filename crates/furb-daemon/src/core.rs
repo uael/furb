@@ -10,7 +10,7 @@ use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::D
 
 /// A session that hears nothing for so many seconds lets its Python go, unless somebody looks at it.
 const STAYS: f64 = 10.0;
-/// After so many seconds what found no place in a log is tried again.
+/// A session that cannot go on tries again after so many seconds, and after so many more each time: its log alone knows whether it has work.
 const AGAIN: f64 = 15.0;
 /// So many sessions keep their Python at once, though they have nothing to do, and so many compute at once for people who wait.
 pub(crate) const MOST: usize = 24;
@@ -123,7 +123,7 @@ enum Phase {
   Busy(Option<usize>),
   /// It has nothing to do, and lets its Python go at this moment.
   Ready { until: f64, body: Option<Box<Body>> },
-  Halted { why: String, at: f64 },
+  Halted { why: String, until: f64 },
   /// The daemon ended several times in a row as it opened. So it opens again at this moment and not before, whatever comes for it, and all others go on.
   Apart { why: String, until: f64 },
 }
@@ -151,6 +151,7 @@ struct Session {
   top: PathBuf,
   stand: Stand,
   phase: Phase,
+  again: f64,
   /// What came and is in no log yet.
   inbox: Vec<Came>,
   /// How far each open call is, by its row, and one that is not here is new. A step takes the stand along and gives it back as it was, so this stands beside it.
@@ -307,10 +308,9 @@ impl Session {
       Phase::Away => clock,
       Phase::Ready { until, body } => {
         let rests = if body.as_ref().is_some_and(|body| body.dear()) { 0.0 } else { *until };
-        Some(clock.map_or(rests, |clock| clock.min(rests)))
+        Some(clock.unwrap_or(rests).min(rests))
       }
-      Phase::Halted { at, .. } => (!self.inbox.is_empty()).then_some(at + AGAIN),
-      Phase::Apart { until, .. } => Some(*until),
+      Phase::Halted { until, .. } | Phase::Apart { until, .. } => Some(*until),
     }
   }
 }
@@ -660,13 +660,11 @@ impl Core {
   fn tick(&mut self, now: f64) {
     for id in self.those(|one| one.next().is_some_and(|at| at <= now)) {
       let Some(one) = self.sessions.get_mut(&id) else { continue };
-      if matches!(one.phase, Phase::Apart { .. }) {
+      if matches!(one.phase, Phase::Apart { .. } | Phase::Halted { .. }) {
         one.phase = Phase::Away;
         self.steps(&id, true);
       } else if one.clock().is_some_and(|clock| clock <= now) {
         self.comes(&id, Came::new(json!(["clock"])));
-      } else if matches!(one.phase, Phase::Halted { .. }) {
-        self.steps(&id, true);
       } else {
         self.rests(&id);
       }
@@ -740,8 +738,9 @@ impl Core {
       one.commands = commands(&kits);
     }
     one.calls.retain(|row, _| one.stand.open.contains_key(row));
+    one.again = if halted.is_some() { one.again + AGAIN } else { 0.0 };
     one.phase = match &halted {
-      Some(why) => Phase::Halted { why: why.clone(), at: now },
+      Some(why) => Phase::Halted { why: why.clone(), until: now + one.again },
       None => Phase::Ready { until, body },
     };
     // Who speaks hears at once that it found no place. The end of a call waits for the next try, and so does an answer to this agent.

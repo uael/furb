@@ -62,7 +62,7 @@ fn what_crosses_into_two_memories_as_it_was_is_written_once() {
   let path = folder.join("log");
   let mut log = Log::open(&path).unwrap();
   let (large, other) = ("a".repeat(3_000_000), "b".repeat(2000));
-  let begin = [json!(["begin", "state", {"n": ["n = loaded(_)", large], "text": ["", other], "z": ["z = 1", ""]}, 7])];
+  let begin = [json!(["begin", "state", {"n": ["n = loaded(_)", large], "the text": ["", other], "z": ["z = 1", ""]}, 7])];
   let words = begin[0].as_array().unwrap().clone();
   keeps(&mut log, &[step(1, &json!(["clock"]), &begin), step(3, &begin[0], &[]), step(4, &json!(["clock"]), &begin), step(6, &begin[0], &[])]);
   let past = log.past(6).unwrap().1;

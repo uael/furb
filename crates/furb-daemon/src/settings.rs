@@ -54,8 +54,7 @@ fn fits(kind: &str, value: &Value) -> bool {
     "text" | "model" => value.is_string(),
     "number" | "seconds" => value.as_f64().is_some_and(|n| n >= 0.0),
     "yes or no" => value.is_boolean(),
-    "table" => value.is_object(),
-    "secret" => value.is_string() || value.is_object(),
+    "table" | "secret" => value.is_object(),
     _ if kind.starts_with("list") => value.is_array(),
     _ if kind.contains(" or ") => value.as_str().is_some_and(|value| kind.split(" or ").any(|one| one == value)),
     _ => true,
@@ -75,19 +74,14 @@ fn shown(kind: &str, fields: &Value, value: &Value) -> String {
 
 /// Why a value cannot work there, or nothing when it can.
 fn refuses(Setting { key, kind, fields, .. }: &Setting, new: &Value) -> Option<String> {
-  if !fits(kind, new) {
-    return Some(format!("{key} takes {kind}, and not {}", shown(kind, fields, new)));
-  }
-  new.as_array().into_iter().flatten().chain([new]).filter_map(Value::as_object).flatten().find_map(|(name, one)| {
-    let kind = fields.get(name)?.get("type")?.as_str()?;
-    let why = || if kind == "secret" { "says where a key stands, as { file = \"~/a.key\" }, and never the key itself".to_owned() } else { format!("takes {kind}, and not {}", shown(kind, &Value::Null, one)) };
-    (!one.is_null() && !if kind == "secret" { one.is_object() } else { fits(kind, one) }).then(|| format!("{name} in {key} {}", why()))
-  })
+  let parts = new.as_array().into_iter().flatten().chain([new]).filter_map(Value::as_object).flatten().filter_map(|(name, one)| Some((format!("{name} in {key}"), fields.get(name)?.get("type")?.as_str()?, one)));
+  let (name, kind, one) = [(key.clone(), kind.as_str(), new)].into_iter().chain(parts).find(|(_, kind, one)| !one.is_null() && !fits(kind, one))?;
+  Some(if kind == "secret" { format!("{name} says where a key stands, as {{ file = \"~/a.key\" }}, and never the key itself") } else { format!("{name} takes {kind}, and not {}", shown(kind, fields, one)) })
 }
 
 /// Changes one setting in a file, whose other lines stay as they are, and gives what it says then. Null takes its line away.
 pub(crate) fn set(path: &Path, setting: &Setting, new: &Value) -> Result<String> {
-  if let Some(why) = refuses(setting, new).filter(|_| !new.is_null()) {
+  if let Some(why) = refuses(setting, new) {
     return Err(Fault(why));
   }
   let text = there(reads(path)).at(path)?.unwrap_or_default();

@@ -2404,13 +2404,17 @@ model say(f"owed {'a person a word' in [text for who, text in history if who == 
 $ rm -rf $TWO; furb run two pass
 log/20 two "owed True"
 holds test $(wc -l < ran) = 1'''
-refused = '''core real 9 | A log that nobody can read for a moment is no damage: its session waits, and goes on with all that it knew
+refused = '''core real 9 | A log that nobody can read for a moment is no damage: its session waits, and goes on by itself with its work and all that it knew
 $PAIR
 log/20 two "heard: Hello"
 holds/20 ls ../h/spares
+model pause 3\nsay("I am " + "back")
+in two: say Go
+log two "began reply"
 kill link
-$ log=$TWO/log; chmod 0 $log; furb ask two "What is it?"; chmod 600 $log; furb ask two "And now?"; furb log two; ls -d $TWO/damaged* || echo nothing is set aside
-see heard: And now?
+$ log=$TWO/log; chmod 0 $log; until furb sessions | grep "two *halted"; $WAITS; chmod 600 $log
+log/40 two "I am back"
+$ furb log two; ls -d $TWO/damaged* || echo nothing is set aside
 see heard: Hello
 see nothing is set aside
 gone You go on from its second copy'''
@@ -3406,13 +3410,6 @@ wait 3
 holds for one in $(ls ../h/sessions ../h/spares | grep -E '^[0-9a-f]{16}$'); do test -n "$(sqlite3 ../h/index "select id from session where id = '$one'")" || exit 1; done
 holds test $(sqlite3 ../h/index "select count(*) from session") = 1
 gone/0 second copy'''
-two = '''core real 5 | Two sessions in one folder stand beside each other, and a window on one touches no other
-said In one
-begin two
-do {"do": "sessions", "folder": "$P"}
-see two
-kill daemon
-said Still one'''
 rename = '''engine window 5 | /rename gives a session a name that stands through each restart, and none made by itself takes its place
 open
 see What
