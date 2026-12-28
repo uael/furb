@@ -1,9 +1,9 @@
 # A release of a commit on main: built on a machine of each system, joined, and tried on each as a stranger installs it. It ends as a draft that only the owners see, with its text to edit.
-# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, look at the draft on the page of releases, and press Publish with "Set as the latest release", since the line in README.md takes the latest.
+# To give it to all: raise the version in Cargo.toml, `gh workflow run release.yml`, with `-f app=false` for one that brings no app to a Mac, look at the draft on the page of releases, and press Publish with "Set as the latest release", since the line in README.md takes the latest.
 name: release
-on: { workflow_dispatch: }
+on: { workflow_dispatch: { inputs: { app: { type: boolean, default: true } } } }
 permissions: { contents: read }
-env: { GH_TOKEN: "${{ github.token }}" }
+env: { GH_TOKEN: "${{ github.token }}", APP: "${{ inputs.app }}" }
 jobs:
   interpreter:
     runs-on: macos-15  # interpreter.lock names a compiler for it alone. The cache is that of prove.yml
@@ -37,11 +37,10 @@ jobs:
     needs: part
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
+      - &whole { uses: actions/checkout@v7, with: { fetch-depth: 0 } }
       - uses: actions/download-artifact@v8
         with: { pattern: "part-*", merge-multiple: true, path: parts }
-      - run: python3 -B release/make.py join parts out
+      - run: $APP || rm -rf parts/*/furb.app; python3 -B release/make.py join parts out
       - uses: actions/upload-artifact@v7
         with: { name: release, path: out, if-no-files-found: error }
   try:
@@ -50,10 +49,8 @@ jobs:
     runs-on: ${{ matrix.on }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
-      - uses: actions/download-artifact@v8
-        with: { name: release, path: out }
+      - *whole
+      - &release { uses: actions/download-artifact@v8, with: { name: release, path: out } }
       - run: sh release/try.sh out
   windows:  # as Windows has it: WSL 2, the Ubuntu of `wsl --install`, and a user who is not root
     needs: join
@@ -62,10 +59,8 @@ jobs:
     env: { WSL_UTF8: "1" }
     steps:
       - run: git config --global core.autocrlf false
-      - uses: actions/checkout@v7
-        with: { fetch-depth: 0 }
-      - uses: actions/download-artifact@v8
-        with: { name: release, path: out }
+      - *whole
+      - *release
       - run: |
           $PSNativeCommandUseErrorActionPreference = $true
           wsl --install Ubuntu --no-launch
@@ -78,6 +73,5 @@ jobs:
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with: { name: release, path: out }
+      - *release
       - run: gh release create "v$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml)" --draft --target "$GITHUB_SHA" --notes-file docs/release.md out/*

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Installs furb as a stranger does, in a home of its own: an older one, this one over it while a session is open, a damaged one, and takes it away again.
-#   release/try.sh [DIR]    DIR is a release of release/make.py. With none, as in first-minutes.install, it makes one from target/debug/furb
+#   release/try.sh [DIR]    DIR is one of release/make.py. With none, as in first-minutes.install, it makes one from target/debug/furb.
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 at=$(mktemp -d /tmp/fi.XXXXXX 2> /dev/null || mktemp -d "${TMPDIR:?}/fi.XXXXXX"); at=$(cd "${at:?}" && pwd -P)  # one after the other: `cd ""` stays where it is, and the end takes this folder away
@@ -22,9 +22,10 @@ wants "cp -R ~/.local/share/furb/0.0.1-$old ~/.local/share/furb/0.0.0-kept; expo
 wants "sh $at/new/install.sh" "New since the one before:" "a newer one says what changed"
 wants "export FURB_HOME=~/k; ~/.local/share/furb/0.0.0-kept/furb run k 'print(40 + 5)'; ~/.local/share/furb/0.0.0-kept/furb restart" 45 "the older one stays while something runs from it"
 wants "readlink ~/.local/bin/furb; . ~/.profile; furb run one 'print(kept + 2)'" 43 "the session goes on in the newer one with all that it held"
-if [ $# = 0 ] || [ $target != aarch64-apple-darwin ]; then :
-elif [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then wants "sh $at/new/install.sh" "The app needs macOS 26" "an older Mac says what the app needs"
-else wants "codesign --verify --strict ~/Applications/furb.app && echo it is whole" "it is whole" "the app stands among his apps"; fi
+if [ $# = 0 ] || [ $target != aarch64-apple-darwin ] || ! ${APP:-true}; then app="No such file"
+elif [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then app="The app needs macOS 26"
+else app="it is whole"; fi  # APP=false is a release that brings none
+wants "sh $at/new/install.sh; ls ~/Applications && codesign -v --strict ~/Applications/*.app && echo it is whole" "$app" "the app is right"
 wants "sh $at/new/install.sh" "stands here already" "the same one again changes nothing"
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
 wants "sh $at/new/install.sh --remove; ls ~/.local/bin ~/.local/share/furb; cat ~/.profile; ls ~/.furb/home/sessions" "furb is gone" "it goes again"
