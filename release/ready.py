@@ -141,7 +141,7 @@ def main():
   those = sorted(KITS.glob("*"))
   shipped = [at for at in those if core and (AT / "kits" / at.name / "kit.toml").exists()]
   from_ = {at.name: one for at in those if at not in shipped and (one := comes_from(at))}
-  kits = {kit: head for kit, (_, head) in from_.items() if head != git(KITS / kit, "rev-parse", "HEAD")}
+  kits = {kit: head for kit, (_, head) in from_.items() if git(KITS / kit, "merge-base", "--is-ancestor", head, "HEAD", fails=True) is None}  # what he changed there himself can be ahead
   for kit, (source, _) in from_.items() if kits else (): takes(source, READY / f"furb-{kit}")  # each of them, since the check of one may need another beside it
   his = [READY / f"furb-{at.name}" if at.name in kits else at for at in those]  # one that was mended for this furb comes with it
   core = core and not red("furb", sha + "".join(kits.values()), lambda: packed(run, now if has else "", his))

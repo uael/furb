@@ -15,7 +15,7 @@ git config --global user.name a; git config --global user.email a@b.c; git confi
 git clone -q --shared "$root" "$tree"; cp "$root"/release/*.* "$tree/release"; commits "$tree" "What lies open"
 parts
 printf '%s\n' '#!/bin/sh' "cd $at" 'case "$*" in *status=success*) cat green ;; api*) cat newest 2> /dev/null || cat green ;; *) cp -R "run$3" tree/target/ready/out ;; esac' > "$at/bin/gh"; chmod +x "$at/bin/gh"
-git -C "$k" init -q; echo 'description = "A kit"' > "$k/kit.toml"; echo '"""k: a kit."""' > "$k/agent.py"; : > "$k/check.py"; commits "$k" "A kit"; for kit in k z; do git clone -q "$k" "$HOME/.furb/home/kits/$kit"; done
+git -C "$k" init -q; echo 'description = "A kit"' > "$k/kit.toml"; echo '"""k: a kit."""' > "$k/agent.py"; : > "$k/check.py"; commits "$k" "A kit"; for kit in k z; do git clone -q "$k" "$HOME/.furb/home/kits/$kit"; done; git clone -q "$k" "$at/furb-own"; git clone -q "$at/furb-own" "$HOME/.furb/home/kits/own"; commits "$HOME/.furb/home/kits/own" "A line of his own"
 ready="uv run -q --no-project -p 3.14 --with pyte python -B $tree/release/ready.py"
 
 packs 1 > "$at/green"
