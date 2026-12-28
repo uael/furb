@@ -1,9 +1,18 @@
 """steps.py: the steps of a play in check/stories.toml, for who plays them and for who asks whether they changed. The python3 of a Mac reads it too."""
 import re
 
+LONG = {  # what several stories say in the same words
+  "$TAKEN": r'''(python3 -c 'import fcntl, os, time; open("asks", "w"); fcntl.flock(os.open("../h/lock", os.O_RDWR), 2); open("held", "w"); [time.sleep(0.1) for _ in iter(lambda: os.path.exists("go"), True)]' > /dev/null 2>&1 &); until test -e asks; do sleep 0.1; done; for n in $(seq 99); do kill -9 $DAEMON; sleep 0.2; test ! -e held || break; done''',
+  "$TORN": r'''printf '\ndef unpack(*_): raise ValueError("torn state")\nvars(furb).update(unpack=unpack)\n' >> $text\nsleep 3\nfurb run one 'forget([], "all of it")'\nsleep 3\nfurb run one 'print("kept is", kept + 1)'\nfurb ask one "Still there?"\nsleep 1; furb log one''',
+  "$FAR": r'''$BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"''',
+  "$MARKED": r'''for n in $(seq 40); do test -e ../h2/before/mark || sleep 0.5; done''',
+  "$DOORS": r'''try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")''',
+}
+
 def steps_of(text):
   """The head of a play and its steps, each short word spelled out: a play that is only written shorter is the same play, and needs no new trial."""
   spelled = text.strip()
-  for short, whole in (r"^([\w/]+)\*(\d+)(.*)", lambda m: "\n".join([m[1] + m[3]] * int(m[2]))), ("^said (.+)", r"say \1\nsee heard: \1"), ("^sent (.+)", r"send \1\nsee heard: \1"), (r"^allow (\S+) (.+)", r'do {"do": "allow", "who": "\1", "may": \2}'), (r"^go\b(.*)", r"open\1\nsend Go"), (r"^kit ([\w-]+) ?(.*)", lambda m: f'file ../h/kits/{m[1]}/kit.toml title = "{m[1].capitalize()}"\\n' + f'about = "{m[2]}"\\n' * bool(m[2])), (r"^log(/\S+)? (\S+) ", r"holds\1 furb log \2 | grep "), (r"\$GO\b", "while [ ! -e go ]; do sleep 0.1; done"), (r"\$ASLEEP (\d+)", r'pgrep -f "[s]leep \1"'): spelled = re.sub("(?m)" + short, whole, spelled)
+  for short, whole in LONG.items(): spelled = spelled.replace(short, whole)
+  for short, whole in (r"^([\w/]+)\*(\d+)(.*)", lambda m: "\n".join([m[1] + m[3]] * int(m[2]))), ("^said (.+)", r"say \1\nsee heard: \1"), ("^type (.+)\nkey enter$", r"send \1"), (r"^begin (.+) in (\S+?)(?: from (\w+))?$", lambda m: f'do {{"do": "begin", "folder": "{m[2]}", "name": "{m[1]}"' + f', "copy": ["{m[3]}", null]' * bool(m[3]) + "}"), ("^sent (.+)", r"send \1\nsee heard: \1"), (r"^allow (\S+) (.+)", r'do {"do": "allow", "who": "\1", "may": \2}'), (r"^go\b(.*)", r"open\1\nsend Go"), (r"^kit ([\w-]+) ?(.*)", lambda m: f'file ../h/kits/{m[1]}/kit.toml title = "{m[1].capitalize()}"\\n' + f'about = "{m[2]}"\\n' * bool(m[2])), (r"^log(/\S+)? (\S+) ", r"holds\1 furb log \2 | grep "), (r"\$GO\b", "while [ ! -e go ]; do sleep 0.1; done"), (r"\$ASLEEP (\d+)", r'pgrep -f "[s]leep \1"'): spelled = re.sub("(?m)" + short, whole, spelled)
   head, *rows = [row.strip() for row in spelled.split("\n")]
   return head, [row for row in rows if row and row[0] != "#"]
