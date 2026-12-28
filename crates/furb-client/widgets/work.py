@@ -310,7 +310,7 @@ def begun_by(a, most):
   return f"“{short(unmarked(s.text), most - 2)}”" if s and rows[at - 1] is not s else ""
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
-  """What the work was for, and in grey the words of its row, whose first name stays whole. A part behind a comma with room for fewer than eight signs goes."""
+  """What the work was for, and in grey the words of its row, whose first name stays whole."""
   name_ = re.split(", | and ", letters(words_[:2]))[0]
   if for_ := purpose(those, min(100, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - len(name_))))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
   made_, at, whole_ = [], 0, sum(len(p[0]) for p in words_)
@@ -334,7 +334,7 @@ def outcome(those):
   said = re.sub(r"\A=+ | =+\Z| in [\d.]+ ?m?s\b", "", said)  # its time stands beside it
   return [(said, "warn" if FAILS.search(said) else "dim")] if 0 < len(said) <= max(18, me.width // 3) and OUTCOME.match(said) and not re.search(r"\d:\d\d", said) else [("all ok", "dim")] * (len(runs_) > 1 and all(b.exit == 0 for b in runs_))
 def shows_too(those):
-  """What stands below a closed row, so that nobody opens it for that: how far a stopped command came, what each of several agents found, or the lines of one small change."""
+  """What stands below a closed row: how far a stopped command came, what each of several agents found, or the lines of one small change."""
   asked_, wrote_ = [*{agent_of(b): b for b in those if agent_of(b)}.values()], [b for b in those if b.kind == "write"]
   if those and stopped(those[-1]): return [text((last_line(those[-1]), "dim"), lead="  ", cut=True)] if last_line(those[-1]) else []
   if asked_[1:]: return [row_of(b.talk.acts[b.by], b, within() - 4, "") for b in asked_[:ROLLS]]
@@ -409,7 +409,7 @@ def closer(node): return column(*node[2][1:]) if node and node[0] == "c" and nod
 def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
 @press("open", tip=lambda name: of_work(name))
 def opens_it(name):
-  """Open or close a run of programs, a program, one of its lines or a call, and keep its row under the pointer."""
+  """Open or close a row of work, and keep it under the pointer."""
   own, a, in_ = in_work(name)
   if in_.isdigit(): folds.setdefault(name, alone(a)); folds[f"{own}|"] = True  # a program opened itself while it ran, and with a line of it opened it stays so
   holds(key_of(row_) if (row_ := on_page(own)) else own, name)
@@ -496,9 +496,10 @@ def under_it(name=""):
   return those
 def ends_with(name):
   return some_of([thing_of(b) for b in map(view.talk.acts.get, under_it(name)) if b and b.kind not in ("reply", "run")], 2) or "the program"
+def for_each(verb, names): return "; ".join(f"{verb}({name!r})" for name in names)
 press("stop", tip="click twice to stop it", acts=True)(lambda name: run("stop({name})", name=name) if is_sure(f"stop {name}") else None)
-press("pause", tip="click to pause it", acts=True)(lambda names: run("; ".join(f"pause({name!r})" for name in names.split())))
-press("resume", tip="click to resume it", acts=True)(lambda names: run("; ".join(f"resume({name!r})" for name in names.split() if is_held(name))))
+press("pause", tip="click to pause it", acts=True)(lambda names: run(for_each("pause", names.split())))
+press("resume", tip="click to resume it", acts=True)(lambda names: run(for_each("resume", filter(is_held, names.split()))))
 
 def lines_of(a, those, runs_, bad, whole):
   """A program by its lines: at the right what came of each call, below it what he opened or what runs."""
@@ -743,7 +744,7 @@ def of_running(name, runs_):
 def _(name):
   own, a, in_ = in_work(name)
   if not a: return []
-  those = [b for b in a.shown if in_ in (str(b.line), b.name)] if in_ else [b for b in a.shown]
+  those = [b for b in a.shown if not in_ or in_ in (str(b.line), b.name)]
   b = those[0] if len(those) == 1 else None
   fold_ = ("fold it" if folds.get(name) else "open it", lambda: opens_it(name))
   runs_ = going(those)

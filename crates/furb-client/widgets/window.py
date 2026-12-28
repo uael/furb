@@ -1017,7 +1017,7 @@ class Act:
   error = code = printed = out = thinks = who = did = halted = ""  # did: what his press did, in its words. halted: who stopped it, or True where only its own program says so
   fails = lost = False  # fails: its program heard it as a failure. lost: it was cut or stopped within a text, which stays in the talk
   times = 1  # so many replies that failed before a word, as one row
-  known = lines = gone = cause = last = cut = upto = heard = took = 0  # took: the tokens that a reply read. known: the letters of its code in rows. upto: the bytes of its output that are here, the first since heard. last: the row of its end. cut: what its words leave out, as left does of its value
+  known = lines = gone = cause = last = cut = upto = heard = took = stops = 0  # stops: the row of its stop. took: the tokens that a reply read. known: the letters of its code in rows. upto: the bytes of its output that are here, the first since heard. last: the row of its end. cut: what its words leave out, as left does of its value
   def __init__(self, talk, name, kind, by, line, words, at, row):
     self.talk, self.name, self.kind, self.by, self.line, self.words, self.at, self.row, self.key, self.acts, self.parts, self.said, self.runs = talk, name, kind, by, line or 0, words, at, row, name, [], [], [], {}  # said: the keys of what it said
     self.rows, self.ends = [row], {}  # each row of the past that tells of it, and each end: a way back ends what ran then once more
@@ -1036,7 +1036,7 @@ class Act:
   @property
   def lasted(self): return (self.end or me.now) - self.at - self.stood
   @property
-  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.fault["row"] if self.fault else self.last * (not self.said), self.row, *[b.last for b in self.acts if b.kind != "furb"])
+  def place(self): return (1 << 60) + self.row if self.end is None and not show("over", self) or any(b.end is None for b in self.acts if b.kind != "furb") else max(self.fault["row"] if self.fault else self.last * (not self.said), self.row, *[b.stops or b.last for b in self.acts if b.kind != "furb"])
 class Said:
   sort, about, to, ask, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet = "talk", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False  # why: what cut it. writes: its agent still writes it. quiet: and says it to nobody yet
   def __init__(self, talk, row, at, who, text, **more):
@@ -1118,7 +1118,7 @@ class Talk:
     elif by in self.acts: self.acts[by].acts = sorted([*[b for b in self.acts[by].acts if b.name != a.name], a], key=lambda b: b.row)
     for each in self.loose.pop(a.name, ()): self.goes(a, each)
   def says(self, s):
-    """Words of the agent. Those of a program keep the key that they had while it was written, so nothing that knows them loses them."""
+    """Words of the agent. Those of a program keep the key that they had while it was written."""
     if a := self.acts.get(s.by):
       self.again(a, 0)
       s.key = show("key", a, s.text) or s.key; a.said.append(s.key)
@@ -1130,7 +1130,7 @@ class Talk:
     match r["did"]:
       case "wrote":
         at, more, left = a.known, r["text"], r.get("left", 0)
-        if left and len(live := a.code[at:].encode()) >= (whole := len(more.encode()) + left): more, left = live[:whole].decode(errors="ignore"), 0  # it came whole while it was written
+        if left and len(live := a.code[at:].encode()) >= (whole := len(more.encode()) + left): more, left = live[:whole].decode(errors="ignore"), 0
         a.parts.append([r["row"], more, left])
         a.known += len(more)
         if a.code[at:a.known] != more: a.code = a.code[:at] + more
@@ -1153,7 +1153,7 @@ class Talk:
     a.left, a.who, a.fails, a.halted = r.get("left") or a.left, r.get("who") or a.who, r["fails"], r.get("stopped") or r.get("error", "")[:28] == "cut: the agent went back to " or len(a.ends) < 2 and a.halted
     a.took = r.get("read", 0)
     if a.exit == 141: a.exit = 0  # who read its pipe had enough, as `yes | head` does
-    if had := self.latest("stop", lambda s: a.name in s.names): had.place = r["row"] + 0.5  # it stands below what it ended
+    if had := self.latest("stop", lambda s: a.name in s.names): had.place, a.stops = r["row"] + 0.5, had.row  # below what it ended
     if a.kind == "reply" and a.error[:28] not in ("", "cut: the agent went back to "):
       self.log += (halves := show("lost", a, had)); a.said += [s.key for s in halves]
       if halves and not a.halted: self.half = halves[-1]
@@ -1391,10 +1391,11 @@ def settled():
   log, said, puts, first = [*filter(stays, view.talk.log)], {}, {}, 2 << 60
   for o in reversed(log):  # first: where the first thing stands that came of the next reply
     if is_a("reply", o): first = min(o.place, said.get(o.key, o.place)) if o.code or o.error or o.end is None else first
-    elif o.who[:1] == "@" and isinstance(o, Said): puts[o.key] = first, 0
+    elif isinstance(o, Said) and (o.who[:1] == "@" or o.sort in CONTROLS):
+      if o.by[:5] != "reply": puts[o.key] = first, 0
     elif isinstance(o, Said): said[o.by] = o.place
   for each in sorted(log, key=lambda o: puts.get(o.key, (o.place, 1))):  # so what runs stands last, below the words that asked for it
-    if isinstance(each, Act) and (each.place < 1 << 60 or for_itself(each)) and show("empty", each) or isinstance(each, Said) and (each.sort in ("told", "stop", "pause", "resume") or each.to == "itself") and show(each.sort, each) is None: continue
+    if isinstance(each, Act) and (each.place < 1 << 60 or for_itself(each)) and show("empty", each) or isinstance(each, Said) and (each.sort in {"told", *CONTROLS} or each.to == "itself") and show(each.sort, each) is None: continue
     if is_step(each):
       if rows and isinstance(rows[-1], list) and bad(each) == bad(rows[-1][-1]): rows[-1].append(each); continue
       each = [each]

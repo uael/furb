@@ -1,4 +1,4 @@
-# What came that he has not seen: where it begins, how much of it there is, and the one press that to_new there.
+# What came that he has not seen: where it begins, how much of it there is, and the one press that leads there.
 
 def is_his(each):
   """Whether he did or wrote it himself, a pause too, which bears the name of its program."""
@@ -8,7 +8,7 @@ def speaks(each): return isinstance(each, Said) and each.writes
 def born(each): return (each[0] if isinstance(each, list) else each).row
 def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
-new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands
+new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the settled rows that begins which he has not seen, since a turn of the wheel asks six times
 def unseen():
   """The rows of the page since he saw its end. His own words are not new, and what runs only once it speaks."""
   if not place.seen: return []
@@ -93,11 +93,13 @@ def _(*_):
   if view.talk.come and page(): news.opens = False
   looked()
 
+@still
+def people_said(): return [(n, each) for n, each in enumerate(settled()[0]) if is_a("talk", each) and each.who[:1] == "@"]
 def asked_above():
   """What a person asked, in one row, once it stands above the screen and no other message of a person is on it."""
-  keys = page_keys()
-  said = next((each for each in reversed(page()[:nth(keys, place.key, len(keys) - 1) + 1]) if is_a("talk", each) and each.who[:1] == "@"), None)
-  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, edge="bar", style="you" if is_his(said) else "dim", on=f"asked_above {said.key}") if said and sum(me.laid.get(k, 4) for k in keys[keys.index(said.key) + 1:]) - under() >= me.room else ""
+  at = nth(keys := page_keys(), place.key, len(keys) - 1)
+  first_, said = next((each for each in reversed(people_said()) if each[0] <= at), (0, None))
+  return plate(text((short(unmarked(said.text)), "dim"), right=("  " + clock(said.at), "faint"), cut=True), "fill", soft=False, edge="bar", style="you" if is_his(said) else "dim", on=f"asked_above {said.key}") if said and any(tall_ >= place.skip + me.room for tall_ in itertools.accumulate(me.laid.get(k, 4) for k in keys[at:first_:-1])) else ""
 press("asked_above", tip="click to go to this message")(lambda key_: leaps(key_))
 def asked_below():
   """The question with which the page ends."""

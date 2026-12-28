@@ -165,7 +165,7 @@ press("writes", tip="click to write it")(puts_here)
 
 # The names behind / and @ and $, and the words of a command.
 
-OLDER = dict(pin="sessions", group="sessions", later="help", begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
+OLDER = dict(discussions="threads", pin="sessions", group="sessions", later="help", begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
   exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
 @still
 def all_commands():
@@ -772,7 +772,6 @@ def quiet():
   return [("draft saved  ", "faint", "aside"), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 # The foot.
 
-@still
 @draws("standing")
 def standing(below):
   """How the agent stands and since when, in one word."""
@@ -784,7 +783,7 @@ def standing(below):
   if how == "ended": return [("Removed" if is_removed() else "Ended", "dim"), ago(at), ("  it takes no more messages" if is_removed() else "  a message opens it again", "faint")]
   if any(q.talk.id == view.id for q in questions()[:1]): return []  # its card says so
   if how == "rests":  # who comes back later asks since when nothing moves
-    if stops_here() or not (last := next((a for a in reversed(view.talk.log) if isinstance(a, Act) and stays(a)), None)): return []
+    if stops_here() or not (last := next((a for a in reversed(view.talk.acts.values()) if not a.by and stays(a)), None)): return []
     over_, took = me.now - at, at - (s.get("began") or at)
     again(60 - over_ % 60)
     word_ = "Stopped" if last.halted or last.kind == "run" and last.code[:5] == "stop(" else "Failed" if wrong(last) or fault_in(last) else "Done"
@@ -930,7 +929,7 @@ def resume(name: "held" = ""):
   else: show_view("Sessions")
 def goes_on_with(s):
   held_ = held_of(s)
-  run("; ".join(f"resume({name!r})" for name in held_ if "" not in held_) or "resume()", s["id"])
+  run("" not in held_ and for_each("resume", held_) or "resume()", s["id"])
 @key("ctrl+z")
 def _():
   """Hold the agent, and let it go on."""

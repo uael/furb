@@ -493,7 +493,7 @@ def controlled(below, s):
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
   what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("everything" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
   then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  Waiting for you" if s.sort == "stop" else "  What's running may finish, and nothing new starts"
-  agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")  # it keeps its past
+  agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")
   if agent: then = f"  Open {name_of(agent)} to go on from there"
   elif s.sort == "stop" and of_ and all(b.end is None or b.by in s.talk.acts and stopped(s.talk.acts[b.by].shown[-1]) for b in of_): return None  # the row of the work says so
   return column("", text((f"{who} {dict(stop='stopped', pause='paused', resume='resumed')[s.sort]} ", "dim"), (short(what, max(24, me.width - 30 - len(who + then))), "dim"), (then, "faint", *[f"goes {agent}"] * bool(agent)), lead=icon({"stop": "stopped", "pause": "paused", "resume": "next"}[s.sort]), right=show("marks", s) if way_ else [(clock(s.at), "faint")], **INSET))

@@ -10,7 +10,7 @@ import hands
 MANY, ROWS, MOST = 40, 1000, 1.5  # sessions, rows of each, and the seconds of a step at most
 KEYS = ["pageup"] * 6 + ["end", "ctrl+f", "e", "up", "esc", "ctrl+p", "esc", "ctrl+b", "ctrl+b", "f2", "esc", "f3", "esc", "f4", "pagedown", "pageup", "esc"]
 # By the words that name it.
-PLANTS = {"in his context": ((f"{hands.WIDGETS}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.PARTS, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.PARTS, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
+PLANTS = {"in his context": ((f"{hands.Widgets}/context.py", "  if me.linked: known.at = now_", "  if got: raise ValueError('in his context')\n  if me.linked: known.at = now_"),), "planted": ((hands.Parts, "def unsent():", "def unsent():\n  raise ValueError('planted')"),), "of the processor": ((hands.Parts, "def unsent():", "def unsent():\n  import time\n  end = time.process_time() + 2 * ('slow_' not in globals())\n  globals()['slow_'] = 1\n  while time.process_time() < end: pass"),)}
 VIEWS = "changes", "kits", "config", "usage", "tasks", "context", "doctor", "skills", "decisions"
 LONG = []
 HOME = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser()
@@ -83,7 +83,7 @@ def main():
   if red: sys.exit(1)
   longest, fullest = max(pages, key=lambda page: len(page[0]["rows"])), max(pages, key=lambda page: len(page[1] or ()))
   seen = {name: lives(fullest if name == "in his context" else longest, change) for name, change in PLANTS.items() if fullest[1] or name != "in his context"}  # a new session holds no context
-  seen["/kits of furb failed"] = views(those[0], pages[0][0], ((f"{hands.WIDGETS}/settings.py", 'show_view("Kits"', 'show_view("Nowhere"'),))
+  seen["/kits of furb failed"] = views(those[0], pages[0][0], ((f"{hands.Widgets}/settings.py", 'show_view("Kits"', 'show_view("Nowhere"'),))
   if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
   print(*(f"A planted fault is seen: {why}" for why in seen.values()), sep="\n")
 

@@ -13,6 +13,7 @@ def over():
   rested.said = f"{called(stuck_)} {"can't go on" if cannot(stuck_) else f"goes on at {clock(stuck_['until'])}"}: {short(bared(stuck_.get('why') or ''), 120)}" if stuck_ else f"furb is done: {short(unmarked(last['text']), 120)}"
   return [key_, rested.said]
 
+@still
 def unheard():
   """Whether no reply has begun yet for his last words: on a slow machine what a start tells comes between them."""
   return next((all(a.kind != "reply" or a.row < x.row for a in view.talk.acts.values()) for x in reversed(view.talk.log) if is_a("talk", x) and is_his(x)), False)
