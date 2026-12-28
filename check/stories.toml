@@ -6464,7 +6464,11 @@ $ sh c.sh -m 'An image comes'
 see a.png holds an image
 see exit 1
 $ sh c.sh -m 'a.png shows the page'
-see exit 0'''
+see exit 0
+$ : > $FURB_HOME/g/crates/furb-daemon/src/settings.rs
+$ sh c.sh -m 'Words for which a story waits are gone' -- crates/furb-daemon/src/settings.rs
+see days.lists
+see exit 1'''
 names = '''dx real 9 | A wall of a name that nobody has ends red and says so, and never as if nothing were wrong
 $ cd $R && $UV check/wall.py nobody-has-this work-day 2>&1
 see nothing plays for nobody-has-this.

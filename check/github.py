@@ -42,6 +42,14 @@ def plays(text, tree=""):
       if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest() + "".join(blobs.get(one, "") for one in sorted({*re.findall(RUNS, "\n".join(steps))}))
   return marks
 
+def waits(paths):
+  """The stories that wait for words between quotes which the index takes out of these paths: what furb prints is read by stories of other owners too."""
+  was, now = ("\n".join(re.findall('"(.+)"', "\n".join(ran("git", "show", f"{rev}:{one}", fails=True) for one in paths))) for rev in ("HEAD", ""))
+  here = play = ""
+  for part, name, *said in re.findall(r"(?m)^\[([\w-]+)\]$|^([\w-]+) = '|^(?:see|gone|press|point)\S* (.+)|grep [^|']*'([^']+)'", ran("git", "show", ":check/stories.toml")):
+    here, play, said = part or here, name or play, max(re.split(r"[^\w ,'-]+", "".join(said)), key=len).strip()  # a pattern has signs of its own
+    if len(said) > 11 and said in was and said not in now: yield f"{here}.{play}"
+
 def marked(rev="", **env):  # one way for the trial and for the hook, or what held is asked for again
   return plays(ran("git", "show", rev + ":check/stories.toml", **env), ran("git", *(("ls-tree", "-r", rev) if rev else ("ls-files", "-s")), **env))
 
@@ -62,6 +70,8 @@ def owes():
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
     since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
     if not any(one.get("whole", 0) > since and {*drawn} <= one["all"].keys() for one in held): yield f"--all -- {' '.join(paths)}"  # its words stand in stories of each owner
+  elif not own and (texts := {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(r"(crates|kits|release)/.*\.(rs|py|sh)$", path)}):
+    if lost := {*waits(texts)} - {one.get("name") for one in held if texts.items() <= one.get("beside", {}).items()}: yield f"{' '.join(sorted(lost))} -- {' '.join(paths)}"
 
 def fell(run):
   return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
@@ -123,7 +133,7 @@ def main(words):
   told, came = "".join(each).splitlines(), len(each) == shares
   print(*[row for row in told if not re.match(r"\d+ holds", row)] if came else rows[-60:], sep="\n")
   red = {row.split()[1] for row in told if row.startswith("RED ")}
-  for one in {*names} & {*marks} - red if came and not kills else (): keeps(play=marks[one], times=int(times or 1))
+  for one in {*names} & {*marks} - red if came and not kills else (): keeps(play=marks[one], times=int(times or 1), name=one, beside=own)
   if idle := {row.split()[2] for row in rows if row.startswith("### without ")} & {*names}: print(f"Green without your {' '.join(back)} too, so it shows nothing of that change: {' '.join(sorted(idle))}")
   sys.exit(bool(red) or not came)
 

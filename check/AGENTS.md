@@ -14,7 +14,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 | a widget or a view, on the 40 newest sessions of this home | `check/lives.py` | 25 s | 30 s |
 | the engine | `check/engine.py 300` | 7 s | 10 s |
 | an open change of any part, before its commit | `check/quick.py` | 14 to 28 s | 30 s |
-| single stories, at GitHub with the open files | `check/github.py` | 45 s for one, 87 s with changed Rust | 60 s |
+| single stories, at GitHub with the open files. The hook asks it for those that wait for words which you take away | `check/github.py` | 45 s for one, 87 s with changed Rust | 60 s |
 | every story with the open files. The hook asks it for a change of the window, the engine, what asks a model or the player, so begin it early, once `check/bounds.py` holds | `check/github.py --all -- PATH ..` | 216 s | 300 s |
 | all | `check/wall.py`, at GitHub after a push. Nobody waits for it | under 5 minutes | 5 minutes |
 
@@ -60,7 +60,7 @@ What counts is the time from a saved file to its verdict, here at a load of 25:
 
 - An end that nobody awaits, each `print` and each word of another agent ask a scripted model again: let its words act once for each message and else do nothing. Three replies with nothing new end in a question to people. Wait for the answer to each word, also to one of `furb say`, before the next `model`: a reply that is let go takes that step with it.
 - With no step left it says `heard: WORDS`, and the same again to the same ask, as after a kill: what ends a limit there is `$ rm ../m/took*`. One reply is for all that an agent owes, so one that answers only the newest ask leaves the others open for ever. When a wait never held, `furb log NAME` says why.
-- Behind a step `$` each `see` and `gone` reads the output of that command alone: what a session says later is `holds/20 furb log main | grep -E 'began say.*WORDS'`. `furb run` stays until its program ended: put `>/dev/null 2>&1 &` behind one that shall go on. `main` is born with the first word, so `say Hello` and its `see` come before `furb run main`. Each session has run a command of its own by then: take the newest of `jobs/bash*`, `ls -t .. | head -1`.
+- Behind a step `$`, `run` or `say` each `see`, `gone` and `look` reads the output of that step or the log, until `window 1`. `run` goes on before its program ran: where the next step needs what it did, `run print("is " + "up")` and `see is up` come first. What a session says later is `holds/20 furb log main | grep -E 'began say.*WORDS'`. `furb run` stays until its program ended: put `>/dev/null 2>&1 &` behind one that shall go on. `main` is born with the first word, so `say Hello` and its `see` come before `furb run main`. Each session has run a command of its own by then: take the newest of `jobs/bash*`, `ls -t .. | head -1`.
 - What a program awaits is sought by a text that the command does not hold, as `echo a red door | tr a-z A-Z`, and by no word that a kit or a skill tells at a start, such as `made` or `over`. It sees no file but by a call: `await bash("while [ ! -e go ]; do sleep 0.1; done")` holds it open until the step `$ touch go`. As the last step that is lost, since the end of a play takes the file away with its home: one more step waits for what it lets go.
 - Lines on one link are answered in any order: send what must come after once the answer to the first is here.
 - What a new daemon reads comes some seconds late at a load: try with `holds`, and rest for no count of seconds. A loop of the shell that waits has an end, as `for n in $(seq 99)`.
