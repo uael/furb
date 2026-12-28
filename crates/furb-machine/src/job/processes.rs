@@ -224,12 +224,12 @@ impl Kin {
   pub(crate) fn end(&mut self, leader: Leader, notes: impl FnOnce()) {
     let sum: u64 = self.holds.iter().sum();
     let heavy: Vec<Pid> = self.holds.iter().zip(&self.all).filter(|(holds, _)| **holds > sum / HEAVY).map(|(_, one)| one.id).collect();
-    // Each is halted first, so none is gone that would tell whose child one is. What holds much goes before that, which takes half a second.
+    // Each is halted first, so none is gone that would tell whose child one is. What holds much goes before that half second, but behind the note.
     self.signal(Signal::STOP);
     self.look(leader);
     self.groups = self.all.iter().map(|one| one.group).collect();
-    self.all.retain(|one| !heavy.contains(&one.id) || kill_process(one.id, Signal::KILL).is_err());
     notes();
+    self.all.retain(|one| !heavy.contains(&one.id) || kill_process(one.id, Signal::KILL).is_err());
     self.halt(leader, || false);
     self.signal(Signal::KILL);
   }

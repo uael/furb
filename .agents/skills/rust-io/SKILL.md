@@ -6,24 +6,21 @@ description: Use before you write or review Rust that starts, stops or waits for
 # The edge of the process
 
 Ask three things of each effect: **what stands after a kill at this line, who does the same at the same moment, and how does the next process know that it happened?**
-A kill is the only end that the daemon has, so there is no orderly end to rely on.
 
 ## 1. An effect that a kill can cut
 
 Write the kills down as a table before the code: after each step, what stands, and what the next process does. A job of `furb_machine::job` is the model: after the rename of its folder and before its `claim` nothing ran yet, so the next process starts a supervisor.
 - **A thing appears whole or not at all**, by `files::replace`. Its two syncs take some 5 ms on a quiet Mac and 70 to 130 on a busy one, whatever the size. So put what changes together into one file, and let no key wait for it.
-- On macOS a write into a file that another thread syncs at that moment waits for the disk. So let what writes there wait for the end of the sync, and serve the others.
-- **The intent stands before the act, the end after it.** When an answer is lost, the effect can stand. So look for it under a name that you compute again, before you repeat anything.
+- On macOS a write into a file waits while another thread syncs it. So let what writes there wait for that, and serve the others.
+- **The intent stands before the first part of the act, the end after the last.** Once the heaviest process was dead, nothing showed that the rest had to end too. An answer can be lost while its effect stands: look for it under a name that you compute again, before you repeat anything.
 - **Who acts writes who he is, himself.** When its parent writes the id of a command, a kill between the two leaves one that nobody can find.
 - **"I do not know" is an answer**, as `How::Lost`. A guess of 0 would tell the model that its command worked.
 - **Effects that must all happen are each tried.** A `?` in a loop over stops, closes or removals leaves the rest undone. Keep the first fault for the end: `first = first.and(stop(folder))`.
 
 ## 2. Processes
 
-- What must outlive the daemon is a job.
-- Never `child.kill()`: a command leads a process group, and its children go on and hold its output. `signalled` in `crates/furb-machine/src/job/supervisor.rs` signals the group: TERM, `GRACE`, then KILL. A leader that ends by itself leaves the rest of its group alive, so look at the group after its end too.
+- What must outlive the daemon is a job, and never `child.kill()`: a command leads a process group, and its children go on and hold its output. `signalled` in `crates/furb-machine/src/job/supervisor.rs` signals the group: TERM, `GRACE`, then KILL. A leader that ends by itself leaves the rest of its group alive, so look at the group after its end too.
 - The number of a group can go to a stranger once its leader is reaped and none of it lives. So signal before you reap, and signal a number out of a file only when the birth beside it is that of the process with this number now. A lock proves less: a new holder has it before it writes its own number.
-- On macOS a process that forks at that moment can escape one signal: signal again, up to a bound, until the system refuses.
 - A `Child` that nobody waits for stays as a zombie until its parent ends. So a thread owns it and waits from its start: take its `id` first.
 - What a command writes goes to a file. A full pipe stops the child, one that a grandchild holds stays open after the child, and none outlives the daemon.
 - When pipes it must be, read both at once. Who stops at a bound on one ends the group before he waits for the other, or a child that is stuck at the first keeps the second open.
@@ -42,6 +39,7 @@ Write the kills down as a table before the code: after each step, what stands, a
 ## 4. Files
 
 - Read as bytes a file that still grows: its last character can be torn, as `Tail::more` allows for. What a shell writes by `>` is whole once its last line ends, and two that write one file at once leave zeros or a part in it: a name for each try.
+- What several processes append to one file goes as one `write_all` of the whole line: `writeln!` on a file or on stderr writes each piece by itself.
 - `NotFound` is mostly a case and no fault, and so is `NotADirectory`, which a path below a plain file gives. `files::there` takes the first out of an error.
 - A stored or sent shape only grows. A new field has a default, a reader passes over what it does not know, and no name changes its meaning. A test reads a file of each older shape.
 - Write whole pages of the machine, `page_size()`, 16 KB on macOS: a smaller write into a file that is not in memory reads the rest of its page from the disk first.
