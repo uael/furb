@@ -9,7 +9,7 @@ API, AUTH = (STAND_IN or "https://chatgpt.com") + "/backend-api", STAND_IN or "h
 CLIENT, VERSION, PORT = "app_EMoamEEZ73f0CkXaXp7hrann", "0.179.0", 1455  # those that OpenAI gave to the program codex
 THEIRS = "~/.codex/auth.json"
 OPEN, PLAN = (STAND_IN or "https://api.openai.com") + "/v1", "chatgpt.tokens.use.direct"
-HIM = "@" + os.environ.get("USER", "owner")  # as the daemon names him
+HIM = os.environ.get("FURB_OWNER")
 # These models are trained to act by a call. Asked for a program as text, 7 of 16 first replies of gpt-6-luna gave none, and as a call 1 of 16.
 TOOL = {"type": "custom", "name": "furb", "description": "Runs your reply: one Python program, as the instructions say. Each reply is one call of it."}
 

@@ -58,6 +58,5 @@ impl Logins {
     Happened::Answered { whom: Whom::Face(face), told: if took { Told::Kept { key, row: 0 } } else { Told::refused(key, "that sign-in is over: begin it again") } }
   }
 
-  /// A face left, and its sign-ins with it.
   pub(crate) fn leaves(&self, face: u64) { held(&self.0).retain(|(of, _), _| *of != face); }
 }

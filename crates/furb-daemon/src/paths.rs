@@ -4,7 +4,6 @@ use crate::kits::runs;
 use furb_machine::files::Places;
 use std::{collections::BTreeSet, fs, path::Path, process::Command, time::Duration};
 
-/// So many paths a face gets.
 const MOST: usize = 100;
 /// So many entries of a folder with no repository are looked at.
 const WALK: usize = 20_000;

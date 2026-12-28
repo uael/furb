@@ -84,7 +84,6 @@ impl Body {
 /// Twice what it has: so large names that stay ask for no new memory again and again.
 fn room(sandbox: &Sandbox) -> usize { LARGE.max(2 * sandbox.memory().len()) }
 
-/// What a step stands on.
 #[derive(Clone, Copy)]
 pub(crate) struct On<'a> {
   pub(crate) site: &'a Site,
@@ -335,7 +334,6 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
   Ok(())
 }
 
-/// Puts these before all that waits.
 fn ahead(queue: &mut VecDeque<Came>, all: Vec<Came>) { all.into_iter().rev().for_each(|came| queue.push_front(came)); }
 
 /// What brings the kits of a session to what stands on the disk: those that are new or changed, and those that went. While its engine or kernel is an `old` one

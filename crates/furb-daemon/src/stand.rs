@@ -23,7 +23,6 @@ pub(crate) struct Stand {
   /// The model that the settings named when it took theirs, or nothing for one that got a model of its own.
   pub(crate) chosen: String,
   pub(crate) cwd: String,
-  /// Each program that runs, since when.
   pub(crate) running: BTreeMap<String, f64>,
   pub(crate) owes: Vec<String>,
   pub(crate) held: Vec<String>,
@@ -46,7 +45,6 @@ pub(crate) struct Stand {
   pub(crate) loaded: BTreeMap<String, [String; 2]>,
   /// The last reply, whose program can live on after its end.
   pub(crate) reply: String,
-  /// The row of its last `commands`.
   pub(crate) commands: i64,
   pub(crate) first: String,
   pub(crate) said: Option<Spoken>,
@@ -352,7 +350,6 @@ impl Stand {
     all
   }
 
-  /// The questions to people that are open.
   pub(crate) fn asks(&self) -> Vec<Asked> {
     self.open.iter().filter(|(_, one)| one.asks_people()).map(|(row, one)| Asked { name: format!("ask{row}"), to: one.to.clone(), text: one.text.clone(), at: one.since, form: one.form.clone() }).collect()
   }

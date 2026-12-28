@@ -21,7 +21,7 @@ The host makes a folder for the reply, writes `ask.json` there, and begins the p
 | `settings` | the table `kits.<name>` as it is now, with the defaults of `kit.toml` |
 | `images` | the folder with the picture of each `[image NAME]` in a row |
 
-`FURB_HOME` stands in its environment, and what it keeps is in `$FURB_HOME/<name of the kit>`.
+What it keeps is in `$FURB_HOME/<name of the kit>`, and `$FURB_OWNER` is whose furb it is, as `@ada`.
 
 `out` has one JSON object in each line:
 

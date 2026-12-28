@@ -51,10 +51,10 @@ pub fn serve(place: Place) -> Result<()> {
   let _own = setsid();
   goes_first();
   opens_many()?;
-  let owner = format!("@{}", env::var("USER").unwrap_or_else(|_| "owner".to_owned()));
-  let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
   let (socket, was) = (home.socket(), before::stamp(&program));
   let site = Arc::new(Site::new(place)?);
+  let owner = site.owner.clone();
+  let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
   site.sweep()?;
   if let Some(why) = env::var("FURB_WHY").ok().filter(|why| !why.is_empty()) {
     site.tells(format!("The furb of now does not start: {why}. So the one of before serves, until `furb restart` tries the other one again"));

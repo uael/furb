@@ -16,6 +16,8 @@ const TRUST: &str = "trust";
 const PLACE: &str = "place";
 /// Who keeps in the notes what each file of settings said when it was whole last.
 const WHOLE: &str = "whole";
+/// Who keeps in the notes the name of the owner.
+const OWNER: &str = "owner";
 /// Under this name the index keeps each folder of the setting `spare` that furb made.
 const SPARE: &str = "spare";
 /// A session at whose opening the daemon ended more often than this in a row stands aside, until `furb repair`.
@@ -98,12 +100,13 @@ impl Info {
 
 pub(crate) struct Site {
   pub(crate) home: Home,
+  /// The name of the owner, for good from the first start that knew it: what works for him bears it, and has no right under another one.
+  pub(crate) owner: String,
   /// The folder of furb itself. What is read below it goes through `root()`.
   pub(crate) own: PathBuf,
   /// The program of furb as this daemon began. What is started goes through `program()`.
   pub(crate) program: PathBuf,
   pub(crate) interpreter: Interpreter,
-  /// What can be made again.
   pub(crate) cache: PathBuf,
   /// The copies of kits, each by its digest. All homes share them by one path, so those that begin with the same kits share a snapshot.
   pub(crate) used: PathBuf,
@@ -137,10 +140,15 @@ impl Site {
     ["sessions", "projects"].iter().try_for_each(|name| fs::create_dir_all(home.0.join(name))).at(&home.0)?;
     let (index, fault) = Index::open(&home.0)?;
     let whole = Mutex::new(index.notes(WHOLE)?.into_iter().filter_map(|(path, text)| Some((path.into(), text.as_str()?.to_owned()))).collect());
+    let said = env::var("USER").ok();
+    let owner = index.notes(OWNER)?.into_keys().next().unwrap_or_else(|| format!("@{}", said.as_deref().unwrap_or(OWNER)));
+    if said.is_some() || index.all()?.is_empty() {
+      index.note(OWNER, &owner, &json!(true))?;
+    }
     let (index, faults) = (Mutex::new(index), Mutex::new((Vec::from_iter(fault), false)));
     let (interpreter, used) = (Interpreter::new(&interpreter, &cache)?, cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
+    Ok(Self { home, owner, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
   }
 
   /// The folder of a session: its log, its jobs, what is temporary.
@@ -182,7 +190,6 @@ impl Site {
     Log::open(&spare)?.follow(&log)
   }
   pub(crate) fn faults(&self) -> Vec<String> { held(&self.faults).0.clone() }
-  /// Tells people that something of furb itself went wrong.
   pub(crate) fn tells(&self, fault: String) {
     let mut faults = held(&self.faults);
     if !faults.0.contains(&fault) {
@@ -210,7 +217,6 @@ impl Site {
     let asked = self.answered.wait_timeout_while(asked, SILENT, |asked| asked.iter().any(|(one, at)| folders.contains(one) && at.is_err_and(|at| at.elapsed() < SILENT))).unwrap_or_else(PoisonError::into_inner).0;
     asked.iter().filter(|(one, at)| folders.contains(one) && at.is_err()).map(|(one, _)| one.clone()).collect()
   }
-  /// What the daemon holds for a project.
   pub(crate) fn private(&self, project: &str) -> PathBuf { self.home.0.join("projects").join(project) }
   pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
 
@@ -487,7 +493,6 @@ impl Site {
     Some(copy)
   }
 
-  /// How many agents may work at once, as the person says it.
   pub(crate) fn limits(&self) -> Limits {
     let joined = self.counts(&Info::default()).joined;
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
@@ -515,7 +520,7 @@ impl Site {
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
   pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
-    let mut all = vec![("FURB_HOME", self.home.0.display().to_string()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string()), ("PATH", self.path().to_owned())];
+    let mut all = vec![("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string()), ("PATH", self.path().to_owned())];
     if !info.id.is_empty() {
       // A kit can bring programs, which stand before those of the machine.
       let counts = self.counts(info);
@@ -813,7 +818,6 @@ pub(crate) fn reads(path: &Path) -> io::Result<String> { if fs::metadata(path)?.
 /// A path as a person writes it, with `~/` for his home.
 fn his(path: &str) -> PathBuf { path.strip_prefix("~/").and_then(|rest| Some(env::home_dir()?.join(rest))).unwrap_or_else(|| path.into()) }
 
-/// The name that a line of a kit gives to its agent.
 fn verb(line: &str) -> Option<&str> {
   let rest = ["async def ", "def ", "class "].iter().find_map(|head| line.strip_prefix(head))?;
   // `FIRST`, `BEFORE` and their like are what a kit says to furb, and each one has its own.

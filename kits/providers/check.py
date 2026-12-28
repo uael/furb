@@ -201,7 +201,7 @@ class World:
     self.at, self.kit, self.of, self.replies = tempfile.mkdtemp(prefix="fm"), kit, service_, []
     self.known = "%s/home/providers/accounts/%s_a.json" % (self.at, self.of)
     self.url = service(self.at) if service_ not in BROUGHT else ""
-    self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, USER="ada")
+    self.env = dict(os.environ, FURB_HOME=self.at + "/home", FURB_OPENAI_URL=self.url, FURB_OWNER="@ada")
     self.settings = dict(home(self.at, service_, scripts, self.url), fallback=[], keep=0, quiet=30, stall=600, ports=[])
     for one in self.settings["makers"]: one["path"] = os.path.join(folder or os.path.dirname(one["path"]), os.path.basename(one["path"]))
     self.anew("Go")

@@ -242,7 +242,6 @@ impl Waits {
     next
   }
 
-  /// Who works on what.
   fn work(&self) -> String {
     let what = |State { stands, runs, .. }: &State| match runs.iter().rfind(|run| run.name.starts_with("bash") || run.name.starts_with("ask") && !run.to.is_empty()) {
       _ if stands.does == Does::Opens => format!("wakes up, {}", stands.why),

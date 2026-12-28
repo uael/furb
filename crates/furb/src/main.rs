@@ -302,7 +302,6 @@ fn plain(value: &Value) -> String { value.as_str().map_or_else(|| value.to_strin
 /// A part of a row behind the words that lead to it, or nothing where the row has none.
 fn part(leads: &str, text: &str) -> String { if text.is_empty() { String::new() } else { format!("{leads}{text}") } }
 
-/// One row as one paragraph.
 fn told(did: &Did) -> String {
   match did {
     Did::Said { who, to, about, text, ask } => format!("{who}{}{}{}: {text}", part(" to ", to), part(" about ", about), part(" asks as ", ask)),

@@ -106,7 +106,6 @@ pub(crate) fn set(path: &Path, setting: &Setting, new: &Value) -> Result<String>
   Ok(text)
 }
 
-/// A plain value as TOML writes it.
 fn toml(value: &Value) -> toml_edit::Value {
   match value {
     Value::Bool(yes) => (*yes).into(),
