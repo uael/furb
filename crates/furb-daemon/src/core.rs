@@ -4,7 +4,7 @@
 use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, OPENS, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
-use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Row, Stands, State, Stuck, Told, What, Word};
+use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::Duration};
 
@@ -196,7 +196,6 @@ pub(crate) struct Limits {
   pub(crate) most: u64,
   /// Of the models whose names begin so.
   pub(crate) models: BTreeMap<String, u64>,
-  /// The model for which each name stands.
   pub(crate) names: BTreeMap<String, String>,
   /// Whether the disk has no room for anything new.
   pub(crate) full: bool,
@@ -764,10 +763,13 @@ impl Core {
         self.tell(&waits.whom, Told::refused(waits.key, why));
       }
     }
+    if !rows.is_empty() {
+      self.follow(id, &Told::Rows(Page { session: id.to_owned(), rows, first: false }));
+    }
     for (key, row, again) in kept {
       self.kept(id, &key, row, again);
     }
-    self.rows(id, rows);
+    self.prints(id);
     if cut {
       self.cools(id);
     }
@@ -845,14 +847,11 @@ impl Core {
     }
   }
 
-  fn rows(&mut self, id: &str, rows: Vec<Row>) {
+  fn prints(&mut self, id: &str) {
     let Some(one) = self.sessions.get_mut(id) else { return };
     for (name, (whom, key)) in one.prints.extract_if(.., |name, _| !one.stand.running.contains_key(name)) {
       // The log holds all that it printed, also before the daemon began anew.
       self.acts.extend(row_of(&name).map(|row| Act::Recall { whom, key, info: one.info.clone(), row: row - 1 }));
-    }
-    if !rows.is_empty() {
-      self.follow(id, &Told::Rows(Page { session: id.to_owned(), rows, first: false }));
     }
   }
 

@@ -260,7 +260,7 @@ pub enum What {
 pub enum Told {
   /// The first line of each link.
   Hello(Hello),
-  /// How a session stands, whole at each change.
+  /// How a session stands, whole at each change, after its rows.
   State(Box<State>),
   /// The next rows of a session.
   Rows(Page),
