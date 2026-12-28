@@ -6380,7 +6380,7 @@ see Cargo.lock
 see exit 1'''
 refused = '''dx real 9 | A commit that would turn main red is refused before it is made, with what is missing and the command that helps
 file c.sh cd $FURB_HOME/g && PATH=$PWD/b:$PATH git -c user.name=a -c user.email=a@b commit -q "$@" 2>&1\n
-$ git clone -q --shared $R $FURB_HOME/g && cd $FURB_HOME/g && git config core.hooksPath check/hooks && mkdir b && ln -s "$(command -v true)" b/uv && ln -s "$(command -v true)" b/cargo && git mv check/look.py check/seen.py
+$ git clone -q --shared $R $FURB_HOME/g && cd $FURB_HOME/g && git config core.hooksPath check/hooks && mkdir b && ln -s /usr/bin/true b/uv && ln -s /usr/bin/true b/cargo && git mv check/look.py check/seen.py
 $ sh c.sh -m 'A page still names it'
 see check/look.py
 see exit 1
