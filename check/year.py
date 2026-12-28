@@ -132,6 +132,7 @@ class Disk(Year):
     (kit := self.home / "kits/watch").mkdir(parents=True)
     (kit / "agent.py").write_text(engine.KITS["watch"])
     (kit / "kit.toml").write_text('title = "Watch"\nabout = "It looks again by the clock."\n')
+    os.environ |= {"FURB_INTERPRETER": str(pathlib.Path.home() / ".cache/furb/interpreter")} | os.environ | {"FURB_HOME": str(self.home), "FURB_ROOT": str(self.root), "FURB_KITS": str(self.home / "kits/watch")}  # for each look.py too, which plays in here and can read them as it loads
     for path in (self.root / "kits").glob("*/look.py"):
       self.looks[path.parent.name] = one = types.ModuleType(path.parent.name)
       sys.path.insert(0, str(path.parent))  # as for a program that begins there
@@ -141,7 +142,6 @@ class Disk(Year):
   def born(self): self.heap = types.SimpleNamespace(furb=types.SimpleNamespace(transcript=[], asks={}))
   def starts(self):
     if self.child: self.child.kill(), self.child.wait()
-    os.environ |= {"FURB_INTERPRETER": str(pathlib.Path.home() / ".cache/furb/interpreter")} | os.environ | {"FURB_HOME": str(self.home), "FURB_ROOT": str(self.root), "FURB_KITS": str(self.home / "kits/watch")}  # for each look.py too, which plays in here
     if not self.child: subprocess.run([self.root / "target/debug/examples/year", self.home / "first"], input=json.dumps([self.now, ["say", "@ada", "Hello"]]).encode(), stdout=subprocess.DEVNULL, check=True)  # it compiles the interpreter, which a release brings
     self.child, self.spent, self.again = subprocess.Popen([self.root / "target/debug/examples/year", self.home], stdin=-1, stdout=-1), 0, self.day + 10
     size = sum(one.stat().st_size for one in (self.home / "sessions").rglob("*") if one.is_file())
