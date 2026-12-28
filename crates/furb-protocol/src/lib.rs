@@ -980,10 +980,10 @@ pub fn join(home: &Home, program: &Path) -> Result<(Mouth, Ears)> {
     mouth.say(&Line { key: key(), session: String::new(), by: String::new(), from: None, what: What::As { who } })?;
     loop {
       match ears.hear() {
-        Some(Told::Kept { .. }) => break,
+        // An end here is one like each later one: who called joins again, or says so.
+        Some(Told::Kept { .. }) | None => break,
         Some(Told::Refused { why, .. }) => return Err(Fault(why)),
         Some(_) => {}
-        None => return Err(Fault("the daemon ended the link".to_owned())),
       }
     }
   }

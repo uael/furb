@@ -2048,12 +2048,13 @@ see two asks: Red or blue?
 see two says blue, by myself
 see it ended with 0
 gone no session is named'''
-hangs-afar = '''core real 3 | A command through --at and one of a guest say too that the daemon does not answer
+hangs-afar = '''core real 3 | A command through --at and one of a guest say too that the daemon does not answer, and go on by the next one
 $ $BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"; kill -STOP $(od -An -tu4 -N4 ../h2/lock); $WITHIN 9 furb --at box sessions
 see has not answered for 5 seconds
 allow @bob "read"
-$ d=$DAEMON; kill -STOP $d; FURB_AS=@bob $WITHIN 9 furb sessions; kill -CONT $d
-see has not answered for 5 seconds'''
+$ d=$DAEMON; kill -STOP $d; (sleep 7; kill -9 $d) & FURB_AS=@bob $WITHIN 19 furb sessions
+see has not answered for 5 seconds
+see main'''
 vain-behind = '''core real 9 | A script ends with its reason when an agent that its own one asks brings nothing new, also for a program that it runs itself
 model answer(await consult(str, "Which door?"), [*asks][0])
 model*12 say("so")
