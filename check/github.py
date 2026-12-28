@@ -2,7 +2,7 @@
 
 python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5. With --alone one after the other on all cores, for a play whose promise is a busy machine: twelve of twenty agents each are 240 on one core.
+With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5. With --alone one after the other on all cores, for a play whose promise is a busy machine: twelve of twenty agents each are 240 on one core. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and so red.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
@@ -19,7 +19,7 @@ ALSO = {"hand": r"check/(play|steps|motion)\.py$", "crates": r"apps/(?!.*\.md$)"
 ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turned stories of other owners red, and no word of it led to them
 # A changed text asks for a new image of the interpreter: the first play makes it for all
 PLAYS = """uv run -q --with pyte python -B check/play.py work-day.thin > /dev/null 2>&1 || true
-          plays() { uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; }
+          plays() { DEAF > "$RUNNER_TEMP/deaf.$1" & uv run -q --with pyte python -B TIMEScheck/play.py $1 > "$RUNNER_TEMP/$1" 2>&1 || echo "RED $1" >> "$RUNNER_TEMP/$1"; wait $! || { cat "$RUNNER_TEMP/deaf.$1"; echo "RED $1"; } >> "$RUNNER_TEMP/$1"; }
           export -f plays; printf '%s\\n' NAMES | xargs -P SIDE -n 1 bash -c 'plays "$0"'
           for one in NAMES; do echo "### $one"; cat "$RUNNER_TEMP/$one"; done; echo "### end"
           for one in BACK; do git checkout -q HEAD^ -- "$one" || rm -f "$one"; done
@@ -80,7 +80,7 @@ def main(words):
   if not whole:
     often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
     shares = 1 if job == "plays-mac" else min(5, -(-len(names) // int(side[0])))
-    those = PLAYS.replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side)
+    those = PLAYS.replace("NAMES", "${{ matrix.share }}").replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side).replace("DEAF", "uv run -q --with pyte python -B check/wall.py $1 --deaf" if times else "true")
     yml = re.sub(r"share: \[.*?\]", "share: " + json.dumps([" ".join(names[n::shares]) for n in range(shares)]), re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
     env = {"GIT_INDEX_FILE": at + "/index"}
