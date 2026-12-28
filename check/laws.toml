@@ -65,7 +65,7 @@
 
 [outside]
 "What a command left running is told only when it surely is of that command" = "shape: a process counts by its group, its parent or the mark that it bears, and never by the moment in which it began"
-"What a tool of a maker adds by itself is seen on a stand-in" = "furb-subscription: what the real Claude Code sends, seen on a stand-in"
+"What a tool of a maker adds by itself is seen on a stand-in" = "furb-claude-cli: what the real Claude Code sends, seen on a stand-in"
 "No text can send a command to the terminal" = "rust: no_text_can_send_a_command_to_the_terminal"
 
 [false-green]
