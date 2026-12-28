@@ -6,9 +6,7 @@ A kit adds one thing to furb: a command, a page in the window, or something that
 /install uael/furb-git
 ```
 
-The kits on this page are official: they come from the makers of furb, so they are installed without a question. Only Claude has you read something first. For a kit of anybody else, furb shows you what it can do and asks. Every kit runs with all your rights, official or not.
-
-Type `/kits` to find, install or turn off a kit, and `/update` to get what is newer in furb and its kits.
+furb shows you what the kit can do and asks before it runs. Type `/store` to find these and the kits that others made, `/kits` to turn one on or off, and `/upgrade` to get newer versions.
 
 ## Come with furb
 
