@@ -23,7 +23,7 @@ def anchored(page, word):
   return not (target.suffix == ".md" and target.is_file()) or anchor in headings(target)  # a missing file is a fault of its link
 
 KINDS = {  # what a page names, and whether it is there
-  "link": (r"(?<!\")\]\((?!https?:|#)([^)#\s]+)|(?:src|srcset)=\"([^\"]+)", lambda page, word: (page.parent / word).resolve() in here),
+  "link": (r"(?<!\")\]\((?!https?:|#)([^)#\s]+)|(?:src|srcset)=\"(?!https?:)([^\"]+)", lambda page, word: (page.parent / word).resolve() in here),
   "heading": (r"\]\((?!https?:)([^)\s]*#[^)\s]+)", anchored),
   "path": (r"`(?!kits/watch/)((?:crates|kits|check|docs|\.agents|\.github)/[\w./-]+)(?: [^`\n]*)?`", lambda page, word: (root / word).resolve() in here),
   "name": (r"`(?:\w+::)*(\w+)(?:\(\))?` (?:in|of) `((?:crates|kits|check|docs|release)/[\w./-]+)`", lambda page, word: not (at := root / word.split(" in ")[1]).is_file() or re.search(rf"\b{word.split(' in ')[0]}\b", at.read_text())),

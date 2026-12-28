@@ -12,6 +12,8 @@
 
 Every reply from the model is a program, and furb starts running it while the model is still writing. One reply can read your files, change them, run the tests and act on the result.
 
+On ten feature requests in open source repositories, furb cost 32 to 43% less than Claude Code and Codex, and 12 to 13% less than Pi. [The numbers](#numbers) are below.
+
 <img src="docs/window.webp" width="900" alt="A session in furb. The first request asks for the test results in the top row. The model writes an extension, and the row appears in the open window. The second request changes a price limit: the row turns red while the model is still writing, then green. At the end the window shows everything that the model reads.">
 
 *Recorded with Claude Sonnet. Building the row took 2 minutes 25 seconds and is shown at 10x speed. The rest runs at its original speed, with the pauses between requests shortened. The session cost $0.20 at list price.*
@@ -66,11 +68,11 @@ If you depend on hooks, or you're on Windows without WSL, Claude Code is the bet
 
 ## Numbers
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/measured-dark.svg"><img src="docs/measured.svg" width="600" alt="Claude Sonnet 5.6: furb solved 9 of 10 for $0.49 a task, with 10 requests, Claude Code solved 8 of 10 for $0.80 a task, with 13 requests, Pi solved 9 of 10 for $0.60 a task, with 10 requests. Claude Opus 5.6: furb solved 7 of 10 for $1.31 a task, with 12 requests, Claude Code solved 8 of 10 for $1.99 a task, with 14 requests, Pi solved 4 of 10 for $1.68 a task, with 8 requests. GPT-6.3 Astra: furb solved 8 of 10 for $0.88 a task, with 27 requests, Codex solved 8 of 10 for $1.55 a task, with 43 requests."></picture>
+<picture><source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uael/furb-bench/dc949f9/measured-narrow-dark.svg"><source media="(max-width: 767px)" srcset="https://raw.githubusercontent.com/uael/furb-bench/dc949f9/measured-narrow.svg"><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/uael/furb-bench/dc949f9/measured-dark.svg"><img src="https://raw.githubusercontent.com/uael/furb-bench/dc949f9/measured.svg" alt="Claude Sonnet 5.6: furb solved 8 of 10 for $0.48 and 11 replies, Claude Code solved 8 of 10 for $0.74 and 11 replies, Pi solved 9 of 10 for $0.54 and 9 replies. Claude Opus 5.6: furb solved 7 of 10 for $1.16 and 8 replies, Claude Code solved 7 of 10 for $1.70 and 10 replies, Pi solved 8 of 10 for $1.31 and 8 replies. GPT-6.3 Astra: furb solved 8 of 10 for $0.88 and 27 replies, Codex solved 8 of 10 for $1.55 and 43 replies."></picture>
 
 These are averages over ten feature requests from [DeepSWE](https://github.com/datacurve-ai/deep-swe), each in a different open source repository, solved or not. The runs used subscriptions, so costs are worked out from list prices. The tasks were chosen before the first run, every agent had one try per task at medium effort, and hidden tests decided whether a task was solved.
 
-On these tasks furb cost 34 to 43% less than Claude Code and Codex, and about a fifth less than Pi. Ten tasks are too few to say which agent solves more, and the Mac they ran on was too busy with other work to say which is faster. With Opus, five of Pi's runs hit the 30-minute limit. The Claude runs of furb used a build older than 0.5.0.
+Ten tasks are too few to say which agent solves more, and the Mac they ran on was too busy with other work to say which is faster. Earlier builds of furb had played the same tasks during development, and we fixed what went wrong there. [furb-bench](https://github.com/uael/furb-bench) has the record of every run and the script to repeat them.
 
 ## Extending furb
 
