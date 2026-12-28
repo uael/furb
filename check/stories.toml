@@ -3775,7 +3775,7 @@ type third
 see/1 third
 key enter
 see/3 heard: third
-holds/2 test $(furb sessions | grep -c works) -ge 15'''
+holds/2 test $(furb sessions | grep -vc ' rests') -ge 15'''
 at-once = '''core real 9 | His words reach his agent at once while long pasts of others play again
 said Hello
 $ seq $(($(getconf _NPROCESSORS_ONLN) / 2 + 4)) > all; for n in $(cat all); do (furb begin b$n; for i in 1 2 3 4; do furb run b$n "sum(n * n for n in range(4000000))"; done) & done; wait

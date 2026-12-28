@@ -1,8 +1,8 @@
 """github.py: plays stories of the last commit, with your open files, on the machines of the whole run at GitHub, and prints what stood there.
 
-python3 -B check/github.py [--mac] [--times=12] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
+python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5.
+With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended: of 28 such ones this saw 18, and four at once on all cores 5. With --alone one after the other on all cores, for a play whose promise is a busy machine: twelve of twenty agents each are 240 on one core.
 Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
 python3 -B check/github.py --all [-- PATH ..]     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
 python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
@@ -65,7 +65,7 @@ def fell(run):
 def main(words):
   if words == ["--commit"]: sys.exit("\n".join(f"REFUSED: red at GitHub it would stop the commits of everybody, so it plays there first:\n  python3 -B check/github.py {one}" for one in owes()) or 0)
   job, whole, times = "plays-mac" if "--mac" in words else "plays-linux", "--all" in words, next((one[8:] for one in words if one[:8] == "--times="), "")
-  words = [one for one in words if one[:6] not in ("--mac", "--all", "--time")]
+  words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if bool(names) == whole: sys.exit(__doc__)
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
@@ -78,7 +78,7 @@ def main(words):
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("[macos-26, ubuntu-latest]", "[macos-26]"))
   back = [] if any(re.search(r"\.rs$|Cargo", one) for one in paths) else [one for one in paths if re.match(r"(crates|kits)/(?!.*/check\.py$)", one)]  # what needs no build
   if not whole:
-    often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" else (f"check/times.py {times} python -B " * bool(times), "1" if times else "4")
+    often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "4 --process-slot-var=SLOT") if times and job == "plays-linux" and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
     those = PLAYS.replace("NAMES", " ".join(names)).replace("BACK", " ".join(back)).replace("TIMES", often).replace("SIDE", side)
     yml = re.sub(r"share: \[.*?\]", "share: [1]", re.sub(r"uv run .*check/wall\.py --part=.*job-total \}\}\n", lambda _: those, yml))
   with tempfile.TemporaryDirectory() as at:
