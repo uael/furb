@@ -10,7 +10,7 @@ use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, j
 use furb_protocol::{Row, Scope};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::VecDeque, fs, mem, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::VecDeque, fs, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, time::{Duration, Instant}};
 
 /// The saved memory of a session, beside its log. It is a cache: without it the past is played from its begin.
 const HEAP: Kind = Kind { name: "heap", version: 1 };
@@ -102,7 +102,7 @@ pub(crate) struct Stepped {
   /// Whether it went back, so what it began since then is to be stopped.
   pub(crate) back: bool,
   pub(crate) todo: Vec<Entry>,
-  /// What has no place in the log, since it could not be written.
+  /// What it has to hear yet, as the log stands.
   pub(crate) unheard: Vec<Came>,
   /// The last `commands` of its engine, when they changed or the session was opened.
   pub(crate) commands: Option<Value>,
@@ -111,23 +111,25 @@ pub(crate) struct Stepped {
 
 /// Lets a session hear what came. Without a body it is opened first, and one that has no log is born.
 pub(crate) fn step(on: On<'_>, body: Option<Body>, stand: Stand, came: Vec<Came>) -> (Option<Body>, Stepped) {
-  let mut gives = Stepped { stand, ..Stepped::default() };
-  let mut queue = VecDeque::from(came);
-  match hears(on, body, &mut gives, &mut queue) {
-    Ok(body) => (Some(body), gives),
-    Err(why) => (None, Stepped { halted: Some(why.0), unheard: queue.into(), ..gives }),
+  let mut gives = Stepped { stand, unheard: came, ..Stepped::default() };
+  let queue = gives.unheard.clone().into();
+  // A step that breaks furb itself sets its session aside, and no other.
+  let heard = catch_unwind(AssertUnwindSafe(|| hears(on, body, &mut gives, queue))).unwrap_or_else(|_| Err(Fault("furb itself failed at it".to_owned())));
+  match heard {
+    Ok(body) => (Some(body), Stepped { unheard: Vec::new(), ..gives }),
+    Err(why) => (None, Stepped { halted: Some(why.0), ..gives }),
   }
 }
 
-fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<Body> {
+fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, mut queue: VecDeque<Came>) -> Result<Body> {
   let (On { site, info, now, .. }, anew) = (on, body.is_none());
-  let mut body = body.map_or_else(|| open(on, gives, queue), Ok)?;
-  let (mut steps, mut stand, mut taken) = (Vec::<Step>::new(), gives.stand.clone(), Vec::new());
+  let mut body = body.map_or_else(|| open(on, gives, &mut queue), Ok)?;
+  let (mut steps, mut stand) = (Vec::<Step>::new(), gives.stand.clone());
   let (mut told, mut before) = (String::new(), None);
   // One that is born now hears it at its next step, since nothing can come before `born`.
   if (body.version != site.version() || stand.zone != zone(now)) && body.log.last()? > 0 {
     body.version = site.version();
-    ahead(queue, loads(site, info, &mut stand, now, body.old(site)?));
+    ahead(&mut queue, loads(site, info, &mut stand, now, body.old(site)?));
   }
   while let Some(mut came) = queue.pop_front().or_else(|| body.renews(&stand)) {
     // Said again while the first one still waits here: that one answers for both, and the log would refuse the whole step for a second one.
@@ -144,13 +146,13 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       continue;
     }
     if came.kind() == "back" {
-      commit(info, &mut body, gives, &mut steps, &stand, &mut taken)?;
-      body = goes_back(on, body, gives, came, queue)?;
+      commit(info, &mut body, gives, &mut steps, &stand, (Some(&came), &queue))?;
+      body = goes_back(on, body, gives, came, &mut queue)?;
       stand = gives.stand.clone();
       continue;
     }
     if came.kind() == "kit" {
-      ahead(queue, turns_on(site, info, &body, &mut stand, &came));
+      ahead(&mut queue, turns_on(site, info, &body, &mut stand, &came));
       continue;
     }
     // What carried a stop out does not know whose it was: the row `stop` says so.
@@ -165,11 +167,10 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
       queue.push_front(Came::set(set));
       continue;
     }
-    taken.push(came.clone());
     let row = stand.row + 1;
     body.now = now.max(body.now);
     if came.kind() == "born" {
-      before = Some((steps.len(), taken.len() - 1, stand.clone()));
+      before = Some((steps.len(), [&came].into_iter().chain(&queue).cloned().collect(), stand.clone()));
       body.sandbox = fresh(site, &body.log, &came.said)?;
       (body.born, body.spent, body.opened) = (row, 0, 0);
     }
@@ -177,23 +178,24 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
-        taken.pop();
         let (why, stays) = (why.to_string(), before.is_some() && came.kind() == "begin" && came.said.len() > 1);
         // An engine that cannot take what the agent had leaves him in the memory of before, where his past is cut already.
-        if let Some((many, first, was)) = before.take().filter(|_| stays || came.kind() == "set") {
+        if let Some((many, birth, was)) = before.take().filter(|_| stays || came.kind() == "set") {
           steps.truncate(many);
           stand = was;
           // A kit that fails in a birth leaves none of it in the log: the birth comes once more without that kit, and the memory of before stands until it is whole.
           if !stays {
-            ahead(queue, taken.split_off(first));
-            blame(&came, &stand, &why, queue);
+            queue = birth;
+            queue.retain(|one| *one != came);
+            blame(&came, &stand, &why, &mut queue);
             continue;
           }
           stand.loaded.clone_from(&gives.stand.loaded);
         }
         // What held so far holds. The Python is taken from there, and hears why this event has no place.
-        commit(info, &mut body, gives, &mut steps, &stand, &mut taken)?;
+        commit(info, &mut body, gives, &mut steps, &stand, (Some(&came), &queue))?;
         if came.key.as_deref() == Some("blamed") {
+          gives.unheard = queue.into();
           return Err(Fault(format!("it cannot hear {}: {why}", came.kind())));
         }
         body = opened(on, body.log)?;
@@ -202,9 +204,9 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
         let crosses = came.text(1).starts_with(CROSSES) || came.kind() == "begin" && came.said.len() > 1;
         if stand.closes() || crosses {
           let why = Came::tells(&format!("You go on in the memory of before, with all that you had, since you could not begin anew with all your names: {why}"));
-          ahead(queue, if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() });
+          ahead(&mut queue, if stays { vec![Came::new(json!(["begin", "", came.said.get(2)])), why] } else { [Came::set("me.anew = False"), why].into_iter().chain((!crosses).then_some(came)).collect() });
         } else {
-          blame(&came, &stand, &why, queue);
+          blame(&came, &stand, &why, &mut queue);
         }
         continue;
       }
@@ -217,10 +219,10 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, queue: &mut VecDeq
     let calls: Vec<Entry> = (row + 1..).zip(&said.calls).map(|(n, call)| entry(n, row, body.now, call)).collect();
     let step = Step { event, calls };
     stand.hears(&step, &said);
-    follows(site, info, &body, &mut stand, &step, queue)?;
+    follows(site, info, &body, &mut stand, &step, &mut queue)?;
     steps.push(step);
   }
-  commit(info, &mut body, gives, &mut steps, &stand, &mut taken).inspect_err(|_| taken.drain(..).rev().for_each(|came| queue.push_front(came)))?;
+  commit(info, &mut body, gives, &mut steps, &stand, (None, &queue))?;
   if anew {
     site.index().stands(info, &gives.stand, true)?;
     let folder = site.folder(&info.id);
@@ -245,10 +247,10 @@ fn goes_back(on: On<'_>, body: Body, gives: &mut Stepped, came: Came, queue: &mu
       stand.open.values_mut().for_each(|open| came.text(2).clone_into(&mut open.stopped));
       let event = Entry { row, at: on.now, cause: row, key: came.key, by: None, line: None, said: vec!["back".into(), to.into()] };
       gives.back = true;
-      commit(on.info, &mut body, gives, &mut vec![Step { event, calls: Vec::new() }], &stand, &mut Vec::new())?;
       ahead(queue, ends);
       // Who has to take more back than the talk, as the files of a kit, hears from where: all since the first of these rows is undone.
       queue.push_front(Came::new(json!(["went", to, row])));
+      commit(on.info, &mut body, gives, &mut vec![Step { event, calls: Vec::new() }], &stand, (None, queue))?;
       Ok(body)
     }
   }
@@ -271,14 +273,14 @@ fn entry(row: i64, cause: i64, at: f64, call: &[Value]) -> Entry {
 }
 
 /// Brings all steps into the log at once, with what the session is and how it stands, and tells what came of them.
-fn commit(info: &Info, body: &mut Body, gives: &mut Stepped, steps: &mut Vec<Step>, stand: &Stand, taken: &mut Vec<Came>) -> Result<()> {
+fn commit(info: &Info, body: &mut Body, gives: &mut Stepped, steps: &mut Vec<Step>, stand: &Stand, (came, queue): (Option<&Came>, &VecDeque<Came>)) -> Result<()> {
   if steps.is_empty() {
     return Ok(());
   }
   // What reaches out must not be forgotten by a machine that goes down: its row would name something else then.
   let out = steps.iter().flat_map(|step| &step.calls).any(|call| stand.open.contains_key(&call.row) || stand.outbox.contains(&call.row));
   body.log.record(steps, &serde_json::to_string(&(info, stand))?, out || steps.iter().any(|step| step.event.key.is_some()))?;
-  taken.clear();
+  gives.unheard = came.into_iter().chain(queue).cloned().collect();
   gives.stand = stand.clone();
   for step in mem::take(steps) {
     gives.kept.extend(step.event.key.clone().map(|key| (key, step.event.row, false)));
@@ -411,7 +413,7 @@ fn blame(came: &Came, stand: &Stand, why: &str, queue: &mut VecDeque<Came>) {
   };
   // Who asked for a kit hears by that call why it is off.
   if let Some(end) = queue.front_mut().filter(|end| came.kind() == "set" && end.kind() == "done" && end.text(1).starts_with("kit")) {
-    end.said = vec!["done".into(), end.text(1).into(), Value::Null, format!("{what}: {why}").into()];
+    *end = Came::fails(end.text(1), format!("{what}: {why}"));
     return;
   }
   // A start begins the past anew, so what is said before it would be gone.
@@ -558,8 +560,6 @@ fn opens(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>) -> Result<
     gives.stand = Stand { name: info.name.clone(), was: Vec::new(), first: String::new(), said: None, spoke: Default::default(), alone: String::new(), ..stand };
     return Ok(body);
   }
-  // What a birth that failed left behind would begin it a second time, with nothing of what came between.
-  queue.retain(|came| came.key.is_some() || !matches!(came.kind(), "born" | "set" | "begin"));
   let first = beginning((site, info, now), &log, &mut gives.stand, vec![Came::new(json!(["begin"]))])?;
   let sandbox = fresh(site, &log, &first.first().map_or_default(|born| born.said.clone()))?;
   ahead(queue, first);

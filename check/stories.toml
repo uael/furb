@@ -1899,11 +1899,10 @@ see the newest furb
 see the same kill
 see cannot take these: gen (generator)
 gone Traceback'''
-newer-torn-kit = '''core real 3 | A kit that fails in the same birth in which a newer engine cannot take the state costs the session none of its names
-file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb say one Hello; sleep 2\nfurb run one 'kept = 41'\nmkdir -p $FURB_HOME/kits/bad; echo 'title = "Bad"\nabout = "raises"\ndefault = true' > $FURB_HOME/kits/bad/kit.toml; echo 'raise ValueError("a bad kit")' > $FURB_HOME/kits/bad/agent.py\n$TORN\n
+newer-torn-kit = '''core real 3 | Neither a text of furb that nobody can read for a moment, nor a kit that fails in the birth in which a newer engine cannot take the state, costs a session a name
+file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' > /dev/null 2>&1 &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
 $ $ALONE; $COPY; sh go.sh 2>&1
 see kept is 42
-see torn state
 see the kit bad is off'''
 whole = '''dx real 9 | A file that an agent writes is the old one or the new one at each moment, also when furb is killed
 run for n in range(80): await write("big", str(n % 10) * 3_000_000)

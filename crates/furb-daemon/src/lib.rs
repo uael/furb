@@ -7,11 +7,11 @@
 //! What must outlive a kill stands in the log of its session before anything follows from it. A start opens each session that was at work,
 //! and begins its open calls again: a command or a reply that still runs is found by its folder, and none runs twice.
 
-use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::Site, work::Stepped};
+use crate::{core::{Act, Core, Happened, MOST, Whom}, faces::Mouth, pool::{Pool, apart}, site::Site};
 use furb_machine::{At as _, Fault, Result, files::there, goes_first, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Place, Told, What};
 use rustix::process::setsid;
-use std::{collections::BTreeMap, env, fs, io, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, panic::{AssertUnwindSafe, catch_unwind}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
 mod core;
@@ -251,13 +251,8 @@ impl Shell {
       Act::Step { info, stand, body, came, first } => {
         let id = info.id.clone();
         self.there(&self.steps, (info.id.clone(), info.folder.clone()), first, move || {
-          let before = stand.clone();
-          // One session whose step breaks furb itself is set aside, and all others go on.
-          let done = catch_unwind(AssertUnwindSafe(|| {
-            let again = |part| say(Happened::Opens { id: info.id.clone(), part });
-            work::step(work::On { site: &site, info: &info, now: now(), again: &again }, body.map(|body| *body), stand, came)
-          }));
-          let (body, stepped) = done.unwrap_or_else(|_| (None, Stepped { stand: before, halted: Some("furb itself failed at it".to_owned()), ..Stepped::default() }));
+          let again = |part| say(Happened::Opens { id: info.id.clone(), part });
+          let (body, stepped) = work::step(work::On { site: &site, info: &info, now: now(), again: &again }, body.map(|body| *body), stand, came);
           say(Happened::Stepped { id, body: body.map(Box::new), stepped: Box::new(stepped) });
         });
       }
