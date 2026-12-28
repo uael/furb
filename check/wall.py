@@ -3,7 +3,7 @@
 uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STORY .. [--red] [--kills | --deaf]     with no name GitHub plays all, and --here does it on this machine
 
 It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.json keeps why each red is red.
---red plays what was red there, --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, and --part=2/8 is the share of the second of eight machines."""
+--red plays what was red there, --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, --part=2/8 is the share of the second of eight machines, and --laws asks alone who holds each law, as the hook does of a commit."""
 import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
 import door, play
@@ -99,6 +99,7 @@ def laws():
     says.append(f"{len(held)} {file}, {held.count('')} that nothing holds yet" + f"\nRED: a holder is gone: {gone}" * bool(gone))
   return "\n".join(says)
 def main():
+  if "--laws" in sys.argv: sys.exit("RED" in (said := laws()) and said)
   with contextlib.suppress(PermissionError): os.nice(10)  # a command of an agent stands at the lowest place already
   begun, asked, kills = time.time(), [one for one in sys.argv[1:] if one[0] != "-"], 5 * ("--kills" in sys.argv)
   last = json.loads(kept.read_text()) if (kept := play.root / "target/wall.json").exists() else {}
