@@ -84,10 +84,11 @@ class Desk(World):
   def ends_(self, *of):
     self.until(lambda: not self.left(f"{self.home}/remote/kit/door.py", f"{self.at}/u/Library", *of), 15, "its way in stands")
   def strikes(self, how): subprocess.run(f"pkill {how} -P $(pgrep -f '{self.home}/remote/kit/[d]oor.py')", shell=True)  # a signal to each furb behind the door
+  def dies(self): subprocess.run(["pkill", "-9", "-f", f"{self.home}/remote/kit/door.py"])
   def falls(self):
     """The door dies, and what begins it again brings the phone back to where it was."""
     self.page.evaluate("term.reset()")  # so what he sees next is drawn by the new one
-    subprocess.run(["pkill", "-9", "-f", f"{self.home}/remote/kit/door.py"])
+    self.dies()
     self.sees("One.", 60)  # where no launchd is, a view of furb begins it after 20 s
   def evidence(self):
     at, all_ = self.home / "remote", []
@@ -313,9 +314,9 @@ def calls(w):
       data = self.rfile.read(int(self.headers["Content-Length"]))
       came.append(json.loads(n.seals(data[86:-16], data[:16], data[21:86], mine, auth, own, data[21:86])[:-17]))
       self.send_response(201); self.end_headers()
-  service = http.server.HTTPServer(("127.0.0.1", 0), Service)
+  service = http.server.socketserver.TCPServer(("127.0.0.1", 0), Service)  # HTTPServer waits 35 s for DNS on a Mac at GitHub
   threading.Thread(target=service.serve_forever, daemon=True).start()
-  to = {"endpoint": f"http://127.0.0.1:{service.server_port}/x", "keys": {"p256dh": n.b64(mine), "auth": n.b64(auth)}}
+  to = {"endpoint": "http://%s:%s/x" % service.server_address, "keys": {"p256dh": n.b64(mine), "auth": n.b64(auth)}}
   w.context.add_init_script(f"Notification.requestPermission = async () => 'granted'; PushManager.prototype.subscribe = async () => ({json.dumps(to)})")
   told = lambda: [(one["notification"]["title"].split()[0], one["notification"]["silent"]) for one in came]
   comes = lambda what, seconds: w.until(lambda: told()[-1:] == [what], seconds, f"{what} does not come: {told()}")
@@ -332,7 +333,7 @@ def calls(w):
   comes(("door", False), 45)  # and not after the minute of one who looks
   assert came[-1]["notification"]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
   w.step(f"holds grep -rq door {w.home}/remote/notices")  # a door that dies before calls twice
-  if sys.platform == "darwin": subprocess.run(["pkill", "-9", "-f", f"{w.home}/remote/kit/door.py"])  # launchd alone begins it again
+  if sys.platform == "darwin": w.dies()  # launchd alone begins it again
   w.kill("daemon")
   asks("wall")
   comes(("wall", False), 30)
@@ -391,6 +392,6 @@ if __name__ == "__main__":
     got = subprocess.run([sys.executable, "-B", __file__, *flags, name], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     print(got.stdout, end="", flush=True)
     return got.returncode and f"{got.returncode}, {got.stdout[:400]}"
-  with concurrent.futures.ThreadPoolExecutor(min(4, os.process_cpu_count())) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}
+  with concurrent.futures.ThreadPoolExecutor(4) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}
   print("\n".join(f"RED remote, {name}: {why}" for name, why in fell.items()) or "holds: remote" + ", each law with its fault" * FAULTS)  # last, since who reads a red sees its end alone
   sys.exit(bool(fell))
