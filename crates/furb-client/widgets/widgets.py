@@ -66,6 +66,7 @@ def screen(below):
   if not middle_ and is_first(): return opening(over_, told_, floats)
   far, told_ = behind if middle_ else lambda node: node, plate(column(*told_), "fill", soft=False) if told_ else None  # a list over the talk leaves it in its place, half as bright
   sight.over = None if middle_ else told_
+  if middle_ and told_ and tall(paged(both_ := column(told_, "", middle_)), me.width) < me.height - len(air): middle_, told_ = both_, None  # above the list, where it hides none of its rows
   told_ = paged(told_, lift=True) if told_ else None
   return column(far(paged(show("top"))), "", far(show("room")), far(show("new")) or "", None if middle_ else told_, *[far(paged(node)) for node in over_], None if middle_ else paged(show("list"), lift=True),
     far(paged(show("input"))), paged(middle_, lift=True), *air, told_ if middle_ else None, *floats, paged(show("foot")))
@@ -121,7 +122,7 @@ def top(below):
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_ - min(len(off) + 6, 30) * bool(off)).rpartition("/")
   return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), right=[*why, *[(*each[:2], "view sessions") for each in beside_], *filled_], cut=True)
 press("orders", tip="click to do it", acts=True)(lambda line: order(line))
-press("newer", tip="click to update. What's running goes on")(lambda _: update())
+press("newer", tip="click to update. Running work continues")(lambda _: update())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))
 press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capitalize()))
 
@@ -410,7 +411,7 @@ def cut_of(s):
   return cut_ if gave_ and cut_ and gave_.row < cut_.row and (gave_.left or any(x.strip() and x in cut_.more for x in gave_.text.splitlines())) else None
 @draws("talk")
 def talk(below, s):
-  """A message: of a person on a plate, of the agent as it is, and between agents as one row."""
+  """A message, or a row where it is between agents."""
   if cut_of(s): return None
   if s.writes: each_second()  # each letter of it is new, and no other row
   mine, own, right = s.who == me.who, s.own, show("marks", s)

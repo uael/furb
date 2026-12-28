@@ -266,6 +266,7 @@ def plays(name, kit="", *size):
 
 def main(words):
   control, names = "--control" in words, [one for one in words if one[0] != "-"] or [*SCENARIOS]
+  print(play.which_furb())
   with concurrent.futures.ProcessPoolExecutor(4) as pool: films = [(PLANTS[name][0], pool.submit(plays, name, PLANTS[name][1] if control else "", *size)) for name in names for size in ((("150x45",), ("70x55",), ("70x28",)) if name == "ends" else [()])]
   bad = 0
   for law, film in films:

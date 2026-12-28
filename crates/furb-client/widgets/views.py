@@ -67,7 +67,7 @@ class Sessions(Sheet):
     for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, s["project"]) if s["project"] != own else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0], p[0][1] != "Pinned", -max(s["last"] for s in p[1]))):
       top = top_of(some[0])
-      made.append(item("", top_words(top, "bold") if sort == 3 else [(title, "bold" if sort else "bold warn")], ("new session", "accent", f"begins {top}") if sort == 3 else ""))
+      made.append(item("", [mark_of(project_name(some[0]), top), *top_words(top, "bold")] if sort == 3 else [(title, "bold" if sort else "bold warn")], ("new session", "accent", f"begins {top}") if sort == 3 else ""))
       made += [self.row(s, sort not in (1, 3), chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), s["does"] not in ("works", "opens", "waits"), -s.get("last", 0)))]
     return made + self.elsewhere()
   def elsewhere(self):
@@ -104,7 +104,7 @@ def sessions_(words_=""):
   show_view("Sessions", sought=words_)
 @command
 def new_(name=""):
-  """Start a new session in this folder. The current one stays as it is."""
+  """Start a new session in this folder, and keep the current one."""
   begins(name)
 key("ctrl+n")(lambda: begins())
 
@@ -167,7 +167,7 @@ def brings(said):
   draft.back = 1
 @command
 def history_(words_=""):
-  """Search what you sent in this project, and put it back into the input."""
+  """Search what you sent in this project, and use it again."""
   show_view("History", sought=words_)
 @key("ctrl+r")
 def _():
@@ -340,12 +340,12 @@ ctrl+b|Show or hide the sidebar
 Control the agent
 esc esc|Stop everything that's running
 ctrl+z|Pause the agent, or let it continue
-ctrl+c|Dismiss the question, clear the draft, or close the window when pressed twice
+ctrl+c|Dismiss the question or clear the draft. Twice closes the window
 f2|Change the model
 f4|See what's in the context
 f6|Change the settings
 f7|Update this window to the latest version
-ctrl+d|Close this window. What's running goes on"""
+ctrl+d|Close this window. Running work continues"""
 def begins_command(c, was=""):
   was, keys.on = was or keys.on, ""
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
@@ -362,11 +362,11 @@ class Help(Sheet):
       known.add(name)
       made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
-    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
+    if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{keyed(name):<15}", ""), (f"  {what.splitlines()[0].rstrip(chr(46))}", "dim")], does=presses_(name)) for name, what in own]]
     made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Working", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
-    for kit_, those in kits_of.items(): made += [item("", (f"Commands of {title_of(kit_)}" if kit_ else "Commands", "bold")), *[item(f"/{c['name']}", [(f"/{c['name']:<14}", ""), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]]
+    for kit_, those in kits_of.items(): made += [item("", (title_of(kit_) if kit_ else "Commands", "bold")), *[item(f"/{c['name']}", [(f"/{c['name']:<14}", ""), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]]
     return made
 @command
 def help_(words_=""):

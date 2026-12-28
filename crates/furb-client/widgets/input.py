@@ -166,7 +166,7 @@ press("writes", tip="click to write it")(puts_here)
 
 # The names behind / and @ and $, and the words of a command.
 
-OLDER = dict(begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
+OLDER = dict(pin="sessions", group="sessions", later="help", begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
   exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
 @still
 def all_commands():
@@ -387,7 +387,7 @@ def asked_here(): return next((q for q in on_card()[:1] if has_keys(q)), None)  
 def lit(q): return stands_at(q) if gives(q) == "answer" else -1
 @draws("aims")
 def aims(below=None, q=None):
-  """What enter does with his draft, and who else gets it. The card, the foot and the row under the input ask here too."""
+  """What enter does with his draft, and who else gets it."""
   said, q = whole() if ord(draft.text[:1] or " ") >= SIGN else draft.text, q or asked_here()
   to, rest_ = addressed(said)
   if to and [*to["says"]] != [view.id]: return "goes" if not rest_ else "run" if draft.python else "says", to
@@ -461,7 +461,7 @@ def _(key_):
 draws("tabs")(lambda below, q, n: text((f"{many(n - 1, 'more question')} wait{'s' * (n == 2)}", "faint")) if n > 1 else None)
 @draws("question")
 def question(below, q, n):
-  """The card of a question: its words whole, and each choice a row to press."""
+  """The card of a question."""
   each_second()
   here_, far_, those = has_keys(q), q.talk.id != view.id, picks(q)
   hasty(q)  # its time begins with its first frame
@@ -493,8 +493,7 @@ def asked_by(key_): return next((q for q in on_card() if q.key == key_), None)
 @press("ownwords", tip="click to answer with what you write", acts=True)
 def by_words(key_):
   if not (q := asked_by(key_)) or hasty(q): return
-  takes_keys(key_); stands_at(q)
-  came[key_][1], choice.at, choice.by = False, -2, None
+  takes_keys(key_); stands_at(q); came[key_][1], choice.at, choice.by = False, -2, None
 def just_came(): notice("this question has just appeared: press again", "dim")
 @press("submits", tip="click to answer so", acts=True)
 def _(rest_):
@@ -503,10 +502,8 @@ def _(rest_):
   if not key_: return sends()
   if not (q := asked_by(" ".join(key_))): return
   if hasty(q) and not he_lit(q): return just_came()  # a second tap was for the question before
-  stands_at(q)
-  choice.marks = [int(k) - 1 for k in those.split(",")]
-  choice.at, choice.by = choice.marks[0], draft.text
-  chosen(q)
+  stands_at(q); choice.marks = [int(k) - 1 for k in those.split(",")]
+  choice.at, choice.by = choice.marks[0], draft.text; chosen(q)
 @press("answer", tip="click to answer so", acts=True)
 def _(rest_):
   """A press on a choice answers, marks where several count, and first lights one that has more to read."""
@@ -564,6 +561,7 @@ def sends(took=False):
   to_end()  # what he sent stands at the end, and so does its answer
   if slash: order(said)
   else: send("say", text=said)
+draws("lacks")(lambda _, line: why_not(line))
 def why_not(line):
   """Why a line that begins with a slash cannot run as it stands, or nothing."""
   name, _, rest = line[1:].partition(" ")
@@ -780,7 +778,7 @@ def quiet():
 @still
 @draws("standing")
 def standing(below):
-  """In one word how the agent stands, and since when, by now_of()."""
+  """How the agent stands and since when, in one word."""
   ago = lambda at: (f" {seconds(int(me.now - at))}" if at and me.now - at >= 1 else " ", "faint")
   if view.id and is_gone(): each_second(); return [("Gone", "warn"), ago(me.since)]
   if not (s := in_view()): return []
@@ -903,7 +901,7 @@ def seeks(): sight.seek, sight.hit, sight.none, sight.was, keys.on = "", None, "
 
 @command
 def copy_(what: "copied" = "answer"):
-  """Copy the last answer, the whole conversation as Markdown, or these words."""
+  """Copy the last answer, or the whole conversation as Markdown. With words, copy those."""
   copy("\n\n".join(f"**{s.who}**\n\n{s.text}" for s in view.talk.log if is_a("talk", s)) if what == "all" else what if what != "answer" else next((s.text for s in reversed(view.talk.log) if isinstance(s, Said) and s.own), ""))
 @command
 @key("ctrl+f")
@@ -917,7 +915,7 @@ def stop(name: "run" = ""):
   run(f"stop({name and repr(name)})")
 @command
 def pause(name: "run" = ""):
-  """Pause the agent, or one thing that's running. What has started may finish, and nothing new starts."""
+  """Pause the agent. Running commands finish, and nothing new starts. With a name, pause only that one."""
   run(f"pause({name and repr(name)})")
 def held_now(): return held_of(in_view())
 def held_of(s):
@@ -929,7 +927,7 @@ def held_of(s):
   return those
 @command
 def resume(name: "held" = ""):
-  """Resume the agent, or one thing that you paused. With nothing paused it opens your sessions."""
+  """Resume the agent. With a name, resume only that one. With nothing paused, your sessions open."""
   if name: run("resume({name})", name=name)
   elif held_now(): goes_on_with(in_view())
   else: show_view("Sessions")
@@ -952,7 +950,7 @@ def effort(level: "effort"):
   takes_model(model_now()[0], level if level != "default" else "", says=f"/effort {level}")
 @command
 def update():
-  """Update this window to the latest version. What's running goes on."""
+  """Update this window to the latest version. Running work continues."""
   me.tries = ""
   do("anew", True)
 key("f7")(update)
@@ -966,7 +964,7 @@ def _(name, why):
   do("anew", me.touched or me.began)
 @command
 def quit():
-  """Close this window. If something is still running, you choose what happens to it."""
+  """Close this window. You choose what happens to running work."""
   if keys.on == "Closing" or not asks_last(): return closes()
   keys.on, one("Closing").pick, hand.quit = "Closing", 0, 0
 def works_here(): return [s for s in near() if s["does"] in ("works", "waits", "opens")]

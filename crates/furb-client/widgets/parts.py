@@ -141,6 +141,6 @@ def _(key_):
   if key_ != place.key: me.near = me.now  # at the end the app says it with each row that comes, and not his hand
   place.key, place.skip = app.saw = key_, 0
   if not key_: app.most = 60
-  if me.focused: sees([each for each in (rows[:keys_.index(key_) + 1] if key_ in keys_ else rows) if isinstance(born(each), int)])  # what he sent has no row before the log has it
+  if looks(): sees([each for each in (rows[:keys_.index(key_) + 1] if key_ in keys_ else rows) if isinstance(born(each), int)])  # what he sent has no row before the log has it
 @on("view")
 def _(*_): app.most, app.asked, app.saw = max(60, app.asked), 0, None

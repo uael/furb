@@ -1,5 +1,5 @@
 title = "Questions"
-about = "The agent asks you on a card that scores each answer. One that is clearly best is taken without asking, and /decisions lets you change it."
+about = "Asks you on a card when an agent needs your decision. Each answer has a score. If one is clearly the best, the agent takes it, and /decisions lets you change that."
 shown = true
 
 [settings.lead]

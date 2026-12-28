@@ -1,14 +1,14 @@
 rested = types.SimpleNamespace(had=False, at=0.0, called=False, said="")  # whether something worked, since when nothing does, whether he was called for it since he looked here, and with which words
 def over():
   """That all work here ended while he looks elsewhere, or that none can go on: once, until he looks again."""
-  if me.focused: rested.called = False
+  if looks(): rested.called = False
   still = lambda s: cannot(s) or held_back(s) and s["until"] - me.now > 600  # that it stops for an hour he wants to hear, and for half a minute not
   if any(not still(s) for s in works_here()) or not held_now() and (unsent() or unheard()): rested.had, rested.at = True, 0.0; return []  # over a cut link he sees the end alone
   if not rested.had or rested.called: return []
   rested.at = rested.at or me.now
   if before(rested.at + 2): return []  # between two replies nothing runs either
   key_, stuck_ = f"over {rested.at}", next((s for s in near() if still(s)), None)
-  rested.called = not me.focused and me.asked != key_
+  rested.called = not looks() and me.asked != key_
   last = max((s["said"] for s in near() if s.get("said")), key=lambda said: said["at"], default={"text": ""})
   rested.said = f"{called(stuck_)} {'cannot go on' if cannot(stuck_) else f"goes on at {clock(stuck_['until'])}"}: {short(bared(stuck_.get('why') or ''), 120)}" if stuck_ else f"furb is done: {short(unmarked(last['text']), 120)}"
   return [key_, rested.said]

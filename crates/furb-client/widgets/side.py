@@ -40,10 +40,10 @@ def unread(s):
   """Whether it said something that he has not seen, in a session that he began or where he looked before."""
   said = s.get("said") or {}
   return said.get("who") not in (None, me.who) and said["at"] > me.notes.get(f"seen.{s['id']}", 0 if s["by"] == me.who else me.now)
-@on("state", "sessions", "view", "focused")
+@on("state", "sessions", "view", "focused", "strikes")
 def _(*_):
   at = (in_view().get("said") or {}).get("at", 0)
-  if me.focused and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
+  if looks() and at > me.notes.get(f"seen.{view.id}", 0): note(f"seen.{view.id}", at)
 def now_of(s):
   """How a session stands and since when. What he sent counts before furb answers. How long a call ran leaves out its pauses."""
   how, at, began, t = s.get("does", "rests"), s.get("since") or me.now, s.get("began") or s.get("since") or me.now, talks.get(s.get("id"))
@@ -257,7 +257,7 @@ def wrote_here():
   return {path: files_[path][:2] for path in sorted(files_, key=lambda path: -files_[path][2])}
 @draws("work")
 def _(below, wide):
-  """What changed here, each file once, with its lines in all. A kit puts its own under it."""
+  """What changed here, each file once. A kit puts its own under it."""
   files_ = show("altered")
   if not files_: return None
   paths, long_ = [*files_], len(files_) > 5
@@ -358,7 +358,7 @@ def shows_side():
   opens("row side", shows_side if shown else None)
 @key("ctrl+b")
 def _():
-  """Show or hide what stands beside the talk."""
+  """Show or hide the sidebar."""
   if me.wide >= 110: shows_side()
   elif keys.on == "Beside": keys.on = ""
   else: show_view("Beside")

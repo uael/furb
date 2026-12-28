@@ -658,6 +658,8 @@ def before(at):
   """Whether that moment is still to come. Who asks is drawn again when it does."""
   if at > me.now: again(at - me.now)
   return at > me.now
+def acts_here(): return before((me.touched or me.began) + 600)  # he did something in this window within ten minutes
+def looks(): return me.focused and acts_here()  # somebody looks. The focus alone says where the keys go, also overnight
 def as_typed(p, said):
   """A word of a command as the type of its parameter, or of what stands there without it, as an agent gets it."""
   kind = type(p.default) if p.annotation is p.empty else p.annotation
@@ -775,7 +777,7 @@ def to_shut(works, beside):
   return next((shut for name, shut, id in shuts if (not works if name[:4] == "row " else beside) and id == view.id), None)
 
 class View:
-  """What can have the keys. Nobody opens or closes it: stands() says from the facts whether it is there."""
+  """What can have the keys, for as long as stands() says so."""
   name, kit, room, floats, was, writes = "", "furb", False, False, "", False
   beside, tools, led, field = False, None, (0, ""), None  # for an app. beside: at the right of the talk, which stays. tools: the keys that are for all of it, as buttons. led: to which section he comes, by the time. field: what he writes in it now
   # room: it takes the place of the talk. writes: his input stays below it, and has what this view does not take. floats: it stands over all where it says, and was is the view under it
@@ -1284,7 +1286,7 @@ def drops(id):
   view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
 def session_of(name): return next((s for s in stands.values() if name in (s["id"], s["name"])), None)
 def goes_to(id, back=False):
-  """Show another session. back says that he goes one of the ways of ways.py."""
+  """Show another session, with back by one of ways.py."""
   if id == view.id or not id: return
   first, words_ = not view.id, show("left") if is_removed() else ""
   if keys.on == "Sessions": keys.on = ""  # it led him there, by a press beside it too
@@ -1417,10 +1419,8 @@ def order(line):
     got, named = words(own[-1][1], rest)
     return guarded(own[-1][0], f"/{name}", lambda: own[-1][1](*got, **named))
   if not commands(): view.talk.orders.append(line); return notice(f"/{name} waits until the session has started", "dim")
-  if not (c := next((c for c in commands() if c["name"] == name), None)): return notice(f"no command is named /{name}", "warn")
-  code_, needs = as_call(c, rest)
-  if needs: return notice(lacks_(c, needs), "warn", of="order")
-  run(code_)
+  if why := show("lacks", line): return notice(why, "warn", of="order")
+  run(as_call(next(c for c in commands() if c["name"] == name), rest)[0])
 
 # What comes in, and what goes out.
 
@@ -1564,9 +1564,9 @@ def draw():
   waits()
   if me.late is not None: again(1); emit("held", "")
   if not_yet(): return again(me.held - me.now)
-  if me.linked and me.focused:  # somebody looks, and the daemon counts him as gone 35 seconds after this line
+  if me.linked and looks():  # somebody looks, and the daemon counts him as gone 35 seconds after this line
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
-  alone_ = not before((me.touched or me.began) + 600)
+  alone_ = not acts_here()
   if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
   if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not me.dirty): me.due = min(me.due or 1e300, me.drawn + rest_); return None
@@ -1590,7 +1590,7 @@ def draw():
   if view.id != me.back: me.back = view.id; do("act", {"opens": view.id})  # it comes back where the terminal opens its windows again
   if status and status[2:] and status[2] != me.asked:
     me.asked = status[2]
-    if not me.focused: do("act", {"notify": status[3]})
+    if not looks(): do("act", {"notify": status[3]})
   if me.dirty and view.id:
     do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": kept_now()})  # window.rs has it at once, for a step that is cut before the daemon has it
     if me.now - me.saved >= 0.3: keeps_state()

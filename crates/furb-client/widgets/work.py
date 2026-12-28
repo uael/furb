@@ -497,7 +497,7 @@ press("pause", tip="click to pause it", acts=True)(lambda names: run("; ".join(f
 press("resume", tip="click to resume it", acts=True)(lambda names: run("; ".join(f"resume({name!r})" for name in names.split() if is_held(name))))
 
 def lines_of(a, those, runs_, bad, whole):
-  """The lines of a program, each with what came of its call at its right, and below it what he opened or what runs."""
+  """A program by its lines: at the right what came of each call, below it what he opened or what runs."""
   code_ = whole_code(a)
   rows, made_, skips = by_line(python(code_ if whole else OPTIONS.sub("", code_))), [], wasted(a)
   at = collections.defaultdict(list)

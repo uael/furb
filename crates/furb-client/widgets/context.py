@@ -222,7 +222,7 @@ def _(below, wide, whole=False):
 
 ROWS, MOST = 60, 40  # a long part alone is cut into pieces of so many rows, and among others it shows only so many
 class Context(Page):
-  """What the model reads: all of it, one kind or one part, of which only those near the screen are asked for. What he sends below it brings the talk back."""
+  """What the model reads: all of it, one kind or one part. What he sends below it brings the talk back."""
   writes, finds = True, False  # finds: what he types is what he seeks here
   kind, sought, part, at, hid, low, came, past, whole = "", "", None, 0, 0, False, (), 0, False  # whole: all texts, on a page with no side. past: the row where the past that he reads ended, 0 for now. at: the top item of the screen, hid: its rows above that. low: he is at the end. came: from where he opened a part
   def those(self):

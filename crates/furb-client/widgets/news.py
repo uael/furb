@@ -54,7 +54,7 @@ def sees(those):
   else: place.update(seen=top)
 def looked():
   """What the last frame showed him, he saw."""
-  if not me.focused or news.opens: return
+  if not looks() or news.opens: return
   those, _, way_ = ahead()
   if way_: return
   if starts(those) in me.laid: place.update(met=starts(those), high=me.laid[starts(those)])
@@ -72,7 +72,7 @@ press("new", tip=lambda _: f"click to go {leads_to()}")(lambda _: to_new())
 def new_ones():
   if (those := unseen()) and news.start != key_of(those[0]):
     news.start = key_of(those[0])
-    if starts(those) != news.past and (news.opens or (not me.focused or place.key) and starts(those) != place.met): news.line = news.start
+    if starts(those) != news.past and (news.opens or (not looks() or place.key) and starts(those) != place.met): news.line = news.start
   return those
 def first_row(rows):
   """The row with which the page begins: where he goes, and of words taller than the screen the first."""

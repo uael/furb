@@ -59,12 +59,13 @@ def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 
 class Values(Sheet):
   over, lines = True, 99
   def found(self):
-    made, words_ = [], self.sought.lower().split()
+    parts, words_ = [], self.sought.lower().split()
     for i in self.rows():
-      if i.name and not all(w in i.find for w in words_): continue
-      if made and not i.name and not made[-1].name: made.pop()
-      made.append(i)
-    return made[:-1] if made and not made[-1].name else made
+      if not i.name or not parts: parts.append(([], []))
+      if not i.name or all(w in i.find for w in words_): parts[-1][bool(i.name)].append(i)
+    far = lambda i: not all(re.search(rf"\b{re.escape(w)}", i.called) for w in words_)  # its text alone speaks of what he types
+    parts = [(head_, sorted(those, key=far)) for head_, those in parts if those]
+    return [i for head_, those in sorted(parts, key=lambda part: far(part[1][0])) for i in head_ + those]
   def asks_for(self, said, k, sort, value, then):
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
@@ -175,8 +176,8 @@ class Kits(Values):
   hint, on_, more_ = "Search kits by name or by what they do", 0, 0
   def counts(self): return [(f"{self.on_} on", "dim"), (f"   {self.more_} to install" * bool(self.more_), "faint")]
   def rows(self):
-    those, failed = {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken")
-    stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: title_of(name).lower())}
+    those, failed, far = {k["key"].split(".")[1]: k for k in settings_(True)}, show("broken"), show("strangers") or ()
+    stands_ = {name: "off" if not (those[name]["value"] if name in those else me.kits[name]["on"]) else "failed" if name in failed else "on" for name in sorted({*those, *me.kits}, key=lambda name: (name in far, title_of(name).lower()))}
     self.on_, made = [*stands_.values()].count("on"), []
     wide = min(max(map(len, map(title_of, stands_)), default=0), 12, (within() - 4) // 2 - 2) + 2
     for group, head_ in (("failed", "Failed"), ("on", "On"), ("off", "Off")):
