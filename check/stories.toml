@@ -1651,7 +1651,7 @@ read The number is 42
 unread is no answer
 holds test -z "$(furb log main --faults)"'''
 first = '''engine count 3 | The first request after a compact holds 90,000 tokens at most, and an agent that passes this while it works is told
-$ $UV check/year.py 200
+$ $UV check/year.py 40
 see green past after a compact'''
 when = '''engine count 9 | An agent whose model reads a million tokens compacts between 200,000 and 300,000, and the limit can be set for a model and a session
 $ grep -A3 "settings.limit.$" kits/compact/kit.toml

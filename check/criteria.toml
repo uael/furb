@@ -36,7 +36,7 @@
 
 [cached]
 "What was read is not paid again" = "story: worth-it.long-reply"
-"95%* of the input of real work with Claude comes from the cache, as check/tokens.py counts it, and the first request of a copy reads its source from there" = ""
+"95%* of the input of real work with Claude comes from the cache, as `tokens.py` of furb-bench counts it, and the first request of a copy reads its source from there" = ""
 
 [cheaper]
 "10* real tasks with hidden tests, one model: at least as many solved as with Claude Code and Pi, for fewer tokens" = ""

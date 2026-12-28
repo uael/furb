@@ -4,7 +4,7 @@ A bound holds on every day, so what grows with the days breaks one: each line sh
 uv run -q --no-project -p 3.14 python -B check/year.py [--disk] [days] [seed]
 --disk plays it in the closed Python of furb, with its log on the disk, and kills it each ten days: 40 days take two minutes."""
 import collections, contextlib, ctypes, gc, json, os, pathlib, random, re, resource, sqlite3, subprocess, sys, tempfile, time, tomllib, types
-import door, engine, tokens
+import door, engine
 from scripted import words  # where engine.py finds it
 
 DAY, KIT = 86400, engine.HOME.parent.parent / "kits/compact"
@@ -157,7 +157,7 @@ class Disk(Year):
     stand = said["stand"]
     self.spent, self.state = spent, {"asks": stand["owes"], "clock": stand["clock"]}
     with contextlib.closing(sqlite3.connect(self.home / "sessions/0123456789abcdef/log")) as log:
-      calls = [(row, tokens.whole(log, call)) for row, call in log.execute("select row, said from log where row > ? and by is not null order by row", [self.row])]
+      calls = [(row, json.loads(re.sub(r'{"the text":"(\w{64})"}', lambda one: json.dumps(*log.execute("select text from text where sha = ?", one.groups()).fetchone()), call))) for row, call in log.execute("select row, said from log where row > ? and by is not null order by row", [self.row])]
     self.row = stand["row"]
     for row, (kind, *words) in calls:
       if str(row) in stand["open"]: self.open[f"{kind}{row}"] = [kind, *words]

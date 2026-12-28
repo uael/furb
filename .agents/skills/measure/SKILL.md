@@ -85,7 +85,7 @@ For memory, on macOS `footprint <pid>` and never RSS, which misses the compresse
 ## 5. Tokens and the cache are a cost
 | To know | Command, whose head says how it begins. `--plant` proves each with no model that costs |
 | --- | --- |
-| What the replies of a day cost by kind, how much came from the cache, and what was paid again and why | `check/tokens.py [HOURS] [FURB_HOME]..`, or for each reply of one session with its folder alone |
+| What the replies of a day cost by kind, how much came from the cache, and what was paid again and why | `tokens.py [HOURS] [FURB_HOME]..` of the repository furb-bench, or for each reply of one session with its folder alone |
 | Whether a changed text makes a model do better, or chance did | `texts.py` of the repository furb-bench plays two trees of furb in turns. It asks a real model, which no test here may, so who pays hears first what it costs |
 
 - What a reply costs: what is new, what is written into the cache, what comes out, and a tenth or so of what comes from the cache. Give the four apart. The sum of all hides which one moved.

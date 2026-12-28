@@ -66,7 +66,7 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 - A rest that has to outlast a time of the product, such as the 0.4 s after which a key counts as held, is clearly longer than that and shorter than the next one.
 - To prove that something does not wait for a limit, set that limit to a minute in the check, and never count tenths of a second.
 - Name the exit code that you expect: `if code` takes the `None` of a timeout for a good end.
-- What a test starts has a limit of its own, such as 30 s, and `DEVNULL` in place of its pipes: who reads the output of its parent waits for its end too.
+- What a test starts has a limit of its own, such as 30 s, and `DEVNULL` or a file in place of its pipes: what it leaves behind holds a pipe open, and macOS refuses `killpg` once all in that group have ended.
 
 ## 6. When it is red
 A test that fails sometimes is a defect. Look for the race in the product first, then in the test.
