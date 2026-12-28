@@ -55,7 +55,7 @@ private struct Ended: View {
   let why: String
   @Environment(Page.self) private var page
   var body: some View {
-    ContentUnavailableView { Label("This window lost furb", systemImage: "bolt.slash") } description: { Text(why).textSelection(.enabled).lineLimit(8) } actions: { Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent) }
+    ContentUnavailableView { Label("This window lost furb", systemImage: "bolt.slash") } description: { Text(why).textSelection(.enabled).lineLimit(8) } actions: { Button("Open it again") { page.again?() }.buttonStyle(.borderedProminent).tint(.filled) }
       .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 440).glassEffect(.regular, in: .rect(cornerRadius: 22))
   }
 }
@@ -116,7 +116,7 @@ private struct Down: View {
   @Environment(Page.self) private var page
   var body: some View {
     Button { page.says("key", "ctrl+end") } label: { Text("\(Image(systemName: "arrow.down"))\(new ? "  New" : "")").pad(new ? 12 : 8, 7).background(.background, in: .capsule).overlay { Capsule().strokeBorder(Color.line) } }
-      .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(new ? Color.ember : .secondary).help("Go to the newest row").accessibilityLabel(new ? "New below" : "Go to the newest row")
+      .buttonStyle(.plain).fontWeight(.semibold).foregroundStyle(new ? Color.accent : .secondary).help("Go to the newest row").accessibilityLabel(new ? "New below" : "Go to the newest row")
   }
 }
 private struct Finds: View {
@@ -217,10 +217,10 @@ struct Foot: View {
       Spacer()
       ViewThatFits(in: .horizontal) { stands(page.head.stands); stands(Array(page.head.stands.prefix(2))); Color.clear.frame(width: 0, height: 0) }.layoutPriority(-1)
       if let full = page.beside.full { Button { page.says("click", "orders /context") } label: { HStack(spacing: 4) { ProgressView(value: min(full, 1)).progressViewStyle(.circular).controlSize(.mini).tint(.secondary); Text("\(Int(full * 100)) %").font(.system(size: 11)).monospacedDigit() }.contentShape(.rect) }.help("How full the context of this session is") }
-      if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", "submits") }.buttonStyle(.borderedProminent).disabled(!card.ready) }
-      else if ["answer", "words"].contains(page.draft.does), !page.draft.text.isEmpty { Button("Answer") { page.says("key", "enter") }.buttonStyle(.borderedProminent) }
+      if let card = page.card, card.submits, page.draft.text.isEmpty { Button("Answer") { page.says("click", "submits") }.buttonStyle(.borderedProminent).tint(.filled).disabled(!card.ready) }
+      else if ["answer", "words"].contains(page.draft.does), !page.draft.text.isEmpty { Button("Answer") { page.says("key", "enter") }.buttonStyle(.borderedProminent).tint(.filled) }
       else if works && page.draft.text.isEmpty { Button("Stop", systemImage: "stop.circle.fill") { page.says("click", "orders /stop") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(.primary).help("Stop  ⌘.") }
-      else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(page.draft.text.isEmpty ? Color.primary.opacity(0.2) : .ember).disabled(page.draft.text.isEmpty).help("Send  ↩") }
+      else { Button("Send", systemImage: "arrow.up.circle.fill") { page.says("key", "enter") }.labelStyle(.iconOnly).font(.system(size: 24)).foregroundStyle(page.draft.text.isEmpty ? Color.primary.opacity(0.2) : .accent).disabled(page.draft.text.isEmpty).help("Send  ↩") }
     }.buttonStyle(.plain).foregroundStyle(.secondary).font(.system(size: 12.5))
   }
   private func stands(_ those: [Piece]) -> some View { HStack(spacing: 10) { Facts(pieces: those, size: 12.5) }.fixedSize() }
@@ -239,7 +239,7 @@ private struct Names: View {
           each(page.draft.names) { n, one in
             Button { page.says("click", "take \(one.name)" + (one.what.hasPrefix("session of ") ? " \(one.what)" : "")) } label: {
               HStack(spacing: 10) { Text(sign + one.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle).layoutPriority(1); Text(one.what).foregroundStyle(.secondary).lineLimit(1); Spacer(minLength: 0) }
-                .font(.system(size: 13)).padding(.horizontal, 9).frame(height: 26).contentShape(.rect).background(n == page.draft.lit ? Color.ember.opacity(0.18) : .clear, in: .rect(cornerRadius: 7))
+                .font(.system(size: 13)).padding(.horizontal, 9).frame(height: 26).contentShape(.rect).background(n == page.draft.lit ? Color.accent.opacity(0.18) : .clear, in: .rect(cornerRadius: 7))
             }.buttonStyle(.plain).id(n)
           }
         }
@@ -280,7 +280,7 @@ struct Panel: View {
       .onDisappear { page.takesKeys?() }
   }
   private func choices(_ those: [String]) -> some View {
-    HStack { each(those) { n, one in Button(one) { page.says("click", "field \(n)") }.buttonStyle(.bordered).tint(n == over.field?.pick ? .ember : nil) }; Spacer() }.pad(16, 10)
+    HStack { each(those) { n, one in Button(one) { page.says("click", "field \(n)") }.buttonStyle(.bordered).tint(n == over.field?.pick ? .accent : nil) }; Spacer() }.pad(16, 10)
   }
   private func rows(_ all: [Item]) -> some View {
     ScrollViewReader { to in
@@ -309,7 +309,7 @@ private struct ItemRow: View {
         HStack(spacing: 10) { Facts(pieces: right.trimmed, size: 13, ink: .dim) }
       }.frame(minHeight: 28)
       if let under { Tree(node: under).environment(\.letters, letters.smaller).padding(.bottom, 8) }
-    }.padding(.horizontal, 10).contentShape(.rect).background(on ? Color.ember.opacity(0.18) : over ? .wash : .clear, in: .rect(cornerRadius: 8))
+    }.padding(.horizontal, 10).contentShape(.rect).background(on ? Color.accent.opacity(0.18) : over ? .wash : .clear, in: .rect(cornerRadius: 8))
       .onHover { over = $0 }.onTapGesture { page.says("click", "sheet \(item.name)") }.accessibilityAddTraits(.isButton).help(item.says)
   }
 }
@@ -323,7 +323,7 @@ private struct Keys: View {
       if over.list { Text(over.name).font(.system(size: 12)).foregroundStyle(.secondary); Spacer() }
       let those = ForEach(over.keys.reversed().filter { ($0.key != "esc" || over.beside) && $0.key != main && !$0.key.contains(/^(up|down|left|right)/) }, id: \.self) { press($0) }
       ViewThatFits(in: .horizontal) { HStack(spacing: 8) { those }.fixedSize(); Menu("More") { those }.fixedSize() }.buttonStyle(.bordered).tint(.primary)
-      if let one = over.keys.first(where: { $0.key == main }) { press(one).buttonStyle(.borderedProminent) }
+      if let one = over.keys.first(where: { $0.key == main }) { press(one).buttonStyle(.borderedProminent).tint(.filled) }
     }.controlSize(.regular).padding(over.list ? 0 : 6).glassEffect(over.list ? .identity : .regular, in: .capsule).padding(over.list ? 0 : 12).frame(maxWidth: .infinity, alignment: .trailing)
   }
   private func press(_ one: Over.Key) -> some View { Button(one.does.capital) { page.holds(over.id); page.says("key", one.key); page.waits() } }

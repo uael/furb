@@ -21,7 +21,7 @@ private struct BlockOf: View {
       ForEach(keys, id: \.self) { key in
         if let box = page.rows[key] {
           // The mark stands in the gap between two rows, so nothing moves as it comes and goes.
-          RowOf(box: box).environment(\.letters, seeks(key)).background { Ground(key: key) }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(Said(nil)), pieces: [Piece("New", "bold ember")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
+          RowOf(box: box).environment(\.letters, seeks(key)).background { Ground(key: key) }.overlay(alignment: .top) { if key == page.talk.new { Parting(line: Line(how: How(Said(nil)), pieces: [Piece("New", "bold accent")])).frame(height: 0).offset(y: letters.words * -0.55) } }.id(key)
         }
       }
     }
@@ -38,7 +38,7 @@ struct Stands: View {
   let how: String, unread: Bool
   var body: some View {
     switch how {
-    case "asks": Image(systemName: "questionmark.circle.fill").foregroundStyle(.white, Color.ember).accessibilityLabel("asks you")
+    case "asks": Image(systemName: "questionmark.circle.fill").foregroundStyle(.white, Color.filled).accessibilityLabel("asks you")
     case "works", "opens": ProgressView().controlSize(.small).scaleEffect(phone ? 0.9 : 0.75).accessibilityLabel("works")
     case "waits": Image(systemName: "clock").foregroundStyle(.secondary).accessibilityLabel("waits")
     case "halted": Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.yellow).accessibilityLabel("cannot go on")
@@ -79,16 +79,16 @@ struct Ask: View {
     let plain = phone && !card.submits, on = !plain && (card.many ? card.marked.contains(n) : card.lit == n), sign = card.many ? (on ? "checkmark.square.fill" : "square") : (on ? "checkmark.circle.fill" : "circle")
     return Button { if !phone || card.many || !on { page.says("click", "answer \(card.key) \(n + 1)") } } label: {
       HStack(alignment: .firstTextBaseline, spacing: 10) {
-        if !plain { Image(systemName: sign).foregroundStyle(on ? Color.ember : .faint).font(.system(size: letters.words + 2)) }
+        if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
         VStack(alignment: .leading, spacing: 5) {
-          HStack(alignment: .firstTextBaseline) { Text(["yes", "no"].contains(answer.name) ? answer.name.capital : answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.ember : .primary).multilineTextAlignment(.leading); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
+          HStack(alignment: .firstTextBaseline) { Text(["yes", "no"].contains(answer.name) ? answer.name.capital : answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary).multilineTextAlignment(.leading); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
           if !answer.says.blank { Text(sides(letters.text(answer.says, size: letters.words - 1, ink: .dim))).lineLimit(on ? nil : 2).multilineTextAlignment(.leading) }
           if on, let shows = answer.shows { Tree(node: shows) }
         }.font(.system(size: letters.words)).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
     }.buttonStyle(.plain)
-      .background(on ? Color.ember.opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
-      .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.ember : .clear, lineWidth: 1.5) }
+      .background(on ? Color.accent.opacity(0.1) : .wash, in: .rect(cornerRadius: 12))
+      .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(on ? Color.accent : .clear, lineWidth: 1.5) }
   }
 }
 

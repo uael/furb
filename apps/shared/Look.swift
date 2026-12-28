@@ -28,14 +28,15 @@ extension Ink {
   nonisolated static let words = Ink.label, dim = Ink.secondaryLabel
   #endif
   static let faint = each(0x8E8E93, 0x8E8E93)
-  static let ember = each(0xD9632B, 0xF08A54), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)
+  static let accent = each(0x6D3FDC, 0xA78BFA), filled = each(0x6D3FDC, 0x7C5CE0), good = each(0x1F8A4C, 0x5CCB86), bad = each(0xC4362F, 0xFF7B72), warn = each(0x9A6500, 0xF2C14E)
 }
 extension Color {
-  static let ember = Color(Ink.ember), faint = Color(Ink.faint)
+  /// `filled` lies under white words, for which the accent of a dark page is too light.
+  static let accent = Color(Ink.accent), filled = Color(Ink.filled), faint = Color(Ink.faint)
   static let wash = Color.primary.opacity(0.05), line = Color.primary.opacity(0.1)
 }
 /// The looks that a widget names. In code each has the ink of Xcode, and between words only those that say something.
-private let prose: [Substring: Ink] = ["dim": .dim, "faint": .faint, "good": .good, "bad": .bad, "warn": .warn, "accent": .ember, "ember": .ember]
+private let prose: [Substring: Ink] = ["dim": .dim, "faint": .faint, "good": .good, "bad": .bad, "warn": .warn, "accent": .accent]
 private let coded: [Substring: Ink] = prose.merging(["keyword": .each(0xA0258F, 0xFF7AB2), "string": .each(0xC41A16, 0xFF8170), "number": .each(0x1C00CF, 0xD9C97C), "call": .each(0x2C6A73, 0x78C2B3), "rose": .each(0x4B21B0, 0xD0A8FF)]) { one, _ in one }
 
 /// The letters of a talk: those of the system, in the size that a person set.
@@ -89,7 +90,7 @@ struct Letters: Equatable {
         if let room = sign.image?.size { sign.bounds = CGRect(x: 0, y: (face.capHeight - room.height) / 2, width: room.width, height: room.height) }
         return all.append(NSAttributedString(attachment: sign))
       }
-      if !one.on.isEmpty, !one.on.hasPrefix("tell "), let to = URL.press(one.on) { how[.link] = to; if looks.contains("link") { how[.foregroundColor] = Ink.ember } }
+      if !one.on.isEmpty, !one.on.hasPrefix("tell "), let to = URL.press(one.on) { how[.link] = to; if looks.contains("link") { how[.foregroundColor] = Ink.accent } }
       all.append(NSAttributedString(string: one.text, attributes: how))
     }
   }
@@ -111,7 +112,7 @@ struct Letters: Equatable {
       let more = !next.blank && (next.trimmed.text.first?.isNumber == lead.text.first?.isNumber || next.text.prefix { $0 == " " } != line.how.lead.text.prefix { $0 == " " })
       how.paragraphSpacing = last ? 0 : (words * (item && more ? 0.4 : 0.75)).rounded()
       var row = said(line.pieces.trimmed)
-      if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.ember.withAlphaComponent(0.2), range: NSRange(location: 0, length: row.length)) }
+      if line.how.fill == "mark" { row.addAttribute(.backgroundColor, value: Ink.accent.withAlphaComponent(0.2), range: NSRange(location: 0, length: row.length)) }
       found += marks(row, found)
       if item {
         // Two signs of a terminal are one step of a list.

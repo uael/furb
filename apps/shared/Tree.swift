@@ -36,7 +36,7 @@ struct Row: View {
       }
       Text(letters.read(line.pieces.trimmed, size: size)).lineLimit(line.how.cut ? 1 : nil).truncationMode(.tail).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
       Facts(pieces: line.how.right.filter { $0.icon != "open" && $0.icon != "folded" }, size: size)
-    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.ember.opacity(0.16)).padding(.horizontal, -6).padding(.vertical, -3) } }
+    }.background { if line.how.fill == "mark" { RoundedRectangle(cornerRadius: 6).fill(Color.accent.opacity(0.16)).padding(.horizontal, -6).padding(.vertical, -3) } }
       .reach(0, phone ? 6 : 0).onHover { over = $0 && !line.how.on.isEmpty }
       .modifier(Pressed(name: line.how.on))
   }
@@ -197,7 +197,7 @@ struct Gutter: Equatable {
     }
     wide = ceil(rows.map { $0.sign.size().width }.max() ?? 0) + pad; trail = pad; self.wraps = wraps
   }
-  static func ground(_ fill: String) -> Ink? { ["plus": Ink.good.withAlphaComponent(0.14), "minus": .bad.withAlphaComponent(0.14), "mark": .ember.withAlphaComponent(0.16), "live": .ember.withAlphaComponent(0.08)][fill] }
+  static func ground(_ fill: String) -> Ink? { ["plus": Ink.good.withAlphaComponent(0.14), "minus": .bad.withAlphaComponent(0.14), "mark": .accent.withAlphaComponent(0.16), "live": .accent.withAlphaComponent(0.08)][fill] }
 }
 extension EnvironmentValues { @Entry var wraps = false; @Entry var inside: Over? }
 
@@ -258,7 +258,7 @@ struct Fills: View {
         HStack {
           Spacer()
           ForEach(keys.reversed(), id: \.self) { one in
-            if one.key == "enter" { Button(one.does.capital) { does("enter") }.buttonStyle(.borderedProminent) } else { Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary) }
+            if one.key == "enter" { Button(one.does.capital) { does("enter") }.buttonStyle(.borderedProminent).tint(.filled) } else { Button("Cancel") { does("esc") }.buttonStyle(.bordered).tint(.primary) }
           }
         }.controlSize(.small)
       }
@@ -376,7 +376,7 @@ extension Paper {
     guard let gutter, gutter.rows.count == begins.count, case let first = line(dirty.minY) else { return [:] }
     let those = Dictionary(uniqueKeysWithValues: (first...max(line(dirty.maxY), first)).map { ($0, place($0)) })
     for (n, at) in those {
-      if gutter.wraps, let ink = picks?.contains(n) == true ? Ink.ember.withAlphaComponent(0.22) : Gutter.ground(gutter.rows[n].fill) { ink.setFill(); Outline(rect: at).fill() }
+      if gutter.wraps, let ink = picks?.contains(n) == true ? Ink.accent.withAlphaComponent(0.22) : Gutter.ground(gutter.rows[n].fill) { ink.setFill(); Outline(rect: at).fill() }
       gutter.rows[n].sign.draw(at: CGPoint(x: gutter.trail, y: at.minY))
     }
     return those

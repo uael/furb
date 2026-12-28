@@ -6,7 +6,7 @@ import SwiftUI
   @NSApplicationDelegateAdaptor private var stays: Stays
   @AppStorage("letters") private var letters = 14.0
   var body: some Scene {
-    WindowGroup(for: Stood.self) { one in Opened(session: one.session).environment(\.letters, Letters(words: letters, code: letters - 1.5)).tint(.ember) } defaultValue: { Stood(session: UserDefaults.standard.string(forKey: "last") ?? "") }
+    WindowGroup(for: Stood.self) { one in Opened(session: one.session).environment(\.letters, Letters(words: letters, code: letters - 1.5)).tint(.accent) } defaultValue: { Stood(session: UserDefaults.standard.string(forKey: "last") ?? "") }
       .defaultSize(width: 1180, height: 840).windowToolbarStyle(.unified).commands { Menus(letters: $letters) }
   }
 }

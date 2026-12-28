@@ -70,7 +70,7 @@ final class Paper: NSTextView, NSTextViewDelegate {
     let places = paints(dirty, picks)
     if inside != nil, let over, let place = places[over], let gutter, !gutter.rows[over].on.isEmpty {
       let plus = NSRect(x: gutter.trail, y: place.minY + 1, width: 17, height: 17)
-      Ink.ember.setFill(); NSBezierPath(roundedRect: plus, xRadius: 5, yRadius: 5).fill()
+      Ink.filled.setFill(); NSBezierPath(roundedRect: plus, xRadius: 5, yRadius: 5).fill()
       Ink.white.setFill(); NSRect(x: plus.midX - 4.5, y: plus.midY - 0.75, width: 9, height: 1.5).fill(); NSRect(x: plus.midX - 0.75, y: plus.midY - 4.5, width: 1.5, height: 9).fill()
     }
     super.draw(dirty)
