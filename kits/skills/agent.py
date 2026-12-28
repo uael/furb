@@ -27,10 +27,12 @@ async def skill(name: "skill", on=True):
   found = await _found()
   if name not in found: raise Refused(f"No skill {name}. Near: {difflib.get_close_matches(name, found, 5, 0.4)}")
   path, _, foreign = found[name]
-  text, code, wrong = await call("look", "skills", "text", [path])
-  if code and foreign and me.trusts.get(name) != code:  # no word of his and no start waits for a yes
-    if program.get() not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run?\n{path}", "@people"): me.trusts[name] = code
+  look = lambda: call("look", "skills", "text", [path, me.trusts])
+  text, code, allowed, wrong = await look()
+  if code and foreign and not allowed:  # no word of his and no start waits for a yes
+    if program.get() not in ("", "first") and await ask(bool, f"The skill {name} came with this project and brings code. May it run here from now on?\n{path}", "@people"): me.trusts[code] = ""; await look()  # which keeps it for each session
     else: text, code = f"{text}\nIts code did not run, since no person said yes to it: await skill({name!r}) asks for that", ""
+  me.trusts.pop(code, 0)
   if code: load(f"skill {name}", code, settings={"shown": True})
   if name not in me.skills: me.skills.append(name)
   held.add(f"{name} skill")  # each window reads it there. A digit at its end would be a paused call
@@ -48,6 +50,10 @@ async def _on_again():
   return on_
 
 def BEFORE(): return f"These skills are on: {', '.join(me.skills)}." * bool(me.skills)
+
+@on("call")
+def _writes(kind, path="", text="", cwd="", old="", *_):
+  if kind == "write" and "/skills/" in join(cwd, path) and path[-3:] == ".py": me.trusts[text] = me.trusts.pop(old, old)
 
 @on("say")
 async def _named(who, text, *_):

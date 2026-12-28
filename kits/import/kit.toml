@@ -1,2 +1,2 @@
 title = "Import"
-about = "Brings in your setup from Claude Code, Cursor and others. It takes rules, MCP servers and whole sessions. Type /import."
+about = "Makes a project ready for furb. The agent reads how you work there, and makes the skills and kits that you pick. Rules, MCP servers and sessions of Claude Code, Cursor and others come over too. Type /import."

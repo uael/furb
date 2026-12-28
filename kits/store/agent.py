@@ -5,7 +5,7 @@ COMMANDS = {"install": "Install a kit from a repository, such as owner/furb-name
 async def install(repository: str):
   """Ask the person for a kit, as owner/furb-name or by any address of git, and add it. uael/furb-web searches the web and reads its pages, and uael/furb-browser, with uael/furb-mcp, opens a real browser. /kits shows him all."""
   one = await _store("asks", repository)
-  if not _free(one) and not await _agrees(one["said"], "Install it"):
+  if not _free(one) and not (one.get("free") and _picked(repository)) and not await _agrees(one["said"], "Install it"):
     await _store("drop", one["name"])
     return _left(f"{repository} is not installed")
   await _store("install", name := one["name"])
@@ -51,6 +51,7 @@ def _store(*words):
   return call("bash", f"python3 -B {shlex.quote(folder + '/store.py')} {shlex.join(filter(None, words))}", "", 1800, me.cwd, None, made=made)
 
 def _free(one): return one.get("free") and hand.get()[:1] == "@"  # his own word for furb or an official kit is his yes
+def _picked(repository): return any(who == "choose" and repository in said.rpartition("”: ")[2] for who, said in history)  # on a card, whose line then names it
 def _left(said):
   said += ", since the answer was Not now."
   if hand.get()[:1] == "@": return said  # to him his choice is no fault

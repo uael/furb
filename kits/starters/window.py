@@ -74,9 +74,9 @@ def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "
 def keeps(*those): note("onboard", [*{*kept(), *those}])
 def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) or len(stands) < 2)
 def elsewhere():
-  """What other programs left in this project, as the rows of /import. None before that is known."""
+  """What other programs left in this project, as the rows of /import."""
   rows = one("Import").rows() if me.settings and one("Import") else []
-  return [i for i in rows if i.name]
+  return [i for i in rows if i.name not in ("", "ready")]
 def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (step != "import" or elsewhere())]
 def programs(): return [(name, title) for name, (title, _) in (show("outside") or {}).items()]  # on this machine, of which only a kit that he lacks asks a model
 def lacking(): return [name for name in WORTH if name not in me.kits] if (me.kits.get("store") or {}).get("on") else []

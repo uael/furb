@@ -1,5 +1,7 @@
 """The skills on this machine: those of a project, of a person, of furb and of the plugins of Claude Code and Codex."""
-import glob, json, os, re
+import glob, hashlib, json, os, re
+
+ALLOWED = os.environ["FURB_PROJECT"] + "/skills-allowed"
 
 def load(path):
   try:
@@ -35,20 +37,26 @@ def skills(cwd):
   up, found, kinds = [os.path.abspath(os.path.expanduser(cwd))], {}, (".agents", ".claude", ".codex")
   while not os.path.exists(up[-1] + "/.git") and up[-1] != os.path.dirname(up[-1]): up.append(os.path.dirname(up[-1]))
   places = [(one, True) for one in (up if os.path.exists(up[-1] + "/.git") else up[:1])] + [("~", False)]
-  files = [(f"{one}/{kind}/{rest}", foreign, "") for one, foreign in places for rest in ("skills/*/SKILL.md", "commands/*.md", "prompts/*.md") for kind in kinds]
+  files = [(f"{one}/{kind}/{rest}", foreign, "") for one, foreign in places for rest in ("skills/*/SKILL.md", "commands/**/*.md", "prompts/*.md") for kind in kinds]
   files += [(os.environ[one] + "/kits/*/skills/*/SKILL.md", False, "") for one in ("FURB_ROOT", "FURB_HOME")] + [(folder + "/skills/*/SKILL.md", False, name + ":") for name, folder in plugins()]
   for pattern, foreign, prefix in files:
-    for path in sorted(glob.glob(os.path.expanduser(pattern))):
+    for path in sorted(glob.glob(os.path.expanduser(pattern), recursive=True)):
       if path.endswith(".local.md"): continue
       rows, text, wrong = head(path)
-      name = rows["name"] if re.fullmatch(r"[\w:.-]+", rows.get("name", "")) else (os.path.basename(os.path.dirname(path)) if path.endswith("/SKILL.md") else os.path.basename(path)[:-3])
+      name = rows["name"] if re.fullmatch(r"[\w:.-]+", rows.get("name", "")) else (os.path.basename(os.path.dirname(path)) if path.endswith("/SKILL.md") else re.sub(r".*/\.\w+/(commands|prompts)/", "", path)[:-3].replace("/", ":"))
       about = rows.get("description") or text.strip().split("\n")[0][:200]
       found.setdefault(prefix + name, [path, about + f" (broken: {wrong})" * (bool(wrong) and path.endswith("/SKILL.md")), foreign])
   return found
 
-def text(path):
-  """The text of a skill with what stands beside it for this machine alone, the code that it brings, and what is wrong with it."""
+def text(path, was):
+  """The text of a skill with what stands beside it for this machine alone, the code that it brings, whether that may run, and what is wrong with it.
+  A person allows each text of that code once. For what an agent wrote here was gives what stood there before, and that decides."""
   rows, body, wrong = head(path)
   name = rows.get("code")
   code = load(os.path.join(os.path.dirname(path), name)) if name else ""
-  return (body.strip() + "\n\n" + load(path[:-3] + ".local.md")).strip(), code, wrong or (f"its code {name} is gone" if name and not code else "")
+  sign, first = lambda text: hashlib.sha256(text.encode()).hexdigest() + "\n", was.get(code, code)
+  allowed = not first or sign(first) in load(ALLOWED)
+  if allowed and code != first:
+    os.makedirs(os.path.dirname(ALLOWED), exist_ok=True)
+    with open(ALLOWED, "a") as file: file.write(sign(code))
+  return (body.strip() + "\n\n" + load(path[:-3] + ".local.md")).strip(), code, allowed, wrong or (f"its code {name} is gone" if name and not code else "")

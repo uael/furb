@@ -86,7 +86,7 @@ def sold(w):
   assert "another repository or owner" in got and len(w.asked) == before, got
 
 def official(w):
-  """A kit of the account that furb comes from comes, and gets newer with furb, by his word alone. An agent asks for it in one line, and what only looks like it is asked about as any other"""
+  """A kit of the account that furb comes from comes, and gets newer with furb, by his word alone. An agent asks for it in one line, unless he picked it by its name on a card, and what only looks like it is asked about as any other"""
   fresh()
   shutil.copytree(theirs / "uael", theirs / "uae1")
   w.furb, dew = lambda line: {"keys": []}, "uael/furb-dew"
@@ -100,12 +100,18 @@ def official(w):
     assert w.asked[-1][2] == "**Dew**, an official kit from uael/furb-dew: Falls softly", w.asked
     w.go('="Not now"')
   git("reset", "-q", "--hard", "HEAD~", at=dew)
+  for other, pick, more in (dew, "None", 1), (dew, "Dew, by " + dew, 0), ("uael/furb-gale", "Dew, by uael/furb-gale", 1):
+    n = len(w.asked)
+    w.go(f"await choose('Do you want {other}?', {{'Dew, by {other}': [80, 'It falls'], 'None': [79, 'It is dry']}}, many=True)\nprint(await install('{other}'))")
+    w.go(f'=["{pick}"]')
+    assert len(w.asked) == n + 1 + more, w.asked[n:]
+    w.go('="Not now"' if more else "await uninstall('dew')")
   w.go(f"/# @ada\ninstall('{dew}')")
   commits("Dew at noon", dew, agent_py="1\n")
   (theirs / "install.sh").write_text("")
   w.env["FURB_ROOT"] = "/x/furb/0.0.0-1a2b3c"
-  got = w.go("/# @ada\nupdate('furb')")
-  assert "furb is updated" in got and "dew is updated" in got and len(w.asked) == 5 and w.do_look("", "store", "here", [40])[0]["got"][0]["by"] == "official", (got, w.asked)
+  n, got = len(w.asked), w.go("/# @ada\nupdate('furb')")
+  assert "furb is updated" in got and "dew is updated" in got and len(w.asked) == n and w.do_look("", "store", "here", [40])[0]["got"][0]["by"] == "official", (got, w.asked)
 
 def gone(w):
   """One whose repository is gone is named and holds up no other, and two that are newer take one yes"""
@@ -227,12 +233,12 @@ if stands_in:
   its.chmod(0o755)
   its.rename(theirs.parent / "python3")
   threading.Event().wait()
-prove(str(here), {
-  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('hand.get()[:1] == "@"', "None"), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
+prove(f"{here} {here.parent / 'choose'}", {
+  installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / name, KITS / name", "COMING / name, COMING / 'x'"), ('if hand.get()[:1] == "@": return said', ""), ("raise Refused(said)", "return said"), ('await _store("drop", one["name"])', "pass"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url")],
   updates: [('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told")],
   clashes: ('git(at, "merge", "--abort", fails=True)', "pass"),
   sold: ("!= owned(origin(at))[0]", '== "no"'),
-  official: [("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0')],
+  official: [("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('.rpartition("”: ")[2] for who, said', ' for who, said'), ('one.get("free") and _picked(', '_picked(')],
   gone: [("if name: raise", "raise"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
   leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"'), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],

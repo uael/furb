@@ -21,7 +21,7 @@ Type `/kits` to find, install or turn off a kit, and `/update` to get what is ne
 | Questions | Asks you on a card when an agent needs your decision. Each answer has a score. If one is clearly the best, the agent takes it, and /decisions lets you change that. |
 | Compact | Shortens the context when it gets too long. The agent itself chooses what to keep. |
 | Images | Lets the agent see your screenshots, photos and drawings. |
-| Import | Brings in your setup from Claude Code, Cursor and others. It takes rules, MCP servers and whole sessions. Type /import. |
+| Import | Makes a project ready for furb. The agent reads how you work there, and makes the skills and kits that you pick. Rules, MCP servers and sessions of Claude Code, Cursor and others come over too. Type /import. |
 | Starters | Sets furb up with you and suggests what to do next. /onboard begins the setup, /doctor fixes problems, and /demo shows furb at work without an account. |
 | Kit store | Finds, installs and updates kits from GitHub. The official ones go in at once. For any other, you read what it can do before you say yes. An update keeps your own changes. |
 | Your phone | Opens your sessions on your phone or another computer. It goes over your own Tailscale network. Nothing runs until you type /remote. |

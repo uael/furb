@@ -7,13 +7,13 @@ FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to 
   "home/kits/far/skills/hail/SKILL.md": skill("hail", "How to greet", "Hail"),
   "home/.claude/skills/red/SKILL.md": skill("red", "About red", "Red is warm"), "home/.claude/skills/tone/SKILL.md": skill("tone", "Another", "Far away"),
   "home/.claude/skills/red/SKILL.local.md": "Red is far from here",
-  "home/.claude/commands/ship.md": "Ship it well", "home/.claude/commands/ship.local.md": "Ship by sea", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
+  "home/.claude/commands/ship.md": "Ship it well", "home/.claude/commands/ship/beta.md": "Ship to some", "home/.claude/commands/ship.local.md": "Ship by sea", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
   "home/.claude/settings.json": '{"enabledPlugins": {"plug@shop": true, "off@shop": false}}', "home/.claude/plugins/installed_plugins.json": '{"plugins": {"plug@shop": [{"installPath": "home/plug"}]}}'}
 
 def lists(w):
   """The list has the skills of the project, of the person and of his plugins, once each, and marks a broken one"""
   past = w.past("first")
-  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "hail: How to greet", "torn: --- (broken: its head has no end)": assert one in past, one
+  for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail: How to greet", "torn: --- (broken: its head has no end)": assert one in past, one
   assert "Another" not in past
 
 def turns(w):
@@ -35,11 +35,16 @@ def stands(w):
   assert w.log.count(None) == 2 and w.past().count("Speak low") == 1
 
 def asks(w):
-  """Code of a project that changed since the yes of a person runs only after another yes, for which no start waits"""
-  turns(w)
+  """Code of a project runs after a yes, which counts in each session and for what an agent makes of that code. Changed by others it needs another yes, for which no start waits. What an agent wrote needs none"""
+  own, change = ".agents/skills/own/", "await write((await read('.agents/skills/tone/tone.py')).replace('{}', '{}'))\nawait skill('tone')\nprint('now', low('aB c'))"
+  w.put(own + "SKILL.md", skill("own", "Mine", "Mine", CODE.replace("tone", "own")))
+  w.go(f"await write('{own}own.py', 'def own(): return 40')\nawait write((await read('{own}own.py')).replace('40', '41'))\nawait skill('own')\nprint('now', own())")
+  assert "now 41" in w.past() and not w.asked, w.asked
+  for step in change.format("lower", "upper"), "=true", "me.trusts.clear()\n" + change.format("upper", "title"): w.go(step)
+  assert "now AB C" in w.past() and "now Ab C" in w.past() and len(w.asked) == 1, w.asked
   w.put(".agents/skills/tone/tone.py", "def high(text): return text.upper()\n")
   w.go("forget()")
-  assert "Speak high" in w.past("first") and len(w.asked) == 1
+  assert "Speak low" in w.past("first") and len(w.asked) == 1
   w.go("await skill('tone')")
   assert "no person said yes" in w.go("=false") and len(w.asked) == 2 and "skill tone" not in w.heap.furb.kits
 
@@ -98,10 +103,10 @@ prove("kits/skills", {
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1"), ("not find and name[", "find and name[")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}"), ('tell(program.get() or f"skill {name}", said) or ', "")],
-  lists: ("found.setdefault(", "found.__setitem__("),
+  lists: [("found.setdefault(", "found.__setitem__("), ('.replace("/", ":")', "")],
   stands: ("if any(text in said", "if 0 and any(text in said"),
   turns: ("and foreign and", "and not foreign and"),
-  asks: [('("", "first")', '("",)'), ("me.trusts.get(name) != code", "name not in me.trusts"), ('for that", ""', 'for that", code')],
+  asks: [('("", "first")', '("",)'), ("sign(first) in load(ALLOWED)", "load(ALLOWED)"), ('for that", ""', 'for that", code'), ("me.trusts.pop(old, old)", '""'), ("me.trusts.pop(old, old)", "old"), ("; await look()", ""), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
   heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass"), ("if name not in found}", "if 0}")],

@@ -3737,7 +3737,7 @@ see undo
 holds grep -q .cursorrules ../h/projects/*/furb.toml
 key enter
 gone undo
-key down enter
+key down down enter
 see/30 March has no header, and I have not repaired that yet
 type Which number comes first?
 key enter
@@ -3746,10 +3746,25 @@ read numbered from 7301 on
 type /import
 key enter
 see imported
-key down d
+key down down d
 see with all that was said there
 key enter
 gone imported'''
+ready = '''engine window 9 | A project of another program is made ready for furb: he picks on a card what is made, it works at once, and what he typed there he types here
+file .claude/commands/check/names.md No name has a blank in it
+$ touch "a b.txt"
+model picked = await choose("What shall I make?", {"Find a blank": [90, "In place of names.md"], "Small letters": [80, "After each change"]}, many=True)\nawait write(".agents/skills/names/SKILL.md", """---\nname: names\nmetadata:\n  furb: code.py\n---\nLook""")\nawait write(".agents/skills/names/code.py", """async def names(): return "bad: " + await bash("ls | grep ' '")""")\nsay(f"Made {len(picked)} thing")
+model await skill("names")\nsay("main has " + await names())
+open 110x45
+send /import
+press Make this project ready
+see What shall I make?
+wait 1
+key space enter
+see Made 1 thing
+send /check:names
+see main has bad: a b.txt
+read No name has a blank in it'''
 install = '''product real 9 | One command installs it from a release on a Mac or on Linux, and says what changed
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
@@ -4940,10 +4955,10 @@ say Go
 read timeout
 holds test ! -e ran'''
 def = '''engine engine 9 | It changes a function that it wrote by naming the words to change
-model def f(): return 1\nsay("made")
+model def f(): return 1\nsay(f"gives {f()}")
 model await write((await read(f)).replace("1", "2"))\nsay(f"gives {f()}")
 say Go
-see made
+see gives 1
 say Now
 see gives 2'''
 ends = '''core real 9 | It changes a file from Windows as any other, and each line keeps its end
