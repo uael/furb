@@ -2,7 +2,7 @@
 or with a name those of this function, class or value of a Python file, or of a story, as check/stories.toml:sessions.folds, also of one that you deleted: its lines move while others write.
 
 What others have open stays open, and so does what they have in the index. The hooks judge it as each other commit, and when somebody else commits meanwhile it begins again."""
-import difflib, os, pathlib, re, subprocess, sys, tempfile
+import difflib, os, pathlib, re, subprocess, sys, tempfile, time
 
 def git(*words, fails=False, **more):
   got = subprocess.run(["git", *words], capture_output=True, **more)
@@ -64,8 +64,11 @@ def main():
       if code: print("Others committed while the hooks judged this against the commit before, so they judge it again", file=sys.stderr); continue
       new = git("commit-tree", tree, "-p", head, "-m", title)
     if not git("update-ref", "-m", f"commit: {title}", "HEAD", new, head, fails=True).returncode:
-      git("reset", "-q", "--", *{path for path, *_ in those}, fails=True)  # the shared index alone: it ends with 1 when something else is open
-      return print(git("show", "--stat", "--format=%h %s", new))
+      print(git("show", "--stat", "--format=%h %s", new), flush=True)
+      for _ in range(600):
+        if b"index.lock" not in git("reset", "-q", "--", *{path for path, *_ in those}, fails=True).stderr: return  # the shared index alone: it ends with 1 when something else is open
+        time.sleep(1)  # another commit holds that index while its hooks judge. Left as it is, it would take these lines back with the next commit that names no path
+      return print("Another commit held the shared index for ten minutes, so it has the older lines of these files. Once .git/index.lock is gone: git reset -- " + " ".join({path for path, *_ in those}), file=sys.stderr)
   sys.exit("others committed at each of nine tries: call it again")
 
 if __name__ == "__main__": main()
