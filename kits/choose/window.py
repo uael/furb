@@ -161,16 +161,16 @@ def _(said):
 @command
 @key("ctrl+l")
 def later():
-  """Put the question off. It waits over the input until the same key takes it up."""
+  """Put the question off. It waits over the input until the same key brings it back."""
   if (those := questions()) and not card.anew: puts_off([*off(), those[0].key])
   elif those := one("Later").those(): takes_up(f"{those[0][0].id} {those[0][1]['name']}")
-  else: notice("no question waits for you", "dim")
+  else: notice("no question is waiting for you", "dim")
 @draws("hints")
 def _(below):
   those = below()
   at = next((n for n, k in enumerate(those) if k[0] in ("/", "@")), len(those))  # what the question takes stands before what is always there
   return [*those[:at], *[("ctrl+l", "later")] * bool(questions() and not card.anew), *those[at:]]
-@press("takeup", tip="click to take it up")
+@press("takeup", tip="click to answer it")
 def takes_up(key_):
   puts_off([k for k in off() if k != key_])
   turns(key_)
@@ -178,7 +178,7 @@ class Later(View):
   """The questions that he put off, in one row over the input."""
   def those(self): return [(t, a) for t in talks.values() for a in t.state.get("asks", ()) if f"{t.id} {a['name']}" in off()]
   def stands(self): return bool(self.those())
-  def draw(self): return text(("for later  ", "faint"), *[(short(unmarked(a["text"]), max(24, (me.width - 40) // len(self.those()))) + "    ", "dim", f"takeup {t.id} {a['name']}") for t, a in self.those()], right=[("  ", ""), (keyed("ctrl+l"), "dim"), (" take it up", "faint")][me.parts and 2:], lead="  ", cut=True, on=f"takeup {self.those()[0][0].id} {self.those()[0][1]['name']}")
+  def draw(self): return text(("for later  ", "faint"), *[(short(unmarked(a["text"]), max(24, (me.width - 40) // len(self.those()))) + "    ", "dim", f"takeup {t.id} {a['name']}") for t, a in self.those()], right=[("  ", ""), (keyed("ctrl+l"), "dim"), (" answer it", "faint")][me.parts and 2:], lead="  ", cut=True, on=f"takeup {self.those()[0][0].id} {self.those()[0][1]['name']}")
 
 # What is over.
 
@@ -206,7 +206,7 @@ class Just(View):
     again(1)
     b = self.of()
     return column(text(("You answered  ", "dim"), (", ".join(holds_(b)), "bold"), (f"   {b.question()}", "faint"), right=[("  change", "accent", f"instead {b.name}")] * (not b.words[3].get("final")), lead="  ", cut=True), "")
-@press("instead", tip="click to take another answer")
+@press("instead", tip="click to choose another answer")
 def others(name):
   held, those = holds_(view.talk.acts[name]), ways(view.talk.acts[name])
   keys.on, card.anew, card.read, choice.of, choice.by = "", name, 0, f"{view.id} {name}", None
@@ -218,7 +218,7 @@ def _(below, name): return below() and (name != "later" or bool(questions() or o
 @draws("gave ask")
 def _(below, b):
   """What was taken, and by how much it led. After an answer of his: whether its agent has read it."""
-  if led(b): return [(short(", ".join(taken(b)), max(12, me.width // 4)), ""), ("  taken, since nobody answered in time" if b.printed[:6] == "Nobody" else "  taken for you by " + " to ".join(f"{o['weight']:g}" for o in ways(b)[:2]), "dim")]
+  if led(b): return [(short(", ".join(taken(b)), max(12, me.width // 4)), ""), ("  chosen, since nobody answered in time" if b.printed[:6] == "Nobody" else "  chosen for you, " + " to ".join(f"{o['weight']:g}" for o in ways(b)[:2]), "dim")]
   if str(b.words[0])[:1] != "@" or b.end is None or b.error: return None
   return [(short(told(b.value), 60), ""), ("  read" if b.talk.last > b.last else "  sent", "faint")]
 @draws("call ask")
@@ -226,8 +226,8 @@ def _(below, b):
   """All that was asked, each way with what spoke for it, and what holds."""
   if not ways(b): return None
   held = holds_(b)
-  rows = [column(text((o["label"], "bold" if o["label"] in held else ""), ("  holds" * (o["label"] in held), "accent"), right=(weight_of(o), "dim"), cut=True), box(markdown(closed(o["said"]), 0, "dim"), edge="none", left=2)) for o in ways(b)]
-  own = [text((v, "bold"), ("  holds, in his own words", "accent")) for v in held if b.value is not None and v not in [o["label"] for o in ways(b)]]
+  rows = [column(text((o["label"], "bold" if o["label"] in held else ""), ("  chosen" * (o["label"] in held), "accent"), right=(weight_of(o), "dim"), cut=True), box(markdown(closed(o["said"]), 0, "dim"), edge="none", left=2)) for o in ways(b)]
+  own = [text((v, "bold"), ("  chosen, in their own words", "accent")) for v in held if b.value is not None and v not in [o["label"] for o in ways(b)]]
   return column(markdown(str(b.words[2])), "", *rows, *own)
 @draws("stop")
 def _(below, s):
@@ -243,5 +243,5 @@ class Decisions(Sheet):
   def told(self, b): return [text((o["label"], "bold" if o["label"] in holds_(b) else ""), (f"  {short(unmarked(o['said']), 160)}", "dim"), right=(weight_of(o), "dim"), cut=True) for o in ways(b)]
 @command
 def decisions():
-  """What was decided without you, with its ways and weights, and the way to take one back."""
+  """See what was decided without you, with the options and their weights, and take one back."""
   show_view("Decisions")

@@ -44,7 +44,7 @@ def of_view(name):
   """The model of the session with its version and who pays for it, or any other list."""
   if name != "model": return "click to open it"
   (model_, level), known = model_now(), known_now()
-  return in_one(model_ or "no model", level and f"effort {level}", known.get("version"), known.get("by") and f"by {known['by']}", "click to take another one")
+  return in_one(model_ or "no model", level and f"effort {level}", known.get("version"), known.get("by") and f"by {known['by']}", "click to choose another one")
 def of_hour(at):
   ago = int(me.now - float(at))
   return in_one(when(float(at)), f"{seconds(ago)} ago" if ago >= 1 else "now")

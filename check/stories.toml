@@ -215,20 +215,20 @@ send Also
 see the second
 once goes on with
 send More
-see/20 It waits for you: /login quill a. a: expired
+see/20 Waiting for you: /login quill a. a: expired
 see Stuck
 gone not asked yet
 size 70x40
 wait 3
-see It waits for you: /login quill a
+see Waiting for you: /login quill a
 try home a= b=
 send /login quill a
 see/9 The code that the page shows
 send good
 see/9 a is signed in
 key esc
-see/9 What had held it
-gone It waits for you'''
+see/9 What held it up
+gone Waiting for you:'''
 back = '''engine window 9 | An account that gives no answer is told at the side, and no more once it answers
 try home "a=$(yes 'status 529 Overloaded' | head -99)"
 go 120x40
@@ -406,7 +406,7 @@ go 100x40
 see second
 see Ran echo here
 press Ran echo here
-see began after the one before it printed
+see began after the previous one printed
 see still open: Ran sleep 20.3'''
 past = '''client window 3 | In /context he reads in order all that an agent was given and all that ran, also what furb and its kits did
 model print("inner note")\nsay("said")
@@ -422,7 +422,7 @@ type more kits
 see tokens   more kits
 see More kits
 key esc
-press Talk
+press Messages
 see Whose turn it is
 see print("inner note")'''
 alone = '''client window 9 | What furb and its kits tell the agent alone is no row: he sees which file and skills it read, and at its program what woke it
@@ -659,7 +659,7 @@ model v = await ask(typing.Literal["red", "blue"], "Which color?", "@people")\ns
 open 70x28
 send Ask me
 press/0 2  blue
-see has just moved there
+see just moved there
 wait 1
 press 2  blue
 see so blue'''
@@ -815,7 +815,7 @@ read bad/SKILL.md'''
 held-up = '''engine window 9 | While no reply comes he reads first that furb goes on by itself and when, and the reason of each account behind it
 try home "a=$(yes 'limit 100000' | head -9)" "b=$(yes 'limit 200000' | head -9)"
 go 140x42
-see/40 furb asks again by itself at
+see/40 furb tries again at
 see and nothing is lost. a: at its
 see b: at its
 name main\s+(until \w{3} \d\d:\d\d)
@@ -831,13 +831,14 @@ in payments: say Hello
 window 1
 name payments\s+(\w{3} \d\d:\d\d)\s
 size 70x42
-see furb asks again by itself at
+see furb tries again at
 see b: at its'''
 asks-now = '''engine window 9 | A model that is silent, or out of reach, has a press beside the reason that asks it again at once
 try home 'a=pause 60\ntext say("now it answers")\n'
 set kits.providers.quiet 6
 go 120x40
-see/30 from a for 6 seconds
+see/30 word from a
+see for 6 seconds
 press /ask_again
 see now it answers'''
 asks-now-half = '''client window 9 | A model that falls silent in the middle of its program says so where the program stands, with the same press
@@ -845,7 +846,7 @@ try home 'a=text print("one")\\nprint("two")\\nx = 1\\n | pause 60\ntext say("it
 set kits.providers.quiet 6
 go 120x40
 see/30 print("two")
-see/30 asks again by itself
+see/30 tries again
 gone Writing code
 press /ask_again
 see/4 it goes on'''
@@ -856,10 +857,11 @@ go 120x40
 see Thinking
 wait 4
 see Thinking
-gone asks again
+gone tries again
 gone word from a
-see/30 furb asks again by itself at
-see word from a for 2 seconds'''
+see/30 furb tries again at
+see word from a
+see for 2 seconds'''
 held-together = '''client window 9 | What stops several agents stands once over his input, with whom, since when and why, and one press leads all of them to another model, with which they go on at once
 model*2 waits the limit is reached\npause 600\nsay("too late")
 go 140x42
@@ -886,7 +888,7 @@ begin two
 in two: say Also
 window 1
 send Go
-see furb asks again by itself in
+see furb tries again in
 see from a since
 gone not asked yet
 see/40 It went on after'''
@@ -989,7 +991,7 @@ see Stuck
 see the network is away
 see over
 see It went on after
-see What had held it: the network is away
+see What held it up: the network is away
 see Done'''
 
 silent = '''client window 9 | When furb gives no answer, as after a sleep, the window says so in place of what works, its clocks stand, and both go on by themselves
@@ -1001,10 +1003,10 @@ window 1
 see furb does not answer
 calm/2 Running
 send Go on
-see not received yet
+see not delivered yet
 open/0
 type @src
-see words are kept
+see messages are kept
 see looking for src
 $ kill -CONT $DAEMON
 window 1
@@ -1132,7 +1134,7 @@ see You answered yes
 gone change
 press Asked you
 see this once
-see yes holds
+see yes chosen
 gone failed'''
 by-kit = '''client window 9 | What a kit asks him for a command of an agent says which kit asks, what each answer means and what nobody can undo, and stands in the talk as his answer, never as a program that he ran
 kit low
@@ -1190,7 +1192,7 @@ see enter send to main
 key enter
 see heard: Tell apps
 type one of oak
-press Answer with what you wrote
+press Answer with your draft
 see answers apps
 press Submit
 holds grep "one of oak" ../ran
@@ -1206,7 +1208,7 @@ open 70x28
 see Which color?
 press click to go there
 see Paint the door
-gone What shall we do
+gone What should we work on
 type /quit
 key enter
 wait 1
@@ -1284,10 +1286,10 @@ see so with a check
 see Asked you How should
 see You answered with a check
 press change
-see with a check holds
+see with a check chosen
 wait 1
 key esc
-gone with a check holds
+gone with a check chosen
 press change
 wait 1
 press 3  as decimals
@@ -1374,15 +1376,15 @@ clear = '''choose real 1 | An answer that leads clearly is taken by itself, he r
 model v = await choose("Which color?", {"red": [90, "It is bold"], "blue": [20, "It is calm"]})\nsay("so " + v)
 go 120x40
 see so red
-see red taken for you by 90 to 20
+see red chosen for you, 90 to 20
 gone Your answer
 press Which color?
 see It is calm
-see red holds'''
+see red chosen'''
 within = '''choose window 9 | When nobody answers in the time that a question gives him its best holds, and the card says before which one and when
 model v = await choose("Which color?", $WAYS, within=8)\nsay("so " + v)
 go 120x40
-see red is taken in
+see red is chosen in
 gone await choose
 see so red'''
 shows = '''choose window 1 | It can hold an image, a change in its colors, a file that scrolls whole in the card, or several parts one after another
@@ -1432,7 +1434,7 @@ see so blue
 see blue read
 press Asked you
 see It is bold
-see holds
+see chosen
 send Go on
 read His answer to “Which color?”: blue'''
 off = '''choose window 1 | A question that he puts off is one row above his input, stays on the list, and nobody asks it again until he takes it up
@@ -1558,7 +1560,7 @@ see Earlier contexts
 press until
 see as it stood until
 see heard: Hello
-press Talk
+press Messages
 see Whose turn it is
 see Hello
 gone Again
@@ -1604,7 +1606,7 @@ see Compacted the context from
 gone itself
 gone more line
 press Compacted the context
-see You can still read all of it
+see You can still read everything above
 see What was so far
 sent After
 name from (\S+) to
@@ -1672,7 +1674,7 @@ see 42
 key ctrl+y
 sent More
 send /context
-press Talk
+press Messages
 see := 'Hello'])
 see @owner ran
 see print(6 * 7)'''
@@ -1687,7 +1689,7 @@ send /context
 see Everything
 see Largest
 press Cache
-see Added to it'''
+see Added to cache'''
 changed = '''engine real 3 | When others change a file that an agent has before it, it reads the changed lines with its next message
 model t = await read("a.py", span())
 say Go
@@ -2351,7 +2353,7 @@ type  with more
 $ kill -CONT $(cat ../w)
 window 1
 see a newer furb is here
-press take it
+press update
 wait 1
 see/3 keep this
 key ctrl+u
@@ -2482,7 +2484,7 @@ open
 see kits ▾
 type my draft
 key f9
-see tried computed too long
+see tried took too long
 type s
 see/1 my drafts
 key ctrl+u
@@ -2491,9 +2493,9 @@ see /tries is off with the kit tried
 key ctrl+u
 send /others
 see the other one is there
-see tried computed too long
+see tried took too long
 send /reload
-gone tried computed too long
+gone tried took too long
 send /tries
 see it was tried'''
 ended = '''client window 7 | It calls a session ended only once nothing of it runs and no link can come back
@@ -2652,7 +2654,7 @@ see Python that runs in main
 key ctrl+y
 see Message main
 send /help
-see Write Python in place of words'''
+see Write Python instead of a message'''
 tap = '''client window 2 | A tap on a phone leaves the keys at the foot, which are his buttons there, and no tip outlives what it was for
 model c = await choose("Which one", {"red": [80, "it is warm", "a red wall"], "blue": [75, "it is cold", "a blue wall"], "green": [70, "it is calm", "a green wall"]})\nsay("you took " + c)
 go 70x28
@@ -2744,7 +2746,7 @@ see tokens
 key esc
 sent Hello
 press to main
-see Nobody else is here yet
+see There's no other session yet
 type /kits
 key enter
 see Lets an agent start others that work'''
@@ -2853,7 +2855,7 @@ send Look at @plan.md
 see It is built
 menu Ran echo
 see Copy the command
-see Copy what it wrote
+see Copy its output
 key esc
 gone Copy the command
 menu @plan.md
@@ -2868,7 +2870,7 @@ open 120x40
 press main
 see ← main
 press ←
-see What shall we do
+see What should we work on
 press →
 see heard: Hello
 press ←
@@ -2922,7 +2924,7 @@ point 7 lines
 see one   click to turn it back into text
 menu docs/plan.md
 see Copy its path
-press Take it out
+press Remove it
 gone docs/plan.md
 wait 1
 press 7 lines
@@ -2935,17 +2937,17 @@ model say("See [the site](https://example.com/door), [the notes](notes.md) and [
 go 120x40
 see the plan
 press the site
-see https://example.com/door opens beside this window
+see https://example.com/door opens outside this window
 holds grep example.com/door ../opened
 press the plan
 see there is no
 press the notes
-see notes.md opens beside
+see notes.md opens outside
 press door.rs
-see one/door.rs opens beside
+see one/door.rs opens outside
 $ cp -r one two
 press door.rs
-see 2 deeper have this name
+see 2 in other folders have this name
 $ printf '#!/bin/sh\nexit 3\n' > ../open; cp ../open ../xdg-open
 press the site
 see nothing here opens https://example.com/door
@@ -2975,26 +2977,26 @@ see row 99.'''
 help = '''client window 2 | /help has each key with what it does, those of kits too, finds one by its words and presses it
 open
 send /help
-see Begin a new line
+see Start a new line
 type python
-gone Begin a new line
-see Write Python in place of words
+gone Start a new line
+see Write Python instead of a message
 key esc
-see Begin a new line
-type cannot go on
-see Cannot go on by itself
+see Start a new line
+type stuck
+see Stuck, and needs you
 key esc
-type works on
-see Works on something
+type working
+see Working
 key esc
 key esc
-gone Begin a new line'''
+gone Start a new line'''
 bar = '''client window 2 | The context stands beside the input as a colored bar, a press opens it, a press on a part shows all of that part, and one key leads back
 open
 sent Hello
 key f4
 see Everything
-press Talk
+press Messages
 see Whose turn it is
 press Everything
 see How to work in furb
@@ -3096,9 +3098,9 @@ begin two
 said Hi
 open 150x40
 see two
-gone began it
+gone started it
 point two
-see you began it
+see you started it
 see ¶
 press ¶
 see A new name for two
@@ -3156,7 +3158,7 @@ type moon
 wait 0.5
 key enter
 gone First here
-see What shall we do
+see What should we work on
 key back
 see First here'''
 row = '''client window 5 | A right click on a session renames, pauses, ends or archives it or, after one question, removes it
@@ -3174,7 +3176,7 @@ see Archive
 see Remove
 see Rename
 press Archive
-see Archive blue moon? What still works there stops
+see Archive blue moon? Anything still running there stops
 key enter
 see Archived'''
 taken = '''client window 9 | A session that somebody removes elsewhere stays in his window and says so, and what he was writing to it goes to no other agent
@@ -3191,7 +3193,7 @@ type please remove it
 wait 0.5
 $ (echo '{"key": "k", "do": "remove", "in": "judge"}'; sleep 1) | furb link > ../said
 window 1
-see it takes no words any more
+see it takes no more messages
 see enter send to a new session
 send  all
 see judge was removed
@@ -3301,7 +3303,7 @@ second = '''client window 9 | One key begins a second talk beside the first, and
 open 120x40
 sent First here
 key ctrl+n
-see What shall we do
+see What should we work on
 sent Over here
 key back
 see heard: First here
@@ -3312,7 +3314,7 @@ send /sessions
 see Search sessions
 type moon
 key ctrl+n
-see What shall we do in far'''
+see What should we work on in far'''
 ends = '''core real 5 | A session that he ends leaves no command, also none of a kit, and nobody who waits for it, and a word opens it again with all that it knew
 kit hums It hums
 file ../h/kits/hums/agent.py @on("say")\nasync def _hums(*_): await bash("touch a; sleep 65", timeout=1e9)\n
@@ -3348,9 +3350,9 @@ model await bash("echo $$ > pid; exec sleep 99")
 go
 holds test -s pid
 key ctrl+d
-see It goes on
-see It pauses
-press It ends
+see Keep working
+see Pause: finish
+press End the session
 raw \x1b\[\?1049l
 holds ! kill -0 $(cat pid)'''
 
@@ -3443,7 +3445,7 @@ $ furb log main --faults
 see failed, exit 1: cat: not-there: No such file
 see ValueError: boom
 gone yyyy
-gone it was stopped
+gone stopped, with no output
 holds test "$(furb log main --faults --last 1 --json)" = "$(furb log main --faults --json | tail -n 1)"'''
 run-fails = '''core real 9 | A script reads by the exit code of furb run that its program raised, was stopped or computed too long, and why, beside what it had printed
 $ furb begin one; furb run one 'print("so f" + "ar"); raise ValueError("bo" + "om")' > ../out 2> ../why; echo "ended $? after $(cat ../out): $(tail -n 1 ../why)"
@@ -3465,8 +3467,7 @@ built-in = '''kits window 9 | All that comes with furb is on at the first start,
 open 120x50
 see/20 Describe a task
 send /kits
-see On here
-see Agents
+see On Agents
 see Choose
 see Compact
 see Images
@@ -3557,7 +3558,7 @@ see a red commit does not come
 see with no answer from GitHub nothing changes'''
 screen = '''client window 1 | The first screen shows what furb can do, and the first useful thing
 open
-see What shall we do
+see What should we work on
 press commands
 see /find'''
 claude-code = '''engine window 9 | Who has only Claude Code on his machine takes the kit that asks it by one press and his yes, and then his message is answered
@@ -3599,13 +3600,13 @@ press model.py
 see current
 key esc
 press p ▾
-see Begin in
+see Start in
 send far
 see far ▾
 see a draft
 see ▪ far main
 press far ▾
-see Begin in
+see Start in
 type besi
 see /beside folder
 key enter
@@ -3616,7 +3617,7 @@ size 62x40
 gone beside ▾
 see 11 kits ▾
 press beside?
-see Begin in
+see Start in
 key esc
 size 63x40
 see model.py beside ▾ 11 kits ▾'''
@@ -3729,15 +3730,15 @@ holds/1 ! grep 'too long' $FURB_HOME/faults'''
 gives-up = '''client window 1 | A window that cannot go on closes with words on what he can do now, and his draft stands in the next one
 $ $COPY; printf '\n@on("type")\ndef _(said):\n  while said == "!": pass\n' >> ../new/crates/furb-client/widgets/ways.py; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s\n' "$FURB_ROOT" "$(command -v furb)" > ../furb; chmod +x ../furb
 open
-see What shall we do
+see What should we work on
 type a long plan
 wait 1
 type !
 see began again: it computed for too long
-see What shall we do
+see What should we work on
 type !
 see its kits are off
-see What shall we do
+see What should we work on
 type !
 see Your agents go on, and your draft is kept. `furb` opens it again
 open
@@ -3869,7 +3870,7 @@ size 70x20
 name ready ([2-9]|\d\d)s
 $ touch go
 window 1
-see/120 What shall we do'''
+see/120 What should we work on'''
 stays = '''client window 9 | An answer that is written behind a command stands from its beginning, and stays there when the command and the reply end
 model await bash("$GO")\nsay("""The top of it\n1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24""")
 go 70x20
@@ -4171,9 +4172,9 @@ see heard: ◇ loop is it done?'''
 offers = '''client window 3 | ctrl+p offers to stop only what runs, to go on only after a pause, and to put off or take back only a question that was there. /resume with nothing paused opens the sessions
 open 120x50
 key ctrl+p
-see Pause the work
-gone Stop what runs
-gone Go on after a pause
+see Pause the agent
+gone Stop everything that's running here
+gone Resume the agent
 gone Put the question off
 gone What was decided
 key esc
@@ -4183,9 +4184,9 @@ see sleep 60
 send /pause
 see Paused
 key ctrl+p
-see Stop what runs
-see Go on after a pause
-gone Pause the work
+see Stop everything that's running here
+see Resume the agent
+gone Pause the agent
 key esc
 send /resume
 gone Paused
@@ -4297,7 +4298,7 @@ type /cont
 see f4
 key ctrl+u
 type /cntxt
-see takes what is near
+see picks a close match
 key down
 key enter
 wait 1
@@ -4388,15 +4389,15 @@ window 1
 see the slow one is ready
 see ▸ Ran
 send /clear
-see Read what stood here before
+see See what was here before
 gone the slow one is ready
 kill daemon
 open
-see Read what stood here before
+see See what was here before
 gone Blue it is
 gone the slow one is ready
 window 1
-press Read what stood here before
+press See what was here before
 see the slow one is ready
 see esc close
 key esc
@@ -4558,7 +4559,7 @@ see Waiting for judge
 send /sessions
 see judge of main sleep 30.9
 type judge
-see main began it
+see main started it
 see Is it red?'''
 copy = '''client window 9 | The view of a copy shows the talk of its source and then its own work, each message once, with a mark where it begins
 said The red door
@@ -4888,7 +4889,7 @@ network = '''engine window 9 | While the network is gone he reads since when, an
 try home 'a=status 000 no network\nstatus 000 no network\ntext say("and on it goes")\n'
 go
 see/20 No network
-see asks again by itself
+see tries again
 see/30 and on it goes'''
 safety = '''engine window 9 | What a safety check refuses goes out once more. Refused again he and an agent that asked read why and what each can do, also after a word that changes nothing
 try home 'a=refused\ntext say("another way")\ntext await consult(str, "Which door?")\nstatus 400 cyber_policy\nstatus 400 cyber_policy\ntext say("it was refused")\nrefused\nrefused\nrefused\nrefused\ntext say("a fifth time")'
@@ -5535,12 +5536,12 @@ see 250k tokens
 key enter ctrl+u
 type many
 key enter
-see it takes a number
+see enter a number
 key ctrl+u
 type 90k
 key enter
 see 90k tokens
-gone it takes a number
+gone enter a number
 holds grep -q 90000 "$FURB_HOME/furb.toml"'''
 hums = '''core real 9 | What a kit keeps running ends once he turns that kit off, also when furb began anew and nobody looked at the session since
 kit hums It hums
@@ -5617,22 +5618,25 @@ file ../h/kits/bad/window.py 1/0\n
 kit worse It fails
 file ../h/kits/worse/agent.py 2/0\n
 open 90x40
+see window.py of bad failed
 sent Hi
 open 90x40
 see heard: Hi
 send /kits
 type choose
-see On here Choose
+see On Choose
 window 1
+wait 1
+see Message main
 send /kits
-see These failed
+see Failed
 see Bad ZeroDivisionError
 see Worse ZeroDivisionError
-see On here
+see On Agents
 type choose
 key enter
 see/1 Off Choose
-gone On here Choose
+gone On Choose
 key esc
 see enter turn on
 holds grep -A1 'kits.choose' "$FURB_HOME/furb.toml" | grep -q false
@@ -5642,7 +5646,7 @@ window 1
 key enter
 see/1 enter turn off
 window 2
-see On here Choose'''
+see On Choose'''
 forms = '''client window 9 | A setting with parts in its parts is a form, and what he did not save waits there
 open 120x40
 send /config
@@ -5767,7 +5771,7 @@ wait 1
 send /away Paint the door
 see then red
 see so red
-see red taken for you by 60 to 55
+see red chosen for you, 60 to 55
 gone stopped
 send /decisions
 see Decisions type to find
@@ -5785,16 +5789,16 @@ see Decided for you after the discount, red
 press Decided for you
 see 2 done
 press 2 done
-see after the discount taken for you by 90 to 20
-see red taken for you by 90 to 20
+see after the discount chosen for you, 90 to 20
+see red chosen for you, 90 to 20
 press Decided for you
-gone taken for you by
+gone chosen for you,
 gone stopped
 gone ✗
 send /decisions
 see It is calm
 press Which color?
-see red holds
+see red chosen
 wait 1
 key down enter
 see heard: I take that back: blue, and not red'''
@@ -5954,13 +5958,14 @@ send Again
 $ rm ../u/bin/cut
 window 1
 see/30 heard: Again
-see The session is here again
+see The session is back
 holds test $(ls ../h2/sessions | wc -l) = 1 -a ! -e ../h/sessions'''
 far-asks = '''core window 2 | What an agent on another machine asks of a second one there, and that one of him, reaches him in the window that he looks at and the script that began it, also when the link is lost meanwhile
 $ $BOX; printf '#!/bin/sh\nPATH="%s:${PATH#*:}" exec furb --at box "$@"\n' "$P/../u/bin" > ../furb; chmod +x ../furb; ../furb begin far --in "$P"; ../furb begin two --in "$P"
 model a = await ask(str, "Which color?", "two"); [answer("far says " + a, one) for one in [*asks]]
 model q = await ask(typing.Literal["red", "blue"], "Red or blue?", "@people"); [answer(q, one) for one in [*asks]]
 open
+see kits ▾
 $ (../furb ask far Go > ../got 2>&1 &)
 window 1
 see Red or blue?
@@ -5969,7 +5974,8 @@ window 1
 see no machine is named box
 $ rm ../u/bin/cut
 window 1
-see/30 The session is here again
+see/30 The session is back
+wait 1
 press blue
 see answers two
 wait 1
@@ -6027,7 +6033,7 @@ open 100x30 @bob
 see The red door
 see You can only read here
 send Hi there
-see You can only read here, so nothing was sent. @owner can allow more
+see You can only read here, so nothing was sent. @owner can give you more rights
 key ctrl+u
 send /pause
 wait 1
@@ -6311,7 +6317,7 @@ see So keep
 # Words for another agent go there, and he reads where they went
 type to nobody else
 press to main
-see Nobody else is here yet. /new begins another session
+see There's no other session yet. /new starts one
 see ▕ to nobody else
 key ctrl+c
 begin judge
@@ -6365,7 +6371,7 @@ key esc esc
 key ctrl+c
 type /modle
 key enter
-see nothing is named /modle. ↓ takes what is near
+see nothing is named /modle. ↓ picks a close match
 key down enter
 see scripted/echo
 see ▕ /model
@@ -6406,7 +6412,7 @@ key ctrl+c
 key ctrl+p
 see Go to
 type effo
-see Change how much it thinks
+see Change how much the model thinks
 key enter
 see This model has no levels to choose from
 key esc'''
@@ -6442,7 +6448,7 @@ send no, keep it
 see no, keep it sending
 send then the second
 type and this
-wait 1
+holds grep -rq "and this" $FURB_HOME/waits
 kill window
 $ kill -CONT $DAEMON
 open
@@ -6464,7 +6470,7 @@ press yes
 see shipped True
 window 1
 key enter
-see The question for which you wrote this is over
+see The question you wrote this for is over
 key enter
 see heard: yes
 # The first ctrl+c says what the second one does
@@ -6677,14 +6683,14 @@ press Read cart.py, tax.py, ran seq
 see bash("seq 1200")) 1,200 lines
 # He begins anew, and one step back leads to what stood there
 send /clear
-see What shall we do in p?
-see Read what stood here before
+see What should we work on in p?
+see See what was here before
 gone Read all
 key back
 see Read all
-see Began anew by /clear
+see Started fresh with /clear
 key esc
-see What shall we do in p?
+see What should we work on in p?
 sent A new day
 gone Read all
 unread Read all
@@ -6693,7 +6699,7 @@ size 70x55
 key f4
 see ■ Everything
 see How to work in furb
-press Talk
+press Messages
 see @owner
 see history.append(['@owner', said
 see Comes with the next reply
@@ -6714,11 +6720,11 @@ key ctrl+u
 # Help names each key
 key f1
 see Help esc × Write enter Send, or answer the question above
-see ⌃P Find all that you can do
+see ⌃P Search commands, sessions and settings
 type before you
 see Help
-see ⌃R Find what you sent before
-gone Find all that you can do
+see ⌃R Search what you sent
+gone Search commands, sessions and settings
 key esc esc
 gone Help
 # The model, and how much it thinks
@@ -6739,10 +6745,10 @@ see Settings 1 found
 see Motion yes
 key enter
 see Motion no
-see delete as it was
+see delete reset
 key delete
 see Motion yes
-gone delete as it was
+gone delete reset
 key esc esc
 gone Settings
 # The kits
@@ -6751,20 +6757,20 @@ key enter
 see Kits 11 on
 type image
 see Kits 1 found
-see On here Images
+see On Images
 key enter
 see 10 on
 see Off Images
 see enter turn on
 key enter
-see On here Images
+see On Images
 key esc esc
 gone Kits 1 found
 # One list holds all that he can do
 key ctrl+p
 see Change a setting /config f6
 type thin
-unlike thin | much it
+unlike thin | much the
 key ctrl+u
 type motion
 see Go to
@@ -6836,7 +6842,7 @@ see Take ['Postgres', 'SQLite']
 see You answered Postgres, SQLite Which one? change
 # He takes an answer back while the work that it began goes on
 press change
-see Postgres, SQLite holds
+see Postgres, SQLite chosen
 wait 1
 key space down space down space enter
 see heard: I take that back: None, and not Postgres, SQLite
@@ -6864,8 +6870,8 @@ send Name it
 see What is its name?
 wait 1
 key ctrl+l
-see for later What is its name? ⌃L take it up
-see for an answer that you put off
+see for later What is its name? ⌃L answer it
+see for an answer you put off
 send /later
 see Type your answer
 wait 1
@@ -6890,7 +6896,7 @@ send Build it
 see Running 1 command
 see for sleep
 send /pause
-see ‖ You paused the agent What runs may end, and nothing new begins
+see ‖ You paused the agent What's running may finish, and nothing new starts
 see ‖ Paused
 gone Waiting
 send /resume
@@ -6952,14 +6958,14 @@ point 7 lines
 see line 0 click to turn it back into text
 menu 7 lines
 see Pasted text, 7 lines esc
-see Take it out
+see Remove it
 key esc
 press 7 lines
 see ▕ line 6 and more
 key ctrl+c
 gone line 6
 point model.py
-see click to take another one'''
+see click to choose another one'''
 long = '''dx window 5 | A talk of a thousand rows: he goes to its ends, seeks in it, and finds what came while he was away, also after a kill
 open 120x40
 # An answer of 1,200 rows: he sees its end, goes up, seeks a row in it and comes back
@@ -7013,7 +7019,7 @@ see 100%
 send More
 see still b
 send And more
-see furb asks again by itself at
+see furb tries again at
 see and nothing is lost
 see Sessions 1 waiting
 see at its limit until
@@ -7026,7 +7032,7 @@ gone Change the model
 wait 11
 send Are you there?
 see a again
-gone furb asks again by itself at
+gone furb tries again at
 gone Sessions 1 waiting
 send /usage
 see in the order in which they serve
@@ -7058,7 +7064,7 @@ gone needs name
 key enter
 see Message The shed
 type /naem
-see nothing is named /naem. ↓ takes what is near
+see nothing is named /naem. ↓ picks a close match
 see /rename Give this session another name
 key esc
 key ctrl+u
@@ -7067,20 +7073,20 @@ send /resume nobody
 see nothing is paused here
 key ctrl+u
 send /stop
-see nothing runs here
+see nothing is running here
 key ctrl+u
 type @
 see ≡ a.py
 key esc
 see Message The shed
 send /config motion maybe
-see nothing holds “motion maybe”
+see no matches for “motion maybe”
 key esc
 see Search settings
 key esc
 gone Search settings
 send /later
-see no question waits for you
+see no question is waiting for you
 type look at @nowhere/x.py
 see nothing is named @nowhere/x.py
 key ctrl+u
@@ -7089,7 +7095,7 @@ see Message The shed
 send /model nobody/knows
 see to The shed nobody/knows
 send Go on
-see It waits for you: /login. No account answers for nobody/knows
+see Waiting for you: /login. No account answers for nobody/knows
 see Stuck
 key f2
 see Change the model
@@ -7099,7 +7105,7 @@ see quill-large
 key enter
 gone Change the model
 see a two
-gone It waits for you
+gone Waiting for you:
 see to The shed quill-large'''
 kits = '''dx window 9 | He writes a kit of his own, turns it off and on, sets it, tears its code and mends it, and the work goes on
 # He writes a kit of his own, and its verb is there from the first word
@@ -7161,12 +7167,12 @@ window 1
 see the kit doors is off
 sent Again
 send /kits doors
-see These failed
+see Failed
 see SyntaxError
 $ printf 'def doors():\n  return 8\n' > ../h/kits/doors/agent.py
 window 1
-gone These failed
-see On here
+gone SyntaxError
+see On Doors
 key esc esc
 gone Kits 1 found
 model try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")
@@ -7460,7 +7466,8 @@ see Paused
 send It is """so""" still
 send a back\slash
 key f4
-press ■ Talk
+wait 1
+press ■ Messages
 see Comes with the next reply
 see history.append(['@owner', 'It is """so""" still'])
 see history.append(['@owner', r"""a back\slash"""])
@@ -7480,7 +7487,7 @@ name ━{18,26}(┿)
 press ■ Everything
 see You reach the world by calls alone
 key end
-see ■ Its own names
+see ■ Its variables
 see history.append(['past', 'It keeps the plan'])
 see say("Shorter")
 gone You reach the world by calls alone
@@ -7519,7 +7526,7 @@ see/9 It ran on
 see Done in
 gone Print much
 send /clear
-see What shall we do
+see What should we work on
 gone Done in
 # One step back leads to what stood there, and what he sends from there brings the talk of now
 key back
@@ -7532,7 +7539,7 @@ $ furb say main "$(seq 300 420)"
 window 1
 see/9 heard: 300
 size 70x20
-gone Sessions
+name ━ (\d+)%
 key f4
 see Kind Cache
 key end
@@ -7566,7 +7573,7 @@ press Look at
 gone Copy its path
 see ⊡ image-1.png
 menu image-1
-press Take it out
+press Remove it
 gone image-1
 press 7 lines
 see row 6
@@ -7593,11 +7600,11 @@ see Search kits by name
 key esc
 gone Search kits by name
 type /cg
-see nothing is named /cg. ↓ takes what is near /config
+see nothing is named /cg. ↓ picks a close match /config
 key ctrl+u
 type /mdl
 key enter
-see nothing is named /mdl. ↓ takes what is near /model
+see nothing is named /mdl. ↓ picks a close match /model
 gone/0 heard: /mdl
 key ctrl+u
 # The session is slow: what the list shows stays, and an enter that comes before the names takes the name
@@ -7622,11 +7629,11 @@ key ctrl+u
 key ctrl+p
 see Go to
 key up
-see Opens your message in $EDITOR
+see Opens it in $EDITOR
 key down
-see See what each kit is for, and turn it on or off
+see See what each kit does, and turn it on or off
 wheel down 1
-see Work in another folder, from here on
+see Change the folder that the agent works in
 type recap
 key tab
 see Type a value, then press enter
@@ -7658,7 +7665,7 @@ see ▕ Look at this:
 see esc your draft
 key ctrl+c
 type /mdl
-see takes what is near /model
+see picks a close match /model
 key down
 key enter
 see ▕ /model
@@ -7705,7 +7712,7 @@ see It is torn: True
 window 1
 see bob answered yes Tear it down?
 key enter
-see The question for which you wrote this is over. enter again sends it to main
+see The question you wrote this for is over. enter again sends it to main
 see ▕ no, wait for the rain
 gone/0 heard: no, wait
 key enter
@@ -7737,7 +7744,7 @@ see high current Thinks hard
 key up up up enter
 see quill-small default effort
 key f3
-see default current As much as
+see default current The model decides
 key esc
 key f2
 see quill-small current by a default low medium high
@@ -7760,7 +7767,7 @@ see two cannot go on since
 see 1 stuck 1 unread
 see a not signed in /login
 send And you
-see It waits for you: /login quill a. a: invalid bearer token
+see Waiting for you: /login quill a. a: invalid bearer token
 see 2 stuck 1 unread
 see two, How furb works
 once invalid bearer token
@@ -7862,10 +7869,10 @@ model await bash("sleep 60.8")
 send Fourteen
 see for sleep 60.8
 key ctrl+c
-see Press ⌃C again to close. You then say what becomes of the work.
+see Press ⌃C again to close. You then choose what happens to the work.
 key ctrl+c
 see Before this window closes: main still works
-see 3 It ends
+see 3 End the session
 key esc
 gone Before this window closes'''
 sessions = '''dx window 3 | Of several sessions he always knows which one is in view: he goes there and back, one speaks to another, and one that is removed leaves his words
@@ -7879,7 +7886,7 @@ begin scout
 window 1
 see furb main
 point judge
-see you began it click to go there
+see you started it click to go there
 see judge ¶ ×
 point Message main
 gone ¶ ×
@@ -7932,7 +7939,7 @@ see to scout
 type half a word
 do {"do": "remove", "in": "scout"}
 window 1
-see Removed it takes no words any more
+see Removed it takes no more messages
 see half a word
 key enter
 see scout was removed. enter again sends this to a new session
@@ -7973,7 +7980,7 @@ see Change the model
 key esc
 gone Change the model
 key f3
-see Change how much it thinks
+see Change how much the model thinks
 key esc
 gone Change how much
 key f6

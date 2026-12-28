@@ -187,7 +187,7 @@ def could_answer(q):
   draft = state("draft")
   return bool(draft.text.strip()) and draft.text[0] != "/" and not draft.python and not has_keys(q) and bool(q.form.get("free") or not picks(q))
 def own_words(q, n, on_=False):
-  said, look_ = ("Your own answer", "bold") if on_ else ("Answer with what you wrote", "accent") if could_answer(q) else ("Type your own answer", "faint")
+  said, look_ = ("Your own answer", "bold") if on_ else ("Answer with your draft", "accent") if could_answer(q) else ("Type your own answer", "faint")
   return text((said, look_), lead=numbered(n, on_), fill="mark" if on_ else "fill", on=f"ownwords {q.key}") if q.form.get("free") else None
 def no_way_back(q): return text((q.form["final"], "warn"), lead=icon("notice", "warn")) if q.form.get("final") else None  # why nobody can undo what he takes here
 def for_itself(a): return a.kind == "run" and not a.did and bool(re.fullmatch(r"await kits\[.*\]\(.*\)", a.code.strip()))  # what a kit runs for itself, by a verb that only its own files name
@@ -355,7 +355,7 @@ def picture(path, name="", wide=0, deep=0):
   shot = shots.setdefault(path, types.SimpleNamespace(asked=0, sha="", bytes="", size=None, why=""))
   sees_ = me.linked and me.cell
   if sees_ and me.now - shot.asked > 10:
-    if shot.asked and not (shot.size or shot.why): shot.why = "has not come yet"
+    if shot.asked and not (shot.size or shot.why): shot.why = "hasn't arrived yet"
     shot.asked = me.now; send("bytes", then=lambda got, why: arrives(shot, (got or {}).get("data") or "", (got or {}).get("sha", ""), why), path=path, known=shot.sha)
   if sees_ and not shot.size: again(10.1 - me.now + shot.asked)  # nothing else may draw until then, and one that comes later takes its place by itself
   said = text((name or untemp(path), "link", f"file {path}"), (f"  {shot.why or 'loading the image' * bool(sees_ and not shot.size)}", "faint"))
@@ -373,11 +373,11 @@ def picture(path, name="", wide=0, deep=0):
 def seats(wide, high): return ["".join("\U0010eeee" + MARKS[y] + MARKS[x] for x in range(wide)) for y in range(high)]
 def arrives(shot, data="", sha="", why=""):
   """What the session gave of an image. What stands on the screen stays, also when its file is gone."""
-  if why or not data: shot.why = "" if shot.size else why or "has nothing in it"
+  if why or not data: shot.why = "" if shot.size else why or "is empty"
   else:
     head = base64.b64decode(data[:32])
     size = [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # one that was cut before its size has none
-    shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "is no PNG, so it opens beside this window")
+    shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "isn't a PNG, so it opens outside this window")
 held_for = types.SimpleNamespace(images=60)  # seconds without being seen, from which on the terminal need not hold an image
 def forgets():
   """Let go of what nobody saw for a minute, in the terminal and here."""
@@ -536,7 +536,7 @@ def guarded(kit, name, f, *x):
     me.broken[kit] = said = fault(why)
     line = f"{name} of {kit} failed: {said}"
     if line not in raised and len(raised) < 99: raised.add(line); do("fault", line)
-    notice(line + (". /reload takes the newer furb" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
+    notice(line + (". /reload updates it" if me.newer else ". /kits turns it off") * (kit != "furb"), "bad", 20, f"{name} of {kit}")
     return FAILED
   finally: runs[5:] = was
 
@@ -604,12 +604,12 @@ def is_off(command=""):
   """What stands on the screen as long as kits of the window are off, since a step was cut. With a command only when one of them has it."""
   those = [name for name, each in me.kits.items() if (name in me.off or me.bare) and each["on"] and re.search(rf"(?m)^@command.*\n(?:@.*\n)*def {re.escape(command)}", each.get("window", "")) or not command and name in me.off]
   if command: return f"/{command} is off with the kit {those[0]}. " + (f"It comes back in {seconds(me.bare - me.now)}" if me.bare else "/reload brings it back") if those else ""
-  if me.bare: return f"The window computed too long twice, so its kits are off for half a minute. /reload brings them back at once"
-  return f"{' and '.join(those)} computed too long, so the window goes on without {'them' if those[1:] else 'it'}. /reload brings {'them' if those[1:] else 'it'} back" if those else ""
+  if me.bare: return f"The window took too long twice, so its kits are off for half a minute. /reload brings them back at once"
+  return f"{' and '.join(those)} took too long, so the window goes on without {'them' if those[1:] else 'it'}. /reload brings {'them' if those[1:] else 'it'} back" if those else ""
 def is_kept(got, why):
   """While the disk refuses, one line says so and the window goes on."""
   me.unkept = why
-  if why: notice(f"What you write here cannot be kept now: {why}", "bad", 30)
+  if why: notice(f"Your draft can't be saved right now: {why}", "bad", 30)
 def takes_state(first=False):
   """Put what is kept of the session in view in the place of what stands here."""
   early_ = {k: dict(v) for k, v in kept_now().items()} if first else {}
@@ -642,17 +642,17 @@ def do(kind, *x):
   """Ask the window for an act. "open" brings an address, or a file of this machine, up beside it, and says so or why not."""
   if kind != "open": return out.append([kind, *x, None, None][:3])
   what = opened(x[0])
-  if me.at and what[:4] != "http": return notice(f"{what} stands on {me.at}, and only what is on this machine opens here", "bad")
+  if me.at and what[:4] != "http": return notice(f"{what} is on {me.at}, and only files on this machine open here", "bad")
   def finds(got, _):
     those = [path for path in got or [] if f"/{path}".endswith(name)]
     if len(those) == 1: return do("open", whole_path(those[0], rooted()))
-    notice(each.why + f". {len(those)} deeper have this name, and @{name[1:]} lists them" * bool(those), "bad", 30, "open")
+    notice(each.why + f". {len(those)} in other folders have this name: @{name[1:]} lists them" * bool(those), "bad", 30, "open")
   def told(_):
     if each.why[:5] == "there" and "/" not in x[0]: return send("paths", None, finds, word=name[1:], folders=False)
     each.why and (notice(each.why, "bad", 30, "open"), each.why[:7] == "nothing" and copy(what))
   each, name = Program("", told, "/bin/sh", "-c", OPENER, "", what), what[what.rfind("/"):]
   each.ends = True  # it can live as long as a browser, and holds no newer furb back
-  notice(f"{tailed(homed(what), 50)} opens beside this window", of="open")
+  notice(f"{tailed(homed(what), 50)} opens outside this window", of="open")
 def again(wait):
   me.due = min(me.due or 1e300, me.now + max(wait, 0.03))
 def each_second(): again(1 - me.now % 1)
@@ -912,7 +912,7 @@ class Sheet(Page):
       if i is each and under: drawn.append(box(under_, edge="none", left=4))
     more = text((f"{lo + 1} to {hi} of {len(those)}", "faint"), left=2) if hi - lo < len(those) else None
     return column(paged(self.head()), "", paged(column(*drawn or [self.none_(left=2)], more)), grow=True)
-  def nothing(self): return f"nothing holds “{self.sought}”" if self.sought else self.empty
+  def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def none_(self, **how): return text(*looks_for(self.sought), **how) if self.sought and self.seeks() else text((self.nothing(), "dim"), **how)
   def under(self, each): return each and (each.below() if callable(each.below) else each.below) or []
   def lies(self, those, each):
@@ -937,7 +937,7 @@ class Sheet(Page):
     i, f = self.here(), self.field
     if f:
       steps = lambda by: setattr(f, "pick", (f.pick + by) % len(f.those))
-      return [("enter", "take it" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "leave it", self.leaves), ("ctrl+c", "", self.leaves)]
+      return [("enter", "choose" if f.those else "yes" if f.text is None else "save", self.takes), *[("up", "", lambda: steps(-1)), ("down", "", lambda: steps(1))] * bool(f.those), ("esc", "cancel", self.leaves), ("ctrl+c", "", self.leaves)]
     stays_ = lambda f: lambda: (setattr(self, "at", i.name), f())[1]  # the row on which he acts keeps the light, wherever it goes
     return [("enter", "", lambda: waits_for("enter"))] * bool(self.seeks()) + [(name, word_, f and stays_(f)) for name, word_, f in (i.does if i else []) if len(name) > 1 or not self.sought] + [("up", "", lambda: self.moves(-1, self.over)), ("down", "", lambda: self.moves(1, self.over)), *self.turning(pageup=-9, pagedown=9, home=-1 << 20, end=1 << 20),
       *self.closing("all" if self.sought else "close" if self.over else "back")]
@@ -1000,7 +1000,7 @@ def presses(name, *how):
   if keys.on == "Menu" and what != "picks": return one("Menu").ends()  # one beside an open menu closes it and does nothing else
   keys.back = 0
   acts = rest in ("enter", "esc esc", "ctrl+z", "ctrl+d") if what == "key" else any(more.get("acts") for *_, more in doors.get(("press", what), []))
-  if acts and how[2:] and how[2] < STOOD: return notice("it has just moved there: press again", "warn", 5)
+  if acts and how[2:] and how[2] < STOOD: return notice("it just moved there: click again", "warn", 5)
   if what == "key": return strikes(rest.partition(" ")[0])  # the first one of esc esc
   for kit, f, _ in reversed(doors.get(("press", what), [])):
     if guarded(kit, f"a press on {what}", f, rest) is not False: return
@@ -1042,8 +1042,8 @@ class Said:
 def said_in(r):
   """The words of a row, without what tells the model how to answer."""
   if r["did"] == "said": return re.sub(r"\n\[[^\n]* asks[^\n]*\]\Z", "", r["text"]) if r.get("ask") else r["text"]
-  w = r["words"]; return w[2] if r["kind"] == "say" else f"It cannot be done: {w[2]}" if w[2:] else told(w[1])
-CONTROLS = {"stop": "Stopped", "pause": "Paused", "resume": "Goes on"}
+  w = r["words"]; return w[2] if r["kind"] == "say" else f"It can't be done: {w[2]}" if w[2:] else told(w[1])
+CONTROLS = {"stop": "Stopped", "pause": "Paused", "resume": "Resumed"}
 class Talk:
   """One session as this window follows it: how it stands, and the rows of its past that are here."""
   def __init__(self, id):
@@ -1069,8 +1069,8 @@ class Talk:
       self.adds(row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r.get("about", ""), to=r.get("to") or self.itself(r["who"]), ask=r.get("ask", ""), left=r.get("left", 0))
       if s and s.line["do"] == "say": answered(r["key"], None)
     elif did == "call": self.calls(r)
-    elif did == "cut": self.adds(row, at, "", "Began anew by /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0))
-    elif did == "back": self.away.append((r["to"], row)); self.notes(row, at, "Went back, and what stood here since then is no part of the past any more", "back"); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
+    elif did == "cut": self.adds(row, at, "", "Started fresh with /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r.get("left", 0))
+    elif did == "back": self.away.append((r["to"], row)); self.notes(row, at, "Went back. What came after that is no longer in the context", "back"); [self.over(a) for a in self.acts.values() if len(a.ends) > 1]
     elif a := self.acts.get(r["name"]): self.goes(a, r)
     elif did != "told" or re.match(r"(reply|run)\d+$", r["name"]): self.loose[r["name"]].append(r)
     elif r["name"] not in ("first", "past", "names") and r["name"][:4] != "kit " and r["name"][:1] != "@": self.tells(row, at, r["name"], r["text"], r.get("left", 0))
@@ -1197,7 +1197,7 @@ class Talk:
     for r in was.get("runs", ()):  # what held a reply up, and holds it no more
       went = r["name"] in runs or (a := self.acts.get(r["name"])) and a.code and not a.error  # it can be over already
       if r.get("stuck") and went and not runs.get(r["name"], {}).get("stuck") and (r["stuck"].get("turn") or me.now - r["since"] >= 2):  # where another account steps in he has to read which one is out
-        said = r["stuck"]["why"] if r["stuck"].get("turn") else f"It went on after {seconds(me.now - r['since'])}. What had held it: " + re.sub(r"^/[\w -]+\. | /\w+$", "", r["stuck"]["why"])
+        said = r["stuck"]["why"] if r["stuck"].get("turn") else f"It went on after {seconds(me.now - r['since'])}. What held it up: " + re.sub(r"^/[\w -]+\. | /\w+$", "", r["stuck"]["why"])
         if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text = said  # it was held up again since then
         else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"]))
     for name, r in runs.items():
@@ -1227,7 +1227,7 @@ def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleN
 def send(do_, to=None, then=None, **words_):
   """Say a line of furb-protocol, which stands here until its answer, so no lost link loses it. then(value, why) hears that. What speaks for this person needs a key or a press of his."""
   if do_ in SPEAKS and not me.acting: raise PermissionError(f"only a key or a press of a person can {do_}")
-  if do_ in SPEAKS and me.may == "read": emit("not taken", words_, ""); return notice(f"You can only read here, so nothing was sent. {' or '.join(p['name'] for p in me.people if p['may'] == 'command')} can allow more", "warn")
+  if do_ in SPEAKS and me.may == "read": emit("not taken", words_, ""); return notice(f"You can only read here, so nothing was sent. {' or '.join(p['name'] for p in me.people if p['may'] == 'command')} can give you more rights", "warn")
   if do_ in SPEAKS: view.ahead.clear()
   if do_ in SPEAKS and me.dirty: keeps_state()  # the draft that he sends is over before his words arrive, so a kill between the two leaves no second one
   me.count += 1
@@ -1413,7 +1413,7 @@ def order(line):
   if own := doors.get(("command", name)):
     got, named = words(own[-1][1], rest)
     return guarded(own[-1][0], f"/{name}", lambda: own[-1][1](*got, **named))
-  if not commands(): view.talk.orders.append(line); return notice(f"/{name} waits until the session has begun", "dim")
+  if not commands(): view.talk.orders.append(line); return notice(f"/{name} waits until the session has started", "dim")
   if not (c := next((c for c in commands() if c["name"] == name), None)): return notice(f"no command is named /{name}", "warn")
   code_, needs = as_call(c, rest)
   if needs: return notice(lacks_(c, needs), "warn", of="order")
@@ -1488,7 +1488,7 @@ def lists(those):
     if x["id"] not in talks and asks_him(stands[x["id"]]): follows(x["id"], 0)
 def links():
   """The link stands, for the first time or again: follow each session after the last row that is here, and say again what has no answer."""
-  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is here again after {seconds(me.now - me.since)}. What had stopped it: {me.why}", "dim", 20)
+  if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}. What stopped it: {me.why}", "dim", 20)
   me.linked, me.why, me.told = True, "", 0
   for k, s in [*sent.items()]:
     if s.line["do"] not in ("open", "sessions", "settings"): do("send", s.line)
@@ -1510,7 +1510,7 @@ def listed_(got, why):
 def begins(name="", model="", folder="", then=None):
   """A new session, which is in view as soon as it stands, in the folder of the one that he sees."""
   def stands_(got, why):
-    if why: me.barred = why; return notice(f"no session begins: {why}", "bad", 60)
+    if why: me.barred = why; return notice(f"no session starts: {why}", "bad", 60)
     lists([got]); goes_to(got["id"])
     if then: then()
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)

@@ -1,16 +1,16 @@
 KINDS = {  # each kind of what the model reads, in the order in which it stands there, with its ink and what it is
   "Instructions": ("dim", "how to work in furb"),
-  "Engine": ("rose", "the code of furb and of its kits, which runs under it"),
-  "Skills": ("keyword", "how a kind of work is done, as its files say"),
-  "Memory files": ("ember", "what AGENTS.md and files like it say of the work here"),
-  "Talk": ("you", "what was said to it, its own programs, and what it kept of an earlier past"),
-  "Results": ("good", "what its programs ran and printed"),
-  "Files": ("warn", "what its programs read of files and changed in them"),
+  "Engine": ("rose", "furb's own code, and that of its kits"),
+  "Skills": ("keyword", "how to do one kind of work, from its files"),
+  "Memory files": ("ember", "AGENTS.md and files like it"),
+  "Messages": ("you", "your messages, its replies, and summaries of earlier contexts"),
+  "Results": ("good", "the output of its programs"),
+  "Files": ("warn", "the files that it read and changed"),
 }
 CACHE = {  # each way in which the last reply was paid
-  "From the cache": ("good", "what the provider still held, at about a tenth of the price"),
-  "Added to it": ("accent", "what the next reply finds there"),
-  "Not cached": ("warn", "what was read anew, at the full price"),
+  "From cache": ("good", "still held by the provider, at about a tenth of the price"),
+  "Added to cache": ("accent", "what the next reply can read from it"),
+  "Not cached": ("warn", "read again at the full price"),
 }
 reads = state("reads", open=False, by="Kind")  # the panel, which stands open or folded at the side
 texts = {}  # what each part says, by its session, the past of which it is, its place and its size
@@ -40,12 +40,12 @@ def told_as(name, head):
     what, key_ = re.match(r"([\w., ]*)(?:\[['\"](.*?)['\"]\])?", head).groups()
     if "/" in (path := key_ or what or head.partition("\n")[0]): return "Memory files", homed(path), "", "md"
     if key_ and "skill" in what: return "Skills", f"The skill {key_}", "", "md"
-    return "Skills" if "skill" in what else "Engine", "Its own names" if what[:3] == "me." else (what.strip() or head[2:]).replace("_", " ").capitalize(), "", None
+    return "Skills" if "skill" in what else "Engine", "Its variables" if what[:3] == "me." else (what.strip() or head[2:]).replace("_", " ").capitalize(), "", None
   if first in ("skill", "skills"): return "Skills", f"The skill {name[6:]}", "", "md"
-  if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Talk", f"{by_[1]} ran", "", None
-  if first == "program" or name[:8] == "you ran ": return "Talk", "Program", at(name[8:]), None
-  if re.match(r"[^/]*@", first) or re.sub(r"\.ask\d+$", "", first) in [s["name"] for s in stands.values()]: return "Talk", first, "", "md"  # somebody, one of another project as core@~/shop, or his question
-  if name in ("turn", "past", "names"): return "Talk", {"turn": "Whose turn it is", "past": "Summary of the earlier past", "names": "Its own names"}[name], "", "md" if name == "past" else None
+  if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Messages", f"{by_[1]} ran", "", None
+  if first == "program" or name[:8] == "you ran ": return "Messages", "Program", at(name[8:]), None
+  if re.match(r"[^/]*@", first) or re.sub(r"\.ask\d+$", "", first) in [s["name"] for s in stands.values()]: return "Messages", first, "", "md"  # somebody, one of another project as core@~/shop, or his question
+  if name in ("turn", "past", "names"): return "Messages", {"turn": "Whose turn it is", "past": "Summary of the earlier past", "names": "Its variables"}[name], "", "md" if name == "past" else None
   if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "Engine", name, "", None
@@ -109,8 +109,8 @@ def parts_read():
   if used and whole_: known.rate = used / whole_
   for x in view.talk.log if not past_ else ():
     if x.row <= (cut_.row if cut_ else s.get("read", 0)): continue
-    if isinstance(x, Act): made_ += [part_of("Talk", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", python_row(x.name, x.printed.rstrip()), late=True)] * bool(x.printed)
-    elif x.sort == "talk" and not x.own: made_.append(part_of("Talk", x.who, "", "md", python_row(x.who, x.text), late=True))
+    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", python_row(x.name, x.printed.rstrip()), late=True)] * bool(x.printed)
+    elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", python_row(x.who, x.text), late=True))
   for n, p in enumerate(made_): p.at, p.tokens = n, p.size * (used / whole_ if used and whole_ and not past_ else known.rate)  # all of them together are what the panel says
   known.got, known.of, known.parts = got, of, made_
   return made_
@@ -146,7 +146,7 @@ def paid_by():
   s, used = {} if fresh_cut() else view.talk.state, sum(filling()[1].values())
   cached = min(used, s.get("cached", 0))
   added = min(used - cached, s.get("written", 0))
-  return {"From the cache": cached, "Added to it": added, "Not cached": used - cached - added}
+  return {"From cache": cached, "Added to cache": added, "Not cached": used - cached - added}
 def compacts_at():
   """At how many tokens the agent makes its past shorter by itself, by the kit that does it, or 0."""
   return show("compacts", view.talk.state.get("model") or "", most_()) or 0
@@ -209,7 +209,7 @@ def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, view.talk.state.get("project")
   mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
-  own_, right_ = f"${mine:,.2f}" if mine else "no price known", f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
+  own_, right_ = f"${mine:,.2f}" if mine else "no price known" * bool(s.get("used")), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
   return text((own_, "dim" if mine else "faint", "orders /usage"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint", "orders /usage"), right=(right_, "faint", "orders /usage"), cut=True)
 @draws("filling")
 def _(below, wide, whole=False):
@@ -283,7 +283,7 @@ class Context(Page):
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):
     self.shown = those = self.items()
-    if not those: return column(paged(self.head()), "", paged(text(("looking through all of it" if self.waits else f"nothing holds “{self.sought}”" if self.sought else "Nothing yet: the model reads this at its first reply", "dim"), left=2)), grow=True)
+    if not those: return column(paged(self.head()), "", paged(text(("searching" if self.waits else f"no matches for “{self.sought}”" if self.sought else "Nothing yet: the model reads this at its first reply", "dim"), left=2)), grow=True)
     self.at = min(self.at, len(those) - 1)
     self.moves(0)
     made_, high, n = [], -self.hid, self.at
@@ -348,15 +348,15 @@ def shows_context(kind="", part=None):
   elif part is not None: v.ends() if v.part == part else v.opens(v.kind, part)
   elif v.part is None and v.kind == kind: v.opens("") if kind else v.ends()
   else: v.opens(kind)
-@press("kind", tip=lambda kind: f"{KINDS[kind][1] if kind in KINDS else 'all that the model reads, from first to last'}   click to " + ("open it" if not one("Context").stands() or one("Context").kind != kind.replace("Everything", "") else "go back"))
+@press("kind", tip=lambda kind: f"{KINDS[kind][1] if kind in KINDS else 'everything the model reads, from start to end'}   click to " + ("open it" if not one("Context").stands() or one("Context").kind != kind.replace("Everything", "") else "go back"))
 def _(kind): shows_context("" if kind == "Everything" else kind)
-@press("reading", tip="click to read it alone, and again to go back")
+@press("reading", tip="click to show only this, and again to go back")
 def _(n): shows_context(part=int(n))
-@press("by", tip=lambda name: "what stands in the context" if name == "Kind" else "what the last reply found in the cache")
+@press("by", tip=lambda name: "what's in the context" if name == "Kind" else "what the last reply read from the cache")
 def _(name): reads.by = name
 press("paid", tip=lambda name: CACHE[name][1])(lambda _: None)
 def anew_at(row_): return not one("Context").stands() and (c := hides()) and cut_at(c.row) == int(row_)  # beside the talk it leads there, and in the context to what the model read then
-@press("past", tip=lambda row_: "click to read what stood here before /clear" if anew_at(row_) else "what the model read before it was compacted   click to " + ("go back to that of now" if past_of() == int(row_) else "open it"))
+@press("past", tip=lambda row_: "click to see what was here before /clear" if anew_at(row_) else "what the model read before it compacted   click to " + ("go back to the current one" if past_of() == int(row_) else "open it"))
 def _(row_):
   if anew_at(row_): remembers(); return goes_older()
   if not one("Context").stands():
@@ -364,7 +364,7 @@ def _(row_):
     show_view("Context", kind="", part=None, past=0)
   one("Context").goes_past(0 if past_of() == int(row_) else int(row_))
 @menu("past")
-def _(row_): return [(hours_of(int(row_)), None), ("read what the model read then", lambda: presses(f"past {row_}")), ("go to it in the talk", lambda: jumps(int(row_)))]
+def _(row_): return [(hours_of(int(row_)), None), ("read what the model read then", lambda: presses(f"past {row_}")), ("go to it in the conversation", lambda: jumps(int(row_)))]
 def jumps(row_):
   keys.on = ""
   if hides() and row_ <= hides().row: shows_older(hides().row)
@@ -372,11 +372,11 @@ def jumps(row_):
   elif not view.talk.whole: older(row_, lambda: jumps(row_))
 @command
 def context_():
-  """See what fills the context, and all that the model was given."""
+  """See what's in the context, and everything the model reads."""
   if breadth(): reads.open = not reads.open; opens("side context", context_ if reads.open else None)
   elif one("Context").stands(): keys.on = ""
   else: shows_context()
 key("f4")(context_)
-press("context", tip=lambda _: in_one(f"{size(view.talk.state.get('used') or 0)} of {size(most_())}" if most_() else "", f"it chooses what stays at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if reads.open else "show what fills it") if breadth() else "see what fills it")))(lambda _: context_())
+press("context", tip=lambda _: in_one(f"{size(view.talk.state.get('used') or 0)} of {size(most_())}" if most_() else "", f"compacts at {size(at)}" if (at := compacts_at()) else "", "click to " + (("fold it" if reads.open else "show what's in it") if breadth() else "see what's in it")))(lambda _: context_())
 @menu("context")
-def _(_): return [("fold it" if reads.open else "show what fills it", context_), ("read all of it", lambda: shows_context())]
+def _(_): return [("fold it" if reads.open else "show what's in it", context_), ("read everything", lambda: shows_context())]

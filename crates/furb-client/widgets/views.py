@@ -19,7 +19,7 @@ def removes(those):
 def archives(those):
   """Put sessions away. One at work asks once, since its work ends with it."""
   def goes(_=None): [send("end", s["id"]) for s in those]
-  if any(map(busy, those)): asks_at(those[0]["id"], f"Archive {named_all(those)}? What still works there stops", goes)
+  if any(map(busy, those)): asks_at(those[0]["id"], f"Archive {named_all(those)}? Anything still running there stops", goes)
   else: goes()
 def pins_(those):
   ids, pins = [s["id"] for s in those], pinned()
@@ -90,7 +90,7 @@ class Sessions(Sheet):
     """What its row does not say yet: its first words, the last ones, who began it, and where it works on which model."""
     said, seen = s.get("said") or {}, [self.words(s), *[s.get("first", "")] * (not s.get("name"))]
     more_ = [w for w in dict.fromkeys(" ".join(w.split()) for w in (s.get("first", ""), said.get("text", ""))) if w and w not in map(lambda w: " ".join(w.split()), seen)]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} began it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
@@ -99,20 +99,20 @@ class Sessions(Sheet):
     else: super().ends()
 @command
 def sessions_(words_=""):
-  """Search your sessions: open one, or give it another name."""
+  """Search your sessions, and open or rename one."""
   show_view("Sessions", sought=words_)
 @command
 def new_(name=""):
-  """Begin a new session in this folder. The one that you leave stays as it is."""
+  """Start a new session in this folder. The current one stays as it is."""
   begins(name)
 key("ctrl+n")(lambda: begins())
 @command
 def pin_():
-  """Keep this session at the top of its list, or let it go from there."""
+  """Pin this session to the top of its list, or unpin it."""
   pins_([view.talk.state])
 @command
 def group_(name=""):
-  """Put this session into a group, by its name. With no name it leaves its group."""
+  """Move this session into a group. Without a name it leaves its group."""
   groups_([view.talk.state], name)
 
 # Where a new session works.
@@ -123,13 +123,13 @@ def begins_in(folder):
   keys.on = ""
   was, said = (view.id, whole()) if fresh() and not cleared() else ("", "")
   begins(folder=folder, then=lambda: was and (fills(said), send("remove", was)))
-press("begins", tip="click to begin a session there")(begins_in)
+press("begins", tip="click to start a session there")(begins_in)
 class Projects(Sheet):
-  title, over, hint, empty = "Begin in", True, "Type to find, or the path of a folder", "No folder has a session yet. Type the path of one"
+  title, over, hint, empty = "Start in", True, "Search, or type a path", "No folder has a session yet. Type a path"
   def rows(self):
     tops = {}
     for s in every_session(): tops.setdefault(top_of(s), []).append(s["last"])
-    row_ = lambda top, says, **o: item(top, top_words(top, "bold" if top == me.folder else ""), (says, "faint"), [("enter", "begin there", lambda: begins_in(top))], **o)
+    row_ = lambda top, says, **o: item(top, top_words(top, "bold" if top == me.folder else ""), (says, "faint"), [("enter", "start there", lambda: begins_in(top))], **o)
     made = [row_(top, f"{many(len(those), 'session')}  {clock(max(those))}") for top, those in sorted(tops.items(), key=lambda t: -max(t[1]))]
     near_ = "" if self.sought[:1] in "/~." else rooted().rpartition("/")[0] + "/"  # a name means a folder beside this one
     typed_ = [path[:-1].replace("~", me.home, 1) for path in given("paths", word=near_ + self.sought, folders=True) or []] if self.sought else []
@@ -147,7 +147,7 @@ def _(below, room_):
 # What he sent before.
 
 class History(Sheet):
-  title, empty, over, hint, began = "Messages", "You sent nothing in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
+  title, empty, over, hint, began = "Messages", "You haven't sent anything in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):
     """What he sent that holds each word of the search, the newest first: the line that has most of them, how many lines more, and from which session it is."""
     words_, seen_, made, all_ = self.sought.lower().split(), set(), [], given("sent", 20, most=500)
@@ -174,7 +174,7 @@ def brings(said):
   draft.back = 1
 @command
 def history_(words_=""):
-  """Search what you sent, in this project, and put it into the input."""
+  """Search what you sent in this project, and put it back into the input."""
   show_view("History", sought=words_)
 @key("ctrl+r")
 def _():
@@ -198,7 +198,7 @@ def known_now():
 def takes_model(name, level="", those=(), new=False, says=""):
   """The next reply takes it, and after one that failed the agent goes on at once. those: other sessions in place of this one. New sessions take it too by new, or while he has set none for them."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
-  if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents take {whole_} too. /config changes that"))
+  if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents use {whole_} too. Change that in /config"))
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
   keys.on = ""
   if those: return notice(f"{many(len(those), 'session')} now {'asks' if len(those) == 1 else 'ask'} {name}")
@@ -214,7 +214,7 @@ class Finds(Sheet):
     if self.sought != was: self.at = ""
 class Model(Finds):
   """The models by who serves them, the one in use first, with how much the lit one can think as buttons at the end of its row."""
-  title, empty, over, hint, levels = "Change the model", "Looking which models there are", True, "Type to filter", {}
+  title, empty, over, hint, levels = "Change the model", "Looking for models", True, "Type to filter", {}
   those = ()  # the sessions for which he chooses, or none for the one in view
   def level(self, m, now=None):
     now_, level = now or model_now()
@@ -263,12 +263,12 @@ class Model(Finds):
     whole_ = "/".join(filter(None, (m["name"], self.level(m, now))))
     takes = lambda *new_: takes_model(m["name"], self.level(m), self.those, *new_)
     return [("enter", f"use {short(whole_, 30)}", takes), *[("left right", "effort", lambda: self.steps(m, 1)), ("left", "", lambda: self.steps(m, -1)), ("right", "", lambda: self.steps(m, 1))] * bool(m["efforts"]),
-      ("ctrl+s", "and for new sessions", lambda: takes(True))]
+      ("ctrl+s", "also for new sessions", lambda: takes(True))]
   def readies(self, m):
     """What makes a model ready stands as a command in the reason why it is not."""
     if to := READY.search(m["why"]): keys.on = ""; order(to[0])
     else: notice(f"{m['name']}: {m['why']}", "warn", 30)
-@press("level", tip="click for so much effort")
+@press("level", tip="click to set this effort")
 def _(to):
   v, (name, _, level_) = one("Model"), to.rpartition(" ")
   v.at, v.levels = name, {**v.levels, name: level_ * (level_ != "default")}
@@ -278,7 +278,7 @@ def about_model(m, now_=""):
   if m.get("why"): return f"not ready: {m['why']}"
   by_ = m.get("by") or m["kit"]
   return ", ".join(filter(None, (m.get("version") or f"by {by_}" * bool(by_ and by_ not in m["name"].split("/")), f"{size(m['window'])} context" if m.get("window") else "")))
-@press("model", tip="click to take this one")
+@press("model", tip="click to use this one")
 def _(rest_): takes_model(*rest_.split(" "), those=one("Model").those if keys.on == "Model" else ())
 @command
 def model_(name: "model" = ""):
@@ -314,44 +314,44 @@ class Returned(View):
 
 HELP = """Write
 enter|Send, or answer the question above
-shift+enter|Begin a new line
-up|What you sent before, or back to a message that still waits
-right|Take the line in grey
-tab|Take the name that is lit
-ctrl+y|Write Python in place of words
-ctrl+s|Put the draft away, and bring it back
-ctrl+g|Write the draft in your editor
-/|Give a command
-@|Name a file or a session
-$|Name a skill
-Look back
-pageup|Half a screen up
-end|Go to the newest row
+shift+enter|Start a new line
+up|Earlier messages, or edit one that's still waiting
+right|Accept the grey suggestion
+tab|Complete the selected name
+ctrl+y|Write Python instead of a message
+ctrl+s|Put the draft aside, or bring it back
+ctrl+g|Edit the draft in your editor
+/|Run a command
+@|Mention a file or a session
+$|Use a skill
+Scroll and search
+pageup|Scroll up half a page
+end|Go to the latest message
 ctrl+f|Find in this session
-ctrl+r|Find what you sent before
-Go
-ctrl+p|Find all that you can do
-esc|Close what is open, or go back to the session before
-alt+left|Back to what you saw before, as by the side button of a mouse
-alt+right|Forward again, with what you had open there
-ctrl+n|Begin a session beside this one
-ctrl+b|Show or hide what stands beside the talk
-Steer the work
-esc esc|Stop all that runs here
-ctrl+z|Hold the agent, and let it go on
-ctrl+c|Refuse the question, let the draft go, or close this window at the second press
-f2|Choose the model
-f4|See what fills the context
+ctrl+r|Search what you sent
+Navigate
+ctrl+p|Search commands, sessions and settings
+esc|Close what's open
+alt+left|Go back, like the back button of a mouse
+alt+right|Go forward
+ctrl+n|Start a new session
+ctrl+b|Show or hide the sidebar
+Control the agent
+esc esc|Stop everything that's running
+ctrl+z|Pause the agent, or let it continue
+ctrl+c|Dismiss the question, clear the draft, or close the window when pressed twice
+f2|Change the model
+f4|See what's in the context
 f6|Change the settings
-f7|Take the newest furb
-ctrl+d|Close this window. What runs goes on"""
+f7|Update this window to the newest furb
+ctrl+d|Close this window. What's running goes on"""
 def begins_command(c, was=""):
   """A command that needs words goes into the input, and any other runs."""
   was, keys.on = was or keys.on, ""
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
   else: order(f"/{c['name']}")
 key("f3")(lambda: begins_command(command_of("effort")))
-SIGNS = (("asks", "Asks you"), ("paused", "Paused until you resume it"), ("failed", "Failed"), ("stuck", "Cannot go on by itself"), ("stop", "Press it to stop the work"), ("done", "Done"), ("unread", "Wrote something that you did not read yet"), ("folded", "Press it to open a row, and again to fold it"), ("close", "Press it to close a view"))
+SIGNS = (("asks", "Waiting for your answer"), ("paused", "Paused"), ("failed", "Failed"), ("stuck", "Stuck, and needs you"), ("stop", "Click to stop"), ("done", "Done"), ("unread", "Has something you haven't read"), ("folded", "Click to open or close a row"), ("close", "Click to close"))
 class Help(Sheet):
   title, over, hint = "Help", True, "Search keys and commands"
   def rows(self):
@@ -363,14 +363,14 @@ class Help(Sheet):
       made.append(item(name, [(f"{keyed(name):<15}", ""), (f"  {what}", "dim")], does=presses_(name)) if what else item("", (name, "bold")))
     own = [(name, those[-1][1].__doc__) for (sort, name), those in doors.items() if sort == "key" and name not in (*known, "paste") and those[-1][0] != "furb" and those[-1][1].__doc__]
     if own: made += [item("", ("From kits", "bold")), *[item(name, [(f"{name:<15}", "fills"), (f"  {what.splitlines()[0]}", "dim")], does=presses_(name)) for name, what in own]]
-    made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Works on something", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
+    made += [item("", ("Signs", "bold")), item("sign runs", [(spin(), "accent turns aside"), (f"{'':<14}  Working", "dim")]), *[item(f"sign {name}", [(f"{icon(name)[0].strip():<15}", f"fills {icon(name)[1]}"), (f"  {what}", "dim")]) for name, what in SIGNS]]
     kits_of = {}
     for c in all_commands(): kits_of.setdefault(c.get("kit", ""), []).append(c)
     for kit_, those in kits_of.items(): made += [item("", (f"Commands of {title_of(kit_)}" if kit_ else "Commands", "bold")), *[item(f"/{c['name']}", [(f"/{c['name']:<14}", ""), (f"  {c['about']}", "dim")], (" ".join(f"{w['name']}" if w["must"] else f"[{w['name']}]" for w in c["words"]), "faint"), [("enter", "do it", lambda c=c: begins_command(c))]) for c in sorted(those, key=lambda c: c["name"])]]
     return made
 @command
 def help_(words_=""):
-  """See what you can do."""
+  """See every key and command."""
   show_view("Palette" if me.parts else "Help", sought=words_)  # the menus of an app say its keys
 key("f1")(help_)
 @draws("deeds")
@@ -382,8 +382,8 @@ def deeds(below):
     if show("usable", c["name"]) is False: continue
     made.append(deed(phrase(c["about"]), lambda c=c: begins_command(c, "Palette"), f"/{c['name']}", c["about"], key_for(c["name"]), "Here" if c["name"] in own_ else "More", stands_.get(c["name"], ""), edits=c["words"] and (lambda c=c: show_view("Words", of=c, was="Palette"))))  # tab asks for the words that it can do without
     if c["name"] == "cd" and not me.parts: made.append(deed("Hide the sidebar" if breadth() else "Show the sidebar", lambda: doors["key", "ctrl+b"][-1][1](), about="Sessions, accounts and context", key="⌃B"))
-  if not me.parts: made.append(deed("Write in your own editor", lambda: do("editor", whole()), about="Opens your message in $EDITOR, and takes it back once you save and close", key="⌃G"))
-  if place.key: made.insert(len(questions()), deed("Go to the latest message", lambda: doors["key", "ctrl+end"][-1][1](), about="The newest message and work", key=keyed("ctrl+end")))
+  if not me.parts: made.append(deed("Edit the draft in your editor", lambda: do("editor", whole()), about="Opens it in $EDITOR. Save and close to bring it back", key="⌃G"))
+  if place.key: made.insert(len(questions()), deed("Go to the latest message", lambda: doors["key", "ctrl+end"][-1][1](), about="Scroll to the end", key=keyed("ctrl+end")))
   others = [deed(called(s), lambda s=s: goes_to(s["id"]), about=f"Session in {homed(s['folder'])}   {doing(s)}", group="Sessions", now_=HOW.get(does(s), ""), says="open", sign=sign(s)) for s in stands.values() if s["id"] != view.id and s["does"] != "ended"]
   at = next((n for n, each in enumerate(made) if each.group == "More"), len(made))
   return [*made[:at], *others, *made[at:]]
@@ -411,7 +411,7 @@ class Palette(Finds):
     every, said = show("deeds") or [], self.sought.strip()
     if not said:
       last = [each for name in used.used[:4] for each in every if each.slash == f"/{name}"]
-      for each in last: each.group = "Lately"
+      for each in last: each.group = "Recent"
       return self.drawn_rows(sorted(every, key=lambda each: (each.group != "Waits for you", each not in last, nth(last, each))))
     words_, got = said.lower().split(), []
     every += [deed(k.get("title") or k["key"], lambda k=k: show_view("Config", sought=k["key"]), "", f"{k['key']}  {k['about'].split(chr(10))[0]}", group="Settings", now_=short(in_words(k, k["value"]), 24)) for k in settings_() if k["key"][-3:] != ".on"]
@@ -425,10 +425,10 @@ class Palette(Finds):
     kinds = [*dict.fromkeys(each.group for each in got)]
     got.sort(key=lambda each: kinds.index(each.group))
     got.append(deed(f"Find “{short(said, 30)}” in this session", lambda: find_(said), "/find", "Search from the end", "⌃F", "With these words"))
-    if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "It goes into the input and is not sent yet", "", "With these words"))
+    if not draft.text: got.append(deed(f"Write “{short(said, 30)}” to {view.talk.name or 'furb'}", lambda: fills(said), "", "Puts it into the input without sending it", "", "With these words"))
     for _, _, each in loose[:max(0, 5 - len(near_) - len(other))]: each.group = "Similar"; got.append(each)  # letters that lie apart are a guess, so they come last
     for path, _ in values({"type": "path"}, said)[:3] if len(said) > 1 else []:
-      got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: one("Input").type("type", f"@{path} "), about=f"Names {path} in your message", group="Files", says="put it in"))
+      got.append(deed(tailed(path, min(30, me.width - 20)), lambda path=path: one("Input").type("type", f"@{path} "), about=f"Mentions {path} in your message", group="Files", says="put it in"))
       got[-1].lit = {*places_of(said, got[-1].name)}
     return self.drawn_rows(got)
   def drawn_rows(self, those):
@@ -445,7 +445,7 @@ class Palette(Finds):
       does_ = lambda each=each: (setattr(keys, "on", ""), each.does())
       made.append(item(each.slash or each.name, left, [*[(slash_, "faint")] * (room_ < 86 and bool(each.slash)), (f"{each.key:>7}", "faint")], [("enter", each.says, does_), *[("tab", "edit", each.edits)] * bool(each.edits)], said=each.about))
     return made
-THINKS = {"default": "As much as the model takes by itself", "none": "Answers at once with no thought", "minimal": "Hardly thinks, answers soonest", "low": "Thinks little, answers soon", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks all it can, slowest of all"}
+THINKS = {"default": "The model decides", "none": "No thinking, answers right away", "minimal": "Barely thinks, answers fastest", "low": "Thinks a little, answers quickly", "medium": "Thinks a while, takes longer", "high": "Thinks hard, takes long", "xhigh": "Thinks harder, takes much longer", "max": "Thinks as much as it can, slowest"}
 class Words(Sheet):
   """What a command can be told: what completes its word, or his own words."""
   over, of = True, None
@@ -494,7 +494,7 @@ def _(name, x, y):
   if sort == "sheet" and isinstance(v, Sheet) and (i := next((i for i in v.rows() if i.name == rest_), None)): v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
   titled_ = called(s) if sort in ("goes", "near") and (s := session_of(rest_)) else short(rest_, 40) if sort == "sheet" else ""
   if any(f for _, f in those): those = [(titled_, None)] * bool(titled_ and those[0][1]) + those
-  else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what fills the context", context_), ("all that you can do", lambda: show_view("Palette"))]
+  else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what's in the context", context_), ("all commands", lambda: show_view("Palette"))]
   m = one("Menu")
   m.was, m.those, m.pick, m.at = "" if keys.on == "Menu" else keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)
   keys.on = "Menu"

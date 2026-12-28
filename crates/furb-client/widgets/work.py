@@ -103,8 +103,8 @@ def drawn_change(old, new, ending):
 def changed_by(b):
   words_ = whole_of(b, "words")
   now_, was = (str(w) if isinstance(w, str) else "" for w in ([*words_, "", "", ""][1], [*words_, "", "", "", ""][3]))
-  if len(now_) + len(was) > 400_000: return [text(("too long to show here: a press on its name opens the file", "faint"))]
-  return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("nothing in it changed", "faint"))]
+  if len(now_) + len(was) > 400_000: return [text(("too long to show here: click its name to open the file", "faint"))]
+  return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("no changes", "faint"))]
 
 # What a command colored keeps its parts: each of the 16 colors with a name becomes an ink of furb, which can be read on each paper. Any other one is plain.
 
@@ -146,7 +146,7 @@ def detail(b):
   if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2])), *[text((told(whole_of(b, "value")), "bold"), lead=icon("gave"))] * (b.end is not None and not b.error))
   said = told((b.end and whole_of(b, "value")) or "") or b.out  # what runs has no other
   rows = rows_of(said)
-  if rows == [""]: return why_ or text(("it wrote nothing" if b.end and not stopped(b) else "nothing came of it yet" if b.end is None else "it was stopped", "faint"))
+  if rows == [""]: return why_ or text(("no output" if b.end and not stopped(b) else "no output yet" if b.end is None else "stopped, with no output", "faint"))
   if sight.seek and (hit := next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), None)) is not None: rows = rows[:max(hit + TAIL // 2, TAIL)]  # around what he seeks
   most = WHOLE if folds.get(f"{b.by}|{b.name}") or folds.get(f"{b.by}|{b.line}") else TAIL
   return column(*[text((f"… {len(rows) - most} lines above", "faint"))] * (len(rows) > most), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
@@ -228,7 +228,7 @@ def lit_words(b, most=90):
   if b.kind == "ask" or b.kind == "furb" and sort_of(b)[1] == "agent": return [(f"{sort_of(b)[0]} ", "dim"), *whom([helper(b)]), (f"  {b.question(most)}" if b.kind == "ask" else "", "dim")]
   if b.kind not in ("read", "write"): return [(worded(b, most), "dim")]
   path = tailed(untemp(inside(file_of(b))), most)
-  return [("Is changing " if b.kind == "write" and b.end is None else f"{sort_of(b)[0]} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
+  return [("Changing " if b.kind == "write" and b.end is None else f"{sort_of(b)[0]} ", "dim"), *named(path, "folder" if path[-1:] == "/" else "file", lit=b.kind == "write" and not b.error, sign=False)]
 def lines_changed(those):
   more, less = (sum(getattr(b, what) or 0 for b in those if not b.error) for what in ("lines", "gone"))
   return [(f" +{more}" * bool(more), "good"), (f" −{less}" * bool(less), "bad")]
@@ -401,7 +401,7 @@ def because(a):
   came = [f"{'you' if s.who == me.who else s.who} said “{short(unmarked(s.text), 40)}”" for s in heard("talk") if not s.own]
   ends_ = [b for b in acts_ if shown(b) and since_ < b.last and not ((by := a.talk.acts.get(b.by)) and b.end and by.end and b.end <= by.end)]  # what its program did not wait for
   if ends_: came.append(f"{many(len(ends_), 'call')} ended" if ends_[1:] else f"“{ends_[0].question(40)}” was answered" if ends_[0].kind == "ask" else lowers([(worded(ends_[0], 40), "")])[0][0] + ", which failed" * wrong(ends_[0]))
-  came = came or ["the one before it printed"] * any(b.printed and b.kind in ("reply", "run") and since_ <= b.row for b in acts_) or [f"{'the kit ' * (s.who in me.kits)}{s.who} told it something" for s in heard("told")]
+  came = came or ["the previous one printed"] * any(b.printed and b.kind in ("reply", "run") and since_ <= b.row for b in acts_) or [f"{'the kit ' * (s.who in me.kits)}{s.who} told it something" for s in heard("told")]
   still_ = [worded(b, 40) for b in acts_ if shown(b) and (b.end is None or b.last > a.row)]
   return text(*[("began after ", "faint"), (some_of(came, 3), "dim")] if came else (), ("   still open: " if came else "still open: ", "faint") if still_ else "", (some_of(still_, 3), "dim"), lead="  ") if came or still_ else None
 @draws("program")
@@ -467,8 +467,8 @@ def under_it(name=""):
 def ends_with(name):
   return some_of([thing_of(b) for b in map(view.talk.acts.get, under_it(name)) if b and b.kind not in ("reply", "run")], 2) or "the program"
 press("stop", tip="click twice to stop it", acts=True)(lambda name: run("stop({name})", name=name) if is_sure(f"stop {name}") else None)
-press("pause", tip="click to hold it until you resume it", acts=True)(lambda names: run("; ".join(f"pause({name!r})" for name in names.split())))
-press("resume", tip="click to let it go on", acts=True)(lambda names: run("; ".join(f"resume({name!r})" for name in names.split() if is_held(name))))
+press("pause", tip="click to pause it", acts=True)(lambda names: run("; ".join(f"pause({name!r})" for name in names.split())))
+press("resume", tip="click to resume it", acts=True)(lambda names: run("; ".join(f"resume({name!r})" for name in names.split() if is_held(name))))
 
 def lines_of(a, those, runs_, bad, whole):
   """The lines of a program, each with what came of its call at its right, and below it what he opened or what runs."""
@@ -625,7 +625,7 @@ def held_up(stuck, all_=True):
   """Why no reply comes: whether it goes on by itself and when, or what he can press, and at last the reason, which is long."""
   until, why = stuck.get("until"), short(stuck["why"], 600)
   parts_ = reasons(why)
-  first = f"furb asks again by itself {at_or_in(until)}, and nothing is lost" if until else "It waits for you" if len(parts_) > 1 or parts_[0][2:] else ""
+  first = f"furb tries again {at_or_in(until)}, and nothing is lost" if until else "Waiting for you" if len(parts_) > 1 or parts_[0][2:] else ""
   if not all_: return [(first or short(why, 60), "dim")]
   return [(first + (". " if until else ": ") * bool(first), "warn"), *parts_] if first else [(why, "warn")]
 def dry_since(a):
@@ -655,7 +655,7 @@ def writes(below, a):
     shown_.append(text(*r, lead=(f"{n:>3}  ", "faint aside"), cut=not open_, role="code", right=spaced(gave(b, me.width // 4)) if b and not lately(b) else None, fill="live" if b and b.end is None and (b.lasted >= 0.3 or again(0.3)) else "", on=f"open {name}" if b else ""))
     if b: shown_ += [came_of(b)] if folds.get(name) else lately(b)
   hidden_ = len(rows) - ROLLS
-  more_ = [text((f"… {many(hidden_, 'line')} above" if not open_ else "show the last lines alone", "faint"), lead=("     ", "aside"), on=f"open {a.key}|")] if hidden_ > 0 else []
+  more_ = [text((f"… {many(hidden_, 'line')} above" if not open_ else "show only the last lines", "faint"), lead=("     ", "aside"), on=f"open {a.key}|")] if hidden_ > 0 else []
   return column("", plate(column(head, *more_, *shown_)))
 
 @draws("command")
@@ -695,7 +695,7 @@ def _(at_):
   does = lambda words_: (words_, lambda: presses_on(thing))
   own = {"paste": lambda: [pasted_(what), does("turn it back into text"), copies(what)], "skill": lambda: [(f"${what}", None), does("choose another one"), copies(f"${what}", "its name")],
     "session": lambda: [(f"@{called(s) if (s := session_of(what)) else what}", None), does("go there")]}.get(kind, lambda: [(tailed(what, 40), None), *of_file(what)[:2]])
-  return [*own(), ("take it out", lambda: change(lo, hi + draft.text[hi:hi + 1].isspace()))]
+  return [*own(), ("remove it", lambda: change(lo, hi + draft.text[hi:hi + 1].isspace()))]
 def of_running(name, runs_):
   way, those = steered(name, runs_)
   return [(f"{way} it", lambda: presses(f"{way} {those}")), ("stop it", lambda: run(f"stop({name})", name=name))] if me.may == "command" and runs_ else []
@@ -707,12 +707,12 @@ def _(name):
   b = those[0] if len(those) == 1 else None
   fold_ = ("fold it" if folds.get(name) else "open it", lambda: opens_it(name))
   runs_ = going(those)
-  if name[:4] == "run " or not b: return [(short(purpose([a], 40) or f"Program of {clock(a.at)}", 40), None), fold_, copies(whole_code(a) and (lambda: whole_code(a)), "its code"), *[copies(plain(a.printed).strip(), "what it printed")] * bool(a.printed.strip()), *of_running(a.name, runs_)]
+  if name[:4] == "run " or not b: return [(short(purpose([a], 40) or f"Program of {clock(a.at)}", 40), None), fold_, copies(whole_code(a) and (lambda: whole_code(a)), "its code"), *[copies(plain(a.printed).strip(), "its output")] * bool(a.printed.strip()), *of_running(a.name, runs_)]
   title, all_ = (short(worded(b, 40), 40), None), lambda: whole_of(b, "value")
   all_()  # here by the time he copies it
   holds_ = of_running(b.name if in_ else a.name, runs_)
   if b.kind in ("read", "write"): return [title, fold_, *[(f"{what} the file" if what == "open" else what, f) for what, f in [("open", of_file(inside(b.what))[0][1]), *of_file(inside(b.what))[1:]]], *holds_]
-  if b.kind == "bash": return [title, fold_, copies(b.what, "the command"), *[copies(lambda: plain(all_() or b.out), "what it wrote")] * bool(b.value or b.out), *holds_]
+  if b.kind == "bash": return [title, fold_, copies(b.what, "the command"), *[copies(lambda: plain(all_() or b.out), "its output")] * bool(b.value or b.out), *holds_]
   return [title, fold_, *[(f"go to {name_of(helper(b))}", lambda: presses(f"goes {helper(b)}"))] * bool(b.kind == "ask" and session_of(helper(b))), *[copies(lambda: told(all_()), "the answer")] * (b.kind == "ask" and b.end is not None), *holds_]
 @menu("stop")
 def _(name):

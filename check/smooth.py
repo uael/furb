@@ -19,7 +19,7 @@ SHORT, LONG = 40, 700  # turns of a session
 AGENTS, RUNS = 12, 60  # the crowd: agents, and the commands that they run
 SIZE = 200, 57
 UP = "\x1b[<64;40;15M"
-MENUS = {"the second button": ("\x1b[<2;40;15M\x1b[<2;40;15m", "All that you can do"), "ctrl+p": ("\x10", "Search commands, sessions and settings"), "/": ("/", "/model +Change the model"), "@": ("@", "≡ a\\.py")}  # what a person does, and what stands in the menu that it opens
+MENUS = {"the second button": ("\x1b[<2;40;15M\x1b[<2;40;15m", "All commands"), "ctrl+p": ("\x10", "Search commands, sessions and settings"), "/": ("/", "/model +Change the model"), "@": ("@", "≡ a\\.py")}  # what a person does, and what stands in the menu that it opens
 TURNS = '''for turn in range(%d):
   say(f"""## Part {turn}
 

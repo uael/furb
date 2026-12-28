@@ -40,7 +40,7 @@ def _(name, said):
   return True
 def place_of(each):
   return called(stands[each.id]) if each.id != view.id and each.id in stands else one(each.name).title or each.name if each.name and one(each.name) else "where you were"
-press("back", tip=lambda _: "click to read what stood here before /clear" if to_older() else f"click to go back to {place_of(view.was[-1])}" if view.was else "")(lambda _: goes_back())
+press("back", tip=lambda _: "click to see what was here before /clear" if to_older() else f"click to go back to {place_of(view.was[-1])}" if view.was else "")(lambda _: goes_back())
 press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}" if view.ahead else "")(lambda _: goes_ahead())
 
 # A way that leads to one row of the talk.

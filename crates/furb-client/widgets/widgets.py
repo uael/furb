@@ -89,16 +89,16 @@ def opening(over_, told_, floats):
   return column(paged(show("top")), *[""] * max(1, high - tall(asks_, me.width)), box(page_, edge="none", left=side, inset=side), middle(""), *floats)
 def before_clear():
   """After a /clear the page is that of a new session, and one quiet row leads to what stood there."""
-  if hides(): return text(("Read what stood here before", "dim", "back"), *[("   go back there by ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
+  if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
 draws("offers")(lambda below: None)  # what a kit offers to begin with, below the input of the first screen
 @draws("welcome")
 def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
   who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
-  answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name} answers as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
-  return column(text("What shall we do", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
+  answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, signed in as {who}", "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
+  return column(text("What should we work on", *[" in ", (at.rpartition("/")[2] or "/", "bold", "view projects")] * (at != "~"), "?", lead="  "), text(answers_, lead="  ") if answers_ else None)
 
-draws("newer")(lambda below: [("a newer furb is here  ", "dim"), ("take it", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
+draws("newer")(lambda below: [("a newer furb is here  ", "dim"), ("update", "accent", "newer")] if me.newer else [])  # and what a kit says of one that is not here yet
 def is_gone():
   """Whether the link is cut and he should know. A daemon that begins anew is back within two seconds, and nothing blinks for that."""
   return not me.linked and not (view.talk.come and before(me.since + 2))
@@ -121,7 +121,7 @@ def top(below):
   folder, _, last = tailed(f"{folder}/{last}" if folder else last, room_ - min(len(off) + 6, 30) * bool(off)).rpartition("/")
   return text(*[("furb  ", "bold accent")] * (not first), *back, (f"{me.at}  " * bool(me.at), "warn"), (name + "  " * bool(name), "bold", "view sessions"), (folder + "/" * bool(folder), "faint", "folder"), (last or "/", "" if name else "bold", "folder"), *[("   in ", "faint"), (tailed(off, 24), "dim")] * bool(off), right=[*why, *[(*each[:2], "view sessions") for each in beside_], *filled_], cut=True)
 press("orders", tip="click to do it", acts=True)(lambda line: order(line))
-press("newer", tip="click to take the newer furb. What runs goes on")(lambda _: reload())
+press("newer", tip="click to update. What's running goes on")(lambda _: reload())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))
 press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capitalize()))
 
@@ -378,7 +378,7 @@ def queued(s):
 def marks(below, s):
   """What stands at the right of a message: its hour, or how far it came."""
   if not hasattr(s, "got"): return [("queued  ", "dim")] * queued(s) + [(clock(s.at), "faint", f"tell when {s.at}")]
-  if before(s.at + 0.3): return [("not received yet", "warn")] * (s.at > me.now)  # the clocks stand while nobody answers
+  if before(s.at + 0.3): return [("not delivered yet", "warn")] * (s.at > me.now)  # the clocks stand while nobody answers
   return [icon("done"), ("received", "dim")] if s.got else shine("sending", "dim" if me.now - s.at < 5 else "warn")
 
 def beyond(said, key_, most=12):
@@ -436,7 +436,7 @@ def shrunk(below, s):
   """A line across the page where a past was cut: from how much to how much it came, and a press opens what the agent kept."""
   was, now_ = read_around(s.row)
   said_ = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
-  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts afresh. You can still read all of the talk above" if s.sign == "anew" else "For the agent this stands in place of the talk above. You can still read all of it")
+  return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts fresh. You can still read everything above" if s.sign == "anew" else "The agent goes on from this summary. You can still read everything above")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_, about_=""): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, "more"))), edge="none", left=4, inset=2) if folds.get(f"more {s.key}") else None)
 @draws("note")
@@ -459,8 +459,8 @@ def controlled(below, s):
   who = "You" if way_ or by and by.who == me.who else by.who if his and by.who else s.talk.name or "furb"  # what a reply bears is its account
   of_ = [b for b in map(s.talk.acts.get, s.names) if b and b.by and (s.sort != "stop" or b.end is None or stopped(b))]
   if s.sort == "stop" and not of_ and by and by.who == "furb": return None  # it put the session away
-  what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("all that ran" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
-  then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  It waits for you" if s.sort == "stop" else "  What runs may end, and nothing new begins"
+  what = some_of([thing_of(b, 60) for b in of_], 3) or ("the program" if s.text in s.talk.acts else "its question" if re.fullmatch(r".+\.ask\d+", s.text) else s.text or ("everything" if s.sort == "stop" else "itself" if who == s.talk.name else "the agent"))
+  then = "" if s.text or s.sort == "resume" or s.sort == "pause" and of_ or who != "You" else "  Waiting for you" if s.sort == "stop" else "  What's running may finish, and nothing new starts"
   agent = next((helper(b) for b in of_ if s.sort == "stop" and b.kind == "ask" and session_of(helper(b))), "")  # it keeps its past
   if agent: then = f"  Open {name_of(agent)} to go on from there"
   elif s.sort == "stop" and of_ and all(b.end is None or b.by in s.talk.acts and stopped(s.talk.acts[b.by].shown[-1]) for b in of_): return None  # the row of the work says so

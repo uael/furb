@@ -221,13 +221,13 @@ def turns(name, id):
   opens(f"side {id}", (lambda: turns(name, id)) if (id in had) == (name == "shut") else None)
 press("project", tip=lambda key_: f"{next((homed(top_of(s)) for s in stands.values() if s['project'] == key_), key_)}   click to {'open' if key_ in (me.notes.get('shut') or []) else 'fold'} it")(lambda key_: turns("shut", key_))
 press("agents", tip=lambda id: "click to show fewer" if id in (me.notes.get("opened") or []) else "click to show each agent")(lambda id: turns("opened", id))
-press("renames", tip="click to give it another name")(lambda id: renames(stands[id]))
-press("archives", tip=lambda id: f"click to {'stop its work and ' * busy(stands[id])}put it away. A word opens it again", acts=True)(lambda id: archives([stands[id]]))
+press("renames", tip="click to rename it")(lambda id: renames(stands[id]))
+press("archives", tip=lambda id: f"click to {'stop its work and ' * busy(stands[id])}archive it. A message opens it again", acts=True)(lambda id: archives([stands[id]]))
 def told_of_session(name):
   """What a session is, before what a press on it does: its model, how full it is, who began it and what for."""
   s = session_of(name)
   if not s: return "click to go there"
-  said = [called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} began it"]
+  said = [called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} started it"]
   told_ = "   ".join(filter(None, said))
   room_ = within() - len(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
@@ -286,7 +286,7 @@ def _(path):
   if path: opens_changed(path)
   else: aside.files, aside.file = not aside.files, 0; opens("side changed", (lambda: presses("changed")) if aside.files else None)
 @menu("changed")
-def _(path): return [("open it", lambda: opens_changed(path)), ("name it in the message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
+def _(path): return [("open it", lambda: opens_changed(path)), ("mention it in the message", lambda: one("Input").type("type", f"@{inside(path)} ")), ("copy its path", lambda: copy(path))] if path else []
 @draws("accounts")
 def _(below, wide):
   room_ = wide - 2 - min(max((len(a["name"]) for a in me.accounts), default=0), wide // 3)
@@ -294,7 +294,7 @@ def _(below, wide):
   those = [(a, max(a.get("limits") or [], key=lambda each: each[1], default=None), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
-    if a["name"] == own and not most and not says: says = text(("answers here", "dim"))
+    if a["name"] == own and not most and not says: says = text(("in use", "dim"))
     if says: silent.setdefault(str(says), (says, []))[1].append(a["name"])
   those = [(a["name"], most, says) for a, most, says in those if most and not says] + [(names_[0] if len(names_) == 1 else many(len(names_), "account"), None, says) for says, names_ in silent.values()]
   those.sort(key=lambda each: each[0] != own)
@@ -356,7 +356,7 @@ class Beside(Sheet):
 def strikes_at(on_):
   if on_[:5] == "near ": keys.on = ""
   if on_: presses(on_)
-press("about", tip="click to turn there")(lambda name: setattr(one("Beside"), "about", name))
+press("about", tip="click to show it")(lambda name: setattr(one("Beside"), "about", name))
 def shows_side():
   shown = me.notes.get("side") is False
   note("side", shown)
