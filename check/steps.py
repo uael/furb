@@ -14,6 +14,22 @@ LONG = {  # what several stories say in the same words
   "$FAR": r'''$BOX; export PATH="$P/../u/bin:$PATH"; furb --at box begin far --in "$P"''',
   "$MARKED": r'''for n in $(seq 40); do test -e ../h2/before/mark || sleep 0.5; done''',
   "$DOORS": r'''try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")''',
+  "$PHONES": 'uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/remote/tests/devices.py',
+  "$LETS": '$ touch go\nwindow 1',
+  "$HALT": '$ kill -STOP $DAEMON\nwindow 1',
+  "$WAKE": '$ kill -CONT $DAEMON\nwindow 1',
+  "$SO": 'say("so " + v)',
+  "$HUES": 'typing.Literal["red", "blue"]',
+  "$F9": 'f9 f9 f9 f9 f9',
+  "$GIT": 'git -c user.name=a -c user.email=a@b',
+  "$WRAPS": '"$(command -v furb)" > ../furb; chmod +x ../furb',
+  "$PAIR": 'begin two\nin two: say Hello',
+  "$WHAT": 'furb ask one "What is it?"',
+  "$TONED": 'file .agents/skills/tone/SKILL.md $TONE softly.\\n',
+  "$WAITS": 'do sleep 0.1; done',
+  "$FOOT": 'draws("foot")\\ndef _(below): return column(below(), text("',
+  "$ROWS": "seq -f 'row %g of the",
+  "$COUNTS": 'test $(furb log main | grep -c',
 }
 
 def steps_of(text):
