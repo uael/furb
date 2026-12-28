@@ -28,6 +28,8 @@ def once(w):
   used(w, 370000)
   chosen(w, text="The door is blue")
   assert "The door is blue" in w.past() and "work done" in w.past() and w.log.count(None) == 1
+  for n in 90000, 90000, 290000: used(w, n)
+  assert w.state["asks"]
 
 def goes_on(w):
   """What came beside the question is asked again after the cut, and a first try to answer it that broke stands in no past"""
@@ -178,7 +180,7 @@ def walks(w):
 
 prove("kits/compact", {
   named: ("line(*t, *_name(old[1]))", "line(*t)"),
-  once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("me.tried = -1\n", "me.tried = 0\n"), ("* any(a.id not in source(one)", "* any(a.id in ()")],
+  once: [("me.tried * 7 / 6", "0"), ("int(id[5:]) < me.anew", "me.anew"), ("min(me.tried, me.used)", "me.tried"), ("* any(a.id not in source(one)", "* any(a.id in ()")],
   goes_on: [("news.update(", "set("), (' and a.id not in source(who))', ")")],
   finds: [("if state and", "if 0 and"), (" - around", ""), (' and rows["me.anew"][0] != "me.anew = 1"', ""), ('if t[0] in ("first", *asks)]', "]"), ('"first", *asks)]', "*asks)]"), ('said, "", "", True)', "said)")],
   heavy: ("> 1000000", "> 10000000"),
@@ -187,7 +189,7 @@ prove("kits/compact", {
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n")],
   newest: [("work > 0 and", "0 and"), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
-  small: [("me.tried < 0", "0"), ("me.tried = loop.row, 0, -1", "me.tried = loop.row, 0, 0"), ("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9")],
+  small: [("min(me.tried, me.used)", "0"), ("(one)), key=len, ", "(one)), key=lambda one: -len(one), "), ("0.6 * (me.window or 1e9)", "1e9")],
   lost: ("if name in sizes and", "if 0 and"),
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"

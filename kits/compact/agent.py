@@ -99,14 +99,13 @@ By themselves stay the newest {work:,.0f} tokens of work, what you owe, the last
     stay = _parts(keep, a.id)
     lost = [name for name in dict.fromkeys(keep) if name in sizes and name not in (*stay, *asks)]
     forget(stay, "What people said above is done, but for what is open here.\n" + f"You bound: {', '.join(mine)}\n" * bool(mine) + f"These found no room, and past('words') finds them: {', '.join(lost)}\n" * bool(lost) + _KEY.sub("[a key]", re.sub(r"(?m)^\W*(keep|on):.*\n?", "", got)) + "".join(f"\nSaid after that: {one}" for one in late))
-    me.tried = -1
   finally: _must.clear(), _why.clear()
 
 @on("done")
 async def _full(id, value, error, *_):
   if id[:5] != "reply" or int(id[5:]) < me.anew: return  # asked before the cut
   if _must: _why.update(me.why)
-  if me.tried < 0 and not error: me.tried = me.used  # it can begin over the limit, and no cut mends that
+  if not error: me.tried = min(me.tried, me.used)  # a past that was cut, in a new memory or in the same, and one can begin over the limit, which no cut mends
   me.forgets = loop.time() + lasts - 30 if (lasts := (value or {}).get("lasts")) else 0
   if str(error)[:8] == "too long": forget(_parts(_sizes()), "Your past was too long for your model. past('words') finds its older part.")
   else: await _due()
@@ -123,6 +122,6 @@ start(_due)
 
 @on("begin")
 def _large(state="", rows={}, *_):
-  if state and rows["me.anew"][0] != "me.anew = 1": me.cut, me.used, me.tried = loop.row, 0, -1  # else the daemon brought its whole past
+  if state and rows["me.anew"][0] != "me.anew = 1": me.cut, me.used = loop.row, 0  # else the daemon brought its whole past
   sizes = collections.Counter({k: len(data) for k, (_, data) in rows.items() if k[:3] != "me."})
   if sizes.total() > 1000000: tell("past", f"Each compact carries these. End some by `del a, b`: pop() shows each: {sizes.most_common(20)}")
