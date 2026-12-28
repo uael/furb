@@ -54,8 +54,7 @@ pub(crate) fn begin(traced: bool) -> Count {
 }
 
 impl Count {
-  /// Print what this thread took in each round since then, after the trace of each call, and give the calls. `xtask/check/counts.py` tells which lines
-  /// of furb take most of them.
+  /// Print what this thread took in each round since then, after the trace of each call, and give the calls.
   pub(crate) fn told(self, name: &str, rounds: u64) -> u64 {
     let now = COUNT.get();
     TRACED.set(false);
@@ -73,7 +72,7 @@ const LOOSE: u64 = 3;
 
 /// Hold a count to its bound, from both sides: under a loose bound the next needless copy passes.
 pub(crate) fn held(name: &str, calls: u64, bound: u64) {
-  assert!(calls <= bound, "a {name} takes {calls} calls of the global allocator, and {bound} at most: uv run xtask/check/counts.py {name} tells which lines take them");
+  assert!(calls <= bound, "a {name} takes {calls} calls of the global allocator, and {bound} at most: `FURB_TRACE=1` prints where each comes from");
   assert!(calls + LOOSE >= bound, "a {name} takes {calls} calls of the global allocator, so its bound of {bound} is loose: set it to {}", calls + 1);
 }
 
