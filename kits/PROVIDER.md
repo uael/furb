@@ -1,57 +1,57 @@
-# A program that asks a model
+# Write a provider
 
-A kit whose `kit.toml` has a `[provider]` asks models for every agent: `kits/providers`, or for proofs `check/scripted`, the smallest one.
+A provider is a kit that asks models for every agent. Its `kit.toml` has a table `[provider]`, and its program does what this page says. `kits/providers` comes with furb, and `check/scripted`, the stand-in of the tests, is the smallest one. For a service with an API of its own you need much less: [one file](#a-maker-of-your-own).
 
 ```toml
 [provider]
-program = "ask.py"        # begun as `python3 -B <folder of the kit>/ask.py`: Python 3.9 or newer, nothing installed
-models = ["scripted/*"]   # the names that it answers. Of two kits that fit, the longer pattern wins, so "*" takes the rest
+program = "ask.py"        # started as `python3 -B <folder of the kit>/ask.py`: Python 3.9 or newer, standard library only
+models = ["scripted/*"]   # the names that it answers. If two kits match, the longer pattern wins, so "*" takes the rest
 ```
 
-## A reply
+## One reply
 
-The host makes a folder for the reply, writes `ask.json` there, and begins the program in it as a process group of its own, with stdout to the file `out` and stderr to `err` beside it. So a daemon that ends cuts no reply: the next one reads `out` from where it stood.
+For each reply furb makes a folder, writes `ask.json` into it and starts the program there in a process group of its own, with stdout in the file `out` and stderr in `err`. So a restart of furb cuts no reply: the next daemon reads on in `out`.
 
 | `ask.json` | |
 |---|---|
-| `agent` | the id of the session, the same for its whole life |
-| `model` | what `me.model` holds, whole, as `codex/gpt-6.3-astra/high`: the program alone knows its efforts |
+| `agent` | the id of the session, which never changes |
+| `model` | all of `me.model`, such as `codex/gpt-6.3-astra/high`. Only the program knows its efforts |
 | `system` | the engine and the instructions |
-| `history` | the whole past, `[[name, python], ..]`: the first `same` rows of the call `reply` before, then its new ones. The last row is a `turn` |
-| `settings` | the table `kits.<name>` as it is now, with the defaults of `kit.toml` |
-| `images` | the folder with the picture of each `[image NAME]` in a row |
+| `history` | the whole context, `[[name, python], ..]`, whose last row is a `turn` |
+| `settings` | the table `kits.<name>` of now, with the defaults of `kit.toml` |
+| `images` | the folder with the file of each `[image NAME]` in a row |
 
-What it keeps is in `$FURB_HOME/<name of the kit>`, and `$FURB_OWNER` is whose furb it is, as `@ada`.
+The program keeps its files in `$FURB_HOME/<name of the kit>`. `$FURB_OWNER` says whose furb it is, such as `@ada`.
 
-`out` has one JSON object in each line:
+It prints one JSON object per line:
 
-| Line | What it says | What the host does |
+| Line | What it says | What furb does |
 |---|---|---|
-| `{"text": "x = 1\n"}` | the next whole lines of the program | `["wrote", id, text]` |
-| `{"thinks": "First"}` | the next words of a thought, or `""` for one with no words | shows them to people, and to no model |
-| `{"waits": "why", "until": 1766700000}` | the reason alone, and when it goes on, or null. The window says before it when furb goes on by itself, or that it waits for him: then `why` begins with his command, as `/login codex a. `. One at its end, as ` /ask_again`, he can press too. `"turn": true` beside it: nothing is wrong yet, as while a model thinks, and a script waits on. `""` says that the wait is over | shows the last one until another line comes |
-| `{"used": {..}}` | what it cost so far. The last one counts, also of a reply that was stopped | keeps it |
-| `{"done": ""}` | the program is whole | `["done", id, used, null]` |
-| `{"done": "class: why"}` | it broke off, and what came stands | `["done", id, used, "class: why"]` |
+| `{"text": "x = 1\n"}` | the next whole lines of the program | runs them |
+| `{"thinks": "First"}` | the next words of a thought, or `""` for one without words | shows them to the user, and to no model |
+| `{"waits": "why", "until": 1766700000}` | why nothing comes, and when it goes on, or null. Give the reason alone: the window adds that furb goes on by itself, or that it waits for the user. If it does, begin with the command that helps, such as `/login codex a. `. A command at its end, such as ` /ask_again`, can be clicked too. Add `"turn": true` while nothing is wrong yet, so that a script waits on. `""` ends the wait | shows the last one until another line comes |
+| `{"used": {..}}` | the cost so far. The last one counts, also for a reply that was stopped | saves it |
+| `{"done": ""}` | the program is whole | ends the reply |
+| `{"done": "class: why"}` | it broke off. What came before stays | ends the reply with this error |
 
-The classes: `cut` (the maker left in the middle: what ran, ran, and the agent is asked again with that in its past), `too long` (the past), `too much` (the reply), `refused` (by a safety check: it goes out once more, then he is asked). Nothing else ends a reply: **the program itself waits** for a limit, a busy host, a lost network and a missing sign-in, and goes on by itself.
+The class is `cut` when the service left in the middle: what ran, ran, and the agent is asked again with that in its context. It is `too long` for the context, `too much` for the reply, and `refused` after a safety check: furb asks once more, then the user decides. Nothing else ends a reply. **The program itself waits** for a limit, a busy server, a lost network or a missing sign-in, and then goes on.
 
-`used`: the tokens `read` (from the cache), `written` (into it), `new` (neither), `out`, and `kept` (to keep it warm meanwhile, counted as `new`). `lasts`, for how many seconds more the past stays in the cache with nobody at work, or null. `usd`, what that costs by the list, or null. `plan`, whether a subscription covers it. `by`, the account that answered. `model`, the exact name of what answered, and `was`, said once, the one for which the name stood before. `reads`, how many tokens it can read, or null. `limits`, by the name of each limit its used share and its end, as `{"5 h": [0.42, 1766700000]}`.
+`used` counts the tokens `read` from the cache, `written` into it, `new` (neither) and `out`, and `kept`, those that kept the cache warm meanwhile, counted as `new`. `lasts` is for how many seconds more the cache holds the context, or null. `usd` is the list price, or null, and `plan` whether a subscription covers it. `by` is the account that answered. `model` is the exact name of the model, and `was`, said once, the one that the short name meant before. `reads` is how many tokens it can read, or null. `limits` has each limit's used share and end, as in `{"5 h": [0.42, 1766700000]}`.
 
-What the host holds:
+The process:
 
-1. **`done` ends the reply, and not the end of the process.** It can keep the cache warm for some minutes, in its folder, and ends by itself, at once when the next reply of the agent begins. When the agent is paused, its past was cut or its session ends, stop it as in 4.
-2. **A process that is gone with no `done`:** with no `text` in `out` begin it again in the same folder, else take it as `cut: the program stopped`.
-3. **When the model or a setting of the kit changes before the first `text`,** stop it and begin another one in a new folder.
-4. **A stop** is SIGTERM to its group, and SIGKILL two seconds later.
+1. **`done` ends the reply, not the process.** It can go on for minutes to keep the cache warm, and ends by itself, at once when the agent's next reply begins. When the agent is paused, its context is cut or its session ends, furb stops it.
+2. **If it's gone without a `done`,** furb starts it again in the same folder when `out` has no `text`, and otherwise ends the reply with `cut: the program stopped`.
+3. **If the model or a setting of the kit changes before the first `text`,** furb stops it and starts another one in a new folder.
+4. **To stop it,** furb sends SIGTERM to its group, and SIGKILL two seconds later.
 
-## Rows to messages
+## From rows to messages
 
-A model reads one Python program: each row is Python, and you add no word. Between two rows `turn` all rows `program ..` are the words of the model, joined, and all others are what it reads next, with a line end between them. A picture goes right behind the row that names it. All agents of a machine begin with the same rows `first`, down to one that is a comment, and those of a folder with all but the last: set a mark for the cache behind both. The same rows give the same bytes for ever, or nothing comes from the cache: the host changes no row that it sent.
+To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same `first` rows, down to one that is only a comment, and those in one folder share all but the last: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
 
-## What there is
+## Which models there are
 
-`ask.py models` reads `{"settings": {..}}` from stdin and prints one object, within seconds, also with no network:
+`ask.py models` reads `{"settings": {..}}` from stdin and prints one object, within seconds, also without a network:
 
 ```json
 {"first": "codex/gpt-6.3-astra/high", "names": {"cheap": "codex/gpt-6-luna"},
@@ -59,23 +59,23 @@ A model reads one Python program: each row is Python, and you add no word. Betwe
  "accounts": [{"name": "second", "of": "codex", "who": "ada@example.com", "why": "at its weekly limit", "until": 1766700000, "limits": {"week": [1, 1766700000]}}]}
 ```
 
-`takes` says what it reads, as `image`, or null when nobody knows. `by` is the account that would answer now, else null and `why`. The accounts of a service stand in their order. `first` is for a person who chose none, and `names` says which one a word means while no setting does.
+`takes` is what the model reads besides text, such as `image`, or null when nobody knows. `by` is the account that would answer now, or null with the reason in `why`. Accounts come in the order of their use. `first` is for a user who hasn't chosen a model, and `names` says what a short name means unless a setting does.
 
 ## Sign in
 
-`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer is a line on stdin that no log keeps, since it can be a key, `{"set": {"accounts": [..]}}`, settings that the host writes for him, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out of that account.
+`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and then talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer comes on stdin and stands in no log, since it can be a key, `{"set": {"accounts": [..]}}` for settings that furb writes, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out of that account.
 
 ## A maker of your own
 
-For a service with an API of its own a kit brings one file, its maker, which only translates: accounts, limits, fallback, the cache, `/login` and `/usage` stay those of `kits/providers`.
+For a service with an API of its own a kit brings one file, its maker, which only translates. Accounts, limits, fallbacks, the cache, `/login` and `/usage` stay with `kits/providers`.
 
 ```toml
 [provider]
-with = "providers"           # the kit whose program asks
-maker = "quill.py"        # the file, by the name of its service, as in `/login quill`. As codex.py, chatgpt.py, openai.py or anthropic.py it takes the place of the one here
-models = ["quill-*"]      # the names that it answers. With no `/` in any of them they are called as they stand here, else `quill/<name>`
+with = "providers"        # the kit whose program asks
+maker = "quill.py"        # the file, named after its service. A codex.py, chatgpt.py, openai.py or anthropic.py replaces the one here
+models = ["quill-*"]      # the names that it answers. Without a `/` in any of them they are used as they are, else as `quill/<name>`
 ```
 
-The head of `kits/providers/ask.py` says each def of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, stand in its dict `OWN` before the first call, and `common.py` of `kits/providers` is there to import. A fault in it stops no other service: the reply says it, and waits until the file is mended.
+The top of `kits/providers/ask.py` lists the functions of a maker, and `check/maker` is the smallest one. Its settings, the table `[kits.<name>]`, are in its dict `OWN` before the first call, and it can import `common.py` of `kits/providers`. An error in it stops no other service: the reply shows it and waits until the file is fixed.
 
-Its `check.py` adds a small model to `SMALL` and itself to `BROUGHT` of `kits/providers/check.py`, with a stand-in for its service: the plays there that name no maker then play it, as in https://github.com/uael/furb-claude-cli.
+Its `check.py` adds a small model to `SMALL` and the maker to `BROUGHT` of `kits/providers/check.py`, whose tests then run on it, as https://github.com/uael/furb-claude-cli does.

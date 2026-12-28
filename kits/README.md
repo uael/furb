@@ -1,22 +1,22 @@
 # Write a kit
 
-A kit is a folder with a little Python that adds one power.
+A kit is a folder with a little Python that adds one thing to furb: something the agent can do, a command, a page in the window, or a job that goes on by itself. Your agent can write one for you: it reads this page first.
 
-| File | What it is |
+| File | What goes in it |
 |---|---|
-| `kit.toml` | `title` of 10 letters at most, `about` and its settings. Only this file must be there |
-| `agent.py` | runs inside each agent, beside its programs |
-| `look.py` | functions that run on the machine, outside of any agent |
-| `window.py` | runs in each open window |
-| `bin/` | programs that stand first in `PATH` of each command, such as a `rm` of your own. `FURB_CALL` there is the name of the call, and `FURB_TOP` the folder of the project |
+| `kit.toml` | a `title` of up to 10 letters, `about`, one line on what the kit does, and its settings. The only file that a kit needs |
+| `agent.py` | code that runs inside each agent, next to the agent's own programs |
+| `look.py` | functions that run on the machine, such as one that asks git |
+| `window.py` | code that runs in each open window |
+| `bin/` | programs that come first in the `PATH` of each command, such as your own `rm`. They get the name of the call in `FURB_CALL` and the folder of the project in `FURB_TOP` |
 
-One of your own stands in `~/.furb/home/kits/<name>`, which an agent knows as `$FURB_HOME/kits`. It is on at once, an open session takes each change within seconds, and `/kits` turns it off.
+Put yours in `~/.furb/home/kits/<name>`, which an agent knows as `$FURB_HOME/kits`. It's on at once, open sessions pick up each change within seconds, and `/kits` turns it off.
 
-# The side of the agent
+# In the agent
 
-First read all of [`engine.py`](../crates/furb-agent/text/engine.py): each name there is yours too, as is each module that it imports.
+Read [`engine.py`](../crates/furb-agent/text/engine.py) first, all of it: your `agent.py` can use every name in it and every module that it imports.
 
-## A whole kit
+## A complete kit
 
 `kits/watch/kit.toml`
 
@@ -31,7 +31,7 @@ default = 60
 about = "How long a watch waits before its next run"
 ```
 
-`/config` shows 60 `seconds` as `1 minute`, so the title names no unit. For a number `words = { "0" = "no bound", "*" = "* tokens" }` says a value in words, with `*` for each other one, and he can type them too.
+`/config` shows the 60 as `1 minute`, so leave the unit out of the title. For a number, `words = { "0" = "no limit", "*" = "* tokens" }` shows values as words, which the user can type too. `*` stands for every other number.
 
 `kits/watch/agent.py`
 
@@ -41,17 +41,14 @@ COMMANDS = {"watch": "Hear when a command says something else"}
 vars(me).update({"watch": {}, "watches": 0} | vars(me))
 
 def watch(command: str, every: int = 0):
-  """Run a command each so many seconds, or as often as the person set, for a name such as watch1, which stop() and pause() take."""
+  """Run a command every so many seconds, or as often as the user set, for a name such as watch1, which stop() and pause() take."""
   me.watches += 1
   name = f"watch{me.watches}"
   me.watch[name] = command, every
   start(_go, name)
   return name
 
-def watched():
-  """What you watch now."""
-  return me.watch or None
-FIRST = {"watched_now": watched}
+FIRST = {"watched_now": lambda: me.watch}
 
 async def _go(name):
   last = None
@@ -75,75 +72,75 @@ def _hear(kind, *words):
 _again()
 ```
 
-## What the agent reads of it
+## What the agent reads
 
-The docstring of the module, and the head and docstring of each def and class that has one. A def without one works unshown, and one that begins with `_` is yours alone. Say what it gives and what its name does not, in 100 tokens, 1,000 at most.
+An agent reads the docstring of the module, and the signature and docstring of each def and class that has one. Without one a def works but isn't shown, and a name that begins with `_` stays private to your kit. Say what a verb returns and what its name doesn't tell, in about 100 tokens for the whole kit, 1,000 at most.
 
-An agent reads that at its start only of a kit with `shown = true`, for the few whose verbs it needs unasked, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. So the docstring of the module says in one line when an agent wants the kit.
+At its start an agent reads one entry for your kit, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows the rest. So the docstring of the module says in one line when an agent wants the kit. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
 
-## What `agent.py` may bind
+## What `agent.py` can define
 
 | Name | What it does |
 |---|---|
-| a def | a verb of the agent and of every other kit |
-| `COMMANDS = {"watch": "Run a command .."}` | these defs, `async` or not, are commands of people too, with the words that they read. `/watch ls` runs `watch("ls")` as a program of that person, and he sees its value or what it prints. One that only changes the window stands in `window.py`, where no agent pays for it |
-| `FIRST = {"watched_now": watched}` | values that open the past at birth and after each compact, each by the def that gives it: the agent reads the line that binds the name. Give a list or a dict, and a text only where somebody wrote one. A dict is one row, or of long texts, as files, a row for each key. What is empty stands nowhere. All run side by side, before a model is asked |
-| `HERE = "watched_now"` | a pattern for the lines of `FIRST` that not all sessions of the machine have alike: they stand last, for the cache |
-| `BEFORE` | a def with no argument, whose text stands in the question of the kit compact on what stays. `""` asks nothing |
-| a def with a name of `engine.py`, as `write` | takes its place for programs. `return below["write"](path, text)` goes on to the one before it, and `raise Refused(why)` forbids. A def `call(kind, *words, **k)` stands before all that begins, `bash()` and a reply too. A name of another kit is refused |
+| a def | becomes a verb for the agent and for every other kit |
+| `COMMANDS = {"watch": "Run a command .."}` | makes these defs commands too, `async` or not, with the text for the list of commands. `/watch ls` runs `watch("ls")` as a program of the user, who sees what it returns or prints. A command that only changes the window belongs in `window.py`, where it costs the agent nothing |
+| `FIRST = {"watched_now": lambda: me.watch}` | gives the agent values at its start and after each compact. The agent reads the line that binds the name. Return a list or a dict, and a string only for text that somebody wrote. A dict takes one row, or a row per key when its values are long. Empty values are left out. All of them run at once, before the model is asked |
+| `HERE = "watched_now"` | a pattern for the lines of `FIRST` that differ between sessions on this machine. They go last, so that the rest stays in the cache |
+| `BEFORE` | a def without arguments, whose text the Compact kit adds to its question of what to keep |
+| a def named like one in `engine.py`, such as `write` | replaces it for programs. `return below["write"](path, text)` calls the one before it, and `raise Refused(why)` forbids the call. A def `call(kind, *words, **k)` gets everything before it begins, including `bash()` and replies. The name of another kit's verb is refused |
 
-The words of a person fill the arguments in order, the last one with all that is left: `/remind 20 Call Ann` is `remind(20, 'Call Ann')`. A number is a number unless the argument says `str`, yes and no are True and False, and `every=5` at the end goes by its name.
+A command fills the arguments in order, and the last one takes the rest of the line: `/remind 20 Call Ann` is `remind(20, 'Call Ann')`. Numbers become numbers unless the argument says `str`, yes and no True and False, and `every=5` at the end is passed by name.
 
-An argument with few values says them, `on: typing.Literal["on", "off"] = "on"`, and the window offers them. A type in quotes is a thing that the window completes: `"session"`, `"run"` for what runs, `"path"`, `"folder"`, `"model"`, `"kit"`, or one that your own `window.py` completes.
+Name the values of an argument that has few, as in `on: typing.Literal["on", "off"] = "on"`, and the window offers them. It also completes a type in quotes: `"session"`, `"run"` for what is running, `"path"`, `"folder"`, `"model"`, `"kit"`, or a type that your own `window.py` completes.
 
-You get `settings`, the values of now, and `folder`, a copy of your files as the session loaded them: keep nothing there. When your text or a setting changes, `agent.py` runs anew from its top, and its hooks, tasks and names of before are gone.
+Your code also has `settings`, the current values, and `folder`, a copy of your files as the session loaded them. Save nothing there. When your code or a setting changes, `agent.py` runs again from its top, and its old hooks, jobs and names are gone.
 
-## What you can do
+## What it can do
 
-| Do | For |
+| Code | What it's for |
 |---|---|
-| `await bash(..)`, `read`, `write`, `ask` | as in a program. What a kit does wakes no agent, and its program does not see it |
-| `await call("look", "watch", "sizes", ["src"])` | the JSON that `sizes("src")` in your `look.py` returns, within 10 seconds. It runs on the `python3` of the person, 3.9 or newer, with nothing installed. A def that gives such a call back can hand on `made=Text` and `show=show`, as `read()` does. There and in each `bash()` `$FURB_PROJECT` is the folder, made by `mkdir -p`, for what a kit keeps of a project outside of git. A project is the git repository around `me.cwd`, else that folder |
-| `await call("furb", {"do": "begin", "name": "judge", "folder": "."})` | what a window can ask of furb, an agent can: `What` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs) has each line, and `in` names another session |
-| `await call("ask", "@people", "str", "Go?", {"options": [{"value": "yes"}]})` | asks a person with a card of your own: your `window.py` has that dict as `q.form` |
-| `tell("watch1", text)` | a text in the past under that name, for the agent alone: no window shows it but by a `draws("told")` of yours. `"reply"` behind it wakes the agent |
+| `await bash(..)`, `read`, `write`, `ask` | as in a program. The agent neither wakes nor sees it |
+| `await call("look", "watch", "sizes", ["src"])` | gets the JSON that `sizes("src")` in your `look.py` returns within 10 seconds. It runs on the user's `python3`, 3.9 or newer, with only the standard library. A def that returns such a call can pass on `made=Text` and `show=show`, as `read()` does. There and in each `bash()`, `$FURB_PROJECT` is the folder for what your kit keeps about a project outside git: make it with `mkdir -p` |
+| `await call("furb", {"do": "begin", "name": "judge", "folder": "."})` | asks furb for what a window can. `What` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs) lists every message, and `in` names another session |
+| `await call("ask", "@people", "str", "Go?", {"options": [{"value": "yes"}]})` | asks the user with a card of your own. Your `window.py` finds that dict in `q.form` |
+| `tell("watch1", text)` | adds a text to the agent's context under that name. No window shows it unless your `draws("told")` does. With `"reply"` as the third argument it wakes the agent |
 | `await ask(str, "Repair it", me.name)` | gives the agent work that it owes you until it answers |
-| `running["first watch"] = asyncio.current_task()` in an `@on("say")` | no model is asked until you `del` it in a `finally`: for what must stand there before the agent answers these words |
-| `start(f, *words)` | a job of yours, beside all else. `asyncio.sleep()` in it wakes only you, and opens the memory of a session at rest: sleep only while something can come |
-| `kits["web"]["page"]`, `"web" in kits` | another kit, if it is on |
-| `loop.time()` | the time. The clock, chance and files of Python give nothing real |
+| `running["first watch"] = asyncio.current_task()` in an `@on("say")` | holds the model back until you `del` it in a `finally`, for what has to be there before the agent answers this message |
+| `start(f, *words)` | runs a job beside everything else. `asyncio.sleep()` in it wakes only the job, but loads an idle session for that, so sleep only while something can still happen |
+| `kits["web"]["page"]`, `"web" in kits` | uses another kit, if it's on |
+| `loop.time()` | the time. Python's own clock, chance and files give nothing real |
 
-`@on("say")` runs a def after each event of that kind, with its words. Each such def ends its words with `*_`, since an event can get more:
+`@on("say")` runs a def after each such event. End its arguments with `*_`, because an event can get more:
 
-| Event | Words |
+| Event | Arguments |
 |---|---|
-| `"begin"` | the agent has begun, and what crossed is there |
-| `"say"` | `who, text`, and a type when it is an ask. A name with @ is a person |
-| `"call"` | `kind, *words` of each call that a program makes, also `say`, `answer`, `stop`, `pause` and `resume` |
+| `"begin"` | none. The agent has started, and its saved values are back |
+| `"say"` | `who, text`, and a type when the message is an `ask`. A name with `@` is a person |
+| `"call"` | `kind, *words` of each call that a program makes, including `say`, `answer`, `stop`, `pause` and `resume` |
 | `"done"` | `id, value, error` of each call that ended |
-| `"went"` | `to, row`: the talk went back from `row` to `to` |
+| `"went"` | `to, row`: the user took the conversation back from `row` to `to` |
 
 ## Stop, pause and resume
 
-People and agents use the name of a job: `/pause watch1`, `stop("watch1")`. What is paused stands in `held`, with `""` for the agent itself, so a job looks there before each step. A stop comes to you by `"call"`, with `""` for all that works now. What only waits for its hour, as a reminder, ends by its name alone.
+Users and agents control a job by its name: `/pause watch1`, `stop("watch1")`. Paused names are in `held`, where `""` is the agent itself, so check it before each step of a job. A stop reaches you as a `"call"`, with `""` for everything that works right now. A job that only waits for its time, such as a reminder, ends by its name alone.
 
-## What stays after a compact
+## After a compact
 
-A compact, `/clear` and a new furb are one thing: the agent goes on in a new memory. `agent.py` runs there from its top, then comes what crossed, then `"begin"`. Agents share what stands before that, so the top calls nothing and reads no `me.name`, `me.model`, `me.cwd` or `loop.time()`.
+A compact, `/clear` and an update of furb do the same thing: the agent goes on in a new memory. `agent.py` runs there from its top, then the saved values come back, and then `"begin"` fires. Agents share what the top of the file sets up, so don't make calls there or read `me.name`, `me.model`, `me.cwd` or `loop.time()`.
 
-- A plain value on `me`, as `me.watch`, crosses. Read it from `me` each time, from `"begin"` on.
-- A job ends, so begin it again, as `_again` above.
-- A command or a question that is open goes on, and `calls["ask12"]` is it. Keep its name on `me` to await it again, else nobody hears its end.
+- Plain values on `me`, such as `me.watch`, are saved. Read them from `me` each time, from `"begin"` on.
+- Jobs end. Start them again, as `_again` does above.
+- An open command or question goes on, and `calls["ask12"]` is it. Keep its name on `me` to await it again, or nobody gets its result.
 
 ## Try it
 
 ```sh
-uv run -q --no-project -p 3.14 python -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")' '@Is it on?'
+uv run -q --no-project -p 3.14 python -B check/kit.py kits/watch 'watch("date", 5)' +60 '/watch("ls")'
 ```
 
-It runs your kit in a new folder, and prints what the agent reads. Its head has each step, `"forget()"` is a compact. With no clone an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
+This runs your kit in a new folder and prints what the agent reads. `"forget()"` is a compact, and the top of `check/kit.py` lists the other steps. Without a clone of furb an agent runs `python3.14 -B $FURB_ROOT/check/kit.py $FURB_HOME/kits/watch ..`.
 
-Each law in your `check.py` must hold on the kit, and break with the fault, (old, new), that `prove` plants in `agent.py` or `look.py`:
+Tests go in `check.py`. Each one has to pass on your kit and fail once `prove` has planted its bug, a pair (old, new), in `agent.py` or `look.py`:
 
 ```python
 from kit import prove
@@ -157,13 +154,15 @@ def wakes(w):
 prove("kits/watch", {wakes: ("last not in (None, out)", "not last")})
 ```
 
-`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. For one in `~/.furb/home/kits` an agent runs the same in `$FURB_HOME`, with `PYTHONPATH=$FURB_ROOT/check`. While the kit has open changes it plays the laws that these touch and names the others: `--all` plays all, and `wakes` that one. `w.go(step)` gives what the agent reads of it, `w.past()` its past, `w.said` what it said, `w.asked` what it asked, `w.folder` where it works. `prove(.., files={"a.txt": "one"})` lays files there first. `w.furb = f` answers the calls `furb`.
+`PYTHONPATH=check uv run -q --no-project -p 3.14 python -B kits/watch/check.py` runs it. For a kit in `~/.furb/home/kits` an agent runs the same in `$FURB_HOME`, with `PYTHONPATH=$FURB_ROOT/check`. While the kit has uncommitted changes, it runs only the tests that they touch and names the others. `--all` runs every test, and `wakes` that one.
 
-# The side of the window
+`w.go(step)` returns what the agent reads of a step, `w.past()` its context, `w.said` what it said, `w.asked` what it asked, and `w.folder` is where it works. `prove(.., files={"a.txt": "one"})` puts files there first, and `w.furb = f` answers the `furb` calls.
 
-`window.py` runs in each open window, in a Python of its own with no files, no commands and no network. It runs anew from its top at each change of your kit, so hold nothing in it that must stay.
+# In the window
 
-## A whole kit for a window
+`window.py` runs in each open window, in a Python without files, commands or network. It runs again from its top at each change of your kit, so keep nothing in it that has to last.
+
+## A complete kit for the window
 
 A folder `branch` with a `kit.toml` as above, and this `look.py`:
 
@@ -176,7 +175,7 @@ def branches(folder):
   return [line.split("\t", 2) for line in got.stdout.splitlines()]
 ```
 
-And with `window.py`:
+And `window.py`:
 
 ```python
 """branch: the branch of the folder, and a way to another one."""
@@ -191,9 +190,8 @@ def top(below):
   return row(column(below(), grow=True), text(("  " + used, "dim"), w=len(used) + 2, on="branch")) if used else below()
 
 class Branches(Sheet):
-  empty = "This folder has no branch"
   def rows(self):
-    return [item(name, name, (said, "dim"), [("enter", "go there", lambda name=name: goes(name)), ("c", "copy its name", lambda name=name: copy(name))]) for _, name, said in known()]
+    return [item(name, name, (said, "dim"), [("enter", "switch to it", lambda name=name: goes(name))]) for _, name, said in known()]
 
 def goes(name):
   keys.on = ""
@@ -201,80 +199,82 @@ def goes(name):
 
 @command
 def branches(name: "branch" = ""):
-  """Show each branch of this folder, or go to one."""
+  """Show the branches of this folder, or switch to one."""
   goes(name) if name else show_view("Branches")
 
 completes("branch")(lambda word: [[name, said] for _, name, said in known()])
-press("branch", tip="click to see each branch")(lambda _: show_view("Branches"))
+press("branch", tip="click to see all branches")(lambda _: show_view("Branches"))
 key("f6")(lambda: show_view("Branches"))
 ```
 
-## The doors
+## What `window.py` can add
 
-| Door | What the function below it does |
+| Code | What you write below it |
 |---|---|
-| `@draws("top")` | `f(below, *x)` gives what stands in that part, and `below()` is what stands there without you |
-| `class Mine(Sheet)` | a list in the place of the talk: `rows()` gives each `item()`. Arrows, esc and a search by typing are there. `show_view("Mine")` opens it. `item(name, left, right, does, below=.., find=..)` has rows that show while he stands on it, and more words by which he finds it. A press on it does what enter does. With `reads = True` it only opens `below`, where there is one: for each list whose first act changes something. `over = True` lays it over the talk, and `hint` is what its search says before he types. `self.asks("New name?", then, text=name)` asks a text there, `those=[(value, words)]` one of some, `hidden=True` a key |
-| `class Mine(Page)` | one long thing that scrolls: `body()` gives its widgets from the top |
-| `class Mine(View)` | rows over the input that stand as long as `stands()` says so. `draw()` gives them, `keys()` its keys while it has them, by `keys.on = "Mine"` |
-| `@command` | `def name(words)` is `/name`, and its docstring the line in the list. A kind in quotes as its type completes a word, as in `agent.py` |
-| `@completes("branch")` | `f(word)` gives what a word of that kind can be, each as `[name, what it is]`. The last word is all that is left, with its blanks, and enter on a choice of it runs the command: so none is an example, and one that he writes on ends with `:` or `/` |
-| `@press("branch", tip="..")` | `f(rest)` takes a press on each thing whose `on=` is `branch`, maybe with more words. `tip`, a text or a function of `rest`, stands in the foot under the pointer. With `acts=True`, for what sends or stops, a press just as it comes does nothing. `is_sure(name)` is true at the second press |
-| `@menu("session")` | `f(rest)` gives what the right button offers there, each as `[words, function]` |
-| `@key("f6")` | a key that nothing else takes at that moment. `/help` shows its docstring |
-| `@on("row")` | `f(talk, row)` hears each row of a session. Also `"view"` when he goes to another session, `"says"` with his words, where True takes them from the agent, `"strikes"` with each key as `f(name, said)`, where True takes it from the view and `said` can hold several signs that he typed fast, and each kind of `Told` in [`furb-protocol`](../crates/furb-protocol/src/lib.rs), as `"notes"` or `"state"` |
+| `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you |
+| `class Mine(Sheet)` | a list in place of the conversation. `rows()` returns its `item()`s, and `show_view("Mine")` opens it. Arrow keys, esc and search work by themselves. In `item(name, left, right, does, below=.., find=..)`, `below` has rows that show while the item is selected, and `find` more words for the search. A click does what enter does. With `reads = True` it only opens `below`, if there is one: for a list whose first action changes something. `over = True` lays the list over the conversation, and `hint` is the text in the empty search field. `self.asks("New name?", then, text=name)` asks for a text there, `those=[(value, words)]` for one of some, and `hidden=True` for a key |
+| `class Mine(Page)` | one long page that scrolls. `body()` returns its widgets |
+| `class Mine(View)` | rows above the input that stay as long as `stands()` is true. `draw()` returns them, and `keys()` its keys, which it has after `keys.on = "Mine"` |
+| `@command` | `def name(words)` is `/name`, with its docstring in the list of commands. A type in quotes completes an argument, as in `agent.py` |
+| `@completes("branch")` | `f(word)` returns the choices for an argument of that type, each as `[name, what it is]`. The last argument takes the rest of the line, with its spaces, and enter on a choice runs the command. So offer no examples, and end a choice that needs more typing with `:` or `/` |
+| `@press("branch", tip="..")` | `f(rest)` gets a click on anything whose `on=` is `branch`, with the words that follow it. `tip`, a text or a function of `rest`, shows in the last row while the pointer is there. Set `acts=True` for a click that sends or stops something: it then does nothing on what has just appeared. `is_sure(name)` is true at the second click |
+| `@menu("session")` | `f(rest)` returns what a right click offers there, each as `[words, function]` |
+| `@key("f6")` | runs on a key that nothing else uses at that moment. `/help` shows its docstring |
+| `@on("row")` | `f(talk, row)` gets each row of a session. There is also `"view"` for a switch to another session, `"says"` with the user's message, `"strikes"` with each key as `f(name, said)`, and each kind of `Told` in the protocol, such as `"notes"` or `"state"`. Return True to keep a message from the agent or a key from the view. `said` can hold several letters that were typed fast |
 
-A function that raises shows as one line with its place in your file, and what stood below it stands in. A name that the window has already, as `changed`, comes to yours first for every place that bears it: take one of your own, or give `False` for what is not yours.
+If your function raises, one line shows the error and its place in your file, and the window draws what was there without you. A name that the window uses already for clicks, such as `changed`, comes to your function first. Choose your own, or return `False` for what isn't yours.
 
-## The parts
+## The parts that you can draw
 
-| Part, with its words | It is |
+After a comma stand the arguments that your function gets behind `below`.
+
+| Part | What it is |
 |---|---|
-| `top`, `foot`, `input`, `welcome` | the first row, the last row, his draft, and the page of a session with no word yet |
-| `hints` | the keys in the foot: `[*below(), ("f6", "branches")]`. Where there is no room, yours are left out first |
-| `standing` | the pieces at the left of the foot, on how the session stands: `[*below(), ("  3 open", "dim")]` |
-| `work, wide` | rows of the side below the sessions, for what goes on, as a list of tasks |
-| `session, s` | the pieces behind the name of a session in each list |
-| `marks, s` | the pieces at the right end of his message `s`, as what became of it: `[("done", "dim", "branch"), *below()]` |
-| `elsewhere` | sessions that another daemon has, for the list of all: `[*below(), {"machine": "box", "why": "away", "sessions": []}]`, each session as in `stands`. Enter opens one by `furb --at box ID` |
-| `filling, wide, *x` | the context at the side |
-| `model` | the pieces behind the name of the model under his input |
-| `question, q, n` | the card of a question that waits. What your agent gave as `form` is in `q.form`. Its parts are `asked, q`, the text, and `choices, q`, the answers |
-| `questions` | the questions to him, in their order. One that you leave out waits elsewhere |
-| `on card` | what the card has: `questions`, and before them one of your own, as in [`choose`](choose/window.py), whose `takes(value)` gets his answer, or `None` when all stays |
-| `gave look, b` | the pieces at the right of a call of a `look.py`, of the kit `b.words[0]`: `[("3 found", "dim")]` |
-| `call look, b` | all that such a call gave, once he opens it |
-| `line, a, n, pieces` | line `n` of an open program: `[pieces, *widgets that stand below it]` |
-| `accounts, wide` | rows of the side above its bar, for what is left of something |
+| `top`, `foot`, `input`, `welcome` | the first row, the last row, the input, and the page of a session without a message |
+| `hints` | the keys in the last row: `[*below(), ("f6", "branches")]`. If there's no room, yours are left out first |
+| `standing` | the left end of the last row, on the state of the session: `[*below(), ("  3 open", "dim")]` |
+| `work, wide` | rows in the sidebar below the sessions, for work that goes on |
+| `session, s` | what follows the name of a session in each list |
+| `marks, s` | the right end of the user's message `s`, such as what became of it: `[("done", "dim", "branch"), *below()]` |
+| `elsewhere` | sessions of another daemon, for the list of all: `[*below(), {"machine": "box", "why": "away", "sessions": []}]`, each as in `stands` |
+| `filling, wide, *x` | the context in the sidebar |
+| `model` | what follows the name of the model below the input |
+| `question, q, n` | the card of an open question. `q.form` is what your agent sent as `form`. Its parts are `asked, q`, the text, and `choices, q`, the answers |
+| `questions` | the questions for the user. Show one that you leave out somewhere else |
+| `on card` | what the card holds: `questions`, and before them any of your own, as in [`choose`](choose/window.py). Its `takes(value)` gets the answer, or `None` if nothing changes |
+| `gave look, b` | the right end of a call of a `look.py`, of the kit `b.words[0]`: `[("3 found", "dim")]` |
+| `call look, b` | everything that such a call returned, once it's opened |
+| `line, a, n, pieces` | line `n` of an open program: `[pieces, *widgets below it]` |
+| `accounts, wide` | rows in the sidebar above the context, for what is left of something |
 | `skills` | what `$` offers, each as `[name, what it is]` |
-| `fence chart, text, wide` | a fence of that name in any Markdown |
-| `inks, dark` | the colors, a dict by name: change some of `below()` |
+| `fence chart, text, wide` | a fenced block of that name in Markdown |
+| `inks, dark` | the colors, a dict by name. Change some of `below()` |
 
-## What a widget is made of
+## Widgets
 
-`text("plain", ("bold one", "bold"), ("press me", "accent", "branch"))` is a row of pieces: words, look, and what a press on it does. `text(.., lead=, right=, cut=True, fill="mark", on="branch")` has a sign before it, something at its right end, one line only, a paper, and a press for the whole row. `column(..)` puts widgets below each other and `row(..)` beside each other, where `w=20` is a width and `grow=True` takes the rest. `markdown(x)`, `text(*code(x, "rust"))`, `table([[[("a cell", "")]]])`, `plate(x)`, `icon("done")`, `seconds(75)`, `clock(at)`, `many(3, "file")`, `size(12_000)` for tokens and `short(text, 60)` do the rest.
+`text("plain", ("bold one", "bold"), ("press me", "accent", "branch"))` is a row of pieces, each with its words, its look and what a click on it does. `text(.., lead=, right=, cut=True, fill="mark", on="branch")` adds a sign in front, a right end, a cut after one line, a background, and a click for the whole row. `column(..)` puts widgets below each other and `row(..)` next to each other, where `w=20` is a width and `grow=True` takes the rest. There are also `markdown(x)`, `text(*code(x, "rust"))`, `table([[[("a cell", "")]]])`, `plate(x)`, `icon("done")`, `seconds(75)`, `clock(at)`, `many(3, "file")`, `size(12_000)` for tokens and `short(text, 60)`.
 
-A look is one or more of these words: `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. Give no color of your own, so it can be read on each paper. Never build a text wider than its `wide`: a phone has 70 columns.
+A look is one or more of these words: `bold`, `dim`, `faint`, `accent`, `good`, `bad`, `warn`, `you`, `link`, `keyword`, `number`, `string`, `call`. Use no colors of your own: none can be read on every theme. Never make a text wider than its `wide`: a phone has 70 columns.
 
-## What you know and what you can do
+## What `window.py` can read and do
 
-Your names are those of [`window.py`](../crates/furb-client/widgets/window.py) alone, most of them here.
+Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such as:
 
-| Name | It is |
+| Name | What it is |
 |---|---|
-| `view.talk` | the session that he sees: `.name`, `.state` as `State` of the protocol, `.acts` by name, and `.log`, all that was said and each program in its order. An act has `kind`, `words`, `code`, `value`, `error`, `at`, `end` |
-| `stands` | each session by its id, as `Stands` |
-| `me` | `who` he is, `now`, `width`, `height`, `folder`, `notes`, `kits` |
-| `settings` | the values of your kit |
-| `look("branch", "branches", folder)` | what that function in your `look.py` gives, asked anew each 10 seconds while it shows. `None` before the first answer |
-| `given("paths", word="src")` | the same for each line of the protocol that reads |
-| `run("stop({name})", name=x)` | a program in the session in his name, only from a key or a press. Each value stands there as Python writes it, and a tuple as a command line with each word quoted. Build none from a text yourself: the name of a branch can hold code. `says="Stop the build"` stands in the talk for the code, which he never wrote |
-| `send("begin", "", folder=.., name=..)` | each other line. With `then=f`, `f(value, why)` gets the answer, and may speak for him when a press of his began it |
-| `Program("hear.py", heard, "word")` | a program of your kit where he sits, as for a microphone. Each side writes one JSON to a line: `.say(at=1)`, `.end()`, and `heard(line)`, with `None` at its end and the reason in `.why` |
-| `t.log.append(said := Said(t, row, at, "", title, sort="branch end"))` | a row of your own in the talk `t`, which your `@draws("branch end")` draws. `news.unseen()` gives the rows that came since he saw the end, and `news.line = said.key` draws the line `new` over one |
-| `note("branch.pins", [..])` | what your kit keeps for him: each window of his has it in `me.notes`, also after a restart |
+| `view.talk` | the session on the screen: `.name`, `.state` as `State` in the protocol, `.acts` by name, and `.log`, every message and program in order. An act has `kind`, `words`, `code`, `value`, `error`, `at`, `end` |
+| `stands` | each session by its id, as `Stands` in the protocol |
+| `me` | `who` the user is, `now`, `width`, `height`, `folder`, `notes`, `kits` |
+| `settings` | the settings of your kit |
+| `look("branch", "branches", folder)` | what that function in your `look.py` returned, asked again every 10 seconds while it shows, or `None` before its first answer |
+| `given("paths", word="src")` | the same for each message of the protocol that only reads |
+| `run("stop({name})", name=x)` | runs a program in the session as the user, only from a key or a click. Values become Python literals, and a tuple a command line with each word quoted. Never build the program yourself, because the name of a branch can hold code. The conversation shows `says="Stop the build"` for it |
+| `send("begin", "", folder=.., name=..)` | sends any other message. With `then=f`, `f(value, why)` gets the answer, and may act for the user if a click of theirs began it |
+| `Program("hear.py", heard, "word")` | starts a program of your kit where the user sits, such as for a microphone. Each side writes JSON lines: `.say(at=1)`, `.end()`, and `heard(line)`, with `None` at its end and the reason in `.why` |
+| `t.log.append(said := Said(t, row, at, "", title, sort="branch end"))` | adds a row to the conversation `t`, which your `@draws("branch end")` draws. `news.unseen()` returns the rows since the user last saw the end, and `news.line = said.key` draws the line `new` above one |
+| `note("branch.pins", [..])` | saves something for the user, for `me.notes` in each of their windows, also after a restart |
 | `state("mine", open=False)` | an object that stays with the view of this session, also after a restart |
-| `notice("copied")`, `copy(text)`, `again(1)` | a line for some seconds, his clipboard, and one more frame in a second |
+| `notice("copied")`, `copy(text)`, `again(1)` | shows a line for some seconds, copies to the clipboard, draws once more in a second |
 
 ## See it
 
@@ -282,9 +282,9 @@ Your names are those of [`window.py`](../crates/furb-client/widgets/window.py) a
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py kits/branch 'open 120x24' 'wait 1' look 'type /branches' 'key enter' 'wait 1' 'png /tmp/a.png'
 ```
 
-After `cargo build` it opens the real window with your kit, does the steps of [`check/play.py`](../check/play.py), and prints each `look` and the end. Look at the image of `png` before you call a view good, and at `open 70x28` too.
+After `cargo build` this opens the real window with your kit, does the steps of `check/play.py`, and prints the screen at each `look` and at the end. Look at the image before you call a page good, and at `open 70x28` too.
 
-The same steps are a law of your window in `check.py`, with its fault:
+The same steps make a test of your window in `check.py`, again with a bug to plant:
 
 ```python
 import play
@@ -300,4 +300,6 @@ key enter
 holds grep heads/red .git/HEAD""", ("goes(name))", "copy(name))"))})
 ```
 
-It runs as above, with `--with pyte` before `python`.
+Run it as above, with `--with pyte` before `python`.
+
+`/publish watch` puts your kit on GitHub, where `/store` finds it.

@@ -46,7 +46,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 
 | Kit | What it does |
 | --- | --- |
-| [Tasks](https://github.com/uael/furb-tasks) | What people asked for stands on one list until a run shows it done, and /goal takes what has to be so at the end and works until a command shows it. |
+| [Tasks](https://github.com/uael/furb-tasks) | Keeps everything you ask for on one list. A task is done when a command proves it or when you say so. With /goal the agent works until a command succeeds. |
 | [Plan](https://github.com/uael/furb-plan-mode) | Press ctrl+t, and the agent only reads, thinks and answers. It changes no file and runs no command until you press it again. |
 | [Lessons](https://github.com/uael/furb-lessons) | Before an agent forgets older work, it writes what that work taught into your rules and skills, so that the next one knows it. It also counts whether the work gets better. |
 | [Spending](https://github.com/uael/furb-spending) | See what each session, model and account costs and who uses up your limits, and stop an agent at a sum that you name. |
@@ -56,7 +56,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Kit | What it does |
 | --- | --- |
 | [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and speak: your words appear in the message, in the language that you choose. It needs an OpenRouter account, or a Mac with Apple silicon. |
-| [Voice from your phone](https://github.com/uael/furb-voice) | Talk with a session from your phone: a page in your Tailscale network hears you, and one voice answers while the work goes on. |
+| [Voice from your phone](https://github.com/uael/furb-voice) | Talk with a session out loud from your phone, and hear its answers while the work goes on. |
 | [Your phone](https://github.com/uael/furb-remote) | Open your sessions of this machine on your phone or another computer, through your own Tailscale network. Nothing of it runs until you say /remote. |
 | [Shortcuts](https://github.com/uael/furb-shortcuts) | Keys for what you do often: send a message when the work is done, open the last output, run a command with !, insert an emoji with : and quote an answer. |
 | [Charts](https://github.com/uael/furb-visuals) | Lets agents answer with charts, tables that you sort with a click, and buttons that send your answer. |
