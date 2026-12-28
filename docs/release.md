@@ -13,5 +13,5 @@ Before you try it:
 
 - This is the first release. Its developer works in it every day, but few others have tried it yet.
 - Claude needs [a separate kit](https://github.com/uael/furb-claude-cli). It's unclear whether Anthropic's terms allow this with a subscription.
-- `pip install furb` and `npm install @uael/furb` give you [an older program](https://github.com/uael/furb-older) of the same name. furb doesn't need it and doesn't read its files.
+- `pip install furb` and `npm install @uael/furb` give you an older program of the same name. furb doesn't need it and doesn't read its files.
 - If furb doesn't start, run `furb repair`. It says what is wrong and fixes what it can. If that doesn't help, please [open an issue](https://github.com/uael/furb/issues).

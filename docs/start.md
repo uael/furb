@@ -19,7 +19,7 @@ You can see a session before you sign in to anything. Click **Watch furb fix a p
 | an OpenRouter account | `/login openrouter` |
 | an API key | `/login` and the name of the service, such as `/login anthropic` or `/login groq` |
 | Ollama, LM Studio or llama.cpp | nothing, their models are listed already |
-| a Claude subscription | `/login`, then Enter on `claude`, which installs a separate kit. [Read first](../README.md#claude) why Anthropic could restrict your account |
+| a Claude subscription | `/login`, then Enter on `claude`, which installs a separate kit, an add-on for furb. [Read first](../README.md#claude) why Anthropic could restrict your account |
 
 furb also finds a sign-in of Codex on your machine and a key such as `OPENROUTER_API_KEY` in your environment. `/login` lists the accounts it found, in the order it uses them.
 
@@ -28,7 +28,7 @@ Then press F2 or type `/model`. ↑ and ↓ pick a model, ← and → set how mu
 ## Give it a task
 
 > [!WARNING]
-> furb runs any command without asking you first, with all your rights, also outside this folder. Start in a git repository with nothing uncommitted, so `git status` and `git diff` show what changed and you can take it back. Git can't undo a push, a changed database or the loss of a file that it doesn't track.
+> furb runs any command without asking you first, with all your rights, also outside this folder. Start in a git repository with nothing uncommitted, so `git status` and `git diff` show what changed in it and you can take it back. Git sees nothing outside the repository, and it can't undo a push, a changed database or the loss of a file that it doesn't track.
 
 For a first task, take a bug or a small change that a test can check, and describe it as you would to a colleague:
 
@@ -36,7 +36,7 @@ For a first task, take a bug or a small change that a test can check, and descri
 
 furb knows the rules in your `AGENTS.md` or `CLAUDE.md` already. `@` adds a file or a folder to your message, and Ctrl+V pastes an image.
 
-You'll see the program grow, and each line runs as soon as it's written. Next to a line stands what came out of it, for example how a file changed or whether the tests passed. When the work is done, the program folds into one row, such as `Changed cart.py +1 −1, ran test_cart.py`, and the answer stands below it. Click the row to see its steps, and a step to see its code and output. A step that changed a file shows the diff. The changed files are also listed on the right, and a click opens one.
+The model answers with a Python program. You see it grow, and each line runs as soon as it's written and shows its result, for example how a file changed or whether the tests passed. When the work is done, the program folds into one row, such as `Changed cart.py +1 −1, ran test_cart.py`, and the answer stands below it. Click the row to see its steps, and a step to see its code and output. A step that changed a file shows the diff. The changed files are also listed on the right, and a click opens one.
 
 If the agent starts other agents, they appear on the right too. Click one to see its work or to talk to it.
 
@@ -46,7 +46,7 @@ You don't have to wait until it's done. Write another message and press Enter. T
 
 ## Leave and come back
 
-Close the window with Ctrl+C twice. If something is still running, furb asks what should happen to it: keep working without a window (and keep using tokens), pause, or end. Type `furb` in the same folder, tomorrow or in a month, and it opens the last session there, with everything that happened in between.
+Close the window with Ctrl+C twice. If something is still running, furb asks what should happen to it: keep working without a window (and keep using tokens), pause, or end. Its history stays in each case. Type `furb` in the same folder, tomorrow or in a month, and it opens the last session there, with everything that happened in between.
 
 Ctrl+N starts a new session beside this one, and `/sessions` lists them all.
 
