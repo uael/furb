@@ -2708,10 +2708,10 @@ see heard: Again'''
 turn = '''core real 9 | A key and the words of an agent have their turn before the commands on a Mac, also when these fill all its cores
 file turn.py import ctypes, os, subprocess, sys\nif sys.platform != "darwin": sys.exit()  # Linux gives nobody a better turn\nturn = lambda pid: int(subprocess.run(["ps", "-M", "-p", str(pid)], capture_output=True, text=True).stdout.splitlines()[1].split()[5].rstrip("TRF"))\nctypes.CDLL(None).pthread_set_qos_class_self_np(0x19, 0)\nsys.exit(turn(os.getpid()) > 31 and turn(sys.argv[1]) <= 31 and "no better turn than a command")  # a Mac of GitHub gives none to who asks either\n
 open 120x40
-run await bash("sleep 19.3", timeout=30)
+run await bash("echo $$ > its; exec sleep 419")
 holds /usr/bin/python3 turn.py $(lsof -t -a -c furb -d cwd "$P" | head -1)
 holds /usr/bin/python3 turn.py $DAEMON
-holds [ $(ps -o pri= -p $(pgrep -f "^sleep 19.3" | head -1)) -le 31 ]'''
+holds [ $(ps -o pri= -p $(cat its)) -le 31 ]'''
 waits = '''core real 9 | A hundred commands that only wait take less than a third of one core together
 run for n in range(100): bash(f"sleep 30{n}.5")
 holds/60 test $(pgrep -f "^sleep 30[0-9]*.5" | wc -l) -ge 100
