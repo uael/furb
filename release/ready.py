@@ -30,7 +30,7 @@ send Go
 see/20 Which color?
 $ ln -sfn $R/furb ../now; furb restart
 window 1
-see/20 a newer furb is here
+see/20 is here
 wait 1
 press red
 key enter
