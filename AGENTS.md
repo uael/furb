@@ -21,7 +21,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `crates/furb-daemon/`, `crates/furb/` | the sessions of a person on this machine, and the program `furb` | `src/lib.rs` |
 | `crates/furb-client/`, `crates/furb-tui/` | the views in `widgets/`, in Python, what lays them out, and the terminal that draws them | `src/lib.rs` |
 | `apps/` | furb with the parts of each system, in Swift: what the Mac and the iPhone share, and the app for the Mac | `apps/AGENTS.md` |
-| `kits/` | one power in each folder. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model |
+| `kits/` | one power in each folder, a row for each in `docs/kits.md`. The core names none | `kits/README.md`, and `kits/PROVIDER.md` for a model |
 | `check/`, `.github/` | the bounds, the stories, what plays them with the model `check/scripted/`, and the runs at GitHub | `check/stories.toml` |
 | `release/` | the archives, the line that installs one, and what tries both | `.github/workflows/release.yml` |
 | `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` |
