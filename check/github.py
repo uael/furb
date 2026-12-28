@@ -2,11 +2,11 @@
 
 python3 -B check/github.py [--mac] [--times=12 [--alone]] way.name .. [-- PATH ..]     on Linux. --mac only for what Linux cannot say: the account has five
 A PATH is also one name of a file, as check/stories.toml:PART.NAME, and what others have open in it stays out.
-With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended. With --alone one after the other on all cores, for a play whose promise is a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
-Beside a change of the product that needs no build each plays once more without it, and one that is green then is named: it proves nothing of that change.
+With --times each plays so often at once on one core of its own, where a play falls that goes on before the act before it has ended. With --alone one after the other on all cores, for a play with a browser or a busy machine. Beside them it plays once on a furb with nobody in it, where a green one is BLIND, and once with --slow, a rest before each act, where a `see` of what stood there already is STALE: both are red.
+Beside a change of the product that needs no build each plays once more without it, and one that is green then is named.
 python3 -B check/github.py --all -- PATH ..     every story, and what `ALSO` names for a PATH, for a change of what all stand on. What main has red already is not yours.
-With --kills the daemon dies at moments of chance, as each night: what is red so is a fault too.
-python3 -B check/github.py --commit     what the index still owes before its commit, as check/hooks/pre-commit asks
+With --kills the daemon dies at moments of chance, as each night.
+python3 -B check/github.py --commit     what the index still owes, for the hook
 It pushes one commit to a branch that goes once its run began, and touches neither the tree nor its index."""
 import hashlib, json, os, pathlib, re, subprocess, sys, tempfile, time
 import reds
@@ -57,7 +57,7 @@ def owes():
   new = [name for name in other if now[name] not in {one.get("play") for one in held if one.get("times", 0) > 11}]
   own = {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(ALL, path)}
   paths = [one for path in paths for one in ([f"{path}:{name}" for name in other] if other and path == "check/stories.toml" else [path])]
-  if new: yield f"--times=12 {' '.join(new)} -- {' '.join(paths)}"
+  if new: yield f"--times=12 {'--alone ' * any(re.match('kits/.*/tests/', one) for one in paths)}{' '.join(new)} -- {' '.join(paths)}"
   if own and not any(own.items() <= one.get("all", {}).items() for one in held): yield f"--all -- {' '.join(paths)}"
   elif drawn := [one for one in paths if re.match(r"crates/furb-client/widgets/\w+\.py$|kits/[\w-]+/window\.py$", one)]:
     since = max(time.time() - 1800, int(ran("git", "log", "-1", "--format=%ct", "--", *drawn) or 0))  # he may go on with his last lines while they play
