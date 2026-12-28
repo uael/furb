@@ -2,6 +2,10 @@
 import re
 
 LONG = {  # what several stories say in the same words
+  "$DOES": 'await call("furb", {"do":',
+  "$HALVES": '{"red": [50, "It is red"], "blue": [50, "It is blue"]}',
+  "$WORDS": 'say("word " * 40)\\npause 0.6\\n',
+  "$TRIED": '../h/kits/tried/window.py',
   "$KEEPS": 'pgrep -f "keep $FURB_HOME/"',
   "$COLOR": 'await ask(str, "Which color?", "@people")',
   "$HUB": "python3 -B $R/kits/store/check.py github $P/../them > /dev/null 2>&1 & echo 'PATH=$P/..:$PATH' > ~/.profile\nholds/40 test -x ../python3",
