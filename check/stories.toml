@@ -5386,15 +5386,6 @@ see failed: ValueError: no at line 1 of hi/window.py. /kits turns it off
 gone hi over the input
 sent Still here'''
 asks = '''client model 9 | He asks for a part in his own words, and a real model makes it in the open window within a minute'''
-where = '''engine real 9 | A kit can be for one session, a project or the person, from any folder, and a change of its file acts at once
-file ../h/kits/hi/kit.toml title = "Hi"\nabout = "Greets"\n
-file ../h/kits/hi/agent.py def hi():\n  "Greets."\n  say("the first hello")\n
-run hi()
-see the first hello
-file ../h/kits/hi/agent.py def hi():\n  "Greets."\n  say("the second hello")\n
-wait 2
-run hi()
-see the second hello'''
 takes = '''core window 9 | A kit is on as soon as it stands there. One that he turned off stays off when an agent loads it, which hears where he did, and one that is on in a session alone has its part of the window there
 file ../h/kits/top/kit.toml title = "Top"\nabout = "A row"\ndefault = false\n
 file ../h/kits/top/agent.py """top: a row."""\n
@@ -5688,7 +5679,7 @@ do {"do": "sessions"}
 state quill-large/medium'''
 
 [own-tools]
-entry = '''engine real 3 | A kit that is not shown stands as one entry and its verb works, and the agent reads that verb once it asks for the kit, also after a compact and a restart, until it is off
+entry = '''engine real 3 | A kit that is not shown stands as one entry, and its verb works. An agent reads that verb once it asks for the kit and once anew when it changes, and other words of the kit alone tell it nothing. It is there as soon as its files stand, a change acts at once, and all of it holds after a compact and a restart, until the kit is off
 file ../h/kits/low/kit.toml title = "Low"\nabout = "It waits"\n
 file ../h/kits/low/agent.py "low: rests a while."\ndef rests():\n  "A rest of its own."\n  return 41\n
 say Hello
@@ -5697,29 +5688,23 @@ run def told(): return len([who for who, text in transcript if "A rest of its ow
 see entry rests a while. 0 41
 run await kit("low"); print("asked", told())
 see asked 1
+$ sed -i.old 's/rests()/naps()/; s/its own\./its own, softly./' ../h/kits/low/agent.py
+log/30 main 'its own, softly'
+said Again?
+read its own, softly.
+run last = [text for who, text in transcript if who == "kit low"]; print("rows", len(last), "rests()" in last[-1], naps())
+see rows 2 False 41
+$ sed -i.old 's/a while/for long/' ../h/kits/low/agent.py
+holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit low"]), kits["low"]["__doc__"])' | grep 'still 2 low: rests for long.'
 run forget([], "A cut")
 said Still there?
 run print("kept", told(), "low" in more_kits)
 see kept 1 False
 kill daemon
-run print("again", told(), rests())
+run print("again", told(), naps())
 see again 1 41
 set kits.low.on false
-holds furb run main 'print("off", "low" in more_kits, "rests" in verbs)' | grep "off False False"'''
-told-anew = '''engine real 3 | A kit that changed tells an agent once how its verbs stand now, and other words of the kit alone tell it nothing
-file ../h/kits/door/kit.toml title = "Door"\nabout = "It swings"\nshown = true\n
-file ../h/kits/door/agent.py """door: ways in."""\ndef opens():\n  """Go in."""\ndef shuts():\n  """Shut it."""\n
-say Hello
-see/30 heard: Hello
-$ sed -i.old 's/opens/unlocks/; s/it\./it softly./' ../h/kits/door/agent.py
-log/30 main 'Shut it softly'
-say Again
-see/30 heard: Again
-read Shut it softly.
-run last = [text for who, text in transcript if who == "kit door"]; print("rows", len(last), "opens" in last[-1], "unlocks" in last[-1])
-see rows 1 False True
-$ sed -i.old 's/ways in/other ways/' ../h/kits/door/agent.py
-holds/30 furb run main 'print("still", len([text for who, text in transcript if who == "kit door"]), kits["door"]["__doc__"])' | grep 'still 1 door: other ways.''''
+holds furb run main 'print("off", "low" in more_kits, "naps" in verbs)' | grep "off False False"'''
 offers = '''engine real 9 | The skills, commands, prompts, plugins and rules that he has in Claude Code and Codex are offered
 file ../u/.claude/skills/tone/SKILL.md $TONE softly.\n
 say $tone Hello
