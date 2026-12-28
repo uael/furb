@@ -1207,8 +1207,8 @@ class Talk:
         if had := next((x for x in reversed(self.log) if getattr(x, "held", "") == r["name"]), None): had.text, had.more = said, why_  # it was held up again since then
         else: self.log.append(Said(self, min([x.row for x in [*self.log, *self.acts.values()] if x.by == r["name"]], default=self.last + 1) - 0.5, me.now, "", said, sort="note", sign="done", held=r["name"], more=why_))
     for name, r in runs.items():
-      if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0])); self.open.add(name)
-      if name in self.acts and self.acts[name].last <= self.state.get("row", 0): self.acts[name].runs, self.acts[name].end = r, None  # a row can have come since that says its end
+      if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0]))
+      if name in self.acts and self.acts[name].last <= self.state.get("row", 0): self.acts[name].runs, self.acts[name].end = r, None; self.open.add(name)  # a row can have come since that says its end
     for a in [self.acts[name] for name in self.open if name not in runs]:
       if a.end is None and a.row <= self.state.get("row", 0): a.end = max([a.wrote or a.at, *[b.end or a.at for b in a.acts]])
       if a.end is not None: self.open.discard(a.name)

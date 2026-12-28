@@ -492,12 +492,13 @@ def ends_so(hand):
     h = hand(); by = by or h.begin("run", "stop('bash1')", "@ada", ""); works(h, value="half of it", error="it was stopped", stopped=by); h.sees(f"stopped by {said}", no=["✗", "Failed"])
     h.press("Ran make"); h.shows(f"stopped by {said}", "half of it")
 
-@law((PARTS, "controls_of(key_, s) and view", "0 and view"))
+@law((PARTS, "controls_of(key_, s) and view", "0 and view"), (WINDOW, "= r, None; self.open.add(name)", "= r, None"))
 def on_its_way(hand):
   """The key up brings back a message on its way, and a pause counts until its program ends."""
   h = hand(); h.state(read=0); h.deaf = True; h.sends("Later"); h.key("up", "up"); assert not h.draft; h.links(); assert h.draft == "Later" and len(h.of("back")) == 1
   for late in (True, False):
     h = hand(); h.deaf = late; h.key("ctrl+z"); late or h.begin("run", "pause()", "@ada"); h.key("ctrl+z"); late and h.links() or h.begin("run", "resume()", "@ada"); late or h.key("ctrl+z"); assert [one["code"] for one in h.of("run")] == ["pause()", "resume()"] + ["pause()"] * (not late)
+  h = hand(); one = h.begin("run", "pause()", "@ada"); runs = h.sessions["main"]["runs"]; h.ends(one); h.state(runs=runs); h.sends("/resume"); assert h.of("run")[-1]["code"] == "resume()"  # a session that began anew runs it again
 
 @law((INPUT, "* (long_so or unsure())", "* unsure()"), (INPUT, "(named_so.rows if low or long_so else fit + 1)", "0"), (INPUT, "or named_so.open ", ""))
 def held_open(hand):
