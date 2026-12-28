@@ -768,20 +768,22 @@ press blue moon
 see heard: Hi
 sent Over here
 gone First here'''
-kit-gone = '''core real 7 | A project opens also when a kit of it is broken or gone, and one line names it and how it comes back, until it is back
+kit-torn = '''core real 7 | A session opens and goes on with a kit that is torn, broken or gone. One line names it, its fault and how it comes back. One that is still being written comes with its last file and no alarm
 file .furb/furb.toml [kits.gone]\non = true\nfrom = "./nowhere"\n
-said Hi'''
-kit-torn = '''core real 7 | A kit whose code is gone or whose kit.toml is torn is named in one line with how it comes back, and the session goes on
-file ../h/kits/bad/kit.toml title = "Bad"\nabout = "It is torn"\n
+kit bad It is torn
 file ../h/kits/bad/agent.py def bad():\n  return "whole"\n
-file ../h/kits/dusk/kit.toml title = "Dusk"\nabout = "A theme"\n[settings.theme]\ntitle = "Dusk"\ntype = "table"\ndefault = { accent = "#ff8800" }\nabout = "Its colors"\n
-file ../h/kits/crafts/kit.toml title = "Crafts"\nabout = "Skills"\n
+file ../h/kits/dusk/kit.toml title = "Dusk"\nabout = "A theme"\n[settings.theme]\ntitle = "Dusk"\ntype = "table"\ndefault = {}\nabout = "Its colors"\n
+kit crafts Skills
 file ../h/kits/crafts/skills/knots/SKILL.md ---\nname: knots\ndescription: How to tie one\n---\nOver and under.\n
 open 200x42
 sent Hi
 $ mv ../h/kits/bad/agent.py ../kept
 window 1
-see the kit bad is off, since its agent.py is gone. It is on again once that is back
+wait 3
+gone the kit bad is off
+$ touch -t 202601010000 ../h/kits/bad
+window 1
+see the kit bad is off, since it lacks its agent.py
 gone the kit dusk is off
 gone the kit crafts is off
 $ mv ../kept ../h/kits/bad/agent.py
@@ -792,7 +794,12 @@ window 1
 see kit.toml
 see All else in the file counts as it did before
 $ furb run main 'print(bad())'
-see whole'''
+see whole
+$ mkdir ../h/kits/late; echo 'def late(): return "in time"' > ../h/kits/late/agent.py; sleep 3; echo 'title = "Late"' > ../h/kits/late/kit.toml
+holds furb run main 'print(late())' | grep 'in time'
+$ echo 'def bad(:' > ../h/kits/bad/agent.py
+window 1
+see the kit bad is off: File "bad", line 1: SyntaxError'''
 kit-fails = '''core real 5 | A kit whose code fails is never told as on: the call for it ends with the fault
 kit bad It fails
 file ../h/kits/bad/agent.py 1/0\n
@@ -800,12 +807,6 @@ said Hi
 $ furb run main 'print(await kit("bad"))'; true
 see the kit bad is off: File "bad", line 1, in <module>: ZeroDivisionError: division by zero
 gone bad is on'''
-kit-row = '''core real 5 | The row of a kit that is off says first which kit, the line and the kind of its fault, and the way there comes behind
-kit bad It fails
-file ../h/kits/bad/agent.py x = 1\ndef broken(:\n
-open 140x42
-sent Hi
-see the kit bad is off: File "bad", line 2: SyntaxError'''
 skill-broken = '''engine real 9 | A skill that is broken says so when it is turned on, with its file and what is wrong
 file .agents/skills/bad/SKILL.md ---\nname: [\n
 say $bad Hello
@@ -1739,11 +1740,11 @@ say Let it run
 see/40 all of them ran
 holds test "$(tr -d "\n" < ran)" = 01234567
 once Let it run'''
-gone = '''core real 7 | Who hears that his answer holds sees that question open no more
-file gone.py import json, subprocess\nlink, asks = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), None\ndef says(do, **more): print(json.dumps({"key": do, "in": "two", "do": do, **more}), file=link.stdin, flush=True)\nsays("open"); says("run", code="await ask(bool, 'Go?', '@people')")\nfor line in link.stdout:\n  if '"key":"answer"' in line: break\n  if '{"state"' in line: asks = json.loads(line)["state"]["asks"]\n  if asks: says("answer", name=asks[0]["name"], value=True)\nprint("still open", asks)
+gone = '''core real 7 | Who hears that his answer holds sees that question open no more, and has read all that led there
+file gone.py import json, subprocess\nlink, asks, rows = subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, text=True), None, ""\ndef says(do, **more): print(json.dumps({"key": do, "in": "two", "do": do, **more}), file=link.stdin, flush=True)\nsays("open"); says("run", code="await ask(bool, 'Go?', '@people')")\nfor line in link.stdout:\n  if '"kept":{"key":"answer"' in line: break\n  rows += line\n  if '{"state"' in line: asks, read = json.loads(line)["state"]["asks"], rows\n  if asks: says("answer", name=asks[0]["name"], value=True)\nprint("still open", asks, "told", '"text":"True"' in read)
 begin two
 $ python3 gone.py
-see still open []'''
+see still open [] told True'''
 answered = '''core real 7 | Who links again and says a word again hears that it stands, also when the old link is read last, and what he says beside it arrives too
 said Hello
 file links.py import itertools, subprocess as s\ndef says(link, *those):\n  print(*those, '{"key": "read", "do": "sessions"}', sep=chr(10), file=link.stdin, flush=True)\n  return next(one for one in link.stdout if '"key":"read"' in one or '"key":"word"' in one)\nold, new = [link for _ in "12" if says(link := s.Popen(["furb", "link"], stdin=s.PIPE, stdout=s.PIPE, text=True))]\nword = '{"key": "word", "in": "main", "do": "say", "text": "a red door"}'\nsays(old, '{"key": "busy", "in": "main", "do": "run", "code": "sum(i * i for i in range(4_000_000))"}')\nfirst = says(new, word)\nsays(old, word, word.replace("word", "last").replace("a red", "the last"))\nprint(next(one for one in itertools.chain([first], new.stdout) if '"key":"word"' in one))\n
