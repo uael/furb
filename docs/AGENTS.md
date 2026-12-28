@@ -19,7 +19,7 @@
 - `README.md` is a shop window: it shows by real runs what differs from other harnesses, and says nothing of how furb is built. First one plain line on what furb is, the film and the line that installs it, then a small table beside Pi, Claude Code and code modes. The numbers are drawn as svg, a large warning says that nothing asks for approval and why, the license stands in a quote, and the word "people" nowhere.
 - Claim no "first" and no "only", and name who came before: no tool calls stand in TauRLM, code that runs while it is written in Eager, an agent that changes itself in Autolith.
 - The film is one real run, drawn from its record as `window.webp`, 1,800 wide (90; as text in an svg 60, which filled the room of an app; a script of ours 45, since nobody believed it). A new one asks a real model, so it needs the yes of who pays, once a week at most: each stays in the history for ever.
-- **License**: AGPL-3.0-only, with `LICENSE-KITS` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
+- **License**: AGPL-3.0-only, with `KITS-EXCEPTION` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
 
 ## Hold the direction until all criteria hold
 

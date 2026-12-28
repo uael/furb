@@ -126,4 +126,4 @@ furb is young and changes often. If something doesn't work, please [open an issu
 
 There's no telemetry. Your messages, the files that furb reads and the output of its commands go to the model you chose.
 
-> [AGPL-3.0](LICENSE). Use it at work, change it, host it for yourself. What you write with it is yours. If you give others a changed furb, or let them use it over a network, you have to publish your changes. Kits can have [any license](LICENSE-KITS).
+> [AGPL-3.0](LICENSE). Use it at work, change it, host it for yourself. What you write with it is yours. If you give others a changed furb, or let them use it over a network, you have to publish your changes. Kits can have [any license](KITS-EXCEPTION).
