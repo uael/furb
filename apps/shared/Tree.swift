@@ -125,12 +125,10 @@ struct Code: View {
   @State private var facts: CGFloat = 0
   @State private var open: Set<Int> = []
   @State private var wide: CGFloat = 0
-  /// What came of a line leaves it more than half.
-  private var most: CGFloat { phone ? 150 : min(340, wide * 0.45) }
-  private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: letters.words - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
+  private var most: CGFloat { phone ? 190 : min(340, wide * 0.45) }
+  private func came(_ n: Int) -> some View { HStack(spacing: 6) { Facts(pieces: lines[n].how.right, size: min(letters.words, 20) - 1) }.frame(maxWidth: most, alignment: .trailing).fixedSize(horizontal: true, vertical: false) }
   /// No pointer comes over it on a phone, so the button that copies always stands beside it.
   private var copy: Bool { phone && fence }
-  /// Each line fades out before what came of it.
   private var free: some View {
     VStack(spacing: 0) {
       each(lines) { n, line in

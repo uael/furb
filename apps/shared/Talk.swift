@@ -78,7 +78,7 @@ struct Ask: View {
         if !plain { Image(systemName: sign).foregroundStyle(on ? Color.accent : .faint).font(.system(size: letters.words + 2)) }
         VStack(alignment: .leading, spacing: 5) {
           HStack(alignment: .firstTextBaseline) { Text(["yes", "no"].contains(answer.name) ? answer.name.capital : answer.name).fontWeight(plain ? .semibold : .medium).foregroundStyle(plain ? Color.accent : .primary); Spacer(); Text(answer.weighs).foregroundStyle(.tertiary).monospacedDigit().help("Its weight, of 100") }
-          if !answer.says.blank { Text(sides(letters.text(answer.says, size: letters.words - 1, ink: .dim))).lineLimit(on ? nil : 2) }
+          if !answer.says.blank { Text(sides(letters.text(on ? answer.says : answer.says.close, size: letters.words - 1, ink: .dim))).lineLimit(on ? nil : 2) }
           if on, let shows = answer.shows { Tree(node: shows) }
         }.font(.system(size: letters.words)).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
       }.padding(12).contentShape(.rect)
