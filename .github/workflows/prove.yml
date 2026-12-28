@@ -164,7 +164,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     permissions: { contents: write }
-    strategy: { fail-fast: false, matrix: { share: [1, 2, 3, 4] } }
+    strategy: { fail-fast: false, matrix: { share: [1, 2, 3] } }
     steps: *plays
   hand:  # what a person feels under it. It measures time, so each has a machine of its own
     runs-on: ubuntu-latest

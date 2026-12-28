@@ -44,11 +44,9 @@ def weight(story):
   return TOOK.get(story.name) or sum(float(least or 0) + float(most or 0) / 3 + 15 * bool(re.search(r"check/|/check\.py|clients\.py|furb repair", step)) + 0.2 for step in story.steps for least, most in [re.match(r"(?:wait ([\d.]+)|\S+?/([\d.]+) )?", step).groups()])
 
 def mine(plays, n, of, how=""):
-  """What the machine n of so many plays. All cut the same row, the longest plays first, into pieces of about as many seconds, and each takes a free one by a ref at GitHub, which only one can make: so a slow machine takes fewer. With no CLAIMS, as for a stranger, who may make none, the pieces are dealt."""
-  pieces, most = [[]], sum(map(weight, plays)) / of / 9
-  for one in plays:
-    if sum(map(weight, pieces[-1])) >= most: pieces.append([])
-    pieces[-1].append(one)
+  """What the machine n of so many plays. All deal the same row, the longest plays first, each to the lightest piece, and each takes a free piece by a ref at GitHub, which only one can make: so a slow machine takes fewer, and the longest are apart. With no CLAIMS, as for a stranger, who may make none, the pieces are dealt."""
+  pieces = [[] for _ in range(9 * of)]
+  for one in plays: min(pieces, key=lambda piece: sum(map(weight, piece))).append(one)
   if not (claims := os.environ.get("CLAIMS")) or "--deaf" in sys.argv:
     for piece in pieces[n - 1::of]: yield from piece
     return
