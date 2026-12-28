@@ -8,7 +8,7 @@ use furb_protocol::{Home, May, Model, Place, Setting};
 use rusqlite::{Connection, OptionalExtension as _, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, atomic::{AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicU8, AtomicU64, Ordering}}, thread, time::{Duration, Instant, SystemTime}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
@@ -118,7 +118,8 @@ pub(crate) struct Site {
   /// What the providers offered last: when, by which version of the settings, and what.
   pub(crate) offers: Mutex<Option<(f64, u64, Offers)>>,
   pub(crate) asking: Mutex<()>,
-  path: OnceLock<String>,
+  /// With whether the shell of the person said it whole.
+  path: Mutex<Option<(String, bool)>>,
   /// How little room the disk has: 1 when people have to hear so, and 2 when nothing new is kept.
   scarce: AtomicU8,
   /// When each folder answered, or since when it does not, and what tells of a new answer.
@@ -145,7 +146,7 @@ impl Site {
     let (index, faults) = (Mutex::new(index), Mutex::new((Vec::from_iter(fault), false)));
     let (interpreter, used) = (Interpreter::new(&interpreter, &cache)?, cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
-    Ok(Self { home, owner, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: OnceLock::new(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
+    Ok(Self { home, owner, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
   }
 
   /// The folder of a session: its log, its jobs, what is temporary.
@@ -194,6 +195,13 @@ impl Site {
       faults.0.push(fault);
       faults.1 = false;
     }
+  }
+  /// Takes back what it told, once that is over.
+  fn forgets(&self, told: &str) {
+    let mut faults = held(&self.faults);
+    let many = faults.0.len();
+    faults.0.retain(|one| !one.starts_with(told));
+    faults.1 &= many == faults.0.len();
   }
   /// Which of these folders do not answer within two seconds, as on a network disk that is away.
   pub(crate) fn away<'a>(self: &Arc<Self>, folders: impl IntoIterator<Item = &'a PathBuf>) -> BTreeSet<PathBuf> {
@@ -540,12 +548,12 @@ impl Site {
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
   pub(crate) fn env(&self, info: &Info) -> Vec<(String, String)> {
-    let mut all = vec![("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string()), ("PATH", self.path().to_owned())];
+    let mut all = vec![("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string()), ("PATH", self.path())];
     if !info.id.is_empty() {
       // A kit can bring programs, which stand before those of the machine.
       let counts = self.counts(info);
       let own = counts.kits.iter().filter(|(name, _)| counts.on(name)).map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir());
-      let path = own.map(|bin| bin.display().to_string()).chain([self.path().to_owned()]).collect::<Vec<_>>().join(":");
+      let path = own.map(|bin| bin.display().to_string()).chain([self.path()]).collect::<Vec<_>>().join(":");
       all.extend([("PATH", path), ("FURB_TOP", top(&info.folder).display().to_string()), ("FURB_SESSION", info.id.clone()), ("FURB_NAME", info.name.clone()), ("FURB_PROJECT", self.private(&info.project).display().to_string()), ("TMPDIR", self.folder(&info.id).join("tmp").display().to_string())]);
     }
     // Many commit in one folder, and two that packed its objects at once took commits away. So none packs by itself, unless he set these.
@@ -556,44 +564,61 @@ impl Site {
     all.into_iter().map(|(name, value)| (name.to_owned(), value)).collect()
   }
 
-  /// The folders of programs as the shell of the person has them, since an app or ssh starts the daemon with fewer. Those of the daemon come behind them.
-  pub(crate) fn path(&self) -> &str {
-    self.path.get_or_init(|| {
-      let shell = env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
-      let own = env::var("PATH").unwrap_or_default();
-      // It goes into a file, since a profile says words of its own, leaves something running or ends with a code. One that goes on in
-      // another shell does so for `-i` alone, and tcsh takes no `-l` beside another letter.
-      let at = self.home.0.join("path");
-      let says = |how: &str| {
-        let end = runs(Command::new(&shell).args([how, "printf %s \"$PATH\" > \"$FURB_PATH\""]).env("FURB_PATH", &at), "", Duration::from_secs(10));
-        fs::read_to_string(&at).and_then(|path| fs::remove_file(&at).map(|()| path)).map_err(|none| end.map_or_else(|why| why.0, |_| none.to_string()))
-      };
-      let his = says("-lic").or_else(|_| says("-lc")).or_else(|_| says("-ic")).unwrap_or_else(|why| {
-        self.tells(format!("{shell} does not say where your programs are, so commands find only what stands in {own}: {why}"));
-        String::new()
-      });
-      let furb = self.program.parent().map_or_default(|one| one.display().to_string());
-      let mut seen = BTreeSet::new();
-      let path = his.split(':').chain(own.split(':')).chain([furb.as_str()]).filter(|one| !one.is_empty() && seen.insert(*one)).collect::<Vec<_>>().join(":");
-      let python = |what: &str| runs(Command::new("sh").args(["-c", PYTHON, "sh", what]).arg(self.cache.with_file_name("python")).env("PATH", &path), "", Duration::from_mins(10));
-      let found = python("has").or_else(|_| {
-        let says = "No python3 is here, by which furb asks a model. So it fetches one of its own, some 25 MB, once".to_owned();
-        self.tells(says.clone());
-        let got = python("fetch");
-        let mut faults = held(&self.faults);
-        faults.0.retain(|one| *one != says);
-        faults.1 = false;
-        got
-      });
-      match found {
-        Ok(folder) if folder.is_empty() => path,
-        Ok(folder) => format!("{}:{path}", folder.trim()),
-        Err(why) => {
-          self.tells(format!("No python3 is here, and none could be fetched: {why}. Install one, and then `furb restart`"));
-          path
-        }
+  pub(crate) fn path(&self) -> String { held(&self.path).get_or_insert_with(|| self.asks()).0.clone() }
+
+  /// Asks before the first command waits for it, and again until the shell says all.
+  pub(crate) fn paths(&self) {
+    let mut later = Duration::from_secs(5);
+    self.path();
+    while held(&self.path).as_ref().is_some_and(|(_, whole)| !whole) {
+      thread::sleep(later);
+      later *= 2;
+      let new = self.asks(); // each command goes on with the old one
+      *held(&self.path) = Some(new);
+    }
+  }
+
+  /// The folders of programs as the shell of the person has them, since an app or ssh starts the daemon with fewer. Those of the daemon and the system come behind them.
+  fn asks(&self) -> (String, bool) {
+    let shell = env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_owned());
+    let own = env::var("PATH").unwrap_or_default();
+    // It goes into a file, since a profile says words of its own, leaves something running or ends with a code. One that goes on in
+    // another shell does so for `-i` alone, and tcsh takes no `-l` beside another letter.
+    let says = |how: &str| {
+      // One for each look: two shells that wrote one file left a NUL there, by which no command began. The end of the line says that it is whole.
+      let at = self.home.0.join(format!("path{how}{}", process::id()));
+      let end = runs(Command::new(&shell).args([how, "printf '%s\\n' \"$PATH\" > \"$FURB_PATH\""]).env("FURB_PATH", &at), "", Duration::from_secs(10));
+      let said = fs::read_to_string(&at).and_then(|said| fs::remove_file(&at).map(|()| said)).map_err(|none| end.map_or_else(|why| why.0, |_| none.to_string()))?;
+      let good = |path: &&str| !path.contains('\0') && path.split(':').any(|one| Path::new(one).join("sh").exists());
+      said.strip_suffix('\n').filter(good).map(str::to_owned).ok_or_else(|| "what it says is no whole PATH with a program `sh`".to_owned())
+    };
+    let his = says("-lic").or_else(|_| says("-lc")).or_else(|_| says("-ic"));
+    let lost = format!("{shell} does not say where your programs are");
+    match &his {
+      Ok(_) => self.forgets(&lost),
+      Err(why) => self.tells(format!("{lost}, so commands find only what stands in {own}. furb asks it again: {why}")),
+    }
+    let (whole, his) = (his.is_ok(), his.unwrap_or_default());
+    let furb = self.program.parent().map_or_default(|one| one.display().to_string());
+    let mut seen = BTreeSet::new();
+    let path = his.split(':').chain(own.split(':')).chain([furb.as_str(), "/usr/bin", "/bin"]).filter(|one| !one.is_empty() && seen.insert(*one)).collect::<Vec<_>>().join(":");
+    let python = |what: &str| runs(Command::new("sh").args(["-c", PYTHON, "sh", what]).arg(self.cache.with_file_name("python")).env("PATH", &path), "", Duration::from_mins(10));
+    let found = python("has").or_else(|_| {
+      let says = "No python3 is here, by which furb asks a model. So it fetches one of its own, some 25 MB, once".to_owned();
+      self.tells(says.clone());
+      let got = python("fetch");
+      self.forgets(&says);
+      got
+    });
+    let path = match found {
+      Ok(folder) if folder.is_empty() => path,
+      Ok(folder) => format!("{}:{path}", folder.trim()),
+      Err(why) => {
+        self.tells(format!("No python3 is here, and none could be fetched: {why}. Install one, and then `furb restart`"));
+        path
       }
-    })
+    };
+    (path, whole)
   }
 
   pub(crate) fn version(&self) -> u64 { self.version.load(Ordering::Relaxed) }

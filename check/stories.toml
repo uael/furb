@@ -741,6 +741,15 @@ see ended it
 see stopped by main'''
 
 [gets-going]
+bad-path = '''core real 8 | Whatever the shell of a person says of his programs, each command and each model goes on, and furb asks it again until it is right
+file ../shell #!/bin/sh\ncase $(cat ~/says) in well) PATH=~/own:$PATH exec /bin/sh "$@" ;; zero) printf '/a\0:/bin' ;; lost) printf '/nowhere' ;; esac > "$FURB_PATH"\necho >> "$FURB_PATH"
+file ../u/own/his #!/bin/sh\necho it is found
+$ chmod +x ../shell ../u/own/his; export SHELL=$(realpath ../shell); for says in zero none lost; do echo $says > ~/says; export FURB_HOME=$(realpath ..)/$says; mkdir $FURB_HOME; cp ../h/furb.toml $FURB_HOME; furb begin it; furb run it 'print(await bash("echo this ran"))'; furb ask it "Is it $says?"; done > ../said 2>&1; echo well > ~/says; cat ../said
+see heard: Is it zero?
+see heard: Is it none?
+see heard: Is it lost?
+holds test $(grep -c "^this ran" ../said) = 3
+holds/40 FURB_HOME=$(realpath ..)/lost furb run it 'print(await bash("his"))' | grep "it is found"'''
 names = '''core real 7 | Each request that waits names what it waits for, since when, and who can act
 model await bash("sleep 63.1")
 say Go

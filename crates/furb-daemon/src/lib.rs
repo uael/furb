@@ -83,7 +83,7 @@ pub fn serve(place: Place) -> Result<()> {
   // The shell of the person can take a second to say its folders, so it is asked before the first command waits for that.
   apart("path", {
     let site = Arc::clone(&site);
-    move || site.path().len()
+    move || site.paths()
   })?;
   apart("before", {
     let site = Arc::clone(&site);
