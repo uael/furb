@@ -14,7 +14,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | Folder | What it holds | Read first |
 |---|---|---|
 | `crates/furb-agent/text/` | `engine.py`: what a model reads at its start, and all the code that runs under it | itself, whole |
-| `crates/furb-agent/interpreter/` | `kernel.py`, and the Python in WebAssembly that runs both | `crates/furb-agent/needs.md` |
+| `crates/furb-agent/interpreter/` | `kernel.py`, `crosses.py`, which brings the names of an agent into its next memory, and the Python in WebAssembly that runs them and the engine | `crates/furb-agent/needs.md` |
 | `crates/furb-agent/src/` | the closed box around that Python | `src/lib.rs` |
 | `crates/furb-log/`, `crates/furb-machine/` | the log of an agent, and files and commands that outlive a kill | `src/lib.rs` |
 | `crates/furb-protocol/` | each line between the daemon and a face, with its right | `src/lib.rs` |
