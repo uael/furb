@@ -9,7 +9,7 @@ People judge furb by its window and by nothing else, so a part that only works i
 
 `window-feel` says what a press, a key, a wait and a motion do. `window-judge` says how the work goes and how you see and judge it: load it with either. `window-widget` says how the code is written, and `design-window` what was decided.
 
-**The look and the feel of a view change only by his words.** People use this window all day, so each row, word, sign, indent, color and key of a view stays until somebody wished it otherwise or saw a fault in it. A tidier code, a new engine under it or your own taste is no reason. A view that is written anew has the same rows in the same order as the one before, and answers, opens, closes and keeps its place as that one did. So hold it beside that one in images, in dark and in light, narrow and wide, and in the frames of `check/motion.py`, since no image shows a motion, before anybody else sees it. What seems poor for a reason to you, weigh and ask: a part that went without a word was missed at first sight. Before you take one away by a wish, find what it was there for, and give that another place.
+**The look and the feel of a view change only by his words.** People use this window all day, so each row, word, sign, indent, color and key of a view stays until somebody wished it otherwise or saw a fault in it. A tidier code, a new engine under it or your own taste is no reason. So hold a view that is written anew beside the one before in images, in dark and in light, narrow and wide, and in the frames of `check/motion.py`, since no image shows a motion, before anybody else sees it.
 
 This page says how it has to be. What of it holds stands in `check/stories.toml`, and what lacks is open work.
 
@@ -17,7 +17,7 @@ This page says how it has to be. What of it holds stands in `check/stories.toml`
 
 1. **Simple to look at, deep to use.** All power is there, one step away: under the pointer, behind a press, in a list that a sign opens. At rest the screen holds what he needs now. Take a part away until the next one would be missed. Before one goes, find why it was put there, and give that reason another place.
 2. **One whole.** Begin with the whole screen, and judge the whole after each detail. A detail that is fine alone and unlike its neighbours is a fault. What is true at one place is true at each: the same edge, gap, sign, word and gesture for the same thing. A thing offers the same acts in each view that shows it, so no view is only a list to look at.
-3. **Each detail is meant.** For each cell you can say why it has this place, this ink and this width. "It came out so" is a fault. Nothing looks generated: no small label above content that speaks for itself, no card around each thing, no ornament that says nothing.
+3. **Each detail is meant.** For each cell you can say why it has this place, this ink and this width. "It came out so" is a fault. No small label stands above content that speaks for itself, no card around each thing, and no ornament.
 4. **It lives.** What runs shows that it runs, where it runs. A program is the heart of furb: what it calls, waits for and gets can be followed, opened and asked.
 5. **It is furb.** It is a graphical program drawn in a terminal: what a hand can do in a good desktop program it can do here, unless no terminal can draw it. A phone draws the same views, so no control exists that only a terminal can show. Learn from others how finished a thing can be, and copy no screen. The living program is what no other has, so boldness goes there and all around it is calm.
 
@@ -34,7 +34,7 @@ Set these before any part, at 150 columns first, then at 70 and at 200. Most ter
 - **The width works.** Words, code, tables and diffs all use the width of the page, 160 columns at most. The side has 34 columns, 40 from 140 on and 48 from 180 on. At each width no price, count, time or name in it is cut. From 110 columns on the context is always in sight, and the list of the sessions too. Below that the limits of the accounts show too: whole accounts are left out, and the fullest one stays.
 - **Air says what belongs together.** None stands between the acts of one turn. Programs with no words of the agent between them stand as one block on one ground. A plate has half a row inside at its top and its foot, in one ground, so two plates with no empty row between them show one row of paper, and that is their gap. Between a plate and prose stands one empty row, above and below alike. The air above a thing equals the air below it, and the left equals the right.
 
-Open `density.png` in the folder of this skill before your first design: one session drawn too loose, too tight, and as it was taken. It measures frame, air and weights, not today's colors or words.
+Open `density.png` in the folder of this skill before your first design: one session drawn too loose, too tight, and as it was taken.
 
 ## Color
 
@@ -53,7 +53,7 @@ When nothing moves, color is the face of furb. Shades of grey carry the screen, 
 | `mark`, `pick`, `float` | the row of the keys, the row that enter takes, what stands over the rest | a view, a list, a menu |
 | `plus`, `minus` | a line that came or went | a diff |
 
-- **One hue, one meaning, on the whole screen.** Two meanings are a fault, and so is one state in two hues.
+- **One hue, one meaning, on the whole screen.**
 - **No green.** What is done asks for nothing, so it is a `dim` sign. An added line is a cool blue green beside the red of a removed one. Names of files and code in prose are told by their ground or a soft ink, never by a loud hue.
 - **No bright white for a page of text.** Body text is one step softer than what is chosen or under the pointer.
 - Code has inks of its own inside its block, for words, calls, texts and numbers: clear and never washed out, and none louder than the accent. They count as one group, and none is green. Each language has them, and the opened output of a command keeps the parts that its program colored, in these inks. The bar of the context has one too, each kind quieter than the accent.

@@ -29,7 +29,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - **One press does one thing**: it opens what its label names, goes to a place or changes a value, and never two of these. What it changes is in sight together with what was pressed. A press that leads somewhere ends with that very thing on the screen, lit once. Only the button that names the end of a question, a request or a thread ends it. A choice that holds already says in one line that nothing changed.
 - A change acts on the thing that he chose, at its place, and never leaves the old one beside the new one. From a file, an image or an agent that a session made, one act leads to the lit place in the talk where it was made.
 - Where a list lets him act on a row, such as agents, sessions, files or comments, he chooses several by keys or pointer, takes one out, takes all or none, sees the count, and one act goes to all of them.
-- An act never stands in one place only because it was easy to put there. He changes the model where the model is written.
 
 ## The pointer
 
@@ -82,7 +81,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 ```
 
 - What only listens, or sleeps until an hour, is drawn as waiting with that hour, and never with a sign of work.
-- A long work names its steps as they come, with the ones that are done. A press on its spinner opens them all: done, running and left. Of a program that works longer than 10 seconds the next steps stand in `faint` below the one that runs. He watches it work, and does not count seconds. A result that is ready shows at once, before the others.
+- A long work names its steps as they come, with the ones that are done. A press on its spinner opens them all: done, running and left. Of a program that works longer than 10 seconds the next steps stand in `faint` below the one that runs. A result that is ready shows at once, before the others.
 - One message gets one answer on the screen. While text streams, the same words never stand twice, and two answers never seem to come side by side.
 - What is there stays until the new one is ready. Never an empty frame, never a blink, never a thing that goes and comes back. What must come has its place, its last size and a name that says what it will become, such as image or change, from the first frame. What cannot be drawn in full in time shows first in a plain form there, such as text before its colors.
 - A loader that shows for less than 300 ms is a flash: begin it after that time. Two kinds of loader mean two kinds of work, or one is wrong. A loader ends when the work ends, also when he stopped it, and from that very frame on the thing takes a press.
@@ -105,9 +104,7 @@ Motion tells that something works or that something changed for him. A window wi
 | he thinks | his last words pass in one row | at most 10 times a second, no row more |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
-- Each word that says what goes on now glows, in each place: `shine(word)`. All of them share the one light, so what works belongs together and one place at a time draws the eye: a light for each word was too much. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other, since single frames show neither the way of the light nor a leap. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign. The window draws both from the clock, thirty and eight times a second, so nothing else runs for them.
-- Ease the light in and out. A hard spot that jumps from letter to letter looks cheap.
-- Each great moment, a program that begins, a question that comes and work that ends, has one small motion of its own, finished to the last frame.
+- Each word that says what goes on now glows, in each place: `shine(word)`. All of them share the one light. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other, since single frames show neither the way of the light nor a leap. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign. The window draws both from the clock, thirty and eight times a second, so nothing else runs for them.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
 - Text goes up, and only when something comes at the end. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
@@ -119,9 +116,9 @@ Motion tells that something works or that something changed for him. A window wi
 
 The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers. Here smooth is the whole design, and the motions above stay away.
 
-- **Each picture of the display shows where the hand is now.** At 120 Hz that is one every 8.3 ms, and the terminal needs a part of it. So the window has 4 ms from the input to its last byte, at the median, and 8 ms at the slowest, in a long session too. The other skills name this bound and repeat no number.
+- **Each picture of the display shows where the hand is now.** At 120 Hz that is one every 8.3 ms, and the terminal needs a part of it. So the window has 4 ms from the input to its last byte, at the median, and 8 ms at the slowest, in a long session too.
 - **No easing, no glide of your own.** The system already slows a fling down. An animation on top comes after the hand and goes on when it stopped.
-- **Even steps.** The eye holds on to one line and follows it. It can follow three rows at each picture, and it loses the line when the text goes 3, then 27, then 6. A late frame makes the next step large, so an uneven step is a slow frame that he sees.
+- **Even steps.** The eye holds on to one line and follows it. A late frame makes the next step large, so an uneven step is a slow frame that he sees.
 - **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together. None waits in a queue.
 - **Whole rows.** A cell cannot show half a row, so evenness is all the smoothness there is. One turn moves as far as the fingers went: a terminal may send one turn for each row of a trackpad and three for each notch of a wheel, so try both by hand.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
@@ -141,13 +138,9 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 | rows written | those of the text, none of the head, the side or the input | what is written again can flicker |
 
 - A display of 60 Hz hides half of this, and a busy machine makes it worse. Say which display and which load, and do the slow case twice before you name a cause.
-- A synced frame, mode 2026, shows whole or not at all, so it prevents a torn picture and makes nothing faster.
-
-Good: 120 turns a second give 117 frames a second of 3 rows each, and the last one comes 3 ms after the hand. Bad: the same hand in a long session on a wide screen gives 24 frames a second, with steps of up to 27 rows, and the text still moves 85 ms after it. Both windows look the same in an image.
 
 ## The way back
 
-- All views and the ways between them stand on one map: a new view gets its way in, back and forward there before it is drawn.
 - Each view that he opens has a way back at the place where he looks, and it takes him where he was: the same row, the same scroll, the same fold.
 - What came to its end while he looked elsewhere keeps its mark until he has seen it.
 - After an act he stands where the next one is likely: on the next question, on the row that he opened, in the input.
@@ -158,9 +151,7 @@ Good: 120 turns a second give 117 frames a second of 3 rows each, and the last o
 
 ## One idea more than was asked
 
-Doing what was asked gives a correct window, and never a great one. With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold. Bring him two or three at once, an image of each, and work on with what he adds. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back. At a rare moment, such as the first screen or the end of long work, one light touch may make him smile. Where he works there is none.
-
-Ideas that stayed before: the call that asks an agent shines while that agent works. The row of an agent lights when he points at the line that waits for it, and the other way round. What was taken from a list keeps its color as a chip in the text. The bar of the input takes the color of what it is for, so he sees where his words go before he sends them.
+Doing what was asked gives a correct window, and never a great one. With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
 
 ## Sources
 Facts taken in our own words, with no text copied.
