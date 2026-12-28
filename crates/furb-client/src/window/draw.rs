@@ -111,7 +111,7 @@ struct Run {
   lit: Vec<(u32, f64)>,
 }
 
-/// The one light of all words that glow: its place on their path, how long that is, 1 on the way down it or -1, and the moment of the last picture.
+/// The one light of all words that glow: its place on their path, the length of that, 1 on the way down it or -1, and the moment of the last picture.
 #[derive(Clone, Copy, Default)]
 struct Light {
   at: f64,
@@ -189,9 +189,8 @@ fn soft(far: f64) -> f64 {
   0.5 + 0.5 * (far.clamp(0.0, 1.0) * PI).cos()
 }
 
-/// How bright the light makes a cell, from 0 to 1, that stands so many columns down the path from its middle, while it goes at a speed from -1 to 1.
-///
-/// Its six forms follow each other, and each comes in through the end of the one before, so nothing jumps. The swells read the column of the cell and one clock.
+/// How bright, from 0 to 1, the light makes a cell so many columns down the path from its middle, at a speed from -1 to 1. Its six forms follow each other, each
+/// through the end of the one before, so nothing jumps. The swells read the column of the cell and one clock.
 fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
   let (swell, two) = (|turns: f64| (turns * TAU).sin(), |one: f64, two: f64| 1.0 - (1.0 - one) * (1.0 - two));
   let (round, part, near, body) = (time / ROUND, column / 12.0, 3.6 + 1.8 * speed.abs(), soft(far.abs() / REACH));
@@ -566,7 +565,7 @@ impl Painter {
   }
 
   /// Join all words that glow into one path, to and fro from the top down, so the light comes in where it went out. It stays in its word, wherever that
-  /// stands now, and once that is gone it begins anew above the first one.
+  /// stands now, or begins anew above the first one.
   #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
   fn joins(&mut self, was: &[Run]) {
     let Light { at, way, .. } = self.light;
@@ -617,7 +616,7 @@ impl Painter {
     !self.alive.is_empty()
   }
 
-  /// Draw what moves by itself as it stands now. One light goes over all words that glow, since many draw the eye away from what is read, and wanders into
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye away from what is read, and it wanders into
   /// the accent and back. Elsewhere a faint swell rolls over the page.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
@@ -779,7 +778,7 @@ impl<'a> Frame<'_, 'a> {
     lines
   }
 
-  /// At most so many rows, of which one says how many are hidden. Those that hold nothing, as the air of a box, go with no word.
+  /// At most so many rows, one of which says how many are hidden. Empty ones, as the air of a box, go with no word.
   fn fit(&mut self, mut lines: Rows<'a>, most: usize, tail: bool) -> Rows<'a> {
     let most = most.max(1);
     if lines.len() <= most {
@@ -872,7 +871,7 @@ impl<'a> Frame<'_, 'a> {
     rows
   }
 
-  /// One widget under the other. A feed and each one that grows share the rows that the others leave. When all do not fit, the tallest one gives rows first, and never the one with the caret.
+  /// One widget under the other. A feed and each one that grows share what the others leave. When not all fit, the tallest gives rows first, never the one with the caret.
   fn column(&mut self, nodes: &'a [Tree<'a>], wide: usize, high: Option<usize>) -> Rows<'a> {
     let grows = |node: &Tree<'a>| high.is_some() && (node.at(0).text() == "f" || node.at(1).get("grow").yes());
     let mut made = self.list();
@@ -955,12 +954,11 @@ impl<'a> Frame<'_, 'a> {
     }))
   }
 
-  /// The end of a list of named widgets, without the rows that `skip` hides. One more screen above is laid out too, so the next scroll knows it. Rows stay
-  /// where they stood: only the wheel or what a person seeks moves them. Who reads the end sees rows go up alone: what gets shorter there leaves empty rows,
-  /// which what comes next fills. Once it is `calm` two are left at most, or those that he made himself when he closed something there. The end gives way to
-  /// `clear`, a widget that lies over it. With `first` it begins at the first row of that widget, or at the end where all from there on fits, and with
-  /// `into`, a row and how many it had then, as far into it: a page that was left at another size. What is `far` stands below the screen, and is only
-  /// measured. With `top` it hides so many rows from the first.
+  /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Only the wheel or what a person
+  /// seeks moves rows. At the end they go up alone: what gets shorter there leaves empty rows for what comes next, two at most once it is `calm`, or those
+  /// that he made himself when he closed something there. The end gives way to `clear`, a widget that lies over it. `first` begins at the first row of that
+  /// widget, or at the end where all from there on fits, and `into`, a row and how many it had then, as far into it: a page that was left at another size.
+  /// What is `far` stands below the screen, and is only measured. `top` hides so many rows from the first.
   fn feed(&mut self, node: Tree<'a>, wide: usize, high: Option<usize>) -> Rows<'a> {
     let opts = node.at(1);
     let (skip, high) = (opts.get("skip").size(), high.unwrap_or(usize::MAX / 4));
@@ -1062,8 +1060,7 @@ impl<'a> Frame<'_, 'a> {
     lines
   }
 
-  /// Of the places in an item where the text that a person seeks stands, light the so many-th from its end more than the others, and give the row where it
-  /// begins.
+  /// Light each place in an item where the text that he seeks stands, the so many-th from its end more, and give the row where that begins.
   fn sought(&mut self, lines: &mut [Line<'a>], hit: Tree<'a>) -> Option<usize> {
     let (own, found) = (item(hit.at(0).text()), self.painter.look("found"));
     let rows = lines.iter_mut().zip(&self.painter.ids).enumerate().filter(|(_, (_, id))| id.0 == own);

@@ -1,9 +1,9 @@
 def settings_():
-  """Each setting as it is now, the one that he changed too. The folder of a kit stands here only where a file names it."""
+  """Each setting as it is now. The folder of a kit stands here only where a file names it."""
   return [k for k in (given("settings", 20) or {}).get("keys") or me.settings if (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] != "sidebar" or not me.parts)]  # an app has the side of its system
 UNITS = {"day": 86400, "hour": 3600, "minute": 60, "second": 1}
 def lasts(n):
-  """So many seconds in the largest unit that holds them whole. One minute stands as 60 seconds."""
+  """In the largest unit that holds them whole, but one minute as 60 seconds."""
   return next(many(int(n // of) if of > 1 else n, word_) for word_, of in UNITS.items() if of == 1 or n >= of and not n % of and n != 60)
 def in_words(k, value):
   """A value as it stands in its row, with its unit. `words` of a setting names single values, and all others by a `*`."""
@@ -16,11 +16,11 @@ def in_words(k, value):
   words_ = {} if value is None else k.get("words") or {}
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
 def ended_(said, most):
-  """A value cut to its row. A path or a model tells more by its end."""
+  """A path or a model tells more by its end."""
   return short(said, most) if "/" not in said or ", " in said else tailed(said, most)
 def undrafts(name): form.drafts = {k: v for k, v in form.drafts.items() if k != name}
 def sets(k, value, place="", holds_=lambda: None):
-  """Change a setting in the file that gives it now, or in his own. It shows at once, and as before when the daemon says no."""
+  """Change a setting in the file that gives it now, or in his own. It shows at once, until the daemon says no."""
   was, k["value"] = k["value"], k.get("default") if value is None else value
   def comes(got, why):
     if why: k["value"] = was; return notice(f"{k['key']}: {why}", "bad", 30, k["key"])
@@ -62,7 +62,7 @@ def room_of(names): return min(max(map(len, names), default=0) + 3, (within() - 
 class Values(Sheet):
   over, lines = True, 99
   def edits(self, those, n, sort, drops, takes, puts):
-    """What the keys do with one value of a list or a table. puts changes them all, and stands on a row then."""
+    """What the keys do with one value of a list or a table. puts changes all of them."""
     many_ = isinstance(those, list) and len(those) > 1
     return [("enter", "open" if sort[:4] == "list" or sort[:5] == "table" else "change", takes), ("delete", drops, lambda: puts(lambda v: v.pop(n, None) if isinstance(v, dict) else v.pop(n), n and n - 1 if many_ else None)), *[("alt+up", "move up", lambda: puts(lambda v: v.insert(n - 1, v.pop(n)), n - 1))] * bool(many_ and n)]
   def found(self):
@@ -73,7 +73,6 @@ class Values(Sheet):
       made.append(i)
     return made[:-1] if made and not made[-1].name else made
   def asks_for(self, said, k, sort, value, then):
-    """Ask for a value of that type: one of those that it can be, or a word of his."""
     those = [m["name"] + "/" * bool(e) + e for m in models() for e in ("", *m["efforts"])] if sort == "model" else sort.split(" or ") if " or " in sort else []
     if those: return self.asks(said, then, those=[(each, in_words({**k, "type": sort}, each)) for each in those], pick=nth(those, value))
     self.asks(said, lambda typed: then(read_as(sort, typed)), text="" if value is None or sort == "secret" else lasts(value) if sort == "seconds" else str(value), hidden=sort == "secret")
@@ -86,15 +85,15 @@ class Config(Values):
     wide = room_of(names)
     if me.wrong: made += [item("", ("These lines are ignored", "bold warn")), *[item(f"{file}:{line}", [(f"{homed(file)}:{line}", ""), (f"  {why}", "warn")], does=[("enter", "open it", lambda file=file, line=line: do("open", f"{file}:{line}"))]) for file, line, why in me.wrong]]
     for k, name in zip(those, names):
-      if (kit := kit_of(k)) != of: of = kit; made.append(item("", [(f"{title_of(kit):<{wide + 2}}", "bold fills"), ("off" * bool(kit and not (me.kits.get(kit) or {}).get("on", True)), "faint")]))
-      made += [item(key, [(f"{'  ' * deep}{short(said, wide - 1 - 2 * deep):<{wide - 2 * deep}}", "dim fills" if deep else "fills"), (ended_(value, within() - 5 - wide), look_), (more, "faint")], "", does, said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}") for key, deep, said, value, look_, more, does in self.values(k, name)]
+      if (kit := kit_of(k)) != of: of = kit; made.append(item("", [cell(title_of(kit), wide + 2, "bold fills"), ("off" * bool(kit and not (me.kits.get(kit) or {}).get("on", True)), "faint")]))
+      made += [item(key, [cell("  " * deep + short(said, wide - 1 - 2 * deep), wide, "dim fills" if deep else "fills"), (ended_(value, within() - 5 - wide), look_), (more, "faint")], "", does, said=self.told(k), find=f"{k['key']} {name} {k['about']} {value}") for key, deep, said, value, look_, more, does in self.values(k, name)]
     return made
   def called(self, k): return k.get("title") or k["key"].rpartition(".")[2].replace("_", " ").capitalize()
   def told(self, k):
     file, wide = k.get("file"), within() - 6
     return column(text((short(k["about"], 3 * wide - 8), "dim"), left=2), None if self.field else text((f"{k['key']}   {k['type']}, default {in_words(k, k['default'])}", "faint"), (f"   {homed(file[0])}:{file[1]}" if file else "", "faint", f"file {file[0]}:{file[1]}" if file else ""), left=2, cut=True))
   def values(self, k, name):
-    """A setting and each value of its list or table, as its key, depth, name, value, how that looks, a word behind it and what the keys do."""
+    """A setting and each value of its list or table: key, depth, name, value, its look, a word behind it, its keys."""
     value, look_, back = drafted(k), "accent" if k.get("file") else "", [("delete", "reset", lambda: sets(k, None))] * bool(k.get("file") or k["key"] in form.drafts)
     if k["type"][:4] != "list" and k["type"] != "table":
       turns = lambda by: sets(k, (those := k["type"].split(" or "))[(those.index(k["value"]) + by) % len(those)])
@@ -104,7 +103,6 @@ class Config(Values):
       made.append((f"{k['key']} {n}", 1, str(n + 1 if isinstance(value, list) else n), in_words({"type": type_of(each)}, each), look_, "", self.edits(value, n, type_of(each), "remove it", lambda n=n, each=each: self.takes_up(k, name, n, each), functools.partial(self.puts, k))))
     return made
   def puts(self, k, f, at=None):
-    """Change one value of a list or a table, and stand on the row at then, or on the setting itself."""
     sets(k, copied(drafted(k), f), holds_=lambda: setattr(self, "at", k["key"] if at is None else f"{k['key']} {at}"))
   def changes(self, k, name):
     if k["type"] == "yes or no": sets(k, not k["value"])
@@ -124,7 +122,7 @@ key("f6")(config_)
 
 form = state("form", of="", path=[], drafts={})  # the setting whose parts he sees, the way down into it, and each one that he changed and did not save
 class Form(Values):
-  """A setting that has parts in its parts, as a rule or an account: a row for each. What he did not save waits here."""
+  """A setting with parts in its parts, a row for each. What he did not save waits here."""
   hint = "Search its parts"
   def k(self): return next((k for k in settings_() if k["key"] == form.of), None)
   def whole(self): return form.drafts.get(form.of, (self.k() or {}).get("value"))
@@ -151,7 +149,7 @@ class Form(Values):
       value = part_.get(n) if isinstance(part_, dict) else part_[n]
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else type_of(value))
       does = self.edits(part_, n, sort, "remove", lambda n=n, value=value, sort=sort: self.takes_up(n, value, sort), lambda f, at: (self.changes(f), setattr(self, "at", str(at))))
-      made.append(item(str(n), [(f"{name:<{wide}}", "fills"), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
+      made.append(item(str(n), [cell(name, wide, "fills"), (ended_(in_words({"type": sort}, value), within() - 5 - wide), "" if value is not None else "faint")], "", does, said=fields.get(n, {}).get("about", "")))
     return made + [item("+", [("add one", "dim")], does=[("enter", "add", self.adds)])] * (not fields)
   def takes_up(self, n, value, sort):
     if sort[:5] == "table" or sort[:4] == "list":
@@ -182,7 +180,6 @@ def _(t, r):
   if name and t is view.talk and r["row"] > loads.last.get(name, [0])[0]: loads.last = {**loads.last, name: [r["row"], failed[2].strip().split("\n")[-1] if failed else ""]}
 @draws("broken")
 def _(below):
-  """Each kit that is on and failed, here or for the agent, with the reason."""
   return {name: why for name, why in [*((name, "It took too long, so it's off in this window. /reload turns it on again") for name in me.off), *((name, why) for name, (_, why) in loads.last.items()), *me.broken.items()] if why and (me.kits.get(name) or {}).get("on")}
 class Kits(Values):
   hint, on_ = "Search kits by name or by what they do", 0
@@ -193,14 +190,14 @@ class Kits(Values):
     self.on_ = [*stands_.values()].count("on")
     long_ = sorted(map(len, map(title_of, stands_))) or [0]
     wide = min(long_[-1 if me.width >= 90 else len(long_) * 3 // 4] + 3, (within() - 4) // 2)  # on a phone the few longest are cut, so that what each is for has its room
-    made = [item("", ("More kits", "dim")), *[item(f"/{name}", [(f"{name:<{wide}}", ""), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
+    made = [item("", ("More kits", "dim")), *[item(f"/{name}", [cell(name, wide), (about, "dim")], does=[("enter", "open", f)], said=about) for name, about, f in some]] if (some := show("kits of others")) else []
     for group, head_ in (("failed", "Failed"), ("on", "On"), ("off", "Off")):
       if group in stands_.values(): made.append(item("", (head_, "warn" if group == "failed" else "dim")))
       for name, now_ in stands_.items():
         if now_ != group: continue
         k = those.get(name) or {"key": f"kits.{name}.on", "type": "yes or no", "value": now_ != "off"}
         about = failed[name] if now_ == "failed" else (me.kits.get(name) or {}).get("about") or k.get("about", "")
-        made.append(item(name, [(f"{short(title_of(name), wide - 1):<{wide}}", ""), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
+        made.append(item(name, [cell(short(title_of(name), wide - 1), wide), (about, "warn" if now_ == "failed" else "faint" if now_ == "off" else "dim")], "",
           [("enter", "turn on" if now_ == "off" else "turn off", lambda k=k: sets(k, not k["value"])), ("ctrl+s", "its settings", lambda name=name: show_view("Config", sought=f"kits.{name}."))], said=about))
     return made
 @command

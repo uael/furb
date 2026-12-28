@@ -17,7 +17,7 @@ def inks(below, dark):
     dict(ink="#1c1a2c", accent="#6d3fdc", you="#0a6fae", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
-  """The words that name a look. Each color is made for the paper of this terminal, so a text reads there and on each panel."""
+  """The words that name a look, each color made for the paper of this terminal."""
   dark = luma(paper) < 0.18
   hues = dict(inks_)
   ink = hues.pop("ink")
@@ -37,14 +37,14 @@ def theme(below):
   return looks_ | still_ | {f"chip-{kind}": f"{seen_on(looks_[hue], looks_['float'][3:], 4.5)} {looks_['float']}" for kind, hue in dict(picture="keyword", paste="number", file="call", skill="rose", agent="keyword").items()}
 folded = set()  # by when it goes: what the window says to him that he pressed to one row
 def told_of(said, look_, end):
-  """What the window says to him. A press folds a long one to a row, its sign as red as before, and the next one opens it."""
+  """What the window says to him. A press folds a long one to a row, and the next one opens it."""
   long_ = "\n" in said or len(said) > within() - 6
   return text((short(said) if end in folded else said, look_), lead=icon("notice", look_), cut=end in folded, most=6, on=f"notice {end}" if long_ else "")
 @press("notice", tip="click to fold or open it")
 def _(end): folded.symmetric_difference_update({float(end)})
 
 def halts():
-  """Why nothing goes on here until he acts: the daemon refuses his home, or this session does not open. It stands whole: its last words say what he can do."""
+  """Why nothing goes on here until he acts. It stands whole: its last words say what he can do."""
   s = view.talk.state
   return s.get("why", "") * (s.get("does") == "halted") if me.linked else me.why * (me.now - (me.since or me.began) >= 2)
 @draws("screen")
@@ -76,19 +76,18 @@ def is_first():
   """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""
   return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not unsent() and not questions() and not halts()
 def opening(over_, told_, floats):
-  """What to do here, the place to say it and its keys. The input keeps its row, and goes to the foot with the first message."""
+  """What to do here, the place to say it and its keys. The input goes to the foot with the first message."""
   wide, me.width = me.width, min(me.width, 84)
   try:
     list_ = show("list")
     airy = [""] * (me.height >= (30 if list_ else 24))  # a list that he opens leaves its keys on the screen
-    page_ = column(text(("furb", "bold accent"), lead="  "), "", asks_ := show("welcome"), "", *over_, show("input"), list_, *airy, show("foot"), *told_, show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), lead="  "))
+    page_ = column(text(("furb", "bold accent"), lead="  "), "", asks_ := show("welcome"), "", *over_, show("input"), list_, *airy, show("foot"), *told_, show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  "))
     side = (wide - me.width) // 2 + edge()
   finally: me.width = wide
   high = (me.height - (15 if airy else 9)) * 2 // 5 + 5
   if list_: high = min(high, me.height - (24 if airy else 20))
   return column(paged(show("top")), *[""] * max(1, high - tall(asks_, me.width)), box(page_, edge="none", left=side, inset=side), middle(""), *floats)
 def before_clear():
-  """After a /clear the page is that of a new session, and one quiet row leads to what stood there."""
   if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
 draws("offers")(lambda below: None)  # what a kit offers to begin with, below the input of the first screen
 @draws("welcome")
@@ -104,7 +103,6 @@ def is_gone():
   return not me.linked and not (view.talk.come and before(me.since + 2))
 @draws("top")
 def top(below):
-  """Where he is, what is wrong with the way there, who works beside it and how full the past is."""
   folder, _, last = homed(rooted()).rpartition("/")
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), view.talk.name if view.talk.name != "main" or len(near()) > 1 else ""  # the only session of a folder needs no name
@@ -133,10 +131,10 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or me.folder.rpartition("/")[2] or "furb", *over()]
 
 # The place where he reads.
-place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and how many of its own are below. seen: the row up to which he saw all. met, high: where what is new began, with how many rows. top: where the screen began then, since another size has another last row
+place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, or no key at the end, and its rows below. seen: the row up to which he saw all. met, high: where the new began, and its rows. top: where the screen began then, since another size has another last row
 sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], ends=True, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, low=0)  # hold: the row that he pressed. low: the draft that he began at the foot, before the session stood. over: what lies over the end of the page
 def typed_as(code_, did=""):
-  """A program of a person as he wrote it: /name with its words for a command, and the words of the press for what a press ran."""
+  """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
   code_ = re.sub(r"\A\s*__builtins__\['(\w+)'\]\(", r"\1(", code_)
   try: node = ast.parse(code_.strip(), mode="eval").body
@@ -168,7 +166,7 @@ def drawn_row(one):
   return node
 
 def afar(node, name, low, high, parts):
-  """A tall widget with empty rows for what is far from the screen, since each key lays out the whole page. Between low and high, counted from its end, it stands as it is. What was never laid out is named in all its levels, so one page learns their heights."""
+  """A tall widget with empty rows far from the screen, since each key lays out the whole page. low and high count from its end. What was never laid out is named in all its levels, so one page learns their heights."""
   kind, how, *inside = node
   if kind == "b" and inside: return [kind, how, afar(inside[0], name, low, high, parts)]
   if kind != "c": return node
@@ -186,12 +184,11 @@ def afar(node, name, low, high, parts):
   return [kind, how, made[::-1]]
 
 def rows_now():
-  """The rows of the page with those of unsent(), and the key of each."""
   new = unsent()
   return [*page(), *new], [*page_keys(), *map(key_of, new)]
 @draws("room")
 def room(below):
-  """The rows from where he reads upwards, one and a half screens of them. The painter keeps that row in its place."""
+  """The rows from where he reads upwards, one and a half screens of them."""
   (rows, keys), t = rows_now(), view.talk
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
@@ -212,7 +209,7 @@ def room(below):
   sight.place = (place.key, place.skip) if still_ and not first else None
   at, skip, hold = keys.index(first or place.key) if first or place.key else len(rows) - 1, place.skip * (not first), sight.hold
   if sight.to and sight.hit: at = nth(keys, sight.hit[0], at)
-  if hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads, or what he opens or seeks, can need a screen of the rows below it, and only the painter knows how many
+  if hold or sight.to or first or still_ and place.key:  # what gets shorter around the row that he reads can need a screen of the rows below it, and only the painter knows how many
     own_ = min(skip, me.laid.get(keys[at], 1))
     while at < len(rows) - 1 and skip - own_ < me.height: at += 1; skip += me.laid.get(keys[at], 1)
   sight.last, sight.ends, sight.keys = keys[at], at == len(rows) - 1, keys
@@ -250,7 +247,7 @@ def settles():
     place.top = begins_at()
   sight.place = None
 def begins_at():
-  """The row of the page with which the screen begins, which of its lines and of how many, without the line over what is new."""
+  """The row with which the screen begins, which of its lines, and of how many."""
   left_ = place.skip + me.room
   for k in above_it():
     if k not in me.laid: break
@@ -261,7 +258,7 @@ def begins_at():
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # after how many seconds it looks again, how many things of a session stand here, and how many sessions where he was
 @on("rows", "sessions")
 def lets_go_of(*_):
-  """Let go of what is long out of sight, since a window stands open for weeks beside a hundred agents. The daemon has it still."""
+  """Let go of what is long out of sight, since a window stands open for weeks. The daemon has it still."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}
@@ -321,7 +318,7 @@ def label(kind, what, name=""):
 
 @functools.lru_cache(200)
 def parted_in(said):
-  """A message as a text with one sign for each paste and picture, and what each stands for: [kind, what is behind it, its name]."""
+  """A message with one sign for each paste and picture, and what each stands for: [kind, what, name]."""
   text_, things, at, seek = "", [], 0, 0
   while m := BEHIND.search(said, seek):
     seek, end = m.end(), m.end()
@@ -336,7 +333,7 @@ def parted_in(said):
   return text_ + said[at:], things
 
 def dressed(node, things, key_):
-  """A text of the page with each thing in it by its words, and what he opened of them below it."""
+  """A text of the page with each thing in it by its words, and the opened ones below."""
   kind, how, inside, *more = node
   if kind in "cr":
     made_ = []
@@ -389,7 +386,7 @@ def beyond(said, key_, most=12):
 press("part", tip="click to open or fold it")(lambda rest: holds(rest.partition(" ")[0], f"part {rest}"))
 press("more", tip=lambda key_: of_words(key_))(lambda key_: holds(key_, f"more {key_}"))
 def whole_of(s, what="text"):
-  """A text of a row, whole. A row holds 8 kB of it, and the rest comes into it once he sees or seeks it."""
+  """The whole text of a row, which holds 8 kB of it. The rest comes once he sees or seeks it."""
   left, row = "cut" if what == "words" else "left", s.last if what == "value" else s.row
   if getattr(s, left) and (got := given("whole", 1e9, row=row)):
     if sight.opened: sight.hold = sight.opened  # what comes stands above what he saw of it, and the row that he pressed stays
@@ -397,12 +394,12 @@ def whole_of(s, what="text"):
   return getattr(s, what)
 
 def hour_beside(said, right):
-  """A message in Markdown with its hour in its first row, which is a row of its own only where a list or a fence begins it."""
+  """A message with its hour in its first row, which is one of its own only where a list or a fence begins it."""
   first, _, more_ = said.partition("\n")
   if "[" in first or not re.match(r"(?!\d+[.)] )[^\W_]", first) or more_[:1] not in ("", "\n"): return column(text("", right=right), markdown(said))
   return column(text(*inline(first), right=right), *["", markdown(more_.strip("\n"))] * bool(more_.strip()))
 def cut_of(s):
-  """The cut of the past that this question of the agent to itself, or its answer, became. Its row tells of both."""
+  """The cut of the past that this question of the agent to itself, or its answer, became."""
   if s.to != "itself": return None
   rest = sorted((x for x in s.talk.log if isinstance(x, Said) and x.row >= s.row and (x.sort == "cut" or x.own and x.to == "itself")), key=lambda x: x.row)
   gave_, cut_ = (next((x for x in rest if (x.sort == "cut") == each), None) for each in (False, True))
@@ -434,7 +431,7 @@ def talk(below, s):
 
 @draws("cut")
 def shrunk(below, s):
-  """A line across the page where a past was cut: from how much to how much, and a press opens what the agent kept."""
+  """A line across the page where a past was cut. A press opens what the agent kept."""
   was, now_ = read_around(s.row)
   said_ = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
   return more_of(s, text((f"{said_} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), "The agent starts fresh. You can still read everything above" if s.sign == "anew" else "The agent goes on from this summary. You can still read everything above")
@@ -449,7 +446,6 @@ def noted(below, s):
 
 @draws("stop", "pause", "resume")
 def controlled(below, s):
-  """What a stop, a pause or a resume did, who said so, and what follows from it."""
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of = s.talk.acts.get(s.by), s.talk.acts.get(s.text)
   if not of and s.text[:4] == "bash" or of and not of.by and of.kind not in ("reply", "run"): return None  # one of before this page, or what furb asked for itself

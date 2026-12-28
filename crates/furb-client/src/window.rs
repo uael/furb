@@ -163,7 +163,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     return sandbox.hear(now(), 1, open.to_string().as_bytes()).map(drop).map_err(|(Stopped::Cut(why) | Stopped::Raised(why))| Fault(why));
   }
   if let Some((_, left)) = handed() {
-    // They are children of this process still, and each one stays as a dead process until it is waited for. The first line takes those of a window that named none.
+    // They stay children of this process, each a dead one until it is waited for. The first line takes those of a window that named none.
     while waitpid(None, WaitOptions::NOHANG).is_ok_and(|one| one.is_some()) {}
     for id in left {
       thread::spawn(move || waitpid(Some(id), WaitOptions::empty()));

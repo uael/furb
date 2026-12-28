@@ -1,6 +1,6 @@
 rested = types.SimpleNamespace(had=False, at=0.0, called=False, said="")  # whether something worked, since when nothing does, whether he was called for it since he looked here, and with which words
 def over():
-  """That all work here ended while he looks elsewhere, or that none can go on, with what was said last: once, until he looks again."""
+  """That all work here ended while he looks elsewhere, or that none can go on: once, until he looks again."""
   if me.focused: rested.called = False
   still = lambda s: cannot(s) or held_back(s) and s["until"] - me.now > 600  # that it stops for an hour he wants to hear, and for half a minute not
   if any(not still(s) for s in works_here()) or not held_now() and (unsent() or unheard()): rested.had, rested.at = True, 0.0; return []  # over a cut link he sees the end alone
@@ -25,7 +25,7 @@ def comes_twice():
   hand.twice = me.now + 2
 
 def is_used():
-  """Whether he would see that the window begins anew: he did something in the last half a minute, or something open would go with it."""
+  """Whether he would see that the window begins anew: he was here half a minute ago, or something open would go with it."""
   return bool(before(max(me.touched, me.began) + 30) or is_removed() or keys.on or me.marks or draft.back or found() or any(not (each.ends or each.stands) for each in beside_it.values()))
 def takes_newer():
   """The window takes a newer furb by itself while nobody uses it, and none twice that drew no page. Where he may only read, the daemon is not his to begin anew."""

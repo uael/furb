@@ -1,5 +1,5 @@
 def causes():
-  """Why no reply of a session comes, with those that it stops. What stops the one in view alone stands in its talk."""
+  """Why no reply of a session comes, with those that it stops."""
   got = {}
   for s in near():
     if held_back(s): got.setdefault(s.get("why") or "furb failed", []).append(s)

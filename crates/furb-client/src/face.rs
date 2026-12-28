@@ -90,12 +90,12 @@ pub struct Room {
 /// What came from the person or from the face itself.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Input<'a> {
-  /// `key`, `release` of a key where the face tells it, `type`, `paste`, `focused`, `paper` for its color, `draws` when it draws images, `releases` when it tells each `release`, `turned` when it went light or dark,
-  /// `resized`, or of the mouse `down`, `up`, `drag`, `move`, `menu`, `wheelup` or `wheeldown`. What says nothing to a window gives no word.
+  /// `key`, `release` where the face tells it, `type`, `paste`, `focused`, `paper` for its color, `draws` when it draws images, `releases` when it tells each `release`, `turned` to light or dark, `resized`, or of
+  /// the mouse `down`, `up`, `drag`, `move`, `menu`, `wheelup` or `wheeldown`. What says nothing to a window gives no word.
   pub what: &'static str,
   /// What was typed or pasted, the color, or the name of the key: a letter, `space`, `enter`, `tab`, `esc`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`,
-  /// `pageup`, `pagedown` or `f1` to `f12`, behind what is held with it in this order: `ctrl+`, `alt+`, `super+`, `shift+`.
-  /// Of a wheel how many rows it turns, or nothing for three. Of an `event` its JSON, which the widgets hear as it stands: a face with [`Face::parts`] says each act of the person so.
+  /// `pageup`, `pagedown` or `f1` to `f12`, behind what is held with it, in the order `ctrl+`, `alt+`, `super+`, `shift+`. Of a wheel how many rows it turns, or nothing for three. Of
+  /// an `event` its JSON, by which a face with [`Face::parts`] says each act of the person.
   pub text: &'a str,
   /// The place of the mouse: its column and its row.
   pub at: (usize, usize),

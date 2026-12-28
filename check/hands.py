@@ -277,14 +277,11 @@ def enter_gives(hand):
   h.types("neither"); h.sees("Your own answer", "Submit")
   h.key("enter"); assert h.gave("answer") == "neither"
 
-@law((INPUT, " * (not q)", ""), (INPUT, "stands_), ", '[("  ", "")]), '))
-def keys_in_order(hand):
-  """Below a question the key that stops the work is the last one, before he writes and after, and both rows of keys begin at one column."""
+@law((INPUT, ' if k[0] != "esc esc"', ""), (INPUT, '"tab"), line_] if q', '"tab"), *palette_, line_] if q'))
+def three_keys(hand):
+  """Below a question stand three keys at most, before he writes and after, and none of them stops the work."""
   h = hand(wide=70, high=55); h.begin("reply"); h.asks("Which one?", "Postgres", "SQLite", free=True); h.rest()
-  for said in ("", "neither of them"):
-    h.types(said); rows = h.page.split("\n")[-2:]; keys_ = " ".join(rows)
-    assert keys_.find("answer") < keys_.find("stop"), rows
-    if said: assert all(len(row) - len(row.lstrip()) == 2 for row in rows), rows
+  for said in ("", "neither of them"): h.types(said); assert "answer" in h.foot and not re.search("stop|palette", h.foot)
 
 @law((PARTS, 'plate(column(*told_), "fill", soft=False)', "column(*told_)"), (PARTS, "= None if middle_ else told_", "= None"), (INPUT, '" " * bool(draft.text[:draft.caret][-1:].strip()) + ', ""))
 def for_whom(hand):
@@ -896,7 +893,7 @@ def saved_form(hand):
   h.key("enter", "ctrl+s"); h.rest(25); h.step(*(["told", one] for one in hears(held[0]))); h.shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25); h.shows("Own.", "add one", no=["▸ 1"])
 
-@law((WINDOW, "share <= 0 ", "1 "), (VIEWS, "name != other and me.now - since_ < STOOD", "0"))
+@law((WINDOW, "share <= 0 ", "1 "), (VIEWS, "name != other and me.now - since_ < STOOD", "0"), (VIEWS, "not isinstance(v := holder(), Sheet)", "not (v := holder())"))
 def grouped(hand):
   """Each kit stands in its group, with how many are on in the head. One that he turns goes to the other at once, still lit, as does one that failed, with the reason."""
   h = hand(); row = lambda word: h.page.index(word) if word in h.page else 9 ** 9; sets = lambda **on: [{"key": f"kits.{name}.on", "type": "yes or no", "about": "", "value": now} for name, now in on.items()]
@@ -905,6 +902,7 @@ def grouped(hand):
   h.types("paint"); h.key("enter"); h.sees("1 on", no=["On\n"]); assert h.of("set")[-1]["name"] == "kits.paint.on" and row("Off") < row("Paint  ") and not h.lit()
   h.key("esc"); h.press("Cut  "); h.sees("just moved");
   h.rest(3); assert h.lit() == "sheet paint", h.lit()
+  h.key("esc"); h.step(["click", "sheet cut", 1, 1]); h.sees(no=["failed"])
 
 @law((WINDOW, " or those\n  def leads", "\n  def leads"), (WINDOW, 'show("leads", self, those) or those', "those"), (WINDOW, '(f"   {self.step}", "dim")', '("", "")'), (WINDOW, "- tall(says_, me.width - 4) ", ""))
 def led_through(hand):

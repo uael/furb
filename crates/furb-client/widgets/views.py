@@ -1,12 +1,12 @@
-def reads_on(name): return (i := next((i for i in holder().seen or () if i.name == name), None)) and holder().reads and i.below
+def reads_on(name): return (i := next((i for i in getattr(holder(), "seen", None) or () if i.name == name), None)) and holder().reads and i.below
 @press("sheet", tip=lambda name: "click to read it" if reads_on(name) else "click for what enter does there")
 def _(name):
   """A press on a row of a list does what enter does there, or opens alone what there is to read before."""
-  v = holder()
+  if not isinstance(v := holder(), Sheet): return  # it has just closed
   if any(name != other and me.now - since_ < STOOD for other, (_, since_) in (v.places or {}).items()): return notice("a row has just moved: press again", "warn", 5)  # it was meant for what stood there before
   v.at, v.field = name, None
   if (i := v.here()) and i.name == name and i.does and not (v.reads and i.below): i.does[0][2]()
-press("field", tip="click to choose it")(lambda n: holder().takes(int(n)))
+press("field", tip="click to choose it")(lambda n: holder().field and holder().takes(int(n)))
 
 # The sessions.
 
@@ -30,7 +30,7 @@ def groups_(those, name=None):
   if name is not None: return note("groups", {**{k: v for k, v in had.items() if k not in [s["id"] for s in those]}, **({s["id"]: name.strip() for s in those} if name.strip() else {})})
   asks_at(those[0]["id"], f"A group for {named_all(those)}, or no name for none" + (f". So far: {', '.join(dict.fromkeys(had.values()))}" if had else ""), lambda said: groups_(those, said), text=had.get(those[0]["id"], ""))
 def acts_on(s, chosen=()):
-  """What he can do with a session or with all those that he chose, in its row and by the right button."""
+  """What he can do with a session, or with all that he chose."""
   those = [*chosen] or [s]
   open_, some = [each for each in those if each["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
   held_ = does(s) == "paused"
@@ -43,7 +43,7 @@ def _(name):
   return [*[(what, f) for _, what, f in acts_on(s)], ("new session there", lambda: begins_in(top_of(s)))]
 @menu("project")
 def _(key_):
-  """A project in the side, by its name: what he does there with all of its sessions at once."""
+  """What he does with all sessions of a project at once."""
   heads = places().get(key_) or []
   those = [each for s in heads for each in (s, *(k for k, _ in below_of(s)))]
   held_ = all(does(s) == "paused" for s in those)
@@ -59,7 +59,7 @@ class Sessions(Sheet):
   over, hint, empty, chosen = True, "Search sessions", "No other session yet", ()
   def counts(self): return counted(near(rooted()))
   def rows(self):
-    """By his groups and by project, this one first. In each come those that he pinned, then those that ask, then those that work."""
+    """By his groups and by project, this one first: the pinned ones, those that ask, those that work."""
     all_, places, made = every_session(), {}, []
     own, groups = in_view().get("project"), me.notes.get("groups") or {}
     chosen = [s for s in all_ if s["id"] in self.chosen]
@@ -84,10 +84,8 @@ class Sessions(Sheet):
       [(f"{size(s['used'])}  " if s.get("used") else "", "faint"), (since(s), "warn" if since(s)[:5] == "quiet" else "dim")],
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
-    """What its row says of it: what it does now, else its first words, or its last ones where the first are its name."""
     return doing(s) or (s.get("first", "") if s.get("name") else "") or last_of(s)
   def told(self, s):
-    """What its row does not say: its first words, the last ones, who began it, where it works and on which model."""
     said, seen = s.get("said") or {}, [self.words(s), *[s.get("first", "")] * (not s.get("name"))]
     more_ = [w for w in dict.fromkeys(" ".join(w.split()) for w in (s.get("first", ""), said.get("text", ""))) if w and w not in map(lambda w: " ".join(w.split()), seen)]
     return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   ${s['cost']:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
@@ -136,7 +134,7 @@ class Projects(Sheet):
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 @draws("place")
 def _(below, room_):
-  """Where a session with no word yet works and with what, each a press away from another. The folder gets the room that is left, since the header has it too."""
+  """Where and with what a session with no word yet works. The folder gets the room that is left."""
   if not fresh(): return []
   on_ = sum(bool(k["on"]) for k in me.kits.values())
   those = [("this machine", "sessions")] * bool(show("elsewhere")) + [*[(view.talk.name, "sessions")] * (me.width > 90), (many(on_, "kit"), "kits")]
@@ -149,7 +147,7 @@ def _(below, room_):
 class History(Sheet):
   title, empty, over, hint, began = "Messages", "You haven't sent anything in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):
-    """What he sent that holds each word of the search, the newest first: the line that has most of them, how many more, and its session."""
+    """What he sent that holds each word of the search, the newest first, by the line that has most of them."""
     words_, seen_, made, all_ = self.sought.lower().split(), set(), [], given("sent", 20, most=500)
     for p in all_ or []:
       said = p["text"].removeprefix("/run ") if draft.python else p["text"]
@@ -196,7 +194,7 @@ def known_now():
   name, _ = model_now()
   return next((m for m in models() if m["name"] == name), {})
 def takes_model(name, level="", those=(), new=False, says=""):
-  """The next reply takes it, at once after one that failed. those: other sessions in place of this one. New sessions take it too by new, or while he has set none."""
+  """The next reply takes it, at once after one that failed, and new sessions by new, or while he has set none."""
   whole_, k = name + f"/{level}" * bool(level), next((k for k in me.settings if k["key"] == "model"), {"key": "model", "value": None})
   if new or k["value"] == "" and model_now(whole_)[0] in [m["name"] for m in models() if not m.get("why")]: sets(k, whole_, "person", lambda: notice(f"New sessions and agents use {whole_} too. Change that in /config"))
   for id in those or [view.id]: run("me.model = {name}", id, says=says or f"/model {whole_}", name=whole_)
@@ -213,7 +211,7 @@ class Finds(Sheet):
     super().type(name, said)
     if self.sought != was: self.at = ""
 class Model(Finds):
-  """The models by who serves them, the one in use first, with how much the lit one can think as buttons at the end of its row."""
+  """The models by who serves them, the one in use first."""
   title, empty, over, hint, levels = "Change the model", "Looking for models", True, "Type to filter", {}
   those = ()  # the sessions for which he chooses, or none for the one in view
   def level(self, m, now=None):
@@ -249,7 +247,7 @@ class Model(Finds):
       made.append(item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), (short(told_, max(1, left_ - len(now_))) * (left_ > 15), "dim")], bar_, self.does(m, now), said=told_))
     return made
   def bar(self, m, lit, now, room_):
-    """How much a model can think: each level a button while it is lit, else the one that it has."""
+    """How much a model can think: while it is lit each level is a button."""
     if m.get("why") or not m["efforts"]: return []
     has = self.level(m, now)
     if not lit: return [("  " + (has or "default" * (m["name"] in self.levels) or "effort"), "dim", f"level {m['name']} {has or 'default'}")]
@@ -346,7 +344,6 @@ f6|Change the settings
 f7|Update this window to the latest version
 ctrl+d|Close this window. What's running goes on"""
 def begins_command(c, was=""):
-  """A command that needs words goes into the input, and any other runs."""
   was, keys.on = was or keys.on, ""
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
   else: order(f"/{c['name']}")
@@ -389,10 +386,10 @@ def deeds(below):
   return [*made[:at], *others, *made[at:]]
 @draws("usable")
 def usable(below, name):
-  """Whether a command would do something now, and None for one that is nothing for this window, which no list then names. A kit says it of its own."""
+  """Whether a command would do something now, None for one that this window lacks, which no list then names."""
   return at_work() if name == "stop" else bool(held_now()) if name == "resume" else name != "pause" or not is_held("")
 def deed(name, does, slash="", about="", key="", group="Here", now_="", says="run", sign=None, edits=None):
-  """One thing that he can do, as a row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
+  """A row of the list of ctrl+p. A kit adds its own: draws("deeds")(lambda below: [*below, deed("Review the changes", review, key="f5")])."""
   return types.SimpleNamespace(name=name, does=does, slash=slash, about=about, key="" if me.parts else key, group=group, now=now_, says=says, sign=sign, edits=edits, lit=set())
 def fits_word(word_, each):
   """How well his word fits a thing, 0 for best, with the places in its name that fit, or None."""
@@ -467,7 +464,7 @@ key("ctrl+p")(lambda: show_view("Palette"))
 
 ENDING = "stop", "remove", "retire", "drop", "end", "delete", "archive"  # the first word of what ends something
 class Menu(View):
-  """What the right button offers on a thing. It stands over the page, where he pressed."""
+  """What the right button offers on a thing, where he pressed."""
   floats, those, pick, was = True, [], 0, ""
   def stands(self): return bool(self.those) and keys.on == "Menu"
   def draw(self):
@@ -488,7 +485,7 @@ class Menu(View):
 press("picks", tip="click to do it")(lambda n: one("Menu").picks(int(n)))
 @on("menu")
 def _(name, x, y):
-  """The right button on a thing: what a kit or furb offers there, and in a list what the keys do with that row."""
+  """What a kit or furb offers on a thing, and in a list what the keys do with that row."""
   sort, _, rest_ = name.removeprefix("tell ").partition(" ")
   v = holder()
   those = [pair for kit_, f, _ in doors.get(("menu", sort), []) for got in [guarded(kit_, f"the menu of {sort}", f, rest_)] if got and got is not FAILED for pair in got]

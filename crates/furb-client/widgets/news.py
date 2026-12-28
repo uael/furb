@@ -1,7 +1,7 @@
 # What came that he has not seen: where it begins, how much of it there is, and the one press that to_new there.
 
 def is_his(each):
-  """Whether he did or wrote it himself, a pause too, which bears the name of the program that he ran for it."""
+  """Whether he did or wrote it himself, a pause too, which bears the name of its program."""
   if isinstance(each, Said) and each.sort in CONTROLS: each = each.talk.acts.get(each.by)
   return (is_a("run", each) or is_a("talk", each)) and each.who == me.who
 def speaks(each): return isinstance(each, Said) and each.writes
@@ -10,17 +10,16 @@ def says_it(each): return is_a("talk", each) and not is_his(each)
 def first_new(rows): return next((n for n, each in enumerate(rows) if (each.key != news.past if speaks(each) else not isinstance(each, Act) and born(each) > place.seen and not is_his(each))), len(rows))
 new_from = types.SimpleNamespace(rows=None, by=None, at=0)  # where in the rows that have settled that begins which he has not seen: a turn of the wheel asks six times, and a long session has thousands
 def unseen():
-  """The rows of the page since he saw its end. What he wrote himself is not new, and what runs only once it speaks: the foot tells of it."""
+  """The rows of the page since he saw its end. His own words are not new, and what runs only once it speaks."""
   if not place.seen: return []
   rows, last = settled()[0], last_rows()
   if new_from.rows is not rows or new_from.by != (place.seen, news.past): new_from.rows, new_from.by, new_from.at = rows, (place.seen, news.past), first_new(rows)
   return [*rows[new_from.at:], *last] if new_from.at < len(rows) else last[first_new(last):]
 news.unseen = unseen
 def lacks():
-  """Whether some that he has not seen stand before the rows that are here."""
   return bool(place.seen and view.talk.first > place.seen + 1 and not view.talk.whole and not hides())
 def reaches(most=1 << 60, then=lambda: None):
-  """Ask for what he has not seen, page by page, until its first row is here or so many are. Whether more has to come."""
+  """Ask for what he has not seen, page by page, until its first row or so many are here. Whether more comes."""
   if not me.linked or not lacks() or view.talk.last - view.talk.first > most: then(); return False
   older(then=lambda: reaches(most, then)); return True
 def under():
@@ -37,7 +36,7 @@ def hidden_lines():
   return n
 def starts(those): return key_of(next(filter(says_it, those), those[0])) if those else ""  # what is new begins with its first words: work that ended above them since is none that he missed
 def ahead():
-  """What he has not seen, its rows without the up to three of air at its begin, and whether it begins 1 below what he sees or -1 above it."""
+  """What he has not seen, its rows without the air at its begin, and whether it begins 1 below what he sees or -1 above it."""
   those = unseen()
   tall_, below_ = [n for each in those if (n := me.laid.get(key_of(each)))], under()  # what no frame has measured yet counts with the next one
   been = not those or starts(those) == news.past or starts(those) == place.met and (sum(tall_) > below_ or me.laid.get(place.met, 0) <= place.high)  # what grew below while he reads further up is new again
@@ -54,7 +53,7 @@ def sees(those):
   if not place.seen or any(says_it(each) for each in unseen() if born(each) <= top): place.seen = top
   else: place.update(seen=top)
 def looked():
-  """What the last frame showed him, he saw: where what is new began, and all of it once he is at the end."""
+  """What the last frame showed him, he saw."""
   if not me.focused or news.opens: return
   those, _, way_ = ahead()
   if way_: return
@@ -76,7 +75,7 @@ def new_ones():
     if starts(those) != news.past and (news.opens or (not me.focused or place.key) and starts(those) != place.met): news.line = news.start
   return those
 def first_row(rows):
-  """The row with which the page begins: that to which he goes, and of words taller than the screen the first, so he reads them from their beginning."""
+  """The row with which the page begins: where he goes, and of words taller than the screen the first."""
   looked()
   those = new_ones()
   if news.first and news.first in map(key_of, rows): return news.first

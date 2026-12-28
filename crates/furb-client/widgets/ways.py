@@ -9,7 +9,7 @@ def goes_older():
   shows_older(cleared().row)
   place.key, place.skip = cleared().key, 0
 def goes_back():
-  """What lies over the talk closes first, and waits on the way forward as he left it. Then it goes to where he was before."""
+  """What lies over the talk closes first, and waits on the way forward. Then it goes to where he was before."""
   if me.parts and holder().beside: keys.on = ""  # what an app shows at the side stays there
   v = holder()
   if v.name == "Menu" or v.name == "Input" and sight.seek is None and not view.was and not hides(): return v.name == "Menu" and v.ends()
@@ -47,7 +47,7 @@ press("ahead", tip=lambda _: f"click to go forward to {place_of(view.ahead[-1])}
 
 leapt = types.SimpleNamespace(key="", on="", until=0.0)
 def leaps(key_, on=""):
-  """To a row of the talk: it stands at the top, lit for four seconds, and back leads to where he read. on: the press in it that he sought."""
+  """To a row of the talk: at the top, lit for four seconds, and back leads to where he read. on: the press in it that he sought."""
   remembers()
   view.ahead.clear()
   news.first, leapt.key, leapt.on, leapt.until = key_, key_, on, me.now + 4

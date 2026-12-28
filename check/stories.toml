@@ -7014,7 +7014,7 @@ see Submit choose an answer first
 wait 1
 key down space
 see › 2 [✓] SQLite
-see Submit enter
+gone choose an answer first
 key up space
 see › 1 [✓] Postgres
 key enter
@@ -7041,7 +7041,7 @@ see with “right”, your message stays here
 key up
 see › 1 left
 key ctrl+u
-see Press enter to answer, or write your own words
+gone Your own answer
 key enter
 see We go left
 # He puts one off, and it comes back

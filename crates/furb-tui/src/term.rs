@@ -9,8 +9,8 @@ use signal_hook::{consts::{SIGHUP, SIGINT, SIGTERM, SIGWINCH}, iterator::{backen
 use std::{collections::BTreeSet, env, ffi::OsStr, fmt::{self, Display, Write as _}, io::{self, IsTerminal as _, Stdin, Stdout, Write as _}, iter::repeat_n, mem, os::{fd::{AsFd as _, BorrowedFd}, unix::net::UnixStream}, process::Command};
 
 const SCREEN: &str = "\x1b[?1049h\x1b[2J";
-/// Paste as one text, the mouse with each of its moves, the focus, wide signs as one, the size as it changes, keys with
-/// their names and with their release, then its own name and its kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
+/// Paste as one text, each move of the mouse, the focus, wide signs as one, the size as it changes, keys with their names and their release, then its own name and
+/// kind, and whether it can move a part of the page and reports by OSC 7501 what a program waits for.
 const ENTER: &str = "\x1b[?2004h\x1b[?1000h\x1b[?1002h\x1b[?1003h\x1b[?1006h\x1b[?1004h\x1b[?2027h\x1b[?2048h\x1b[?2031h\x1b[>3u\x1b[>q\x1b[>c\x1b[?69$p\x1b]7501;?\x1b\\";
 const LEAVE: &str = "\x1b]2;\x07\x1b]22;\x1b\\\x1b]7501;state=clear\x1b\\\x1b[<u\x1b[?2031l\x1b[?2048l\x1b[?2027l\x1b[?1004l\x1b[?1006l\x1b[?1003l\x1b[?1002l\x1b[?1000l\x1b[?2004l\x1b[0m\x1b[?25h\x1b[?1049l";
 /// Asks whether it took that release, and for the color of its paper.
@@ -111,7 +111,7 @@ fn plain(text: &str) -> impl Display {
   fmt::from_fn(move |to| text.chars().filter(|sign| !sign.is_control()).try_for_each(|sign| to.write_char(sign)))
 }
 
-/// The number that comes nearest among 256 colors, a cube with six steps on each side and 24 greys: by its parts, and by how far these lie apart, or a warm white is olive.
+/// The nearest of 256 colors, a cube with six steps on each side and 24 greys: by its parts, and by how far these lie apart, or a warm white is olive.
 fn nearest([red, green, blue]: [i32; 3]) -> i32 {
   let far = |at: &i32| {
     let got = if *at < 216 { [at / 36, at / 6 % 6, at % 6].map(|step| step * 40 + step.signum() * 55) } else { [at * 10 - 2152; 3] };
@@ -155,7 +155,7 @@ impl Shown {
     to.clear();
     to.push_str("\x1b[?2026h\x1b[?25l");
     let (start, mut pen, mut next) = (to.len(), None, usize::MAX);
-    // macOS gives a terminal 1 KB at a time. A turn of the wheel that wrote all rows anew was 11 KB, and waited 12 times for a core on a busy machine.
+    // macOS gives a terminal 1 KB at a time: all rows anew at a turn of the wheel were 11 KB, and waited 12 times for a core on a busy machine.
     let (rows, across, by) = &page.rolls;
     let rolls = self.rolls && !self.cells.is_empty() && (1..rows.len()).contains(&by.unsigned_abs());
     if rolls {
@@ -364,8 +364,8 @@ impl Rest {
     Some(self.since + most)
   }
 
-  /// Each input that is whole with these bytes behind the others. Of those whose end is overdue a lone escape is the key, a paste is what came of
-  /// it, since each of its lines would else press enter, and of all else the first byte goes.
+  /// Each input that is whole with these bytes behind the others. Once its end is overdue a lone escape is the key, a paste what came of it,
+  /// since each of its lines would else press enter, and of all else the first byte goes.
   fn read<'a>(&mut self, new: &[u8], now: f64, arena: &'a Bump) -> List<'a, Input<'a>> {
     let late = self.due().is_some_and(|due| due <= now);
     if late && *self.bytes == [0x1b] {
@@ -546,8 +546,7 @@ fn moused(words: &str, last: u8) -> Input<'static> {
   Input { what, text: "", at: (x.saturating_sub(1), y.saturating_sub(1)) }
 }
 
-/// What the terminal answers of itself, up to its end mark. Of use are the color of the paper, that it knows the status of a program, and its
-/// name, which says whether it draws images.
+/// What the terminal answers of itself, up to its end mark: the color of the paper, that it knows the status of a program, and its name, which says whether it draws images.
 fn told<'a>(bytes: &'a [u8], arena: &'a Bump) -> Option<(Input<'a>, usize)> {
   let bell = bytes.iter().position(|byte| *byte == 7).map(|at| (at, at + 1));
   let mark = bytes.windows(2).skip(1).position(|two| two == b"\x1b\\").map(|at| (at + 1, at + 3));

@@ -1,5 +1,5 @@
 def tipped(said):
-  """The words of a tip as pieces, what the thing is in full ink. Where both have no room a path stands alone, as whole as it can, and other words lose their end."""
+  """A tip as pieces. With no room for both a path stands alone, and other words lose their end."""
   fact, _, does = said.rpartition("   click to ")
   if not fact: return [(said, "dim")]
   room_ = within() - 4 - (measured(pieces(show("standing"))) + 3) * (holder().name == "Input" and at_work())
@@ -11,7 +11,6 @@ def folds_it(name): return "click to " + ("fold it" if folds.get(name) else "ope
 def in_one(*facts): return "   ".join(filter(None, facts))
 
 def of_work(name):
-  """When work ran, how long, by which model, and what made the model write it or what came of it."""
   own, a, in_ = in_work(name)
   if not a: return folds_it(name)
   if in_.isdigit() or a.kind not in ("reply", "run"):
@@ -28,12 +27,10 @@ def of_work(name):
   model_ = (a.words or [""])[0] if a.kind == "reply" else "you" if a.who == me.who else a.who
   return in_one(model_ if len(model_) < 40 else model_.rpartition("/")[2], when(first.at), seconds(took) if took >= 1 else "", many(len(those), "program") if those[1:] else "", letters(why[2]).strip() if why else "", folds_it(name))
 def of_words(key_, name=""):
-  """What somebody said, or a row that tells what happened: its whole date."""
   s = said_by(key_)
   return in_one(when(s.at) if s else "", folds_it(name or f"more {key_}"))
 def first_of(said): return short(said.strip().split("\n")[0], max(20, me.width - 40))
 def of_thing(at_):
-  """A thing of his draft: the first line of a paste, what a skill is for, a session as it stands, or the whole path of a file."""
   if not (thing := at_place(at_)): return ""
   *_, kind, what = thing
   if kind == "session": return told_of_session(what)
@@ -41,7 +38,6 @@ def of_thing(at_):
   if kind == "skill": return in_one(next((str(each[1]) for each in show("skills") or [] if each[0] == what), ""), "click to choose another one")
   return in_one(homed(opened(what)), "click to open it")
 def of_view(name):
-  """The model of the session with its version and who pays for it, or any other list."""
   if name != "model": return "click to open it"
   (model_, level), known = model_now(), known_now()
   return in_one(model_ or "no model", level and f"effort {level}", known.get("version"), known.get("by") and f"by {known['by']}", "click to choose another one")

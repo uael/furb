@@ -22,6 +22,5 @@ def as_told(below):
   finally: me.now, me.due = now, min(due or 1e300, now + 1)
 @draws("standing")
 def no_answer(below):
-  """It stands in place of how the agent stands, and goes with the first word."""
   if not (since := mute()): return below()
   return [("furb isn't responding", "warn"), (f" {seconds(int(me.now - since))}", "faint"), *[("  messages are kept", "dim")] * (me.width >= 70)]

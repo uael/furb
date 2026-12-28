@@ -58,7 +58,7 @@ def card_part():
       "answers": [{"name": labelled(o), "says": pieces(inline(str(o.get("said") or ""))), "weighs": str(o.get("weight", "")), "shows": o.get("shows") and markdown(str(o["shows"]))} for o in picks(q)]}
   if a := faster(): yield "answered", {"who": a.who[1:], "says": not a.error and told(a.value)}
 def calls_part():
-  """All that calls for him, each under its key: what an app is told once would be lost with the line, or stand there after he answered elsewhere."""
+  """All that calls for him, each under its key: told once it would be lost with the line, or stay after he answered elsewhere."""
   all_ = [{"key": f"over {rested.at}", "says": rested.said}] * bool(rested.called and rested.at)
   for q in questions():
     here_ = is_many(q) or q.form.get("final")  # for these he opens furb
