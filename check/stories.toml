@@ -860,7 +860,7 @@ gone word from a
 see/30 furb asks again by itself at
 see word from a for 2 seconds'''
 held-together = '''client window 9 | What stops several agents stands once over his input, with whom, since when and why, and one press leads all of them to another model, with which they go on at once
-model*2 waits the limit is reached\npause 60\nsay("too late")
+model*2 waits the limit is reached\npause 600\nsay("too late")
 go 140x42
 see the limit is reached
 begin kid
@@ -876,7 +876,8 @@ press echo
 see It went on after
 gone cannot go on
 press kid
-see It went on after'''
+see Message kid
+see Done in'''
 service = '''engine window 9 | When a service answers nobody one row says since when and when it is asked again, however many agents wait
 try home 'a=status 503 busy\nstatus 503 busy\nstatus 503 busy\nstatus 503 busy\n'
 open
