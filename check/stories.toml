@@ -4835,7 +4835,7 @@ open
 send /model
 see/20 ↓ 4
 type gpt-9-made-499
-see/2 gpt-9-made-499
+see/2 codex/gpt-9-made-499
 gone gpt-9-made-498
 key esc
 see/5 ↓ 4
@@ -5442,7 +5442,7 @@ open
 type /
 see type to find one
 type clear
-see /clear'''
+see /clear Begin anew'''
 
 [sets-it]
 each = '''core real 9 | Each setting can be changed by saying it, in the window, by /config and in its file, and acts within a second
