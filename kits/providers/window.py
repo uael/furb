@@ -125,8 +125,7 @@ def login(service: "service" = "", name=""):
 def logout(name: "account"):
   """Sign out of an account. Other programs stay signed in."""
   show_view("Accounts")
-  for a in me.accounts:
-    if a["name"] == name: return one("Accounts").signs_out(a)
-  notice(f"no account is named {name}", "bad")
+  those = [a for a in me.accounts if a["name"] == name]
+  one("Accounts").signs_out(*those) if len(those) == 1 else notice(f"{len(those)} accounts are named {name}", "bad")
 completes("service")(lambda word: services())
 completes("account")(lambda word: [[a["name"], a["of"]] for a in me.accounts])

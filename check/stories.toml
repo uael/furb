@@ -156,7 +156,12 @@ see … When the browser stands
 key esc esc
 send /logout quill
 see signed out
-gone ada@'''
+gone ada@
+key esc esc
+set kits.providers.accounts [{"name": "b", "of": "quill"}, {"name": "b", "of": "groq"}]
+wait 5
+send /logout b
+see 2 accounts are named b'''
 open-tools = '''engine count 9 | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
 try own_name
 see exit 0'''

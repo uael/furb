@@ -10,7 +10,7 @@ models = ["scripted/*"]   # the names that it answers. If two kits match, the lo
 
 ## One reply
 
-For each reply furb makes a folder, writes `ask.json` into it and starts the program there in a process group of its own, with stdout in `out` and stderr in `err`. That way a reply survives a restart of furb: the next daemon continues with the same `out`.
+For each reply furb makes a folder, writes `ask.json` into it and starts the program there in a process group of its own, with stdout in `out` and stderr in `err`. So a reply survives a restart: the next daemon continues with the same `out`.
 
 | `ask.json` | |
 |---|---|
@@ -49,7 +49,7 @@ The process:
 
 1. **`done` ends the reply, not the process.** It can go on for minutes to keep the cache warm, and ends by itself, at once when the agent's next reply begins. When the agent is paused, its context is cut or its session ends, furb stops it.
 2. **If it exits without a `done`,** furb starts it again in the same folder while there was no `text`: three times, and on and on while it never wrote a line, with the last line of its `err` for the user to read. Else the reply ends with `the program stopped`, with `cut: ` in front after some `text`. So write a line, such as `{"waits": ""}`, before you send anything.
-3. **If the model or a setting of the kit changes before the first `text`,** furb stops it and starts another one in a new folder.
+3. **If the model or a setting of the kit changes before the first `text`,** furb stops it and starts another in a new folder.
 4. **To stop it,** furb sends SIGTERM to its group, and SIGKILL two seconds later.
 
 ## From rows to messages
@@ -70,7 +70,7 @@ To the model the whole context is one Python program: each row is Python, and yo
 
 ## Sign in
 
-`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and then talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer comes on stdin and stands in no log, since it can be a key, `{"set": {"accounts": [..]}}` for settings that furb writes, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out of that account.
+`ask.py login SERVICE [NAME]` reads the same object as the first line of stdin and then talks in lines: `{"open": "https://..", "says": "Sign in on this page"}`, `{"asks": "The code that the page shows"}`, whose answer comes on stdin and stands in no log, since it can be a key, `{"set": {"accounts": [..]}}` for settings that furb writes, and at last `{"done": "", "says": "second is signed in"}` or `{"done": "why not"}`. `-NAME` signs out.
 
 ## A maker of your own
 
