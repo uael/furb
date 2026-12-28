@@ -6450,6 +6450,10 @@ see exit 0
 $ sed -i.old '1s/$/ too/' $FURB_HOME/g/kits/providers/ask.py
 $ sh c.sh -m 'What every story asks' -- kits/providers/ask.py
 see python3 -B check/github.py --all -- kits/providers/ask.py
+$ sed -i.old '1s/$/ too/' $FURB_HOME/g/release/follows.sh
+$ sh c.sh -m 'What a story runs' -- release/follows.sh
+see first-minutes.follows
+see exit 1
 $ cd $FURB_HOME/g && git checkout -q kits && printf '\211PNG\r\n\032\n\0\0' > a.png && git add a.png
 $ sh c.sh -m 'An image comes'
 see a.png holds an image

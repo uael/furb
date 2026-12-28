@@ -16,6 +16,7 @@ sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
 PLAYED = pathlib.Path.home() / ".cache/furb/played.jsonl"  # what held there, for each clone here
+RUNS = r"(?:check|release|kits/[\w-]+/tests)/[\w/-]+\.(?:py|sh)"  # what a story runs is a part of it
 ALSO = {"hand": r"check/(play|steps|motion)\.py$", "text": r"check/(maker/|service\.py$)", "app": r"apps/(?!.*\.md$)"}  # the jobs that `--all` adds for these paths
 ALL = "|".join([r"crates/furb-agent/(text/engine|interpreter/kernel)\.py$|kits/providers/(agent|ask)\.py$", *ALSO.values()])  # a change of one turns stories of other owners red
 # A changed text asks for a new image of the interpreter: the first play makes it for all
@@ -33,13 +34,16 @@ def ran(*words, stdin=None, fails=False, **env):
   if got.returncode and not fails: sys.exit(f"{' '.join(map(str, words))[:200]}: {got.stderr.strip()[-600:]}")
   return got.stdout.strip()
 
-def plays(text):
-  """Each play of check/stories.toml by its name, with a mark of its steps. The python3 of a Mac reads no TOML."""
-  marks = {}
+def plays(text, tree=""):
+  """Each play of check/stories.toml by its name, with a mark of its steps and of what they run. The python3 of a Mac reads no TOML."""
+  marks, blobs = {}, {path: blob for blob, path in re.findall(r"(\w{40})(?: 0)?\t(.+)", tree)}
   for part, rows in re.findall(r"(?ms)^\[([\w-]+)\]$(.*?)(?=^\[[\w-]+\]$|\Z)", text):
     for name, play in re.findall(r"(?ms)^([\w-]+) = (.*?)(?=^[\w-]+ = |\Z)", rows):
-      if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join(steps).encode()).hexdigest()
+      if steps := steps_of(play.strip().strip("'"))[1]: marks[f"{part}.{name}"] = hashlib.sha1("\n".join([*steps, *(blobs.get(one, "") for one in sorted({*re.findall(RUNS, "\n".join(steps))}))]).encode()).hexdigest()
   return marks
+
+def marked(rev="", **env):  # one way for the trial and for the hook, or what held is asked for again
+  return plays(ran("git", "show", rev + ":check/stories.toml", **env), ran("git", *(("ls-tree", "-r", rev) if rev else ("ls-files", "-s")), **env))
 
 def keeps(**held):
   with open(PLAYED, "a") as file: file.write(json.dumps(held) + "\n")
@@ -47,7 +51,8 @@ def keeps(**held):
 def owes():
   paths = ran("git", "diff", "--cached", "--name-only", "--diff-filter=d", "HEAD").split()
   held = [json.loads(row) for row in PLAYED.read_text().splitlines()] if PLAYED.exists() else []
-  now, was = (plays(ran("git", "show", rev + ":check/stories.toml")) if "check/stories.toml" in paths else {} for rev in ("", "HEAD"))
+  some = any(re.fullmatch(RUNS + r"|check/stories\.toml", one) for one in paths)
+  now, was = (marked(rev) if some else {} for rev in ("", "HEAD"))
   other = [name for name, mark in now.items() if mark not in was.values()]
   new = [name for name in other if now[name] not in {one.get("play") for one in held if one.get("times", 0) > 11}]
   own = {path: ran("git", "rev-parse", ":" + path) for path in paths if re.match(ALL, path)}
@@ -73,8 +78,6 @@ def main(words):
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
   paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
   if idle := [one for one in given if one != "." and not any((path + "/").startswith(one.rstrip("/") + "/") for path in paths)]: sys.exit(f"Nothing is open at {', '.join(idle)}, so the last commit alone would play")
-  marks = plays(pathlib.Path(ROOT, "check/stories.toml").read_text() if "check/stories.toml" in paths else ran("git", "show", "HEAD:check/stories.toml"))
-  if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
   if whole: job = "|".join([job, *(one for one, sign in ALSO.items() if any(re.match(sign, path) for path in paths))])
   prove, head, branch = ".github/workflows/prove.yml", ran("git", "rev-parse", "HEAD"), f"try-{time.time_ns()}"  # new for each, since its run and its claims are found by it
   yml = re.sub(rf"(?m)^(  (?!{job}|packs)[\w-]+:.*\n)(?=    )", r"\1    if: false\n", pathlib.Path(ROOT, prove).read_text().replace("branches: [main]", f"branches: [{branch}]").replace("uv run -q check/bounds.py", "true"))  # the hook judges the bounds
@@ -95,7 +98,8 @@ def main(words):
       spans = [commit.spans_of(path, name, {**os.environ, **env}) for one, name in parts if one == path]
       text = yml if path == prove else commit.mine(path, spans, {**os.environ, **env}).decode() if spans else None  # as it stands, since an image is no text
       ran("git", "update-index", "--add", "--cacheinfo", f"100644,{ran('git', 'hash-object', '-w', *(['--stdin'] if text else ['--', path]), stdin=text)},{path}", **env)
-    own = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}
+    own, marks = {path: ran("git", "rev-parse", ":" + path, **env) for path in paths}, marked(**env)
+    if lost := [one for one in names if one not in marks]: sys.exit(f"No play is named {', '.join(lost)} in the last commit with your paths, so no machine is asked")
     sha = ran("git", "commit-tree", ran("git", "write-tree", **env), "-p", head, "-m", "Stories play on a machine of their own")
   ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
   try:
