@@ -78,7 +78,7 @@ def ways(models, settings):
 
 
 def turns(history):
-  """The past as [what the model wrote, what it read then], a pair for each row `turn`. The same rows give the same pairs for ever. What a cut left of its programs stands behind all that it begins with."""
+  """The past as [what the model wrote, what it read then], a pair for each row `turn`. What a cut left of its programs stands behind all that it begins with."""
   made, words, read = [], {}, []
   for name, code in history:
     wrote = name.startswith("program ")
@@ -320,7 +320,7 @@ def listen(t, program):
           say(used=t.cost())
           if not t.heard:
             t.heard, missed = True, t.missed()
-            tidy(lambda: t.account.answers(t.since), lambda: os.path.exists(down) and os.remove(down), t.shares)
+            tidy(lambda: t.account.answers(t.since, t.name), lambda: os.path.exists(down) and os.remove(down), t.shares)
             tells(missed, **{"turn": True} if missed else {})  # with "" the wait is over
             if t.maker.KEEPS and t.settings["keep"]: threading.Thread(target=keeps, args=(t, None, over), daemon=True).start()
         elif what == "end": program.add("", last=True)
@@ -396,7 +396,7 @@ def main():
   while True:
     way, soonest = pick(all_, settings, ask, soonest), 60
     if not way:
-      # With no `until` he has to act, so the command stands first, and the reason of the maker last, where a narrow row cuts.
+      # With no `until` he has to act, so his command stands first
       till = lambda: [one.account.ends(one.name) for one in all_]
       were = till()
       ends, whys, does = [end for end in were if end > time.time()], {}, "/login" if named(ask["model"])[1] else "/kits"

@@ -186,11 +186,12 @@ class Account:
       if mine: known["tried"] = time.time()
       return mine
 
-  def answers(self, began):
-    """It answers, so its limit is over for all. An answer that began before the limit says nothing of it."""
+  def answers(self, began, name):
+    """It answers, so its limit is over for all, but one of another model alone. An answer that began before the limit says nothing of it."""
     known, down = self.known(), stands("down", self.of)
     if (known.get("full") or known.get("why") or known.get("no")) and known.get("parked", 0) < began:
-      self.learns(full={}, why="", no="", lacks={})
+      full = {one: end for one, end in (known.get("full") or {}).items() if one not in ("all", name) and end > time.time()}
+      self.learns(full=full, why=full and known.get("why") or "", no="", lacks={})
     if touched(down): tidy(lambda: os.remove(down))
 
   def fails(self, no, name):

@@ -47,9 +47,8 @@ class Doctor(Sheet):
     for file, line, why in me.wrong:
       yes = ("enter", "trust it", lambda: send("set", name="trust", value=True, place="project")) if "until you say yes" in why else ("enter", "comment it out", lambda file=file, line=line: asks("comments", file, line))
       adds(homed(f"{file}:{line}"), why, yes, ("o", "open it", lambda file=file, line=line: do("open", f"{file}:{line}")))
-    named = setting("kits.providers.accounts") or alone()  # one that he never asked for is no fault
-    for a in me.accounts:
-      if named and a.get("why") and not a.get("until"): adds(f"{a['of']} {a['name']}", a["why"], ("enter", "sign in", lambda a=a: (show_view("Accounts"), send("login", "", service=a["of"], name=a["name"]))))
+    for a in me.accounts:  # one that he never asked for is no fault
+      if a.get("why") and not a.get("until") and (alone() or show("account", a, 30)): adds(f"{a['of']} {a['name']}", a["why"], ("enter", "sign in", lambda a=a: (show_view("Accounts"), send("login", "", service=a["of"], name=a["name"]))))
     for name, why in show("broken").items(): adds(f"The kit {name}", why, ("enter", "turn it off", lambda name=name: off(name)), ("r", "let the agent fix it", lambda name=name, why=why: writes(f"Fix the kit {name} in {me.kits[name]['folder']}: {why}")))
     machine = look("starters", "machine")
     for name, why, line in machine or []: adds(name, why, *[("enter", line, lambda line=line: run("await bash({line}, show=span())", line=line))] * bool(line))

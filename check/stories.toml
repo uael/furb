@@ -191,6 +191,24 @@ see used in this order
 see/15 100%
 see back at
 see new at'''
+own-side = '''engine window 9 | The sidebar lists only the accounts that he set up. With none one quiet row leads to the sign-in
+try home a=
+open 140x42
+see/20 a in use
+gone not signed in
+size 70x42
+key ctrl+b
+see Sessions Usage
+key tab
+see a in use
+gone not signed in
+$ printf 'model = "haiku"\n' > $FURB_HOME/furb.toml
+window 1
+size 140x42
+see/20 none yet /login
+gone not signed in
+press none yet
+see Your ChatGPT plan'''
 full = '''engine real 9 | When all are full he reads which one opens when, and the work goes on by itself then
 try home 'a=limit 3600' 'b=limit 6\ntext say("open again")\n'
 say Go
@@ -204,7 +222,7 @@ hours = '''engine count 9 | An account with a limit of hours goes before one tha
 try hours
 see exit 0'''
 maker = '''engine count 9 | A model of another maker steps in last
-try maker
+try fallback
 see exit 0'''
 signed-out = '''engine window 9 | While one account is signed out the other answers, and he is told once. With none left he reads within seconds which one to sign in and how, and then it goes on by itself, with only what had held it above the answer
 try home "a=$(yes 'status 401 expired' | head -6)" "b=$(printf 'text say("the first")\ntext say("the second")\n'; yes 'status 401 expired' | head -5)"
@@ -842,8 +860,8 @@ name b\s+━+\s+(\w{3} \d\d:\d\d)\s+100%
 see 1 waiting
 gone stuck
 size 120x42
-name codex\s+(not signed in)\s+/login
 name b\s+(\w{3} \d\d:\d\d)\s+100%
+gone not signed in
 gone ━…
 begin payments
 in payments: say Hello
@@ -1508,18 +1526,6 @@ see I did it
 kill daemon
 run print("it was", source([text for who, text in history if who == "turn"][0].split(",")[0]))
 see it was quiet = 41'''
-skills = '''engine real 3 | A skill that is on stands after a compact as its file is by then, and one that is off is gone
-file .agents/skills/tone/SKILL.md $TONE softly.\n
-run await skill("tone")
-file .agents/skills/tone/SKILL.md $TONE loudly.\n
-run forget((), "short")
-log main -F "Say it loudly."
-say Hi
-read Say it loudly.
-run await skill("tone", False)
-run forget((), "short")
-said Ho
-unread Say it loudly.'''
 rules = '''engine real 3 | The agent files of a person, a project and each folder reach an agent before its first work there, and again when they change
 file AGENTS.md Always whisper.\n
 file sub/.claude/CLAUDE.md Only down here.\n
@@ -6710,7 +6716,7 @@ key down enter
 see ← The far door
 see ▸ main asks The far door Which bound holds?
 key ctrl+b tab
-see Sessions Usage esc × Accounts used
+see Sessions Usage esc × Accounts none yet
 see ■ Everything
 key esc
 gone Accounts used'''

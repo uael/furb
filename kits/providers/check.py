@@ -1,7 +1,7 @@
 r"""What makers do wrong, played: a stand-in for each service, and what ask.py makes of it.
 
-python3 -B kits/providers/check.py [NAME ..]        each play below, or those that begin so. With --plant, or with no word, also each planted fault, which its play has to see
-python3 -B kits/providers/check.py home a="SCRIPT" b=    puts such accounts of the maker in check/maker into $FURB_HOME, for a play of the whole furb. The one with the name `login` is that of this machine
+check.py [NAME ..]             the plays that begin so, or all. With --plant, or with no word, also each planted fault, which its play has to see
+check.py home a="SCRIPT" b=    puts such accounts of check/maker into $FURB_HOME, for a play of the whole furb. `login` is that of this machine
 
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,
 so what has to have run before a cut stands above one more line and a pause: `text await bash("echo x >> ran")\\none = 1\\n | pause 1 | cut`. The steps of a reply stand between ` | `:
@@ -79,11 +79,10 @@ def replies(maker, *asked):
 
 
 class Service(http.server.BaseHTTPRequestHandler):
-  """One that speaks as OpenAI does."""
   raw = ""
   def log_message(self, *_): pass
   def handle(self):
-    with contextlib.suppress(ConnectionError): super().handle()  # who asked can be gone
+    with contextlib.suppress(ConnectionError): super().handle()
   def gives(self, code, value):
     self.send_response(code)
     self.end_headers()
@@ -413,22 +412,15 @@ def all_out(world):
 
 @play()
 def fallback(world):
-  """Another model goes on at a limit, and the one before comes back by itself."""
+  """Another model goes on at a limit, also that of another maker, and the one before comes back by itself."""
   w = world(a="limit 6 of this model")
+  w.settings["accounts"] += home(w.at, "desk", {"b": ""}, service(w.at))["accounts"]
   small, other = SMALL[w.of]
   one = w.done(fallback=[other])
   holds(other in one.last("used")["model"] and "goes on with " + other in one.waits, one.rows)
+  holds(w.done(fallback=["desk/m"]).by == "b", "another maker")
   time.sleep(6)
   holds(small in w.done(fallback=[other]).last("used")["model"], small, "did not come back")
-
-
-@play("desk")
-def maker(world):
-  """So does the model of another maker."""
-  w = world(a="")
-  w.settings["accounts"] += home(w.at, "quill", {"c": "limit 9"})["accounts"]
-  one = w.done(model=SMALL["quill"][0], fallback=["desk/m"])
-  holds("a goes on with desk/m" in one.waits, one.rows)
 
 
 @play("desk")
@@ -844,7 +836,7 @@ def login(world):
 
 
 # Each breaks one place, and the play of that name has to see it.
-FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the law
+FAULTS = [(law, file, old, new) for file, laws in {
   "common.py": {
     "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
@@ -852,7 +844,7 @@ FAULTS = [(law, file, old, new) for file, laws in {  # by the file, then by the 
     "in_words": [("(usage|spend)[", "(spend)[")],
     "signed_out": [('at > known.get("signed", 0)', "True")],
     "unused": [("account is on hold|", ""), ("now + 86400", "now")],
-    "fallback": [('name if no.only != "all" else "all"', '"all"')],
+    "fallback": [('name if no.only != "all" else "all"', '"all"'), ('if one not in ("all", name)', "if False")],
     "one_out": [('max(known.get("signed", 0), time.time() - 1800)', "0")],
     "login": [("if said[0] != \"/\": say(", "if False: say("), ('"run": ["sh"', '"no": ["sh"')],
     "first": [("self.known().get(\"resets\") or 0, *self.free()", "self.known().get(\"resets\") or 0"), (" if end > time.time()]", "]")],
