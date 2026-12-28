@@ -56,7 +56,7 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Kit | What it does |
 | --- | --- |
 | [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and speak: your words appear in the message, in the language that you choose. It needs an OpenRouter account, or a Mac with Apple silicon. |
-| [Voice from your phone](https://github.com/uael/furb-voice) | Talk with a session out loud from your phone, and hear its answers while the work goes on. |
+| [Voice](https://github.com/uael/furb-voice) | Talk with a session out loud from your phone, and hear its answers while the work goes on. |
 | [Your phone](https://github.com/uael/furb-remote) | Open your sessions of this machine on your phone or another computer, through your own Tailscale network. Nothing of it runs until you say /remote. |
 | [Shortcuts](https://github.com/uael/furb-shortcuts) | Keys for what you do often: send a message when the work is done, open the last output, run a command with !, insert an emoji with : and quote an answer. |
 | [Charts](https://github.com/uael/furb-visuals) | Lets agents answer with charts, tables that you sort with a click, and buttons that send your answer. |
