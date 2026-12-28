@@ -271,15 +271,15 @@ struct Shot: View {
     } else { Text(name).foregroundStyle(.secondary) }
   }
 }
-/// A table. Where its words do not fit beside each other, as on a phone or beside the changes, each row stands as a part of its own.
+/// A table. Where its words do not fit beside each other, as on a phone, each row stands as a text of its own.
 struct Cells: View {
   let rows: [[[Piece]]]
   @Environment(\.letters) private var letters
   @State private var wide: CGFloat?
-  private var needs: CGFloat { rows[0].indices.reduce(0) { sum, at in sum + 20 + letters.words / 2 * CGFloat(min(16, rows.map { at < $0.count ? $0[at].text.count : 0 }.max()!)) } }
-  private func small(_ n: Int) -> Bool { rows.allSatisfy { n >= $0.count || $0[n].text.count < 14 } }
+  private var needs: CGFloat { rows[0].indices.reduce(0) { sum, at in sum + 20 + letters.words / 2 * CGFloat(min(20, rows.map { at < $0.count ? $0[at].text.count : 0 }.max()!)) } }
+  private func small(_ n: Int, _ from: Int = 0) -> Bool { rows.dropFirst(from).allSatisfy { n >= $0.count || $0[n].text.count < 14 } }
   var body: some View {
-    Group { if phone && rows.map({ $0.reduce(0) { $0 + $1.text.count } }).max()! > 42 || needs > wide ?? .infinity { stacked } else { grid } }.frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
+    Group { if needs > wide ?? .infinity { stacked } else { grid } }.frame(maxWidth: .infinity, alignment: .leading).onGeometryChange(for: CGFloat.self) { $0.size.width } action: { wide = $0 }
   }
   private var grid: some View {
     Grid(alignment: .topLeading, horizontalSpacing: 20, verticalSpacing: 0) {
@@ -294,19 +294,12 @@ struct Cells: View {
       }
     }
   }
-  private func named(_ at: Int, _ cell: [Piece]) -> [Piece] { rows[0].count > 2 && at < rows[0].count ? [Piece(rows[0][at].text + "  ", "faint")] + cell : cell }
+  private func named(_ at: Int, _ cell: [Piece]) -> [Piece] { rows[0].count > 2 && at < rows[0].count ? [Piece((rows[0][at].text + "  ").replacing(" ", with: "\u{a0}"), "faint")] + cell : cell }
   private var stacked: some View {
     VStack(alignment: .leading, spacing: 0) {
       each(Array(rows.dropFirst())) { n, row in
         if n > 0 { Divider() }
-        VStack(alignment: .leading, spacing: 5) {
-          HStack(alignment: .firstTextBaseline) {
-            Text(letters.text(row.first ?? [], bold: true)).lineSpacing(3)
-            Spacer(minLength: 12)
-            each(row) { if $0 > 0, small($0) { Text(letters.text(named($0, $1), ink: .dim)).monospacedDigit() } }
-          }
-          each(row) { if $0 > 0, !small($0) { Text(letters.text(named($0, $1), size: letters.words - 1, ink: .dim)).lineSpacing(3) } }
-        }.padding(.vertical, 11)
+        Text(row.indices.dropFirst().reduce(letters.text(row.first ?? [], bold: true)) { $0 + letters.text([Piece($1 > 1 && small($1, 1) && small($1 - 1, 1) ? "   " : "\n")] + named($1, row[$1]), ink: .dim) }).lineSpacing(5).monospacedDigit().padding(.vertical, 11)
       }
     }.padding(.horizontal, 14).background(Color.wash, in: .rect(cornerRadius: 12))
   }

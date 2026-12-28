@@ -63,11 +63,12 @@ struct Ask: View {
     }
   }
   private func sides(_ all: AttributedString) -> AttributedString {
-    var all = all
+    var all = "\n" + all
     for (sign, ink) in [("\n+ ", Ink.good), ("\n- ", .bad)] {
       var from = all.startIndex
       while let at = all[from...].range(of: sign) { all[at].foregroundColor = Color(ink); from = at.upperBound }
     }
+    all.characters.removeFirst()
     return all
   }
   private func row(_ n: Int, _ answer: Card.Answer) -> some View {
