@@ -6072,8 +6072,8 @@ keys = '''engine count 9 | A key or a token that was seen in the work is left ou
 $ PYTHONPATH=check $UV kits/compact/check.py newest
 see holds The newest work stays word for word but for a key'''
 windows = '''core count 9 | On Windows furb says that it does not run there, and names the way that works
-$ d=$(mktemp -d); printf '#!/bin/sh\necho MINGW64_NT-10.0 x86_64\n' > $d/uname; chmod +x $d/uname; PATH=$d:$PATH sh release/install.sh 2>&1 || :
-see furb: it runs in WSL, the Linux of Windows'''
+$ d=$(mktemp -d); printf '#!/bin/sh\necho MINGW64_NT-10.0 x86_64\n' > $d/uname; chmod +x $d/uname; PATH=$d:$PATH sh release/install.sh
+see it runs in WSL'''
 private = '''dx real 9 | No other user of the machine reads what a session holds
 say Hello
 state/60 heard: Hello
