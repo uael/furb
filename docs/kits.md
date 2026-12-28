@@ -28,10 +28,10 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 
 | Kit | What it does |
 | --- | --- |
-| [Git](https://github.com/uael/furb-git) | Shows everything that changed in your repository on one page. Ask about a line, leave comments, and have the agent commit or open a pull request. |
+| [Git](https://github.com/uael/furb-git) | Shows everything that changed in your repository on one page: type /changes. Ask about a line, leave comments, and have the agent commit or open a pull request. |
 | [Branch](https://github.com/uael/furb-branch) | Shows the git branch, its changed lines, its pull request and whether the checks pass, at the top of the window. |
-| [Rewind](https://github.com/uael/furb-rewind) | Go back to any earlier message and restore your files, or undo a single change. |
-| [Guard](https://github.com/uael/furb-guard) | Asks you before an agent runs a risky command, puts what it deletes outside of the project into the trash, and keeps the files that you name shut. |
+| [Rewind](https://github.com/uael/furb-rewind) | Go back to any earlier message and restore your files with /rewind, or undo a single change with /revert. |
+| [Guard](https://github.com/uael/furb-guard) | Asks you before an agent runs a risky command, puts what it deletes outside of the project into the trash, and keeps the files that you name shut. After /read_only the agent changes no file at all. |
 
 ## What your agents can do
 
@@ -48,17 +48,17 @@ furb shows you what the kit can do and asks before it runs. Type `/store` to fin
 | Kit | What it does |
 | --- | --- |
 | [Tasks](https://github.com/uael/furb-tasks) | Keeps everything you ask for on one list. A task is done when a command proves it or when you say so. With /goal the agent works until a command succeeds. |
-| [Plan](https://github.com/uael/furb-plan-mode) | Press ctrl+t, and the agent only reads, thinks and answers. It changes no file and runs no command until you press it again. |
+| [Plan](https://github.com/uael/furb-plan-mode) | Press ctrl+t or type /plan, and the agent only reads, thinks and answers. It changes no file and runs no command until you press ctrl+t again. |
 | [Lessons](https://github.com/uael/furb-lessons) | Before an agent forgets older work, it writes what that work taught into your rules and skills, so that the next one knows it. It also counts whether the work gets better. |
-| [Spending](https://github.com/uael/furb-spending) | See what each session, model and account costs and who uses up your limits, and stop an agent at a sum that you name. |
+| [Spending](https://github.com/uael/furb-spending) | See what each session, model and account costs and who uses up your limits, and stop an agent with /budget at a sum that you name. |
 
 ## How you talk with furb
 
 | Kit | What it does |
 | --- | --- |
-| [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and speak: your words appear in the message, in the language that you choose. It needs an OpenRouter account, or a Mac with Apple silicon. |
+| [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar, or type /dictate, and speak: your words appear in the message, in the language that you choose. It needs an OpenRouter account, or a Mac with Apple silicon. |
 | [Voice](https://github.com/uael/furb-voice) | Talk with a session out loud from your phone, and hear its answers while the work goes on. |
-| [Shortcuts](https://github.com/uael/furb-shortcuts) | Keys for what you do often: send a message when the work is done, open the last output, run a command with !, insert an emoji with : and quote an answer. |
+| [Shortcuts](https://github.com/uael/furb-shortcuts) | Keys for what you do often: send a message when the work is done, open the last output, run a command with ! or /sh, insert an emoji with : and quote an answer with /quote. |
 | [Charts](https://github.com/uael/furb-visuals) | Lets agents answer with charts, tables that you sort with a click, and buttons that send your answer. |
 | [Inspect](https://github.com/uael/furb-reader) | See what the model thinks, what each name in its programs held, where it made something up, and the file behind a link. |
 | [Comments](https://github.com/uael/furb-discussions) | Keeps comments on a line, a file or a command right there, for you, your agents and everyone else in the project. |
