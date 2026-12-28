@@ -3,7 +3,6 @@
 use furb_machine::{At as _, Fault, Result, files::{digest, there}};
 use std::{fs, path::{Path, PathBuf}, time::SystemTime};
 
-/// What furb runs with, below its folder.
 const TEXTS: [&str; 4] = ["crates/furb-agent/text", "crates/furb-agent/interpreter/kernel.py", "crates/furb-client/widgets", "kits"];
 
 /// Which file stands at a path, by its size and its time, so a build that takes its place is seen.
@@ -25,7 +24,7 @@ pub(crate) fn below(from: PathBuf, to: PathBuf, all: &mut Vec<(PathBuf, PathBuf)
   if all.len() > 10_000 { Err(Fault("more than 10,000 files lie in one folder".to_owned())) } else { Ok(()) }
 }
 
-/// All with which a furb runs, and what tells it from another one.
+/// All of a furb, and what tells it from another one.
 pub(crate) struct Furb {
   all: Vec<(PathBuf, PathBuf)>,
   mark: String,

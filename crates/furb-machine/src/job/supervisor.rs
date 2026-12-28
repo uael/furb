@@ -158,7 +158,6 @@ pub(crate) fn guard(folders: &Receiver<PathBuf>, tells: impl Fn(&Path, &str)) {
   }
 }
 
-/// Leave the beginning alone of what filled the disk.
 fn cut(folder: &Path) -> io::Result<()> {
   for path in ["out", "err"].map(|name| folder.join(name)) {
     if fs::metadata(&path).is_ok_and(|one| one.len() > KEPT) {

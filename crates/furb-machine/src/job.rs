@@ -142,7 +142,7 @@ pub struct Output {
 /// Makes the folder of a job in one that stands, with each of `files` in it by its name. One that stands already is left as it is, so a
 /// second call after a kill does no harm.
 ///
-/// The folder comes into its place whole: after a kill nothing of it is missing where it stands. A loss of power can leave its files empty.
+/// It comes into its place whole, though a loss of power can leave its files empty.
 pub fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<()> { folder::make(folder, spec, files) }
 
 /// Runs a job to its end, or waits for the end when it runs already.
@@ -182,15 +182,14 @@ pub fn clear(folder: &Path) -> io::Result<()> { folder::clear(folder) }
 
 /// Stops each job in the folder `jobs`, and waits until all of them have ended.
 ///
-/// One that cannot be stopped, or whose supervisors are all killed as [`run`] says, keeps no other running: the first fault comes back once
-/// the others have ended, and names its folder. That one may still run, and a second call asks it again. What a command left behind when it
-/// ended, which is [`End::left`], is not reached.
+/// One that cannot be stopped keeps no other running: the first fault comes back once the others have ended, and names its folder. That
+/// one may still run, and a second call asks it again. What is [`End::left`] is not reached.
 pub fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> { folder::stop_all(jobs, supervisor) }
 
 /// Reads `out` or `err` as text.
 ///
-/// When the file is larger than 1 MiB, it gives the first 512 KiB and the last 512 KiB, with a line
-/// between them that says how much is left out and where all of it stands. A program reads [`Output::cut`] and never looks for that line.
+/// Of a file larger than 1 MiB it gives the first and the last 512 KiB, with a line between them that says how much is left out and where
+/// all of it stands. A program reads [`Output::cut`] and never looks for that line.
 ///
 /// It never fails: a file that cannot be read gives the reason in its place, in brackets.
 pub fn output(path: &Path) -> Output { output::output(path) }

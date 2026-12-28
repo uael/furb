@@ -196,7 +196,6 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
 struct Shell {
   site: Arc<Site>,
   says: Sender<Happened>,
-  /// What computes.
   steps: Pool,
   /// What waits for the disk alone.
   reads: Pool,

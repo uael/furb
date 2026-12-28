@@ -468,7 +468,6 @@ const GONE: &str = "it is gone";
 #[derive(Serialize, Deserialize)]
 struct Lost {
   key: String,
-  /// Its next rows come after this one.
   row: i64,
   text: String,
 }

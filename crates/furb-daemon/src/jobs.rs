@@ -20,7 +20,7 @@ pub(crate) struct Job {
 /// So often a program that asks a model begins again when it is gone with no word.
 const TRIES: usize = 3;
 
-/// So many bytes at most does a face get at one look of what a running command wrote: it shows the last of it alone.
+/// So many bytes at most, the last, does a face get at one look of what a running command wrote.
 const SHOWN: u64 = 16_000;
 
 /// What the running commands of a session wrote last, which no row holds.

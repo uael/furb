@@ -1,6 +1,6 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand};
+use crate::{before, pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job::{self, Supervisor}};
@@ -118,7 +118,6 @@ pub(crate) struct Site {
   seen: Mutex<BTreeMap<PathBuf, Option<(u64, SystemTime)>>>,
   /// What the providers offered last: when, by which version of the settings, and what.
   pub(crate) offers: Mutex<Option<(f64, u64, Offers)>>,
-  /// Who holds it asks them.
   pub(crate) asking: Mutex<()>,
   path: OnceLock<String>,
   /// How little room the disk has: 1 when people have to hear so, and 2 when nothing new is kept.
@@ -426,9 +425,13 @@ impl Site {
     joined.wrong.extend(waits);
     let mut counts = Counts { joined, kits, known, broken: BTreeMap::new() };
     for (name, (file, line, why)) in counts.clashes(&root) {
-      // He mends his own file, and no copy of it.
-      let place = counts.kits.get(&name).map_or_default(|(folder, _)| copies.iter().find(|(_, copy)| *copy == folder).map_or(folder, |(own, _)| own).join(file));
-      counts.joined.wrong.push((place, line, why.clone()));
+      let Some((folder, _)) = counts.kits.get(&name) else { continue };
+      // Who makes a kit writes one file after the other.
+      if folder.join(file).exists() || !grows(folder) {
+        // He mends his own file, and no copy of it.
+        let place = copies.iter().find(|(_, copy)| *copy == folder).map_or(folder, |(own, _)| own).join(file);
+        counts.joined.wrong.push((place, line, why.clone()));
+      }
       counts.broken.insert(name, why);
     }
     counts
@@ -450,7 +453,6 @@ impl Site {
     }
   }
 
-  /// What loads a kit by what counts for its session.
   pub(crate) fn load(&self, counts: &Counts, name: &str) -> Result<Load> {
     let (folder, kit) = counts.kit(name)?;
     let (mark, settings) = (self.keeps(name, folder)?, json!(counts.given(name, kit).to_string()).to_string());
@@ -637,18 +639,21 @@ impl Site {
 
   /// Looks at each file that these sessions read from. It says whether one changed since somebody looked at it, and nothing when none did and none is new to it.
   fn changed(&self, infos: &[Info]) -> Option<bool> {
-    let mut files = BTreeSet::new();
+    let (mut files, mut folders) = (BTreeSet::new(), BTreeSet::new());
     for info in infos.iter().chain([&Info::default()]) {
       files.extend(self.files(info));
       for (folder, kit) in self.counts(info).kits.into_values() {
         let maker = kit.get("provider").and_then(|one| one.get("maker")?.as_str());
         files.extend(["kit.toml", "agent.py", "look.py", "window.py"].into_iter().chain(maker).map(|name| folder.join(name)));
+        folders.insert(folder);
       }
     }
     files.extend(held(&self.marks).values().flat_map(|(_, _, files)| files.clone()));
-    // A kit that somebody puts there or takes away changes the time of its folder.
-    files.insert(self.home.0.join("kits"));
-    let files: Vec<_> = files.into_iter().map(|path| (before::stamp(&path), path)).collect();
+    // A kit that comes or goes changes the time of this folder, but its `kit.toml` can come last.
+    let own = self.home.0.join("kits");
+    files.extend(inside(&own).iter().map(|one| one.join("kit.toml")).chain([own]));
+    let rests = |one: PathBuf| (before::stamp(&one).filter(|_| !grows(&one)), one);
+    let files: Vec<_> = files.into_iter().map(|path| (before::stamp(&path), path)).chain(folders.into_iter().map(rests)).collect();
     let (mut changed, mut new, mut seen) = (false, false, held(&self.seen));
     for (is, path) in files {
       match seen.insert(path, is) {
@@ -704,8 +709,8 @@ pub(crate) struct Counts {
 }
 
 impl Counts {
-  /// Each kit that is on and whose code cannot be read, or has a verb of another one, by the line of that verb. All verbs stand beside each other in an agent, so the second one would take
-  /// the place of the first. Those of furb go before those of a person, and then the name decides. A verb of the engine is free: each kit around it goes on to the one below.
+  /// Each kit that is on and whose code cannot be read, or has a verb of another one, by the line of that verb: an agent holds each name once. Those of furb
+  /// go before those of a person, and then the name decides. A verb of the engine is free, since each kit around it goes on to the one below.
   fn clashes(&self, root: &Path) -> BTreeMap<String, (&'static str, usize, String)> {
     let mut on: Vec<(bool, &String, &PathBuf)> = self.kits.iter().filter(|(name, _)| self.on(name)).map(|(name, (folder, _))| (!folder.starts_with(root), name, folder)).collect();
     on.sort();
@@ -713,14 +718,14 @@ impl Counts {
     let free: BTreeSet<&str> = engine.lines().filter_map(verb).collect();
     let (mut taken, mut broken) = (BTreeMap::<String, &String>::new(), BTreeMap::new());
     for (_, name, folder) in on {
-      // One that only draws, asks models, or brings skills or a theme, needs no code of an agent. Any other is for code that is gone.
+      // One that only draws, asks models, or brings skills or a theme, needs no code of an agent.
       let bare = || ["window.py", "skills"].iter().any(|one| folder.join(one).exists()) || self.kits.get(name).is_some_and(|(_, kit)| kit.get("provider").or_else(|| kit.get("settings")?.get("theme")).is_some());
       let code = match there(fs::read_to_string(folder.join("agent.py"))) {
         Ok(Some(code)) => code,
         Ok(None) if bare() => continue,
         none => {
-          let why = none.err().map_or_else(|| "is gone".to_owned(), |why| format!("cannot be read: {why}"));
-          broken.insert(name.clone(), ("agent.py", 1, format!("the kit {name} is off, since its agent.py {why}. It is on again once that is back")));
+          let why = none.err().map_or_else(|| "it lacks its agent.py".to_owned(), |why| format!("its agent.py cannot be read: {why}"));
+          broken.insert(name.clone(), ("agent.py", 1, format!("the kit {name} is off, since {why}. It comes on once furb can read that")));
           continue;
         }
       };
@@ -777,6 +782,9 @@ impl Counts {
 
   pub(crate) fn model(&self) -> String { self.joined.get("model").and_then(|one| one.as_str().map(str::to_owned)).unwrap_or_default() }
 }
+
+/// Whether a file came into a folder or went in the last minute, in which a model writes 200 lines.
+fn grows(folder: &Path) -> bool { before::stamp(folder).is_some_and(|(_, at)| at.elapsed().is_ok_and(|since| since < Duration::from_mins(1))) }
 
 /// The digest of the kit in each folder, with the version for which it holds, and its files.
 type Marks = BTreeMap<PathBuf, (u64, String, Vec<PathBuf>)>;

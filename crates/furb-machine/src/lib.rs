@@ -59,9 +59,9 @@ pub fn zone(at: f64) -> i32 { base::zone(at) }
 /// What it starts and each other thread keep the usual turn. A system that knows no such thing leaves all as it was.
 pub fn goes_first() { base::goes_first() }
 
-/// Lets this process, and what it starts, have 10,240 files open at once, or as many as the system allows it when that is less.
+/// Lets this process, and what it starts, have 10,240 files open at once, or as many as the system allows.
 ///
-/// The usual bound is 256 on macOS and 1024 on Linux, and a session keeps some files open for each of its agents.
+/// The usual bound is 256 on macOS and 1024 on Linux, and each session keeps some open.
 pub fn opens_many() -> io::Result<()> { base::opens_many() }
 
 /// Takes the lock of the file at `path`, which is made when it is missing. It gives nothing while another process holds it.

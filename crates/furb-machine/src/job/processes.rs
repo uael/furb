@@ -25,7 +25,6 @@ impl Leader {
   /// The one that these bytes name: its number, and its birth behind it.
   pub(crate) fn told(row: &[u8]) -> Option<Self> { Some(Self { id: Pid::from_raw(i32::from_le_bytes(*row.first_chunk()?))?, born: row.get(4..)?.first_chunk().map_or(0, |born| u64::from_le_bytes(*born)) }) }
 
-  /// The bytes that name it so.
   pub(crate) fn tells(self) -> Vec<u8> { [&self.id.as_raw_pid().to_le_bytes()[..], &self.born.to_le_bytes()].concat() }
 
   /// Whether the process that wrote its own number and birth somewhere still lives.

@@ -54,7 +54,6 @@ pub(crate) struct Stand {
   pub(crate) window: u64,
   pub(crate) cost: f64,
   pub(crate) since: f64,
-  /// When its last work began, as [`furb_protocol::Stands::began`] says it.
   #[serde(default)]
   pub(crate) began: f64,
   /// The seconds by which the clock of the person is ahead of UTC, as its agent knows them.
@@ -299,7 +298,6 @@ impl Stand {
     self.cost += number("usd");
   }
 
-  /// Whether a cut was open, which is over now.
   pub(crate) fn closes(&mut self) -> bool {
     let last = self.cut.take().map(|at| (self.past, at));
     self.cuts.extend(last);
