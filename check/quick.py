@@ -4,7 +4,7 @@ python3 -B check/quick.py [PATH ..]     the open files or folders of one change.
 
 They lie on the last commit in a copy, so no other open edit breaks it. What the change wrote itself comes first, each story and each law, then the laws that guard its files, without their planted faults, and the stories whose words are nearest to it.
 What did not end in time is named at the end, with all that only GitHub plays."""
-import collections, concurrent.futures, importlib.util, inspect, math, os, pathlib, re, signal, subprocess, sys, time
+import collections, concurrent.futures, contextlib, importlib.util, inspect, math, os, pathlib, re, signal, subprocess, sys, tempfile, time
 
 ROOT, SECONDS = pathlib.Path(__file__).resolve().parents[1], 28
 if not importlib.util.find_spec("pyte"): os.execvp("uv", ["uv", "run", "-q", "--no-project", "-p", "3.14", "--with", "pyte", "--with", "python-minifier==3.4.0", "python", "-B", __file__, *sys.argv[1:]])  # the python3 of a Mac is 3.9
@@ -95,15 +95,15 @@ def main():
     def plays(one, times="once, and no time was left to see it twice"):
       name, command = one
       if isinstance(command, str): return name, 1, command, 0, ""
-      rest = begun + SECONDS - time.monotonic()
-      if rest < 1: return name, None, "", 0, ""
       since = time.monotonic()
-      child = subprocess.Popen(command, cwd=to, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", start_new_session=True)
-      try: said, _ = child.communicate(timeout=rest)
+      out = tempfile.TemporaryFile("w+", errors="replace")  # what a play leaves behind would hold a pipe open
+      child = subprocess.Popen(command, cwd=to, env=env, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+      try: child.wait(begun + SECONDS - since)
       except subprocess.TimeoutExpired:
-        os.killpg(child.pid, signal.SIGKILL)  # what a play began goes with its heir
-        child.communicate()
+        with contextlib.suppress(OSError): os.killpg(child.pid, signal.SIGKILL)  # what a play began goes with its heir. macOS refuses it for one that ended just now
+        child.wait()
         return name, None, "", 0, ""
+      out.seek(0); said = out.read()
       if child.returncode and times and "check/play.py" in command and (now := plays(one, ""))[1] is not None: return now  # beside all that others do a play is red for its seconds now and then
       return name, child.returncode, said, time.monotonic() - since, times * ("check/play.py" in command)
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
