@@ -12,12 +12,7 @@ A provider is a kit with a program, and an ask is a job: the turns come in as a 
 privilege. A reply survives a new daemon as a command does. The bytes sent are kept, and the next request must start with them, but
 after a compaction.
 
-Where the effort of a model stands, such as `high` in `opus/high`:
-
-| Option | Weight | Why |
-|---|---|---|
-| **At the end of the name, with the efforts of each model in what `ask.py models` tells, and `named` of `kits/providers/ask.py` splits both for every maker** | 88 | One truth for `/model`, `/effort`, a task and a setting. A wrong one is refused before the ask, with those that fit, and the window offers them. |
-| A state of its own beside the model | 64 | Each place that names a model, such as a copy, a task and a record, needs a second word. |
+**The effort stands at the end of the name of a model, as `high` in `opus/high`** (88), and `named` of `kits/providers/ask.py` splits both for every maker, by the efforts that `ask.py models` tells: one truth for `/model`, `/effort`, a task and a setting. A wrong one is refused before the ask, with those that fit. A state of its own (64) needs a second word in each copy, task and record.
 
 What fails begins with its class. The program itself waits for a reset, a busy host, a lost network, a hung reply, a login or a Claude Code
 that updates itself, so a kill of the daemon cuts no wait, and another model ends it. `too long`, `too much` and `refused` end the ask. What only a person can end, the class `person` in `kits/providers/common.py`, is a wait too: its line says what is missing and what ends that, such as `/login`, and it goes on once that is there or another model is taken. Refused: a question to a person (20), as `design-agent` says.
@@ -33,12 +28,7 @@ When the accounts, their order, the credits or the fallback change, a reply that
 A sign-out stops no other ask, since one process that cannot reach the login would stop them all, and a limit stops each. What a sign-out does is to put that account behind the others for half an hour, for each past that lies in no cache there (84, against an ask that finds it out anew, 40: each message began with a refusal and a row in the talk). While nobody is signed in to any, the last word in the talk stays the command that he has to press, and no word comes between two tries. A person can lift a limit early, so a full account is tried again each half hour, and each minute by one ask alone while no other one serves (90): what Claude refuses costs no token. By each ask that waits (30), ten agents are refused at once.
 While every account is full the requests wait in the program, with no model asked, and go on by themselves (92). An agent that plans by what is left (0) holds back work that a reset, one press of a person, sets free.
 
-How a person knows which models there are, how much each reads and which one answered:
-
-| Option | Weight | Why |
-|---|---|---|
-| **`ask.py models` gives each model by its name, with `reads`, the tokens that it reads, and `used` of a reply gives `model`, its exact name, and once `was`, when the name stands for another version now** | 88 | The program alone knows its service, and keeps the list, for a day where it has to ask a service for it. With no network the last list stands. |
-| A row of its own for each model in `models()` | 45 | An agent that calls it reads hundreds of rows of OpenRouter. |
+**`ask.py models` gives each model by its name, with `reads`, the tokens that it reads, and `used` of a reply its exact name as `model`, and once `was`, when the name stands for another version now** (88). The program alone knows its service, and keeps the list for a day where it has to ask for it. With no network the last list stands. As a row for each model in `models()` (45) an agent reads hundreds of OpenRouter.
 
 A program that knows what a person had set elsewhere says it as `first` of what `ask.py models` gives: `design-settings` says when furb asks.
 
@@ -56,13 +46,7 @@ of `agent`, `model`, `system`, `history`, `images` and `settings`, the table of 
 
 The thinking of a model is bounded by its effort and never turned off to save tokens (85): a model that must act without it writes the whole answer blind.
 
-A task that cannot be done ends with `answer(Refused(why))`:
-
-| Option | Weight | Why |
-|---|---|---|
-| **The call `answer` holds the reason in place of a value** | 85 | Who asked raises it, as each call that fails. |
-| A call of its own | 60 | Each reader of `answer` would need a second one. |
-| The reason inside the value | 0 | A value can look like it. |
+A task that cannot be done ends with `answer(Refused(why))` (85), and who asked raises it, as each call that fails. A call of its own (60) needs a second reader, and a value (0) can look like the reason.
 
 A past that Claude had to hold and did not find is told beside the reply, with its tokens, when furb knows no cause (82). 20 of 72,000 replies had that, so it is no noise, and bytes that a change of furb broke show at the first reply. In the view of the context alone (50) nobody would look.
 Words above a program are a comment, also when no line ends between them, and words alone are said to the person (86): of 66,000 replies 80 told him something that he never read, and 40 were lost by the missing line end. To ask anew (30) is paid twice.
