@@ -9,7 +9,7 @@
 | Rows on the page that stands, each one a thing that furb has with the press that changes it: nothing to walk through, and his first word ends it | 92. Pages one after another, by a command (45): he leaves them at the second |
 | Who is offered `/demo`: `alone()`, with no account signed in and no model that answers. The tasks for what stands open in the folder are for everybody, until the first word | 88 for: no other session of this machine has a name, but for a demo, and who worked here sees the accounts only while his model cannot answer. A mark that he saw it (55): a new machine and a new home differ |
 | No account stands on the page: `/login` lists them | 86 for two by name, that of the model that he lacks first, and the rest in one row. All of them (50): four rows push the input down |
-| A kit adds its own by `@draws("begins")`, each a row, and it stands only for who is alone. So `models` offers the kit that asks a program of this machine | 88. Each kit adds to `welcome` (50): it does not know who is alone, and the row stood there for who works |
+| A kit adds its own by `@draws("begins")`, each a row, and it stands only for who is alone. So `providers` offers the kit that asks a program of this machine | 88. Each kit adds to `welcome` (50): it does not know who is alone, and the row stood there for who works |
 
 - The rows stand right below the question, above the sessions to go on with: a session that came into that list, such as the demo itself, pushed them down between his look and his press, and the press went to a sign-in.
 - What a kit adds to `welcome` pushes the input down: at 30 rows one too many folded the top into `2 more rows`, and only a scene of another kit was red for it. Look at the page at 70x28 after a change of its height.
@@ -29,7 +29,6 @@
 | Decision | Weight, and the strongest other |
 |---|---|
 | The list of ctrl+p with one group, which stays. enter repairs, and a letter such as `o` or `r` is the second way | 90. A page with buttons (55) |
-| A kit adds its own by `@draws("checks")`, each as `(name, why, words of the repair, repair)`, as `adds()` of `window.py` takes them | 92. The doctor names each kit (20) |
 | A setting that furb does not know becomes a comment | 88. Take it out (60): his value is lost |
 
 - On macOS `git` without its tools opens a window of Apple when it is called, so `_lacks_git()` asks `xcode-select -p` first.

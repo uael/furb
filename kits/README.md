@@ -4,7 +4,7 @@ A kit is a folder with a little Python that adds one power.
 
 | File | What it is |
 |---|---|
-| `kit.toml` | `title` of 10 letters at most, `about` and its settings. Only this file must be there. `shown = true` is for the few kits whose verbs an agent needs unasked |
+| `kit.toml` | `title` of 10 letters at most, `about` and its settings. Only this file must be there |
 | `agent.py` | runs inside each agent, beside its programs |
 | `look.py` | functions that run on the machine, outside of any agent |
 | `window.py` | runs in each open window |
@@ -79,7 +79,7 @@ _again()
 
 The docstring of the module, and the head and docstring of each def and class that has one. A def without one works unshown, and one that begins with `_` is yours alone. Say what it gives and what its name does not, in 100 tokens, 1,000 at most.
 
-An agent reads that at its start only of a kit with `shown = true`, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. So the docstring of the module says in one line when an agent wants the kit.
+An agent reads that at its start only of a kit with `shown = true`, for the few whose verbs it needs unasked, or where a person set `kits.watch.shown`. Of each other one with a verb it reads one entry, `more_kits = {'watch': 'runs a command ..'}`, and `await kit("watch")` shows it the verbs, also after each compact. So the docstring of the module says in one line when an agent wants the kit.
 
 ## What `agent.py` may bind
 

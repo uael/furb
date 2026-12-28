@@ -53,16 +53,6 @@ def others(w):
   assert "No other agent is left" in w.go("await pause_others()")
   assert "blue@far: goes on" in w.go("print(await pause_others(False))") and w.furb.held == {"3"}
 
-def steps(w):
-  """A paused agent makes one reply by step()"""
-  w.go("print('one', 'two')")
-  w.go("/pause()")
-  w.go("@Go")
-  before = len(w.sent)
-  w.go("/step()")
-  w.go("+2")
-  assert len(w.sent) > before and "" in w.state["held"]
-
 def seeks(w):
   """Words of a work find who has it, and on what he waits"""
   got = w.go("/agents('wall')")
@@ -90,7 +80,7 @@ def late(w):
   assert "jobs/bash" not in w.go("+4000")
 
 def rests(w):
-  """One that an agent began ends after an hour with nothing to do, and one of a person stays"""
+  """One that an agent began ends after an hour with nothing to do, but with a job or no such hour set it stays, as one of a person does"""
   w.do_bash = lambda *_: None
   w.go("a = bash('sleep 9000')\npause()")
   w.go("+9000")
@@ -102,6 +92,11 @@ def rests(w):
   w.go("@Go on")
   w.go("+3000")
   assert not w.furb.did("end")
+  for step in "me.jobs = {1: {'due': 1}}", "me.jobs, kits['agents']['settings']['rest'] = {}, 0":
+    w.go(step)
+    w.go("+9000")
+    assert not w.furb.did("end"), step
+  w.go("kits['agents']['settings']['rest'] = 3600")
   w.go("+9000")
   assert len(w.furb.did("end")) == 1
 
@@ -140,10 +135,9 @@ prove("kits/agents", {
   bounds: [('+ _new) >= settings["most"] or', ') >= settings["most"] or'), (' if one["name"] in me.began', "")],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by")],
   pauses: ("and not name:", "and name:"),
-  steps: ("loop.call_later(1, pause)", "pass"),
   seeks: [("find.lower().split()", "()"), ("bool(one['why'])", "0")],
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
   late: [("told += new", "pass"), (" and a.at <= loop.time() - 900", "")],
-  rests: ("over := me.by and quiet", "over := quiet"),
+  rests: [("over := me.by and 0 <", "over := 0 <"), (' and not any(job["due"]', ' and not any(0 and job["due"]'), ('0 < settings["rest"] <= quiet', 'settings["rest"] <= quiet')],
 }, furb=Furb)

@@ -1597,7 +1597,7 @@ send Hello
 see It is read
 model pause 3\nanswer("What was so far", [*asks][-1])
 send /compact
-see Choosing what stays
+see Choosing what to keep
 see Compacted the context from
 gone itself
 gone more line
@@ -1643,7 +1643,7 @@ typed = '''engine window 9 | /autocompact 300k says from where on a past shrinks
 open
 type /autocompact 300k
 key enter
-see A past shrinks above 300k tokens
+see The context is compacted above 300k tokens
 holds grep 'limit = 300000' $FURB_HOME/furb.toml'''
 says = '''engine real 3 | By /compact he says what must stay
 said Remember 77
@@ -2744,7 +2744,7 @@ press to main
 see Nobody else is here yet
 type /kits
 key enter
-see Several agents work at once, and each'''
+see Lets an agent start others that work'''
 phone = '''client window 6 | At 70 columns by 55 rows and by 28 he reads, types and answers as on a wide screen
 model v = await ask(typing.Literal["red", "blue"], "Which color?", "@people")\nsay("so " + v)
 go 70x55
@@ -3481,7 +3481,7 @@ see/20 Commit my changes
 see Describe a task
 press Review my changes in door.py
 gone Describe a task
-press Watch furb repair a program
+press Watch furb fix a program
 see/60 a discount is a share of the price now
 $ cat $FURB_HOME/starters/shop/cart.py
 see 1 - percent / 100'''
@@ -3509,10 +3509,10 @@ gone/20 no setting is named colour
 key enter
 gone/20 The kit worse
 key enter
-see/20 Each kit that is on works
+see/20 All kits work
 $ head -1 $FURB_HOME/furb.toml
 see # colour = 1'''
-import = '''engine real 9 | /import takes over what another program holds in a project, a session of Claude Code too, and can be taken back
+import = '''engine real 9 | /import brings in what another program holds in a project, a session of Claude Code too, and can be undone
 file .cursorrules Use tabs
 file talk.jsonl {"type": "user", "uuid": "a", "timestamp": "2026-12-20T10:00:00Z", "message": {"role": "user", "content": "Add up my invoices"}}\n{"type": "user", "uuid": "b", "parentUuid": "a", "timestamp": "2026-12-20T10:01:00Z", "message": {"role": "user", "content": "They are numbered from 7301 on"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "b", "timestamp": "2026-12-20T10:02:00Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header, and I have not repaired that yet"}]}}\n
 $ d=$HOME/.claude/projects/$(pwd -P | sed 's/[^A-Za-z0-9]/-/g') && mkdir -p $d && mv talk.jsonl $d/3f2a.jsonl
@@ -3522,12 +3522,10 @@ key enter
 see Rules in .cursorrules
 see Add up my invoices
 key enter
-see take it back
-$ cat $FURB_HOME/projects/*/furb.toml
-see .cursorrules
-window 1
+see undo
+holds grep -q .cursorrules $FURB_HOME/projects/*/furb.toml
 key enter
-gone take it back
+gone undo
 key down enter
 see/30 March has no header, and I have not repaired that yet
 type Which number comes first?
@@ -3536,9 +3534,11 @@ see heard: Which number
 read numbered from 7301 on
 type /import
 key enter
-see taken
+see imported
 key down d
-gone taken'''
+see with all that was said there
+key enter
+gone imported'''
 install = '''product real 9 | One command installs it from a release on a Mac or on Linux, and says what changed
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
@@ -5490,15 +5490,15 @@ gone sk-hidden'''
 page = '''client window 2 | /config is one page in groups with a search, each value changes in its row by a choice, a switch or a word, and he leaves with nothing changed
 open
 send /config
-type shrink
-see Shrink a past above
+type compact the
+see Compact the context above
 key esc
 key esc
 see Describe a task'''
 values = '''client window 5 | The values of the settings stand in one column, and each value of a list has a row below it, in which it changes and goes alone
 open 120x40
 send /config
-type files with rules
+type rule files
 see 1 AGENTS.md
 press add one
 type HOUSE.md
@@ -5522,7 +5522,7 @@ key ctrl+u
 type 2 hours
 key enter
 see 2 hours
-type shrink a past above
+type compact the context above
 see 250k tokens
 key enter ctrl+u
 type many
@@ -5642,7 +5642,7 @@ type accounts
 see add one
 key enter
 see not saved yet
-see What you call it
+see Your name for it
 key enter
 type spare one
 key enter
@@ -5677,7 +5677,7 @@ send /skills
 see tone How to sound
 type tone
 gone programs
-see How to sound off
+see enter turn on
 key enter
 see enter turn off
 key esc
@@ -5789,9 +5789,8 @@ see red holds
 wait 1
 key down enter
 see heard: I take that back: blue, and not red'''
-absence = '''engine count 9 | After an absence an agent reads how long it was, which files that it knew were changed, and where git stands
-$ PYTHONPATH=check $UV kits/memory/check.py away changes
-see holds After an absence the agent reads how long it was
+absence = '''engine count 9 | After an absence an agent reads what time it is and which files that it knew were changed
+$ PYTHONPATH=check $UV kits/memory/check.py changes
 see holds What others change in a file that the agent read comes with the next word'''
 
 [together]
@@ -7974,8 +7973,8 @@ see Find in this session
 key esc
 gone Find in this session
 key ctrl+p
-type thought is silent
-see Ask again if a thought is silent for 10 minutes
+type thinks in silence
+see Try again if a model thinks in silence for 10 minutes
 key esc esc
 gone Go to
 key ctrl+r

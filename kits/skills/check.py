@@ -46,12 +46,13 @@ def asks(w):
   assert "Speak high" not in w.past() and "def low" not in w.past()
 
 def heavy(w):
-  """Skills that take over 30,000 tokens together go off at the next start, the largest first, and the agent reads which"""
+  """Skills that take over 30,000 tokens together go off at the next start, the largest first, and so does one whose file is gone. The agent reads which"""
   for name, size in ("one", 60000), ("two", 30000), ("three", 100): w.put(f"home/.claude/skills/{name}/SKILL.md", skill(name, "Long", f"{name} " * (size // len(name))))
-  for name in "one", "two", "three": w.go(f"_ = await skill('{name}')")
+  for name in "one", "two", "three", "red": w.go(f"_ = await skill('{name}')")
+  (w.folder / "home/.claude/skills/red/SKILL.md").unlink()
   w.go("forget()")
   past = w.past("first")
-  assert w.heap.furb.me.skills == ["two", "three"] and "one is off, since" in past and "two two" in past and "one one" not in past
+  assert w.heap.furb.me.skills == ["two", "three"] and "one is off, since" in past and "red is off, since no file" in past and "two two" in past and "one one" not in past
 
 def says(w):
   """One that a person names stands there before the model is asked, and the words of an agent turn none on"""
@@ -84,7 +85,7 @@ def notes(w):
 def finds(w):
   """Each word counts, the nearest one stands first, and none that fits is said"""
   got = w.go("print(await skills('red about speak'))")
-  assert got.index("red: ") < got.index("tone: ") and "ship" not in got and "No skill is about 'zebra'" in w.go("await skills('zebra')")
+  assert got.index("red: ") < got.index("tone: ") and "ship" not in got and "No skill is about 'zebra'" in w.go("await skills('zebra')") and "Refused: No skill rde" in w.go("await skill('rde')")
 
 def bound(w):
   """The list has 3,000 tokens at most: far skills are names, those of a plugin a number, till asked for"""
@@ -95,7 +96,7 @@ def bound(w):
   assert ", far149," in past and "plug:* (2)" in past and len(past) < 12500 and "far149: Far Far" in w.go("print(await skills('far149'))")
 
 prove("kits/skills", {
-  finds: ("reverse=True", "reverse=False"),
+  finds: [("reverse=True", "reverse=False"), ('raise Refused(f"No skill', 'return (f"No skill')],
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1"), ("not find and name[", "find and name[")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}"), ('tell(program.get() or f"skill {name}", said) or ', "")],
@@ -105,5 +106,5 @@ prove("kits/skills", {
   asks: [('("", "first")', '("",)'), ("me.trusts.get(name) != code", "name not in me.trusts"), ('for that", ""', 'for that", code')],
   says: [('("", "first")', '("first",)'), ('running["first skills"] =', 'running["skills"] ='), ('who[0] != "@" or not named', "not named")],
   both: ("async with _one", "if 1"),
-  heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass")],
+  heavy: [("if room > 0 else f", "if 1 else f"), ("me.skills.remove(name)", "pass"), ("if name not in found}", "if 0}")],
 }, files=FILES)

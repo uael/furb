@@ -52,7 +52,7 @@ prove(str(pathlib.Path(__file__).parent), {waits: ("old text", "new text")}, fil
 
 ## A play on the real program
 
-`play.prove("kits/branch", {name: ("""branch window 2 | WORDS\nopen\nsee WORDS""", (old, new))})` plays a story of a kit as one of `check/stories.toml`, with that kit on. `check/play.py` says each step at its top.
+`play.prove("kits/branch", {name: ("""branch window 2 | WORDS\nopen\nsee WORDS""", (old, new))})` plays a story of a kit as one of `check/stories.toml`, with that kit on. `check/play.py` says each step at its top. `play.prove` takes one fault for each law, and `prove` of `kit.py` a list. The words that a law seeks also stand in a traceback, so a law on a program `web.py` says that `web.py", line` stands nowhere.
 
 - Wait for what is so and never for the hint of a key: the foot names fewer keys once somebody makes it calmer, and eight scenes then waited 90 s each for one. `state rests` is an agent at rest, in a play with no window: once one is open a play reads the screen, so wait for words there.
 - `see` looks where the last step acted, so behind `$`, `do`, `begin` or `in` a step of the window comes first, as `window 1`: a red with no screen, only `exit 0`, is this. What another session read is seen by `holds/60 furb log NAME | grep -F WORDS`: a play waits by it before it ends that session, since a window shows what he did before the session has it. When the agent gets the same words by its rest too, leave that line out by `grep -v`, or the story is BLIND.

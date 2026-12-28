@@ -1,5 +1,5 @@
 title = "Starters"
-about = "A new session offers what stands open in its folder, /doctor repairs what does not work, and /demo shows real work with no account."
+about = "Suggests what to do next in a new session, fixes setup problems with /doctor, and shows furb at work without an account by /demo."
 
 [provider]
 program = "demo.py"

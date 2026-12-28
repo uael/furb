@@ -1,7 +1,7 @@
 """memory: the AGENTS.md and CLAUDE.md of your folder and those above, and what others change in the files that you read. When a person says what holds for later work too, write it at once into the nearest of them, or into ~/.agents/AGENTS.md when it is about himself, so that he says it once."""
 import hashlib, posixpath
 FIRST, HERE = {"known_rules": lambda: _first()}, r"known_rules(?! = {}|\['~/\.(agents|claude|codex))"
-vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0, "last": 1e12} | vars(me))
+vars(me).update({"read_rules": {}, "files": {}, "near": {}, "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
@@ -69,11 +69,7 @@ async def _ended(id, value, error, *_):
       del me.waits[one]
       if one in held: resume(one)
 
-@on("say")
-async def _said(*_):
-  away, me.last = loop.time() - me.last, loop.time()
-  if away > 3600: tell("away", f"{away / 3600:.0f} h went by since somebody spoke")
-  await _changed()
+on("say")(lambda *_: _changed())
 
 async def _changed(at=""):
   """No model is asked before what is new stands there."""

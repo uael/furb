@@ -24,7 +24,7 @@ async def skill(name: "skill", on=True):
     if f"skill {name}" in kits: load(f"skill {name}")
     return f"{name} is off"
   found = await _found()
-  if name not in found: return f"No skill {name}. Near: {difflib.get_close_matches(name, found, 5, 0.4)}"
+  if name not in found: raise Refused(f"No skill {name}. Near: {difflib.get_close_matches(name, found, 5, 0.4)}")
   path, _, foreign = found[name]
   text, code, wrong = await call("look", "skills", "text", [path])
   if code and foreign and me.trusts.get(name) != code:  # no word of his and no start waits for a yes
@@ -37,7 +37,8 @@ async def skill(name: "skill", on=True):
   return said
 
 async def _on_again():
-  room, on_ = 75000, {}  # letters, some 30,000 tokens
+  found, room = await _found(), 75000  # letters, some 30,000 tokens
+  on_ = {name: await skill(name, False) + ", since no file here holds it" for name in [*me.skills] if name not in found}
   for name, text in sorted([(name, await skill(name)) for name in me.skills], key=lambda one: len(one[1])):
     if any(text in said for _, said in transcript if said[:8] == "history."): continue  # it came behind the cut, and stays there
     room -= len(text)

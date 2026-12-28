@@ -41,7 +41,7 @@ Beside what runs stand these files:
 | `check.py` | laws and planted faults, with no model, and the stories of the kit on the real furb by `play.prove`. `check/wall.py` counts each line `holds: NAME` of it, when it is called with no word |
 | `try.py` | the real program of the kit against a stand-in server |
 | `AGENTS.md` | what only who changes the kit needs: its decisions with their weights, and its traps |
-| `README.md` | of a kit in a repository of its own, for a stranger: first what it does for him, then how it is installed, then what it needs and sets, last how `check.py` is played |
+| `README.md` | of a kit in a repository of its own, for a stranger, 600 tokens at most, which count as code does. In this order: the `title`, the `about` word for word, a picture of the real window, `/install` with what it needs, what he does first, a table of keys and commands, then what it leaves alone, keeps and sends out. How it was built or is checked stands in `AGENTS.md` |
 
 A kit is on as soon as it is there, until a person turns it off: no field says so. One in `kits/` with `shown = true` costs each agent its verbs at each start and after each compact, so only what most work uses stands there. What needs an account, a server or a habit stands in a repository of its own.
 A setting is for what two people want differently. What one right value answers is a constant.

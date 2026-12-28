@@ -1,22 +1,23 @@
 title = "Agents"
-about = "Several agents work at once, and each is a session of its own."
+about = "Lets an agent start others that work at the same time, each in a session that you can open."
 shown = true
 
 [settings.most]
-title = "Agents that one may begin"
+title = "Agents that one agent may start"
 type = "number"
 default = 12
-about = "How many stand at once"
+about = "How many of them exist at the same time"
 
 [settings.deep]
-title = "Agents that begin agents"
+title = "How deep agents may start agents"
 type = "number"
 default = 3
 words = { "*" = "* levels" }
-about = "How many stand one below the other"
+about = "With 1, an agent that was started by another one starts none itself"
 
 [settings.rest]
-title = "End one that nobody needs after"
+title = "Close an unused agent after"
 type = "seconds"
 default = 3600
-about = "One that another agent began ends after this time with nothing to do. A word opens it again"
+words = { "0" = "never" }
+about = "Only one that another agent started closes. A message opens it again"

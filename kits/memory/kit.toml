@@ -1,9 +1,9 @@
 title = "Rules"
-about = "Brings the rules of a project, as AGENTS.md, and what others change in files that the agent knows."
+about = "Gives the agent the rules in AGENTS.md and CLAUDE.md, and tells it when a file that it has read changes."
 shown = true
 
 [settings.files]
-title = "Files with rules"
+title = "Rule files"
 type = "list"
 default = ["AGENTS.md", "AGENTS.local.md", "CLAUDE.md", "CLAUDE.local.md", ".claude/CLAUDE.md", ".claude/rules/**/*.md"]
-about = "The names that a file with rules has. One that you add, as .cursor/rules/*.mdc, is read in each folder too"
+about = "The names of files that hold rules. One that you add, such as .cursor/rules/*.mdc, is read in every folder too"

@@ -1,30 +1,29 @@
 title = "Compact"
-about = "Lets the agent choose what stays of its past, once that is too long."
+about = "Shortens the context when it gets too long. The agent itself chooses what to keep."
 shown = true
 
 [settings.limit]
-title = "Shrink a past above"
+title = "Compact the context above"
 type = "number"
 default = 250000
 words = { "*" = "* tokens" }
-about = "A lower one forgets more often, a higher one costs more with each reply. No past passes 0.6 of what its model reads"
+about = "A lower number forgets more often, a higher one makes each reply cost more. furb never goes above 60% of what the model can read"
 
 [settings.limits]
-title = "Shrink a past above, by model"
+title = "Compact the context above, by model"
 type = "table"
 default = {}
-about = "Such as opus = 300000, for each model whose name begins so"
+about = "For example opus = 300000, for every model whose name starts with opus"
 
 [settings.rest]
-title = "Shrink one at rest above"
+title = "Compact it while idle above"
 type = "number"
 default = 150000
 words = { "*" = "* tokens" }
-about = "Some minutes after the last reply its past leaves the cache of the maker, and the next reply would pay all of it again. One that is longer shrinks right before that"
+about = "Some minutes after a reply the provider drops the context from its cache, and the next reply pays for all of it again. A longer one is compacted right before that"
 
 [settings.start]
-title = "Leave at most"
+title = "Compact the context to"
 type = "number"
 default = 60000
-words = { "*" = "* tokens" }
-about = "What a past holds once it shrank"
+words = { "*" = "* tokens at most" }

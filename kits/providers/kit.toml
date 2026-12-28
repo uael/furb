@@ -1,5 +1,5 @@
 title = "Providers"
-about = "ChatGPT by your subscription, OpenRouter, each service that a key is enough for, and what Ollama, LM Studio or llama.cpp has on this machine. Other kits can bring more."
+about = "Connects furb to models: your ChatGPT plan, OpenRouter, any OpenAI-compatible API, and Ollama, LM Studio or llama.cpp on this machine. Other kits can add more."
 
 [provider]
 program = "ask.py"
@@ -9,39 +9,39 @@ models = ["*"]
 title = "Accounts"
 type = "list of tables"
 default = []
-about = "Who answers, in your order. /login writes it. With none, the sign-ins of this machine serve, and a key in the environment"
+about = "The accounts that furb uses, in your order. /login adds them. If you set none, furb uses the sign-ins and API keys that it finds on this machine"
 
 [settings.accounts.fields]
-name = { type = "text", about = "What you call it" }
-of = { type = "text", about = "Its service, the first word of its models: codex, chatgpt, openrouter, local, one that another kit brings, or your own, such as desk for desk/qwen3" }
-token = { type = "secret", about = "Of a service that another kit brings: a token, as { file = \"~/a.token\" }, { env = \"NAME\" }, { keychain = \"service\" } or { run = \"a command that prints it\" }" }
-folder = { type = "text", about = "The same: a folder where its program is signed in" }
-login = { type = "secret", about = "ChatGPT: the file of the sign-in" }
-key = { type = "secret", about = "Where a key stands, as a token does, billed by use" }
-url = { type = "text", about = "The address of a service that furb does not know, up to the part before /chat/completions" }
-hosts = { type = "list of texts", about = "OpenRouter: the hosts that may run a model, first choice first" }
-off = { type = "yes or no", about = "It answers nobody until the next /login" }
-at_once = { type = "number", about = "How many requests it takes at once from all sessions of this machine" }
+name = { type = "text", about = "Your name for it" }
+of = { type = "text", about = "Its provider, which is the first word of its models: codex, chatgpt, openrouter, local, one that another kit adds, or your own, such as desk for desk/qwen3" }
+token = { type = "secret", about = "For a provider that another kit adds: its token, as { file = \"~/a.token\" }, { env = \"NAME\" }, { keychain = \"service\" } or { run = \"a command that prints it\" }" }
+folder = { type = "text", about = "For a provider that another kit adds: the folder in which its program is signed in" }
+login = { type = "secret", about = "For ChatGPT: the file that holds the sign-in" }
+key = { type = "secret", about = "Where the API key is, in the same form as a token. Billed by use" }
+url = { type = "text", about = "The address of a provider that furb doesn't know, up to the part before /chat/completions" }
+hosts = { type = "list of texts", about = "For OpenRouter: the hosts that may run a model, first choice first" }
+off = { type = "yes or no", about = "Not used until the next /login" }
+at_once = { type = "number", about = "How many requests it gets at the same time, from all sessions on this machine" }
 
 [settings.order]
 title = "Use accounts by"
 words = { reset = "earliest reset", list = "list order" }
 type = "reset or list"
 default = "reset"
-about = "With reset an account that has a limit of hours, then the one whose week ends first, and a conversation stays where its cache is. With list the first that is free"
+about = "Earliest reset: first an account with an hourly limit, then the one whose week ends soonest. A session stays with the account that has it cached. List order: the first one that is free"
 
 [settings.fallback]
 title = "Fallback models"
 type = "list of models"
 default = []
-about = "What goes on while each account of a model is at its limit, or when a safety check stops a reply. The model before comes back by itself. With none, the work waits"
+about = "Used when every account of a model is at its limit, or when a safety check stops a reply. Your own model comes back by itself. If you set none, the work waits"
 
 [settings.keep]
 title = "Keep the cache warm while idle"
 words = { "0" = "never", "*" = "* times" }
 type = "number"
 default = 2
-about = "How often the past of an agent at rest is read once more, where the maker keeps it for minutes only, so that it stays 4 minutes longer. That costs a twentieth of the input, and to write it again 25 times as much"
+about = "Some providers keep the context cached for only a few minutes. Each time adds about 4 minutes and costs a twentieth of the input price. Caching it anew costs 25 times as much"
 
 [settings.quiet]
 title = "Warn if a model is silent for"
@@ -49,7 +49,7 @@ type = "seconds"
 default = 30
 
 [settings.stall]
-title = "Ask again if a thought is silent for"
+title = "Try again if a model thinks in silence for"
 type = "seconds"
 default = 600
 
@@ -57,4 +57,4 @@ default = 600
 title = "Local server ports"
 type = "list of numbers"
 default = [11434, 1234, 8080, 9931]
-about = "Where Ollama, LM Studio and llama.cpp are looked for"
+about = "Where furb looks for Ollama, LM Studio and llama.cpp"

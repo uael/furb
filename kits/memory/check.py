@@ -136,16 +136,9 @@ def rule(w):
   both = dict.fromkeys([path + "s", path], [look["digest"]("Red")])
   with mock.patch("time.sleep", lambda _: w.put(path, "Red")): assert not {*both} & {*look["now"](str(w.folder), [], ["more.md"], both, {})[0]}
 
-def away(w):
-  """After an absence the agent reads how long it was"""
-  assert "went by" not in w.go("@Hello")
-  w.go("+7200")
-  assert "2 h went by" in w.go("@Back")
-
 prove("kits/memory", {
   whole: ('if "first" in running: return', "pass"),
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
-  away: ("away > 3600", "away > 36000"),
   holds: [("      pause(a.id)\n", ""), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", "")],
   stays: [("*sum(near.values(), []), *rules]", "*rules]"), ("not in [one", "!= [one"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])")],
   changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path"), ('running[own := f"first memory{next(_count)}"] =', '_, own =')],

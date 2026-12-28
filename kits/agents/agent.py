@@ -1,5 +1,5 @@
 """agents: others beside you, each a session that people see. Do your own part yourself, and take one for a judgment, a large reading, or work that would hold you up. A new one judges well, since it knows only what you tell it, a copy all that you know. A long list goes to a few, each with a share: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person wants it: rename(name), await recap("2h"), and await pause_others() until pause_others(False)."""
-COMMANDS = {"rename": "Give this session another name", "recap": "What happened since 2h, or who has a work, by words of it", "btw": "Ask something aside, while the work goes on"}
+COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 FIRST = {"machine": lambda: _machine(), "known_models": lambda: models()}
 vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "paused": []} | vars(me))
 
@@ -52,10 +52,6 @@ def retire(name):
 def give(who, **values):
   return _furb("run", who, code="\n".join(inspect.getsource(v) if inspect.isfunction(v) else f"{k} = {v!r}" for k, v in values.items()) + "\n")
 
-def step():
-  resume()
-  loop.call_later(1, pause)
-
 def _ago(at):
   n = max(0, loop.time() - at) / 60
   return f"{n:.0f} min" if n < 90 else f"{n / 60:.0f} h" if n < 2880 else f"{n / 1440:.0f} days"
@@ -71,12 +67,12 @@ def rename(name: str):
   return _furb("name", name=name)
 
 async def recap(since=""):
-  n = re.fullmatch(r"(\d+) ?([mhd])\w*", since)
-  if since and not n: return await agents(since)
+  n = re.fullmatch(r"(\d+) ?([mhd])(ins?|inutes?|rs?|ours?|ays?)?", since)
+  if since and not n: return (await agents(since)).replace("None", "No session is about that. For a time say 30m, 2h or 3d")
   at, me.looked = loop.time() - int(n[1]) * {"m": 60, "h": 3600, "d": 86400}[n[2]] if n else me.looked, loop.time()
   rows = [one if one["last"] > at else one | {"said": {"text": "nothing new"}} for one in await _furb("sessions", ended=True) if one["last"] > at or one["does"] not in "rests ended"]
   runs = [id for id, a in calls.items() if a.program not in ("", program.get()) and not a.done()] + [*asks]
-  left = (await bash("{ git status --short | cut -c4-; git log --oneline @{u}..; } 2>&- | head -20", ok=None)).lines
+  left = (await bash("{ git status --short | cut -c4-; git log --oneline @{u}.. || { git remote | grep -q . && git log --oneline HEAD --not --remotes; }; } 2>&- | head -20", ok=None)).lines
   parts = {"Paused": [one["name"] for one in rows if one["does"] == "paused"], "Still runs": runs, "Not committed or pushed": left}
   return "\n".join([f"The last wish: {me.wish}", _told(sorted((one for one in rows if one["does"] != "paused"), key=lambda one: (one["name"] != me.name, one["does"] not in "asks halted"))), *(f"{what}: {', '.join(those)}" for what, those in parts.items() if those)] + ["This session can be closed"] * (not runs and not left))
 
@@ -116,7 +112,7 @@ def _with(kind, name="", *_):
 
 async def _late():
   """A command that runs long is told once, and an agent that nobody needs any more ends."""
-  told, sent, quiet, step = [], me.sent, 0, min(900, settings["rest"])
+  told, sent, quiet, step = [], me.sent, 0, max(60, min(900, settings["rest"] or 900))
   while await _more.wait():
     await asyncio.sleep(step)
     runs = [a for a in calls.values() if a.program and a.id[:4] == "bash" and not a.done()]
@@ -124,7 +120,7 @@ async def _late():
     if quiet >= 900 and (new := [a.id for a in runs if a.id not in told and a.at <= loop.time() - 900]):
       told += new
       tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
-    if over := me.by and quiet >= settings["rest"] and not runs and not asks: _furb("end")
+    if over := me.by and 0 < settings["rest"] <= quiet and not runs and not asks and not any(job["due"] for job in getattr(me, "jobs", {}).values()): _furb("end")
     if over or not me.by and not runs: _more.clear()
 
 _more = asyncio.Event()
