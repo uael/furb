@@ -3,7 +3,7 @@ import ast, base64, bisect, collections, difflib, functools, inspect, itertools,
 
 me = types.SimpleNamespace(heard=0.0, who="", at="", far=False, may="command", people=[], broken={}, home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, drawn=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, hits=0, laid={}, theme=None,
-  status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
+  status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices = [], [], {}, []
 own_kits = {}  # the window.py of each kit that came with this window
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
@@ -1430,7 +1430,7 @@ def hears(said):
     case "hello":
       me.who, me.home, me.root, me.offset = x["you"], x["home"].rstrip("/"), x["root"], x["zone"]
       me.own = me.own or me.root
-      me.newer = me.root if me.root != me.own else me.newer  # a newer furb was installed below this window. One that it knew of stays, since the daemon names it only after the kits
+      me.newer = me.root if me.root != me.own else me.newer  # installed below this window. The daemon names it only after the kits
       me.folder = me.folder or me.home  # on another machine he begins at his home there
       marked.had.clear()
     case "state":
@@ -1448,13 +1448,10 @@ def hears(said):
     case "settings" if x.get("in", "") in ("", view.id):
       me.settings, me.wrong = x["keys"], x["wrong"]
       if had := seen.get(json.dumps(["settings", view.id, {}])): had["got"] = x
-      stands_ = {f"{file}:{line} counts as not there: {why}" for file, line, why in me.wrong}
-      keeps_notices(lambda n: n[0] in stands_ or " counts as not there: " not in n[0])  # he repaired it
     case "people": me.people, me.may = x, next((p["may"] for p in x if p["name"] == me.who), me.may)
     case "accounts":
       me.accounts = x
-      for asked_, had in seen.items():
-        if asked_.startswith('["models"'): had["at"] = -99  # who is signed in says which of them are ready
+      for had in [had for asked_, had in seen.items() if asked_.startswith('["models"')]: had["at"] = -99  # they can be ready now
     case "kit_list" | "kits":  # the second from a daemon of 0.5.0 on another machine
       for each in x:  # that of a newer furb calls what only its own window has
         if me.root != me.built and each["folder"] == f"{me.root}/kits/{each['name']}": each["window"] = own_kits.get(each["name"], "")
@@ -1465,6 +1462,10 @@ def hears(said):
       if x == view.id and x in [w.get("in") for w in on_way("remove")]: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
       elif x == view.id: stands[x] = {**view.talk.state, "does": "ended", "gone": True, "since": me.now, "runs": [], "asks": [], "held": []}; view.talk.stand(stands[x])  # somebody else did it, so what he reads and writes here stays until he goes
     case "notice": notice(x, "warn", 30)
+    case "faults":
+      [is_past(w["says"]) for w in me.faults if w not in x]
+      [notice(w["says"] + f": {w['why']}" * bool(w["why"]), "warn", 30, w["says"]) for w in x if w not in me.faults]
+      me.faults = x
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # his program begins in the row behind the one that asks for it, which no window gets
       if s.line["do"] != "run" and (s.line["do"] not in ("say", "ask") or not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed

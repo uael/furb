@@ -38,6 +38,8 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - Before it reaches a person, a newer furb is packed and played by the job `packs` of `prove.yml` (90; without 60). What fails in the one before too is the fault of the event (86).
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings that file along, and it names the daemon of the first one (90; the place of the file in the sign too 70: an older daemon has none).
 - Who deletes a furb leaves the one before, and each whose files a process has open: `install` in `release/install.sh`.
+- While the system begins no program a command waits as a reply does, and `programs` says why (90; it fails 40: its agent asks a person how to go on). `watch` in `src/jobs.rs` tries again.
+- A damaged log comes back as its session opens, and by nothing else (88; by `furb repair` too 45).
 - An engine that hears nothing, since a program broke a module below it, gets its modules back (`mends` in `src/work.rs`; 92), then a new memory (82), and is halted only after both.
 - A kit that fails as it is loaded is off for that session, and its agent reads why (`blame` in `src/work.rs`), so one bad text stops no other session.
 - Of a new text an agent reads the lines that changed, as a turn, so the cache holds (90). A new field of what stays needs a value on its class, since `__init__` runs no second time (82).
@@ -71,7 +73,7 @@ One table, `OWN`, holds the settings of furb itself, as a kit names its own. The
 - When the files of furb go away under an open session, all goes on with the copy that stands in `before` of the home (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92; a second look for each kit 50, the texts in memory for good 60).
 - `off` acts on what runs (90; a check at the start of a reply alone 30): a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
 - Before you tighten what a kind of setting takes, read the `about` of each setting of that kind: a value with a meaning of its own, such as -1 for never, stands there in words alone, and a look at the defaults missed two.
-- Each setting has a `title` for a person beside its key (90, other names for the keys 30: they break each file that stands). One hand writes the titles of all kits, since they must agree.
+- Each setting has a `title` for a person beside its key (90, other names for the keys 30: they break each file that stands).
 
 What a cloned folder brings is as if it were absent until the person said yes to it.
 
@@ -79,7 +81,6 @@ What a cloned folder brings is as if it were absent until the person said yes to
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
 - It is no wall against an agent: one that has `bash` can write the file of the person. It stops what a folder does by itself, before anybody asked for anything. An agent cannot say the yes itself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
 - Before a yes he has to read the settings of the project as they stand there, whole up to 4,000 signs, and past them how much is left (85). A sentence for each address that gets a key (70) needed 60 lines that guessed which text is one. No view shows them now: the list of what counts as not there opens the file.
-- Not held by it: what a kit starts and does not hand over.
 
 ## The second copy of a session
 

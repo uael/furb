@@ -2,7 +2,7 @@
 
 use crate::{pool::{apart, held}, core::{Goes, Happened}, kits::Offers, site::{Asks, Info, Site}, tidy::inside, work::Came};
 use furb_log::{Entry, Log, Result, row_of};
-use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Supervisor, Tail}};
+use furb_machine::{At as _, Fault, files::{self, there}, job::{self, End, How, Output, Spec, Tail}};
 use furb_protocol::{Stuck, Told};
 use serde_json::{Value, json};
 use std::{fs, io, mem, panic::{AssertUnwindSafe, catch_unwind}, path::{Path, PathBuf}, sync::{Arc, mpsc::{self, RecvTimeoutError, Sender}}, thread, time::Duration};
@@ -80,6 +80,8 @@ impl Job {
 
   fn tell(&self, happened: Happened) { drop(self.says.send(happened)); }
 
+  fn goes(&self, stuck: Option<Stuck>) { self.tell(Happened::Goes { id: self.info.id.clone(), name: self.name.clone(), goes: Goes::Runs(stuck) }); }
+
   fn grows(&self, name: &str, thinks: bool, from: u64, text: String) { self.tell(Happened::Follows { id: self.info.id.clone(), told: Told::Grows { session: self.info.id.clone(), name: name.to_owned(), thinks, from, text } }); }
 
   fn run(&self) {
@@ -120,20 +122,33 @@ impl Job {
     Ok(judged(call, end.ok_or_else(|| Fault("nobody waited for it".to_owned()))?, &folder))
   }
 
-  /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough.
+  /// Runs a job to its end, and looks again and again at what it writes, until `hears` says that this is enough. While the system begins no
+  /// program it says so, and tries again.
   fn watch(&self, folder: &Path, every: Duration, mut hears: impl FnMut(&mut Tail) -> bool) -> Result<Option<End>> {
-    let (supervisor, place, left, (says, ends)) = (Supervisor(self.site.program()?), folder.to_owned(), self.left.clone(), mpsc::channel());
-    apart("waits", move || (says.send(job::run(&place, &supervisor)), left.send(place)))?;
-    let (path, mut tail) = (folder.join("out"), None);
+    let runs = || {
+      let (site, place, left, (says, ends)) = (Arc::clone(&self.site), folder.to_owned(), self.left.clone(), mpsc::channel());
+      apart("waits", move || (says.send(job::run(&place, &|| site.program())), left.send(place))).map(|()| ends)
+    };
+    let (path, mut tail, mut ends) = (folder.join("out"), None, runs()?);
     loop {
       let end = ends.recv_timeout(every);
-      tail = tail.or_else(|| Tail::open(&path));
+      if tail.is_none() && let Some(new) = Tail::open(&path) {
+        self.site.mended("programs");
+        self.goes(None);
+        tail = Some(new);
+      }
       let more = tail.as_mut().is_none_or(|tail| {
         tail.look();
         hears(tail)
       });
       match end {
-        Ok(end) => return end.map(Some).map_err(Fault),
+        Ok(Err(why)) if tail.is_none() && why.kind() != io::ErrorKind::Other && folder.exists() => {
+          self.site.tells("programs", true, "No program begins on this machine, so no command runs and no model answers. furb tries again by itself".to_owned(), why.to_string());
+          self.goes(Some(Stuck { why: format!("furb can begin no program now, and tries again: {why}"), until: None, turn: false }));
+          thread::sleep(Duration::from_secs(1));
+          ends = runs()?;
+        }
+        Ok(end) => return Ok(Some(end.at(folder)?)),
         Err(RecvTimeoutError::Timeout) if more => {}
         Err(_) => return Ok(None),
       }
@@ -160,8 +175,7 @@ impl Job {
 
   /// Makes the folder in which a program of a kit asks a model, unless that program has begun or a stop made it. While nobody can answer it
   /// says for what the reply waits, and looks again: what changes while it looks, nobody could tell it.
-  fn asks(&self, call: &Entry, log: &Log, folder: &Path, name: &str, model: &str) -> Result<()> {
-    let goes = |stuck| self.tell(Happened::Goes { id: self.info.id.clone(), name: name.to_owned(), goes: Goes::Runs(stuck) });
+  fn asks(&self, call: &Entry, log: &Log, folder: &Path, model: &str) -> Result<()> {
     let mut told = Default::default();
     while !folder.exists() {
       let Offers { first, models, accounts, .. } = if model.is_empty() { self.site.offers() } else { Offers::default() };
@@ -169,7 +183,6 @@ impl Job {
         let ready = models.iter().any(|one| !one.by.is_empty());
         if ready { "/model. No model is chosen yet" } else if accounts.is_empty() { "/kits. No kit that is on asks a model" } else { "/login. No account is signed in yet" }.to_owned()
       } else if let Ok(Asks { model, name, by, program, settings }) = self.site.provider(&self.info, model) {
-        goes(None);
         let born = log.born(call.row)?.ok_or_else(|| Fault("its log has no begin".to_owned()))?;
         let ask = json!({"agent": self.info.id, "model": model, "system": log.text(born.text(2))?, "history": log.sent(call.row)?, "settings": settings, "images": self.site.home.0.join("images")});
         let program = ["python3", "-B", &program.display().to_string()].map(str::to_owned).to_vec();
@@ -181,7 +194,7 @@ impl Job {
       };
       let now = (why, first);
       if now != told {
-        goes(Some(Stuck { why: now.0.clone(), until: None, turn: false }));
+        self.goes(Some(Stuck { why: now.0.clone(), until: None, turn: false }));
         if !now.1.is_empty() {
           self.say(json!(["set", format!("me.model = me.model or {}", json!(now.1))]));
         }
@@ -209,7 +222,7 @@ impl Job {
       stop(&self.site, &self.info.id, &name, Some(&model))?;
     }
     loop {
-      self.asks(call, log, &folder, &name, &model)?;
+      self.asks(call, log, &folder, &model)?;
       let (Writes { at, used, done }, end) = self.writes(&name, &folder, &model, heard)?;
       if let Some(why) = done {
         let version = |key: &str| used.get(key).and_then(Value::as_str);
@@ -263,7 +276,7 @@ impl Job {
         thinks.extend(said.get("thinks").and_then(Value::as_str));
         if let Some(why) = said.get("waits").and_then(Value::as_str) {
           let stuck = (!why.is_empty()).then(|| Stuck { why: why.to_owned(), until: said.get("until").and_then(Value::as_f64), turn: said.get("turn").and_then(Value::as_bool).unwrap_or(false) });
-          self.tell(Happened::Goes { id: self.info.id.clone(), name: name.to_owned(), goes: Goes::Runs(stuck) });
+          self.goes(stuck);
         }
         all.used = said.get("used").cloned().unwrap_or(all.used.take());
         all.done = said.get("done").and_then(Value::as_str).map(str::to_owned).or(all.done.take());

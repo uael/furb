@@ -56,11 +56,10 @@ pub struct Spec {
   pub apart: bool,
 }
 
-/// The program that is started as a supervisor, with the words `keep <folder>`. It must answer them with a call of [`keep`].
+/// Gives the program that is started as a supervisor, with the words `keep <folder>`. It must answer them with a call of [`keep`].
 ///
-/// furb gives itself, so a supervisor is one more process of furb.
-#[derive(Clone, Debug)]
-pub struct Supervisor(pub PathBuf);
+/// furb gives itself, so a supervisor is one more process of furb. It is asked only when one has to begin, since an update can move it.
+pub type Supervisor<'a> = &'a dyn Fn() -> crate::Result<PathBuf>;
 
 /// How a job came to its end. The number of each case stands in a file, so it never changes.
 #[derive(Pun, Clone, Copy, Debug, PartialEq, Eq)]
@@ -116,8 +115,8 @@ pub fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::Result<(
 /// # Errors
 ///
 /// It gives up when five supervisors in a row were killed, and a part of the command may then still run. The error says so in words for a
-/// person, with what they wrote.
-pub fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { folder::run(folder, supervisor) }
+/// person, with what they wrote. One of another kind than `Other` comes from the system, as when no process can begin, and a later call goes on.
+pub fn run(folder: &Path, supervisor: Supervisor<'_>) -> io::Result<End> { folder::run(folder, supervisor) }
 
 /// Holds what ended commands left running to the bounds that each of them had, until none of it runs or its folder is gone.
 ///
@@ -149,7 +148,7 @@ pub fn clear(folder: &Path) -> io::Result<()> { folder::clear(folder) }
 ///
 /// One that cannot be stopped keeps no other running: the first fault comes back once the others have ended, and names its folder. That
 /// one may still run, and a second call asks it again. What is [`End::left`] is not reached.
-pub fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> { folder::stop_all(jobs, supervisor) }
+pub fn stop_all(jobs: &Path, supervisor: Supervisor<'_>) -> io::Result<()> { folder::stop_all(jobs, supervisor) }
 
 /// Reads `out` or `err` as text.
 ///

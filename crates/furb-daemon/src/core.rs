@@ -1,10 +1,10 @@
 //! What follows from each thing that happens. It owns how all sessions stand, and touches no disk, no process and no clock: what happened
 //! comes in, and what is to be done goes out.
 
-use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, TWICE}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
+use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::files::{Places, digest};
-use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word};
+use furb_protocol::{Account, Command, Does, Hello, Kit, Line, May, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, mem, path::{Path, PathBuf}, time::Duration};
 
@@ -73,7 +73,7 @@ pub(crate) struct Watched {
   pub(crate) changed: bool,
   pub(crate) kits: Vec<Kit>,
   pub(crate) limits: Limits,
-  pub(crate) wrong: Wrong,
+  pub(crate) wrong: Faults,
   /// The projects whose folder has another name or place by now.
   pub(crate) moved: Vec<(String, PathBuf)>,
 }
@@ -171,8 +171,8 @@ struct Session {
   shown: String,
 }
 
-/// What is wrong, as a setting that counts as not there: each line with the ids of the projects that it concerns, an empty one for furb.
-pub(crate) type Wrong = BTreeMap<String, BTreeSet<String>>;
+/// What is wrong, each with the ids of the projects that it concerns, an empty one for furb.
+pub(crate) type Faults = Vec<(Wrong, BTreeSet<String>)>;
 
 #[derive(Default)]
 struct Face {
@@ -181,7 +181,8 @@ struct Face {
   here: f64,
   /// The projects whose list it follows: all for an empty name.
   list: Option<String>,
-  warned: BTreeSet<String>,
+  /// What it heard last to be wrong.
+  wrong: Option<Vec<Wrong>>,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -220,7 +221,7 @@ pub(crate) struct Core {
   kits: Vec<Kit>,
   accounts: Vec<Account>,
   limits: Limits,
-  wrong: Wrong,
+  wrong: Faults,
   /// Which sessions a crash met at work that did not go on since.
   still: BTreeSet<String>,
   gone: BTreeMap<String, f64>,
@@ -574,20 +575,16 @@ impl Core {
     }
   }
 
-  /// Tells each face of the owner once what is wrong with furb itself, and what is wrong in the project of each session that it follows.
+  /// Tells each face of the owner what is wrong with furb itself and in the project of each session that it follows, when that changed.
   fn warns(&mut self) {
     self.still.retain(|id| self.sessions.get(id).is_some_and(|one| !one.info.ended));
-    self.wrong.remove(STILL);
-    if !self.still.is_empty() {
-      self.wrong.insert(STILL.to_owned(), [String::new()].into());
-    }
+    let paused = (!self.still.is_empty()).then(|| wrong("paused", true, STILL.to_owned(), String::new()));
     for (id, face) in self.faces.iter_mut().filter(|(_, face)| face.who == self.hello.you) {
       let near: BTreeSet<&str> = self.sessions.values().filter(|one| one.faces.contains_key(id)).map(|one| one.info.project.as_str()).chain([""]).collect();
-      face.warned.retain(|line| self.wrong.contains_key(line));
-      for (line, _) in self.wrong.iter().filter(|(_, of)| of.iter().any(|one| near.contains(one.as_str()))) {
-        if face.warned.insert(line.clone()) {
-          self.acts.push(Act::Tell { face: *id, told: Told::Notice(line.clone()) });
-        }
+      let all: Vec<Wrong> = self.wrong.iter().filter(|(_, of)| of.iter().any(|one| near.contains(one.as_str()))).map(|(one, _)| one.clone()).chain(paused.clone()).collect();
+      if face.wrong.as_ref() != Some(&all) {
+        self.acts.push(Act::Tell { face: *id, told: Told::Faults(all.clone()) });
+        face.wrong = Some(all);
       }
     }
   }
@@ -735,9 +732,7 @@ impl Core {
     let looks = one.faces.keys().filter_map(|face| self.faces.get(face)).any(|face| now < face.here + HERE);
     let (later, until) = (one.later.take(), now + if looks { HERE } else { STAYS });
     let heard: BTreeSet<String> = one.stand.words.symmetric_difference(&stand.words).map(|(from, _)| from.clone()).collect();
-    if one.stand.paused() && !stand.paused() {
-      self.still.remove(id);
-    }
+    let goes_on = self.still.contains(id) && (!stand.paused() || one.info.ended);
     if mem::replace(&mut one.stand, stand).row == 0 {
       self.acts.push(Act::Put(one.info.clone(), None));
     }
@@ -771,6 +766,10 @@ impl Core {
     }
     for (key, row, again) in kept {
       self.kept(id, &key, row, again);
+    }
+    if goes_on {
+      self.still.remove(id);
+      self.warns();
     }
     self.prints(id);
     if cut {
@@ -904,7 +903,7 @@ impl Core {
             }
             json!(["done", name, row, null])
           }
-          Told::Hello(_) | Told::State(_) | Told::Rows(_) | Told::Grows { .. } | Told::Sessions(_) | Told::Removed(_) | Told::Notes(_) | Told::Settings(_) | Told::People(_) | Told::Accounts(_) | Told::Signs { .. } | Told::Kits(_) | Told::Newer(_) | Told::Notice(_) => return,
+          Told::Hello(_) | Told::State(_) | Told::Rows(_) | Told::Grows { .. } | Told::Sessions(_) | Told::Removed(_) | Told::Notes(_) | Told::Settings(_) | Told::People(_) | Told::Accounts(_) | Told::Signs { .. } | Told::Kits(_) | Told::Newer(_) | Told::Notice(_) | Told::Faults(_) => return,
         };
         self.comes(&id.clone(), Came::new(done));
       }
@@ -1034,6 +1033,7 @@ impl Core {
       self.acts.push(Act::Put(one.info.clone(), None));
     }
     self.acts.push(Act::Remove { info, top, whom, key });
+    self.warns();
   }
 
   fn holds(&mut self, id: &str, kind: &str, name: &str) {

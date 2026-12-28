@@ -1,10 +1,10 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched, Wrong}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
+use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
-use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job::{self, Supervisor}};
-use furb_protocol::{Home, May, Model, Place, Setting};
+use furb_machine::{At as _, Fault, Result, files::{self, Places, digest, there}, job};
+use furb_protocol::{Home, May, Model, Place, Setting, Wrong};
 use rusqlite::{Connection, OptionalExtension as _, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -129,8 +129,8 @@ pub(crate) struct Site {
   pub(crate) jobs: Mutex<()>,
   /// Who holds it alone writes a second copy or takes one away.
   copies: Mutex<()>,
-  /// What went wrong with furb itself, one line for people each, and whether a face can have all of them by now.
-  faults: Mutex<(Vec<String>, bool)>,
+  /// What is wrong with furb itself, each by a name whose first word is its kind, and whether a face can have all of them by now.
+  faults: Mutex<(BTreeMap<String, Wrong>, bool)>,
 }
 
 impl Site {
@@ -143,7 +143,7 @@ impl Site {
     if said.is_some() || index.all()?.is_empty() {
       index.note(OWNER, &owner, &json!(true))?;
     }
-    let (index, faults) = (Mutex::new(index), Mutex::new((Vec::from_iter(fault), false)));
+    let (index, faults) = (Mutex::new(index), Mutex::new((fault.map(|(says, why)| ("index".to_owned(), wrong("index", false, says, why))).into_iter().collect(), false)));
     let (interpreter, used) = (Interpreter::new(&interpreter, &cache)?, cache.with_file_name("kits-1"));
     let used = fs::create_dir_all(&used).and_then(|()| fs::canonicalize(&used)).at(&used)?;
     Ok(Self { home, owner, own: root, program, interpreter, cache, used, marks: Mutex::default(), index, whole, version: AtomicU64::new(1), seen: Mutex::default(), offers: Mutex::default(), asking: Mutex::default(), path: Mutex::default(), scarce: AtomicU8::new(0), jobs: Mutex::default(), copies: Mutex::default(), faults, asked: Mutex::default(), answered: Condvar::new() })
@@ -188,21 +188,17 @@ impl Site {
     }
     if spare.exists() { Log::open(&spare)?.follow(&log) } else { own.copy(&spare, None) }
   }
-  pub(crate) fn faults(&self) -> Vec<String> { held(&self.faults).0.clone() }
-  /// Each window that opens later reads it too, until the daemon ends. So what can end before follows from the state, as `STILL` in `core.rs`.
-  pub(crate) fn tells(&self, fault: String) {
+  pub(crate) fn faults(&self) -> Vec<Wrong> { held(&self.faults).0.values().cloned().collect() }
+  /// Says what is wrong with furb until [`Site::mended`] takes it back by the same name.
+  pub(crate) fn tells(&self, name: &str, stops: bool, says: String, why: String) {
+    let new = wrong(name.split(' ').next().unwrap_or_default(), stops, says, why);
     let mut faults = held(&self.faults);
-    if !faults.0.contains(&fault) {
-      faults.0.push(fault);
-      faults.1 = false;
-    }
+    let was = faults.0.insert(name.to_owned(), new.clone());
+    faults.1 &= was == Some(new);
   }
-  /// Takes back what it told, once that is over.
-  fn forgets(&self, told: &str) {
+  pub(crate) fn mended(&self, name: &str) {
     let mut faults = held(&self.faults);
-    let many = faults.0.len();
-    faults.0.retain(|one| !one.starts_with(told));
-    faults.1 &= many == faults.0.len();
+    faults.1 &= faults.0.remove(name).is_none();
   }
   /// Which of these folders do not answer within two seconds, as on a network disk that is away.
   pub(crate) fn away<'a>(self: &Arc<Self>, folders: impl IntoIterator<Item = &'a PathBuf>) -> BTreeSet<PathBuf> {
@@ -286,7 +282,7 @@ impl Site {
   /// Ends all that runs for a session, and puts its files into the trash of the system.
   pub(crate) fn remove(&self, info: &Info) -> Result<()> {
     let own = self.folder(&info.id);
-    job::stop_all(&own.join("jobs"), &Supervisor(self.program()?)).at(&own)?;
+    job::stop_all(&own.join("jobs"), &|| self.program()).at(&own)?;
     // Under this name no start of the daemon takes it for a session, and he knows it in his trash.
     let gone = own.with_file_name(format!("furb {} {}{GONE}", info.name.replace('/', "-"), info.id));
     let _alone = held(&self.copies);
@@ -364,8 +360,10 @@ impl Site {
   /// Keeps what a file of settings says while it is whole, also for a start of the daemon.
   pub(crate) fn holds(&self, path: &Path, text: &str) {
     held(&self.whole).insert(path.to_owned(), text.to_owned());
-    if let Err(why) = self.index().note(WHOLE, &path.to_string_lossy(), &json!(text)) {
-      self.tells(format!("what {} says could not be kept: {why}", path.display()));
+    let name = format!("index {}", path.display());
+    match self.index().note(WHOLE, &path.to_string_lossy(), &json!(text)) {
+      Ok(()) => self.mended(&name),
+      Err(why) => self.tells(&name, false, format!("What {} says could not be kept", path.display()), why.0),
     }
   }
 
@@ -572,7 +570,7 @@ impl Site {
 
   pub(crate) fn path(&self) -> String { held(&self.path).get_or_insert_with(|| self.asks()).0.clone() }
 
-  /// Asks before the first command waits for it, and again until the shell says all.
+  /// Asks before the first command waits for it, and again until the shell says all and a python3 is here.
   pub(crate) fn paths(&self) {
     let mut later = Duration::from_secs(5);
     self.path();
@@ -599,10 +597,9 @@ impl Site {
       said.strip_suffix('\n').filter(good).map(str::to_owned).ok_or_else(|| "what it says is no whole PATH with a program `sh`".to_owned())
     };
     let his = says("-lic").or_else(|_| says("-lc")).or_else(|_| says("-ic"));
-    let lost = format!("{shell} does not say where your programs are");
     match &his {
-      Ok(_) => self.forgets(&lost),
-      Err(why) => self.tells(format!("{lost}, so commands find only what stands in {own}. furb asks it again: {why}")),
+      Ok(_) => self.mended("path"),
+      Err(why) => self.tells("path", false, format!("{shell} does not say where your programs are, so commands find only what stands in {own}. furb asks it again"), why.clone()),
     }
     let (whole, his) = (his.is_ok(), his.unwrap_or_default());
     let furb = self.program.parent().map_or_default(|one| one.display().to_string());
@@ -610,21 +607,13 @@ impl Site {
     let path = his.split(':').chain(own.split(':')).chain([furb.as_str(), "/usr/bin", "/bin"]).filter(|one| !one.is_empty() && seen.insert(*one)).collect::<Vec<_>>().join(":");
     let python = |what: &str| runs(Command::new("sh").args(["-c", PYTHON, "sh", what]).arg(self.cache.with_file_name("python")).env("PATH", &path), "", Duration::from_mins(10));
     let found = python("has").or_else(|_| {
-      let says = "No python3 is here, by which furb asks a model. So it fetches one of its own, some 25 MB, once".to_owned();
-      self.tells(says.clone());
-      let got = python("fetch");
-      self.forgets(&says);
-      got
+      let says = |why| self.tells("python", true, "No python3 is here, by which furb asks a model. Install one, or wait until furb has fetched its own, some 25 MB".to_owned(), why);
+      says(String::new());
+      python("fetch").inspect_err(|why| says(why.0.clone()))
     });
-    let path = match found {
-      Ok(folder) if folder.is_empty() => path,
-      Ok(folder) => format!("{}:{path}", folder.trim()),
-      Err(why) => {
-        self.tells(format!("No python3 is here, and none could be fetched: {why}. Install one, and then `furb restart`"));
-        path
-      }
-    };
-    (path, whole)
+    let Ok(folder) = found else { return (path, false) };
+    self.mended("python");
+    (if folder.is_empty() { path } else { format!("{}:{path}", folder.trim()) }, whole)
   }
 
   pub(crate) fn version(&self) -> u64 { self.version.load(Ordering::Relaxed) }
@@ -638,29 +627,30 @@ impl Site {
     let there = |project: &String| projects.get(project).is_none_or(|folder| !away.contains(folder));
     let infos = &*infos.iter().filter(|info| there(&info.project)).cloned().collect::<Vec<_>>();
     let moved: Vec<(String, PathBuf)> = projects.iter().filter(|(id, _)| there(id)).filter_map(|(id, folder)| Some((id.clone(), self.moved(id, folder).ok()??))).collect();
-    let changed = self.changed(infos);
+    let (changed, scarce) = (self.changed(infos), self.room());
+    self.scarce.store(scarce, Ordering::Relaxed);
+    let few = |says| self.tells("disk", scarce > 1, format!("the disk of {} has less than {says}", self.home.0.display()), String::new());
+    match scarce {
+      0 => self.mended("disk"),
+      1 => few("1 GiB left. Under 64 MiB furb begins nothing new"),
+      _ => few("64 MiB left, so furb begins nothing new until there is room. What runs goes on"),
+    }
     let (faults, told) = {
       let mut faults = held(&self.faults);
       (faults.0.clone(), mem::replace(&mut faults.1, true))
     };
-    let (was, scarce) = (self.scarce.load(Ordering::Relaxed), self.room());
-    self.scarce.store(scarce, Ordering::Relaxed);
-    if changed.is_none() && moved.is_empty() && away.is_empty() && told && was == scarce {
+    if changed.is_none() && moved.is_empty() && away.is_empty() && told {
       return None;
     }
-    let disk = match scarce {
-      0 => None,
-      1 => Some("has less than 1 GiB left. Under 64 MiB furb begins nothing new"),
-      _ => Some("has less than 64 MiB left, so furb begins nothing new until there is room. What runs goes on"),
-    };
-    let disk = disk.map(|says| format!("the disk of {} {says}", self.home.0.display()));
-    let silent = away.iter().map(|folder| format!("{} does not answer, as a network disk that is away. What works there waits, and all else goes on", folder.display()));
-    let mut wrong: Wrong = faults.into_iter().chain(disk).chain(silent).map(|line| (line, [String::new()].into())).collect();
+    let silent = away.iter().map(|folder| wrong("folder", true, format!("{} does not answer, as a network disk that is away. What works there waits, and all else goes on", folder.display()), String::new()));
+    let mut settings = BTreeMap::<String, BTreeSet<String>>::new();
     for info in infos.iter().chain([&Info::default()]) {
       for (path, line, why) in self.counts(info).joined.wrong {
-        wrong.entry(format!("{}:{line} counts as not there: {why}", path.display())).or_default().insert(info.project.clone());
+        settings.entry(format!("{}:{line} counts as not there: {why}", path.display())).or_default().insert(info.project.clone());
       }
     }
+    let settings = settings.into_iter().map(|(says, of)| (wrong("setting", false, says, String::new()), of));
+    let wrong = faults.into_values().chain(silent).map(|one| (one, [String::new()].into())).chain(settings).collect();
     Some(Watched { changed: changed == Some(true), kits: self.kits(infos), limits: Limits { full: scarce > 1, ..self.limits() }, wrong, moved })
   }
 
@@ -906,9 +896,11 @@ fn names(name: &str) -> bool { !name.is_empty() && !name.starts_with('.') && !na
 /// Which sessions there are, in one file. What a session is stands in its own log.
 pub(crate) struct Index(Connection);
 
+pub(crate) fn wrong(of: &str, stops: bool, says: String, why: String) -> Wrong { Wrong { of: of.to_owned(), stops, says, why } }
+
 impl Index {
-  /// Opens the index of a home, with a line for people when it was lost. Each session stands in its own log, so it is made anew from these.
-  fn open(home: &Path) -> Result<(Self, Option<String>)> {
+  /// Opens the index of a home, and says what it means for people when it was lost, and why. Each session stands in its own log, so it is made anew from these.
+  fn open(home: &Path) -> Result<(Self, Option<(String, String)>)> {
     let (path, all) = (home.join("index"), home.join("sessions"));
     let new = !path.exists();
     let (index, why) = match Self::at(&path) {
@@ -927,7 +919,7 @@ impl Index {
       many += usize::from(index.takes(&one?.path().join("log"))?);
     }
     many += index.finds(home)?;
-    Ok((index, (many > 0).then(|| format!("The list of the sessions could not be read: {why}. It was made anew from the logs of {many}. Drafts, pins and the rights of others are gone"))))
+    Ok((index, (many > 0).then(|| (format!("The list of the sessions could not be read, so it was made anew from the logs of {many}. Drafts, pins and the rights of others are gone"), why))))
   }
 
   /// Takes the session of a log into the list, when the log can say which one it is.
@@ -1010,7 +1002,7 @@ impl Index {
   pub(crate) fn opens(&self, id: &str) -> Result<()> { self.does("update session set busy = busy + 1 where id = ?", [id]) }
 
   /// Each session that stands aside or waits may open again.
-  pub(crate) fn forgives(&self) -> Result<usize> { Ok(self.0.execute("update session set busy = 1 where busy > ?", [TWICE])?) }
+  pub(crate) fn forgives(&self) -> Result<Vec<String>> { Ok(self.0.prepare("update session set busy = 1 where busy > ? returning id")?.query_map([TWICE], |one| one.get(0))?.collect::<rusqlite::Result<_>>()?) }
 
   /// Keeps how a session stands as it opened, for the day on which its log is gone, and as its Python is let go. A start looks into the log of a `busy` one.
   pub(crate) fn stands(&self, info: &Info, stand: &Stand, busy: bool) -> Result<()> {

@@ -69,13 +69,10 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
   let value = entry.said.get(2).unwrap_or(&Value::Null);
   let part = |at: usize| value.get(at).and_then(Value::as_str).unwrap_or_default();
   let count = |text: &str| text.lines().count() as u64;
-  let who = match call.map(|call| (call.kind(), call)) {
-    Some(("ask", call)) => entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or("", |(who, _)| if who.starts_with('@') { who } else { call.text(1) }),
-    // The name alone: a guest reads this row, and the address behind the name is not for him.
-    Some(("reply", _)) => value.get("by").and_then(Value::as_str).and_then(|by| by.split(" (").next()).unwrap_or_default(),
-    _ => "",
-  }
-  .to_owned();
+  let who = match call.filter(|call| call.kind() == "ask") {
+    Some(call) => entry.key.as_deref().and_then(|key| key.split_once(' ')).map_or("", |(who, _)| if who.starts_with('@') { who } else { call.text(1) }).to_owned(),
+    None => String::new(),
+  };
   let fails = !entry.text(3).is_empty() || value.get(3) == Some(&Value::Bool(true));
   let (mut lines, mut gone, mut code) = (0, 0, None);
   let value = match call.map(Entry::kind) {
@@ -92,7 +89,7 @@ fn ended(entry: &Entry, call: Option<&Entry>, left: &mut u64, most: usize) -> Di
       (lines, gone) = call.map_or((0, 0), |call| differ(call.text(4), call.text(2)));
       Value::String(part(0).to_owned())
     }
-    Some("reply") => value.get("why").cloned().unwrap_or_default(),
+    Some("reply") => Value::Null,
     _ => short(value, left, most),
   };
   let read = if call.is_some_and(|call| call.kind() == "reply") { read(entry.said.get(2)) } else { 0 };
@@ -114,17 +111,4 @@ pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(V
     let size = entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum();
     Some((row, size))
   })
-}
-
-#[cfg(test)]
-mod tests {
-  use super::{Did, Entry, ended};
-  use serde_json::{Value, json};
-
-  #[test]
-  fn a_reply_ends_with_the_name_of_its_account_and_why_it_answered() {
-    let row = |said: Value| Entry { row: 2, at: 0.0, cause: 2, key: None, by: None, line: None, said: said.as_array().cloned().unwrap_or_default() };
-    let done = row(json!(["done", "reply1", {"by": "second (ada@example.com)", "why": "first is at its limit", "read": 5, "written": 3, "new": 1, "wrote": 40}, null]));
-    assert!(matches!(ended(&done, Some(&row(json!(["reply"]))), &mut 0, 100), Did::Ended { who, value, read: 9, .. } if who == "second" && value == "first is at its limit"));
-  }
 }

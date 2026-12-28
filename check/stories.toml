@@ -1874,10 +1874,13 @@ see/40 heard: Are you there?
 see it runs in
 see .local/bin/furb
 see it ended:'''
-program-none = '''core real 7 | When no furb is left on the disk, what fails names the program that is gone and what he can do
-$ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && rm -rf ../lone && furb run one 'print(await bash("echo hi"))'; furb log one
-see the program of furb is gone
-see lone/furb. Install furb again
+program-away = '''core real 9 | While no program of furb is there a command and a reply wait, whoever shows furb hears as data what is wrong and what he can do, and that all is right again, and both go on by themselves
+$ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && furb ask one "Ready?" && (((sleep 50) | furb link) > ../heard 2>/dev/null &) && mv ../lone/furb ../lone/away && rm -rf $FURB_HOME/before && furb say one Hello; (furb run one 'print(await bash("echo $((40 + 2))"))' > ../ran 2>&1 &); $WITHIN 20 sh -c 'until grep -q "programs.,.stops.:true.*lone/furb. Install furb again" ../heard; do sleep 0.2; done' && echo he hears it; mv ../lone/away ../lone/furb; furb ask one "Still there?"; furb log one | grep 'heard:'; $WITHIN 20 sh -c 'until [ $(grep -c "faults.:.]}" ../heard) = 2 ]; do sleep 0.2; done' && echo all is right; $WITHIN 20 sh -c 'until grep 42 ../ran; do sleep 0.2; done'
+see heard: Hello
+see heard: Still there?
+see he hears it
+see all is right
+see 42
 gone jobs/bash'''
 program-stops = '''core real 8 | When the program that asks a model ends with nothing of an answer, he reads why in its own words
 $ echo 'import sys; sys.exit("nobody is home")' > ../m/model.py
@@ -2324,7 +2327,6 @@ holds cat $(find ../h/spares -type f) | grep -a "heard: Hello"
 wait 2
 kill link
 $ log=$TWO/log; rm -f $log-*; yes | head -c 8192 > $log; rm -f ../h/index-*; echo this is no list > ../h/index; furb repair
-see second copy stands in its place
 see The list of the sessions could not be read
 $ furb ask two "What is it?" && furb log two
 see heard: Hello

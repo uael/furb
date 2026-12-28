@@ -24,13 +24,10 @@ mod paths;
 mod pool;
 mod settings;
 mod site;
-mod solo;
 mod stand;
 mod tidy;
 mod view;
 mod work;
-
-pub use solo::Solo;
 
 /// A furb that served for so long is good enough to come back to.
 const GOOD: Duration = Duration::from_secs(10);
@@ -58,7 +55,7 @@ pub fn serve(place: Place) -> Result<()> {
   let hello = Hello { you: owner.clone(), owner: true, build: env!("CARGO_PKG_VERSION").to_owned(), root, home: env::home_dir().unwrap_or_default(), now: now(), zone: zone(now()) };
   site.sweep()?;
   if let Some(why) = env::var("FURB_WHY").ok().filter(|why| !why.is_empty()) {
-    site.tells(format!("The furb of now does not start: {why}. So the one of before serves, until `furb restart` tries the other one again"));
+    site.tells("older", false, "The furb of now does not start. So the one of before serves, until `furb restart` tries the other one again".to_owned(), why);
   }
   let sessions = site.all()?;
   let still = site.still(&sessions)?;
@@ -98,7 +95,7 @@ pub fn serve(place: Place) -> Result<()> {
         thread::sleep(PROVED);
       }
       if let Err(why) = serves.and_then(|serves| before::keeps(&site.home.0, &site.own, &site.program, &interpreter, serves)) {
-        site.tells(format!("No furb of before could be kept: {why}"));
+        site.tells("before", false, "No furb of before could be kept, to which this one can go back".to_owned(), why.0);
       }
     }
   })?;
@@ -118,7 +115,7 @@ pub fn serve(place: Place) -> Result<()> {
         act => {
           // One that finds no room on the disk, or no thread, fails alone.
           if let Err(why) = shell.does(act) {
-            shell.site.tells(format!("One thing failed that furb had to do, and all else goes on: {why}"));
+            once(&shell.says, format!("One thing failed that furb had to do, and all else goes on: {why}"));
           }
           continue;
         }
@@ -153,7 +150,7 @@ pub fn serve(place: Place) -> Result<()> {
   }
 }
 
-/// Repairs what can keep furb from starting, and gives a line for each thing that it did. It ends the daemon, and what that began goes on.
+/// Repairs what can keep furb from starting, and gives a line for each thing that it did. It ends the daemon, and what that began goes on. A damaged log it leaves to the session, which brings its second copy back as it opens.
 pub fn repair(place: Place) -> Result<Vec<String>> {
   let Place { home, cache, .. } = place.clone();
   let mut told = Vec::new();
@@ -173,27 +170,15 @@ pub fn repair(place: Place) -> Result<Vec<String>> {
   if found > 0 {
     told.push(format!("{found} that stood only as a second copy are back in the list"));
   }
-  let known: BTreeMap<String, i64> = site.all()?.into_iter().map(|(info, stand, _)| (info.id, stand.row)).collect();
-  let folders = site.home.0.join("sessions");
-  for one in fs::read_dir(&folders).at(&folders)? {
-    let path = one?.path();
-    let Some(id) = path.file_name().and_then(|name| name.to_str()).filter(|name| !name.contains(' ')) else { continue };
-    let log = path.join("log");
-    match if log.exists() { furb_log::damage(&log) } else { Ok(None) } {
-      Ok(None) => {}
-      Ok(Some(why)) => told.push(match work::lost(&site, id, known.get(id).copied().unwrap_or(0), &why) {
-        Ok(()) => format!("The log of {id} was damaged: {why}. {}", if log.exists() { "Its second copy stands in its place" } else { "It had no second copy, so it begins anew" }),
-        Err(why) => format!("The log of {id} stays as it is: {why}"),
-      }),
-      Err(why) => told.push(format!("Nobody can read the log of {id} now, so it stays as it is: {why}")),
-    }
-    there(fs::remove_file(path.join("heap"))).at(&path)?;
-  }
   let again = site.index().forgives()?;
-  if again > 0 {
-    told.push(format!("{again} that stood aside may open again"));
+  if !again.is_empty() {
+    told.push(format!("{} that stood aside may open again", again.len()));
   }
-  told.extend(site.faults());
+  for id in again {
+    // It can be what ended furb, and the log holds all of it.
+    there(fs::remove_file(site.folder(&id).join("heap"))).at(&site.home.0)?;
+  }
+  told.extend(site.faults().iter().map(ToString::to_string));
   drop(lock);
   Ok(told)
 }
@@ -216,10 +201,10 @@ struct Shell {
 impl Shell {
   /// Puts a mark at a call, after each one that was asked before it. Nobody hears of a fault once the session is gone.
   fn marks(&self, id: String, name: String, how: &'static str, mark: impl FnOnce(&Site, &str, &str) -> io::Result<()> + Send + 'static) {
-    let site = Arc::clone(&self.site);
+    let (site, says) = (Arc::clone(&self.site), self.says.clone());
     self.stops.does(&id.clone(), true, move || {
       if let Err(why) = mark(&site, &id, &name) && site.folder(&id).exists() {
-        site.tells(format!("{name} could not be {how}: {why}"));
+        once(&says, format!("{name} could not be {how}: {why}"));
       }
     });
   }
@@ -302,8 +287,11 @@ impl Shell {
       Act::Types { face, key, of, text } => say(self.logins.types((face, key), &of, &text)),
       Act::Spare(id) => {
         self.spares.does(&id.clone(), false, move || {
-          if let Err(why) = site.spares(&id) && site.folder(&id).join("log").exists() { // one that has no log says so itself as it opens
-            site.tells(format!("{id} has no new second copy: {why}"));
+          let name = format!("spare {id}");
+          match site.spares(&id) {
+            // One that has no log says so itself as it opens.
+            Err(why) if site.folder(&id).join("log").exists() => site.tells(&name, false, format!("{id} has no new second copy"), why.0),
+            _ => site.mended(&name),
           }
         });
       }
@@ -364,6 +352,12 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
     Act::Offers => say(Happened::Offers(site.renewed(0.0))),
     _ => {}
   }
+}
+
+/// Tells who looks what went wrong once, and the file of faults whoever comes later.
+fn once(says: &Sender<Happened>, text: String) {
+  note(&text);
+  drop(says.send(Happened::Notice(text)));
 }
 
 #[expect(clippy::let_underscore_must_use, let_underscore_drop, reason = "on a full disk `eprintln!` would end the work that says this")]

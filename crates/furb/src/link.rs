@@ -26,6 +26,8 @@ pub(crate) struct Link {
   mouth: Mouth,
   comes: (Sender<Comes>, Receiver<Comes>),
   types: bool,
+  /// What he read already to be wrong.
+  told: BTreeSet<String>,
 }
 
 /// Joins the daemon, and tries for as long as `again` says when that fails.
@@ -72,7 +74,7 @@ fn rewrites(text: &str) {
 impl Link {
   pub(crate) fn new() -> Result<Self> {
     let (place, comes) = (Place::found()?, mpsc::channel());
-    Ok(Self { mouth: joined(&place, &comes.0, Duration::ZERO)?, place, comes, types: false })
+    Ok(Self { mouth: joined(&place, &comes.0, Duration::ZERO)?, place, comes, types: false, told: BTreeSet::new() })
   }
 
   /// Hears from now on what a person types. The end of stdin is one empty line.
@@ -146,6 +148,7 @@ impl Link {
             }
             Told::Refused { key, .. } if waits.seen.contains(&key) => {}
             Told::Refused { why: text, .. } | Told::Notice(text) => tells(text),
+            Told::Faults(all) => all.iter().filter(|one| self.told.insert(one.says.clone())).for_each(tells),
             _ => {}
           },
           Err(_) if matches!(line.what, What::Restart) && at().is_none() => {

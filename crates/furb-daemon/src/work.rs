@@ -523,7 +523,7 @@ impl Lost {
 }
 
 /// Sets a log aside that nobody can read, and puts its spare in its place.
-pub(crate) fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
+fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
   let (folder, copy, at) = (site.folder(id), site.spare(id), now());
   let aside = folder.join(format!("damaged{at:.0}"));
   let back = site.second(id).map_err(|at| Fault(format!("its log could not be read: {why}. {at}")))?;
@@ -709,4 +709,36 @@ pub(crate) fn rest(site: &Site, info: &Info, body: Body, stand: &Stand) -> Resul
   site.index().stands(info, stand, !stand.rests())?;
   drop(body);
   Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+  use super::{Came, On, step};
+  use crate::{site::{Info, Site}, stand::Stand};
+  use furb_machine::Result;
+  use furb_protocol::Place;
+  use serde_json::json;
+  use std::{env, io::stdin, path::PathBuf};
+
+  /// One session in the folder `YEAR`, with no daemon, no socket and a clock that its caller gives: each line of stdin is `[now, event]`,
+  /// and each line of stderr says what came of it.
+  #[test]
+  #[ignore = "check/year.py gives it the events of a year"]
+  #[expect(clippy::print_stderr, clippy::unwrap_used, reason = "check/year.py plays it and reads what it says")]
+  fn a_year_goes_by_the_steps_of_the_daemon() -> Result<()> {
+    let folder = PathBuf::from(env::var_os("YEAR").unwrap());
+    let mut place = Place::found()?;
+    place.home.0.clone_from(&folder);
+    let info = Info { id: "0123456789abcdef".to_owned(), name: "main".to_owned(), model: "scripted/echo".to_owned(), folder, ..Info::default() };
+    let (site, mut stand, mut body) = (Site::new(place)?, Stand::default(), None);
+    for line in stdin().lines() {
+      let (now, event) = serde_json::from_str(&line?)?;
+      let (left, stepped) = step(On { site: &site, info: &info, now, again: &|_| {} }, body, stand, vec![Came::new(event)]);
+      // In one piece, since stderr writes each part of a value by itself.
+      let said = json!({"rows": stepped.rows, "stand": stepped.stand, "why": stepped.halted}).to_string();
+      (body, stand) = (left, stepped.stand);
+      eprintln!("{said}");
+    }
+    Ok(())
+  }
 }

@@ -18,7 +18,7 @@ pub use furb_machine::{Fault, Result};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{collections::BTreeMap, env, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
+use std::{collections::BTreeMap, env, fmt::{self, Display, Formatter}, fs::{self, File}, hash::{BuildHasher as _, RandomState}, io::{self, BufRead as _, BufReader, Write as _}, iter, net::Shutdown, os::{fd::OwnedFd, unix::net::UnixStream}, path::{self, Path, PathBuf}, process::{self, Child, Stdio}, thread, time::{Duration, Instant}};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Line {
@@ -266,7 +266,10 @@ pub enum Told {
   Kits(Vec<Kit>),
   /// A newer build stands on the disk, by this name. [`What::Restart`] takes it.
   Newer(String),
-  /// One line for people that belongs to no session, as that the disk is nearly full.
+  /// All that is wrong now with furb, and in the projects of the sessions that this face follows. The owner gets it whole after
+  /// [`Told::Hello`] and at each change, so it is empty once all is right.
+  Faults(Vec<Wrong>),
+  /// One line for people on what happened once and belongs to no session, as that a call could not be stopped.
   Notice(String),
   /// The line holds, and no kill loses it.
   Kept {
@@ -475,6 +478,24 @@ pub struct Runs {
   pub stuck: Option<Stuck>,
 }
 
+/// Something that is wrong until a person or time mends it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wrong {
+  /// What it is about: `programs`, `python`, `path`, `disk`, `folder`, `paused`, `older`, `before`, `index`, `spare` or `setting`. A newer
+  /// furb can know more.
+  pub of: String,
+  /// Whether work stands still by it.
+  pub stops: bool,
+  /// What it means for him, and what he can do.
+  pub says: String,
+  /// The words of the system, or an empty text.
+  pub why: String,
+}
+
+impl Display for Wrong {
+  fn fmt(&self, to: &mut Formatter<'_>) -> fmt::Result { write!(to, "{}{}{}", self.says, if self.why.is_empty() { "" } else { ": " }, self.why) }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Stuck {
   pub why: String,
@@ -563,7 +584,7 @@ pub enum Did {
     /// Who stopped it: a person, a session, or the program that did, as `reply12`.
     #[serde(default)]
     stopped: String,
-    /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text, of an ask the answer, of a reply why this account answered and not the one before.
+    /// What it gave: of a command its output, also of one that failed or was stopped, of a read the text, of an ask the answer.
     value: Value,
     /// The exit code of a command, unless somebody or furb ended it.
     code: Option<i32>,
@@ -573,7 +594,7 @@ pub enum Did {
     gone: u64,
     /// How many tokens a reply read.
     read: u64,
-    /// Who answered an ask, or the account that answered a reply.
+    /// Who answered an ask.
     #[serde(default)]
     who: String,
   },

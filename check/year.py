@@ -121,12 +121,13 @@ def used(pid):
   return (told[2] + told[3]) / 24_000, told[9]
 
 class Disk(Year):
-  """The same year in `examples/year.rs` of furb-daemon, which answers each event with what came of it."""
+  """The same year in a test of furb-daemon, which answers each event on stderr with what came of it."""
   def __init__(self, seed):
     self.gone = tempfile.TemporaryDirectory(prefix="fy")
     self.home, self.child, self.row, self.again, self.size, self.cuts, self.looks = pathlib.Path(self.gone.name), None, 0, 0, 0, 0, {}
     self.root = engine.HOME.parent.parent
-    subprocess.run(["cargo", "build", "-q", "--example", "year", "--workspace"], cwd=self.root, check=True)  # as `cargo test --workspace` built it: with `-p furb-daemon` wasmtime bears other features, and 23 crates compile again for 80 s
+    made = subprocess.run(["cargo", "test", "-q", "--no-run", "--workspace", "--lib", "--message-format=json"], cwd=self.root, check=True, stdout=-1).stdout  # with `-p furb-daemon` wasmtime bears other features, and 23 crates compile again for 80 s
+    self.plays = next(one["executable"] for one in map(json.loads, made.splitlines()) if one.get("executable") and one["target"]["name"] == "furb_daemon"), "--ignored", "--nocapture", "a_year"
     (kit := self.home / "kits/watch").mkdir(parents=True)
     (kit / "agent.py").write_text(engine.KITS["watch"])
     (kit / "kit.toml").write_text('title = "Watch"\nabout = "It looks again by the clock."\n')
@@ -140,8 +141,8 @@ class Disk(Year):
   def born(self): self.heap = types.SimpleNamespace(furb=types.SimpleNamespace(transcript=[], asks={}))
   def starts(self):
     if self.child: self.child.kill(), self.child.wait()
-    if not self.child: subprocess.run([self.root / "target/debug/examples/year", self.home / "first"], input=json.dumps([self.now, ["say", "@ada", "Hello"]]).encode(), stdout=subprocess.DEVNULL, check=True)  # it compiles the interpreter, which a release brings
-    self.child, self.spent, self.again = subprocess.Popen([self.root / "target/debug/examples/year", self.home], stdin=-1, stdout=-1), 0, self.day + 10
+    if not self.child: subprocess.run(self.plays, env=os.environ | {"YEAR": str(self.home / "first")}, input=json.dumps([self.now, ["say", "@ada", "Hello"]]).encode(), stdout=subprocess.DEVNULL, check=True)  # it compiles the interpreter, which a release brings
+    self.child, self.spent, self.again = subprocess.Popen(self.plays, env=os.environ | {"YEAR": str(self.home)}, stdin=-1, stdout=subprocess.DEVNULL, stderr=-1), 0, self.day + 10
     size = sum(one.stat().st_size for one in (self.home / "sessions").rglob("*") if one.is_file())
     if self.day: self.sees("what a day adds to the disk, kB", (size - self.size) / 10240)
     self.size = size
@@ -149,7 +150,7 @@ class Disk(Year):
     if new := self.day >= self.again: self.starts()
     self.child.stdin.write(json.dumps([self.now, event]).encode() + b"\n")
     self.child.stdin.flush()
-    said = json.loads(self.child.stdout.readline())
+    said = json.loads(next(row for row in self.child.stderr if row[:1] == b"{" or print(row.decode(), end="", file=sys.stderr)))  # a note of the daemon and a panic stand there too, and go on to who plays this
     assert not said["why"], f"{event}: {said['why']}"
     (spent, memory), was, self.cuts = used(self.child.pid), self.cuts, len(said["stand"]["cuts"])
     self.sees("a start with no saved memory, ms" if new else "a new memory, ms" if self.cuts > was else "one step, ms", spent - self.spent)

@@ -14,7 +14,7 @@
 //! Beside the folder a file with the name of the job and `.held` says that somebody paused it: its processes are halted, and its time
 //! stands still. It can stand there before the folder does.
 
-use crate::{files::there, held, job::{End, Peak, Supervisor, Spec, output::output, supervisor::roomy, processes::{Kin, Leader, gb}}};
+use crate::{files::there, held, job::{End, How, Peak, Supervisor, Spec, output::output, supervisor::roomy, processes::{Kin, Leader, gb}}};
 use rustix::process::test_kill_process_group;
 use std::{fs::{self, File}, io::{self, Write as _}, os::unix::fs::FileExt as _, path::Path, process, sync::{Mutex, PoisonError}};
 
@@ -68,8 +68,6 @@ pub(crate) fn make(folder: &Path, spec: &Spec, files: &[(&str, &[u8])]) -> io::R
   fs::rename(new, folder)
 }
 
-pub(crate) fn run(folder: &Path, supervisor: &Supervisor) -> Result<End, String> { ended(folder, supervisor).map_err(|why| format!("{}: {why}", folder.display())) }
-
 pub(crate) fn peak(folder: &Path) -> Option<Peak> {
   let (claim, mut held, mut machine) = (File::open(folder.join("claim")).ok()?, [0; 8], [0; 8]);
   claim.read_exact_at(&mut held, PEAK).and_then(|()| claim.read_exact_at(&mut machine, PEAK + 8)).ok()?;
@@ -117,7 +115,7 @@ fn cleared(folder: &Path) -> io::Result<()> {
   fs::remove_dir_all(gone)
 }
 
-pub(crate) fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> {
+pub(crate) fn stop_all(jobs: &Path, supervisor: Supervisor<'_>) -> io::Result<()> {
   let Some(all) = there(fs::read_dir(jobs))? else { return Ok(()) };
   let mut folders = all.map(|one| one.map(|one| one.path())).collect::<io::Result<Vec<_>>>()?;
   // One that a kill left half made never ran, and one that it left half gone is over.
@@ -126,14 +124,14 @@ pub(crate) fn stop_all(jobs: &Path, supervisor: &Supervisor) -> io::Result<()> {
   let asked: Vec<_> = folders.into_iter().map(|folder| (stop(&folder), folder)).collect();
   let mut got = Ok(());
   for (asked, folder) in asked {
-    let end = asked.and_then(|()| ended(&folder, supervisor));
+    let end = asked.and_then(|()| run(&folder, supervisor));
     got = got.and(end.map(drop).map_err(|why| io::Error::new(why.kind(), format!("{}: {why}", folder.display()))));
   }
   got
 }
 
 /// Waits for the end of a job. When its supervisor was killed, the next one goes on.
-fn ended(folder: &Path, supervisor: &Supervisor) -> io::Result<End> {
+pub(crate) fn run(folder: &Path, supervisor: Supervisor<'_>) -> io::Result<End> {
   for _ in 0..SUPERVISORS {
     if let Some(end) = roomy(|| waited(folder, supervisor))? {
       return Ok(end);
@@ -144,12 +142,16 @@ fn ended(folder: &Path, supervisor: &Supervisor) -> io::Result<End> {
 }
 
 /// Starts a supervisor, unless one runs or the job is over, and waits until none runs. It gives nothing when that one was killed.
-fn waited(folder: &Path, supervisor: &Supervisor) -> io::Result<Option<End>> {
+fn waited(folder: &Path, supervisor: Supervisor<'_>) -> io::Result<Option<End>> {
   let mut own = None;
   if let Some(lock) = held(&folder.join("lock"))? && !folder.join("end").exists() {
-    let log = open(folder, "supervisor")?;
+    // One that never began needs no program for its end.
+    if folder.join("stop").exists() && !folder.join("claim").exists() {
+      return Ok(Some(End { how: How::Stopped, left: false, code: 0.into() }));
+    }
+    let (log, program) = (open(folder, "supervisor")?, supervisor().map_err(|why| io::Error::new(io::ErrorKind::NotFound, why.0))?);
     // It gets the lock as its stdin, so no moment exists at which nobody holds it.
-    own = Some(process::Command::new(&supervisor.0).arg("keep").arg(folder).stdin(lock).stdout(process::Stdio::null()).stderr(log).spawn().map_err(|why| io::Error::new(why.kind(), format!("{} did not start: {why}", supervisor.0.display())))?);
+    own = Some(process::Command::new(&program).arg("keep").arg(folder).stdin(lock).stdout(process::Stdio::null()).stderr(log).spawn().map_err(|why| io::Error::new(why.kind(), format!("{} did not start: {why}", program.display())))?);
   }
   open(folder, "lock")?.lock()?;
   if let Some(mut own) = own {
