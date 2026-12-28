@@ -114,16 +114,16 @@ def _(x):
   if x["asks"]: v.asks(x["asks"], v.types, text="")
 @command
 def usage():
-  """See how much of each limit is used, which account serves, and when it resets."""
+  """See how much of each limit is used, when it resets, and which account answers."""
   show_view(show("usage") or "Accounts")
 @command
 def login(service: "service" = "", name=""):
-  """Sign in with ChatGPT, OpenRouter or an API key."""
+  """Sign in to a model provider: ChatGPT, OpenRouter, or any with an API key."""
   show_view("Accounts")
   if service: one("Accounts").begins(service, name)
 @command
 def logout(name: "account"):
-  """Sign out of an account. What another program keeps of it stays."""
+  """Sign out of an account. Other programs stay signed in."""
   show_view("Accounts")
   for a in me.accounts:
     if a["name"] == name: return one("Accounts").signs_out(a)

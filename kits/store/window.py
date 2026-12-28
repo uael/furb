@@ -35,7 +35,7 @@ def takes(what):
 def anew(): goes_over.until, me.tries = 0, ""; do("anew", True)
 @command
 def update(kit: "kit" = ""):
-  """Update furb, your kits and this window. What's running goes on"""
+  """Update furb, your kits and this window. Running work continues"""
   takes(kit)
   if me.newer or me.off or me.bare: anew()
 @draws("newer")

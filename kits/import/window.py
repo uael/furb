@@ -33,5 +33,5 @@ class Import(Sheet):
     send("begin", "", then=begun, folder=here(), name=short(title, 40))
 @command
 def import_():
-  """Import rules, MCP servers and sessions from other coding tools, such as Claude Code."""
+  """Import your setup from Claude Code, Cursor and others: rules, MCP servers and sessions."""
   show_view("Import")

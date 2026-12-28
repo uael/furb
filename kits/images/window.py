@@ -23,7 +23,7 @@ def lands(path, words, why):
 
 @command
 def image(path: "image" = ""):
-  """Put an image into the message: the copied one, or the file at a path"""
+  """Add an image to the message: the copied one, or a file by its path"""
   if not path: return pastes()
   path = path.removeprefix("@")
   one("Input").type("paste", '"' + (path if path[0] in "/~$" else f"{rooted()}/{path}") + '"')
