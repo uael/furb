@@ -52,6 +52,8 @@ jobs:
       - *whole
       - &release { uses: actions/download-artifact@v8, with: { name: release, path: out } }
       - run: sh release/try.sh out
+      - name: Who works in a release that is out goes on in this one
+        run: curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv run -q --no-project --managed-python -p 3.14 --with pyte python -B release/ready.py --plays out
   windows:  # as Windows has it: WSL 2, the Ubuntu of `wsl --install`, and a user who is not root
     needs: join
     runs-on: windows-2025

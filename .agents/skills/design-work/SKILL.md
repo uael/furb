@@ -40,7 +40,7 @@ The head of `release/ready.py` says the way.
 
 - Each commit that is green at GitHub as a whole comes, 90. Once in 30 minutes (60) was for moves that stopped a large session for a minute.
 - GitHub plays `FIRST` of it on the program as it was packed, 90. To build and play it on the machine of the person before each install (40) took 24 minutes, and three in one evening ended for its memory.
-- A furb that opens a session of the one before with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
+- A furb that opens a session of the one before, or of a release that people can have, with a fault stays away, 92: `OVER` changes a rule in such a session and says a word. A word alone let one through that hit ten sessions at once. Ask there for no kits of a new session (30): an open one keeps its older kits whole until its past is cut.
 - No newer build is tried on a copy of each agent first. That took 15 to 35 minutes, so people met each repair that late.
 - A program reads the texts of its own commit, which stand beside it, 88. With those of the tree (0) one half-written engine stopped each new agent.
 - Nothing holds the speed of a new window against the one before now, as `852188e4a:xtask/check/judged.py` did. `never-lags.key` of `check/stories.toml` and `check/smooth.py` hold a bound alone. Who builds it again:

@@ -154,7 +154,7 @@ jobs:
         uses: actions/cache/save@v6
         with: *parts
       - run: python3 -B release/make.py join parts packed "https://github.com/$GITHUB_REPOSITORY" && sh release/try.sh packed
-      - name: Its first plays hold, and who works in the last green one goes on in it
+      - name: Its first plays hold, and who works in the last green one or in a release goes on in it
         run: |
           gh run download "$(gh run list -w prove -b main -e push -s success -L 1 --json databaseId -q '.[].databaseId')" -n packed -D was || echo "The last green run left none"
           uv run -q --with pyte python -B release/ready.py --plays packed was

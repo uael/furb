@@ -3,8 +3,7 @@
 run="uv run -q --no-project -p 3.14 --with pyte python -B release/ready.py"
 $run                       the newest commit that was green at GitHub, as the job `packs` of prove.yml packed and played it
 $run --open                a trial of what lies open in the tree, built, packed and played here, until a green commit holds it
-$run --plays NEW [OLD]     what that job plays: FIRST on a release of release/make.py, and OVER on the one before too
-With --anew one comes whose log has another VERSION, once this person let `index` and `sessions` be moved out of $FURB_HOME.
+$run --plays NEW [OLD]     what that job and release.yml play: FIRST on a release of release/make.py, and OVER from OLD and from each release that people can have
 
 check/lives.py holds it against his last sessions, and OVER against his furb. Each kit in $FURB_HOME/kits whose origin is a folder of this machine comes from its HEAD once its check.py holds.
 What is red says why, and is tried again after an hour or once it or furb is newer."""
@@ -17,14 +16,13 @@ KITS = pathlib.Path(os.environ.get("FURB_HOME") or "~/.furb/home").expanduser() 
 SHIPS = "crates", "apps", "kits", "Cargo.*", ".cargo", "rust-toolchain.toml", "LICENSE*", "README.md"
 TARGET = platform.machine().replace("arm64", "aarch64") + {"Darwin": "-apple-darwin", "Linux": "-unknown-linux-musl"}[platform.system()]
 FIRST = "work-day.thin", "work-day.window", "comes-back.place", "comes-back.build", "never-lost.newest", "hands-on.writes", "makes-it-his.tried"  # else he stands before a closed door
-OVER = """daemon real 1 | Who works in the furb of before goes on in this one, and a home of another form stays as it is and says what to do
-$ old="env -u FURB_ROOT OLD"; says() { $1 run one 'forget([], "cut")'; $1 ask one "What is it?"; $1 run one 'print("it kept", kept + 1)'; $1 run one 'print("it ended", await b)'; $1 log one; }; echo Whisper > AGENTS.md; $old begin one; $old run one 'kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; said=$(says furb 2>&1); case "$said" in *"To begin anew with your settings, move"*) says "$old";; *) echo "$said";; esac
-see it kept 42
+OVER = """daemon real 1 | Who works in OLD goes on in this one, with each name that his session holds
+$ old="env -u FURB_ROOT OLD"; echo Whisper > AGENTS.md; $old begin one; $old run one 'def twice(n): return 2 * n'; $old run one 'text = await read("AGENTS.md"); many = {"a": [1, {2: 3}]}; kept = 41; b = bash("sleep 6; echo $((42 + 1))")'; furb restart; echo Shout >> AGENTS.md; { furb run one 'forget([], "cut")'; furb ask one "What is it?"; furb run one 'print("it kept", twice(kept), text.path[-9:], many["a"][1], await b)'; furb log one; } 2>&1
+see it kept 82 AGENTS.md {2: 3} 43
 see heard: What is it?
-see it ended 43
 gone Traceback
 
-client window 1 | In a window of the furb of before he answers a question, opens each view and writes on, under this one
+client window 1 | In a window of OLD he answers a question, opens each view and writes on, under this one
 $ ln -s OLD ../now; printf '#!/bin/sh\\nexec env -u FURB_ROOT $P/../now "$@"' > ../furb; chmod +x ../furb
 model say("so " + await choose("Which color?", $WAYS))
 open
@@ -45,7 +43,7 @@ PLAYS = """import concurrent.futures, play, sys
 those = [one for one in play.stories() if one.name in sys.argv[2:]] + [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one]
 twice = lambda one: play.play(one) and play.play(one)
 with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
-sys.exit("\\n".join("\\n".join([f"RED {one.name}", *why]) for one, why in zip(those, whys) if why) or 0)"""
+sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""
 
 def git(at, *words, fails=False, **env):
   got = ran("git", "-C", at, *words, env=os.environ | env)
@@ -56,9 +54,17 @@ def ran(*words, **more): return subprocess.run([*map(str, words)], capture_outpu
 
 def green():
   """The newest green commit of main, and its run."""
-  got = ran("gh", "api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&branch=main&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
-  if got.returncode: sys.exit(f"GitHub gives no answer: {got.stderr.strip()}")
-  return got.stdout.split()
+  return asks("api", f"repos/{REPO}/actions/workflows/prove.yml/runs?event=push&branch=main&status=success&per_page=1", "-q", ".workflow_runs[0] | .head_sha, .id")
+
+def published():
+  """The archive of each release that people can have, since none may lose a session."""
+  for tag in asks("release", "list", "-R", REPO, "-L", "99", "--exclude-drafts", "--json", "tagName", "-q", '.[].tagName | select(startswith("v"))'):
+    asks("release", "download", tag, "-R", REPO, "-p", f"furb-{TARGET}.tar.gz", "-D", READY / "published" / tag, "--clobber")
+    yield READY / "published" / tag
+
+def asks(*words):
+  got = ran("gh", *words)
+  return sys.exit(f"GitHub gives no answer: {got.stderr.strip()}") if got.returncode else got.stdout.split()
 
 def takes(source, at, what="HEAD"):
   """A clone at what is committed there. What did not change keeps its time, so cargo builds only the rest."""
@@ -74,8 +80,6 @@ def lies():
 
 def changed(*between): return git(AT, "diff", "--name-only", *between, "--", *SHIPS, fails=True)
 
-def form(commit): return "".join(re.findall(r"const VERSION: i64 = (\d+)", git(AT, "show", f"{commit}:crates/furb-log/src/lib.rs", fails=True) or ""))
-
 def unpacks(out, to):
   shutil.rmtree(to, ignore_errors=True)
   with tarfile.open(out / f"furb-{TARGET}.tar.gz") as tar: tar.extractall(to)
@@ -85,9 +89,9 @@ def tried(at, still, *words, **env):
   """A check of `at` on a packed furb."""
   return ran(*words, cwd=at, env=os.environ | {"PYTHONPATH": str(at / "check"), "FURB_PLAYED": str(still / "furb"), "STILL": str(still)} | env)
 
-def plays(at, still, old="", first=FIRST):
-  """Why FIRST or OVER is red on a packed furb, by the stories of `at`."""
-  got = tried(at, still, sys.executable, "-B", "-c", PLAYS, OVER.replace("OLD", str(old)) if old else "", *first)
+def plays(at, still, olds=(), first=FIRST):
+  """Why FIRST is red on a packed furb, or OVER from one of the older ones, by the stories of `at`."""
+  got = tried(at, still, sys.executable, "-B", "-c", PLAYS, "\n\n".join(OVER.replace("OLD", str(one)) for one in olds), *first)
   return got.returncode and got.stderr[-9000:]
 
 def packed(run, now, kits):
@@ -103,7 +107,7 @@ def packed(run, now, kits):
   text = re.sub("(?m)^FROM='[^']*'", f"FROM='file://{OUT}'", script.read_text())
   script.write_text(re.sub("(NEW='[^']+)", r"\1-open", text, count=1) if OPEN else text)
   unpacks(OUT, STILL)
-  return (OPEN or now) and (plays(AT, STILL, now, FIRST if OPEN else ()) or tried(AT, STILL, sys.executable, "-B", AT / "check/kits_draw.py", *kits).stderr[-9000:])
+  return (OPEN or now) and (plays(AT, STILL, [now] if now else [], FIRST if OPEN else ()) or tried(AT, STILL, sys.executable, "-B", AT / "check/kits_draw.py", *kits).stderr[-9000:])
 
 def comes_from(at):
   """The folder here of which a kit comes, and its commit."""
@@ -136,8 +140,6 @@ def main():
   core = changed(was, "HEAD") != "" and git(AT, "merge-base", "--is-ancestor", "HEAD", was, fails=True) is None  # he can have a newer one, by a trial
   if core and not OPEN and has[-5:] == "-open" and (lost := {one for one in changed(f"{was}^", was).split() if (TREE / one).exists()} - {*git(AT, "log", "--format=", "--name-only", f"{was}^..HEAD").split()}):
     core, bad[f"furb {sha[:9]}"] = False, f"he has a trial, and this one would take from him what no commit holds: commit it, or bring it by --open. {' '.join(sorted(lost))}"
-  if core and "--anew" not in sys.argv and form(was) not in ("", form("HEAD")):
-    core, bad[f"furb {sha[:9]}"] = False, f"its log has the form {form('HEAD')}, and his sessions the form {form(was)}, which opens in no other furb. Only his word moves `index` and `sessions` out of {KITS.parent}, and then it comes by --anew"
   those = sorted(KITS.glob("*"))
   shipped = [at for at in those if core and (AT / "kits" / at.name / "kit.toml").exists()]
   from_ = {at.name: one for at in those if at not in shipped and (one := comes_from(at))}
@@ -159,6 +161,7 @@ def main():
   if bad: sys.exit("\n".join(f"RED {what} stays away: {why}" for what, why in bad.items()))
 
 if "--plays" in sys.argv:
-  new, *old = map(pathlib.Path, sys.argv[sys.argv.index("--plays") + 1:])
-  sys.exit(plays(TREE, unpacks(new, STILL), unpacks(old[0], READY / "old") / "furb" if old and (old[0] / f"furb-{TARGET}.tar.gz").exists() else ""))
+  new, *olds = map(pathlib.Path, sys.argv[sys.argv.index("--plays") + 1:])
+  those = [one for one in olds if (one / f"furb-{TARGET}.tar.gz").exists()]  # the run before can have left none
+  sys.exit(plays(TREE, unpacks(new, STILL), [unpacks(one, READY / "olds" / one.name) / "furb" for one in [*those, *published()]]))
 main()
